@@ -1700,7 +1700,7 @@ body:has(dialog[open].map-dialog) {
   color: var(--site-accent);
   background: var(--site-surface);
 }
-.team-group-buttons button span {
+.team-group-buttons button .team-group-count {
   padding: 0.125rem 0.375rem;
   border-radius: 0.375rem;
   background: var(--site-tint);
@@ -1710,8 +1710,34 @@ body:has(dialog[open].map-dialog) {
   color: var(--site-on-primary);
   background: var(--site-primary);
 }
-.team-group-buttons button[aria-pressed="true"] span {
+.team-group-buttons button[aria-pressed="true"] .team-group-count {
   background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.public-tournament .team-group-buttons button[data-group-tone] {
+  color: var(--group-ink);
+  border-color: var(--group-border);
+}
+.public-tournament .team-group-buttons button[data-group-tone]:hover {
+  background: var(--group-tint);
+  color: var(--group-ink);
+  border-color: var(--group-accent);
+}
+.public-tournament
+  .team-group-buttons
+  button[data-group-tone][aria-pressed="true"] {
+  color: var(--group-ink);
+  background: var(--group-tint);
+  border-color: var(--group-accent);
+  box-shadow: inset 0 0 0 1px var(--group-accent);
+}
+.team-group-buttons button[data-group-tone] .team-group-count {
+  background: var(--group-tint);
+  color: var(--group-ink);
+}
+.team-group-buttons
+  button[data-group-tone][aria-pressed="true"]
+  .team-group-count {
+  background: var(--site-surface);
 }
 .team-directory-heading {
   display: flex;
@@ -1728,6 +1754,15 @@ body:has(dialog[open].map-dialog) {
   background: var(--site-tint);
   font-size: var(--text-support);
   font-weight: 700;
+}
+.team-directory-group[data-group-tone] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--group-border);
+  border-inline-start: 3px solid var(--group-accent);
+  color: var(--group-ink);
+  background: var(--group-tint);
 }
 .team-roster-pending {
   display: flex;
@@ -2263,11 +2298,19 @@ html[data-theme="dark"] .themed-site {
   display: none;
 }
 /* These appearances have dark headers in both brightness modes. */
-html:is([data-theme="dark"], [data-appearance="retro-arcade"], [data-appearance="esports-broadcast"])
+html:is(
+    [data-theme="dark"],
+    [data-appearance="retro-arcade"],
+    [data-appearance="esports-broadcast"]
+  )
   .oclr-wordmark-light {
   display: none;
 }
-html:is([data-theme="dark"], [data-appearance="retro-arcade"], [data-appearance="esports-broadcast"])
+html:is(
+    [data-theme="dark"],
+    [data-appearance="retro-arcade"],
+    [data-appearance="esports-broadcast"]
+  )
   .oclr-wordmark-dark {
   display: inline;
 }

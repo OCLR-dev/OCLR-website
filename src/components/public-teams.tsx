@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { GROUP_TONE_COUNT } from "@/lib/group-tone";
 import type { publishedTeams } from "@/lib/team-reads";
 import Link from "./pending-link";
 import { PlayerCard } from "./player-card";
@@ -15,12 +16,14 @@ function TeamSection({
   tiers,
   slug,
   groupName,
+  groupTone,
   position,
 }: {
   team: PublishedTeam;
   tiers: PublishedTiers;
   slug: string;
   groupName?: string;
+  groupTone?: number;
   position: number;
 }) {
   const tr = useAppTranslations();
@@ -38,7 +41,14 @@ function TeamSection({
         <span className="muted">#{position}</span>
         {team.avatarKey && <TeamAvatar team={team} />}
         <Link href={`/tournaments/${slug}/teams/${team.id}`}>{team.name}</Link>
-        {groupName && <span className="team-directory-group">{groupName}</span>}
+        {groupName && (
+          <span className="team-directory-group" data-group-tone={groupTone}>
+            {groupTone !== undefined && (
+              <span className="group-swatch" aria-hidden="true" />
+            )}
+            {groupName}
+          </span>
+        )}
       </h2>
       <ul className="archive-player-grid">
         {Array.from(players.values(), (person) => {
@@ -107,17 +117,20 @@ export function PublicTeams({
   const selectedGroup = groups.some((option) => option.key === group)
     ? group
     : "";
+  const showGroupTones = groups.length >= 2;
   const groupByTeam = new Map(
-    groups.flatMap((option) =>
-      option.teamIds.map((id) => [id, option] as const),
-    ),
+    groups.flatMap((option, index) => {
+      const tone = showGroupTones ? index % GROUP_TONE_COUNT : undefined;
+      return option.teamIds.map((id) => [id, { ...option, tone }] as const);
+    }),
   );
   const options = [
-    { key: "", name: tr("All teams"), count: teams.length },
-    ...groups.map((option) => ({
+    { key: "", name: tr("All teams"), count: teams.length, tone: undefined },
+    ...groups.map((option, index) => ({
       key: option.key,
       name: option.name,
       count: option.teamIds.length,
+      tone: showGroupTones ? index % GROUP_TONE_COUNT : undefined,
     })),
   ];
   const filtered = teams
@@ -147,16 +160,22 @@ export function PublicTeams({
           <fieldset className="team-group-filter">
             <legend>{tr("Team groups")}</legend>
             <div className="team-group-buttons">
-              {options.map(({ key, name, count }) => (
+              {options.map(({ key, name, count, tone }) => (
                 <button
                   key={key}
                   type="button"
                   className="secondary"
+                  data-group-tone={tone}
                   aria-pressed={selectedGroup === key}
                   onClick={() => setGroup(key)}
                 >
+                  {tone !== undefined && (
+                    <span className="group-swatch" aria-hidden="true" />
+                  )}
                   {name}
-                  <span aria-hidden="true">{count}</span>
+                  <span className="team-group-count" aria-hidden="true">
+                    {count}
+                  </span>
                 </button>
               ))}
             </div>
@@ -176,16 +195,20 @@ export function PublicTeams({
         {filtered.length} / {teams.length} {tr(" teams")}
       </p>
       <div className="public-team-workspace stack">
-        {filtered.map(({ team, position }) => (
-          <TeamSection
-            key={team.id}
-            team={team}
-            tiers={tiers}
-            position={position}
-            slug={slug}
-            groupName={groupByTeam.get(team.id)?.name}
-          />
-        ))}
+        {filtered.map(({ team, position }) => {
+          const teamGroup = groupByTeam.get(team.id);
+          return (
+            <TeamSection
+              key={team.id}
+              team={team}
+              tiers={tiers}
+              position={position}
+              slug={slug}
+              groupName={teamGroup?.name}
+              groupTone={teamGroup?.tone}
+            />
+          );
+        })}
         {!filtered.length && (
           <p className="notice">{tr("No teams match this search.")}</p>
         )}
