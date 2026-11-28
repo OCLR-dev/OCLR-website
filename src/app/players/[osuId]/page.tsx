@@ -15,6 +15,7 @@ import {
   type PlayerMapPerformance,
 } from "@/lib/player-map-performance";
 import { publicPlayerMra } from "@/lib/player-leaderboard";
+import { readDerivedPlayerPp } from "@/lib/player-best-scores";
 import {
   buildPlayerTimeline,
   type PlayerTimeline,
@@ -172,6 +173,7 @@ async function ProfileContent({
     leaderboard,
     ratingsByEdition,
     liruCards,
+    derivedPp,
   ] = await Promise.all([
     participation.length ? playerCompetitionRecord(participation) : null,
     participation.length ? playerMapPerformance(participation) : null,
@@ -205,6 +207,11 @@ async function ProfileContent({
     ),
     !remoteMode() && process.env.DATABASE_URL
       ? readLiruCollection(data.identity.osuId, tr)
+      : null,
+    !remoteMode() && process.env.DATABASE_URL
+      ? readDerivedPlayerPp([data.identity.osuId]).then(
+          (rows) => rows.get(data.identity.osuId) ?? null,
+        )
       : null,
   ]);
 
@@ -297,6 +304,7 @@ async function ProfileContent({
       initial={edition}
       snapshot={snapshot}
       heading={heading}
+      derivedPp={derivedPp}
       liruCollection={
         liruCards &&
         (liruCards.length > 0 || viewer?.osuId === data.identity.osuId) ? (

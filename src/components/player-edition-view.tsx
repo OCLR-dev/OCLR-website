@@ -50,6 +50,7 @@ export function PlayerEditionView({
   mapPerformance,
   mapByEdition,
   mra,
+  derivedPp = null,
   timelines,
   allTimeline,
   ratingsByEdition,
@@ -69,6 +70,7 @@ export function PlayerEditionView({
   mapPerformance: PlayerMapPerformance | null;
   mapByEdition: Record<string, PlayerMapPerformance>;
   mra: number | null;
+  derivedPp?: number | null;
   timelines: Record<string, PlayerTimeline>;
   allTimeline: PlayerTimeline;
   ratingsByEdition: Record<string, RatingHistory>;
@@ -187,6 +189,7 @@ export function PlayerEditionView({
           heading={heading}
           snapshot={snapshot}
           bws={selectedBws}
+          derivedPp={derivedPp}
           otrRating={profileRatings?.otr ?? otrRating}
           profileRatings={profileRatings ?? null}
         />

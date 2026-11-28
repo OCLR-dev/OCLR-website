@@ -2956,6 +2956,13 @@ html:not([data-theme="dark"])
   font-size: var(--text-heading);
   line-height: 1.15;
 }
+/* A saved BP estimate, never official pp: keep the marker muted and small. */
+.bws-estimated-mark {
+  color: var(--bws-hash-color, var(--site-muted, var(--color-muted)));
+  font-size: var(--text-label);
+  font-weight: 550;
+  margin-inline-start: 0.06em;
+}
 .bws-card .bws-value-hash {
   color: var(--bws-hash-color, var(--site-muted, var(--color-muted)));
   font-size: var(--text-label);

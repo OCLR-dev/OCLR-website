@@ -114,6 +114,7 @@ export async function osuApi(
     !/^\/users\/@(?:[A-Za-z0-9_.!~*'()-]|%[0-9A-F]{2}){1,300}\/osu$/.test(
       path,
     ) &&
+    !/^\/users\/[1-9]\d*\/scores\/best\?mode=osu&limit=100$/.test(path) &&
     !/^\/beatmaps\?ids\[\]=[1-9]\d*(?:&ids\[\]=[1-9]\d*){0,49}$/.test(path)
   )
     throw new HttpError(400, "Invalid osu! API resource.");

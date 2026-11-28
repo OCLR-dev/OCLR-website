@@ -19,10 +19,12 @@ export function PlayerProfile({
   bws,
   otrRating,
   profileRatings,
+  derivedPp = null,
   heading,
 }: {
   snapshot: ProfileSnapshot;
   bws?: BwsData | null;
+  derivedPp?: number | null;
   otrRating?: OtrRating | null;
   profileRatings?: ProfileRatings | null;
   heading?: ReactNode;
@@ -64,6 +66,9 @@ export function PlayerProfile({
     p.rankHistory?.dayOffsets,
   );
   const showRankChart = rankPoints.length > 1;
+  // osu! removes inactive accounts from the rankings and reports no current
+  // global rank, while the rank chart still ends with the last ranked day.
+  const fallbackRank = rankPoints[rankPoints.length - 1]?.rank ?? null;
   // The improvement index describes the ruleset the rank history belongs to.
   const oii = calculateOii(s.pp, s.playTimeSeconds, oiiMode(snapshot));
   // The card id reuses the mappool beatmap-id pill with the player's rank tier
@@ -116,6 +121,8 @@ export function PlayerProfile({
                 otrRating={otrRating}
                 profileRatings={profileRatings}
                 badges={p.badges}
+                derivedPp={derivedPp}
+                fallbackRank={fallbackRank}
               />
             )}
           </div>

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { BwsSummary } from "../../src/components/bws-summary";
-import { summarizeBws } from "../../src/lib/bws-model";
+import { calculateBws, summarizeBws } from "../../src/lib/bws-model";
 import { normalizeOsuProfile } from "../../src/lib/osu-profile-model";
 import type { OtrRating } from "../../src/lib/otr-rating";
 import type { ProfileRatings } from "../../src/lib/profile-ratings-model";
@@ -17,6 +17,7 @@ function render(
   globalRankPercent: number | null = null,
   otrRating?: OtrRating | null,
   profileRatings?: ProfileRatings | null,
+  derivedPp: number | null = null,
 ) {
   const profile = normalizeOsuProfile(
     {
@@ -41,6 +42,7 @@ function render(
         globalRankPercent={profile.statistics.globalRankPercent}
         otrRating={otrRating}
         profileRatings={profileRatings}
+        derivedPp={derivedPp}
         value={summarizeBws({ profile, stale: true, notice: null }, null)}
       />
     </NextIntlClientProvider>,
@@ -54,6 +56,59 @@ describe("shared public and staff BWS display", () => {
     expect(html).toContain("BW-PP");
     expect(html).toContain("pp^(1.0063^(badges^2)/1)");
     expect(html).toContain("Stale snapshot");
+  });
+  it("shows #0 for missing weighted and country ranks on the player card", () => {
+    const html = render(null, 1234.567, false, "compact");
+    expect(
+      html.match(/<span class="bws-value-hash">#<\/span>0<\/strong>/g),
+    ).toHaveLength(2);
+    expect(html).not.toContain("Unranked / unavailable");
+    expect(html).toContain("1,234");
+  });
+  it("labels a derived pp separately from the zero osu! pp", () => {
+    const html = render(null, 0, false, "compact", null, null, null, 6921.64);
+    expect(html).toContain("Derived pp<!-- -->: <!-- -->6,921.64");
+    expect(html).not.toContain("Original pp");
+    expect(html).not.toContain("6,921.64?");
+  });
+  it("falls back to the last rank-chart point and still weights it", () => {
+    const profile = normalizeOsuProfile(
+      {
+        id: 1,
+        username: "Synthetic",
+        badges: [
+          {
+            description: "Synthetic tournament",
+            awarded_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+        rank_history: { mode: "osu", data: [40000, 39000, 37868] },
+        statistics: { global_rank: null, pp: 0 },
+      },
+      1,
+      "osu",
+      "2026-10-24T00:00:00Z",
+    );
+    const summary = summarizeBws({ profile, stale: false, notice: null }, null);
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+        <BwsSummary
+          variant="compact"
+          badges={profile.badges}
+          value={summary}
+          fallbackRank={profile.rankHistory?.data.at(-1) ?? null}
+        />
+      </NextIntlClientProvider>,
+    );
+    const weighted = new Intl.NumberFormat("en", {
+      maximumFractionDigits: 0,
+    }).format(calculateBws(37868, 1) ?? 0);
+    expect(summary.globalRank).toBeNull();
+    expect(html).toContain("BW-rank");
+    expect(html).toContain(
+      `<span class="bws-value-hash">#</span>${weighted}</strong>`,
+    );
+    expect(html).toContain('<span class="bws-value-hash">#</span>0</strong>');
   });
   it("shows rank without pp and never fabricates a zero", () => {
     const html = render(10000, null);

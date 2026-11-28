@@ -65,6 +65,37 @@ while retaining prior versions. Missing source digests fail closed;
 use the reviewed archive-normalization workflow to repair metadata. Diagnostics
 never print driver SQL, connection strings or raw sources.
 
+## Best-score (BP) pp cache
+
+Migration `0130_player_best_scores.sql` adds `player_best_score_cache`. Pages use
+the saved estimate only when osu! reports no usable pp for an unranked account;
+the public read API does not expose it, and it never replaces a published pp.
+Each row keeps the normalized top 100 osu!standard scores, the saved play count,
+the weighted base pp, the playcount bonus and an estimated `derived_pp`.
+
+```sh
+npm run db:refresh-player-best-scores -- --dry-run
+npm run db:refresh-player-best-scores -- --apply
+```
+
+The command targets the publication-checked public player population (accepted
+registrations and published archive rosters), paces requests at one per second,
+holds a PostgreSQL advisory lock, and skips rows whose `retry_at` is still in
+the future. The existing `oclr.service` daily scheduler runs
+`npm run db:refresh-player-best-scores -- --apply` at 12:00 Asia/Taipei after
+the SIP, o!TR and ETX jobs; the same one-attempt-per-UTC-day state applies. The official osu! API `/users/{id}/scores/best` is used
+first; the public profile score endpoint is a fallback for accounts outside the
+current ranked population. A successful refresh sets the next Taipei day as its
+retry time; failures keep the previous saved list and retry after five minutes.
+
+The estimate follows osu!'s total formula: the provider's weighted top-100 pp
+sum plus an approximate bonus of `416.6667 * (1 - 0.9994^playCount)`. On current
+ranked profiles the calculated value is typically within about 0.5% of the
+published total; osu! recalculates its stored total and per-score pp at
+different times, so this is not an exact copy. The interface labels an estimate
+with a `?` marker wherever it appears next to osu! pp. A missing play count
+leaves `derived_pp` null rather than adding a guessed bonus.
+
 ## Rocky systemd timer
 
 Review the [service](systemd/oclr-leaderboard.service) and

@@ -56,6 +56,7 @@
     "prebuild": "node --import tsx scripts/build-appearance-styles.ts",
     "db:refresh-sip-ratings": "tsx scripts/refresh-sip-ratings.ts",
     "db:refresh-player-leaderboard": "tsx scripts/refresh-player-leaderboard.ts",
+    "db:refresh-player-best-scores": "tsx scripts/refresh-player-best-scores.ts",
     "db:refresh-beatmap-difficulties": "tsx scripts/refresh-beatmap-difficulties.ts",
     "beatmap:similarity": "node --import tsx scripts/beatmap-similarity.ts",
     "chat:index": "node --import tsx scripts/refresh-chat-index.ts",

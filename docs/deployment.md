@@ -140,19 +140,20 @@ Organizers remain responsible for factual retention/deletion procedures covering
 
 The [ranking snapshot timer](background-player-analytics.md) and [mappool difficulty job](mappools.md#background-difficulty-job) run separately. With migrations 0081 and 0096 applied, the existing `oclr-leaderboard.timer` can update all three rankings with the same command.
 
-The existing `oclr.service` starts the daily SIP, o!TR and ETX work through
-`scripts/production.sh start`. At **12:00 Asia/Taipei (04:00 UTC)** it runs
-the three provider jobs in sequence as `oclr`. If the site starts after that
-time, it runs the work still due for the current UTC day. Each provider
-keeps its request pacing and database lock. A provider failure leaves the
-other jobs eligible to run.
+The existing `oclr.service` starts the daily SIP, o!TR, ETX and best-score
+work through `scripts/production.sh start`. At **12:00 Asia/Taipei (04:00 UTC)**
+it runs the provider jobs in sequence as `oclr`. If the site starts after that
+time, it runs the work still due for the current UTC day. Each provider keeps
+its request pacing and database lock. A provider failure leaves the other jobs
+eligible to run.
 
 Keep `SIP_API_TOKEN` and `OTR_API_KEY` in the protected
 `/etc/oclr/runtime.env` to enable those providers. ETX uses its public
 endpoint. The daemon loads environment changes on service start. The
 runtime database role needs read access to the published
-player sources and SELECT, INSERT and UPDATE on the three cache tables
-(`sip_rating_cache`, `otr_rating_cache`, `etx_rating_cache`).
+player sources and SELECT, INSERT and UPDATE on the cache tables
+(`sip_rating_cache`, `otr_rating_cache`, `etx_rating_cache`,
+`player_best_score_cache`).
 
 The daemon records each attempt before starting the provider process in
 `/var/lib/oclr/rating-refresh`. A same-day restart can start providers it had
@@ -191,7 +192,12 @@ run the command for the intended provider:
 npm run db:refresh-sip-ratings -- --apply
 npm run db:refresh-otr-ratings -- --apply
 npm run db:refresh-etx-ratings -- --apply
+npm run db:refresh-player-best-scores -- --apply
 ```
+
+The best-score job needs no provider token. It uses the existing osu! API
+client credentials when configured and falls back to the public profile score
+endpoint otherwise.
 
 ## Release acceptance and ongoing operator checks
 

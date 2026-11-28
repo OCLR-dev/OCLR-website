@@ -27,7 +27,12 @@ it("runs the other providers after a failure and avoids repeating that day's wor
       "sip",
       "otr",
       "etx",
+      "best-scores",
     ]);
+    expect(run.mock.calls.at(-1)?.[0]).toMatchObject({
+      name: "best-scores",
+      script: "refresh-player-best-scores",
+    });
 
     const afterRestart = vi.fn().mockResolvedValue(true);
     await runDailyRatingRefresh({
@@ -43,9 +48,10 @@ it("runs the other providers after a failure and avoids repeating that day's wor
       env: {},
       run: afterRestart,
     });
-    expect(afterRestart).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ name: "etx" }),
-    );
+    expect(afterRestart.mock.calls.map(([provider]) => provider.name)).toEqual([
+      "etx",
+      "best-scores",
+    ]);
   } finally {
     await rm(stateDir, { recursive: true, force: true });
   }

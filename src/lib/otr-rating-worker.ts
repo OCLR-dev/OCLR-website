@@ -1,36 +1,11 @@
 import { setTimeout } from "node:timers/promises";
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { db, getPool, readOnlyData } from "@/db";
+import { db, getPool } from "@/db";
 import { otrRatingCache } from "@/db/schema";
-import { getPublicEditions } from "./content";
 import { remoteMode } from "./data-source";
 import { fetchOtrRating, OtrRequestError } from "./otr-rating-provider";
-import { publicPlayersForEditions } from "./players";
-
-async function publicPlayerIds() {
-  return readOnlyData(async () => {
-    const editions = (await getPublicEditions()).filter(
-      (edition) => !edition.slug.startsWith("dev-"),
-    );
-    const { rows } = await publicPlayersForEditions(
-      { q: "", edition: "", page: 1 },
-      editions,
-    );
-    const ids = new Set(rows.map((player) => player.osuId));
-    for (const { archive } of editions) {
-      for (const player of archive?.players ?? []) ids.add(player.osuId);
-      for (const replacement of archive?.rosterReplacements ?? []) {
-        for (const player of replacement.people) {
-          if (player.osuId !== null) ids.add(player.osuId);
-        }
-      }
-    }
-    return [...ids]
-      .filter((id) => Number.isSafeInteger(id) && id > 0)
-      .sort((a, b) => a - b);
-  });
-}
+import { publicPlayerIds } from "./public-player-ids";
 
 async function pendingPlayers(database: Pick<ReturnType<typeof db>, "select">) {
   const ids = await publicPlayerIds();

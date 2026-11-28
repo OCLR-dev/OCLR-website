@@ -12,6 +12,8 @@ import { RankingContext } from "@/components/ranking-context";
 import { getAppTranslations } from "@/i18n/server";
 import type { CareerLeaderboardRow } from "@/lib/ranking-snapshot-model";
 import { careerLeaderboard } from "@/lib/saved-rankings";
+import { readDerivedPlayerPp } from "@/lib/player-best-scores";
+import { remoteMode } from "@/lib/data-source";
 import { remotePage } from "@/lib/remote-page";
 
 import styles from "../ranking-page.module.css";
@@ -73,7 +75,12 @@ function positionsFor<T extends { osuId: number }>(
 }
 
 /** Build the career card props for every ranked row. */
-function rankCards(rows: CareerLeaderboardRow[]): PlayerCareerRankCardData[] {
+async function rankCards(
+  rows: CareerLeaderboardRow[],
+): Promise<PlayerCareerRankCardData[]> {
+  const derived = remoteMode()
+    ? new Map<number, number | null>()
+    : await readDerivedPlayerPp(rows.map((row) => row.osuId));
   const statMaps = {} as Record<CareerStatKey, Map<number, number>>;
   for (const key of Object.keys(CAREER_ACCESSORS) as CareerStatKey[]) {
     statMaps[key] = positionsFor(rows, CAREER_ACCESSORS[key]);
@@ -83,11 +90,15 @@ function rankCards(rows: CareerLeaderboardRow[]): PlayerCareerRankCardData[] {
     for (const key of Object.keys(CAREER_ACCESSORS) as CareerStatKey[]) {
       careerPositions[key] = statMaps[key].get(row.osuId) ?? null;
     }
+    const derivedPp = derived.get(row.osuId) ?? null;
+    const estimated =
+      (row.pp === null || row.pp <= 0) && derivedPp !== null && derivedPp > 0;
     return {
       rank: index + 1,
       osuId: row.osuId,
       username: row.username,
-      pp: row.pp,
+      pp: estimated && derivedPp !== null ? derivedPp : row.pp,
+      ppEstimated: estimated,
       classification: row.classification,
       avatarUrl: row.avatarUrl,
       coverUrl: row.coverUrl,
@@ -110,7 +121,7 @@ export async function generateMetadata() {
 async function CareerContent() {
   const tr = await getAppTranslations();
   const data = await careerLeaderboard();
-  const cards = rankCards(data.players);
+  const cards = await rankCards(data.players);
   const columns: LeaderboardColumn[] = [
     { key: "uid", label: "#" },
     { key: "player", label: tr("Player") },

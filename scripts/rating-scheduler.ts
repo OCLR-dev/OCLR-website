@@ -3,13 +3,36 @@ import { mkdir, open } from "node:fs/promises";
 import { join } from "node:path";
 
 const providers = [
-  { name: "sip", key: "SIP_API_TOKEN", timeoutMs: 60 * 60_000 },
-  { name: "otr", key: "OTR_API_KEY", timeoutMs: 120 * 60_000 },
-  { name: "etx", key: null, timeoutMs: 30 * 60_000 },
+  {
+    name: "sip",
+    script: "refresh-sip-ratings",
+    key: "SIP_API_TOKEN",
+    timeoutMs: 60 * 60_000,
+  },
+  {
+    name: "otr",
+    script: "refresh-otr-ratings",
+    key: "OTR_API_KEY",
+    timeoutMs: 120 * 60_000,
+  },
+  {
+    name: "etx",
+    script: "refresh-etx-ratings",
+    key: null,
+    timeoutMs: 30 * 60_000,
+  },
+  {
+    // Best scores also back the pp estimate for accounts osu! leaves unranked.
+    // It runs without a provider token; the worker falls back to the public endpoint.
+    name: "best-scores",
+    script: "refresh-player-best-scores",
+    key: null,
+    timeoutMs: 120 * 60_000,
+  },
 ] as const;
 type Provider = (typeof providers)[number];
 
-// All three refreshes share the former SIP slot: 12:00 Asia/Taipei.
+// All refreshes share the former SIP slot: 12:00 Asia/Taipei.
 export function dueRatingDay(now: Date) {
   return now.getUTCHours() >= 4 ? now.toISOString().slice(0, 10) : null;
 }
@@ -55,11 +78,11 @@ export function startRatingScheduler() {
   let completedDay: string | null = null;
   process.once("exit", () => activeChild?.kill("SIGTERM"));
 
-  function run({ name, timeoutMs }: Provider) {
+  function run({ script, timeoutMs }: Provider) {
     return new Promise<boolean>((resolve) => {
       const child = spawn(
         process.execPath,
-        ["--import", "tsx", `scripts/refresh-${name}-ratings.ts`, "--apply"],
+        ["--import", "tsx", `scripts/${script}.ts`, "--apply"],
         {
           stdio: ["ignore", "inherit", "inherit"],
           timeout: timeoutMs,

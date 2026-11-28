@@ -11,6 +11,8 @@ import {
   playerLeaderboard,
   type PlayerLeaderboardRow,
 } from "@/lib/player-leaderboard";
+import { readDerivedPlayerPp } from "@/lib/player-best-scores";
+import { remoteMode } from "@/lib/data-source";
 import type { DirectoryArt } from "@/lib/osu-profiles";
 import { remotePage } from "@/lib/remote-page";
 
@@ -69,10 +71,13 @@ function positionsFor(
 }
 
 /** Build the card props for every ranked row, using the bulk saved artwork. */
-function rankCards(
+async function rankCards(
   rows: PlayerLeaderboardRow[],
   art: Map<number, DirectoryArt>,
-): PlayerRankCardData[] {
+): Promise<PlayerRankCardData[]> {
+  const derived = remoteMode()
+    ? new Map<number, number | null>()
+    : await readDerivedPlayerPp(rows.map((row) => row.osuId));
   const mraPositions = positionsFor(rows, (row) => row.mra);
   const statMaps = {} as Record<RankStatKey, Map<number, number>>;
   for (const key of Object.keys(STAT_ACCESSORS) as RankStatKey[]) {
@@ -84,11 +89,15 @@ function rankCards(
     for (const key of Object.keys(STAT_ACCESSORS) as RankStatKey[]) {
       statPositions[key] = statMaps[key].get(row.osuId) ?? null;
     }
+    const derivedPp = derived.get(row.osuId) ?? null;
+    const estimated =
+      (row.pp === null || row.pp <= 0) && derivedPp !== null && derivedPp > 0;
     return {
       rank: index + 1,
       osuId: row.osuId,
       username: row.username,
-      pp: row.pp,
+      pp: estimated && derivedPp !== null ? derivedPp : row.pp,
+      ppEstimated: estimated,
       mra: row.mra,
       stats: {
         rws: row.rws,
@@ -125,7 +134,7 @@ export async function generateMetadata() {
 async function LeaderboardContent() {
   const tr = await getAppTranslations();
   const data = await playerLeaderboard();
-  const cards = rankCards(data.players, data.art);
+  const cards = await rankCards(data.players, data.art);
   return (
     <div className={`container page ${styles.page}`}>
       <RankingContext />

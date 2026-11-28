@@ -163,6 +163,59 @@ export const sipRatingCache = pgTable("sip_rating_cache", {
   // Negative-cache a 404 without advancing the time of a verified snapshot.
   notFoundAt: timestamp("not_found_at", { withTimezone: true }),
 });
+// Best-score (BP) projection used to estimate pp for accounts osu! reports
+// without a current ranking. Historical archive players have no users row, so
+// this table intentionally has no OAuth identity foreign key.
+export const playerBestScoreCache = pgTable(
+  "player_best_score_cache",
+  {
+    osuId: bigint("osu_id", { mode: "number" }).primaryKey(),
+    scores: jsonb(
+      "scores",
+    ).$type<import("@/lib/player-best-scores-model").PlayerBestScore[]>(),
+    scoreCount: integer("score_count").notNull().default(0),
+    playCount: integer("play_count"),
+    basePp: doublePrecision("base_pp"),
+    bonusPp: doublePrecision("bonus_pp"),
+    derivedPp: doublePrecision("derived_pp"),
+    source: text("source", { enum: ["api", "web"] }),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+    retryAt: timestamp("retry_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    // Negative cache for a missing/unavailable profile without erasing a
+    // previously verified best-score list.
+    notFoundAt: timestamp("not_found_at", { withTimezone: true }),
+    errorStatus: integer("error_status"),
+  },
+  (t) => [
+    index("player_best_score_cache_retry_idx").on(t.retryAt),
+    check(
+      "player_best_score_cache_id_positive",
+      sql`${t.osuId} > 0 AND ${t.osuId} <= 9007199254740991`,
+    ),
+    check(
+      "player_best_score_cache_scores",
+      sql`${t.scores} IS NULL OR (jsonb_typeof(${t.scores}) = 'array' AND jsonb_array_length(${t.scores}) <= 100)`,
+    ),
+    check(
+      "player_best_score_cache_count",
+      sql`${t.scoreCount} >= 0 AND ${t.scoreCount} <= 100`,
+    ),
+    check(
+      "player_best_score_cache_play_count",
+      sql`${t.playCount} IS NULL OR ${t.playCount} >= 0`,
+    ),
+    check(
+      "player_best_score_cache_pp",
+      sql`(${t.basePp} IS NULL OR ${t.basePp} >= 0) AND (${t.bonusPp} IS NULL OR ${t.bonusPp} >= 0) AND (${t.derivedPp} IS NULL OR ${t.derivedPp} >= 0)`,
+    ),
+    check(
+      "player_best_score_cache_source",
+      sql`${t.source} IS NULL OR ${t.source} IN ('api', 'web')`,
+    ),
+  ],
+);
 export const sessions = pgTable(
   "sessions",
   {

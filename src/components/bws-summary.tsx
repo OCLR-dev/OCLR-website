@@ -130,6 +130,8 @@ function CompactBwsSummary({
   otrRating,
   profileRatings,
   badges,
+  derivedPp = null,
+  fallbackRank = null,
 }: {
   value: Summary;
   countryRank: number | null;
@@ -138,6 +140,8 @@ function CompactBwsSummary({
   otrRating?: OtrRating | null;
   profileRatings?: ProfileRatings | null;
   badges: ProfileBadge[] | null;
+  derivedPp?: number | null;
+  fallbackRank?: number | null;
 }) {
   // The index carries the rank-tier gradient only where it says something:
   // above 1.1 the player is progressing faster than the curve, below 0.9 slower.
@@ -167,19 +171,55 @@ function CompactBwsSummary({
     value.badgeCount === null &&
     gameplayBadgeCount !== null &&
     gameplayBadgeCount > 0;
-  const weightedPp = usesAutomaticBadges
-    ? calculateBadgeWeightedPp(value.rawPp, gameplayBadgeCount)
-    : value.adjustedPp;
+  // osu! drops inactive accounts from the ranking, so the API reports no current
+  // global rank while the profile still carries its last ranked day. Fall back
+  // to that last charted rank and weight it with the same badge count.
+  const effectiveGlobalRank =
+    value.globalRank !== null && value.globalRank > 0
+      ? value.globalRank
+      : fallbackRank;
+  // osu! reports 0 for accounts it leaves outside the ranked population. Use the
+  // saved BP estimate only in that case; a real published pp always wins.
+  const fallbackPp =
+    typeof derivedPp === "number" && Number.isFinite(derivedPp) && derivedPp > 0
+      ? derivedPp
+      : null;
+  const displayPp =
+    (value.rawPp === null || value.rawPp <= 0) && fallbackPp !== null
+      ? fallbackPp
+      : value.rawPp;
+  const estimated = displayPp !== value.rawPp;
+  const effectiveBadgeCount = usesAutomaticBadges
+    ? gameplayBadgeCount
+    : value.badgeCount;
+  const weightedPp =
+    estimated && displayPp !== null
+      ? calculateBadgeWeightedPp(displayPp, effectiveBadgeCount)
+      : usesAutomaticBadges
+        ? calculateBadgeWeightedPp(value.rawPp, gameplayBadgeCount)
+        : value.adjustedPp;
+  const estimatedMark = estimated ? (
+    <span
+      className="bws-estimated-mark"
+      aria-hidden="true"
+      data-estimated="true"
+    >
+      ?
+    </span>
+  ) : null;
   const weightedRank = usesAutomaticBadges
-    ? calculateBws(value.globalRank, gameplayBadgeCount)
-    : value.value;
+    ? calculateBws(effectiveGlobalRank, gameplayBadgeCount)
+    : calculateBws(effectiveGlobalRank, value.badgeCount);
   const pending = value.status === "pending" && !usesAutomaticBadges;
   // Zero effective badges make the weighting an identity, so show the plain
   // labels even when staff already confirmed a zero count.
   const unweighted =
     gameplayBadgeCount === 0 &&
     (value.badgeCount === null || value.badgeCount === 0);
-  const plainLabels = pending || unweighted;
+  const plainLabels =
+    pending ||
+    unweighted ||
+    (weightedRank === null && effectiveGlobalRank !== null);
   return (
     <section
       className={
@@ -196,11 +236,15 @@ function CompactBwsSummary({
             {plainLabels ? "pp" : tr("BW-PP")}
           </span>
           <BwsCardNote label={tr("Explanation")}>
-            {value.rawPp !== null && (
+            {estimated && displayPp !== null ? (
+              <p className="small muted">
+                {tr("Derived pp")}: {number(displayPp, 2)}
+              </p>
+            ) : value.rawPp !== null ? (
               <p className="small muted">
                 {tr("Original pp")}: {number(value.rawPp, 2)}
               </p>
-            )}
+            ) : null}
             <p className="small muted">
               <code>{BWS_PP_FORMULA}</code>
             </p>
@@ -210,10 +254,16 @@ function CompactBwsSummary({
           {weightedPp !== null ? (
             <strong className="bws-value">
               {number(Math.floor(weightedPp), 0)}
+              {estimatedMark}
             </strong>
-          ) : pending && value.rawPp !== null ? (
+          ) : estimated && displayPp !== null ? (
             <strong className="bws-value">
-              {number(Math.floor(value.rawPp), 0)}
+              {number(Math.floor(displayPp), 0)}
+              {estimatedMark}
+            </strong>
+          ) : pending && displayPp !== null ? (
+            <strong className="bws-value">
+              {number(Math.floor(displayPp), 0)}
             </strong>
           ) : (
             <span className="bws-card-state">
@@ -237,14 +287,13 @@ function CompactBwsSummary({
         <div className="bws-card-value-row">
           {weightedRank !== null ? (
             <RankValue value={number(weightedRank, 0)} tier={tier} />
-          ) : pending && value.globalRank !== null ? (
-            <RankValue value={number(value.globalRank, 0)} tier={tier} />
+          ) : effectiveGlobalRank !== null ? (
+            // Without a usable badge count the weighting is unknown, so the
+            // plain fallback rank is shown under the plain label.
+            <RankValue value={number(effectiveGlobalRank, 0)} tier={tier} />
           ) : (
-            <span className="bws-card-state">
-              {value.status === "unranked"
-                ? tr("Unranked / unavailable")
-                : tr("Badge eligibility pending staff review")}
-            </span>
+            // Neither osu! nor the rank chart carries a rank for this account.
+            <RankValue value="0" tier={null} />
           )}
         </div>
       </div>
@@ -255,9 +304,7 @@ function CompactBwsSummary({
           {countryRank !== null ? (
             <RankValue value={number(countryRank, 0)} tier={tier} />
           ) : (
-            <span className="bws-card-state">
-              {tr("Unranked / unavailable")}
-            </span>
+            <RankValue value="0" tier={null} />
           )}
         </div>
       </div>
@@ -371,6 +418,8 @@ export function BwsSummary({
   otrRating,
   profileRatings,
   badges = null,
+  derivedPp = null,
+  fallbackRank = null,
 }: {
   value: Summary;
   variant?: "detail" | "compact";
@@ -380,6 +429,8 @@ export function BwsSummary({
   otrRating?: OtrRating | null;
   profileRatings?: ProfileRatings | null;
   badges?: ProfileBadge[] | null;
+  derivedPp?: number | null;
+  fallbackRank?: number | null;
 }) {
   const tr = useAppTranslations();
   if (variant === "compact")
@@ -392,6 +443,8 @@ export function BwsSummary({
         otrRating={otrRating}
         profileRatings={profileRatings}
         badges={badges}
+        derivedPp={derivedPp}
+        fallbackRank={fallbackRank}
       />
     );
   return (

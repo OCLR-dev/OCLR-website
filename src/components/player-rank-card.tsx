@@ -131,6 +131,8 @@ export type PlayerRankCardData = {
   osuId: number;
   username: string;
   pp: number | null;
+  /** The pp value is the saved BP estimate, not the published osu! pp. */
+  ppEstimated?: boolean;
   mra: number;
   stats: PlayerRankStats;
   /** 0-1 position of this player's MRA among all ranked players. */
@@ -147,6 +149,8 @@ export type PlayerCareerRankCardData = {
   osuId: number;
   username: string;
   pp: number | null;
+  /** The pp value is the saved BP estimate, not the published osu! pp. */
+  ppEstimated?: boolean;
   classification: PlayerClass | null;
   avatarUrl: string | null;
   coverUrl: string | null;
@@ -467,9 +471,23 @@ export function PlayerRankCard({
           </span>
         </span>
         <span className={styles.pp}>
-          {player.pp === null
-            ? "—"
-            : `${Math.round(player.pp).toLocaleString("en-US")} ${tr("PP")}`}
+          {player.pp === null ? (
+            "—"
+          ) : (
+            <>
+              {Math.round(player.pp).toLocaleString("en-US")}
+              {player.ppEstimated && (
+                <span
+                  className={styles.ppEstimated}
+                  aria-hidden="true"
+                  data-estimated="true"
+                >
+                  ?
+                </span>
+              )}
+              {` ${tr("PP")}`}
+            </>
+          )}
         </span>
         {player.classification && names && (
           <span className={styles.type}>
