@@ -157,7 +157,7 @@ const rows = files.map((file) => {
       services: ["src/lib/public-mappool-replays.ts"],
       test: "integration/mappool-replays.test.ts + components/public-mappools.spec.ts",
       authorization:
-        "Published edition and pool, explicitly public preferred replay and matching cached beatmap",
+        "Published edition and pool, preferred replay and matching cached beatmap",
       adapter:
         "Native database and media storage; disabled in remote development",
       media: "Selected OSR, matched OSZ and installed skin",

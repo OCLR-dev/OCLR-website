@@ -317,7 +317,7 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
     await expect(read()).rejects.toMatchObject({ status: 403 });
   });
 
-  it("serves anonymous playback only for an explicitly public preferred replay in a published pool", async () => {
+  it("serves anonymous playback automatically for the preferred replay while its pool is published", async () => {
     const difficulty =
       "osu file format v14\r\n[General]\r\nAudioFilename: song.wav\r\n[Metadata]\r\nBeatmapID:123\r\n";
     const checksum = createHash("md5").update(difficulty).digest("hex");
@@ -361,37 +361,32 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
           asset,
         }),
       });
-    const edit = async (
-      actor: typeof tester,
-      id: string,
-      publicPlayback?: boolean,
-    ) =>
-      setPreferredMappoolReplay(actor, edition.slug, entryId, id, {
+    const prefer = async (id: string) =>
+      setPreferredMappoolReplay(tester, edition.slug, entryId, id, {
         ...(await command()),
         preferred: true,
-        publicPlayback,
       });
-    await edit(tester, replayId);
-    await expect(edit(tester, replayId, true)).rejects.toMatchObject({
-      status: 403,
-    });
-    expect(await publicMappoolReplays(edition.slug)).toEqual({});
-    await edit(admin, replayId, true);
-    expect((await read("replay.osr")).status).toBe(404);
-    await mappoolCommand(mapper, edition.slug, {
-      action: "pool_publish",
-      published: true,
-      poolId,
-      ...(await command()),
-    });
-    expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
-      [entryId]: { replayId, beatmapMd5: checksum },
-    });
-    for (const [asset, bytes] of [
+    const publish = async (published: boolean) =>
+      mappoolCommand(mapper, edition.slug, {
+        action: "pool_publish",
+        published,
+        poolId,
+        ...(await command()),
+      });
+    const assets = [
       ["replay.osr", replay],
       ["beatmap.osz", archive],
       ["skin.osk", skin],
-    ] as const) {
+    ] as const;
+    await prefer(replayId);
+    expect(await publicMappoolReplays(edition.slug)).toEqual({});
+    for (const [asset] of assets)
+      expect((await read(asset)).status).toBe(404);
+    await publish(true);
+    expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
+      [entryId]: { replayId, beatmapMd5: checksum },
+    });
+    for (const [asset, bytes] of assets) {
       const response = await read(asset);
       expect(response.status).toBe(200);
       expect(response.headers.get("cache-control")).toBe("no-store");
@@ -402,13 +397,18 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
       expect((await read(asset, second.id)).status).toBe(404);
       expect((await read(asset, replayId, randomUUID())).status).toBe(404);
     }
-    await edit(admin, replayId, false);
-    expect((await read("replay.osr")).status).toBe(404);
-    await edit(admin, replayId, true);
-    await edit(tester, second.id);
-    await edit(tester, replayId);
+    await prefer(second.id);
+    expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
+      [entryId]: { replayId: second.id, beatmapMd5: checksum },
+    });
+    for (const [asset] of assets) {
+      expect((await read(asset)).status).toBe(404);
+      expect((await read(asset, second.id)).status).toBe(200);
+    }
+    await publish(false);
     expect(await publicMappoolReplays(edition.slug)).toEqual({});
-    expect((await read("replay.osr")).status).toBe(404);
+    for (const [asset] of assets)
+      expect((await read(asset, second.id)).status).toBe(404);
   });
 
   it("caches one verified OSZ, preserves it on failure or conflict, and serves it only to authorized replay readers", async () => {

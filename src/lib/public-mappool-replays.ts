@@ -45,7 +45,6 @@ async function publicReplayRows(
       and(
         eq(mappools.editionSlug, slug),
         isNotNull(mappools.publishedAt),
-        eq(mappoolReplays.publicPlayback, true),
         eq(mappoolReplays.preferred, true),
         sql`${mappoolReplays.summary}->>'mode' = 'osu'`,
         sql`${mappoolBeatmapCache.beatmapMd5} = ${mappoolReplays.summary}->>'beatmapMd5'`,
