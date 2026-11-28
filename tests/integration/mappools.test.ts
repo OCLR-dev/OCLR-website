@@ -941,9 +941,9 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
     expect(await publicMappools(edition.slug, pool.id)).toEqual([]);
     const restored = await publish(hidden.pools[0].version, true);
     await save(restored.pools[0].version, null);
-    expect(
-      (await publicMappools(edition.slug, pool.id))[0].showcaseVodUrl,
-    ).toBeNull();
+    expect((await publicMappools(edition.slug, pool.id))[0]).not.toHaveProperty(
+      "showcaseVodUrl",
+    );
     expect(
       (await auditEvents()).filter(
         (event) => event.action === "pool_showcase_recording",

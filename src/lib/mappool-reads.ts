@@ -296,8 +296,9 @@ async function databasePublicMappools(
               ),
             )
         : [];
-      return pools.map((p) => ({
+      return pools.map(({ showcaseVodUrl, ...p }) => ({
         ...p,
+        ...(showcaseVodUrl ? { showcaseVodUrl } : {}),
         entries: entries
           .filter((e) => e.poolId === p.id)
           .map(historicalSourceRead),
