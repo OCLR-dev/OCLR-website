@@ -375,6 +375,7 @@
           "pool_settings",
           "pool_publish",
           "pool_showcase_recording",
+          "pool_mappack",
           "pool_selection_lock",
           "pool_showcase",
           "entry_save",

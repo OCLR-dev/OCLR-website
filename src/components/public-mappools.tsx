@@ -73,7 +73,10 @@ export function PublicMappools({
               </time>
             </p>
           )}
-          <PublicMappoolLinks showcaseVodUrl={active.showcaseVodUrl} />
+          <PublicMappoolLinks
+            showcaseVodUrl={active.showcaseVodUrl}
+            mappackUrl={active.mappackUrl}
+          />
           <Link
             className={styles.poolLink}
             href={`/tournaments/${slug}/mappools/${active.id}`}

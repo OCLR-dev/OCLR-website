@@ -39,9 +39,12 @@ async function Issue271Page({
         {tr("Published · Last updated ")}
         {pool.updatedAt.toISOString()}
       </PageHeading>
-      {pool.showcaseVodUrl && (
+      {(pool.showcaseVodUrl || pool.mappackUrl) && (
         <div className="actions">
-          <PublicMappoolLinks showcaseVodUrl={pool.showcaseVodUrl} />
+          <PublicMappoolLinks
+            showcaseVodUrl={pool.showcaseVodUrl}
+            mappackUrl={pool.mappackUrl}
+          />
         </div>
       )}
       <MappoolBrowser slug={edition} pool={pool} replays={replays} />

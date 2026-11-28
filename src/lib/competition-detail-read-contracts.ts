@@ -80,6 +80,7 @@ export type CompetitionDetailReadContracts = {
     fmMode: "free_mod" | "force_mod" | null;
     fmRestrictions: string;
     showcaseVodUrl?: string;
+    mappackUrl?: string;
     publishedAt: Date | null;
     updatedAt: Date;
     roundName: string;

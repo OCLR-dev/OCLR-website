@@ -25,7 +25,7 @@ import {
   type BeatmapSnapshot,
 } from "@/lib/mappool-model";
 import { ConfirmMutation } from "./confirm-mutation";
-import { RecordingSettings } from "./recording-settings";
+import { PublicLinkSettings, RecordingSettings } from "./recording-settings";
 import { MappoolOrder } from "./mappool-order";
 import { MappoolBatch } from "./mappool-batch";
 import { BeatmapPreview } from "./beatmap-preview";
@@ -819,6 +819,23 @@ function MappoolEditorContent({
                     poolId: pool.id,
                     expectedVersion: pool.version,
                     vodUrl,
+                    confirmed: true,
+                  })}
+                />
+              )}
+              {pool.publishedAt && !readOnly && (
+                <PublicLinkSettings
+                  key={`${pool.id}:mappack:${pool.mappackUrl}`}
+                  label={tr("Mappack download settings")}
+                  fieldLabel={tr("Mappack download URL")}
+                  invalidMessage={tr("Enter a valid HTTPS download URL.")}
+                  savedUrl={pool.mappackUrl ?? null}
+                  endpoint={change.url}
+                  command={(mappackUrl) => ({
+                    action: "pool_mappack",
+                    poolId: pool.id,
+                    expectedVersion: pool.version,
+                    mappackUrl,
                     confirmed: true,
                   })}
                 />

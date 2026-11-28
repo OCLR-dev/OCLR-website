@@ -70,6 +70,12 @@ Public presentation, official metadata, mod-specific attributes, staff operation
 
 ## Competition mappools
 
+After publishing a pool, open **Mappack download settings** next to **Showcase
+recording settings** in the staff pool header. Save an HTTPS download URL, or
+clear the field to remove it. The public pool header displays the **Download
+Mappack** and **Watch Showcase recording** links alongside the release date
+when their URLs are configured. Unpublishing the pool hides both links.
+
 Published maps appear directly at `/tournaments/[edition]/mappools`. Following the approved historical-card design (#794), keyboard-accessible pool tabs show one published pool at a time, ordered by Group Stage, Knockout Stage and Exhibition, with its stage, distinct authored round name and release date. Duplicate pool names include their stage/round context. Selecting a pool adds its stable `#pool-<id>` fragment to the overview URL. Opening an overview link selects that published pool, or defaults to the first pool if the fragment is absent or unavailable. Each pool also has its own detail URL. Search, sorting and card/table controls share one toolbar, followed by underline Mod tabs. Switching pools resets that pool's browser; it performs no writes or provider requests. Cards use the same MapCardBand styling as S10 (#847), including its full-width star rail, cover proportions, title size and actions. They remain horizontal above 640px; on smaller phones the 16:9 cover sits above the map information. Full titles and further values remain available in Details. Base SR remains separate from saved provider-calculated Mod SR; NM uses Base SR, and unknown FM/TB mods remain variable. Historical archive styling remains scoped to its existing components.
 
 Admin and Mappooler assignments grant access to `/admin/tournaments/[edition]/mappools`. Create independently named/ordered rounds under Group Stage or Knockout Stage, then draft pools. NM/HD/HR/DT/FM/TB slots have database-unique category/index positions. FM is disabled unless explicitly configured as Free Mod or Force Mod; enter only approved restrictions. Changing category/index, replacing/removing a map, reordering, refreshing metadata and publishing are automatically audited and require the current pool version. Routine saves apply directly; publication and removal retain explicit confirmation. Conflicting edits return 409 and refresh the editor.

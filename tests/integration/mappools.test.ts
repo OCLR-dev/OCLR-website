@@ -895,61 +895,77 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       }),
     ).rejects.toMatchObject({ status: 409 });
   });
-  it("saves a Showcase recording only on a published pool, independently of map locks", async () => {
-    const pool = await create("exhibition");
-    const added = await mappoolCommand(mapper, edition.slug, add(pool.id, 0));
-    const vodUrl = "https://video.example.test/showcase";
-    const save = (expectedVersion: number, value: string | null) =>
-      mappoolCommand(mapper, edition.slug, {
-        ...confirm,
-        action: "pool_showcase_recording",
-        poolId: pool.id,
-        expectedVersion,
-        vodUrl: value,
+  it.each([
+    {
+      action: "pool_showcase_recording",
+      input: "vodUrl",
+      field: "showcaseVodUrl",
+      url: "https://video.example.test/showcase",
+    },
+    {
+      action: "pool_mappack",
+      input: "mappackUrl",
+      field: "mappackUrl",
+      url: "https://files.example.test/pool.osz",
+    },
+  ] as const)(
+    "accepts $action only on a published pool, independently of map locks",
+    async ({ action, input, field, url }) => {
+      const pool = await create("exhibition");
+      const added = await mappoolCommand(mapper, edition.slug, add(pool.id, 0));
+      const save = (expectedVersion: number, value: string | null) =>
+        mappoolCommand(mapper, edition.slug, {
+          ...confirm,
+          action,
+          poolId: pool.id,
+          expectedVersion,
+          [input]: value,
+        });
+      const publish = (expectedVersion: number, published: boolean) =>
+        mappoolCommand(mapper, edition.slug, {
+          ...confirm,
+          action: "pool_publish",
+          poolId: pool.id,
+          expectedVersion,
+          published,
+        });
+      await expect(save(added.pools[0].version, url)).rejects.toMatchObject({
+        status: 409,
       });
-    const publish = (expectedVersion: number, published: boolean) =>
-      mappoolCommand(mapper, edition.slug, {
-        ...confirm,
-        action: "pool_publish",
-        poolId: pool.id,
-        expectedVersion,
-        published,
+      const published = await publish(added.pools[0].version, true);
+      const lockedAt = new Date();
+      await db()
+        .update(mappools)
+        .set({ lockedAt, selectionLockedAt: lockedAt })
+        .where(eq(mappools.id, pool.id));
+      await expect(
+        save(published.pools[0].version, url.replace("https:", "http:")),
+      ).rejects.toMatchObject({ status: 400 });
+      const updated = await save(published.pools[0].version, url);
+      expect(updated.pools[0]).toMatchObject({
+        [field]: url,
+        publishedAt: published.pools[0].publishedAt,
+        lockedAt,
       });
-    await expect(save(added.pools[0].version, vodUrl)).rejects.toMatchObject({
-      status: 409,
-    });
-    const published = await publish(added.pools[0].version, true);
-    const lockedAt = new Date();
-    await db()
-      .update(mappools)
-      .set({ lockedAt, selectionLockedAt: lockedAt })
-      .where(eq(mappools.id, pool.id));
-    await expect(
-      save(published.pools[0].version, "http://video.example.test/showcase"),
-    ).rejects.toMatchObject({ status: 400 });
-    const updated = await save(published.pools[0].version, vodUrl);
-    expect(updated.pools[0]).toMatchObject({
-      showcaseVodUrl: vodUrl,
-      publishedAt: published.pools[0].publishedAt,
-      lockedAt,
-    });
-    expect(updated.entries).toEqual(added.entries);
-    expect(
-      (await publicMappools(edition.slug, pool.id))[0].showcaseVodUrl,
-    ).toBe(vodUrl);
-    const hidden = await publish(updated.pools[0].version, false);
-    expect(await publicMappools(edition.slug, pool.id)).toEqual([]);
-    const restored = await publish(hidden.pools[0].version, true);
-    await save(restored.pools[0].version, null);
-    expect((await publicMappools(edition.slug, pool.id))[0]).not.toHaveProperty(
-      "showcaseVodUrl",
-    );
-    expect(
-      (await auditEvents()).filter(
-        (event) => event.action === "pool_showcase_recording",
-      ),
-    ).toHaveLength(2);
-  });
+      expect(updated.entries).toEqual(added.entries);
+      expect((await publicMappools(edition.slug, pool.id))[0][field]).toBe(url);
+      await expect(
+        save(published.pools[0].version, null),
+      ).rejects.toMatchObject({
+        status: 409,
+      });
+      const hidden = await publish(updated.pools[0].version, false);
+      expect(await publicMappools(edition.slug, pool.id)).toEqual([]);
+      const restored = await publish(hidden.pools[0].version, true);
+      await save(restored.pools[0].version, null);
+      expect(
+        (await publicMappools(edition.slug, pool.id))[0],
+      ).not.toHaveProperty(field);
+      expect(
+        (await auditEvents()).filter((event) => event.action === action),
+      ).toHaveLength(2);
+    },
+  );
   it("hides and republishes a locked exhibition pool while preserving its maps", async () => {
     const pool = await create("exhibition");
     const added = await mappoolCommand(mapper, edition.slug, add(pool.id, 0));

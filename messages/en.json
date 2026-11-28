@@ -5372,6 +5372,11 @@
     "mdb39d4d0c98d": "Draft recording settings",
     "mb6e9ba945d88": "Finalize and release the draft before saving its recording.",
     "m49908f22da0c": "The recording changed. Refresh before saving.",
-    "m3270015859c6": "Publish the pool before saving its Showcase recording."
+    "m3270015859c6": "Publish the pool before saving its Showcase recording.",
+    "m2ed2e3fae05c": "Mappack download settings",
+    "mf2dd681fd064": "Mappack download URL",
+    "ma1bd163d1806": "Enter a valid HTTPS download URL.",
+    "mf4f3b5ae34f4": "Download Mappack",
+    "ma53e59d02f2c": "Publish the pool before saving its Mappack download link."
   }
 }

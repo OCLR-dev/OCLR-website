@@ -64,6 +64,7 @@ const poolFields = {
   selectionLockedAt: mappools.selectionLockedAt,
   showcaseAt: mappools.showcaseAt,
   showcaseVodUrl: mappoolShowcaseRecordings.vodUrl,
+  mappackUrl: mappools.mappackUrl,
   updatedAt: mappools.updatedAt,
 };
 async function databaseMappoolWorkspace(
@@ -248,6 +249,7 @@ async function databasePublicMappools(
           fmMode: mappools.fmMode,
           fmRestrictions: mappools.fmRestrictions,
           showcaseVodUrl: mappoolShowcaseRecordings.vodUrl,
+          mappackUrl: mappools.mappackUrl,
           publishedAt: mappools.publishedAt,
           updatedAt: mappools.updatedAt,
           roundName: tournamentRounds.name,
@@ -296,9 +298,10 @@ async function databasePublicMappools(
               ),
             )
         : [];
-      return pools.map(({ showcaseVodUrl, ...p }) => ({
+      return pools.map(({ showcaseVodUrl, mappackUrl, ...p }) => ({
         ...p,
         ...(showcaseVodUrl ? { showcaseVodUrl } : {}),
+        ...(mappackUrl ? { mappackUrl } : {}),
         entries: entries
           .filter((e) => e.poolId === p.id)
           .map(historicalSourceRead),

@@ -1010,6 +1010,7 @@ export const mappools = pgTable(
     name: text("name").notNull(),
     fmMode: fmMode("fm_mode"),
     fmRestrictions: text("fm_restrictions").notNull().default(""),
+    mappackUrl: text("mappack_url"),
     version: integer("version").notNull().default(0),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     selectionLockedAt: timestamp("selection_locked_at", { withTimezone: true }),

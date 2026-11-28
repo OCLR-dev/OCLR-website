@@ -1,0 +1,1 @@
+ALTER TABLE "mappools" ADD COLUMN "mappack_url" text;

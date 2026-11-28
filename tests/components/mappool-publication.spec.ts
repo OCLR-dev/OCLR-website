@@ -32,8 +32,12 @@ test("publishes and unpublishes only after confirmation using the refreshed vers
     name: "Publish pool",
     exact: true,
   });
+  const mappack = heading.getByRole("button", {
+    name: "Mappack download settings",
+  });
   await expect(control).not.toBeChecked();
   await expect(heading.getByRole("link")).toHaveCount(0);
+  await expect(mappack).toHaveCount(0);
   await control.focus();
   await page.keyboard.press("Space");
   const publishDialog = page.getByRole("dialog", {
@@ -55,6 +59,21 @@ test("publishes and unpublishes only after confirmation using the refreshed vers
   await expect(control).toBeChecked();
   await expect(heading.locator(".badge")).toHaveText("Published");
   await expect(heading.getByRole("link")).toHaveCount(0);
+  await mappack.click();
+  const settings = page.getByRole("dialog", {
+    name: "Mappack download settings",
+  });
+  await settings
+    .getByLabel("Mappack download URL")
+    .fill("http://files.example.test/pool.osz");
+  const save = settings.getByRole("button", { name: "Save", exact: true });
+  await expect(save).toBeDisabled();
+  await settings
+    .getByLabel("Mappack download URL")
+    .fill("https://files.example.test/pool.osz");
+  await expect(save).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(settings).not.toBeVisible();
   await heading.getByText("Publish pool", { exact: true }).click();
   const unpublishDialog = page.getByRole("dialog", {
     name: "Unpublish pool",
@@ -71,6 +90,7 @@ test("publishes and unpublishes only after confirmation using the refreshed vers
     .click();
   await expect(control).not.toBeChecked();
   await expect(heading.locator(".badge")).toHaveText("Draft");
+  await expect(mappack).toHaveCount(0);
   expect(writes).toEqual([
     {
       action: "pool_publish",

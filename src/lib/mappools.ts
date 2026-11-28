@@ -487,6 +487,31 @@ export async function mappoolCommand(
           409,
           "This pool changed. Refresh before confirming.",
         );
+      if (c.action === "pool_mappack") {
+        if (!pool.publishedAt)
+          throw new HttpError(
+            409,
+            "Publish the pool before saving its Mappack download link.",
+          );
+        if (pool.mappackUrl === c.mappackUrl) return;
+        await tx
+          .update(mappools)
+          .set({
+            mappackUrl: c.mappackUrl,
+            version: pool.version + 1,
+            updatedAt: new Date(),
+          })
+          .where(eq(mappools.id, pool.id));
+        await tx.insert(mappoolEvents).values({
+          editionSlug: slug,
+          poolId: pool.id,
+          actorId: actor.osuId,
+          action: c.action,
+          before: { mappackUrl: pool.mappackUrl },
+          after: { mappackUrl: c.mappackUrl },
+        });
+        return;
+      }
       if (c.action === "pool_showcase_recording") {
         if (!pool.publishedAt)
           throw new HttpError(

@@ -2,25 +2,43 @@
 
 import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { matchVodUrl } from "@/lib/match-vod";
+import { httpsLinkUrl } from "@/lib/https-link";
 import { ConfirmMutation } from "./confirm-mutation";
 
-export function RecordingSettings({
+type SettingsProps = {
+  label: string;
+  savedUrl: string | null;
+  endpoint: string;
+  command: (url: string | null) => Record<string, unknown>;
+  disabled?: boolean;
+};
+
+export function RecordingSettings(props: SettingsProps) {
+  const tr = useAppTranslations();
+  return (
+    <PublicLinkSettings
+      {...props}
+      fieldLabel={tr("Recording URL")}
+      invalidMessage={tr("Enter a valid HTTPS recording URL.")}
+    />
+  );
+}
+
+export function PublicLinkSettings({
   label,
+  fieldLabel,
+  invalidMessage,
   savedUrl,
   endpoint,
   command,
   disabled,
-}: {
-  label: string;
-  savedUrl: string | null;
-  endpoint: string;
-  command: (vodUrl: string | null) => Record<string, unknown>;
-  disabled?: boolean;
+}: SettingsProps & {
+  fieldLabel: string;
+  invalidMessage: string;
 }) {
   const tr = useAppTranslations();
   const [input, setInput] = useState(savedUrl ?? "");
-  const parsed = matchVodUrl.nullable().safeParse(input.trim() || null);
+  const parsed = httpsLinkUrl.nullable().safeParse(input.trim() || null);
   return (
     <ConfirmMutation
       label={label}
@@ -36,7 +54,7 @@ export function RecordingSettings({
       loadingFeedback="button"
     >
       <label className="field">
-        <span>{tr("Recording URL")}</span>
+        <span>{fieldLabel}</span>
         <input
           type="url"
           value={input}
@@ -45,11 +63,7 @@ export function RecordingSettings({
           onChange={(event) => setInput(event.target.value)}
         />
       </label>
-      {!parsed.success && (
-        <p className="muted small">
-          {tr("Enter a valid HTTPS recording URL.")}
-        </p>
-      )}
+      {!parsed.success && <p className="muted small">{invalidMessage}</p>}
     </ConfirmMutation>
   );
 }

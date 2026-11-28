@@ -51,12 +51,16 @@ test("the published replay opens from its card actions and requests public asset
 
 test("pool fragments restore the selected public pool across navigation", async ({
   page,
+  isMobile,
 }) => {
-  const overview = "/public-mappools?duplicates";
+  if (isMobile) await page.setViewportSize({ width: 320, height: 800 });
+  const overview = `/public-mappools?duplicates&theme=${isMobile ? "dark" : "light"}`;
   const finalPool = `${overview}#pool-pool-2`;
   const groupMap = page.locator("#map-entry-0-0");
   const finalMap = page.locator("#map-entry-1-0");
   const showcase = page.getByRole("link", { name: "Watch Showcase recording" });
+  const header = page.locator("header").filter({ has: showcase });
+  const mappack = header.getByRole("link", { name: "Download Mappack" });
 
   await page.goto(overview);
   await expect(groupMap).toBeVisible();
@@ -65,14 +69,24 @@ test("pool fragments restore the selected public pool across navigation", async 
     "https://video.example.test/group",
   );
   await expect(
-    page.locator("header").filter({ has: showcase }).getByText("Released", {
+    header.getByText("Released", {
       exact: false,
     }),
   ).toBeVisible();
+  await expect(mappack).toHaveAttribute(
+    "href",
+    "https://files.example.test/group.osz",
+  );
+  expect(
+    await header.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
   await page.getByRole("tab", { name: /Final round/ }).click();
   await expect(page).toHaveURL(finalPool);
   await expect(finalMap).toBeVisible();
   await expect(showcase).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Download Mappack" }),
+  ).toHaveCount(0);
 
   await page.goBack();
   await expect(groupMap).toBeVisible();

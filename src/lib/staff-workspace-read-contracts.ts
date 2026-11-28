@@ -121,6 +121,7 @@ export type StaffWorkspaceReadContracts = {
         selectionLockedAt: Date | null;
         showcaseAt: Date | null;
         showcaseVodUrl?: string | null;
+        mappackUrl?: string | null;
         /** The legacy allowReplays field is always true on current backends. */
         showcaseGrants?: (Identity & { allowReplays?: boolean })[];
         updatedAt: Date;
