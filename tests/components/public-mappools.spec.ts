@@ -56,12 +56,23 @@ test("pool fragments restore the selected public pool across navigation", async 
   const finalPool = `${overview}#pool-pool-2`;
   const groupMap = page.locator("#map-entry-0-0");
   const finalMap = page.locator("#map-entry-1-0");
+  const showcase = page.getByRole("link", { name: "Watch Showcase recording" });
 
   await page.goto(overview);
   await expect(groupMap).toBeVisible();
+  await expect(showcase).toHaveAttribute(
+    "href",
+    "https://video.example.test/group",
+  );
+  await expect(
+    page.locator("header").filter({ has: showcase }).getByText("Released", {
+      exact: false,
+    }),
+  ).toBeVisible();
   await page.getByRole("tab", { name: /Final round/ }).click();
   await expect(page).toHaveURL(finalPool);
   await expect(finalMap).toBeVisible();
+  await expect(showcase).toHaveCount(0);
 
   await page.goBack();
   await expect(groupMap).toBeVisible();

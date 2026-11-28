@@ -1,6 +1,7 @@
 import { competitionStageLabel } from "@/lib/competition-stage";
 import { historicalPage } from "@/components/historical-archive";
 import { MappoolBrowser } from "@/components/mappool-browser";
+import { PublicMappoolLinks } from "@/components/public-mappool-links";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { publicMappools } from "@/lib/mappool-reads";
@@ -38,6 +39,11 @@ async function Issue271Page({
         {tr("Published · Last updated ")}
         {pool.updatedAt.toISOString()}
       </PageHeading>
+      {pool.showcaseVodUrl && (
+        <div className="actions">
+          <PublicMappoolLinks showcaseVodUrl={pool.showcaseVodUrl} />
+        </div>
+      )}
       <MappoolBrowser slug={edition} pool={pool} replays={replays} />
     </>
   );

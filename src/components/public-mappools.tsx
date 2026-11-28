@@ -8,6 +8,7 @@ import { competitionStageLabel } from "@/lib/competition-stage";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
 import { MappoolBrowser } from "./mappool-browser";
+import { PublicMappoolLinks } from "./public-mappool-links";
 import { WorkspaceTabs } from "./workspace-tabs";
 import styles from "./public-mappools.module.css";
 
@@ -72,6 +73,7 @@ export function PublicMappools({
               </time>
             </p>
           )}
+          <PublicMappoolLinks showcaseVodUrl={active.showcaseVodUrl} />
           <Link
             className={styles.poolLink}
             href={`/tournaments/${slug}/mappools/${active.id}`}

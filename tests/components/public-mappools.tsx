@@ -135,6 +135,7 @@ const pools = params.has("difficulty")
           name: "Shared authored name",
           roundName: index ? "Final round" : "Group round",
           stage: index ? ("knockout" as const) : ("group" as const),
+          showcaseVodUrl: index ? undefined : "https://video.example.test/group",
         }))
       : syntheticPublicPools;
 const translated = (english: string) =>
