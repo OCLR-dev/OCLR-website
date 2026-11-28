@@ -1310,11 +1310,13 @@ describe.skipIf(!base)(
             expect(
               (
                 await pool.query(
-                  "SELECT selection_locked_at,showcase_at FROM mappools",
+                  "SELECT selection_locked_at, showcase_at, mappack_url FROM mappools",
                 )
               ).rows.every(
                 (row) =>
-                  row.selection_locked_at === null && row.showcase_at === null,
+                  row.selection_locked_at === null &&
+                  row.showcase_at === null &&
+                  row.mappack_url === null,
               ),
             ).toBe(true);
             expect(
@@ -1330,7 +1332,7 @@ describe.skipIf(!base)(
               expect(
                 (
                   await pool.query(
-                    `SELECT ${table === "registrations" ? "to_jsonb(t) - 'configuration_version' - 'eligibility_acknowledged' - 'source' - 'eligibility_verification' - 'attempt'" : table === "fixtures" ? "to_jsonb(t) - 'assignment_revision' - 'stream_revision' - 'exhibition_sides'" : table === "staff_roles" ? "to_jsonb(t) - 'about_published'" : table === "teams" ? "to_jsonb(t) - 'avatar_key'" : table === "mappools" ? "to_jsonb(t) - 'selection_locked_at' - 'showcase_at'" : table === "mappool_entries" ? "to_jsonb(t) - 'source' - 'download_mirror'" : "to_jsonb(t)"} AS row FROM ${table} t ORDER BY to_jsonb(t)::text`,
+                    `SELECT ${table === "registrations" ? "to_jsonb(t) - 'configuration_version' - 'eligibility_acknowledged' - 'source' - 'eligibility_verification' - 'attempt'" : table === "fixtures" ? "to_jsonb(t) - 'assignment_revision' - 'stream_revision' - 'exhibition_sides'" : table === "staff_roles" ? "to_jsonb(t) - 'about_published'" : table === "teams" ? "to_jsonb(t) - 'avatar_key'" : table === "mappools" ? "to_jsonb(t) - 'selection_locked_at' - 'showcase_at' - 'mappack_url'" : table === "mappool_entries" ? "to_jsonb(t) - 'source' - 'download_mirror'" : "to_jsonb(t)"} AS row FROM ${table} t ORDER BY to_jsonb(t)::text`,
                   )
                 ).rows,
               ).toEqual(before.get(table));
