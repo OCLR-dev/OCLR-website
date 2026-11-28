@@ -237,6 +237,7 @@
         "operationId": "changeDraft",
         "access": "browser",
         "actions": [
+          "recording",
           "configure",
           "unlock",
           "reset",
@@ -373,6 +374,7 @@
           "pool_create",
           "pool_settings",
           "pool_publish",
+          "pool_showcase_recording",
           "pool_selection_lock",
           "pool_showcase",
           "entry_save",

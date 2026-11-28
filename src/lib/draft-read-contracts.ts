@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { etxModsSchema } from "./etx-rating-model";
 import { sipSkillsets } from "./sip-rating-model";
+import { matchVodUrl } from "./match-vod";
 
 const nullableNumber = z.union([z.null(), z.number()]);
 const nullableString = z.union([z.null(), z.string()]);
@@ -50,6 +51,7 @@ const core = {
   turnIndex: z.number(),
   turnCount: z.number(),
   activeTeam: z.union([z.null(), team]),
+  recordingUrl: matchVodUrl.optional(),
   picks: z.array(pick),
   rosters: z.array(z.strictObject({ team, players: z.array(identity) })),
 };

@@ -8,6 +8,7 @@ import {
   mappoolEvents,
   mappoolReplays,
   mappoolShowcaseAccess,
+  mappoolShowcaseRecordings,
   mappools,
   resultRevisions,
   refereeRoundPolicies,
@@ -486,6 +487,44 @@ export async function mappoolCommand(
           409,
           "This pool changed. Refresh before confirming.",
         );
+      if (c.action === "pool_showcase_recording") {
+        if (!pool.publishedAt)
+          throw new HttpError(
+            409,
+            "Publish the pool before saving its Showcase recording.",
+          );
+        const [recording] = await tx
+          .select({ vodUrl: mappoolShowcaseRecordings.vodUrl })
+          .from(mappoolShowcaseRecordings)
+          .where(eq(mappoolShowcaseRecordings.poolId, pool.id));
+        const beforeUrl = recording?.vodUrl ?? null;
+        if (beforeUrl === c.vodUrl) return;
+        if (c.vodUrl)
+          await tx
+            .insert(mappoolShowcaseRecordings)
+            .values({ poolId: pool.id, vodUrl: c.vodUrl })
+            .onConflictDoUpdate({
+              target: mappoolShowcaseRecordings.poolId,
+              set: { vodUrl: c.vodUrl },
+            });
+        else
+          await tx
+            .delete(mappoolShowcaseRecordings)
+            .where(eq(mappoolShowcaseRecordings.poolId, pool.id));
+        await tx
+          .update(mappools)
+          .set({ version: pool.version + 1, updatedAt: new Date() })
+          .where(eq(mappools.id, pool.id));
+        await tx.insert(mappoolEvents).values({
+          editionSlug: slug,
+          poolId: pool.id,
+          actorId: actor.osuId,
+          action: c.action,
+          before: { vodUrl: beforeUrl },
+          after: { vodUrl: c.vodUrl },
+        });
+        return;
+      }
       if (c.action === "pool_selection_lock") {
         await assertCapability(actor, "configure_tournament", slug, tx);
         if (pool.publishedAt || pool.lockedAt)

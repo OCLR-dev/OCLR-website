@@ -4,6 +4,7 @@ import {
   mappoolEntries,
   mappoolReplays,
   mappoolShowcaseAccess,
+  mappoolShowcaseRecordings,
   mappools,
   refereeRoundPolicies,
   tournamentRounds,
@@ -62,6 +63,7 @@ const poolFields = {
   lockedAt: mappools.lockedAt,
   selectionLockedAt: mappools.selectionLockedAt,
   showcaseAt: mappools.showcaseAt,
+  showcaseVodUrl: mappoolShowcaseRecordings.vodUrl,
   updatedAt: mappools.updatedAt,
 };
 async function databaseMappoolWorkspace(
@@ -84,6 +86,10 @@ async function databaseMappoolWorkspace(
       const pools = await tx
         .select(poolFields)
         .from(mappools)
+        .leftJoin(
+          mappoolShowcaseRecordings,
+          eq(mappoolShowcaseRecordings.poolId, mappools.id),
+        )
         .where(eq(mappools.editionSlug, slug))
         .orderBy(mappools.name);
       const canConfigureShowcase = await hasCapability(
@@ -241,6 +247,7 @@ async function databasePublicMappools(
           roundId: mappools.roundId,
           fmMode: mappools.fmMode,
           fmRestrictions: mappools.fmRestrictions,
+          showcaseVodUrl: mappoolShowcaseRecordings.vodUrl,
           publishedAt: mappools.publishedAt,
           updatedAt: mappools.updatedAt,
           roundName: tournamentRounds.name,
@@ -248,6 +255,10 @@ async function databasePublicMappools(
           stage: tournamentStages.kind,
         })
         .from(mappools)
+        .leftJoin(
+          mappoolShowcaseRecordings,
+          eq(mappoolShowcaseRecordings.poolId, mappools.id),
+        )
         .innerJoin(tournamentRounds, eq(tournamentRounds.id, mappools.roundId))
         .innerJoin(
           tournamentStages,

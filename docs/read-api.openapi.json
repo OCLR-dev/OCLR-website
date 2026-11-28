@@ -20859,57 +20859,6 @@
           { "$ref": "#/components/schemas/Read4c0a952e974c" }
         ]
       },
-      "Read154074328212": {
-        "type": "object",
-        "properties": {
-          "entries": { "$ref": "#/components/schemas/Reade9f8a36a53a1" },
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "roundId": { "type": "string" },
-          "fmMode": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "const": "free_mod" },
-              { "type": "string", "const": "force_mod" }
-            ]
-          },
-          "fmRestrictions": { "type": "string" },
-          "publishedAt": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "format": "date-time", "x-oclr-date": true }
-            ]
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "x-oclr-date": true
-          },
-          "roundName": { "type": "string" },
-          "roundPosition": { "type": "number" },
-          "stage": {
-            "anyOf": [
-              { "type": "string", "const": "group" },
-              { "type": "string", "const": "knockout" },
-              { "type": "string", "const": "exhibition" }
-            ]
-          }
-        },
-        "required": [
-          "entries",
-          "id",
-          "name",
-          "roundId",
-          "fmMode",
-          "fmRestrictions",
-          "publishedAt",
-          "updatedAt",
-          "roundName",
-          "roundPosition",
-          "stage"
-        ],
-        "additionalProperties": false
-      },
       "Read158785e31c6d": {
         "type": "object",
         "properties": {
@@ -21609,10 +21558,6 @@
         "required": ["score", "legacy", "total"],
         "additionalProperties": false
       },
-      "Read3ce78d82d541": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Read154074328212" }
-      },
       "Read3e276a2f61fb": {
         "type": "object",
         "properties": {
@@ -21675,6 +21620,64 @@
           "schedule",
           "branding",
           "eligibility"
+        ],
+        "additionalProperties": false
+      },
+      "Read3ee99c971b00": {
+        "type": "object",
+        "properties": {
+          "entries": { "$ref": "#/components/schemas/Reade9f8a36a53a1" },
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "roundId": { "type": "string" },
+          "fmMode": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "const": "free_mod" },
+              { "type": "string", "const": "force_mod" }
+            ]
+          },
+          "fmRestrictions": { "type": "string" },
+          "showcaseVodUrl": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          },
+          "publishedAt": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "format": "date-time", "x-oclr-date": true }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "x-oclr-date": true
+          },
+          "roundName": { "type": "string" },
+          "roundPosition": { "type": "number" },
+          "stage": {
+            "anyOf": [
+              { "type": "string", "const": "group" },
+              { "type": "string", "const": "knockout" },
+              { "type": "string", "const": "exhibition" }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "id",
+          "name",
+          "roundId",
+          "fmMode",
+          "fmRestrictions",
+          "publishedAt",
+          "updatedAt",
+          "roundName",
+          "roundPosition",
+          "stage"
         ],
         "additionalProperties": false
       },
@@ -23761,6 +23764,10 @@
         "required": ["redId", "blueId", "redName", "blueName"],
         "additionalProperties": false
       },
+      "Readbeffc92b43df": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Read3ee99c971b00" }
+      },
       "Readbf787058e6ec": {
         "type": "object",
         "properties": {
@@ -25506,7 +25513,7 @@
           }
         ]
       },
-      "publicMappools": { "$ref": "#/components/schemas/Read3ce78d82d541" },
+      "publicMappools": { "$ref": "#/components/schemas/Readbeffc92b43df" },
       "publishedTeams": {
         "type": "array",
         "items": {
@@ -25600,6 +25607,16 @@
               "turnIndex": { "type": "number" },
               "turnCount": { "type": "number" },
               "activeTeam": { "$ref": "#/components/schemas/Read5ec85bc6b25c" },
+              "recordingUrl": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https:\\/\\/[^/?#@\\\\]+(?:[/?#]|$)"
+                  }
+                ]
+              },
               "picks": { "$ref": "#/components/schemas/Read1f938af86459" },
               "rosters": { "$ref": "#/components/schemas/Reade8074981c738" }
             },
@@ -25630,6 +25647,16 @@
               "turnIndex": { "type": "number" },
               "turnCount": { "type": "number" },
               "activeTeam": { "$ref": "#/components/schemas/Read5ec85bc6b25c" },
+              "recordingUrl": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https:\\/\\/[^/?#@\\\\]+(?:[/?#]|$)"
+                  }
+                ]
+              },
               "picks": {
                 "type": "array",
                 "items": {
@@ -26609,6 +26636,13 @@
         "type": "object",
         "properties": {
           "canConfigure": { "type": "boolean" },
+          "recordingUrl": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          },
           "availablePool": {
             "type": "array",
             "items": {
@@ -26666,6 +26700,12 @@
                           },
                           "rosters": {
                             "$ref": "#/components/schemas/Read8d5a1c99ea0a"
+                          },
+                          "recordingUrl": {
+                            "anyOf": [
+                              { "type": "null", "x-oclr-undefined": true },
+                              { "type": "string" }
+                            ]
                           }
                         },
                         "required": [
@@ -26715,6 +26755,12 @@
                           },
                           "eligiblePool": {
                             "$ref": "#/components/schemas/Read60aa28a45c37"
+                          },
+                          "recordingUrl": {
+                            "anyOf": [
+                              { "type": "null", "x-oclr-undefined": true },
+                              { "type": "string" }
+                            ]
                           },
                           "capacities": {
                             "anyOf": [
@@ -27122,6 +27168,13 @@
                       "format": "date-time",
                       "x-oclr-date": true
                     }
+                  ]
+                },
+                "showcaseVodUrl": {
+                  "anyOf": [
+                    { "type": "null", "x-oclr-undefined": true },
+                    { "type": "null" },
+                    { "type": "string" }
                   ]
                 },
                 "showcaseGrants": {
@@ -29444,6 +29497,16 @@
               "turnIndex": { "type": "number" },
               "turnCount": { "type": "number" },
               "activeTeam": { "$ref": "#/components/schemas/Read5ec85bc6b25c" },
+              "recordingUrl": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https:\\/\\/[^/?#@\\\\]+(?:[/?#]|$)"
+                  }
+                ]
+              },
               "picks": { "$ref": "#/components/schemas/Read1f938af86459" },
               "rosters": { "$ref": "#/components/schemas/Reade8074981c738" },
               "pool": { "$ref": "#/components/schemas/Readf25d5821cb15" },
@@ -30860,7 +30923,7 @@
               }
             ]
           },
-          "mappools": { "$ref": "#/components/schemas/Read3ce78d82d541" }
+          "mappools": { "$ref": "#/components/schemas/Readbeffc92b43df" }
         },
         "required": ["nextFixture", "stage", "mappools"],
         "additionalProperties": false

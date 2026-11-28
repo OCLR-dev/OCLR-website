@@ -790,6 +790,12 @@ export const draftSessions = pgTable("draft_sessions", {
       import("../lib/draft-types").CaptainBoard
     >(),
 });
+export const draftRecordings = pgTable("draft_recordings", {
+  sessionId: uuid("session_id")
+    .primaryKey()
+    .references(() => draftSessions.id, { onDelete: "cascade" }),
+  vodUrl: text("vod_url").notNull(),
+});
 export const draftPoolEntries = pgTable(
   "draft_pool_entries",
   {
@@ -1024,6 +1030,12 @@ export const mappools = pgTable(
     index("pool_public_edition_idx").on(t.editionSlug, t.publishedAt),
   ],
 );
+export const mappoolShowcaseRecordings = pgTable("mappool_showcase_recordings", {
+  poolId: uuid("pool_id")
+    .primaryKey()
+    .references(() => mappools.id, { onDelete: "cascade" }),
+  vodUrl: text("vod_url").notNull(),
+});
 export const mappoolShowcaseAccess = pgTable(
   "mappool_showcase_access",
   {

@@ -2,6 +2,7 @@ import { db } from "@/db";
 import {
   captains,
   draftPicks,
+  draftRecordings,
   draftSessions,
   editionEvents,
   editionState,
@@ -81,6 +82,53 @@ export async function draftCommand(actor: User, slug: string, input: unknown) {
         409,
         "Draft revision changed. Refresh the current snapshot.",
       );
+    if (command.action === "recording") {
+      if (
+        session.state !== "finalized" ||
+        session.publicSnapshot?.state !== "finalized"
+      )
+        throw new HttpError(
+          409,
+          "Finalize and release the draft before saving its recording.",
+        );
+      const [recording] = await tx
+        .select({ vodUrl: draftRecordings.vodUrl })
+        .from(draftRecordings)
+        .where(eq(draftRecordings.sessionId, session.id));
+      const beforeUrl = recording?.vodUrl ?? null;
+      if (beforeUrl !== command.expectedUrl)
+        throw new HttpError(
+          409,
+          "The recording changed. Refresh before saving.",
+        );
+      if (beforeUrl === command.vodUrl) return;
+      if (command.vodUrl)
+        await tx
+          .insert(draftRecordings)
+          .values({ sessionId: session.id, vodUrl: command.vodUrl })
+          .onConflictDoUpdate({
+            target: draftRecordings.sessionId,
+            set: { vodUrl: command.vodUrl },
+          });
+      else
+        await tx
+          .delete(draftRecordings)
+          .where(eq(draftRecordings.sessionId, session.id));
+      await tx.insert(editionEvents).values({
+        editionSlug: slug,
+        actorId: actor.osuId,
+        kind: "draft_recording",
+        detail: {
+          entity: { type: "draft_session", id: session.id },
+          before: { vodUrl: beforeUrl },
+          after: { vodUrl: command.vodUrl },
+        },
+      });
+      await tx.execute(sql`SELECT
+        pg_notify('oclr_live_snapshot', ${`draft-public:${slug}`}),
+        pg_notify('oclr_live_snapshot', ${`draft-private:${slug}`})`);
+      return;
+    }
     const reset =
       command.action === "reset" || command.action === "force_reset";
     if (command.action === "unlock" || reset)
@@ -226,6 +274,9 @@ export async function draftCommand(actor: User, slug: string, input: unknown) {
         update.state = active.length ? "paused" : "setup";
       }
       if (update.state === "setup") {
+        await tx
+          .delete(draftRecordings)
+          .where(eq(draftRecordings.sessionId, session.id));
         update.turnIndex = 0;
         update.publicSnapshot = null;
         update.captainSnapshot = null;

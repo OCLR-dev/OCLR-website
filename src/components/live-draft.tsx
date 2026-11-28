@@ -79,6 +79,16 @@ export function LiveDraft({
           <p className="connection-state small" role="status">
             {connection}
           </p>
+          {!captainId && !presenter && board?.recordingUrl && (
+            <a
+              className="button secondary"
+              href={board.recordingUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {tr("Watch draft recording")}
+            </a>
+          )}
         </div>
       )}
       {board ? (

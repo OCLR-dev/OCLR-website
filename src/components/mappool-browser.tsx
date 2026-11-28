@@ -255,6 +255,18 @@ export function MappoolBrowser({
       : null;
   return (
     <div className={`mappool-browse ${styles.browse}`}>
+      {pool.showcaseVodUrl && (
+        <div className="actions">
+          <a
+            className="button secondary"
+            href={pool.showcaseVodUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {tr("Watch Showcase recording")}
+          </a>
+        </div>
+      )}
       <div className={`pool-summary ${styles.summary}`}>
         <span role="status">
           <strong>{entries.length}</strong> / {pool.entries.length}{" "}

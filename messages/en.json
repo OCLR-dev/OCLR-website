@@ -5368,6 +5368,14 @@
     "m20cfc6b9bc48": "Choose a round, start and end dates, and distinct match times.",
     "m6b9643caae33": "Matches use Saturday and Sunday slots within these dates. Each team can play at most once per day. Times use {timeZone}.",
     "m715970a864e4": "Could not fit all matches with one match per team per day. Extend the date range or adjust match times.",
-    "m46390479cf44": "Ranking order"
+    "m46390479cf44": "Ranking order",
+    "m85f157a5f3cd": "Watch draft recording",
+    "m96494000ee0c": "Watch Showcase recording",
+    "mfa5006ada05d": "Showcase recording settings",
+    "mece75f197cd9": "This link appears on the public page. Clear the URL to remove it.",
+    "mdb39d4d0c98d": "Draft recording settings",
+    "mb6e9ba945d88": "Finalize and release the draft before saving its recording.",
+    "m49908f22da0c": "The recording changed. Refresh before saving.",
+    "m3270015859c6": "Publish the pool before saving its Showcase recording."
   }
 }

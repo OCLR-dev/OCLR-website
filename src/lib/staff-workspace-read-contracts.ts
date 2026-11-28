@@ -120,6 +120,7 @@ export type StaffWorkspaceReadContracts = {
         lockedAt: Date | null;
         selectionLockedAt: Date | null;
         showcaseAt: Date | null;
+        showcaseVodUrl?: string | null;
         /** The legacy allowReplays field is always true on current backends. */
         showcaseGrants?: (Identity & { allowReplays?: boolean })[];
         updatedAt: Date;
@@ -151,6 +152,7 @@ export type StaffWorkspaceReadContracts = {
   };
   staffDraft: {
     canConfigure: boolean;
+    recordingUrl?: string | null;
     availablePool: Identity[];
     setupPoolSize: number | null;
   } & DraftRecords;

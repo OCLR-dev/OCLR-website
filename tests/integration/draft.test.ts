@@ -596,5 +596,46 @@ describe.skipIf(!url)(
         "finalized",
       );
     });
+    it("publishes an audited recording only for the released, finalized draft", async () => {
+      const vodUrl = "https://video.example.test/draft";
+      async function save(expectedUrl: string | null, value: string | null) {
+        const data = await staffDraft(fixture.staff, edition.slug);
+        return draftCommand(fixture.staff, edition.slug, {
+          command: { action: "recording", expectedUrl, vodUrl: value },
+          expectedVersion: data.session!.version,
+          confirmed: true,
+        });
+      }
+      await expect(save(null, vodUrl)).rejects.toMatchObject({ status: 409 });
+      await pickPlayer(fixture.a, edition.slug, await input());
+      await command("publish");
+      await pickPlayer(
+        fixture.staff,
+        edition.slug,
+        await input(fixture.players[1].osuId),
+      );
+      await command("finalize");
+
+      const before = await publicDraft(edition.slug);
+      expect(before?.state).toBe("finalized");
+      expect(before).not.toHaveProperty("recordingUrl");
+      await expect(
+        save(null, "http://video.example.test/draft"),
+      ).rejects.toMatchObject({ status: 400 });
+      expect((await save(null, vodUrl)).recordingUrl).toBe(vodUrl);
+      expect(await publicDraft(edition.slug)).toEqual({
+        ...before,
+        recordingUrl: vodUrl,
+      });
+      await expect(save(null, null)).rejects.toMatchObject({ status: 409 });
+      expect((await save(vodUrl, null)).recordingUrl).toBeNull();
+      expect(await publicDraft(edition.slug)).toEqual(before);
+      expect(
+        await db()
+          .select()
+          .from(editionEvents)
+          .where(eq(editionEvents.kind, "draft_recording")),
+      ).toHaveLength(2);
+    });
   },
 );

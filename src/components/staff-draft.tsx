@@ -12,6 +12,7 @@ import { DraftPick } from "./draft-pick";
 import { ConfirmMutation } from "./confirm-mutation";
 import { DraftOrderEditor } from "./draft-order-editor";
 import { DraftBoardView, draftLabels } from "./draft-board";
+import { RecordingSettings } from "./recording-settings";
 import styles from "./staff-draft.module.css";
 function Controls({ slug, data }: { slug: string; data: StaffDraft }) {
   const tr = useAppTranslations();
@@ -221,6 +222,7 @@ export function StaffDraftRoom({
       ? draftBoardTiers(preview, session.turnSequence)
       : undefined;
   const canPick = Boolean(!readOnly && connected && session?.state === "live");
+  const recordingUrl = data.recordingUrl ?? null;
   return (
     <>
       <p role="status" className="connection-state small">
@@ -228,6 +230,27 @@ export function StaffDraftRoom({
           ? tr("Connected · updates every 2s")
           : tr("Reconnecting · actions may be stale")}
       </p>
+      {session?.state === "finalized" &&
+        session.publicSnapshot?.state === "finalized" && (
+          <div className="actions">
+            <RecordingSettings
+              key={`${session.id}:${recordingUrl}`}
+              label={tr("Draft recording settings")}
+              savedUrl={recordingUrl}
+              endpoint={`/api/admin/tournaments/${slug}/draft`}
+              command={(vodUrl) => ({
+                command: {
+                  action: "recording",
+                  expectedUrl: recordingUrl,
+                  vodUrl,
+                },
+                expectedVersion: session.version,
+                confirmed: true,
+              })}
+              disabled={!connected}
+            />
+          </div>
+        )}
       {session?.state === "live" && !data.availablePool.length && (
         <p className="notice" role="status">
           {tr(

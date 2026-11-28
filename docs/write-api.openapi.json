@@ -417,6 +417,20 @@
           "canConfigure": {
             "type": "boolean"
           },
+          "recordingUrl": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
           "availablePool": {
             "type": "array",
             "items": {
@@ -521,6 +535,17 @@
                           },
                           "rosters": {
                             "$ref": "#/components/schemas/Read8d5a1c99ea0a"
+                          },
+                          "recordingUrl": {
+                            "anyOf": [
+                              {
+                                "type": "null",
+                                "x-oclr-undefined": true
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -584,6 +609,17 @@
                           },
                           "eligiblePool": {
                             "$ref": "#/components/schemas/Read60aa28a45c37"
+                          },
+                          "recordingUrl": {
+                            "anyOf": [
+                              {
+                                "type": "null",
+                                "x-oclr-undefined": true
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
                           },
                           "capacities": {
                             "anyOf": [
@@ -6185,6 +6221,20 @@
                       "type": "string",
                       "format": "date-time",
                       "x-oclr-date": true
+                    }
+                  ]
+                },
+                "showcaseVodUrl": {
+                  "anyOf": [
+                    {
+                      "type": "null",
+                      "x-oclr-undefined": true
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
                     }
                   ]
                 },
@@ -21421,7 +21471,7 @@
       "post": {
         "operationId": "changeDraft",
         "summary": "Configure or transition an edition draft session",
-        "description": "Requires manage_draft and the current draft version. Configure, unlock, reset and force_reset also check the setup version. Unlock and both reset commands require configure_tournament. Force reset clears all draft-origin memberships, including assignments without a matching active pick. Both reset commands require a non-live draft and preserve fixtures and match evidence. Draft transitions and publication enforce the applicable state and identity prerequisites.",
+        "description": "Requires manage_draft and the current draft version. Configure, unlock, reset and force_reset also check the setup version. Unlock and both reset commands require configure_tournament. Force reset clears all draft-origin memberships, including assignments without a matching active pick. Both reset commands require a non-live draft and preserve fixtures and match evidence. Draft transitions and publication enforce the applicable state and identity prerequisites. Recording updates require a released, finalized draft and the current recording URL; null removes the public link.",
         "security": [
           {
             "browserSession": []
@@ -21468,6 +21518,45 @@
                   },
                   "command": {
                     "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "type": "string",
+                            "const": "recording"
+                          },
+                          "expectedUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 2048,
+                                "pattern": "^https:\\/\\/[^/?#@\\\\]+(?:[/?#]|$)"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "vodUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 2048,
+                                "pattern": "^https:\\/\\/[^/?#@\\\\]+(?:[/?#]|$)"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "action",
+                          "expectedUrl",
+                          "vodUrl"
+                        ],
+                        "additionalProperties": false
+                      },
                       {
                         "type": "object",
                         "properties": {
@@ -22694,7 +22783,7 @@
       "post": {
         "operationId": "changeMappool",
         "summary": "Manage rounds and official mappools",
-        "description": "Requires manage_mappools and explicit confirmation. Existing pool and round edits check their current version. Batch and historical imports also check the resolved slots and source fingerprints. Publication and map edits enforce the current pool and fixture locks. Exhibition pools can change public visibility even after a completed fixture locks their maps. Private suggester attribution uses a current Mappooler or a workbench candidate for the same edition and beatmap. Selection locking and Showcase access require configure_tournament. Grants apply to one eligible Streamer and the confirmed, locked, unpublished pool version. Replay access starts disabled and can be changed on an existing grant.",
+        "description": "Requires manage_mappools and explicit confirmation. Existing pool and round edits check their current version. Batch and historical imports also check the resolved slots and source fingerprints. Publication and map edits enforce the current pool and fixture locks. Exhibition pools can change public visibility even after a completed fixture locks their maps. Showcase recording URLs can be saved or removed on published pools, including pools locked by completed fixtures. Private suggester attribution uses a current Mappooler or a workbench candidate for the same edition and beatmap. Selection locking and Showcase access require configure_tournament. Grants apply to one eligible Streamer and the confirmed, locked, unpublished pool version. Replay access starts disabled and can be changed on an existing grant.",
         "security": [
           {
             "browserSession": []
@@ -23246,6 +23335,49 @@
                       "expectedVersion",
                       "action",
                       "published"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "poolId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "pool_showcase_recording"
+                      },
+                      "vodUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 2048,
+                            "pattern": "^https:\\/\\/[^/?#@\\\\]+(?:[/?#]|$)"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "confirmed",
+                      "poolId",
+                      "expectedVersion",
+                      "action",
+                      "vodUrl"
                     ],
                     "additionalProperties": false
                   },

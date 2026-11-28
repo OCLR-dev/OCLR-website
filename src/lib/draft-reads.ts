@@ -3,6 +3,7 @@ import {
   captains,
   draftPicks,
   draftPoolEntries,
+  draftRecordings,
   draftSessions,
   editionState,
   memberships,
@@ -35,8 +36,15 @@ async function databaseStaffDraft(
   return db().transaction(
     async (tx) => {
       const data = await readDraftData(tx, slug);
+      const [recording] = data.session
+        ? await tx
+            .select({ vodUrl: draftRecordings.vodUrl })
+            .from(draftRecordings)
+            .where(eq(draftRecordings.sessionId, data.session.id))
+        : [];
       return {
         ...data,
+        recordingUrl: recording?.vodUrl ?? null,
         canConfigure: await hasCapability(
           actor,
           "configure_tournament",
@@ -79,6 +87,7 @@ export async function releasedDraftData(slug: string, includeTurns = false) {
     const [row] = await db()
       .select({
         snapshot: draftSessions.publicSnapshot,
+        recordingUrl: draftRecordings.vodUrl,
         captain: draftSessions.captainSnapshot,
         poolPublished: editionState.poolPublished,
         turnSequence: includeTurns
@@ -89,6 +98,10 @@ export async function releasedDraftData(slug: string, includeTurns = false) {
       })
       .from(draftSessions)
       .innerJoin(editionState, eq(editionState.slug, draftSessions.editionSlug))
+      .leftJoin(
+        draftRecordings,
+        eq(draftRecordings.sessionId, draftSessions.id),
+      )
       .where(
         and(
           eq(draftSessions.editionSlug, slug),
@@ -123,6 +136,9 @@ export async function releasedDraftData(slug: string, includeTurns = false) {
     return {
       snapshot: {
         ...row.snapshot,
+        ...(row.snapshot.state === "finalized" && row.recordingUrl
+          ? { recordingUrl: row.recordingUrl }
+          : {}),
         pool: row.poolPublished
           ? (row.captain?.eligiblePool ?? row.snapshot.pool)
           : null,
