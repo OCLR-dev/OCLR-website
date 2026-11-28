@@ -25,7 +25,7 @@ For game g, n_g is the number of observed, attributed scores (including valid ze
 - **`MRA_i = 0.7*ERA_i + 0.3*DRA_i`**, higher first.
 - Per-game RWS is the player's score divided by their winning team's total, only for an approved winning team; losing teams and tied games contribute zero. Player RWS is the mean over actual appearances.
 
-Computations use JavaScript binary64 in ascending game ID / player ID order; published metrics round to nearest 9 decimals (nonnegative half up). Rank comparisons use these metrics. Equal MRA retains competition rank ties; UID only orders display rows. Percentile inputs use average tied positions divided by N-1 (0 is best, 1 worst); RWS is ordered by RWS then DRA as upstream does. A single player's percentile inputs are null. Small comparison populations are explicitly labeled. These are relative population measures, not globally comparable skill scores.
+Computations use JavaScript binary64 in ascending game ID / player ID order; published metrics round to nearest 9 decimals (nonnegative half up). Rank comparisons use these metrics. Equal MRA retains competition rank ties; UID only orders display rows. Percentile inputs use average tied positions divided by N-1 (0 is best, 1 worst); RWS is ordered by RWS then DRA as upstream does. A single player's percentile inputs are null, and small comparison populations are placed in the unrated class. These are relative population measures, not globally comparable skill scores.
 
 To avoid cancellation for large N, the ERA implementation uses the complementary scaling factor. Its continuous equal-population limit is ERA=1 when the complement underflows. Invalid/unsafe scores, zero-sum games, conflicting duplicate game identities, unresolved teams or missing sources mark the report unavailable; no fabricated metric or partial official table is emitted. Valid zero scores still count as appearances and contribute RRA=0, unlike upstream's zero-score skip. No upstream low-score deletion, same-BID deduplication, skip/ignore or implicit EZ multiplier is reapplied to approved scores; only the explicit edition statistics policy above adjusts EZ scores.
 
@@ -55,8 +55,33 @@ Copies are compared before filtering: one actual game ID, one effective score pe
 
 ## Player evaluation (#194)
 
-`PlayerClass.kt` blob `563a8a28f5f5a98fafdd08fb1294bfadf5bab205` at the same upstream commit defines 11 ERA/DRA base categories and 33 RWS-refined V2 classes. OCLR preserves codes, strict `<` fraction boundaries and the base-category relationship. Classification version is `yumu-player-class-v2-oclr-v1`. Full code-to-name translations are in the interface catalogs under `player_class_CODE`, avoiding collisions with generic interface labels such as “Support” or “General”. The Chinese labels follow upstream terminology; the new labels and explanations are submitted for organizer review, not asserted to be approved.
+`PlayerClass.kt` blob `bcb59f0eae39c29d0909a0b0d286e50526a38e25` at upstream
+`31b3320f9` defines 11 ERA/DRA base categories and 33 RWS-refined V2 classes.
+OCLR adds one unrated category, `UN`/`UNK` (默默无闻), for any player whose
+class cannot be calculated: no recorded appearance, fewer than three comparable
+players, or a missing rank index such as RWS for a player who never appeared on
+a winning team. The rating formulas above remain pinned to
+`8b52582efaa621eec26e6ce9151924435c96a3d4`; this file was re-synchronized to the
+later upstream revision that renamed five categories and added colours. OCLR
+preserves codes, strict `<` fraction boundaries and the base-category
+relationship. Classification version is `yumu-player-class-v2-oclr-v1`. Full
+code-to-name translations are in the interface catalogs under
+`player_class_CODE`, avoiding collisions with generic interface labels such as
+“Support” or “Ordinary”. The Chinese labels follow upstream terminology; the
+labels and explanations are submitted for organizer review, not asserted to be
+approved.
 
-ERA, DRA and RWS **rank indices**, not raw ratings, are classified. The midrank convention documented above makes equal performances receive equal inputs independently of UID or iteration order. Values must be finite in [0,1]. Comparison groups smaller than three and incomplete inputs have no classification. Zero is the best relative rank; a class is contextual and has no total ordinal ordering. The public table includes the label, base code and an expandable explanation with the exact three indices and classification policy. Display category accents use MainSheet foreground and accent/success/warning/muted tokens, not hardcoded upstream text colors; labels remain understandable without color in every appearance/theme.
+Upstream also attaches one solid identity colour and one two-stop gradient to
+each category; every refinement inherits its base category. The unrated
+category uses white (`#FFFFFF`) with a `#FFFFFF` to `#CCCCCC` gradient. The
+gradient keeps the lighter stop first in all 12 groups (verified by
+`tests/unit/player-class.test.ts`), so rank-card bands run light at the top to
+dark at the bottom. Earlier codes (`WF`, `GE`, `GU`, `SG`, `FU`, `SGE`, `NAS`,
+`FIG`, `SIN`, `ANI`, `MNI`, `LCS`, `QAP`, `BGN`, `LSS`, `LSP`, `BDT`) remain
+readable: cached leaderboard generations and immutable published award releases
+are translated at read time with `storedPlayerClass`, without rewriting stored
+evidence or changing a classification.
+
+ERA, DRA and RWS **rank indices**, not raw ratings, are classified. The midrank convention documented above makes equal performances receive equal inputs independently of UID or iteration order. Values must be finite in [0,1]. Players with no appearance, a comparison group smaller than three or an incomplete index set carry the unrated class, so the interface no longer shows an unclassified row; malformed numeric inputs still produce no class. Zero is the best relative rank; a class is contextual and has no total ordinal ordering. The public table includes the label, base code and an expandable explanation with the exact three indices and classification policy. Players without a calculable class carry `UN`/`UNK`; their explanation states that no comparison exists and omits the indices. Badges mark the category with its solid upstream colour, while rank-card bands use the two-stop gradient and keep text on MainSheet foreground and contrast tokens. Labels remain understandable without colour in every appearance and brightness mode.
 
 Classification is derived afresh for each fixture/round or week using its own population. It never changes MRA, the source score, draft Tier, Captain status or awards eligibility. New-policy award snapshots record the classification version and percentile inputs/population; legacy award reports remain untouched. Profile history is scoped only to an explicitly selected edition and includes only already-public rating reports. Public/private projections and correction handling are inherited from #192/#193; classification adds no independent write endpoint or audit-reason form.

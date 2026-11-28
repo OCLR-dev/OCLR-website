@@ -30,7 +30,7 @@ type Direction = "desc" | "asc";
 type Sort = { key: SortKey; dir: Direction };
 type Ranked = { row: PlayerLeaderboardRow; rank: number };
 
-// The v1 category order: BC > CA > MF > SP > WF > GE > GU > SU > SG > NO > FU.
+// The v1 category order: BC > CA > MF > SP > WR > OR > CO > SU > LI > NO > EB > UN.
 const CLASS_ORDER = Object.keys(classRules) as (keyof typeof classRules)[];
 
 function classKey(classification: PlayerClass | null) {

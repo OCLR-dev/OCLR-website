@@ -3,28 +3,12 @@
   overflow-wrap: anywhere;
 }
 .badge {
-  border-inline-start: 3px solid var(--site-muted);
+  /* Solid category colour; rank-card bands carry the gradient instead. */
+  border-inline-start: 3px solid var(--class-color, var(--site-muted));
   padding-inline-start: 0.5rem;
   color: var(--site-foreground);
   font-weight: 600;
   cursor: pointer;
-}
-.badge[data-category="BC"],
-.badge[data-category="CA"] {
-  border-color: var(--site-accent);
-}
-.badge[data-category="MF"],
-.badge[data-category="SP"] {
-  border-color: var(--site-success);
-}
-.badge[data-category="WF"],
-.badge[data-category="GE"],
-.badge[data-category="GU"] {
-  border-color: var(--site-warning);
-}
-.badge[data-category="SU"],
-.badge[data-category="SG"] {
-  border-color: var(--site-accent-strong);
 }
 .static {
   cursor: default;

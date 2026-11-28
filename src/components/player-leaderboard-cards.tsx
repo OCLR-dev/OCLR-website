@@ -61,7 +61,7 @@ type AnyRankCardData = PlayerRankCardData | PlayerCareerRankCardData;
 const DEFAULT_SORT: Sort = { key: "mra", dir: "desc" };
 const PAGE_SIZE = 50;
 
-// The v1 category order: BC > CA > MF > SP > WF > GE > GU > SU > SG > NO > FU.
+// The v1 category order: BC > CA > MF > SP > WR > OR > CO > SU > LI > NO > EB > UN.
 const CLASS_ORDER = Object.keys(classRules) as (keyof typeof classRules)[];
 
 function classKey(classification: PlayerClass | null) {
@@ -148,8 +148,9 @@ function compareRows(a: Ranked, b: Ranked, sort: Sort) {
     if (!left && !right) return 0;
     if (!left) return 1;
     if (!right) return -1;
-    // Categories run best (BC) to worst (FU), so the descending arrow shows
-    // the strong classes first; the numeric multiplier would reverse that.
+    // Categories run best (BC) to worst (EB) with unrated players last, so the
+    // descending arrow shows the strong classes first; a numeric multiplier
+    // would reverse that.
     const cmp = left[0] - right[0] || left[1] - right[1];
     return sort.dir === "desc" ? cmp : -cmp;
   }

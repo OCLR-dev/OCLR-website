@@ -56,52 +56,8 @@
   inset-inline-start: 0;
   width: 135px;
   border-radius: inherit;
-  background: var(--rank-type-color, var(--site-muted, var(--color-muted)));
-}
-
-/* Player-class identity colours. */
-.card[data-category="BC"] {
-  --rank-type-color: #fff100;
-}
-
-.card[data-category="CA"] {
-  --rank-type-color: #ff9800;
-}
-
-.card[data-category="MF"] {
-  --rank-type-color: #22ac38;
-}
-
-.card[data-category="SP"] {
-  --rank-type-color: #b3d465;
-}
-
-.card[data-category="WF"] {
-  --rank-type-color: #0068b7;
-}
-
-.card[data-category="GE"] {
-  --rank-type-color: #bdbdbd;
-}
-
-.card[data-category="GU"] {
-  --rank-type-color: #00a0e9;
-}
-
-.card[data-category="SU"] {
-  --rank-type-color: #9922ee;
-}
-
-.card[data-category="SG"] {
-  --rank-type-color: #e4007f;
-}
-
-.card[data-category="NO"] {
-  --rank-type-color: #eb6877;
-}
-
-.card[data-category="FU"] {
-  --rank-type-color: #d32f2f;
+  /* Top-to-bottom class gradient: the lighter upstream stop leads. */
+  background: var(--class-gradient, var(--site-muted, var(--color-muted)));
 }
 
 .avatarFrame {

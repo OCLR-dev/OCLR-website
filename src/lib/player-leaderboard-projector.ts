@@ -321,6 +321,19 @@ export async function projectPlayerLeaderboard(
       ranked.length,
     );
   }
+  // Players without any approved game never enter the rating population, so
+  // they are evaluated separately and receive the unrated class.
+  for (const row of rows)
+    if (!row.classification)
+      row.classification = classifyPlayer(
+        {
+          appearances: row.appearances,
+          eraIndex: null,
+          draIndex: null,
+          rwsIndex: null,
+        },
+        ranked.length,
+      );
 
   return {
     players: rows,

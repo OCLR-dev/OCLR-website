@@ -19,7 +19,12 @@ import { awardConfigurationSchema, weeklyStandings } from "./award-model";
 import { draftAwardTiers } from "./award-tiers";
 import { HttpError } from "./http-error";
 import { draftTurnSequence } from "./live-season-columns";
-import { classifyPlayer, PLAYER_CLASS_POLICY } from "./player-class";
+import {
+  classifyPlayer,
+  normalizeStoredClassification,
+  PLAYER_CLASS_POLICY,
+  unratedPlayerClass,
+} from "./player-class";
 import { staffRoundRatings } from "./rating-data";
 import type { AwardReport } from "./staff-workspace-read-contracts";
 import { readTournament } from "./tournament-reads";
@@ -184,15 +189,36 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
         .digest("hex"),
     };
   });
-  const releases = await reader
-    .select()
-    .from(weeklyAwardReleases)
-    .where(
-      and(
-        eq(weeklyAwardReleases.editionSlug, slug),
-        eq(weeklyAwardReleases.active, true),
-      ),
-    );
+  // Published releases are immutable, so rows saved under the earlier class
+  // vocabulary are translated when they are read rather than rewritten.
+  const releases = (
+    await reader
+      .select()
+      .from(weeklyAwardReleases)
+      .where(
+        and(
+          eq(weeklyAwardReleases.editionSlug, slug),
+          eq(weeklyAwardReleases.active, true),
+        ),
+      )
+  ).map((release) => ({
+    ...release,
+    report: {
+      ...release.report,
+      candidates: release.report.candidates.map((candidate) => {
+        // An explicit null was a candidate the classifier could not place;
+        // a missing field predates classification and stays absent.
+        if (candidate.ratingClass === null)
+          return { ...candidate, ratingClass: unratedPlayerClass };
+        return candidate.ratingClass
+          ? {
+              ...candidate,
+              ratingClass: normalizeStoredClassification(candidate.ratingClass),
+            }
+          : candidate;
+      }),
+    },
+  }));
   return {
     roundRatings: await staffRoundRatings(
       slug,

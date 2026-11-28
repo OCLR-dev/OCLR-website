@@ -4330,7 +4330,7 @@
           "reports": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Readad2dbf43a664"
+              "$ref": "#/components/schemas/Readb7f5b8a76689"
             }
           },
           "releases": {
@@ -4354,7 +4354,7 @@
                   "type": "string"
                 },
                 "report": {
-                  "$ref": "#/components/schemas/Readad2dbf43a664"
+                  "$ref": "#/components/schemas/Readb7f5b8a76689"
                 },
                 "publishedBy": {
                   "type": "number"
@@ -4460,7 +4460,7 @@
                   "type": "boolean"
                 },
                 "report": {
-                  "$ref": "#/components/schemas/Readd672c12b3a1c"
+                  "$ref": "#/components/schemas/Read0523ea24363b"
                 }
               },
               "required": [
@@ -4514,7 +4514,7 @@
         ],
         "additionalProperties": false
       },
-      "Readad2dbf43a664": {
+      "Readb7f5b8a76689": {
         "type": "object",
         "properties": {
           "number": {
@@ -4527,7 +4527,7 @@
             "type": "string"
           },
           "candidates": {
-            "$ref": "#/components/schemas/Read2686b7facc7f"
+            "$ref": "#/components/schemas/Readad75230a28e1"
           },
           "mvp": {
             "type": "array",
@@ -4586,13 +4586,13 @@
         ],
         "additionalProperties": false
       },
-      "Read2686b7facc7f": {
+      "Readad75230a28e1": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/Read94d1796c29db"
+          "$ref": "#/components/schemas/Read0245375d3a3e"
         }
       },
-      "Read94d1796c29db": {
+      "Read0245375d3a3e": {
         "type": "object",
         "properties": {
           "userId": {
@@ -4641,7 +4641,7 @@
             "$ref": "#/components/schemas/Reade3879a8f03ac"
           },
           "ratingClass": {
-            "$ref": "#/components/schemas/Readd7be8940066d"
+            "$ref": "#/components/schemas/Readc9cd9a545723"
           },
           "ratingPlayerCount": {
             "anyOf": [
@@ -4758,7 +4758,7 @@
         ],
         "additionalProperties": false
       },
-      "Readd7be8940066d": {
+      "Readc9cd9a545723": {
         "anyOf": [
           {
             "type": "null",
@@ -4768,18 +4768,18 @@
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Reade5acebf64e20"
+            "$ref": "#/components/schemas/Read2dea2f89fc1f"
           }
         ]
       },
-      "Reade5acebf64e20": {
+      "Read2dea2f89fc1f": {
         "type": "object",
         "properties": {
           "category": {
-            "$ref": "#/components/schemas/Read517da9f95b7a"
+            "$ref": "#/components/schemas/Readcec316418d5e"
           },
           "code": {
-            "$ref": "#/components/schemas/Readf9aec1660720"
+            "$ref": "#/components/schemas/Readf211c30a0f2d"
           },
           "policy": {
             "type": "string",
@@ -4793,7 +4793,7 @@
         ],
         "additionalProperties": false
       },
-      "Read517da9f95b7a": {
+      "Readcec316418d5e": {
         "anyOf": [
           {
             "type": "string",
@@ -4813,15 +4813,15 @@
           },
           {
             "type": "string",
-            "const": "WF"
+            "const": "WR"
           },
           {
             "type": "string",
-            "const": "GE"
+            "const": "OR"
           },
           {
             "type": "string",
-            "const": "GU"
+            "const": "CO"
           },
           {
             "type": "string",
@@ -4829,7 +4829,7 @@
           },
           {
             "type": "string",
-            "const": "SG"
+            "const": "LI"
           },
           {
             "type": "string",
@@ -4837,11 +4837,15 @@
           },
           {
             "type": "string",
-            "const": "FU"
+            "const": "EB"
+          },
+          {
+            "type": "string",
+            "const": "UN"
           }
         ]
       },
-      "Readf9aec1660720": {
+      "Readf211c30a0f2d": {
         "anyOf": [
           {
             "type": "string",
@@ -4865,7 +4869,7 @@
           },
           {
             "type": "string",
-            "const": "SGE"
+            "const": "DGE"
           },
           {
             "type": "string",
@@ -4885,7 +4889,7 @@
           },
           {
             "type": "string",
-            "const": "NAS"
+            "const": "AAS"
           },
           {
             "type": "string",
@@ -4925,7 +4929,7 @@
           },
           {
             "type": "string",
-            "const": "FIG"
+            "const": "CRA"
           },
           {
             "type": "string",
@@ -4937,19 +4941,19 @@
           },
           {
             "type": "string",
-            "const": "SIN"
+            "const": "SES"
           },
           {
             "type": "string",
-            "const": "ANI"
+            "const": "PCR"
           },
           {
             "type": "string",
-            "const": "MNI"
+            "const": "FRD"
           },
           {
             "type": "string",
-            "const": "LCS"
+            "const": "DWT"
           },
           {
             "type": "string",
@@ -4957,23 +4961,27 @@
           },
           {
             "type": "string",
-            "const": "QAP"
+            "const": "SKK"
           },
           {
             "type": "string",
-            "const": "BGN"
+            "const": "GRH"
           },
           {
             "type": "string",
-            "const": "LSS"
+            "const": "LSH"
           },
           {
             "type": "string",
-            "const": "LSP"
+            "const": "LTS"
           },
           {
             "type": "string",
-            "const": "BDT"
+            "const": "SCD"
+          },
+          {
+            "type": "string",
+            "const": "UNK"
           }
         ]
       },
@@ -5063,14 +5071,14 @@
           "additionalProperties": false
         }
       },
-      "Readd672c12b3a1c": {
+      "Read0523ea24363b": {
         "type": "object",
         "properties": {
           "classificationPolicy": {
             "type": "string"
           },
           "players": {
-            "$ref": "#/components/schemas/Read3fa317a777eb"
+            "$ref": "#/components/schemas/Read8725b0c2532d"
           },
           "evidence": {
             "$ref": "#/components/schemas/Read7014bf550cfe"
@@ -5111,13 +5119,13 @@
         ],
         "additionalProperties": false
       },
-      "Read3fa317a777eb": {
+      "Read8725b0c2532d": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/Read59b0eb4ee7d5"
+          "$ref": "#/components/schemas/Read6073538469d6"
         }
       },
-      "Read59b0eb4ee7d5": {
+      "Read6073538469d6": {
         "type": "object",
         "properties": {
           "userId": {
@@ -5181,7 +5189,7 @@
             ]
           },
           "classification": {
-            "$ref": "#/components/schemas/Read2c425a16fc28"
+            "$ref": "#/components/schemas/Read4865ae5d1135"
           },
           "username": {
             "type": "string"
@@ -5206,13 +5214,13 @@
         ],
         "additionalProperties": false
       },
-      "Read2c425a16fc28": {
+      "Read4865ae5d1135": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Reade5acebf64e20"
+            "$ref": "#/components/schemas/Read2dea2f89fc1f"
           }
         ]
       },

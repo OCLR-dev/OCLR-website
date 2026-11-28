@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { contrastInk } from "@/lib/color-contrast";
 import { modColors } from "@/lib/mod-colors";
-import type { PlayerClass } from "@/lib/player-class";
+import { classColorVars, type PlayerClass } from "@/lib/player-class";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import {
   APPEARANCE_STOPS,
@@ -396,6 +396,7 @@ export function PlayerRankCard({
       className={styles.card}
       data-category={player.classification?.category}
       data-variant={careerBoxes ? "career" : undefined}
+      style={classColorVars(player.classification?.category)}
       aria-label={`#${player.rank} ${player.username}`}
     >
       {player.coverUrl && (

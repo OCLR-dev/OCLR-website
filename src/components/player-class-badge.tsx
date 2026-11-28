@@ -1,6 +1,6 @@
 "use client";
 import { useAppTranslations } from "@/i18n/shared";
-import type { PlayerClass } from "@/lib/player-class";
+import { classColorVars, type PlayerClass } from "@/lib/player-class";
 import type { PlayerRating } from "@/lib/yumu-rating";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import styles from "./player-class.module.css";
@@ -23,18 +23,26 @@ export function PlayerClassBadge({
       <span className="small">{classification.category}</span>
     </>
   );
+  const color = classColorVars(classification.category);
+  // The unrated class has no indices or comparison population to explain.
+  const unrated = classification.category === "UN";
   if (!showNotes)
     return (
       <span
         className={`${styles.badge} ${styles.static}`}
         data-category={classification.category}
+        style={color}
       >
         {label}
       </span>
     );
   return (
     <details className={styles.evaluation}>
-      <summary className={styles.badge} data-category={classification.category}>
+      <summary
+        className={styles.badge}
+        data-category={classification.category}
+        style={color}
+      >
         {label}
       </summary>
       <div className={styles.explanation}>
@@ -42,11 +50,15 @@ export function PlayerClassBadge({
           {names[classification.category]} · {classification.code}
         </p>
         <p>
-          {tr(
-            "Relative ERA, DRA and RWS ranks determine this category. Lower rank indices are better; equal values share a midrank.",
-          )}
+          {unrated
+            ? tr(
+                "There are not enough recorded appearances or comparable players to calculate a relative evaluation class.",
+              )
+            : tr(
+                "Relative ERA, DRA and RWS ranks determine this category. Lower rank indices are better; equal values share a midrank.",
+              )}
         </p>
-        {indices && (
+        {indices && !unrated && (
           <p>
             {["eraIndex", "draIndex", "rwsIndex"]
               .map(

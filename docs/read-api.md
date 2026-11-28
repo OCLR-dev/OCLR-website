@@ -507,6 +507,18 @@ published fixtures, public identities and eligible game scores together.
 Historical Series use the same published archive statistics release as the
 other statistics views. See [YumuRating](yumu-rating.md).
 
+Contract 1.54.0 replaces the player-evaluation code vocabulary with the
+[current upstream names](yumu-rating.md#player-evaluation-194). The 11 base
+categories are now `BC`, `CA`, `MF`, `SP`, `WR`, `OR`, `CO`, `SU`, `LI`, `NO`
+and `EB`, and twelve RWS refinements were renamed; the classification boundaries
+are unchanged. Cached leaderboard rows and immutable published award releases
+that still carry the earlier codes are translated when read. The same version
+adds the unrated category `UN` with its single code `UNK` for any player whose
+class cannot be calculated: no recorded appearance, fewer than three comparable
+players, or a missing rank index. Other classifications are unchanged; players
+that previously had no classification now carry `UN`/`UNK`. See
+[YumuRating](yumu-rating.md#player-evaluation-194).
+
 Contract 1.51.0 adds the `exhibition` milestone kind. The schedule write API
 (v0.9.0) accepts `exhibition_1`, `exhibition_2` or `exhibition_3` as the
 label. Each exhibition has one optional instant (`at`). Starting with write

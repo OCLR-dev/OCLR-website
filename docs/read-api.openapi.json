@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OCLR Read API",
-    "version": "1.53.0",
+    "version": "1.54.0",
     "description": "Versioned saved reads (#269–#272). Public projections remain public-only even with a token. Explicit invalid Authorization never falls back to anonymous/cookies. Saved-data reads do no provider work or business writes. Authenticated Showcase artwork can load an official image. Later collection pages require version and restart on 409."
   },
   "servers": [{ "url": "/" }],
@@ -53,7 +53,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -248,7 +248,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -437,7 +437,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -610,7 +610,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -773,7 +773,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               },
               "Content-Disposition": {
                 "description": "Replay attachment filename; CORS-exposed",
@@ -948,7 +948,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               },
               "Content-Disposition": {
                 "description": "Replay attachment filename; CORS-exposed",
@@ -1116,7 +1116,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -1276,7 +1276,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -1449,7 +1449,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -1630,7 +1630,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -1811,7 +1811,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -1982,7 +1982,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -2153,7 +2153,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -2324,7 +2324,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -2497,7 +2497,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -2670,7 +2670,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -2843,7 +2843,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -3027,7 +3027,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -3219,7 +3219,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -3402,7 +3402,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -3587,7 +3587,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -3755,7 +3755,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -3917,7 +3917,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -4090,7 +4090,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -4261,7 +4261,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -4432,7 +4432,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -4603,7 +4603,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -4774,7 +4774,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -4945,7 +4945,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -5129,7 +5129,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -5367,7 +5367,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -5598,7 +5598,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -5783,7 +5783,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -5966,7 +5966,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -6132,7 +6132,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -6281,7 +6281,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -6430,7 +6430,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -6628,7 +6628,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -6831,7 +6831,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -7088,7 +7088,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -7336,7 +7336,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -7485,7 +7485,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -7636,7 +7636,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -7796,7 +7796,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -7967,7 +7967,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -8140,7 +8140,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -8311,7 +8311,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -8482,7 +8482,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -8655,7 +8655,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -8826,7 +8826,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -8999,7 +8999,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -9172,7 +9172,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -9343,7 +9343,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -9520,7 +9520,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -9709,7 +9709,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -9892,7 +9892,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -10054,7 +10054,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -10205,7 +10205,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -10373,7 +10373,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -10558,7 +10558,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -10741,7 +10741,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -10930,7 +10930,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -11113,7 +11113,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -11292,7 +11292,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -11477,7 +11477,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -11643,7 +11643,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -11794,7 +11794,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -11945,7 +11945,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -12103,7 +12103,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -12259,7 +12259,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -12408,7 +12408,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -12593,7 +12593,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -12791,7 +12791,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -12997,7 +12997,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -13219,7 +13219,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -13433,7 +13433,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -13631,7 +13631,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -13810,7 +13810,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -13997,7 +13997,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               }
             },
             "content": {
@@ -14181,7 +14181,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -14378,7 +14378,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -14607,7 +14607,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -14848,7 +14848,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -15109,7 +15109,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.53.0" }
+                "schema": { "type": "string", "const": "1.54.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -20431,6 +20431,40 @@
         ],
         "additionalProperties": false
       },
+      "Read0245375d3a3e": {
+        "type": "object",
+        "properties": {
+          "userId": { "type": "number" },
+          "tier": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "appearances": { "type": "number" },
+          "performance": { "type": "number" },
+          "previousAppearances": { "type": "number" },
+          "previousPerformance": {
+            "anyOf": [{ "type": "null" }, { "type": "number" }]
+          },
+          "improvement": {
+            "anyOf": [{ "type": "null" }, { "type": "number" }]
+          },
+          "rating": { "$ref": "#/components/schemas/Reade3879a8f03ac" },
+          "ratingClass": { "$ref": "#/components/schemas/Readc9cd9a545723" },
+          "ratingPlayerCount": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "number" }
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "tier",
+          "appearances",
+          "performance",
+          "previousAppearances",
+          "previousPerformance",
+          "improvement"
+        ],
+        "additionalProperties": false
+      },
       "Read02651fcde76e": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Readed79fffe39ce" }
@@ -20470,6 +20504,32 @@
           "entryIds",
           "avoidRepeatCategory",
           "tiedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Read0523ea24363b": {
+        "type": "object",
+        "properties": {
+          "classificationPolicy": { "type": "string" },
+          "players": { "$ref": "#/components/schemas/Read8725b0c2532d" },
+          "evidence": { "$ref": "#/components/schemas/Read7014bf550cfe" },
+          "fingerprint": { "type": "string" },
+          "policy": { "type": "string", "const": "yumu-mra-v1" },
+          "gameCount": { "type": "number" },
+          "scoreCount": { "type": "number" },
+          "playerCount": { "type": "number" },
+          "issues": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": [
+          "classificationPolicy",
+          "players",
+          "evidence",
+          "fingerprint",
+          "policy",
+          "gameCount",
+          "scoreCount",
+          "playerCount",
+          "issues"
         ],
         "additionalProperties": false
       },
@@ -21306,10 +21366,6 @@
           { "$ref": "#/components/schemas/Read84f979990fe4" }
         ]
       },
-      "Read2686b7facc7f": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Read94d1796c29db" }
-      },
       "Read269c8c55a849": {
         "type": "array",
         "items": {
@@ -21425,11 +21481,18 @@
           { "type": "string", "const": "finalized" }
         ]
       },
-      "Read2c425a16fc28": {
-        "anyOf": [
-          { "type": "null" },
-          { "$ref": "#/components/schemas/Reade5acebf64e20" }
-        ]
+      "Read2dea2f89fc1f": {
+        "type": "object",
+        "properties": {
+          "category": { "$ref": "#/components/schemas/Readcec316418d5e" },
+          "code": { "$ref": "#/components/schemas/Readf211c30a0f2d" },
+          "policy": {
+            "type": "string",
+            "const": "yumu-player-class-v2-oclr-v1"
+          }
+        },
+        "required": ["category", "code", "policy"],
+        "additionalProperties": false
       },
       "Read2dfae71947e0": {
         "type": "object",
@@ -21513,6 +21576,10 @@
           { "type": "null" },
           { "$ref": "#/components/schemas/Read18c3b72eccd3" }
         ]
+      },
+      "Read352bb627f1d3": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Readf1016945a65e" }
       },
       "Read357b6bac1748": {
         "type": "object",
@@ -21733,10 +21800,6 @@
         ],
         "additionalProperties": false
       },
-      "Read3fa317a777eb": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Read59b0eb4ee7d5" }
-      },
       "Read40465fb837bf": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Readf8f63afe963c" }
@@ -21835,6 +21898,12 @@
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
           { "$ref": "#/components/schemas/Readcc90ca124d66" }
+        ]
+      },
+      "Read4865ae5d1135": {
+        "anyOf": [
+          { "type": "null" },
+          { "$ref": "#/components/schemas/Read2dea2f89fc1f" }
         ]
       },
       "Read4882dad2ad0e": {
@@ -21937,21 +22006,6 @@
           { "$ref": "#/components/schemas/Readb2000d8f58f5" }
         ]
       },
-      "Read517da9f95b7a": {
-        "anyOf": [
-          { "type": "string", "const": "BC" },
-          { "type": "string", "const": "CA" },
-          { "type": "string", "const": "MF" },
-          { "type": "string", "const": "SP" },
-          { "type": "string", "const": "WF" },
-          { "type": "string", "const": "GE" },
-          { "type": "string", "const": "GU" },
-          { "type": "string", "const": "SU" },
-          { "type": "string", "const": "SG" },
-          { "type": "string", "const": "NO" },
-          { "type": "string", "const": "FU" }
-        ]
-      },
       "Read52a708f849a1": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read850c438bb6f4" }
@@ -21966,44 +22020,6 @@
           "mapsLost": { "type": "number" }
         },
         "required": ["teamId", "wins", "losses", "mapsWon", "mapsLost"],
-        "additionalProperties": false
-      },
-      "Read59b0eb4ee7d5": {
-        "type": "object",
-        "properties": {
-          "userId": { "type": "number" },
-          "appearances": { "type": "number" },
-          "totalMu": { "type": "number" },
-          "averageMu": { "type": "number" },
-          "mq": { "type": "number" },
-          "era": { "type": "number" },
-          "dra": { "type": "number" },
-          "mra": { "type": "number" },
-          "rws": { "type": "number" },
-          "rank": { "type": "number" },
-          "eraIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "draIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "rwsIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "classification": { "$ref": "#/components/schemas/Read2c425a16fc28" },
-          "username": { "type": "string" }
-        },
-        "required": [
-          "userId",
-          "appearances",
-          "totalMu",
-          "averageMu",
-          "mq",
-          "era",
-          "dra",
-          "mra",
-          "rws",
-          "rank",
-          "eraIndex",
-          "draIndex",
-          "rwsIndex",
-          "classification",
-          "username"
-        ],
         "additionalProperties": false
       },
       "Read5a78ca8f85f6": {
@@ -22225,6 +22241,44 @@
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read381d43c4f4c2" }
       },
+      "Read6073538469d6": {
+        "type": "object",
+        "properties": {
+          "userId": { "type": "number" },
+          "appearances": { "type": "number" },
+          "totalMu": { "type": "number" },
+          "averageMu": { "type": "number" },
+          "mq": { "type": "number" },
+          "era": { "type": "number" },
+          "dra": { "type": "number" },
+          "mra": { "type": "number" },
+          "rws": { "type": "number" },
+          "rank": { "type": "number" },
+          "eraIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "draIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "rwsIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "classification": { "$ref": "#/components/schemas/Read4865ae5d1135" },
+          "username": { "type": "string" }
+        },
+        "required": [
+          "userId",
+          "appearances",
+          "totalMu",
+          "averageMu",
+          "mq",
+          "era",
+          "dra",
+          "mra",
+          "rws",
+          "rank",
+          "eraIndex",
+          "draIndex",
+          "rwsIndex",
+          "classification",
+          "username"
+        ],
+        "additionalProperties": false
+      },
       "Read60aa28a45c37": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Readad4070db87c2" }
@@ -22368,50 +22422,6 @@
       "Read6a5dae9e50e6": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Readb0180d5c6b73" }
-      },
-      "Read6a97c56944ea": {
-        "type": "object",
-        "properties": {
-          "classification": { "$ref": "#/components/schemas/Read2c425a16fc28" },
-          "username": { "type": "string" },
-          "userId": { "type": "number" },
-          "appearances": { "type": "number" },
-          "totalMu": { "type": "number" },
-          "averageMu": { "type": "number" },
-          "mq": { "type": "number" },
-          "era": { "type": "number" },
-          "dra": { "type": "number" },
-          "mra": { "type": "number" },
-          "rws": { "type": "number" },
-          "rank": { "type": "number" },
-          "eraIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "draIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "rwsIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] }
-        },
-        "required": [
-          "classification",
-          "username",
-          "userId",
-          "appearances",
-          "totalMu",
-          "averageMu",
-          "mq",
-          "era",
-          "dra",
-          "mra",
-          "rws",
-          "rank",
-          "eraIndex",
-          "draIndex",
-          "rwsIndex"
-        ],
-        "additionalProperties": false
-      },
-      "Read6aa27917924d": {
-        "anyOf": [
-          { "type": "null" },
-          { "$ref": "#/components/schemas/Readd672c12b3a1c" }
-        ]
       },
       "Read6bbfd7d3e6d1": {
         "type": "object",
@@ -22884,6 +22894,10 @@
         "required": ["round", "pick", "teamId", "osuId", "source"],
         "additionalProperties": false
       },
+      "Read8725b0c2532d": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Read6073538469d6" }
+      },
       "Read89a66b51d3eb": {
         "type": "object",
         "properties": {
@@ -23079,40 +23093,6 @@
           { "type": "null" },
           { "$ref": "#/components/schemas/Read60aa28a45c37" }
         ]
-      },
-      "Read94d1796c29db": {
-        "type": "object",
-        "properties": {
-          "userId": { "type": "number" },
-          "tier": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "appearances": { "type": "number" },
-          "performance": { "type": "number" },
-          "previousAppearances": { "type": "number" },
-          "previousPerformance": {
-            "anyOf": [{ "type": "null" }, { "type": "number" }]
-          },
-          "improvement": {
-            "anyOf": [{ "type": "null" }, { "type": "number" }]
-          },
-          "rating": { "$ref": "#/components/schemas/Reade3879a8f03ac" },
-          "ratingClass": { "$ref": "#/components/schemas/Readd7be8940066d" },
-          "ratingPlayerCount": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "number" }
-            ]
-          }
-        },
-        "required": [
-          "userId",
-          "tier",
-          "appearances",
-          "performance",
-          "previousAppearances",
-          "previousPerformance",
-          "improvement"
-        ],
-        "additionalProperties": false
       },
       "Read96d9ff4335da": {
         "type": "object",
@@ -23480,40 +23460,6 @@
         ],
         "additionalProperties": false
       },
-      "Readad2dbf43a664": {
-        "type": "object",
-        "properties": {
-          "number": { "type": "number" },
-          "startsAt": { "type": "string" },
-          "endsAt": { "type": "string" },
-          "candidates": { "$ref": "#/components/schemas/Read2686b7facc7f" },
-          "mvp": { "type": "array", "items": { "type": "number" } },
-          "mip": { "type": "array", "items": { "type": "number" } },
-          "rookie": { "type": "array", "items": { "type": "number" } },
-          "issues": { "type": "array", "items": { "type": "string" } },
-          "evidence": { "$ref": "#/components/schemas/Reada620a0db3e4d" },
-          "policy": { "type": "string" },
-          "timeZone": { "type": "string" },
-          "fingerprint": { "type": "string" },
-          "identities": { "$ref": "#/components/schemas/Read473aed6aad8c" }
-        },
-        "required": [
-          "number",
-          "startsAt",
-          "endsAt",
-          "candidates",
-          "mvp",
-          "mip",
-          "rookie",
-          "issues",
-          "evidence",
-          "policy",
-          "timeZone",
-          "fingerprint",
-          "identities"
-        ],
-        "additionalProperties": false
-      },
       "Readad4070db87c2": {
         "type": "object",
         "properties": {
@@ -23523,6 +23469,10 @@
         },
         "required": ["osuId", "username"],
         "additionalProperties": false
+      },
+      "Readad75230a28e1": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Read0245375d3a3e" }
       },
       "Readb0180d5c6b73": {
         "type": "object",
@@ -23541,38 +23491,6 @@
           "position": { "type": "number" }
         },
         "required": ["beatmapId", "category", "position"],
-        "additionalProperties": false
-      },
-      "Readb13e3848f000": {
-        "type": "object",
-        "properties": {
-          "sources": { "$ref": "#/components/schemas/Read136f340208a9" },
-          "games": { "$ref": "#/components/schemas/Readdec94bee82cc" },
-          "teamIds": {
-            "type": "array",
-            "prefixItems": [{ "type": "string" }, { "type": "string" }],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "failedScorePolicy": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "const": "include" },
-              { "type": "string", "const": "zero" }
-            ]
-          },
-          "technicalAdjudication": { "type": "boolean" },
-          "rating": { "$ref": "#/components/schemas/Read6aa27917924d" }
-        },
-        "required": [
-          "sources",
-          "games",
-          "teamIds",
-          "failedScorePolicy",
-          "technicalAdjudication",
-          "rating"
-        ],
         "additionalProperties": false
       },
       "Readb2000d8f58f5": {
@@ -23620,32 +23538,6 @@
         "required": ["field", "limit", "value", "passed"],
         "additionalProperties": false
       },
-      "Readb4689c6deb28": {
-        "type": "object",
-        "properties": {
-          "classificationPolicy": { "type": "string" },
-          "players": { "$ref": "#/components/schemas/Readc8901e4a43cd" },
-          "evidence": { "$ref": "#/components/schemas/Read7f35d4b2cbdc" },
-          "fingerprint": { "type": "string" },
-          "policy": { "type": "string", "const": "yumu-mra-v1" },
-          "gameCount": { "type": "number" },
-          "scoreCount": { "type": "number" },
-          "playerCount": { "type": "number" },
-          "issues": { "type": "array", "items": { "type": "string" } }
-        },
-        "required": [
-          "classificationPolicy",
-          "players",
-          "evidence",
-          "fingerprint",
-          "policy",
-          "gameCount",
-          "scoreCount",
-          "playerCount",
-          "issues"
-        ],
-        "additionalProperties": false
-      },
       "Readb52468c81ac5": {
         "type": "object",
         "properties": {
@@ -23689,6 +23581,40 @@
       "Readb77f5f3f4c8b": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read9310acee3389" }
+      },
+      "Readb7f5b8a76689": {
+        "type": "object",
+        "properties": {
+          "number": { "type": "number" },
+          "startsAt": { "type": "string" },
+          "endsAt": { "type": "string" },
+          "candidates": { "$ref": "#/components/schemas/Readad75230a28e1" },
+          "mvp": { "type": "array", "items": { "type": "number" } },
+          "mip": { "type": "array", "items": { "type": "number" } },
+          "rookie": { "type": "array", "items": { "type": "number" } },
+          "issues": { "type": "array", "items": { "type": "string" } },
+          "evidence": { "$ref": "#/components/schemas/Reada620a0db3e4d" },
+          "policy": { "type": "string" },
+          "timeZone": { "type": "string" },
+          "fingerprint": { "type": "string" },
+          "identities": { "$ref": "#/components/schemas/Read473aed6aad8c" }
+        },
+        "required": [
+          "number",
+          "startsAt",
+          "endsAt",
+          "candidates",
+          "mvp",
+          "mip",
+          "rookie",
+          "issues",
+          "evidence",
+          "policy",
+          "timeZone",
+          "fingerprint",
+          "identities"
+        ],
+        "additionalProperties": false
       },
       "Readb816614b908d": {
         "type": "array",
@@ -23820,6 +23746,32 @@
         "required": ["team", "label", "sourceId", "outcome"],
         "additionalProperties": false
       },
+      "Readc0e4c843fc7c": {
+        "type": "object",
+        "properties": {
+          "classificationPolicy": { "type": "string" },
+          "players": { "$ref": "#/components/schemas/Read352bb627f1d3" },
+          "evidence": { "$ref": "#/components/schemas/Read7f35d4b2cbdc" },
+          "fingerprint": { "type": "string" },
+          "policy": { "type": "string", "const": "yumu-mra-v1" },
+          "gameCount": { "type": "number" },
+          "scoreCount": { "type": "number" },
+          "playerCount": { "type": "number" },
+          "issues": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": [
+          "classificationPolicy",
+          "players",
+          "evidence",
+          "fingerprint",
+          "policy",
+          "gameCount",
+          "scoreCount",
+          "playerCount",
+          "issues"
+        ],
+        "additionalProperties": false
+      },
       "Readc19c7482b9cd": {
         "type": "object",
         "properties": {
@@ -23910,10 +23862,6 @@
             "additionalProperties": false
           }
         ]
-      },
-      "Readc8901e4a43cd": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Read6a97c56944ea" }
       },
       "Readc8b4b231443c": {
         "type": "object",
@@ -24006,6 +23954,45 @@
           { "$ref": "#/components/schemas/Readd7f3f8828166" }
         ]
       },
+      "Readc9bf1f10f2ca": {
+        "type": "object",
+        "properties": {
+          "sources": { "$ref": "#/components/schemas/Read136f340208a9" },
+          "games": { "$ref": "#/components/schemas/Readdec94bee82cc" },
+          "teamIds": {
+            "type": "array",
+            "prefixItems": [{ "type": "string" }, { "type": "string" }],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "failedScorePolicy": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "const": "include" },
+              { "type": "string", "const": "zero" }
+            ]
+          },
+          "technicalAdjudication": { "type": "boolean" },
+          "rating": { "$ref": "#/components/schemas/Readf57d61b9b7e5" }
+        },
+        "required": [
+          "sources",
+          "games",
+          "teamIds",
+          "failedScorePolicy",
+          "technicalAdjudication",
+          "rating"
+        ],
+        "additionalProperties": false
+      },
+      "Readc9cd9a545723": {
+        "anyOf": [
+          { "type": "null", "x-oclr-undefined": true },
+          { "type": "null" },
+          { "$ref": "#/components/schemas/Read2dea2f89fc1f" }
+        ]
+      },
       "Readcacb0195227f": {
         "type": "object",
         "properties": {
@@ -24042,6 +24029,22 @@
       "Readcc90ca124d66": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read2dfae71947e0" }
+      },
+      "Readcec316418d5e": {
+        "anyOf": [
+          { "type": "string", "const": "BC" },
+          { "type": "string", "const": "CA" },
+          { "type": "string", "const": "MF" },
+          { "type": "string", "const": "SP" },
+          { "type": "string", "const": "WR" },
+          { "type": "string", "const": "OR" },
+          { "type": "string", "const": "CO" },
+          { "type": "string", "const": "SU" },
+          { "type": "string", "const": "LI" },
+          { "type": "string", "const": "NO" },
+          { "type": "string", "const": "EB" },
+          { "type": "string", "const": "UN" }
+        ]
       },
       "Readcff19b2c3d86": {
         "type": "object",
@@ -24184,32 +24187,6 @@
         ],
         "additionalProperties": false
       },
-      "Readd672c12b3a1c": {
-        "type": "object",
-        "properties": {
-          "classificationPolicy": { "type": "string" },
-          "players": { "$ref": "#/components/schemas/Read3fa317a777eb" },
-          "evidence": { "$ref": "#/components/schemas/Read7014bf550cfe" },
-          "fingerprint": { "type": "string" },
-          "policy": { "type": "string", "const": "yumu-mra-v1" },
-          "gameCount": { "type": "number" },
-          "scoreCount": { "type": "number" },
-          "playerCount": { "type": "number" },
-          "issues": { "type": "array", "items": { "type": "string" } }
-        },
-        "required": [
-          "classificationPolicy",
-          "players",
-          "evidence",
-          "fingerprint",
-          "policy",
-          "gameCount",
-          "scoreCount",
-          "playerCount",
-          "issues"
-        ],
-        "additionalProperties": false
-      },
       "Readd72ff5e15875": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read0a2ee30eb68d" }
@@ -24252,13 +24229,6 @@
           "voided"
         ],
         "additionalProperties": false
-      },
-      "Readd7be8940066d": {
-        "anyOf": [
-          { "type": "null", "x-oclr-undefined": true },
-          { "type": "null" },
-          { "$ref": "#/components/schemas/Reade5acebf64e20" }
-        ]
       },
       "Readd7f3f8828166": {
         "type": "object",
@@ -24490,19 +24460,6 @@
           { "type": "null", "x-oclr-undefined": true },
           { "$ref": "#/components/schemas/Read3f08762e3e56" }
         ]
-      },
-      "Reade5acebf64e20": {
-        "type": "object",
-        "properties": {
-          "category": { "$ref": "#/components/schemas/Read517da9f95b7a" },
-          "code": { "$ref": "#/components/schemas/Readf9aec1660720" },
-          "policy": {
-            "type": "string",
-            "const": "yumu-player-class-v2-oclr-v1"
-          }
-        },
-        "required": ["category", "code", "policy"],
-        "additionalProperties": false
       },
       "Reade733c3814088": {
         "type": "array",
@@ -24758,6 +24715,44 @@
           { "$ref": "#/components/schemas/Reade733c3814088" }
         ]
       },
+      "Readf1016945a65e": {
+        "type": "object",
+        "properties": {
+          "classification": { "$ref": "#/components/schemas/Read4865ae5d1135" },
+          "username": { "type": "string" },
+          "userId": { "type": "number" },
+          "appearances": { "type": "number" },
+          "totalMu": { "type": "number" },
+          "averageMu": { "type": "number" },
+          "mq": { "type": "number" },
+          "era": { "type": "number" },
+          "dra": { "type": "number" },
+          "mra": { "type": "number" },
+          "rws": { "type": "number" },
+          "rank": { "type": "number" },
+          "eraIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "draIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "rwsIndex": { "anyOf": [{ "type": "null" }, { "type": "number" }] }
+        },
+        "required": [
+          "classification",
+          "username",
+          "userId",
+          "appearances",
+          "totalMu",
+          "averageMu",
+          "mq",
+          "era",
+          "dra",
+          "mra",
+          "rws",
+          "rank",
+          "eraIndex",
+          "draIndex",
+          "rwsIndex"
+        ],
+        "additionalProperties": false
+      },
       "Readf1461502a7b8": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
@@ -24811,6 +24806,44 @@
         },
         "required": ["minPp", "maxPp", "minRank", "maxRank"],
         "additionalProperties": false
+      },
+      "Readf211c30a0f2d": {
+        "anyOf": [
+          { "type": "string", "const": "SMA" },
+          { "type": "string", "const": "CMA" },
+          { "type": "string", "const": "IMA" },
+          { "type": "string", "const": "EGE" },
+          { "type": "string", "const": "AGE" },
+          { "type": "string", "const": "DGE" },
+          { "type": "string", "const": "BMF" },
+          { "type": "string", "const": "RMF" },
+          { "type": "string", "const": "SMF" },
+          { "type": "string", "const": "EAS" },
+          { "type": "string", "const": "AAS" },
+          { "type": "string", "const": "FAS" },
+          { "type": "string", "const": "GCW" },
+          { "type": "string", "const": "WCW" },
+          { "type": "string", "const": "BCW" },
+          { "type": "string", "const": "KPS" },
+          { "type": "string", "const": "CMN" },
+          { "type": "string", "const": "PSB" },
+          { "type": "string", "const": "MAC" },
+          { "type": "string", "const": "MIC" },
+          { "type": "string", "const": "CRA" },
+          { "type": "string", "const": "SAM" },
+          { "type": "string", "const": "HAS" },
+          { "type": "string", "const": "SES" },
+          { "type": "string", "const": "PCR" },
+          { "type": "string", "const": "FRD" },
+          { "type": "string", "const": "DWT" },
+          { "type": "string", "const": "LKD" },
+          { "type": "string", "const": "SKK" },
+          { "type": "string", "const": "GRH" },
+          { "type": "string", "const": "LSH" },
+          { "type": "string", "const": "LTS" },
+          { "type": "string", "const": "SCD" },
+          { "type": "string", "const": "UNK" }
+        ]
       },
       "Readf25d5821cb15": {
         "anyOf": [
@@ -24866,6 +24899,12 @@
         },
         "required": ["type", "options", "id", "label", "required"],
         "additionalProperties": false
+      },
+      "Readf57d61b9b7e5": {
+        "anyOf": [
+          { "type": "null" },
+          { "$ref": "#/components/schemas/Read0523ea24363b" }
+        ]
       },
       "Readf72073071c18": {
         "anyOf": [
@@ -24967,43 +25006,6 @@
           "group"
         ],
         "additionalProperties": false
-      },
-      "Readf9aec1660720": {
-        "anyOf": [
-          { "type": "string", "const": "SMA" },
-          { "type": "string", "const": "CMA" },
-          { "type": "string", "const": "IMA" },
-          { "type": "string", "const": "EGE" },
-          { "type": "string", "const": "AGE" },
-          { "type": "string", "const": "SGE" },
-          { "type": "string", "const": "BMF" },
-          { "type": "string", "const": "RMF" },
-          { "type": "string", "const": "SMF" },
-          { "type": "string", "const": "EAS" },
-          { "type": "string", "const": "NAS" },
-          { "type": "string", "const": "FAS" },
-          { "type": "string", "const": "GCW" },
-          { "type": "string", "const": "WCW" },
-          { "type": "string", "const": "BCW" },
-          { "type": "string", "const": "KPS" },
-          { "type": "string", "const": "CMN" },
-          { "type": "string", "const": "PSB" },
-          { "type": "string", "const": "MAC" },
-          { "type": "string", "const": "MIC" },
-          { "type": "string", "const": "FIG" },
-          { "type": "string", "const": "SAM" },
-          { "type": "string", "const": "HAS" },
-          { "type": "string", "const": "SIN" },
-          { "type": "string", "const": "ANI" },
-          { "type": "string", "const": "MNI" },
-          { "type": "string", "const": "LCS" },
-          { "type": "string", "const": "LKD" },
-          { "type": "string", "const": "QAP" },
-          { "type": "string", "const": "BGN" },
-          { "type": "string", "const": "LSS" },
-          { "type": "string", "const": "LSP" },
-          { "type": "string", "const": "BDT" }
-        ]
       },
       "Readfbf98bdae6d4": {
         "anyOf": [
@@ -25810,7 +25812,7 @@
             "publishedFixtures": { "type": "number" },
             "ratedFixtures": { "type": "number" },
             "complete": { "type": "boolean" },
-            "report": { "$ref": "#/components/schemas/Readb4689c6deb28" }
+            "report": { "$ref": "#/components/schemas/Readc0e4c843fc7c" }
           },
           "required": [
             "roundId",
@@ -25986,7 +25988,7 @@
                         "$ref": "#/components/schemas/Reade3879a8f03ac"
                       },
                       "ratingClass": {
-                        "$ref": "#/components/schemas/Readd7be8940066d"
+                        "$ref": "#/components/schemas/Readc9cd9a545723"
                       },
                       "ratingPlayerCount": {
                         "anyOf": [
@@ -26116,7 +26118,7 @@
               "type": "object",
               "properties": {
                 "fixtureId": { "type": "string" },
-                "details": { "$ref": "#/components/schemas/Readb13e3848f000" }
+                "details": { "$ref": "#/components/schemas/Readc9bf1f10f2ca" }
               },
               "required": ["fixtureId", "details"],
               "additionalProperties": false
@@ -26363,7 +26365,7 @@
               "details": {
                 "anyOf": [
                   { "type": "null" },
-                  { "$ref": "#/components/schemas/Readb13e3848f000" }
+                  { "$ref": "#/components/schemas/Readc9bf1f10f2ca" }
                 ]
               }
             },
@@ -26395,7 +26397,7 @@
       "publicMatchRating": {
         "anyOf": [
           { "type": "null" },
-          { "$ref": "#/components/schemas/Readb4689c6deb28" }
+          { "$ref": "#/components/schemas/Readc0e4c843fc7c" }
         ]
       },
       "publicPlayerMessages": {
@@ -27643,7 +27645,7 @@
           },
           "reports": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/Readad2dbf43a664" }
+            "items": { "$ref": "#/components/schemas/Readb7f5b8a76689" }
           },
           "releases": {
             "type": "array",
@@ -27655,7 +27657,7 @@
                 "week": { "type": "number" },
                 "revision": { "type": "number" },
                 "fingerprint": { "type": "string" },
-                "report": { "$ref": "#/components/schemas/Readad2dbf43a664" },
+                "report": { "$ref": "#/components/schemas/Readb7f5b8a76689" },
                 "publishedBy": { "type": "number" },
                 "publishedAt": {
                   "type": "string",
@@ -27716,7 +27718,7 @@
                 "publishedFixtures": { "type": "number" },
                 "ratedFixtures": { "type": "number" },
                 "complete": { "type": "boolean" },
-                "report": { "$ref": "#/components/schemas/Readd672c12b3a1c" }
+                "report": { "$ref": "#/components/schemas/Read0523ea24363b" }
               },
               "required": [
                 "roundId",
@@ -28262,7 +28264,7 @@
         "additionalProperties": false
       },
       "matchRatingWorkspace": {
-        "$ref": "#/components/schemas/Readb4689c6deb28"
+        "$ref": "#/components/schemas/Readc0e4c843fc7c"
       },
       "matchReview": {
         "type": "object",
@@ -31147,7 +31149,7 @@
                 "mra": { "type": "number" },
                 "rws": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
                 "classification": {
-                  "$ref": "#/components/schemas/Read2c425a16fc28"
+                  "$ref": "#/components/schemas/Read4865ae5d1135"
                 },
                 "wins": { "type": "number" },
                 "losses": { "type": "number" },
@@ -31346,7 +31348,7 @@
                 "pp": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
                 "classification": {
                   "anyOf": [
-                    { "$ref": "#/components/schemas/Reade5acebf64e20" },
+                    { "$ref": "#/components/schemas/Read2dea2f89fc1f" },
                     { "type": "null" }
                   ]
                 },
