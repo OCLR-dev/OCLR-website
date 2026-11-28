@@ -268,4 +268,97 @@ describe("published schedule semantics", () => {
       "Groups and ranking rules await publication. No ranking is assumed.",
     );
   });
+  it("groups and color-tones multi-group stage matches, standings, and table rows", async () => {
+    const groupATeams = [
+      { id: "a1", name: "Alpha 1" },
+      { id: "a2", name: "Alpha 2" },
+    ];
+    const groupBTeams = [
+      { id: "b1", name: "Beta 1" },
+      { id: "b2", name: "Beta 2" },
+    ];
+    const groupCTeams = [
+      { id: "c1", name: "Gamma 1" },
+      { id: "c2", name: "Gamma 2" },
+    ];
+    const matchB1 = {
+      ...fixture(groupBTeams[0], groupBTeams[1]),
+      id: "m-b1",
+      label: "B · 1",
+      roundName: "Group Stage",
+    };
+    const matchA1 = {
+      ...fixture(groupATeams[0], groupATeams[1]),
+      id: "m-a1",
+      label: "A · 2",
+      roundName: "Group Stage",
+    };
+    const matchC1 = {
+      ...fixture(groupCTeams[0], groupCTeams[1]),
+      id: "m-c1",
+      label: "C · 3",
+      roundName: "Group Stage",
+    };
+    const matchA2 = {
+      ...fixture(groupATeams[1], groupATeams[0]),
+      id: "m-a2",
+      label: "A · 4",
+      roundName: "Group Stage",
+    };
+    const allFixtures = [matchB1, matchA1, matchC1, matchA2];
+    const rules = new Map([["round", policy]]);
+    vi.mocked(publicCompetition).mockResolvedValue({
+      fixtures: allFixtures,
+      groups: [
+        {
+          key: "a",
+          name: "A",
+          version: "test",
+          ...calculateStandings(groupATeams, [matchA1, matchA2], rules),
+        },
+        {
+          key: "b",
+          name: "B",
+          version: "test",
+          ...calculateStandings(groupBTeams, [matchB1], rules),
+        },
+        {
+          key: "c",
+          name: "Group C",
+          version: "test",
+          ...calculateStandings(groupCTeams, [matchC1], rules),
+        },
+      ],
+      databaseAuthority: true,
+    });
+
+    const html = await render();
+    expect(html).toContain('class="schedule-group-filter"');
+    expect(html).toContain("All groups");
+    expect(html).toContain("Group A");
+    expect(html).toContain("Group B");
+    expect(html).toContain("Group C");
+    expect(html).not.toContain("Group Group C");
+
+    const lanes = html.match(
+      /<div class="bracket-group-lane" data-group-tone="\d+".*?(?=<div class="bracket-group-lane"|<section class="section-space)/gs,
+    );
+    expect(lanes).toHaveLength(3);
+    expect(lanes?.[0]).toContain('data-group-tone="0"');
+    expect(lanes?.[0]).toContain('data-match-id="m-a1"');
+    expect(lanes?.[0]).toContain('data-match-id="m-a2"');
+    expect(lanes?.[1]).toContain('data-group-tone="1"');
+    expect(lanes?.[1]).toContain('data-match-id="m-b1"');
+    expect(lanes?.[2]).toContain('data-group-tone="2"');
+    expect(lanes?.[2]).toContain('data-match-id="m-c1"');
+
+    expect(html).toMatch(/id="row-m-a1"[^>]*data-group-tone="0"/);
+    expect(html).toMatch(/id="row-m-b1"[^>]*data-group-tone="1"/);
+    expect(html).toMatch(/id="row-m-c1"[^>]*data-group-tone="2"/);
+    expect(html).toMatch(/data-group-tone="0"[^>]*><h3>.*?>A<\/span><\/h3>/s);
+    expect(html).toMatch(/data-group-tone="1"[^>]*><h3>.*?>B<\/span><\/h3>/s);
+    expect(html).toMatch(
+      /data-group-tone="2"[^>]*><h3>.*?>Group C<\/span><\/h3>/s,
+    );
+  });
 });

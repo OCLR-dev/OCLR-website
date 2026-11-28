@@ -139,6 +139,126 @@ export function BracketColumns({
 
   function renderRound(round: Round, lane?: string, column?: number) {
     const headingId = `round-${group.id}-${lane ? `${lane}-` : ""}${round.id}`;
+    function renderCard(match: Round["matches"][number]) {
+      return (
+        <article
+          data-match-id={match.id}
+          data-group-tone={match.groupTone}
+          className="match-card"
+          key={match.id}
+          aria-labelledby={`match-${match.id}`}
+        >
+          {renderMatch ? (
+            renderMatch(match)
+          ) : (
+            <>
+              <div className="match-meta">
+                <div className="match-meta-title">
+                  {match.groupTone !== undefined && (
+                    <span className="group-swatch" aria-hidden="true" />
+                  )}
+                  <h3 id={`match-${match.id}`}>{match.label}</h3>
+                </div>
+                <span>
+                  {match.statusLabel ??
+                    (match.status === "completed"
+                      ? tr("Completed")
+                      : tr("Pending"))}
+                </span>
+              </div>
+              {match.slots.map((slot, index) => {
+                const value0 =
+                  showSources && slot.sourceMatchId
+                    ? matchLabels.get(slot.sourceMatchId)
+                    : undefined;
+                const source =
+                  value0 && slot.kind === "winner"
+                    ? tr("Winner of match {value0}", { value0 })
+                    : value0 && slot.kind === "loser"
+                      ? tr("Loser of match {value0}", { value0 })
+                      : slot.groupSeed;
+                return (
+                  <div
+                    key={index}
+                    data-bracket-slot
+                    className={`match-slot ${match.winnerSlot === index ? "match-winner" : match.status === "completed" && match.winnerSlot !== null ? "match-loser" : ""}`}
+                  >
+                    <span>
+                      {slot.teamId ? (
+                        <Link
+                          href={
+                            teamUrls?.[slot.teamId] ??
+                            `/tournaments/${bracket.editionSlug}/teams/${slot.teamId}`
+                          }
+                        >
+                          <TeamAvatar
+                            team={{
+                              id: slot.teamId,
+                              name: slot.label,
+                              avatarKey: slot.avatarKey,
+                            }}
+                          />{" "}
+                          {slot.label}
+                        </Link>
+                      ) : (
+                        slot.label
+                      )}
+                      {match.winnerSlot === index && (
+                        <span className="sr-only"> {tr(" (winner)")}</span>
+                      )}
+                      {source && (
+                        <span className={sourceLabelClass}>{source}</span>
+                      )}
+                    </span>
+                    <strong
+                      aria-label={tr("Score {value0}", {
+                        value0: match.scores[index] ?? "unreported",
+                      })}
+                    >
+                      {match.scores[index] ?? "—"}
+                    </strong>
+                  </div>
+                );
+              })}
+              {match.note && <p className="match-note">{match.note}</p>}
+              {(match.detailsUrl || match.scheduledTime) && (
+                <p
+                  className={
+                    match.scheduledTime
+                      ? "match-note match-schedule"
+                      : "match-note"
+                  }
+                >
+                  {match.scheduledTime && <time>{match.scheduledTime}</time>}
+                  {match.detailsUrl && (
+                    <Link className="text-link" href={match.detailsUrl}>
+                      {tr("Match details")}
+                    </Link>
+                  )}
+                </p>
+              )}
+            </>
+          )}
+        </article>
+      );
+    }
+
+    const groupLanes = flat ? (group.groupLanes ?? []) : [];
+    const groupedLanes = groupLanes
+      .map((groupLane) => ({
+        ...groupLane,
+        matches: round.matches.filter(
+          (match) => match.groupKey === groupLane.key,
+        ),
+      }))
+      .filter((groupLane) => groupLane.matches.length > 0);
+    const knownGroupKeys = new Set(groupedLanes.map((item) => item.key));
+    const ungroupedMatches = groupedLanes.length
+      ? round.matches.filter(
+          (match) => !match.groupKey || !knownGroupKeys.has(match.groupKey),
+        )
+      : [];
+
     return (
       <section
         className="bracket-round"
@@ -153,105 +273,39 @@ export function BracketColumns({
             {round.label}
           </p>
         ) : null}
-        <div className="round-matches">
-          {round.matches.map((match) => (
-            <article
-              data-match-id={match.id}
-              className="match-card"
-              key={match.id}
-              aria-labelledby={`match-${match.id}`}
-            >
-              {renderMatch ? (
-                renderMatch(match)
-              ) : (
-                <>
-                  <div className="match-meta">
-                    <h3 id={`match-${match.id}`}>{match.label}</h3>
-                    <span>
-                      {match.statusLabel ??
-                        (match.status === "completed"
-                          ? tr("Completed")
-                          : tr("Pending"))}
+        {groupedLanes.length > 0 ? (
+          <>
+            <div className="bracket-group-lanes">
+              {groupedLanes.map((groupLane) => (
+                <div
+                  className="bracket-group-lane"
+                  data-group-tone={groupLane.tone}
+                  key={groupLane.key}
+                >
+                  <div className="bracket-group-lane-header">
+                    <span className="bracket-group-lane-title">
+                      <span className="group-swatch" aria-hidden="true" />
+                      <span>{groupLane.label}</span>
+                    </span>
+                    <span className="bracket-group-lane-count">
+                      {groupLane.matches.length}
                     </span>
                   </div>
-                  {match.slots.map((slot, index) => {
-                    const value0 =
-                      showSources && slot.sourceMatchId
-                        ? matchLabels.get(slot.sourceMatchId)
-                        : undefined;
-                    const source =
-                      value0 && slot.kind === "winner"
-                        ? tr("Winner of match {value0}", { value0 })
-                        : value0 && slot.kind === "loser"
-                          ? tr("Loser of match {value0}", { value0 })
-                          : slot.groupSeed;
-                    return (
-                      <div
-                        key={index}
-                        data-bracket-slot
-                        className={`match-slot ${match.winnerSlot === index ? "match-winner" : match.status === "completed" && match.winnerSlot !== null ? "match-loser" : ""}`}
-                      >
-                        <span>
-                          {slot.teamId ? (
-                            <Link
-                              href={
-                                teamUrls?.[slot.teamId] ??
-                                `/tournaments/${bracket.editionSlug}/teams/${slot.teamId}`
-                              }
-                            >
-                              <TeamAvatar
-                                team={{
-                                  id: slot.teamId,
-                                  name: slot.label,
-                                  avatarKey: slot.avatarKey,
-                                }}
-                              />{" "}
-                              {slot.label}
-                            </Link>
-                          ) : (
-                            slot.label
-                          )}
-                          {match.winnerSlot === index && (
-                            <span className="sr-only"> {tr(" (winner)")}</span>
-                          )}
-                          {source && (
-                            <span className={sourceLabelClass}>{source}</span>
-                          )}
-                        </span>
-                        <strong
-                          aria-label={tr("Score {value0}", {
-                            value0: match.scores[index] ?? "unreported",
-                          })}
-                        >
-                          {match.scores[index] ?? "—"}
-                        </strong>
-                      </div>
-                    );
-                  })}
-                  {match.note && <p className="match-note">{match.note}</p>}
-                  {(match.detailsUrl || match.scheduledTime) && (
-                    <p
-                      className={
-                        match.scheduledTime
-                          ? "match-note match-schedule"
-                          : "match-note"
-                      }
-                    >
-                      {match.scheduledTime && (
-                        <time>{match.scheduledTime}</time>
-                      )}
-                      {match.detailsUrl && (
-                        <Link className="text-link" href={match.detailsUrl}>
-                          {tr("Match details")}
-                        </Link>
-                      )}
-                    </p>
-                  )}
-                </>
-              )}
-            </article>
-          ))}
-        </div>
+                  <div className="round-matches">
+                    {groupLane.matches.map(renderCard)}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {ungroupedMatches.length > 0 && (
+              <div className="round-matches bracket-group-ungrouped">
+                {ungroupedMatches.map(renderCard)}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="round-matches">{round.matches.map(renderCard)}</div>
+        )}
       </section>
     );
   }

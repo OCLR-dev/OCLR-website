@@ -742,3 +742,99 @@
 .event-player-row p {
   line-height: 1.5;
 }
+
+/* Group filter and color legend for multi-group schedules. */
+.schedule-group-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+.schedule-group-filter button,
+.themed-site .event-schedule .schedule-group-filter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-control-border);
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-size: var(--text-support);
+  font-weight: 500;
+  box-shadow: none;
+  transform: none;
+}
+.schedule-group-filter button[data-group-tone],
+.themed-site .event-schedule .schedule-group-filter button[data-group-tone] {
+  border-color: var(--group-border);
+}
+.schedule-group-filter button:hover,
+.themed-site .event-schedule .schedule-group-filter button:hover {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  border-color: var(--site-accent);
+}
+.schedule-group-filter button[data-group-tone]:hover,
+.themed-site
+  .event-schedule
+  .schedule-group-filter
+  button[data-group-tone]:hover {
+  background: var(--group-tint);
+  color: var(--group-ink);
+  border-color: var(--group-accent);
+}
+.schedule-group-filter button[aria-pressed="true"],
+.themed-site
+  .event-schedule
+  .schedule-group-filter
+  button[aria-pressed="true"] {
+  background: var(--site-primary);
+  color: var(--site-on-primary);
+  border-color: var(--site-primary);
+  font-weight: 650;
+}
+.schedule-group-filter button[data-group-tone][aria-pressed="true"],
+.themed-site
+  .event-schedule
+  .schedule-group-filter
+  button[data-group-tone][aria-pressed="true"] {
+  background: var(--group-tint);
+  color: var(--group-ink);
+  border-color: var(--group-accent);
+  box-shadow: inset 0 0 0 1px var(--group-accent);
+}
+.schedule-group-count {
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.82;
+}
+.event-matches tr[data-group-tone] > td:first-child {
+  box-shadow: inset 3px 0 0 var(--group-accent);
+}
+.schedule-table-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-start: 0.45rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--group-tint);
+  color: var(--group-ink);
+  border: 1px solid var(--group-border);
+  font-weight: 600;
+  vertical-align: middle;
+}
+.schedule-table-group .group-swatch {
+  width: 0.4rem;
+  height: 0.4rem;
+}
+@media (pointer: coarse) {
+  .schedule-group-filter button,
+  .themed-site .schedule-group-filter button {
+    min-height: 44px;
+    padding-inline: 0.85rem;
+  }
+}

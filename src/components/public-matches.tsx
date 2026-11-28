@@ -9,6 +9,7 @@ import { useAppTranslations } from "@/i18n/shared";
 
 import Link from "./pending-link";
 import { useState } from "react";
+import { GROUP_TONE_COUNT } from "@/lib/group-tone";
 import type { PublicFixture, PublicGroup } from "@/lib/public-competition";
 import { formatDate } from "@/lib/editions";
 import styles from "./public-standings.module.css";
@@ -321,9 +322,11 @@ export function PublicMatches({
 export function GroupStandings({
   groups,
   slug,
+  groupTones,
 }: {
   groups: PublicGroup[];
   slug: string;
+  groupTones?: Record<string, number>;
 }) {
   const tr = useAppTranslations();
   const orders = new Map<
@@ -383,67 +386,77 @@ export function GroupStandings({
           )}
         </p>
       )}
-      {groups.map((g) => (
-        <article className={styles.group} key={g.key}>
-          <h3>{g.name}</h3>
-          {g.rankingPending && (
-            <p className="notice">
-              {tr(
-                "Ranking pending: confirmed fixtures, points or tiebreak rules are incomplete or inconsistent.",
+      {groups.map((g, index) => {
+        const tone =
+          groupTones?.[g.key] ??
+          (groups.length >= 2 ? index % GROUP_TONE_COUNT : undefined);
+        return (
+          <article className={styles.group} data-group-tone={tone} key={g.key}>
+            <h3>
+              {tone !== undefined && (
+                <span className="group-swatch" aria-hidden="true" />
               )}
-            </p>
-          )}
-          <div
-            className={styles.scroll}
-            role="region"
-            tabIndex={0}
-            aria-label={tr("{value0} standings; scroll horizontally", {
-              value0: g.name,
-            })}
-          >
-            <table>
-              <caption className="sr-only">{g.name}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{tr("Rank")}</th>
-                  <th scope="col">{tr("Team")}</th>
-                  <th scope="col">{labels.points}</th>
-                  <th scope="col">{labels.map_difference}</th>
-                  <th scope="col">{labels.maps_won}</th>
-                  <th scope="col">{tr("Matches played")}</th>
-                  <th scope="col">W</th>
-                  <th scope="col">L</th>
-                  <th scope="col">D</th>
-                  <th scope="col">{tr("Maps lost")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {g.rows.map((r) => (
-                  <tr key={r.team.id}>
-                    <td>{r.rank ?? "—"}</td>
-                    <th scope="row">
-                      <Link
-                        className="text-link"
-                        href={`/tournaments/${slug}/teams/${r.team.id}`}
-                      >
-                        {r.team.name}
-                      </Link>
-                    </th>
-                    <td>{r.points ?? "—"}</td>
-                    <td>{r.mapDifference}</td>
-                    <td>{r.mapsWon}</td>
-                    <td>{r.played}</td>
-                    <td>{r.wins}</td>
-                    <td>{r.losses}</td>
-                    <td>{r.draws}</td>
-                    <td>{r.mapsLost}</td>
+              <span>{g.name}</span>
+            </h3>
+            {g.rankingPending && (
+              <p className="notice">
+                {tr(
+                  "Ranking pending: confirmed fixtures, points or tiebreak rules are incomplete or inconsistent.",
+                )}
+              </p>
+            )}
+            <div
+              className={styles.scroll}
+              role="region"
+              tabIndex={0}
+              aria-label={tr("{value0} standings; scroll horizontally", {
+                value0: g.name,
+              })}
+            >
+              <table>
+                <caption className="sr-only">{g.name}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{tr("Rank")}</th>
+                    <th scope="col">{tr("Team")}</th>
+                    <th scope="col">{labels.points}</th>
+                    <th scope="col">{labels.map_difference}</th>
+                    <th scope="col">{labels.maps_won}</th>
+                    <th scope="col">{tr("Matches played")}</th>
+                    <th scope="col">W</th>
+                    <th scope="col">L</th>
+                    <th scope="col">D</th>
+                    <th scope="col">{tr("Maps lost")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </article>
-      ))}
+                </thead>
+                <tbody>
+                  {g.rows.map((r) => (
+                    <tr key={r.team.id}>
+                      <td>{r.rank ?? "—"}</td>
+                      <th scope="row">
+                        <Link
+                          className="text-link"
+                          href={`/tournaments/${slug}/teams/${r.team.id}`}
+                        >
+                          {r.team.name}
+                        </Link>
+                      </th>
+                      <td>{r.points ?? "—"}</td>
+                      <td>{r.mapDifference}</td>
+                      <td>{r.mapsWon}</td>
+                      <td>{r.played}</td>
+                      <td>{r.wins}</td>
+                      <td>{r.losses}</td>
+                      <td>{r.draws}</td>
+                      <td>{r.mapsLost}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        );
+      })}
     </section>
   );
 }

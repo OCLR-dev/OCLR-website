@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { BracketDisplay, BracketDisplayMatch } from "@/lib/bracket-model";
 import type { EventMatch } from "@/lib/event-preview";
+import { buildGroupLookup } from "@/lib/group-tone";
 import type { PublicGroup } from "@/lib/public-competition";
 import { BracketColumns } from "./bracket-columns";
 import { GroupStandings } from "./public-matches";
@@ -68,7 +69,47 @@ export function EventSchedule({
     (m) => status === "all" || m.recorded === (status === "recorded"),
   );
   const [filter, setFilter] = useState("");
+  const [selectedGroup, setSelectedGroup] = useState("");
   const selected = listed.filter((m) => m.stage === phase);
+  const showGroupDistinction = groups.length >= 2;
+  const groupLookup = buildGroupLookup(groups, (name) =>
+    tr("Group {name}", { name }),
+  );
+  function matchGroup(match: EventMatch) {
+    if (!showGroupDistinction || match.stage !== "group") return null;
+    return groupLookup.forTeams(
+      match.sides?.[0]?.team?.id,
+      match.sides?.[1]?.team?.id,
+    );
+  }
+  const activeGroup =
+    showGroupDistinction && groups.some((group) => group.key === selectedGroup)
+      ? selectedGroup
+      : "";
+  const groupMatchCounts = new Map<string, number>();
+  let groupedMatchCount = 0;
+  if (phase === "group" && showGroupDistinction) {
+    for (const match of selected) {
+      const group = matchGroup(match);
+      if (group) {
+        groupedMatchCount += 1;
+        groupMatchCounts.set(
+          group.key,
+          (groupMatchCounts.get(group.key) ?? 0) + 1,
+        );
+      }
+    }
+  }
+  const displayed =
+    phase === "group" && activeGroup
+      ? selected.filter((match) => matchGroup(match)?.key === activeGroup)
+      : selected;
+  const groupTones = showGroupDistinction
+    ? Object.fromEntries(groupLookup.groups.map((g) => [g.key, g.tone]))
+    : undefined;
+  const visibleStandingsGroups = activeGroup
+    ? groups.filter((group) => group.key === activeGroup)
+    : groups;
   const columns = [
     tr("Mappool"),
     tr("Match time"),
@@ -91,8 +132,8 @@ export function EventSchedule({
   function matchRounds() {
     type Round = BracketDisplay["groups"][number]["rounds"][number];
     const roundsById = new Map<string, Round>();
-    const matchIds = new Set(selected.map((match) => match.id));
-    for (const match of selected) {
+    const matchIds = new Set(displayed.map((match) => match.id));
+    for (const match of displayed) {
       const id = match.roundId ?? match.round;
       const round = roundsById.get(id) ?? {
         id,
@@ -117,6 +158,7 @@ export function EventSchedule({
           kind: side?.outcome ?? (team ? "team" : "tba"),
         };
       };
+      const group = matchGroup(match);
       round.matches.push({
         id: match.id,
         label: matchName(match),
@@ -139,12 +181,15 @@ export function EventSchedule({
           match.time !== "—" && match.status !== "cancelled"
             ? match.time
             : undefined,
+        groupKey: group?.key,
+        groupLabel: group?.label,
+        groupTone: group?.tone,
       });
       roundsById.set(id, round);
     }
     return (
       <BracketColumns
-        key={phase}
+        key={`${phase}:${activeGroup}`}
         bracket={{
           editionSlug: edition,
           groups: [
@@ -154,6 +199,16 @@ export function EventSchedule({
                 phaseOptions.find((option) => option.id === phase)?.label ??
                 phase,
               layout: phase === "knockout" ? undefined : "grid",
+              groupLanes:
+                phase === "group" &&
+                showGroupDistinction &&
+                groupedMatchCount > 0
+                  ? groupLookup.groups.map(({ key, label, tone }) => ({
+                      key,
+                      label,
+                      tone,
+                    }))
+                  : undefined,
               rounds: [...roundsById.values()],
             },
           ],
@@ -200,7 +255,46 @@ export function EventSchedule({
               </button>
             ))}
           </div>
-          {selected.length ? (
+          {phase === "group" &&
+            showGroupDistinction &&
+            groupedMatchCount > 0 && (
+              <div
+                className="schedule-group-filter"
+                role="group"
+                aria-label={tr("Groups")}
+              >
+                <button
+                  type="button"
+                  aria-pressed={activeGroup === ""}
+                  onClick={() => setSelectedGroup("")}
+                >
+                  <span>{tr("All groups")}</span>
+                  <span className="schedule-group-count">
+                    {selected.length}
+                  </span>
+                </button>
+                {groupLookup.groups.map((group) => (
+                  <button
+                    key={group.key}
+                    type="button"
+                    data-group-tone={group.tone}
+                    aria-pressed={activeGroup === group.key}
+                    onClick={() =>
+                      setSelectedGroup(
+                        activeGroup === group.key ? "" : group.key,
+                      )
+                    }
+                  >
+                    <span className="group-swatch" aria-hidden="true" />
+                    <span>{group.label}</span>
+                    <span className="schedule-group-count">
+                      {groupMatchCounts.get(group.key) ?? 0}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          {displayed.length ? (
             matchRounds()
           ) : (
             <p className="event-schedule-empty muted">
@@ -208,7 +302,11 @@ export function EventSchedule({
             </p>
           )}
           {phase === "group" && (
-            <GroupStandings groups={groups} slug={edition} />
+            <GroupStandings
+              groups={visibleStandingsGroups}
+              slug={edition}
+              groupTones={groupTones}
+            />
           )}
         </>
       )}
@@ -248,95 +346,114 @@ export function EventSchedule({
             <tbody>
               {listed
                 .filter((m) => !filter || m.round === filter)
-                .map((m) => (
-                  <tr
-                    key={m.id}
-                    id={`row-${m.id}`}
-                    data-status={m.status}
-                    data-forfeit={m.forfeit || undefined}
-                    data-recorded={m.recorded}
-                  >
-                    <td>
-                      <strong>
-                        {m.poolHref ? (
-                          <a href={m.poolHref}>{m.pool}</a>
-                        ) : (
-                          m.pool
-                        )}
-                      </strong>
-                      <small>{m.round}</small>
-                    </td>
-                    <td>
-                      <time>{m.time}</time>
-                      {m.roomOpenedAt && (
+                .map((m) => {
+                  const group = matchGroup(m);
+                  return (
+                    <tr
+                      key={m.id}
+                      id={`row-${m.id}`}
+                      data-status={m.status}
+                      data-forfeit={m.forfeit || undefined}
+                      data-recorded={m.recorded}
+                      data-group-tone={group?.tone}
+                    >
+                      <td>
+                        <strong>
+                          {m.poolHref ? (
+                            <a href={m.poolHref}>{m.pool}</a>
+                          ) : (
+                            m.pool
+                          )}
+                        </strong>
                         <small>
-                          {tr("MP room opened")} · {m.roomOpenedAt}
+                          {m.round}
+                          {group && (
+                            <span className="schedule-table-group">
+                              <span
+                                className="group-swatch"
+                                aria-hidden="true"
+                              />
+                              {group.name}
+                            </span>
+                          )}
                         </small>
-                      )}
-                      {m.status === "cancelled" && (
-                        <small>{tr("Cancelled")}</small>
-                      )}
-                      {m.status === "ended" && <small>{tr("Ended")}</small>}
-                    </td>
-                    <td>
-                      {m.redHref ? <a href={m.redHref}>{m.red}</a> : m.red}
-                    </td>
-                    <td className="event-score">
-                      {m.forfeit
-                        ? m.winner === 0
-                          ? `${tr("Winner")} : ${tr("Forfeit")}`
-                          : `${tr("Forfeit")} : ${tr("Winner")}`
-                        : (m.reviewScore ?? m.score)
-                          ? (m.reviewScore ?? m.score)!.join(" : ")
+                      </td>
+                      <td>
+                        <time>{m.time}</time>
+                        {m.roomOpenedAt && (
+                          <small>
+                            {tr("MP room opened")} · {m.roomOpenedAt}
+                          </small>
+                        )}
+                        {m.status === "cancelled" && (
+                          <small>{tr("Cancelled")}</small>
+                        )}
+                        {m.status === "ended" && <small>{tr("Ended")}</small>}
+                      </td>
+                      <td>
+                        {m.redHref ? <a href={m.redHref}>{m.red}</a> : m.red}
+                      </td>
+                      <td className="event-score">
+                        {m.forfeit
+                          ? m.winner === 0
+                            ? `${tr("Winner")} : ${tr("Forfeit")}`
+                            : `${tr("Forfeit")} : ${tr("Winner")}`
+                          : (m.reviewScore ?? m.score)
+                            ? (m.reviewScore ?? m.score)!.join(" : ")
+                            : "—"}
+                        {m.reviewScore && (
+                          <small>{tr("Unconfirmed records")}</small>
+                        )}
+                      </td>
+                      <td>
+                        {m.blueHref ? (
+                          <a href={m.blueHref}>{m.blue}</a>
+                        ) : (
+                          m.blue
+                        )}
+                      </td>
+                      <td>
+                        <a href={m.href ?? `#match-${m.id}`}>{matchName(m)}</a>
+                      </td>
+                      <td>
+                        {m.first
+                          ? m.first === "red"
+                            ? tr("Red team")
+                            : tr("Blue team")
                           : "—"}
-                      {m.reviewScore && (
-                        <small>{tr("Unconfirmed records")}</small>
-                      )}
-                    </td>
-                    <td>
-                      {m.blueHref ? <a href={m.blueHref}>{m.blue}</a> : m.blue}
-                    </td>
-                    <td>
-                      <a href={m.href ?? `#match-${m.id}`}>{matchName(m)}</a>
-                    </td>
-                    <td>
-                      {m.first
-                        ? m.first === "red"
-                          ? tr("Red team")
-                          : tr("Blue team")
-                        : "—"}
-                    </td>
-                    <td>{m.redBan ?? "—"}</td>
-                    <td>{m.blueBan ?? "—"}</td>
-                    <td>
-                      {(m.mps ?? (m.mp ? [m.mp] : [])).length
-                        ? (m.mps ?? [m.mp!]).map((url, index) => (
-                            <a
-                              key={url}
-                              href={url}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              {m.mps
-                                ? `MP ${index + 1}`
-                                : `${url.split("/").at(-1)} ↗`}{" "}
-                            </a>
-                          ))
-                        : "—"}
-                    </td>
-                    <td>
-                      {m.vod ? (
-                        <a href={m.vod} target="_blank" rel="noreferrer">
-                          {tr("Recording")} ↗
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td>{m.referee ?? "—"}</td>
-                    <td>{m.streamer ?? "—"}</td>
-                  </tr>
-                ))}
+                      </td>
+                      <td>{m.redBan ?? "—"}</td>
+                      <td>{m.blueBan ?? "—"}</td>
+                      <td>
+                        {(m.mps ?? (m.mp ? [m.mp] : [])).length
+                          ? (m.mps ?? [m.mp!]).map((url, index) => (
+                              <a
+                                key={url}
+                                href={url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {m.mps
+                                  ? `MP ${index + 1}`
+                                  : `${url.split("/").at(-1)} ↗`}{" "}
+                              </a>
+                            ))
+                          : "—"}
+                      </td>
+                      <td>
+                        {m.vod ? (
+                          <a href={m.vod} target="_blank" rel="noreferrer">
+                            {tr("Recording")} ↗
+                          </a>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td>{m.referee ?? "—"}</td>
+                      <td>{m.streamer ?? "—"}</td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>
