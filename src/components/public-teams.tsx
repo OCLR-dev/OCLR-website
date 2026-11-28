@@ -2,11 +2,9 @@
 
 import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import type { PublicGroup } from "@/lib/public-competition";
 import type { publishedTeams } from "@/lib/team-reads";
 import Link from "./pending-link";
 import { PlayerCard } from "./player-card";
-import { GroupStandings } from "./public-matches";
 import { TeamAvatar } from "./team-avatar";
 
 type PublishedTeam = Awaited<ReturnType<typeof publishedTeams>>[number];
@@ -40,7 +38,7 @@ function TeamSection({
         <span className="muted">#{position}</span>
         {team.avatarKey && <TeamAvatar team={team} />}
         <Link href={`/tournaments/${slug}/teams/${team.id}`}>{team.name}</Link>
-        {groupName && <span className="badge">{groupName}</span>}
+        {groupName && <span className="team-directory-group">{groupName}</span>}
       </h2>
       <ul className="archive-player-grid">
         {Array.from(players.values(), (person) => {
@@ -98,7 +96,7 @@ export function PublicTeams({
 }: {
   teams: PublishedTeam[];
   tiers: PublishedTiers;
-  groups: PublicGroup[];
+  groups: { key: string; name: string; teamIds: string[] }[];
   slug: string;
 }) {
   const tr = useAppTranslations();
@@ -106,12 +104,27 @@ export function PublicTeams({
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState("");
   const term = search.trim().toLocaleLowerCase();
-  const selected = groups.find((g) => g.key === group);
+  const selectedGroup = groups.some((option) => option.key === group)
+    ? group
+    : "";
+  const groupByTeam = new Map(
+    groups.flatMap((option) =>
+      option.teamIds.map((id) => [id, option] as const),
+    ),
+  );
+  const options = [
+    { key: "", name: tr("All teams"), count: teams.length },
+    ...groups.map((option) => ({
+      key: option.key,
+      name: option.name,
+      count: option.teamIds.length,
+    })),
+  ];
   const filtered = teams
     .map((team, index) => ({ team, position: index + 1 }))
     .filter(
       ({ team: t }) =>
-        (!selected || selected.rows.some((r) => r.team.id === t.id)) &&
+        (!selectedGroup || groupByTeam.get(t.id)?.key === selectedGroup) &&
         (!term ||
           [
             t.name,
@@ -131,25 +144,23 @@ export function PublicTeams({
     <>
       <div className="team-browse-toolbar">
         {groups.length > 0 && (
-          <div
-            className="event-pills"
-            role="group"
-            aria-label={tr("Team groups")}
-          >
-            {[["", "All teams"], ...groups.map((g) => [g.key, g.name])].map(
-              ([value, label]) => (
+          <fieldset className="team-group-filter">
+            <legend>{tr("Team groups")}</legend>
+            <div className="team-group-buttons">
+              {options.map(({ key, name, count }) => (
                 <button
-                  key={value}
+                  key={key}
                   type="button"
                   className="secondary"
-                  aria-pressed={group === value}
-                  onClick={() => setGroup(value)}
+                  aria-pressed={selectedGroup === key}
+                  onClick={() => setGroup(key)}
                 >
-                  {value ? label : tr("All teams")}
+                  {name}
+                  <span aria-hidden="true">{count}</span>
                 </button>
-              ),
-            )}
-          </div>
+              ))}
+            </div>
+          </fieldset>
         )}
         <label className="field">
           <span>{tr("Search teams")}</span>
@@ -164,31 +175,19 @@ export function PublicTeams({
       <p className="muted small" role="status">
         {filtered.length} / {teams.length} {tr(" teams")}
       </p>
-      <div
-        className={`public-team-workspace${groups.length ? " with-standings" : ""}`}
-      >
-        <div className="stack">
-          {filtered.map(({ team, position }) => (
-            <TeamSection
-              key={team.id}
-              team={team}
-              tiers={tiers}
-              position={position}
-              slug={slug}
-              groupName={
-                groups.find((g) => g.rows.some((r) => r.team.id === team.id))
-                  ?.name
-              }
-            />
-          ))}
-          {!filtered.length && (
-            <p className="notice">{tr("No teams match this search.")}</p>
-          )}
-        </div>
-        {groups.length > 0 && (
-          <aside className="team-standings">
-            <GroupStandings groups={groups} slug={slug} />
-          </aside>
+      <div className="public-team-workspace stack">
+        {filtered.map(({ team, position }) => (
+          <TeamSection
+            key={team.id}
+            team={team}
+            tiers={tiers}
+            position={position}
+            slug={slug}
+            groupName={groupByTeam.get(team.id)?.name}
+          />
+        ))}
+        {!filtered.length && (
+          <p className="notice">{tr("No teams match this search.")}</p>
         )}
       </div>
     </>

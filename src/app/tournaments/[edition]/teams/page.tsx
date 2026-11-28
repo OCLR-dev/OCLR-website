@@ -43,7 +43,11 @@ async function Issue271Page({
         <PublicTeams
           teams={teams}
           tiers={tiers}
-          groups={competition?.groups ?? []}
+          groups={(competition?.groups ?? []).map(({ key, name, rows }) => ({
+            key,
+            name,
+            teamIds: rows.map(({ team }) => team.id),
+          }))}
           slug={edition}
         />
       ) : (

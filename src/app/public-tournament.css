@@ -1674,13 +1674,44 @@ body:has(dialog[open].map-dialog) {
 .team-browse-toolbar > .field {
   flex: 1 1 260px;
 }
-.public-team-workspace {
-  display: grid;
-  gap: 1.5rem;
-  align-items: start;
+.team-group-filter {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.public-team-workspace.with-standings {
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+.team-group-filter legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: var(--text-support);
+  font-weight: 700;
+}
+.team-group-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.public-tournament .team-group-buttons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 3.5rem;
+  border-radius: 0.625rem;
+  color: var(--site-accent);
+  background: var(--site-surface);
+}
+.team-group-buttons button span {
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--site-tint);
+  font-variant-numeric: tabular-nums;
+}
+.public-tournament .team-group-buttons button[aria-pressed="true"] {
+  color: var(--site-on-primary);
+  background: var(--site-primary);
+}
+.team-group-buttons button[aria-pressed="true"] span {
+  background: color-mix(in srgb, currentColor 18%, transparent);
 }
 .team-directory-heading {
   display: flex;
@@ -1688,6 +1719,15 @@ body:has(dialog[open].map-dialog) {
   flex-wrap: wrap;
   gap: 0.75rem;
   overflow-wrap: anywhere;
+}
+.team-directory-group {
+  padding: 0.2rem 0.625rem;
+  border-inline-start: 3px solid var(--site-accent);
+  border-radius: 0.375rem;
+  color: var(--site-accent);
+  background: var(--site-tint);
+  font-size: var(--text-support);
+  font-weight: 700;
 }
 .team-roster-pending {
   display: flex;
@@ -1778,17 +1818,6 @@ body:has(dialog[open].map-dialog) {
 .public-player-identity > div > a:first-child {
   font-weight: 700;
 }
-.public-tournament .team-standings > section {
-  margin-top: 0;
-}
-.team-standings .panel {
-  padding: 1rem;
-}
-.team-standings th,
-.team-standings td {
-  font-size: var(--text-label);
-  padding: 0.5rem;
-}
 .public-tournament .directory-details {
   border-color: var(--site-border);
 }
@@ -1810,11 +1839,6 @@ body:has(dialog[open].map-dialog) {
 }
 .public-player-page .profile-statistics dd {
   color: var(--site-foreground);
-}
-@media (max-width: 1100px) {
-  .public-team-workspace.with-standings {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 760px) {
   .public-roster-grid {
