@@ -182,7 +182,7 @@ export function EventSchedule({
             ? match.time
             : undefined,
         groupKey: group?.key,
-        groupLabel: group?.label,
+        groupLabel: group?.name,
         groupTone: group?.tone,
       });
       roundsById.set(id, round);
@@ -199,16 +199,6 @@ export function EventSchedule({
                 phaseOptions.find((option) => option.id === phase)?.label ??
                 phase,
               layout: phase === "knockout" ? undefined : "grid",
-              groupLanes:
-                phase === "group" &&
-                showGroupDistinction &&
-                groupedMatchCount > 0
-                  ? groupLookup.groups.map(({ key, label, tone }) => ({
-                      key,
-                      label,
-                      tone,
-                    }))
-                  : undefined,
               rounds: [...roundsById.values()],
             },
           ],

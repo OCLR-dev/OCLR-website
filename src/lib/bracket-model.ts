@@ -95,15 +95,9 @@ export type BracketDisplayMatch = Omit<ResolvedMatch, "slots"> & {
   groupLabel?: string;
   groupTone?: number;
 };
-export type BracketDisplayGroupLane = {
-  key: string;
-  label: string;
-  tone: number;
-};
 export type BracketDisplay = Omit<ResolvedBracket, "groups"> & {
   groups: (Omit<ResolvedBracket["groups"][number], "rounds"> & {
     showAdvancement?: boolean;
-    groupLanes?: BracketDisplayGroupLane[];
     rounds: { id: string; label: string; matches: BracketDisplayMatch[] }[];
   })[];
 };

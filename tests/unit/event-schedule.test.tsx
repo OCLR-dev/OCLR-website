@@ -268,7 +268,7 @@ describe("published schedule semantics", () => {
       "Groups and ranking rules await publication. No ranking is assumed.",
     );
   });
-  it("groups and color-tones multi-group stage matches, standings, and table rows", async () => {
+  it("color-tones multi-group stage cards, standings, and table rows without redundant lane wrappers", async () => {
     const groupATeams = [
       { id: "a1", name: "Alpha 1" },
       { id: "a2", name: "Alpha 2" },
@@ -296,7 +296,7 @@ describe("published schedule semantics", () => {
     const matchC1 = {
       ...fixture(groupCTeams[0], groupCTeams[1]),
       id: "m-c1",
-      label: "C · 3",
+      label: "Match 3",
       roundName: "Group Stage",
     };
     const matchA2 = {
@@ -339,18 +339,18 @@ describe("published schedule semantics", () => {
     expect(html).toContain("Group B");
     expect(html).toContain("Group C");
     expect(html).not.toContain("Group Group C");
+    expect(html).not.toContain("bracket-group-lane");
 
-    const lanes = html.match(
-      /<div class="bracket-group-lane" data-group-tone="\d+".*?(?=<div class="bracket-group-lane"|<section class="section-space)/gs,
+    const cardA1 = html.match(/<article data-match-id="m-a1".*?<\/article>/s);
+    const cardB1 = html.match(/<article data-match-id="m-b1".*?<\/article>/s);
+    const cardC1 = html.match(/<article data-match-id="m-c1".*?<\/article>/s);
+    expect(cardA1?.[0]).toContain('data-group-tone="0"');
+    expect(cardA1?.[0]).not.toContain('class="match-group-tag"');
+    expect(cardB1?.[0]).toContain('data-group-tone="1"');
+    expect(cardC1?.[0]).toContain('data-group-tone="2"');
+    expect(cardC1?.[0]).toContain(
+      '<span class="match-group-tag">Group C</span>',
     );
-    expect(lanes).toHaveLength(3);
-    expect(lanes?.[0]).toContain('data-group-tone="0"');
-    expect(lanes?.[0]).toContain('data-match-id="m-a1"');
-    expect(lanes?.[0]).toContain('data-match-id="m-a2"');
-    expect(lanes?.[1]).toContain('data-group-tone="1"');
-    expect(lanes?.[1]).toContain('data-match-id="m-b1"');
-    expect(lanes?.[2]).toContain('data-group-tone="2"');
-    expect(lanes?.[2]).toContain('data-match-id="m-c1"');
 
     expect(html).toMatch(/id="row-m-a1"[^>]*data-group-tone="0"/);
     expect(html).toMatch(/id="row-m-b1"[^>]*data-group-tone="1"/);
