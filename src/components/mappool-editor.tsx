@@ -990,11 +990,6 @@ function MappoolEditorContent({
                             );
                             return (
                               <>
-                                {saved && (
-                                  <p className="small muted mb-0">
-                                    {tr("Suggester")} · {saved.username}
-                                  </p>
-                                )}
                                 <MappoolReplays
                                   key={entry.id}
                                   slug={slug}
@@ -1052,6 +1047,11 @@ function MappoolEditorContent({
                                     )
                                   }
                                 />
+                                {saved && (
+                                  <p className="small muted mb-0">
+                                    {tr("Suggester")} · {saved.username}
+                                  </p>
+                                )}
                               </>
                             );
                           }}
