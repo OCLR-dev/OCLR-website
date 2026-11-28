@@ -1126,6 +1126,7 @@ export const mappoolReplays = pgTable(
     size: integer("size").notNull(),
     description: text("description").notNull().default(""),
     preferred: boolean("preferred").notNull().default(false),
+    // Legacy opt-in retained for compatibility with earlier releases.
     publicPlayback: boolean("public_playback").notNull().default(false),
     uploaderId: bigint("uploader_id", { mode: "number" }).notNull(),
     uploaderName: text("uploader_name").notNull(),

@@ -94,20 +94,14 @@ export const preferredReplayWrite = {
   method: "PATCH",
   parameters: deleteReplayWrite.parameters,
   maxBodyBytes: deleteReplayWrite.maxBodyBytes,
-  request: replayWriteCommand
-    .extend({
-      preferred: z.boolean(),
-      publicPlayback: z.boolean().optional(),
-    })
-    .strict(),
-  summary: "Set a preferred replay or change its public playback setting",
+  request: replayWriteCommand.extend({ preferred: z.boolean() }).strict(),
+  summary: "Set or clear a preferred replay",
   description:
-    "Requires edition replay management permission. Public playback changes additionally require mappool management permission and an already preferred osu!standard replay. Clearing or replacing a preference revokes its public playback. Confirm the current pool version. Repeated requests with no change return the current state.",
+    "Requires edition replay management permission. The preferred osu!standard replay is available for public playback when the pool is published and a matching beatmap is cached. Confirm the current pool version. Repeated requests with no change return the current state.",
   successDescription:
     "The entry's preferred replay ID and current pool version.",
   response: z.object({
     preferredReplayId: z.uuid().nullable(),
-    publicPlayback: z.boolean().optional(),
     version,
   }),
   errors: {

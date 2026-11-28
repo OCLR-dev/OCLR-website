@@ -44,7 +44,6 @@ type Reader = Pick<ReturnType<typeof db>, "select">;
 type ReplayList = ExplicitReadData<"replayList">;
 export type ReplayItem = ReplayList[number] & {
   preferred?: boolean;
-  publicPlayback?: boolean;
 };
 function validId(id: string) {
   if (!deleteReplayWrite.parameters.replayId.safeParse(id).success)
@@ -96,7 +95,6 @@ async function databaseReplayList(
       size: mappoolReplays.size,
       description: mappoolReplays.description,
       preferred: mappoolReplays.preferred,
-      publicPlayback: mappoolReplays.publicPlayback,
       uploaderId: mappoolReplays.uploaderId,
       uploaderName: mappoolReplays.uploaderName,
       summary: mappoolReplays.summary,
@@ -106,7 +104,7 @@ async function databaseReplayList(
     .where(eq(mappoolReplays.entryId, entryId))
     .orderBy(mappoolReplays.createdAt, mappoolReplays.id);
   const items: ReplayItem[] = [];
-  for (const { preferred, publicPlayback, ...row } of rows) {
+  for (const { preferred, ...row } of rows) {
     let summary = row.summary;
     if (summary.performance?.maxCombo === undefined) {
       try {
@@ -120,7 +118,7 @@ async function databaseReplayList(
     }
     items.push({
       ...row,
-      ...(includePreference ? { preferred, publicPlayback } : {}),
+      ...(includePreference ? { preferred } : {}),
       summary,
       verification:
         entry.metadata.checksum &&
@@ -388,9 +386,7 @@ export async function setPreferredMappoolReplay(
       400,
       "Confirm the current pool version before changing replays.",
     );
-  const { preferred, publicPlayback, expectedVersion } = parsed.data;
-  if (publicPlayback !== undefined)
-    await assertCapability(actor, "manage_mappools", slug);
+  const { preferred, expectedVersion } = parsed.data;
   return db().transaction(async (tx) => {
     await tx
       .select()
@@ -398,15 +394,12 @@ export async function setPreferredMappoolReplay(
       .where(eq(editionState.slug, slug))
       .for("update");
     await assertCapability(actor, "manage_replays", slug, tx);
-    if (publicPlayback !== undefined)
-      await assertCapability(actor, "manage_mappools", slug, tx);
     await assertOperationalEdition(slug, tx);
     const { pool, entry } = await target(actor, slug, entryId, tx);
     const replays = await tx
       .select({
         id: mappoolReplays.id,
         preferred: mappoolReplays.preferred,
-        publicPlayback: mappoolReplays.publicPlayback,
         summary: mappoolReplays.summary,
       })
       .from(mappoolReplays)
@@ -418,22 +411,9 @@ export async function setPreferredMappoolReplay(
         422,
         "Replay playback is available for osu!standard.",
       );
-    const previous = replays.find((row) => row.preferred);
-    const previousId = previous?.id ?? null;
-    if (publicPlayback !== undefined && (!preferred || !replay.preferred))
-      throw new HttpError(
-        409,
-        "Select a preferred replay before changing public playback.",
-      );
-    const publicChange =
-      publicPlayback !== undefined && publicPlayback !== replay.publicPlayback;
-    const receipt = publicPlayback === undefined ? {} : { publicPlayback };
-    if (preferred === replay.preferred && !publicChange)
-      return {
-        preferredReplayId: previousId,
-        version: pool.version,
-        ...receipt,
-      };
+    const previousId = replays.find((row) => row.preferred)?.id ?? null;
+    if (preferred === replay.preferred)
+      return { preferredReplayId: previousId, version: pool.version };
     if (pool.version !== expectedVersion)
       throw new HttpError(409, "This pool changed. Refresh before confirming.");
     const preferredReplayId = preferred ? replayId : null;
@@ -445,7 +425,7 @@ export async function setPreferredMappoolReplay(
     if (preferredReplayId)
       await tx
         .update(mappoolReplays)
-        .set({ preferred: true, ...receipt })
+        .set({ preferred: true })
         .where(eq(mappoolReplays.id, preferredReplayId));
     const version = pool.version + 1;
     await tx
@@ -456,19 +436,14 @@ export async function setPreferredMappoolReplay(
       editionSlug: slug,
       poolId: pool.id,
       actorId: actor.osuId,
-      action: publicChange ? "replay_public_playback" : "replay_preference",
-      before: {
-        entryId,
-        preferredReplayId: previousId,
-        publicPlayback: previous?.publicPlayback ?? false,
-      },
+      action: "replay_preference",
+      before: { entryId, preferredReplayId: previousId },
       after: {
         entryId,
         beatmapId: entry.beatmapId,
         preferredReplayId,
-        publicPlayback: publicPlayback ?? false,
       },
     });
-    return { preferredReplayId, version, ...receipt };
+    return { preferredReplayId, version };
   });
 }
