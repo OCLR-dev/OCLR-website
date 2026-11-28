@@ -28,6 +28,9 @@ type Accumulator = {
 
 const comboTable = maxCombos.combos as Record<string, number>;
 
+/** Roster roles that can own a competitive appearance in an edition. */
+const COMPETITOR_ROLES: ReadonlySet<string> = new Set(["player", "captain"]);
+
 function seasonNumber(slug: string) {
   const match = /(\d+)$/.exec(slug);
   return match ? Number(match[1]) : 0;
@@ -143,6 +146,16 @@ export async function projectPlayerLeaderboard(
     const roster = new Map(
       statistics.players.map((player) => [player.osuId, player.username]),
     );
+    // Rosters are edition-scoped: someone who coached one season may have
+    // played another. Staff roles never own a competitive appearance in the
+    // season they coached.
+    const roles = new Map(
+      statistics.players.map((player) => [player.osuId, player.role]),
+    );
+    const competes = (osuId: number) => {
+      const role = roles.get(osuId);
+      return role === undefined || COMPETITOR_ROLES.has(role);
+    };
     const byGame = new Map<number, typeof statistics.plays>();
     for (const play of statistics.plays) {
       const rows = byGame.get(play.gameId) ?? [];
@@ -173,7 +186,7 @@ export async function projectPlayerLeaderboard(
         const teamKey = `${edition.slug}:${team}`;
         teamMapCounts.set(teamKey, (teamMapCounts.get(teamKey) ?? 0) + 1);
         for (const play of plays) {
-          if (play.teamId !== team) continue;
+          if (play.teamId !== team || !competes(play.osuId)) continue;
           const row = ensure(
             play.osuId,
             roster.get(play.osuId) ?? String(play.osuId),
@@ -193,6 +206,7 @@ export async function projectPlayerLeaderboard(
         (play) => play.score >= minimumCountedScore,
       );
       for (const play of validPlays) {
+        if (!competes(play.osuId)) continue;
         const row = ensure(
           play.osuId,
           roster.get(play.osuId) ?? String(play.osuId),

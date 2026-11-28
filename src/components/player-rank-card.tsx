@@ -69,6 +69,16 @@ const STAT_COLOR_STOPS: Record<StatKey, ColorStops> = {
 
 const MRA_COLOR_STOPS = PERFORMANCE_STOPS;
 
+/** Season stats with no valid value when a player never counted an appearance. */
+const NO_APPEARANCE_STATS: ReadonlySet<StatKey> = new Set([
+  "rws",
+  "winRate",
+  "participation",
+]);
+
+/** The neutral fill that marks a stat as having no valid data. */
+const NO_DATA_COLOR = "#ffffff";
+
 function statColor(
   key: StatKey,
   value: number | null,
@@ -202,11 +212,17 @@ export function PlayerRankCard({
   const [nameOverflow, setNameOverflow] = useState(0);
   const positions: Partial<Record<StatKey, number | null>> =
     "career" in player ? player.careerPositions : player.statPositions;
-  const mraValue = "career" in player ? null : formatStat(player.mra, 2);
+  // A player without a counted appearance has no ranked season data, so the
+  // card shows zeroes on a neutral background instead of the null marks.
+  const noAppearances = !("career" in player) && player.stats.appearances === 0;
+  const mraValue =
+    "career" in player ? null : formatStat(noAppearances ? 0 : player.mra, 2);
   const mraColor =
     "career" in player
       ? "#aaaaaa"
-      : bandColor(MRA_COLOR_STOPS, player.mraPosition);
+      : noAppearances
+        ? NO_DATA_COLOR
+        : bandColor(MRA_COLOR_STOPS, player.mraPosition);
   const mraInk = contrastInk(mraColor);
 
   useEffect(() => {
@@ -225,6 +241,10 @@ export function PlayerRankCard({
   }, [player.username]);
 
   const marquee = nameOverflow > 0;
+  // Keep a missing season value as 0 once no appearance was counted, so the
+  // card never mixes null marks with the zero appearance count beside them.
+  const seasonPercent = (value: number | null) =>
+    noAppearances ? 0 : value === null ? null : value * 100;
   const box = (
     key: StatKey,
     label: string,
@@ -235,7 +255,10 @@ export function PlayerRankCard({
     trophy?: TrophyTier,
   ): StatBoxData => {
     const formatted = formatStat(value, digits, suffix);
-    const color = statColor(key, value, positions[key] ?? null);
+    const color =
+      noAppearances && NO_APPEARANCE_STATS.has(key)
+        ? NO_DATA_COLOR
+        : statColor(key, value, positions[key] ?? null);
     return {
       key,
       label,
@@ -351,13 +374,7 @@ export function PlayerRankCard({
     "career" in player
       ? []
       : [
-          box(
-            "rws",
-            tr("RWS"),
-            player.stats.rws === null ? null : player.stats.rws * 100,
-            1,
-            50,
-          ),
+          box("rws", tr("RWS"), seasonPercent(player.stats.rws), 1, 50),
           box("wins", tr("Wins"), player.stats.wins, 0, 50),
           box("losses", tr("Losses"), player.stats.losses, 0, 50),
           box(
@@ -370,7 +387,7 @@ export function PlayerRankCard({
           box(
             "winRate",
             tr("Win rate"),
-            player.stats.winRate === null ? null : player.stats.winRate * 100,
+            seasonPercent(player.stats.winRate),
             1,
             65,
             "%",
@@ -378,9 +395,7 @@ export function PlayerRankCard({
           box(
             "participation",
             tr("Participation"),
-            player.stats.participation === null
-              ? null
-              : player.stats.participation * 100,
+            seasonPercent(player.stats.participation),
             1,
             65,
             "%",
