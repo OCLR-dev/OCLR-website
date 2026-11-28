@@ -19,7 +19,7 @@ export function BwsCardNoteTrigger({
   ...button
 }: { onOpenLabel: string } & Pick<
   ComponentProps<"button">,
-  "ref" | "popoverTarget"
+  "ref" | "popoverTarget" | "onClick"
 >) {
   return (
     <button

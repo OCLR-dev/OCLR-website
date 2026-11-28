@@ -70,6 +70,31 @@ test("the improvement index carries the faster-than-typical colour band", async 
   await expect(value).toHaveClass(/bws-value--rank-tier/);
 });
 
+test("hovering a rating note trigger opens its explanation", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "hover is a mouse interaction");
+  await page.goto("/player-profile-cover?rating-notes");
+  await expect(page.locator(".bws-card")).toHaveClass(/bws-card--with-ratings/);
+  const metric = page
+    .locator(".bws-card-metric")
+    .filter({ has: page.getByText("SIP", { exact: true }) });
+  await metric.getByRole("button").hover();
+
+  const note = page.locator("[popover]:popover-open");
+  await expect(note).toBeVisible();
+  await expect(note).toContainText("Overall SIP rating: -4");
+
+  // A click on the icon the pointer already hovers keeps the note open.
+  await metric.getByRole("button").click();
+  await expect(note).toBeVisible();
+
+  // Leaving the icon closes the note again, like the other hover hints.
+  await page.mouse.move(0, 0);
+  await expect(note).toHaveCount(0);
+});
+
 for (const display of ["rating-notes", "compact-notes"]) {
   test(`the ${display} profile controls expose both saved rating breakdowns`, async ({
     page,

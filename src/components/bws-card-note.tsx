@@ -1,13 +1,20 @@
 "use client";
 
 import {
+  useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { BwsCardNoteTrigger } from "./profile-info";
+
+// A short grace period lets the pointer cross the gap between the trigger and
+// the note without the note closing underneath it.
+const HOVER_CLOSE_DELAY = 160;
 
 export function BwsCardNote({
   label,
@@ -20,6 +27,47 @@ export function BwsCardNote({
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  // Whether the pointer opened the current note. Click/keyboard notes stay open
+  // when the pointer moves away; hover notes close again like the old tooltip.
+  const hoverOpened = useRef(false);
+  const closeTimer = useRef<number | null>(null);
+
+  const cancelPendingClose = useCallback(() => {
+    if (closeTimer.current === null) return;
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }, []);
+
+  const handlePointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
+    // Touch taps must keep toggling on click; only a hovering mouse opens the
+    // note by itself.
+    if (event.pointerType !== "mouse") return;
+    cancelPendingClose();
+    const note = panel.current;
+    if (!note || note.matches(":popover-open")) return;
+    hoverOpened.current = true;
+    note.showPopover();
+  };
+
+  const handlePointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || !hoverOpened.current) return;
+    cancelPendingClose();
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      const note = panel.current;
+      if (!note || !note.matches(":popover-open")) return;
+      // Keyboard focus inside the note keeps it open while the pointer leaves.
+      if (note.contains(document.activeElement)) return;
+      hoverOpened.current = false;
+      note.hidePopover();
+    }, HOVER_CLOSE_DELAY);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const button = trigger.current;
@@ -79,11 +127,21 @@ export function BwsCardNote({
   }, [open]);
 
   return (
-    <div className="bws-card-note">
+    <div
+      className="bws-card-note"
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+    >
       <BwsCardNoteTrigger
         ref={trigger}
         popoverTarget={id}
         onOpenLabel={label}
+        onClick={(event) => {
+          // A mouse click always lands on an icon the pointer already hovered,
+          // so the note is open; let clicking it keep the note instead of
+          // toggling it away.
+          if (hoverOpened.current) event.preventDefault();
+        }}
       />
       <div
         ref={panel}
@@ -91,9 +149,14 @@ export function BwsCardNote({
         className="bws-card-note-panel"
         role="note"
         popover="auto"
-        onToggle={(event) =>
-          setOpen(event.currentTarget.matches(":popover-open"))
-        }
+        onToggle={(event) => {
+          const isOpen = event.currentTarget.matches(":popover-open");
+          setOpen(isOpen);
+          if (!isOpen) {
+            hoverOpened.current = false;
+            cancelPendingClose();
+          }
+        }}
       >
         {children}
       </div>

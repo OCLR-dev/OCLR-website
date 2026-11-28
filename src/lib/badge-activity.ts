@@ -11,9 +11,9 @@ export type BadgeActivity = "gameplay" | "mapping" | "contest" | "others";
 // 明确排除工作人员/职能人员（Staff 与 gameplay 无关）
 const STAFF = /\b(?:staff|commentator|streamer|referee|host|organizer)\b/i;
 
-// 创作与制图类
+// 创作与制图类（含 "Beatmapping" 这类不带词边界的派生词）
 const MAPPING =
-    /\bmapp(?:er|ing|ool)|\bbeatmaps?\b|\bmod(?:ding|der)\b|\bstoryboards?\b|\bskins?\b|\bnominators?\b|\bspotlights?\b|\bproject\s+loved\b|\bwikis?\b/i;
+    /\bmapp(?:er|ing|ool)|\bbeatmaps?\b|\bbeatmapping\b|\bmod(?:ding|der)\b|\bstoryboards?\b|\bskins?\b|\bnominators?\b|\bspotlights?\b|\bproject\s+loved\b|\bwikis?\b/i;
 
 // 创意竞赛类（非游戏实操对战）。
 // 注意：部分 contest 名称中不含 "contest" 一词，只叫 "XX Cup"（如 Pending Cup、
@@ -30,6 +30,14 @@ const WORLD_CUP_PLACEMENT =
 // 扩大泛锦标赛/杯赛/联赛关键词（覆盖 cup, tourney, championship, league 等）
 const TOURNAMENT_TERMS =
     /\b(?:tournaments?|tourney|tourneys|cups?|championships?|league)\b/i;
+
+// 部分赛事只以缩写命名，描述里不含 tournament/cup/league 等通用词，
+// 按赛事名显式收录。OCNCC = osu! Cheerful Novices cute cherubic（萌萌乐）。
+const TOURNAMENT_NAMES = /\bocncc\b/i;
+
+// 部分赛事只以 "Winning team of <赛事名>" 的形式发放徽章，赛事名本身可能不含
+// 上面的关键词（如 Corsace Closed），因此把 "winning team" 也视作赛事相关。
+const WINNING_TEAM = /\bwinning\s+team\b/i;
 
 export function classifyBadgeActivity(
     name: string | null | undefined,
@@ -53,8 +61,14 @@ export function classifyBadgeActivity(
     return "others";
   }
 
-  // 5. 其他各类锦标赛、杯赛、联赛（如 yutang cup winner）统一归为 gameplay
-  if (TOURNAMENT_TERMS.test(badge)) return "gameplay";
+  // 5. 其他各类锦标赛、杯赛、联赛（如 yutang cup winner）、按名称收录的
+  //    赛事缩写（如 OCNCC）以及赛事冠军队伍（winning team）统一归为 gameplay
+  if (
+    TOURNAMENT_TERMS.test(badge) ||
+    TOURNAMENT_NAMES.test(badge) ||
+    WINNING_TEAM.test(badge)
+  )
+    return "gameplay";
 
   return "others";
 }
