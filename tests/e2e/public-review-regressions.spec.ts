@@ -106,11 +106,11 @@ test.describe("PR 191 public data regressions", () => {
       .where(eq(editionState.slug, edition.slug));
     await page.goto("/");
     await expect(page.locator(".home-registration-link")).toContainText(
-      "Registration closed",
+      "Tournament schedule",
     );
     await expect(page.locator(".home-registration-link")).toHaveAttribute(
       "href",
-      "/tournaments/test-cup",
+      "/tournaments/test-cup/schedule",
     );
     await db()
       .update(editionState)

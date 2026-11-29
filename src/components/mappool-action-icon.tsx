@@ -6,6 +6,7 @@ export function MappoolActionIcon({
     | "refresh"
     | "remove"
     | "replays"
+    | "review"
     | "play"
     | "cache"
     | "cached"
@@ -37,6 +38,9 @@ export function MappoolActionIcon({
         <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
       )}
       {kind === "play" && <path d="m9 6 10 6-10 6Z" fill="currentColor" />}
+      {kind === "review" && (
+        <path d="M20 4H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h3v3l4-3h9a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1ZM7 9h10M7 13h7" />
+      )}
       {kind === "replays" && (
         <>
           <rect x="3" y="3" width="18" height="18" rx="4" />

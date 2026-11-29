@@ -12,6 +12,8 @@ import {
 import type { User } from "./auth/sessions";
 import { openExhibitionSides } from "./exhibition-sides";
 import { fixtureAvailabilityReadColumns } from "./live-season-columns";
+import { HttpError } from "./http-error";
+import { playerTimetableWorkspace } from "./player-workspace";
 import {
   assertScheduleBrowserChannel,
   readScheduleContext,
@@ -51,6 +53,22 @@ export async function scheduleWorkspace(actor: User, slug: string) {
         : [];
       // Staff review never loads personal availability. Captains only read their own team's rows.
       const ownTeamId = c.own?.membership.teamId;
+      const timetable =
+        ownTeamId &&
+        visible.some(({ fixture }) =>
+          [fixture.homeTeamId, fixture.awayTeamId].includes(ownTeamId),
+        )
+          ? await playerTimetableWorkspace(actor, slug, actor.osuId, tx).catch(
+              (error: unknown) => {
+                if (
+                  error instanceof HttpError &&
+                  (error.status === 403 || error.status === 404)
+                )
+                  return null;
+                throw error;
+              },
+            )
+          : null;
       const captain = ownTeamId
         ? c.currentCaptain(ownTeamId) === actor.osuId
         : false;
@@ -120,6 +138,17 @@ export async function scheduleWorkspace(actor: User, slug: string) {
         actorId: actor.osuId,
         captain,
         ownTeamId: ownTeamId ?? null,
+        timetable: timetable
+          ? timetable.teamAvailability.length
+            ? timetable.teamAvailability
+            : [
+                {
+                  userId: timetable.owner.osuId,
+                  username: timetable.owner.username,
+                  intervals: timetable.intervals,
+                },
+              ]
+          : [],
         fixtures: visible.map(({ fixture: f, roundName }) => {
           const { eligible } = c.match(f);
           const rows = availability.filter(

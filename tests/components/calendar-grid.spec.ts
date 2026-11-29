@@ -74,7 +74,8 @@ for (const theme of ["light", "dark"]) {
     page,
   }, info) => {
     await page.clock.install({ time: new Date("2026-11-01T08:00:00Z") });
-    await page.goto(`/schedule-selection?theme=${theme}`);
+    await page.goto(`/schedule-selection?fixture&theme=${theme}`);
+    await page.getByText("Schedule calendar", { exact: true }).click();
     await page.locator(".schedule-time-scroller").waitFor();
     for (const view of ["Day", "Week"]) {
       await page

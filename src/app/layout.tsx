@@ -32,7 +32,10 @@ import { SiteFrame } from "@/components/site-frame";
 import { Header } from "@/components/header";
 import { AppearanceProvider } from "@/components/appearance-provider";
 import { inheritedAppearance } from "@/lib/appearance-scope";
-import { tournamentSiteContext } from "@/lib/tournament-reads";
+import {
+  tournamentSiteContext,
+  type WorkspaceEdition,
+} from "@/lib/tournament-reads";
 import { cookies, headers } from "next/headers";
 import {
   readThemePreference,
@@ -121,6 +124,7 @@ async function RootLayoutContent({
   let streaming = false;
   let scopes: AppearanceScope[] = [];
   let chatEditions: ChatEdition[] = [];
+  let workspaceEditions: WorkspaceEdition[] = [];
   if (remote) {
     try {
       const connection = await frontendConnection();
@@ -168,7 +172,7 @@ async function RootLayoutContent({
     } catch {
       authUnavailable = true;
     }
-    ({ scopes, chatEditions } = await tournamentSiteContext(
+    ({ scopes, chatEditions, workspaceEditions } = await tournamentSiteContext(
       user,
       Boolean(chatConfiguration()),
     ));
@@ -233,6 +237,7 @@ async function RootLayoutContent({
                         staff,
                         developer,
                         streaming,
+                        workspaceEditions,
                       }
                     : null
                 }

@@ -27,7 +27,7 @@ import teams from "./en/teams.json" with { type: "json" };
 import tournaments from "./en/tournaments.json" with { type: "json" };
 import wiki from "./en/wiki.json" with { type: "json" };
 
-const messages = {
+const messages: { ui: Record<string, string> } = {
   ui: {
     ...account,
     ...admin,

@@ -32,140 +32,79 @@ async function selectRange(page: Page, mobile: boolean) {
     await page.mouse.up();
   }
 }
-async function fillRange(page: Page, end = "22:00", start = "20:00") {
-  await page
-    .getByLabel("Available from: date", { exact: true })
-    .fill("2026-11-01");
-  await page
-    .getByLabel("Available from: time (HH:mm)", { exact: true })
-    .fill(start);
-  await page
-    .getByLabel("Available until: date", { exact: true })
-    .fill("2026-11-01");
-  await page
-    .getByLabel("Available until: time (HH:mm)", { exact: true })
-    .fill(end);
-}
 
-test("removing an earlier slot keeps the edit on the same interval through save", async ({
+test("shows the captain's timetable with teammates and preserves each availability status", async ({
   page,
 }) => {
-  await page.goto("/schedule-selection?fixture");
-  const add = page.getByRole("button", { name: "Add time slot", exact: true });
-  const rows = page.locator(".schedule-slots li");
-  await fillRange(page, "21:00");
-  await add.click();
-  await fillRange(page, "23:00", "22:00");
-  await add.click();
-  await rows.nth(1).getByRole("button", { name: "Edit" }).click();
-  const end = page.getByLabel("Available until: time (HH:mm)", { exact: true });
-  await end.fill("21:30");
-  await rows.first().getByRole("button", { name: "Remove" }).click();
-
-  await expect(end).toHaveValue("21:30");
-  await expect(page.locator(".schedule-selection")).toHaveCount(1);
-  await page.getByRole("button", { name: "Update time slot" }).click();
-
-  const writes: unknown[] = [];
-  await page.route(
-    "**/api/tournaments/synthetic/schedule/requests",
-    (route) => {
-      if (route.request().method() === "POST") {
-        writes.push(route.request().postDataJSON());
-        return route.fulfill({ json: { ok: true } });
-      }
-      return route.fulfill({ json: { fixtures: [], requests: [] } });
-    },
-  );
-  await page.getByRole("button", { name: "Save availability" }).click();
-  await expect
-    .poll(() => writes)
-    .toEqual([
-      expect.objectContaining({
-        action: "availability",
-        intervals: [
-          {
-            start: "2026-11-01T12:00:00.000Z",
-            end: "2026-11-01T13:30:00.000Z",
-          },
-          {
-            start: "2026-11-01T14:00:00.000Z",
-            end: "2026-11-01T15:00:00.000Z",
-          },
-        ],
-      }),
-    ]);
+  await page.goto("/schedule-selection?fixture&captain");
+  const team = page.getByRole("region", { name: "Team availability" });
+  await expect(
+    team.getByRole("link", { name: "Season timetable" }),
+  ).toHaveAttribute("href", "/tournaments/synthetic/player/availability");
+  await expect(team.locator("li[data-own=true]")).toContainText("You");
+  const teammate = team
+    .locator(".schedule-availability-roster > li")
+    .filter({ hasText: "Synthetic teammate" });
+  await expect(teammate.getByText("Available", { exact: true })).toBeVisible();
+  await expect(teammate.getByText("Unsure", { exact: true })).toBeVisible();
+  await expect(
+    teammate.getByText("Unavailable", { exact: true }),
+  ).toBeVisible();
+  await expect(team.getByText("Not submitted", { exact: true })).toHaveCount(1);
+  await expect(team.getByRole("progressbar")).toHaveAttribute("value", "2");
+  await expect(
+    page.getByRole("button", { name: "Save availability" }),
+  ).toHaveCount(0);
 });
 
-test("removing a later slot keeps the draft until the edited slot is removed", async ({
+test("members see just their own saved timetable and the timetable link", async ({
   page,
 }) => {
   await page.goto("/schedule-selection?fixture");
-  const rows = page.locator(".schedule-slots li");
-  const add = page.getByRole("button", { name: "Add time slot", exact: true });
-  await fillRange(page);
-  await add.click();
-  await rows.first().getByRole("button", { name: "Edit" }).click();
-  const end = page.getByLabel("Available until: time (HH:mm)", { exact: true });
-  await end.fill("19:30");
-  await rows.last().getByRole("button", { name: "Remove" }).click();
-  await expect(end).toHaveValue("19:30");
+  const personal = page.getByRole("region", { name: "My availability" });
   await expect(
-    page.getByRole("button", { name: "Update time slot" }),
+    personal.getByText("Synthetic player", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    personal.getByRole("link", { name: "Season timetable" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Team availability" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Send time proposal" }),
+  ).toHaveCount(0);
+});
+
+test("the collapsed calendar can set a proposal without changing timetable entries", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/schedule-selection?fixture&captain");
+  const disclosure = page.locator(".schedule-calendar-disclosure > summary");
+  const date = page.getByLabel("Proposed start: date", { exact: true });
+  const time = page.getByLabel("Proposed start: time (HH:mm)", { exact: true });
+  await expect(date).toBeVisible();
+  await expect(page.locator(".schedule-calendar-root")).toHaveCount(0);
+  await disclosure.press("Enter");
+  await expect(page.locator(".schedule-own")).toHaveCount(1);
+  await expect(page.locator(".schedule-teammate")).toHaveCount(1);
+  await selectRange(page, isMobile);
+  await expect(date).toHaveValue("2026-11-01");
+  await expect(
+    page.getByRole("button", { name: "Send time proposal" }),
   ).toBeEnabled();
-  await rows.first().getByRole("button", { name: "Remove" }).click();
-  await expect(end).toHaveValue("");
-  await expect(add).toBeDisabled();
-  await expect(page.locator(".schedule-selection")).toHaveCount(0);
+  const chosenTime = await time.inputValue();
+  expect(chosenTime).not.toBe("");
+  await expect(page.locator(".schedule-own")).toHaveCount(1);
+  await disclosure.press("Enter");
+  await expect(page.locator(".schedule-calendar-root")).toHaveCount(0);
+  await expect(date).toHaveValue("2026-11-01");
+  await expect(time).toHaveValue(chosenTime);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });
-
-test("a new slot can still be added after removing an existing slot", async ({
-  page,
-}) => {
-  await page.goto("/schedule-selection?fixture");
-  await fillRange(page);
-  const rows = page.locator(".schedule-slots li");
-  await rows.first().getByRole("button", { name: "Remove" }).click();
-  await expect(rows).toHaveCount(0);
-  await expect(page.locator(".schedule-selection")).toHaveCount(1);
-  await page
-    .getByRole("button", { name: "Add time slot", exact: true })
-    .click();
-  await expect(rows).toHaveCount(1);
-  await rows.first().getByRole("button", { name: "Edit" }).click();
-  await expect(
-    page.getByLabel("Available from: time (HH:mm)", { exact: true }),
-  ).toHaveValue("20:00");
-  await expect(
-    page.getByLabel("Available until: time (HH:mm)", { exact: true }),
-  ).toHaveValue("22:00");
-});
-
-for (const theme of ["light", "dark"]) {
-  test(`${theme}: fixture selection and edited ranges stay visible without saving`, async ({
-    page,
-    isMobile,
-  }) => {
-    await page.goto(`/schedule-selection?fixture&theme=${theme}`);
-    await selectRange(page, isMobile);
-    await expect(page.locator(".schedule-own")).toHaveCount(2);
-    await fillRange(page);
-    await expect(page.locator(".schedule-selection")).toHaveCount(1);
-    await page
-      .getByRole("button", { name: "Add time slot", exact: true })
-      .click();
-    await expect(page.locator(".schedule-selection")).toHaveCount(0);
-    await expect(page.locator(".schedule-own")).toHaveCount(3);
-    await page
-      .locator(".schedule-slots li")
-      .first()
-      .getByRole("button", { name: "Edit", exact: true })
-      .click();
-    await expect(page.locator(".schedule-selection")).toHaveCount(1);
-    await expect(page.locator(".schedule-own")).toHaveCount(2);
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
-    await expect(page.locator(".schedule-selection")).toHaveCount(0);
-    await expect(page.locator(".schedule-own")).toHaveCount(3);
-    await expect(page.locator(".schedule-official")).toHaveCount(1);
-  });
-}

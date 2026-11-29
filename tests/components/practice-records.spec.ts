@@ -1,4 +1,56 @@
 import { test, expect } from "@playwright/test";
+test("FM tabs keep edits and save each variant independently", async ({
+  page,
+}) => {
+  const writes: Record<string, unknown>[] = [];
+  await page.route(
+    "**/api/tournaments/synthetic/player/practice",
+    async (route) => {
+      writes.push(route.request().postDataJSON());
+      await route.fulfill({ json: { saved: true, version: 1 } });
+    },
+  );
+  await page.goto("/practice-records?fm");
+  await page.getByRole("tab", { name: "FM", exact: true }).click();
+  const tabs = page.getByRole("tablist", { name: "Mod combinations · FM1" });
+  await expect(tabs.getByRole("tab")).toHaveText(["HD", "HR", "NM"]);
+  const form = page.getByRole("form", { name: /^My practice: FM1/ });
+  const score = form.getByLabel("Practice score", { exact: true });
+  const combination = form.getByRole("combobox", {
+    name: "Mod combination",
+    exact: true,
+  });
+  await expect(combination).toHaveValue("HD");
+  await score.fill("900000");
+  const first = tabs.getByRole("tab", { name: "1 · HD", exact: true });
+  const second = tabs.getByRole("tab", { name: "2 · HR", exact: true });
+  await first.focus();
+  await first.press("ArrowRight");
+  await expect(second).toBeFocused();
+  await second.press("Enter");
+  await expect(score).toHaveValue("");
+  await combination.selectOption("HD+EZ");
+  await score.fill("800000");
+  await expect.poll(() => writes.length).toBe(2);
+  expect(writes).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        variant: 1,
+        mods: "HD",
+        score: 900000,
+        expectedVersion: 0,
+      }),
+      expect.objectContaining({
+        variant: 2,
+        mods: "HD+EZ",
+        score: 800000,
+        expectedVersion: 0,
+      }),
+    ]),
+  );
+  await first.click();
+  await expect(score).toHaveValue("900000");
+});
 for (const theme of ["light", "dark"]) {
   test(`${theme}: title opens osu and BID copies the difficulty ID with failure feedback`, async ({
     page,

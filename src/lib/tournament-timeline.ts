@@ -54,10 +54,14 @@ export function tournamentTimeline(
     end?: string | null,
     precision?: "day" | "instant",
   ) =>
-    `${tr("Start time")}: ${date(at, precision)} · ${tr("End time")}: ${date(end, precision)}`;
+    [
+      `${tr("Start time")}: ${date(at, precision)}`,
+      `${tr("End time")}: ${date(end, precision)}`,
+    ] as const;
   const rows: {
     event: string;
     date: string;
+    dateLines?: PlannedStage["dateLines"];
     at?: string | null;
     order: number;
   }[] = [];
@@ -81,7 +85,7 @@ export function tournamentTimeline(
     stages.push({
       id: "registration",
       label: tr("Registration phase"),
-      detail: range(r.opensAt, r.closesAt),
+      detail: range(r.opensAt, r.closesAt).join(" · "),
       at: r.opensAt,
       endAt: r.closesAt,
       interval: true,
@@ -100,9 +104,12 @@ export function tournamentTimeline(
     const singleTime = isSingleTimeMilestone(event.kind);
     const interval = Boolean(event.kind && !singleTime);
     const endAt = interval ? event.endAt : undefined;
-    const detail = interval
-      ? range(event.at, event.endAt, event.precision)
-      : date(event.at, singleTime ? "instant" : event.precision);
+    const dateLines = interval
+      ? range(event.at, endAt, event.precision)
+      : undefined;
+    const detail =
+      dateLines?.join(" · ") ??
+      date(event.at, singleTime ? "instant" : event.precision);
     const at = event.at ? Date.parse(event.at) : null;
     if (
       !event.kind &&
@@ -124,6 +131,7 @@ export function tournamentTimeline(
     rows.push({
       event: label,
       date: detail,
+      ...(dateLines ? { dateLines } : {}),
       at: event.at ?? endAt,
       order,
     });
@@ -131,6 +139,7 @@ export function tournamentTimeline(
       id: `schedule-${index}`,
       label,
       detail,
+      ...(dateLines ? { dateLines } : {}),
       at: event.at ?? undefined,
       endAt,
       interval,
@@ -146,5 +155,12 @@ export function tournamentTimeline(
       (a.at ? Date.parse(a.at) : Infinity) -
         (b.at ? Date.parse(b.at) : Infinity) || a.order - b.order,
   );
-  return { schedule: rows.map(({ event, date }) => ({ event, date })), stages };
+  return {
+    schedule: rows.map(({ event, date, dateLines }) => ({
+      event,
+      date,
+      ...(dateLines ? { dateLines } : {}),
+    })),
+    stages,
+  };
 }

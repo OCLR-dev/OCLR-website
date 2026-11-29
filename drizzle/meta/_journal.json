@@ -918,6 +918,20 @@
       "when": 1795907739281,
       "tag": "0130_player_best_scores",
       "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1795931151005,
+      "tag": "0131_mappool_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1795944152805,
+      "tag": "0132_practice_fm_variants",
+      "breakpoints": true
     }
   ]
 }

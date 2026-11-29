@@ -39,6 +39,11 @@ describe("competition timeline", () => {
         "Group stage",
         "Group stage",
       ]);
+      expect(model.schedule[0].dateLines).toEqual([
+        expect.stringMatching(/^Start time:.*UTC\+8/),
+        expect.stringMatching(/^End time:.*UTC\+8/),
+      ]);
+      expect(model.schedule[1].dateLines).toBeUndefined();
     },
   );
 

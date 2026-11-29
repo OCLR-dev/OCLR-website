@@ -40,6 +40,11 @@ import {
 } from "../src/lib/player-message-write-contract";
 import { setPlayerReactionWrite } from "../src/lib/player-reaction-write-contract";
 import {
+  deleteMappoolReviewWrite,
+  editMappoolReviewWrite,
+  postMappoolReviewWrite,
+} from "../src/lib/mappool-review-write-contract";
+import {
   deleteLiruGalleryMessageWrite,
   editLiruGalleryMessageWrite,
   postLiruGalleryMessageWrite,
@@ -74,7 +79,10 @@ import {
   placeChessPixelWrite,
 } from "../src/lib/ocl-chess-write-contracts";
 import { updateChatPromptWrite } from "../src/lib/chat-prompt-contract";
-import { updateDiscordResultSettingsWrite } from "../src/lib/discord-result-contract";
+import {
+  testDiscordResultWebhookWrite,
+  updateDiscordResultSettingsWrite,
+} from "../src/lib/discord-result-contract";
 import { reviewBwsWrite } from "../src/lib/bws-write-contract";
 import {
   createDeveloperTokenWrite,
@@ -197,6 +205,9 @@ const operations: readonly WriteApiOperation[] = [
   editPlayerMessageWrite,
   deletePlayerMessageWrite,
   setPlayerReactionWrite,
+  postMappoolReviewWrite,
+  editMappoolReviewWrite,
+  deleteMappoolReviewWrite,
   postLiruGalleryMessageWrite,
   editLiruGalleryMessageWrite,
   deleteLiruGalleryMessageWrite,
@@ -204,6 +215,7 @@ const operations: readonly WriteApiOperation[] = [
   chatWrite,
   updateChatPromptWrite,
   updateDiscordResultSettingsWrite,
+  testDiscordResultWebhookWrite,
   requestDesktopAuthWrite,
   decideDesktopAuthWrite,
   exchangeDesktopAuthWrite,

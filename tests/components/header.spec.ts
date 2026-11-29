@@ -131,6 +131,119 @@ test("long remote account names fit on phones, tablets and desktop", async ({
   }
 });
 
+test("the account menu opens the current edition workspaces for eligible players", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("**/api/osu-images/avatar/*", (route) => route.abort());
+  const path = encodeURIComponent("/tournaments/other-cup/player/practice");
+  await page.goto(
+    `/header?locale=en&theme=${isMobile ? "dark" : "light"}&user=captain&path=${path}`,
+  );
+  const dashboard = page.getByRole("button", { name: "Dashboard" });
+  await dashboard.press("ArrowDown");
+  const menu = page.getByRole("menu", { name: "Dashboards" });
+  const player = menu.getByRole("menuitem", { name: /PLAYER WORKSPACE/ });
+  const captain = menu.getByRole("menuitem", { name: /CAPTAIN WORKSPACE/ });
+  await expect(
+    menu.getByRole("menuitem", { name: "Player dashboard" }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(player).toBeFocused();
+  await expect(player).toHaveAttribute(
+    "href",
+    "/tournaments/other-cup/player/practice",
+  );
+  await expect(player).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("End");
+  await expect(captain).toBeFocused();
+  await expect(captain).toHaveAttribute("href", "/tournaments/other-cup/team");
+  const bounds = (await menu.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(dashboard).toBeFocused();
+
+  await page.goto("/header?locale=en&user=member");
+  await dashboard.click();
+  await expect(player).toHaveAttribute(
+    "href",
+    "/tournaments/live-cup/player/practice",
+  );
+  await expect(captain).toHaveCount(0);
+});
+
+test("the account menu shows edition-specific staff tasks without unrelated workspaces", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("**/api/osu-images/avatar/*", (route) => route.abort());
+  const dashboard = page.getByRole("button", { name: "Dashboard" });
+  const menu = page.getByRole("menu", { name: "Dashboards" });
+  const fixtures = menu.getByRole("menuitem", { name: /Fixtures & results/ });
+  const streaming = menu.getByRole("menuitem", { name: /Streaming tasks/ });
+  const selection = menu.getByRole("menuitem", {
+    name: /Map selection workbench/,
+  });
+  const path = encodeURIComponent("/admin/tournaments/other-cup/matches");
+  await page.goto(`/header?locale=en&user=referee&path=${path}`);
+  await dashboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(fixtures).toBeFocused();
+  await expect(fixtures).toHaveAttribute(
+    "href",
+    "/admin/tournaments/other-cup/matches",
+  );
+  await expect(fixtures).toHaveAttribute("aria-current", "page");
+  await expect(streaming).toHaveCount(0);
+  await expect(selection).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dashboard).toBeFocused();
+
+  await page.goto(
+    `/header?locale=en&user=commentator&path=/streaming/other-cup&theme=${isMobile ? "dark" : "light"}`,
+  );
+  await dashboard.click();
+  await expect(streaming).toHaveAttribute(
+    "href",
+    "/admin/tournaments/other-cup/streaming",
+  );
+  await expect(fixtures).toHaveCount(0);
+  await expect(menu.getByRole("menuitem", { name: /WORKSPACE/ })).toHaveCount(
+    0,
+  );
+  await expect(
+    menu.getByRole("menuitem", { name: "Staff dashboard" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator("[data-route-change]").click();
+  await dashboard.click();
+  await expect(streaming).toHaveAttribute(
+    "href",
+    "/admin/tournaments/live-cup/streaming",
+  );
+
+  await page.goto("/header?locale=en&user=mappooler&path=/tournaments/other-cup");
+  await dashboard.click();
+  await expect(selection).toHaveAttribute(
+    "href",
+    "/admin/tournaments/other-cup/mappool-workbench",
+  );
+  await expect(selection).toContainText("Other Cup");
+  await page.keyboard.press("Escape");
+  await page.locator("[data-route-change]").click();
+  await dashboard.click();
+  await expect(selection).toHaveAttribute(
+    "href",
+    "/admin/tournaments/live-cup/mappool-workbench",
+  );
+});
+
 test("phone menus retain focus and dismiss nested preferences", async ({
   page,
 }) => {

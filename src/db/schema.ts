@@ -1135,6 +1135,33 @@ export const mappoolEntries = pgTable(
     index("pool_entry_pool_idx").on(t.poolId),
   ],
 );
+export const mappoolReviews = pgTable(
+  "mappool_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => mappoolEntries.id, { onDelete: "cascade" }),
+    beatmapId: bigint("beatmap_id", { mode: "number" }).notNull(),
+    authorId: bigint("author_id", { mode: "number" })
+      .notNull()
+      .references(() => users.osuId, { onDelete: "cascade" }),
+    requestId: uuid("request_id").notNull(),
+    rating: integer("rating").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("mappool_review_author_entry").on(t.entryId, t.beatmapId, t.authorId),
+    unique("mappool_review_author_request").on(t.authorId, t.requestId),
+    index("mappool_review_entry_time").on(t.entryId, t.beatmapId, t.createdAt),
+    check("mappool_review_rating", sql`${t.rating} BETWEEN 1 AND 5`),
+    check("mappool_review_body", sql`char_length(btrim(${t.body})) BETWEEN 1 AND 1000`),
+  ],
+);
+
 export const mappoolEntrySuggesters = pgTable("mappool_entry_suggesters", {
   entryId: uuid("entry_id")
     .primaryKey()
@@ -2225,6 +2252,10 @@ export const playerPracticeRecords = pgTable(
       .references(() => users.osuId, { onDelete: "cascade" }),
     // Keep the original context if an organizer replaces/removes a map slot.
     entryId: uuid("entry_id").notNull(),
+    variant: integer("variant").notNull().default(1),
+    mods: text("mods").$type<
+      import("@/lib/player-workspace-model").FmPracticeMod
+    >(),
     beatmapId: bigint("beatmap_id", { mode: "number" }).notNull(),
     contextKey: text("context_key").notNull(),
     score: bigint("score", { mode: "number" }),
@@ -2243,10 +2274,11 @@ export const playerPracticeRecords = pgTable(
       .defaultNow(),
   },
   (t) => [
-    unique("player_practice_owner_entry_unique").on(
+    unique("player_practice_owner_entry_variant_unique").on(
       t.editionSlug,
       t.userId,
       t.entryId,
+      t.variant,
     ),
     index("player_practice_entry_idx").on(t.editionSlug, t.entryId),
     check(
@@ -2267,6 +2299,11 @@ export const playerPracticeRecords = pgTable(
       sql`${t.feel} IS NULL OR ${t.feel} IN ('bad', 'normal', 'good')`,
     ),
     check("player_practice_version_valid", sql`${t.version} > 0`),
+    check("player_practice_variant_valid", sql`${t.variant} BETWEEN 1 AND 3`),
+    check(
+      "player_practice_mods_valid",
+      sql`${t.mods} IS NULL OR ${t.mods} IN ('NM', 'HD', 'HR', 'EZ', 'HD+HR', 'HD+EZ')`,
+    ),
   ],
 );
 

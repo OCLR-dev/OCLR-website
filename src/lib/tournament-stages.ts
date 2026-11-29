@@ -2,6 +2,7 @@ export type TournamentStage = {
   id: string;
   label: string;
   detail?: string;
+  dateLines?: readonly [start: string, end: string];
   href: string;
   action: string;
   state: "past" | "current" | "upcoming" | "planned";

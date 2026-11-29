@@ -187,6 +187,20 @@ async function backup(url: URL, directory: string) {
   });
   console.log(`Verified database archive: ${final}`);
 }
+function backupMedia(directory: string) {
+  if (!process.env.OCLR_MEDIA_DIR) return;
+  const env = { ...process.env };
+  delete env.MIGRATION_DATABASE_URL;
+  const script = fileURLToPath(
+    new URL("./backup-deployment-media.sh", import.meta.url),
+  );
+  const result = spawnSync("bash", [script, directory], {
+    env,
+    stdio: "inherit",
+  });
+  if (result.error || result.status !== 0)
+    throw new Error("Media backup failed; no migrations were applied.");
+}
 // Fetch can discard Host overrides. Use HTTP directly for the private listener,
 // otherwise canonical-host redirects make a healthy application fail activation.
 function localResponse(url: URL, host: string) {
@@ -345,10 +359,13 @@ async function health(sha: string) {
   );
 }
 export async function main(args = process.argv.slice(2)) {
-  const [mode, argument] = args;
+  const [mode, argument, backupPolicy] = args;
   if (mode === "health") return health(argument);
   if (!["inspect", "apply"].includes(mode))
     throw new Error("Choose inspect, apply or health.");
+  const backupIfPending = backupPolicy === "--backup-if-pending";
+  if (backupPolicy !== undefined && (!backupIfPending || mode !== "apply"))
+    throw new Error("Invalid backup policy for the database command.");
   const target = targets();
   console.log(`Database target: ${target.identity}`);
   const client = new Client({
@@ -378,7 +395,14 @@ export async function main(args = process.argv.slice(2)) {
     if (mode === "apply") {
       if (!argument || !statSync(argument).isDirectory())
         throw new Error("A private backup directory is required.");
-      await backup(target.migration, argument);
+      if (data.tags.length || !backupIfPending) {
+        if (backupIfPending) backupMedia(argument);
+        await backup(target.migration, argument);
+      } else {
+        console.log(
+          "No pending migrations; skipped database and media backup.",
+        );
+      }
       if (data.tags.length) {
         writeFileSync(
           join(argument, "migration.started"),

@@ -465,6 +465,94 @@ describe.skipIf(!url)("private player workspace #671", () => {
       events.find((event) => event.after.version === 2)?.before,
     ).toMatchObject({ rating: 4, comment: "Team note" });
   });
+  it("saves three independent FM variants and keeps legacy records in the first tab", async () => {
+    await expect(
+      playerPracticeCommand(
+        p,
+        slug,
+        await practice(p, { variant: 2, mods: "HR" }),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    await db()
+      .update(mappools)
+      .set({ fmMode: "free_mod" })
+      .where(eq(mappools.id, pool));
+    await db()
+      .update(mappoolEntries)
+      .set({ category: "FM" })
+      .where(eq(mappoolEntries.id, entry));
+    await playerPracticeCommand(p, slug, await practice());
+    const second = await practice(p, {
+      variant: 2,
+      mods: "HD+HR",
+      score: 800000,
+      feel: "good",
+      comment: "Combination note",
+    });
+    const third = await practice(p, {
+      variant: 3,
+      mods: "HD+EZ",
+      score: 700000,
+    });
+    await Promise.all([
+      playerPracticeCommand(p, slug, second),
+      playerPracticeCommand(p, slug, third),
+    ]);
+    expect(await playerPracticeCommand(p, slug, second)).toEqual({
+      saved: true,
+      version: 1,
+    });
+    await expect(
+      playerPracticeCommand(
+        p,
+        slug,
+        await practice(p, { variant: 4, mods: "HR" }),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    const team = (await playerPracticeWorkspace(q, slug, pool)).pool!
+      .entries[0];
+    expect(team.records[0]).toMatchObject({ score: 900000 });
+    expect(team.records[0]).not.toHaveProperty("mods");
+    expect(team.fmVariants).toMatchObject([
+      {
+        variant: 2,
+        ownVersion: 0,
+        records: [
+          {
+            userId: p.osuId,
+            mods: "HD+HR",
+            score: 800000,
+            feel: "good",
+            comment: "Combination note",
+          },
+        ],
+      },
+      {
+        variant: 3,
+        ownVersion: 0,
+        records: [{ userId: p.osuId, mods: "HD+EZ", score: 700000 }],
+      },
+    ]);
+    const opponent = (await playerPracticeWorkspace(b, slug, pool)).pool!
+      .entries[0];
+    expect(
+      opponent.fmVariants?.every((item) => item.records.length === 0),
+    ).toBe(true);
+    await playerPracticeCommand(
+      p,
+      slug,
+      await removePractice(p, { variant: 2 }),
+    );
+    const owner = (await playerPracticeWorkspace(p, slug, pool)).pool!
+      .entries[0];
+    expect(owner.ownVersion).toBe(1);
+    expect(owner.fmVariants?.[0]).toEqual({
+      variant: 2,
+      ownVersion: 2,
+      records: [],
+    });
+    expect(owner.fmVariants?.[1].ownVersion).toBe(1);
+  });
   it("saves, shares and clears feel with private audit and compatible retries", async () => {
     const original = await practice(p, { feel: "good" });
     await playerPracticeCommand(p, slug, original);

@@ -60,6 +60,7 @@ export function MapCardBand({
   sidePlacement = "panel",
   slotControl,
   actions,
+  bottomAction,
   actionContext,
 }: {
   as?: "article" | "li";
@@ -100,6 +101,7 @@ export function MapCardBand({
   sidePlacement?: "panel" | "values" | "artist";
   slotControl?: ReactNode;
   actions?: ReactNode;
+  bottomAction?: ReactNode;
   actionContext?: ReactNode;
 } & (
   | { onOpen: () => void; openHref?: never }
@@ -381,12 +383,22 @@ export function MapCardBand({
             ) : null}
           </div>
         </div>
-        {showMode && (
+        {showMode && !bottomAction && (
           <span className="map-card-mode">
             {beatmapModeNames[mode ?? "osu"]}
           </span>
         )}
         {variant === "band" ? beatmapActions : null}
+        {bottomAction && (
+          <div className="map-card-end">
+            {showMode && (
+              <span className="map-card-mode">
+                {beatmapModeNames[mode ?? "osu"]}
+              </span>
+            )}
+            {bottomAction}
+          </div>
+        )}
       </div>
       {side && sidePlacement === "panel" ? (
         <div className="map-card-side">{side}</div>

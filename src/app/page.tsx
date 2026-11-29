@@ -2,12 +2,19 @@ import { getAppTranslations } from "@/i18n/server";
 import Link from "next/link";
 import Image from "next/image";
 import { EditionCard } from "@/components/edition-card";
-import { frontendTournaments } from "@/lib/frontend-data";
+import { frontendTournament, frontendTournaments } from "@/lib/frontend-data";
 import { remoteMode } from "@/lib/data-source";
+import { RemoteDataError } from "@/lib/remote-errors";
 import { remotePage } from "@/lib/remote-page";
 
 import { formatDate } from "@/lib/editions";
+import {
+  focusedTournamentStage,
+  tournamentStageView,
+} from "@/lib/tournament-stages";
+import { tournamentTimeline } from "@/lib/tournament-timeline";
 import { wikiHref } from "@/lib/wiki-articles";
+import { RefreshAt } from "@/components/refresh-at";
 import type { CSSProperties } from "react";
 import "./home.css";
 import entryStyles from "./home-entry-links.module.css";
@@ -103,8 +110,12 @@ async function HomeContent() {
   const featured =
     editions.find((e) => e.status === "live") ??
     editions.find((e) => e.status === "upcoming");
-  const availability = featured
-    ? (featured.registration?.state ?? "unannounced")
+  const detail = featured
+    ? await frontendTournament(featured.slug).catch((error: unknown) => {
+        if (error instanceof RemoteDataError && error.code === "NOT_FOUND")
+          return null;
+        throw error;
+      })
     : null;
   const archives = editions
     .filter((e) => e.status === "completed")
@@ -149,26 +160,65 @@ async function HomeContent() {
     (e) => e.status !== "completed" && e.slug !== featured?.slug,
   );
   const base = featured ? `/tournaments/${featured.slug}` : "/tournaments";
-  const registrationLabel =
-    availability === "open"
-      ? tr("Registration phase")
-      : availability === "upcoming"
-        ? tr("Registration opens {value0}", {
-            value0: formatDate(
-              featured!.registration!.opensAt,
-              featured!.timeZone,
-              tr.locale,
-            ),
-          })
-        : availability === "paused"
-          ? tr("Registration paused")
-          : availability === "closed"
-            ? tr("Registration closed")
-            : availability === "unavailable"
-              ? tr("Registration temporarily unavailable")
-              : featured
-                ? tr("Registration not announced")
-                : tr("The next edition has not been announced yet.");
+  const planned = detail
+    ? tournamentTimeline(detail, tr, tr.locale).stages
+    : [];
+  const registration = detail?.registration;
+  const registrationOpen = registration?.state === "open";
+  const draftState =
+    detail?.overview.kind === "database"
+      ? detail.overview.draft?.state
+      : undefined;
+  const draftStage = planned.find((stage) => stage.href === `${base}/draft`);
+  const active = registrationOpen
+    ? {
+        phaseId: "registration",
+        label: tr("Registration phase"),
+        href: `${base}/register`,
+        action: tr("View registration"),
+      }
+    : draftState === "live" || draftState === "paused"
+      ? {
+          phaseId: draftStage?.id,
+          label: draftStage?.label ?? tr("Draft ceremony"),
+          href: `${base}/draft`,
+          action: tr("Live draft"),
+        }
+      : null;
+  const { stages, nextStageChangeAt } = tournamentStageView(
+    planned.filter(
+      (stage) =>
+        stage.id !== "registration" ||
+        registrationOpen ||
+        registration?.state === "upcoming",
+    ),
+    active,
+  );
+  const focused = stages[focusedTournamentStage(stages)];
+  const milestone =
+    focused?.state === "current" || focused?.state === "upcoming"
+      ? focused
+      : null;
+  const isRegistration =
+    milestone?.id === "registration" && registration && detail;
+  const milestoneLabel =
+    milestone?.label ??
+    (featured
+      ? tr("Tournament schedule")
+      : tr("The next edition has not been announced yet."));
+  const milestoneDate = isRegistration
+    ? registrationOpen
+      ? tr("Deadline {date}", {
+          date: formatDate(registration.closesAt, detail.timeZone, tr.locale),
+        })
+      : tr("Registration opens {value0}", {
+          value0: formatDate(registration.opensAt, detail.timeZone, tr.locale),
+        })
+    : milestone?.detail;
+  const milestoneHref =
+    isRegistration && !registrationOpen
+      ? base
+      : (milestone?.href ?? (featured ? `${base}/schedule` : base));
   return (
     <div className="home-redesign">
       <section
@@ -301,7 +351,7 @@ async function HomeContent() {
               </Link>
               <Link
                 className={`home-registration-link ${entryStyles.registration}`}
-                href={availability === "open" ? `${base}/register` : base}
+                href={milestoneHref}
               >
                 <span className={entryStyles.iconCell}>
                   <EntryIcon kind="calendar" />
@@ -309,20 +359,37 @@ async function HomeContent() {
                 <span
                   className={`home-registration-label ${entryStyles.registrationText}`}
                 >
-                  <span className={entryStyles.phase}>{registrationLabel}</span>
-                  {availability === "open" && featured?.registration && (
-                    <span className={entryStyles.deadline}>
-                      {tr("Deadline {date}", {
-                        date: formatDate(
-                          featured.registration.closesAt,
-                          featured.timeZone,
-                          tr.locale,
-                        ),
-                      })}
+                  <span className={entryStyles.phase}>{milestoneLabel}</span>
+                  {milestone && (
+                    <span
+                      className={entryStyles.status}
+                      data-current={milestone.state === "current"}
+                    >
+                      {milestone.state === "current"
+                        ? tr("In progress")
+                        : tr("Upcoming")}
                     </span>
+                  )}
+                  {milestone?.dateLines && !isRegistration ? (
+                    <span
+                      className={`${entryStyles.deadline} ${entryStyles.dateRange}`}
+                    >
+                      {milestone.dateLines[0]}
+                      <br />
+                      {milestone.dateLines[1]}
+                    </span>
+                  ) : (
+                    milestoneDate && (
+                      <span className={entryStyles.deadline}>
+                        {milestoneDate}
+                      </span>
+                    )
                   )}
                 </span>
               </Link>
+              {nextStageChangeAt !== undefined && (
+                <RefreshAt time={nextStageChangeAt} />
+              )}
             </div>
           </div>
           {/* Liru and her character-sheet card (#638). The wrapper has no box

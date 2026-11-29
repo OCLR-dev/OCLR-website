@@ -6,6 +6,7 @@ import {
   captains,
   fixtures,
   memberships,
+  registrations,
   staffRoles,
   teams,
   tournamentRounds,
@@ -18,7 +19,7 @@ import { englishStorage } from "../fixtures/preferences";
 test.describe("Schedule requests #591", () => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires isolated PostgreSQL");
   test.afterAll(async () => closeDb());
-  test("players fill slots and captains obtain independent staff approval", async ({
+  test("captains use the season timetable and obtain independent staff approval", async ({
     page,
     context,
     browser,
@@ -33,6 +34,12 @@ test.describe("Schedule requests #591", () => {
     );
     const slug = `schedule-${isMobile ? "mobile" : "desktop"}-${randomUUID().slice(0, 8)}-test`;
     await seedEditions([{ ...edition, slug }]);
+    await db().insert(registrations).values({
+      editionSlug: slug,
+      userId: actorBase,
+      status: "accepted",
+      answers: {},
+    });
     await db().insert(staffRoles).values({
       userId: adminId,
       role: "admin",
@@ -124,6 +131,7 @@ test.describe("Schedule requests #591", () => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(route);
+      await page.getByText("Schedule calendar", { exact: true }).click();
       await expect(page.locator(".schedule-calendar-root")).toBeVisible();
       const timeGrid = page.locator(".schedule-time-scroller");
       await expect(timeGrid).toBeVisible();
@@ -133,149 +141,49 @@ test.describe("Schedule requests #591", () => {
       await expect
         .poll(() => timeGrid.evaluate((el) => el.scrollTop))
         .toBeLessThan(scrollBefore);
-      if (!isMobile) {
-        const box = (await timeGrid.boundingBox())!;
-        const column = (await page
-          .locator(".schedule-day-lane")
-          .first()
-          .boundingBox())!;
-        const x = column.x + column.width / 2,
-          y = box.y + 100;
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        await page.mouse.move(x, y + 60, { steps: 8 });
-        await page.mouse.up();
-        await expect(page.locator(".schedule-slots li")).toHaveCount(1);
-        await page.getByRole("button", { name: "Remove", exact: true }).click();
-      }
-      await page
-        .getByLabel("Available from: date", { exact: true })
-        .fill("2090-01-02");
-      await page
-        .getByLabel("Available from: time (HH:mm)", { exact: true })
-        .fill("19:00");
-      await page
-        .getByLabel("Available until: date", { exact: true })
-        .fill("2090-01-02");
-      await page
-        .getByLabel("Available until: time (HH:mm)", { exact: true })
-        .fill("22:00");
-      await page
-        .getByRole("button", { name: "Add time slot", exact: true })
-        .click();
-      const save = page.waitForResponse(
-        (r) => r.url().endsWith(endpoint) && r.request().method() === "POST",
+      const intervals = [
+        { start: "2090-01-02T11:00:00.000Z", end: "2090-01-02T14:00:00.000Z" },
+        {
+          start: "2090-01-02T15:30:00.000Z",
+          end: "2090-01-02T17:00:00.000Z",
+          status: "unsure",
+        },
+      ];
+      const save = await page.request.post(
+        `/api/tournaments/${slug}/player/availability`,
+        {
+          headers: { origin: baseURL! },
+          data: {
+            action: "save_availability",
+            expectedVersion: 0,
+            requestKey: randomUUID(),
+            intervals,
+          },
+        },
       );
-      await page
-        .getByRole("button", { name: "Save availability", exact: true })
-        .click();
-      expect((await save).status()).toBe(200);
-      await page.reload();
-      await expect(page.locator(".schedule-slots li")).toHaveCount(1);
-      const snapshot = await (await page.request.get(endpoint)).json();
-      const own = snapshot.fixtures.find((x: { id: string }) => x.id === f.id);
-      expect(
-        (
-          await page.request.post(endpoint, {
-            headers: { origin: baseURL! },
-            data: {
-              action: "availability",
-              fixtureId: f.id,
-              expectedFixtureVersion: own.version,
-              expectedVersion: own.ownAvailability.version,
-              requestKey: randomUUID(),
-              intervals: own.ownAvailability.intervals,
-            },
-          })
-        ).status(),
-      ).toBe(200);
-      const staleReply = page.waitForResponse(
-        (r) => r.url().endsWith(endpoint) && r.request().method() === "POST",
-      );
-      await page
-        .getByRole("button", { name: "Save availability", exact: true })
-        .click();
-      expect((await staleReply).status()).toBe(409);
-      await expect(
-        page.locator(".schedule-tool").getByRole("alert"),
-      ).toContainText("Reload before continuing");
-      const reloadReply = page.waitForResponse(
-        (r) => r.url().endsWith(endpoint) && r.request().method() === "GET",
-      );
+      expect(save.status()).toBe(200);
       await page
         .getByRole("button", { name: "Reload schedule", exact: true })
         .click();
-      await reloadReply;
+      const personal = page.getByRole("region", { name: "My availability" });
+      await expect(personal.getByText("Unsure", { exact: true })).toBeVisible();
       await expect(
-        page.locator(".schedule-tool").getByRole("alert"),
-      ).toHaveCount(0);
-      await page
-        .locator(".schedule-slots")
-        .getByRole("button", { name: "Edit", exact: true })
-        .click();
-      await page
-        .getByLabel("Available from: time (HH:mm)", { exact: true })
-        .fill("19:30");
-      await page
-        .getByRole("button", { name: "Update time slot", exact: true })
-        .click();
-      await page
-        .getByLabel("Available from: date", { exact: true })
-        .fill("2090-01-02");
-      await page
-        .getByLabel("Available from: time (HH:mm)", { exact: true })
-        .fill("23:30");
-      await page
-        .getByLabel("Available until: date", { exact: true })
-        .fill("2090-01-03");
-      await page
-        .getByLabel("Available until: time (HH:mm)", { exact: true })
-        .fill("01:00");
-      await page
-        .getByRole("button", { name: "Add time slot", exact: true })
-        .click();
-      await expect(page.locator(".schedule-slots li")).toHaveCount(2);
-      const modifiedReply = page.waitForResponse(
-        (r) => r.url().endsWith(endpoint) && r.request().method() === "POST",
-      );
-      await page
-        .getByRole("button", { name: "Save availability", exact: true })
-        .click();
-      expect((await modifiedReply).status()).toBe(200);
-      await page.reload();
-      await expect(page.locator(".schedule-slots li")).toHaveCount(2);
-      const savedSlots = (
-        await (await page.request.get(endpoint)).json()
-      ).fixtures.find((x: { id: string }) => x.id === f.id).ownAvailability
-        .intervals;
-      expect(savedSlots).toEqual([
-        { start: "2090-01-02T11:30:00.000Z", end: "2090-01-02T14:00:00.000Z" },
-        { start: "2090-01-02T15:30:00.000Z", end: "2090-01-02T17:00:00.000Z" },
-      ]);
-      await page
-        .locator(".schedule-slots li")
-        .last()
-        .getByRole("button", { name: "Remove", exact: true })
-        .click();
-      const removedReply = page.waitForResponse(
-        (r) => r.url().endsWith(endpoint) && r.request().method() === "POST",
-      );
-      await page
-        .getByRole("button", { name: "Save availability", exact: true })
-        .click();
-      expect((await removedReply).status()).toBe(200);
-      await page.reload();
-      await expect(page.locator(".schedule-slots li")).toHaveCount(1);
-      expect(errors).toEqual([]);
+        personal.getByRole("link", { name: "Season timetable" }),
+      ).toHaveAttribute("href", `/tournaments/${slug}/player/availability`);
       await expect(
         page.getByRole("button", { name: "Send time proposal", exact: true }),
       ).toHaveCount(0);
       const rival = await (await b.request.get(endpoint)).json();
-      expect(JSON.stringify(rival)).not.toContain("2090-01-02T11:00:00.000Z");
+      expect(JSON.stringify(rival.timetable)).not.toContain(intervals[0].start);
       await context.addCookies([aCookie]);
       await page.goto(route);
       await expect(
         page.getByRole("heading", { name: "Team availability", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("region", { name: "Team availability" })
+          .getByText("Unsure", { exact: true }),
       ).toBeVisible();
       await page
         .getByLabel("Proposed start: date", { exact: true })
@@ -324,12 +232,17 @@ test.describe("Schedule requests #591", () => {
         .getByLabel("Request status", { exact: true })
         .selectOption("all");
       await expect(
-        staffPage.locator(".schedule-editor details summary").first(),
+        staffPage
+          .locator(
+            ".schedule-editor details:not(.schedule-calendar-disclosure) summary",
+          )
+          .first(),
       ).toBeVisible();
       const final = await (await staff.request.get(endpoint)).json();
       expect(final.fixtures[0].scheduledAt).toBe("2090-01-02T12:00:00.000Z");
       expect(final.requests[0].status).toBe("approved");
       await page.reload();
+      await page.locator(".schedule-calendar-disclosure > summary").click();
       await expect(page.locator(".schedule-calendar-root")).toBeVisible();
       for (const theme of ["light", "dark"]) {
         await page.evaluate(
@@ -353,6 +266,7 @@ test.describe("Schedule requests #591", () => {
           },
         ]);
         await page.reload();
+        await page.locator(".schedule-calendar-disclosure > summary").click();
         await expect(page.locator(".schedule-calendar-root")).toBeVisible();
         if (isMobile) await page.setViewportSize({ width: 320, height: 844 });
         expect(

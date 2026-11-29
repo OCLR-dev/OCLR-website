@@ -26,6 +26,8 @@ import { publicHistoricalArchive } from "./historical-archive";
 import { HttpError } from "./http-error";
 import { inReadChannel } from "./read-channel";
 import { compareTournamentSeasons } from "./tournament-order";
+import { playerWorkspaceAccess } from "./player-workspace-access";
+import { canViewStreaming } from "./streaming-staff";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 export function storedEdition(
@@ -247,16 +249,52 @@ export function publicEditionSummary(
   };
 }
 
+export type WorkspaceEdition = {
+  slug: string;
+  name: string;
+  player: boolean;
+  captain: boolean;
+  selection: boolean;
+  fixtures: boolean;
+  streaming: boolean;
+};
+
 /** Resolve presentation data together so the root layout reads each edition once. */
 export async function tournamentSiteContext(
   actor: User | null,
   chatEnabled = false,
 ) {
-  const empty = { scopes: [], chatEditions: [] };
+  const empty = { scopes: [], chatEditions: [], workspaceEditions: [] };
   if (!process.env.DATABASE_URL) return empty;
   try {
-    const grants = actor ? await staffAccess(actor) : [];
-    const tournaments = await readTournaments();
+    const [grants, tournaments, workspaceAccess] = await Promise.all([
+      actor ? staffAccess(actor) : [],
+      readTournaments(),
+      actor ? playerWorkspaceAccess(actor.osuId).catch(() => []) : [],
+    ]);
+    const byEdition = new Map(
+      workspaceAccess.map((access) => [access.slug, access]),
+    );
+    const statusOrder = { live: 0, upcoming: 1, completed: 2 };
+    const workspaceEditions: WorkspaceEdition[] = tournaments
+      .map(({ edition }) => edition)
+      .sort(
+        (a, b) =>
+          statusOrder[a.status] - statusOrder[b.status] ||
+          compareTournamentSeasons(a, b),
+      )
+      .flatMap(({ slug, name, published, archive }) => {
+        const player = published && !archive && byEdition.has(slug);
+        const captain = player && byEdition.get(slug)?.captainId != null;
+        const selection = canRead(grants, "select_mappools", slug);
+        const fixtures =
+          canRead(grants, "manage_fixtures", slug) ||
+          canRead(grants, "record_results", slug);
+        const streaming = canViewStreaming(grants, slug);
+        return player || selection || fixtures || streaming
+          ? [{ slug, name, player, captain, selection, fixtures, streaming }]
+          : [];
+      });
     const scopes = tournaments.flatMap(({ edition }) => {
       const staff = grants.some(
         (g) => !g.editionSlug || g.editionSlug === edition.slug,
@@ -286,7 +324,7 @@ export async function tournamentSiteContext(
             : [],
         )
       : [];
-    return { scopes, chatEditions };
+    return { scopes, chatEditions, workspaceEditions };
   } catch {
     console.error(
       "Tournament appearance defaults are temporarily unavailable.",

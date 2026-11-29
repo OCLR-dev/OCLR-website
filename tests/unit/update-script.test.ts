@@ -25,7 +25,8 @@ function rehearsal(failure = "", initial = false) {
     install = join(root, "install"),
     bin = join(root, "bin");
   const previous = join(install, "releases/previous"),
-    archive = join(root, "archive");
+    archive = join(root, "archive"),
+    media = join(root, "media");
   for (const path of [
     bin,
     join(repo, "scripts"),
@@ -36,6 +37,7 @@ function rehearsal(failure = "", initial = false) {
   for (const file of [
     "update.sh",
     "production.sh",
+    "backup-deployment-media.sh",
     "backup-release-access.sh",
     "archive-website-release.sh",
   ])
@@ -48,7 +50,16 @@ function rehearsal(failure = "", initial = false) {
     join(archive, "scripts/deployment-db.ts"),
     "// mocked database transport in this orchestration test\n",
   );
+  if (failure !== "legacy")
+    copyFileSync(
+      join(source, "backup-deployment-media.sh"),
+      join(archive, "scripts/backup-deployment-media.sh"),
+    );
   if (failure !== "legacy") writeFileSync(join(previous, ".oclr-release"), old);
+  if (failure === "media") {
+    mkdirSync(media);
+    writeFileSync(join(media, "fixture.webp"), "isolated media fixture");
+  }
   writeFileSync(join(previous, "retained"), old);
   if (!initial) symlinkSync(previous, join(install, "current"));
   writeFileSync(join(root, "active"), initial ? "no" : "yes");
@@ -77,6 +88,11 @@ if (name === 'git') {
  else {
   const mode = a[3];
   log('db '+mode+' migration='+Boolean(env.MIGRATION_DATABASE_URL));
+  if (mode === 'apply') log('db backup policy='+String(a[5] || 'always'));
+  if (mode === 'apply' && fs.existsSync(a[4]+'/team-media.tar.sha256')) {
+   const result = cp.spawnSync('/usr/bin/tar', ['-tf', a[4]+'/team-media.tar'], {encoding:'utf8'});
+   if (result.status === 0 && result.stdout.includes('fixture.webp')) log('verified media present at apply');
+  }
   if (mode === 'apply' && fail !== 'backup') fs.writeFileSync(a[4]+'/migration.started','test-migration');
   if (mode === 'apply' && fail === 'interrupt') { process.kill(process.ppid, 'SIGTERM'); setInterval(() => {}, 1000); }
   if ((mode === 'inspect' && fail === 'inspect') || (mode === 'apply' && ['backup','migration'].includes(fail)) || (mode === 'health' && fail === 'health')) process.exit(7);
@@ -138,7 +154,7 @@ else throw new Error('Unexpected external backup command');
         timeout: 10000,
         env: {
           ...process.env,
-          PATH: `${bin}:/usr/bin:/bin`,
+          PATH: `${bin}:/usr/bin:/bin:/sbin`,
           REHEARSAL_ROOT: root,
           REHEARSAL_FAILURE: failure,
           REHEARSAL_BACKUP: ["operator", "acl", "same"].includes(failure)
@@ -149,6 +165,7 @@ else throw new Error('Unexpected external backup command');
           OCLR_ENVIRONMENT: "staging",
           OCLR_EXPECTED_DB_HOST: "db.invalid",
           OCLR_EXPECTED_DB_NAME: "oclr_test",
+          OCLR_MEDIA_DIR: failure === "media" ? media : "",
           DATABASE_URL: "postgres://runtime@db.invalid/oclr_test",
           MIGRATION_DATABASE_URL:
             "postgres://must-not-be-logged@db.invalid/oclr_test",
@@ -283,6 +300,9 @@ describe("Bash site updates", () => {
     );
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(next);
+    expect(result.stdout).toContain(
+      "For pending migrations or initial installation",
+    );
     expect(result.stdout).not.toContain("secret-url");
     expect(
       spawnSync("/bin/bash", [
@@ -312,6 +332,7 @@ describe("Bash site updates", () => {
     expect(calls.indexOf("service stop")).toBeLessThan(
       calls.indexOf("db apply migration=true"),
     );
+    expect(calls).toContain("db backup policy=--backup-if-pending");
     expect(calls.indexOf("npm run release:check migration=false")).toBeLessThan(
       calls.indexOf("service start"),
     );
@@ -328,7 +349,16 @@ describe("Bash site updates", () => {
     expect(run.previousLink).toBe(false);
     expect(run.calls).not.toContain("schema check migration=false");
     expect(run.calls).toContain("db apply migration=true");
+    expect(run.calls).toContain("db backup policy=always");
     expect(run.calls.at(-1)).toBe("db health migration=false");
+  });
+  it("saves configured media with writes stopped before the initial database backup", () => {
+    const run = rehearsal("media", true);
+    expect(run.result.status, run.result.stderr).toBe(0);
+    expect(run.calls).toContain("verified media present at apply");
+    expect(run.calls.indexOf("service stop")).toBeLessThan(
+      run.calls.indexOf("verified media present at apply"),
+    );
   });
   it("grants operator marker access on each new release before maintenance", () => {
     const run = rehearsal("operator");
@@ -365,6 +395,7 @@ describe("Bash site updates", () => {
     expect(run.switched).toBe(true);
     expect(run.oldPreserved).toBe(true);
     expect(run.calls).toContain("npm run build migration=false");
+    expect(run.calls).toContain("db backup policy=always");
   });
   it("retries an already active SHA by checking health without migration or service changes", () => {
     const run = rehearsal("same");
@@ -421,18 +452,4 @@ describe("Bash site updates", () => {
         );
     },
   );
-});
-
-it("backs up configured durable media within the stopped-write boundary", () => {
-  const script = readFileSync(join(source, "update.sh"), "utf8");
-  const stop = script.indexOf(
-    'stop "$service"',
-    script.indexOf("Stopping writes"),
-  );
-  const media = script.indexOf('tar -cf "$backup_dir/team-media.tar"');
-  const migrations = script.indexOf('run database apply "$backup_dir"');
-  expect(stop).toBeGreaterThan(0);
-  expect(media).toBeGreaterThan(stop);
-  expect(migrations).toBeGreaterThan(media);
-  expect(script).toContain("sha256sum team-media.tar");
 });

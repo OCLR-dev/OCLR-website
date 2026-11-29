@@ -307,7 +307,7 @@ main() {
       'Prepare the app account, dependencies, matching PostgreSQL clients and systemd permissions.' \
       'Install and enable the optional Liru Bot unit at first provisioning; start it with OCLR when configured.' \
       'Fetch main into /opt/oclr/repository and pin its SHA; prompt for migration username/password.' \
-      'Build a new release, verify backup, apply pending migrations, activate and check local/public health.' \
+      'Build a new release, verify backups at installation or before pending migrations, then activate and check local/public health.' \
       'Install the oclr command before deployment; retain backups and previous releases for recovery.'
     return
   fi

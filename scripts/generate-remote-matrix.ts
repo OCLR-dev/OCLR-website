@@ -166,6 +166,25 @@ const rows = files.map((file) => {
     };
   }
   if (
+    file ===
+    "src/app/api/tournaments/[edition]/mappools/entries/[entryId]/beatmaps/[beatmapId]/reviews/route.ts"
+  ) {
+    return {
+      file,
+      kind: "read-route",
+      authority: "denied",
+      operations: [],
+      commands: "Browser session only",
+      metadata: "Published mappool review list",
+      services: ["src/lib/mappool-reviews.ts"],
+      test: "integration/mappools.test.ts + components/public-mappools.spec.ts",
+      authorization: "Published edition and matching entry in a published pool",
+      adapter: "Native database; disabled in remote development",
+      media: "None",
+      requiredVerification: "Publication, entry identity, ownership and version checks",
+    };
+  }
+  if (
     file === "src/app/tournaments/[edition]/chat/page.tsx" ||
     file === "src/components/liru-chat.tsx"
   ) {

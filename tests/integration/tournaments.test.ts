@@ -17,6 +17,7 @@ import {
   readTournament,
   readTournaments,
   tournamentAppearanceScopes,
+  tournamentSiteContext,
 } from "../../src/lib/tournament-reads";
 import {
   users,
@@ -25,6 +26,7 @@ import {
   editionRevisions,
   editionEvents,
   registrations,
+  captains,
 } from "../../src/db/schema";
 import { submitRegistration } from "../../src/lib/registrations";
 import {
@@ -38,6 +40,7 @@ import { publicDraft, staffDraft } from "../../src/lib/draft-reads";
 import { prepareDraft } from "../fixtures/draft";
 import { seedEditions } from "../fixtures/editions";
 import { edition } from "../fixtures/edition";
+import { historicalArchive } from "../fixtures/historical-archive";
 import { seasonAppearances } from "../../src/lib/preferences";
 import { requireUser } from "../../src/lib/auth/user";
 import { POST as createRoute } from "../../src/app/api/admin/tournaments/route";
@@ -371,6 +374,151 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
       expect(scopes.some((s) => s.slug === "private-test-cup")).toBe(false);
     },
   );
+  it("offers only published, non-archive workspaces with the user's own eligibility", async () => {
+    const live = {
+      ...edition,
+      slug: "live-cup",
+      name: "Live Cup",
+      status: "live" as const,
+    };
+    const archived = {
+      ...edition,
+      slug: "archived-cup",
+      status: "completed" as const,
+      registration: null,
+      archive: { ...historicalArchive, editionSlug: "archived-cup" },
+    };
+    await seedEditions([live, archived]);
+    await db()
+      .insert(registrations)
+      .values(
+        [edition.slug, "private-test-cup", archived.slug].map(
+          (editionSlug) => ({
+            editionSlug,
+            userId: player.osuId,
+            status: "accepted" as const,
+            answers: {},
+          }),
+        ),
+      );
+    await db()
+      .insert(captains)
+      .values([
+        {
+          editionSlug: edition.slug,
+          userId: player.osuId,
+          position: 1,
+          published: false,
+        },
+        {
+          editionSlug: live.slug,
+          userId: player.osuId,
+          position: 1,
+          published: true,
+        },
+        {
+          editionSlug: "private-test-cup",
+          userId: player.osuId,
+          position: 1,
+          published: true,
+        },
+      ]);
+    expect((await tournamentSiteContext(player)).workspaceEditions).toEqual([
+      {
+        slug: live.slug,
+        name: live.name,
+        player: true,
+        captain: true,
+        selection: false,
+        fixtures: false,
+        streaming: false,
+      },
+      {
+        slug: edition.slug,
+        name: edition.name,
+        player: true,
+        captain: false,
+        selection: false,
+        fixtures: false,
+        streaming: false,
+      },
+    ]);
+    expect((await tournamentSiteContext(null)).workspaceEditions).toEqual([]);
+  });
+  it("projects staff shortcuts using the edition's existing grants", async () => {
+    const mappoolerEdition = {
+      slug: edition.slug,
+      name: edition.name,
+      player: false,
+      captain: false,
+      selection: true,
+      fixtures: false,
+      streaming: false,
+    };
+    expect((await tournamentSiteContext(mapper)).workspaceEditions).toEqual([
+      mappoolerEdition,
+    ]);
+    await db()
+      .insert(staffRoles)
+      .values([
+        {
+          userId: player.osuId,
+          role: "streamer",
+          editionSlug: "private-test-cup",
+          grantedBy: admin.osuId,
+        },
+        {
+          userId: mapper.osuId,
+          role: "commentator",
+          editionSlug: edition.slug,
+          grantedBy: admin.osuId,
+        },
+      ]);
+    expect((await tournamentSiteContext(referee)).workspaceEditions).toEqual([
+      {
+        slug: edition.slug,
+        name: edition.name,
+        player: false,
+        captain: false,
+        selection: false,
+        fixtures: true,
+        streaming: false,
+      },
+    ]);
+    expect((await tournamentSiteContext(player)).workspaceEditions).toEqual([
+      {
+        slug: "private-test-cup",
+        name: edition.name,
+        player: false,
+        captain: false,
+        selection: false,
+        fixtures: false,
+        streaming: true,
+      },
+    ]);
+    expect((await tournamentSiteContext(mapper)).workspaceEditions).toEqual([
+      { ...mappoolerEdition, streaming: true },
+    ]);
+    expect((await tournamentSiteContext(admin)).workspaceEditions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          selection: true,
+          fixtures: true,
+          streaming: true,
+        }),
+      ]),
+    );
+    await db()
+      .update(staffRoles)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(staffRoles.userId, player.osuId),
+          eq(staffRoles.role, "streamer"),
+        ),
+      );
+    expect((await tournamentSiteContext(player)).workspaceEditions).toEqual([]);
+  });
   it("filters unpublished configurations in the database and ignores legacy state without inventing content", async () => {
     await db().execute(
       sql`INSERT INTO edition_state (slug) VALUES ('legacy-unknown')`,

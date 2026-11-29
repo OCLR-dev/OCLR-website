@@ -72,17 +72,28 @@ function workspace(poolId: string): PracticeWorkspace {
       name: one ? "Round 1" : "Final Pool",
       roundName: one ? "Round 1" : "Round 2",
       stage: one ? "group" : "knockout",
-      fmMode: null,
+      fmMode: params.has("fm") && one ? "free_mod" : null,
       fmRestrictions: "",
-      entries: (one ? ["NM", "HD", "DT", "HR"] : ["HR"]).map((category, index) => ({
+      entries: (one
+        ? ["NM", "HD", "DT", "HR", ...(params.has("fm") ? ["FM"] : [])]
+        : ["HR"]
+      ).map((category, index) => ({
         id: `67800000-0000-4000-8000-00000000001${one ? index : 5}`,
         poolId,
-        category: category as "NM" | "HD" | "HR" | "DT",
+        category: category as "NM" | "HD" | "HR" | "DT" | "FM",
         position: 1,
         beatmapId: (params.has("long-bid") ? 3774074 : 100) + index,
         source: null,
         context: "a".repeat(64),
         ownVersion: one && index === 0 ? 1 : 0,
+        ...(category === "FM"
+          ? {
+              fmVariants: [
+                { variant: 2 as const, ownVersion: 0, records: [] },
+                { variant: 3 as const, ownVersion: 0, records: [] },
+              ],
+            }
+          : {}),
         metadata: {
           setId: params.has("missing-cover") ? 0 : 1,
           artist: "Synthetic Artist",

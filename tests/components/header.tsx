@@ -51,6 +51,24 @@ const appearance = (params.get("appearance") || "default") as Parameters<
   typeof Header
 >[0]["appearance"];
 const user = params.get("user");
+const player = user === "captain" || user === "member";
+const fixtures = user === "referee";
+const streaming = user === "commentator";
+const selection = user === "mappooler";
+const workspaceEditions =
+  player || fixtures || streaming || selection
+    ? [
+        { slug: "live-cup", name: "Live Cup" },
+        { slug: "other-cup", name: "Other Cup" },
+      ].map((edition) => ({
+        ...edition,
+        player,
+        captain: user === "captain",
+        selection,
+        fixtures,
+        streaming,
+      }))
+    : undefined;
 document.documentElement.lang = locale;
 document.documentElement.dataset.theme = theme;
 document.documentElement.dataset.appearance = appearance;
@@ -151,7 +169,9 @@ function Harness() {
                     ? {
                         osuId: 1,
                         username: params.get("username") || "Synthetic Staff",
-                        staff: user === "staff",
+                        staff:
+                          user === "staff" || fixtures || streaming || selection,
+                        workspaceEditions,
                       }
                     : null
                 }

@@ -123,7 +123,17 @@ export async function InformationDocument({
                         {document.schedule.map((row, i) => (
                           <tr key={i}>
                             <td>{row.event}</td>
-                            <td>{row.date}</td>
+                            <td>
+                              {row.dateLines ? (
+                                <>
+                                  {row.dateLines[0]}
+                                  <br />
+                                  {row.dateLines[1]}
+                                </>
+                              ) : (
+                                row.date
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

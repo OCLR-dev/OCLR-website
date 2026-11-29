@@ -9,6 +9,7 @@ import { Avatar } from "./avatar";
 import { OclrLogo } from "./oclr-logo";
 import { ThemeControl } from "./theme-control";
 import type { Theme, ThemePreference, Appearance } from "@/lib/preferences";
+import type { WorkspaceEdition } from "@/lib/tournament-reads";
 import { AppearanceControl } from "./appearance-control";
 import { LanguageControl } from "./language-control";
 import { useMobileHeaderScroll } from "./use-mobile-header-scroll";
@@ -18,6 +19,7 @@ type Account = {
   staff?: boolean;
   developer?: boolean;
   streaming?: boolean;
+  workspaceEditions?: WorkspaceEdition[];
 };
 function AccountControl({
   user,
@@ -35,6 +37,46 @@ function AccountControl({
   const trigger = useRef<HTMLButtonElement>(null);
   const last = useRef(false);
   const id = useId();
+  const routeSlug = /^\/(?:tournaments|admin\/tournaments|streaming)\/([^/]+)/.exec(
+    path,
+  )?.[1];
+  const currentEdition = user.workspaceEditions?.find(
+    ({ slug }) => slug === routeSlug,
+  );
+  const items: { href: string; label: string; edition?: string }[] = [
+    { href: "/dashboard", label: tr("Player dashboard") },
+  ];
+  for (const [access, base, page, label] of [
+    ["player", "/tournaments", "player/practice", tr("PLAYER WORKSPACE")],
+    ["captain", "/tournaments", "team", tr("CAPTAIN WORKSPACE")],
+    [
+      "selection",
+      "/admin/tournaments",
+      "mappool-workbench",
+      tr("Map selection workbench"),
+    ],
+    ["fixtures", "/admin/tournaments", "matches", tr("Fixtures & results")],
+    ["streaming", "/admin/tournaments", "streaming", tr("Streaming tasks")],
+  ] as const) {
+    const edition = currentEdition?.[access]
+      ? currentEdition
+      : user.workspaceEditions?.find((entry) => entry[access]);
+    if (edition)
+      items.push({
+        href: `${base}/${edition.slug}/${page}`,
+        label,
+        edition: edition.name,
+      });
+  }
+  if (user.staff) {
+    items.push({ href: "/admin", label: tr("Staff dashboard") });
+    if (user.developer)
+      items.push({ href: "/developer", label: tr("Developer API access") });
+    if (user.streaming)
+      items.push({ href: "/streaming", label: tr("Streaming API access") });
+  }
+  const isCurrent = (href: string) =>
+    path === href || path.startsWith(`${href}/`);
   useEffect(() => {
     if (!open) return;
     const items =
@@ -63,17 +105,13 @@ function AccountControl({
       <span className="account-label">{tr("Dashboard")}</span>
     </>
   );
-  if (!user.staff)
+  if (items.length === 1)
     return (
       <Link
         href="/dashboard"
         className="button secondary account-control"
         title={user.username}
-        aria-current={
-          path === "/dashboard" || path.startsWith("/dashboard/")
-            ? "page"
-            : undefined
-        }
+        aria-current={isCurrent("/dashboard") ? "page" : undefined}
         onClick={onOpen}
       >
         {content}
@@ -120,16 +158,7 @@ function AccountControl({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        data-active={
-          path === "/dashboard" ||
-          path.startsWith("/dashboard/") ||
-          path === "/admin" ||
-          path.startsWith("/admin/") ||
-          path === "/developer" ||
-          path === "/streaming" ||
-          path.startsWith("/streaming/") ||
-          undefined
-        }
+        data-active={items.some(({ href }) => isCurrent(href)) || undefined}
         onClick={() => {
           last.current = false;
           onOpen();
@@ -167,20 +196,13 @@ function AccountControl({
         aria-label={tr("Dashboards")}
         onKeyDown={keyboard}
       >
-        {[
-          ["/dashboard", "Player dashboard"],
-          ["/admin", "Staff dashboard"],
-          ...(user.developer ? [["/developer", "Developer API access"]] : []),
-          ...(user.streaming ? [["/streaming", "Streaming API access"]] : []),
-        ].map(([href, label]) => (
+        {items.map(({ href, label, edition }) => (
           <Link
             key={href}
             href={href}
             role="menuitem"
             tabIndex={-1}
-            aria-current={
-              path === href || path.startsWith(`${href}/`) ? "page" : undefined
-            }
+            aria-current={isCurrent(href) ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
             <svg
@@ -201,7 +223,12 @@ function AccountControl({
                 </>
               )}
             </svg>
-            <span>{tr(label)}</span>
+            <span className="account-link-label">
+              {label}
+              {edition && (
+                <small className="account-link-edition">{edition}</small>
+              )}
+            </span>
           </Link>
         ))}
       </div>

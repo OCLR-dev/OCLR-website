@@ -27,7 +27,7 @@ import teams from "./zh-Hant/teams.json" with { type: "json" };
 import tournaments from "./zh-Hant/tournaments.json" with { type: "json" };
 import wiki from "./zh-Hant/wiki.json" with { type: "json" };
 
-const messages = {
+const messages: { ui: Record<string, string> } = {
   ui: {
     ...account,
     ...admin,

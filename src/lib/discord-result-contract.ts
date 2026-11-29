@@ -85,3 +85,33 @@ export const updateDiscordResultSettingsWrite = {
   },
   consumers: ["src/components/discord-result-settings.tsx"],
 } as const satisfies WriteApiOperation;
+
+export const testDiscordResultWebhookWrite = {
+  id: "testDiscordResultWebhook",
+  path: updateDiscordResultSettingsWrite.path,
+  method: "POST",
+  access: "browser",
+  maxBodyBytes: 128,
+  request: z.strictObject({ expectedRevision: revision }),
+  summary: "Send an edition's Discord result notification test",
+  description:
+    "Requires the current settings revision and edition settings permission. Sends one test message to the saved webhook, even if automatic notifications are disabled.",
+  successStatus: 200,
+  successDescription: "Discord confirmed receiving the test message.",
+  successHeaders: { "Cache-Control": z.literal("no-store") },
+  response: z.strictObject({ delivered: z.literal(true) }),
+  errors: {
+    400: "Invalid request or no webhook is saved.",
+    401: "A signed-in website session is required.",
+    403: "Origin, authentication channel or edition settings permission rejected.",
+    404: "The edition does not exist.",
+    409: "The settings revision changed.",
+    413: "The request body exceeds the allowed size.",
+    415: "JSON is required.",
+    429: "The test is rate limited by the site or Discord.",
+    500: "Unexpected failure.",
+    502: "Discord did not confirm delivery.",
+    503: "The webhook credential or site origin is unavailable.",
+  },
+  consumers: updateDiscordResultSettingsWrite.consumers,
+} as const satisfies WriteApiOperation;

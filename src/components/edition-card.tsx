@@ -23,7 +23,11 @@ export async function EditionCard({
   const tr = await getAppTranslations();
 
   const historical = edition.status === "completed";
-  const state = historical
+  const registrationEnded =
+    edition.registration &&
+    Date.parse(edition.registration.closesAt) <= new Date().getTime();
+  const showLinks = historical || registrationEnded;
+  const state = showLinks
     ? "closed"
     : "source" in edition
       ? (edition.registration?.state ?? "unannounced")
@@ -73,7 +77,7 @@ export async function EditionCard({
           </div>
           <h2>{title}</h2>
         </div>
-        {historical ? (
+        {showLinks ? (
           <nav className={styles.links} aria-label={edition.name}>
             {links.map(({ path, label }) => (
               <PendingLink

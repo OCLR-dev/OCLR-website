@@ -4,7 +4,11 @@ export type TournamentInformation = {
   intro: string;
   banner: string | null;
   timeZone: string;
-  schedule: { event: string; date: string }[];
+  schedule: {
+    event: string;
+    date: string;
+    dateLines?: readonly [string, string];
+  }[];
   prizes: { placing: string; reward: string }[];
   organization: { role: string; members: { name: string; href?: string }[] }[];
   links: { label: string; href: string }[];

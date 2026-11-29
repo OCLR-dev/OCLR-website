@@ -32,11 +32,23 @@ export const seasonAvailabilitySchema = z
   );
 export const practiceFeels = ["bad", "normal", "good"] as const;
 export type PracticeFeel = (typeof practiceFeels)[number];
+export const practiceVariants = [1, 2, 3] as const;
+export type PracticeVariant = (typeof practiceVariants)[number];
+export const fmPracticeMods = [
+  "NM",
+  "HD",
+  "HR",
+  "EZ",
+  "HD+HR",
+  "HD+EZ",
+] as const;
+export type FmPracticeMod = (typeof fmPracticeMods)[number];
 export const practiceValueSchema = z
   .object({
     score: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable(),
     feel: z.enum(practiceFeels).nullable().optional(),
     comment: z.string().trim().max(2000),
+    mods: z.enum(fmPracticeMods).nullable().optional(),
   })
   .strict();
 export type PracticeValue = z.infer<typeof practiceValueSchema>;
@@ -45,6 +57,7 @@ const practiceTarget = {
   expectedContext: z.string().regex(/^[a-f0-9]{64}$/),
   expectedVersion: z.number().int().min(0),
   requestKey: z.uuid(),
+  variant: z.literal(practiceVariants).optional(),
 };
 export const practiceCommandSchema = z.discriminatedUnion("action", [
   practiceValueSchema

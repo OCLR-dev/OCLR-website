@@ -8,6 +8,30 @@ import type { PublicFixture } from "./public-competition";
 
 const catalogs = { en: en.ui, "zh-Hans": hans.ui, "zh-Hant": hant.ui };
 
+function discordTranslator(locale: Locale) {
+  const native = createTranslator({ locale, messages: catalogs[locale] });
+  return appTranslator(
+    (key, values) => native(key as keyof typeof en.ui, values),
+    locale,
+  );
+}
+
+export function discordResultTestMessage(locale: Locale, edition: string) {
+  const tr = discordTranslator(locale);
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [
+      {
+        title: tr("Test match result notification"),
+        description: tr(
+          "This test confirms the Discord destination for {edition}.",
+          { edition: plain(edition, 80) },
+        ),
+      },
+    ],
+  };
+}
+
 const plain = (text: string, max: number) =>
   Array.from(text.replace(/[\s\p{Cc}]+/gu, " ").trim())
     .slice(0, max)
@@ -31,11 +55,7 @@ export function discordResultMessage({
   fixture?: PublicFixture;
   correcting: boolean;
 }) {
-  const native = createTranslator({ locale, messages: catalogs[locale] });
-  const tr = appTranslator(
-    (key, values) => native(key as keyof typeof en.ui, values),
-    locale,
-  );
+  const tr = discordTranslator(locale);
   const url = new URL(
     `/tournaments/${encodeURIComponent(slug)}/matches/${encodeURIComponent(fixtureId)}`,
     origin,

@@ -94,6 +94,22 @@
   font-size: 0.75rem;
 }
 
+.dateRange {
+  flex-basis: 100%;
+  padding-left: 0;
+  border-left: 0;
+}
+
+.status {
+  color: #d9c5ef;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status[data-current="true"] {
+  color: #a0efd7;
+}
+
 .entries :is(.contact, .overview, .registration):hover {
   background: #c29af414;
 }
@@ -132,12 +148,19 @@
   .phase {
     font-size: 0.75rem;
   }
+  .registrationText {
+    gap: 2px 6px;
+    line-height: 1.25;
+  }
   .contact > span:nth-child(2),
-  .overview > span:nth-child(2),
-  .phase {
+  .overview > span:nth-child(2) {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+  .phase {
+    overflow-wrap: anywhere;
+    word-break: normal;
   }
   .arrow,
   .deadline {

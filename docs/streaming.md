@@ -6,6 +6,12 @@ Admins grant/revoke `streamer` through existing scoped staff management. For the
 
 Open **Streaming tasks** in the edition's competition navigation. Filter by match-local date, round, unassigned upcoming matches or **My streaming tasks**. Match cards return to the existing match detail URL. The detail shows immutable streaming changes with actor IDs and timestamps. Tasks are the first reminder surface; no external messages are sent.
 
+The header dashboard menu also links to **Streaming tasks** for users with
+broadcast access, including Commentators, and to **Fixtures & results** for
+users with fixture or results access. Each shortcut prefers the current
+tournament when the user has that permission there and shows the destination's
+edition name.
+
 One row in `fixture_streams` holds the current booking, separate from referee assignments. `fixtures.stream_revision` and fixture version prevent stale changes. Clients retain a UUID per reviewed command for network retries; the corresponding immutable `edition_events` entry makes repeated requests idempotent. The transaction shares the role-management advisory lock, then edition and fixture locks, validates the actor/target again, writes the assignment and its audit event atomically. Reassignment always requires staff authority and a current revision. An occupied fixture cannot be replaced by self-selection.
 
 Rescheduling preserves attribution and requires explicit reconfirmation of the new start/time zone. Cancelled and approved/completed fixtures retain task history and cannot accept new bookings; existing bookings can be cancelled. A booked fixture must have its task cancelled before deletion. Streaming history survives fixture deletion in the edition audit stream. No changes are made to public fixture projections or OBS/presenter styles.

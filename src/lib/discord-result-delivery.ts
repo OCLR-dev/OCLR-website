@@ -9,21 +9,23 @@ import { fetch as discordFetch } from "undici";
 import { z } from "zod";
 import { getPublicEdition } from "./content";
 import { remoteMode } from "./data-source";
-import { discordWebhookUrl } from "./discord-result-contract";
 import { discordResultMessage } from "./discord-result-message";
 import {
   discordResultRuntime,
-  openDiscordWebhook,
+  readDiscordWebhook,
 } from "./discord-result-secret";
 import { publicCompetition } from "./public-competition";
 
 type Delivery = typeof deliveries.$inferSelect;
 type Job = Delivery & { leaseId: string };
 type Failure = NonNullable<Delivery["failure"]>;
-type Outcome =
+type WebhookOutcome =
   | { status: "sent"; messageId: string }
-  | { status: "attention" | "cancelled"; failure: Failure }
-  | { status: "retry"; failure: Failure; delay: number }
+  | { status: "attention"; failure: Failure }
+  | { status: "retry"; failure: Failure; delay: number };
+type Outcome =
+  | WebhookOutcome
+  | { status: "cancelled"; failure: Failure }
   | { status: "superseded" };
 
 type WebhookResponse = {
@@ -33,7 +35,7 @@ type WebhookResponse = {
   body: { cancel(): Promise<void> } | null;
   json(): Promise<unknown>;
 };
-type WebhookFetch = (
+export type WebhookFetch = (
   url: string,
   init: {
     method: "PATCH" | "POST";
@@ -128,12 +130,16 @@ async function retryDelay(response: WebhookResponse) {
   return parsed.success ? retryMilliseconds(parsed.data.retry_after) : 30_000;
 }
 
-async function deliver(
+// Direct Undici avoids Next's fetch tracing, which records complete URLs.
+export async function deliverDiscordWebhook(
   url: string,
-  payload: ReturnType<typeof discordResultMessage>,
+  payload: {
+    allowed_mentions: { parse: string[] };
+    embeds: { title: string; url?: string; description?: string }[];
+  },
   messageId: string | null,
-  request: WebhookFetch,
-): Promise<Outcome> {
+  request: WebhookFetch = discordFetch,
+): Promise<WebhookOutcome> {
   let response: WebhookResponse;
   try {
     response = await request(
@@ -230,19 +236,13 @@ async function sendDiscordResult(
       failure: "destination_changed",
     };
   if (!publicScore && !job.messageId) return { status: "superseded" };
-  let url: string | null = null;
-  try {
-    if (current.sealedUrl)
-      url = discordWebhookUrl(
-        openDiscordWebhook(
-          current.sealedUrl,
-          runtime.key,
-          `${job.editionSlug}/${job.destinationId}`,
-        ),
-      );
-  } catch {
-    // Cipher errors and HTTP errors never reach the status surface.
-  }
+  const url = current.sealedUrl
+    ? readDiscordWebhook(
+        current.sealedUrl,
+        runtime.key,
+        `${job.editionSlug}/${job.destinationId}`,
+      )
+    : null;
   if (!url || !current.locale)
     return { status: "attention", failure: "credential" };
   const payload = discordResultMessage({
@@ -254,7 +254,7 @@ async function sendDiscordResult(
     fixture: publicScore,
     correcting: Boolean(job.messageId),
   });
-  return deliver(url, payload, job.messageId, request);
+  return deliverDiscordWebhook(url, payload, job.messageId, request);
 }
 
 async function completeDiscordResult(job: Job, outcome: Outcome) {
@@ -316,7 +316,6 @@ async function completeDiscordResult(job: Job, outcome: Outcome) {
   });
 }
 
-// Direct Undici avoids Next's fetch tracing, which records complete URLs.
 export async function drainDiscordResults(
   request: WebhookFetch = discordFetch,
 ) {

@@ -5,6 +5,7 @@ test("day/week breakpoint changes retain the browsed date in both directions", a
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/schedule-selection?fixture");
+  await page.getByText("Schedule calendar", { exact: true }).click();
   const days = page.locator(".schedule-day-lane");
   await expect(days).toHaveCount(1);
   const next = page.getByRole("button", { name: /^Next / });

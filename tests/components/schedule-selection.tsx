@@ -76,9 +76,37 @@ const timetable: TimetableWorkspace = {
 const schedule: ScheduleWorkspace = {
   admin: false,
   actorId: owner.osuId,
-  captain: false,
+  captain: params.has("captain"),
   ownTeamId: "00000000-0000-4000-8000-000000000001",
   requests: [],
+  timetable: params.has("captain")
+    ? timetable.teamAvailability.map((person) =>
+        person.userId === 676002
+          ? {
+              ...person,
+              intervals: [
+                ...person.intervals,
+                {
+                  start: "2026-11-01T12:00:00.000Z",
+                  end: "2026-11-01T12:30:00.000Z",
+                  status: "unsure",
+                },
+                {
+                  start: "2026-11-01T12:30:00.000Z",
+                  end: "2026-11-01T13:00:00.000Z",
+                  status: "unavailable",
+                },
+              ],
+            }
+          : person,
+      )
+    : [
+        {
+          userId: owner.osuId,
+          username: owner.username,
+          intervals: ownIntervals,
+        },
+      ],
   fixtures: [
     {
       id: "00000000-0000-4000-8000-000000000002",

@@ -123,7 +123,7 @@ test.describe("concise public tournament surfaces", () => {
         name: "paused",
         registration: { ...edition.registration!, enabled: false },
         status: "live" as const,
-        label: "Registration paused",
+        label: "Tournament schedule",
       },
       {
         name: "closed",
@@ -133,7 +133,7 @@ test.describe("concise public tournament surfaces", () => {
           withdrawUntil: null,
         },
         status: "live" as const,
-        label: "Registration closed",
+        label: "Tournament schedule",
       },
       {
         name: "completed",
@@ -145,7 +145,7 @@ test.describe("concise public tournament surfaces", () => {
         name: "unannounced",
         registration: null,
         status: "live" as const,
-        label: "Registration not announced",
+        label: "Tournament schedule",
       },
     ];
     // Retain featured selection for completed-state coverage rather than selecting the other upcoming edition.
@@ -188,7 +188,9 @@ test.describe("concise public tournament surfaces", () => {
           ? "/tournaments"
           : item.name === "open"
             ? "/tournaments/test-cup/register"
-            : "/tournaments/test-cup",
+            : item.name === "upcoming"
+              ? "/tournaments/test-cup"
+              : "/tournaments/test-cup/schedule",
       );
       if (item.label && item.name !== "completed")
         await expect(page.locator(".home-registration-label")).toContainText(

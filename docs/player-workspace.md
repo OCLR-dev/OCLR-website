@@ -12,6 +12,10 @@ Staff roles alone do not grant access to personal workspace data.
 The dashboard links each eligible registration card directly to that
 edition's practice sheet. This entry is hidden for archived/unpublished editions,
 ineligible applicants and delegated remote sessions.
+The header dashboard menu also offers the practice sheet to eligible players
+and the team page to appointed captains. Each shortcut prefers the edition
+shown on the current tournament page. Otherwise it uses an eligible live,
+upcoming, or completed edition in that order and displays the destination's name.
 
 ## Practice sheet
 
@@ -21,8 +25,12 @@ Changing Mod keeps each map's inputs and save progress. Changing pools asks
 before discarding pending changes. Hidden pools and historical archives are unavailable.
 Each map has an optional manually entered score, an optional **Feel** selection
 (Poor / Okay / Good), and a compact, vertically resizable comment field (up to
-2,000 characters). Players edit their own record cell directly. Score and Feel
-share the first row, with a full-width comment below. Clearing any field saves
+2,000 characters). Players edit their own record cell directly. Score, Feel and
+comment stack vertically. Each FM map has three tabs with independently saved
+mod combinations, scores, Feel and comments. Defaults are HD, HR and NM, with
+HD+HR, EZ and HD+EZ also available. Earlier FM records remain in the first tab with
+their combination unset. Edits continue saving when switching tabs, and the
+comparison highlights scores within the same tab and mod combination. Clearing any field saves
 its empty value. The actor's column appears first beside the fixed map column,
 including when saved roster order differs. Pool and Mod selectors use compact
 underlined tabs, with a labelled reload control.
@@ -83,7 +91,7 @@ it. Deletion and its private before/after audit commit together. The old ACC
 column remains legacy storage, omitted from current commands and read models;
 new saves and deletions clear it.
 
-A record belongs to an edition, owner and pool entry. The saved chart ID,
+A record belongs to an edition, owner, pool entry and variant. The saved chart ID,
 checksum, category and mod configuration identify its map context. A replacement
 or relevant mod change marks the old record and requires a fresh context/version
 before replacing it. Deleted entries retain private audit history and do not

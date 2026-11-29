@@ -31,8 +31,9 @@ if "$dry_run"; then
     "Prepare a new versioned directory under $install_dir/releases (npm ci, check, build)." \
     'Compare runtime schema definitions; require migrations for runtime changes, allow type-only edits.' \
     'Verify runtime/migration targets and applied migration hashes; show pending migrations.' \
-    "Stop $service; create and fully decode a private pg_dump archive under $backup_root." \
-    'Apply only pending committed migrations under a PostgreSQL advisory lock.' \
+    "Stop $service; recheck pending migrations under a PostgreSQL advisory lock." \
+    "For pending migrations or initial installation, save a verified private database and configured media backup under $backup_root." \
+    'Apply only pending committed migrations.' \
     'Run runtime release preflight; atomically switch current and retain previous.' \
     "Start $service; verify the exact release, database, public HTML and HTTPS proxy." \
     'On uncertain schema/activation failure, keep the service stopped for deliberate recovery.' \
@@ -157,21 +158,18 @@ run database inspect
 if [[ -n ${OCLR_MEDIA_DIR-} ]]; then
   run node --import tsx scripts/check-media-directory.ts "$source_dir"
 fi
-log 'Stopping writes before backup/migration; this is a maintenance-window deployment.'
+log 'Stopping writes for database checks and release activation; this is a maintenance-window deployment.'
 phase='stopping service writes'
 stopped=true
 run sudo -n "$systemctl_bin" stop "$service"
-phase='backing up and applying database migrations'
-# Images share the same stopped-write backup boundary as their database references.
-if [[ -n ${OCLR_MEDIA_DIR-} ]]; then
-  if [[ -d "$OCLR_MEDIA_DIR" ]]; then
-    tar -cf "$backup_dir/team-media.tar" -C "$OCLR_MEDIA_DIR" .
-    tar -tf "$backup_dir/team-media.tar" >/dev/null
-    (cd -- "$backup_dir" && sha256sum team-media.tar > team-media.tar.sha256)
-    chmod 0600 "$backup_dir/team-media.tar" "$backup_dir/team-media.tar.sha256"
-  fi
+phase='checking pending migrations and applying them with a verified backup'
+if ! "$initial" && [[ -f scripts/backup-deployment-media.sh ]]; then
+  run database apply "$backup_dir" --backup-if-pending
+else
+  # Initial installations and older release helpers retain the original backup pipeline.
+  run bash "$source_dir/scripts/backup-deployment-media.sh" "$backup_dir"
+  run database apply "$backup_dir"
 fi
-run database apply "$backup_dir"
 unset migration_url
 phase='checking runtime configuration and database access'
 run npm run release:check

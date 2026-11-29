@@ -7,6 +7,9 @@ import { practiceWrite } from "@/lib/player-workspace-contracts";
 import {
   practiceValueSchema,
   practiceFeels,
+  fmPracticeMods,
+  type FmPracticeMod,
+  type PracticeVariant,
   type PracticeFeel,
   type PracticeValue,
 } from "@/lib/player-workspace-model";
@@ -25,7 +28,9 @@ import { useUnsavedWorkspace, useWorkspaceSave } from "./player-workspace-save";
 import styles from "./player-workspace.module.css";
 
 type Entry = NonNullable<PracticeWorkspace["pool"]>["entries"][number];
+type PracticeRecord = Entry["records"][number];
 const empty: PracticeValue = { score: null, feel: null, comment: "" };
+const defaultFmMods = { 1: "HD", 2: "HR", 3: "NM" } as const;
 const autosaveDelay = 750;
 function practiceParticipants(data: PracticeWorkspace) {
   return [
@@ -41,13 +46,15 @@ function PracticeTabs({
   value,
   panel,
   onChange,
+  compact = false,
 }: {
   id: string;
   label: string;
-  items: { id: string; label: string }[];
+  items: { id: string; label: string; accessibleLabel?: string }[];
   value: string;
   panel: (id: string) => string;
   onChange: (id: string) => void;
+  compact?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -57,7 +64,7 @@ function PracticeTabs({
   return (
     <div
       ref={root}
-      className={`workspace-tabs ${styles.practiceTabs}`}
+      className={`workspace-tabs ${styles.practiceTabs}${compact ? ` ${styles.variantTabs}` : ""}`}
       role="tablist"
       aria-label={label}
       onKeyDown={(event) => {
@@ -88,6 +95,7 @@ function PracticeTabs({
           type="button"
           role="tab"
           id={`${id}-${item.id}`}
+          aria-label={item.accessibleLabel}
           aria-selected={value === item.id}
           aria-controls={panel(item.id)}
           tabIndex={tabStop === item.id ? 0 : -1}
@@ -120,39 +128,44 @@ function PracticeComment({ comment }: { comment: string }) {
   );
 }
 
-function PracticeEntry({
+function PracticeEditor({
   entry,
   data,
   slug,
   onDirty,
-  hidden,
+  variant,
+  initialVersion,
+  own,
+  teammates,
+  onSaved,
 }: {
   entry: Entry;
   data: PracticeWorkspace;
   slug: string;
   onDirty: (id: string, dirty: boolean) => void;
-  hidden: boolean;
+  variant: PracticeVariant;
+  initialVersion: number;
+  own: PracticeRecord | undefined;
+  teammates: PracticeRecord[];
+  onSaved: (variant: PracticeVariant, record: PracticeRecord) => void;
 }) {
   const tr = useAppTranslations();
   const feelLabels = { bad: tr("Poor"), normal: tr("Okay"), good: tr("Good") };
-  const links = beatmapLinks(entry.beatmapId, entry.metadata.setId);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-  useEffect(() => {
-    if (copyState !== "copied") return;
-    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
-    return () => window.clearTimeout(timer);
-  }, [copyState]);
-  const own = entry.records.find((record) => record.userId === data.actorId);
+  const fm = entry.category === "FM";
   const initial =
     own && !own.stale
-      ? { score: own.score, feel: own.feel, comment: own.comment }
-      : empty;
+      ? {
+          score: own.score,
+          feel: own.feel,
+          comment: own.comment,
+          mods: own.mods,
+        }
+      : fm
+        ? { ...empty, mods: own ? own.mods : defaultFmMods[variant] }
+        : empty;
   const [value, setValue] = useState(initial),
     [saved, setSaved] = useState(initial);
-  const [version, setVersion] = useState(entry.ownVersion);
-  const [exists, setExists] = useState(Boolean(own));
+  const [version, setVersion] = useState(initialVersion);
   const [stale, setStale] = useState(Boolean(own?.stale));
   const [validation, setValidation] = useState("");
   const [badScoreInput, setBadScoreInput] = useState(false);
@@ -162,6 +175,7 @@ function PracticeEntry({
   const dirty =
     value.score !== saved.score ||
     value.feel !== saved.feel ||
+    (value.mods ?? null) !== (saved.mods ?? null) ||
     value.comment.trim() !== saved.comment.trim();
   const unsaved = dirty || pendingSave !== null || busy || badScoreInput;
   const problem = badScoreInput
@@ -169,34 +183,16 @@ function PracticeEntry({
     : validation;
   const feedback =
     problem || (busy ? tr("Saving…") : failed || !dirty ? message : "");
+  const dirtyId = `${entry.id}-${variant}`;
   useEffect(() => {
-    onDirty(entry.id, unsaved);
-    return () => onDirty(entry.id, false);
-  }, [entry.id, unsaved, onDirty]);
+    onDirty(dirtyId, unsaved);
+    return () => onDirty(dirtyId, false);
+  }, [dirtyId, unsaved, onDirty]);
   function updateValue(changes: Partial<PracticeValue>) {
     setValidation("");
     setValue((current) => ({ ...current, ...changes }));
   }
   const label = slotLabel(entry.category, entry.position);
-  const slotMod = slotModInfo(label);
-  const visibleRecords = [
-    ...entry.records.filter((record) => record.userId !== data.actorId),
-    ...(exists
-      ? stale && own
-        ? [own]
-        : [{ ...saved, userId: data.actorId, version, stale: false }]
-      : []),
-  ];
-  const target = {
-    entryId: entry.id,
-    expectedContext: entry.context,
-    expectedVersion: version,
-  };
-  const best = Math.max(
-    ...visibleRecords
-      .filter((record) => !record.stale && record.score !== null)
-      .map((record) => record.score!),
-  );
   async function savePractice() {
     if (
       data.readOnly ||
@@ -217,7 +213,10 @@ function PracticeEntry({
     setPendingSave(parsed.data);
     const next = await save({
       ...parsed.data,
-      ...target,
+      ...(fm ? { variant, mods: parsed.data.mods ?? null } : {}),
+      entryId: entry.id,
+      expectedContext: entry.context,
+      expectedVersion: version,
       action: "save_practice",
     });
     if (next === undefined) return;
@@ -225,7 +224,16 @@ function PracticeEntry({
     setSaved(parsed.data);
     setPendingSave(null);
     setStale(false);
-    setExists(true);
+    onSaved(variant, {
+      userId: data.actorId,
+      score: parsed.data.score,
+      feel: parsed.data.feel ?? null,
+      comment: parsed.data.comment,
+      ...(parsed.data.mods ? { mods: parsed.data.mods } : {}),
+      version: next,
+      updatedAt: new Date().toISOString(),
+      stale: false,
+    });
   }
   const autosave = useEffectEvent(savePractice);
   useEffect(() => {
@@ -235,10 +243,10 @@ function PracticeEntry({
     return () => window.clearTimeout(timer);
   }, [value, dirty, busy, failed, data.readOnly, composing, badScoreInput]);
 
-  const editor = (
+  return (
     <form
       className={styles.practiceForm}
-      aria-label={`${tr("My practice")}: ${label}`}
+      aria-label={`${tr("My practice")}: ${label}${fm ? ` · ${variant}` : ""}`}
       onCompositionStart={() => setComposing(true)}
       onCompositionEnd={() => setComposing(false)}
       onSubmit={(event) => event.preventDefault()}
@@ -251,11 +259,38 @@ function PracticeEntry({
         </p>
       )}
       <div className={styles.practiceRow}>
+        {fm && (
+          <label className="field">
+            <span className="sr-only">{tr("Mod combination")}</span>
+            <select
+              value={value.mods ?? ""}
+              onChange={(event) =>
+                updateValue({
+                  mods: (event.target.value || null) as FmPracticeMod | null,
+                })
+              }
+            >
+              <option value="">{tr("Mod combination")}</option>
+              {fmPracticeMods.map((mods) => (
+                <option key={mods}>{mods}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field">
           <span className="sr-only">{tr("Practice score")}</span>
           <input
             className={
-              !dirty && !stale && value.score !== null && value.score === best
+              !dirty &&
+              !stale &&
+              value.score !== null &&
+              teammates.every(
+                (record) =>
+                  record.stale ||
+                  record.score === null ||
+                  record.mods !== (value.mods ?? undefined) ||
+                  value.score! >= record.score,
+              )
                 ? styles.bestScore
                 : undefined
             }
@@ -334,12 +369,76 @@ function PracticeEntry({
           <p>
             {own.score?.toLocaleString(tr.locale) ?? "—"}
             {own.feel ? ` · ${feelLabels[own.feel]}` : ""}
+            {own.mods ? ` · ${own.mods}` : ""}
           </p>
           {own.comment && <PracticeComment comment={own.comment} />}
         </details>
       )}
     </form>
   );
+}
+
+function PracticeEntry({
+  entry,
+  data,
+  slug,
+  onDirty,
+  hidden,
+}: {
+  entry: Entry;
+  data: PracticeWorkspace;
+  slug: string;
+  onDirty: (id: string, dirty: boolean) => void;
+  hidden: boolean;
+}) {
+  const tr = useAppTranslations();
+  const feelLabels = { bad: tr("Poor"), normal: tr("Okay"), good: tr("Good") };
+  const links = beatmapLinks(entry.beatmapId, entry.metadata.setId);
+  const label = slotLabel(entry.category, entry.position);
+  const slotMod = slotModInfo(label);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  useEffect(() => {
+    if (copyState !== "copied") return;
+    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+  const [selected, setSelected] = useState("1");
+  const [saved, setSaved] = useState<
+    Partial<Record<PracticeVariant, PracticeRecord>>
+  >({});
+  const variants = [
+    {
+      variant: 1 as const,
+      records: entry.records,
+      ownVersion: entry.ownVersion,
+    },
+    ...(entry.fmVariants ?? []),
+  ];
+  const fm = variants.length > 1;
+  const current =
+    variants.find(({ variant }) => String(variant) === selected) ?? variants[0];
+  const entriesForVariant = (variant: typeof current) => {
+    const latest = saved[variant.variant];
+    return latest && latest.version >= variant.ownVersion
+      ? [
+          ...variant.records.filter((record) => record.userId !== data.actorId),
+          latest,
+        ]
+      : variant.records;
+  };
+  const records = entriesForVariant(current);
+  const bestScores = new Map<FmPracticeMod | undefined, number>();
+  for (const record of records) {
+    if (record.score === null || record.stale) continue;
+    bestScores.set(
+      record.mods,
+      Math.max(bestScores.get(record.mods) ?? 0, record.score),
+    );
+  }
+  const tabsId = `practice-variant-${entry.id}`;
+  const panelId = (id: string) => `${tabsId}-${id}-panel`;
   return (
     <tbody hidden={hidden} aria-labelledby={`map-${entry.id}`}>
       <tr>
@@ -382,6 +481,30 @@ function PracticeEntry({
                 <SheetIcon kind={copyState === "copied" ? "check" : "copy"} />
               </button>
             </div>
+            {fm && (
+              <PracticeTabs
+                id={tabsId}
+                label={`${tr("Mod combinations")} · ${label}`}
+                items={variants.map((item) => {
+                  const { variant } = item;
+                  const own = entriesForVariant(item).find(
+                    (record) => record.userId === data.actorId,
+                  );
+                  const mods = own ? own.mods : defaultFmMods[variant];
+                  return {
+                    id: String(variant),
+                    label: mods ?? String(variant),
+                    accessibleLabel: mods
+                      ? `${variant} · ${mods}`
+                      : String(variant),
+                  };
+                })}
+                value={selected}
+                panel={panelId}
+                onChange={setSelected}
+                compact
+              />
+            )}
             <div className={styles.identity}>
               <h2
                 id={`map-${entry.id}`}
@@ -424,50 +547,84 @@ function PracticeEntry({
           </div>
         </th>
         {practiceParticipants(data).map((player) => {
-          const record = visibleRecords.find(
-            (value) => value.userId === player.osuId,
+          const record = records.find((value) => value.userId === player.osuId);
+          const own = player.osuId === data.actorId;
+          const display = record ? (
+            <div className={styles.comparisonRecord}>
+              {record.stale && (
+                <span className="badge">{tr("Previous map context")}</span>
+              )}
+              {record.mods && <span className="badge">{record.mods}</span>}
+              <div className={styles.comparisonValues}>
+                <strong
+                  className={
+                    !record.stale &&
+                    record.score !== null &&
+                    record.score === bestScores.get(record.mods)
+                      ? styles.bestScore
+                      : undefined
+                  }
+                >
+                  <span className="sr-only">{tr("Practice score")}: </span>
+                  {record.score?.toLocaleString(tr.locale) ?? "—"}
+                </strong>
+                {record.feel && (
+                  <span className={styles.feel}>
+                    <span className="sr-only">{tr("Feel")}: </span>
+                    {feelLabels[record.feel]}
+                  </span>
+                )}
+              </div>
+              {record.comment && <PracticeComment comment={record.comment} />}
+            </div>
+          ) : (
+            <span className={styles.noRecord} title={tr("Not submitted")}>
+              <span aria-hidden="true">—</span>
+              <span className="sr-only">{tr("Not submitted")}</span>
+            </span>
           );
 
           return (
-            <td key={player.osuId} data-own={player.osuId === data.actorId}>
-              {player.osuId === data.actorId && !data.readOnly ? (
-                editor
-              ) : record ? (
-                <div className={styles.comparisonRecord}>
-                  {record.stale && (
-                    <span className="badge">{tr("Previous map context")}</span>
-                  )}
-                  <div className={styles.comparisonValues}>
-                    <strong
-                      className={
-                        !record.stale &&
-                        record.score !== null &&
-                        record.score === best
-                          ? styles.bestScore
-                          : undefined
-                      }
-                    >
-                      <span className="sr-only">{tr("Practice score")}: </span>
-                      {record.score?.toLocaleString(tr.locale) ?? "—"}
-                    </strong>
-
-                    {record.feel && (
-                      <span className={styles.feel}>
-                        <span className="sr-only">{tr("Feel")}: </span>
-                        {feelLabels[record.feel]}
-                      </span>
-                    )}
-                  </div>
-                  {record.comment && (
-                    <PracticeComment comment={record.comment} />
-                  )}
-                </div>
-              ) : (
-                <span className={styles.noRecord} title={tr("Not submitted")}>
-                  <span aria-hidden="true">—</span>
-                  <span className="sr-only">{tr("Not submitted")}</span>
-                </span>
-              )}
+            <td key={player.osuId} data-own={own}>
+              {own
+                ? variants.map((item) => {
+                    const id = String(item.variant);
+                    return (
+                      <div
+                        key={`${id}-${item.ownVersion}`}
+                        id={fm ? panelId(id) : undefined}
+                        role={fm ? "tabpanel" : undefined}
+                        aria-labelledby={fm ? `${tabsId}-${id}` : undefined}
+                        hidden={item.variant !== current.variant}
+                      >
+                        {data.readOnly ? (
+                          item.variant === current.variant && display
+                        ) : (
+                          <PracticeEditor
+                            entry={entry}
+                            data={data}
+                            slug={slug}
+                            onDirty={onDirty}
+                            variant={item.variant}
+                            initialVersion={item.ownVersion}
+                            own={item.records.find(
+                              (record) => record.userId === data.actorId,
+                            )}
+                            teammates={item.records.filter(
+                              (record) => record.userId !== data.actorId,
+                            )}
+                            onSaved={(variant, latest) =>
+                              setSaved((previous) => ({
+                                ...previous,
+                                [variant]: latest,
+                              }))
+                            }
+                          />
+                        )}
+                      </div>
+                    );
+                  })
+                : display}
             </td>
           );
         })}
@@ -714,7 +871,7 @@ export function PlayerPractice({
                   </thead>
                   {entries.map((entry) => (
                     <PracticeEntry
-                      key={`${entry.id}-${entry.context}-${entry.ownVersion}`}
+                      key={`${entry.id}-${entry.context}-${entry.ownVersion}-${entry.fmVariants?.map(({ ownVersion }) => ownVersion).join("-") ?? ""}`}
                       slug={slug}
                       data={data}
                       entry={entry}

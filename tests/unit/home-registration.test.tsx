@@ -4,15 +4,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { english } from "../../src/i18n/translate";
 import { edition } from "../fixtures/edition";
 import Home from "../../src/app/page";
-import { frontendTournaments } from "../../src/lib/frontend-data";
-import type { PublicTournamentSummary } from "../../src/lib/read-api-contract";
+import {
+  frontendTournament,
+  frontendTournaments,
+} from "../../src/lib/frontend-data";
+import type {
+  PublicTournament,
+  PublicTournamentSummary,
+} from "../../src/lib/read-api-contract";
 import { formatDate } from "../../src/lib/editions";
 vi.mock("../../src/i18n/server", () => ({
   getAppTranslations: async () => english,
 }));
 vi.mock("../../src/lib/frontend-data", () => ({
+  frontendTournament: vi.fn(),
   frontendTournaments: vi.fn(),
 }));
+vi.mock("../../src/components/refresh-at", () => ({ RefreshAt: () => null }));
 function summary(
   state: NonNullable<PublicTournamentSummary["registration"]>["state"],
 ): PublicTournamentSummary {
@@ -32,6 +40,31 @@ function summary(
     },
   };
 }
+function showTournament(
+  item: PublicTournamentSummary,
+  schedule = edition.schedule,
+  draft: "live" | "paused" | "finalized" | null = null,
+) {
+  vi.mocked(frontendTournaments).mockResolvedValue([item]);
+  vi.mocked(frontendTournament).mockResolvedValue({
+    ...item,
+    rules: edition.rules,
+    eligibility: edition.eligibility,
+    automaticEligibility: null,
+    rankGraceRange: null,
+    schedule,
+    overview: {
+      kind: "database",
+      teams: [],
+      pools: [],
+      organization: [],
+      draft: draft ? { state: draft } : null,
+      hasFixtures: false,
+      nextFixture: null,
+      unavailable: [],
+    },
+  } satisfies PublicTournament);
+}
 vi.mock("../../src/components/edition-card", () => ({
   EditionCard: ({ edition: item }: { edition: { name: string } }) => (
     <article>{item.name}</article>
@@ -40,13 +73,17 @@ vi.mock("../../src/components/edition-card", () => ({
 async function render() {
   return new Response(await renderToReadableStream(await Home())).text();
 }
-describe("homepage registration banner", () => {
+describe("homepage milestone banner", () => {
   beforeEach(() => {
     vi.stubGlobal("React", React);
-    vi.mocked(frontendTournaments).mockReset();
-    vi.mocked(frontendTournaments).mockResolvedValue([summary("open")]);
+    vi.resetAllMocks();
+    vi.setSystemTime(new Date("2026-11-29T04:00:00Z"));
+    showTournament(summary("open"));
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
   it("offers Liru as responsive WebP sources without preloading the full size", async () => {
     const html = await render();
     const pictures = html.match(/<picture[^>]*>.*?<\/picture>/g) ?? [];
@@ -77,7 +114,6 @@ describe("homepage registration banner", () => {
     );
   });
   it("uses the featured edition's configured closing time and registration URL when open", async () => {
-    vi.mocked(frontendTournaments).mockResolvedValue([summary("open")]);
     const html = await render();
     expect(frontendTournaments).toHaveBeenCalledOnce();
     expect(html).toContain(`href="/tournaments/${edition.slug}/register"`);
@@ -91,17 +127,13 @@ describe("homepage registration banner", () => {
     );
     expect(html).not.toContain("11.23");
   });
-  it.each([
-    ["closed", "Registration closed"],
-    ["paused", "Registration paused"],
-    ["unavailable", "Registration temporarily unavailable"],
-    ["unannounced", "Registration not announced"],
-  ] as const)(
-    "keeps %s registration out of the active enrollment link",
-    async (state, message) => {
-      vi.mocked(frontendTournaments).mockResolvedValue([summary(state)]);
+  it.each(["closed", "paused", "unavailable", "unannounced"] as const)(
+    "falls back to schedule when registration is %s and no milestone is coming",
+    async (state) => {
+      showTournament(summary(state));
       const html = await render();
-      expect(html).toContain(message);
+      expect(html).toContain("Tournament schedule");
+      expect(html).toContain(`href="/tournaments/${edition.slug}/schedule"`);
       expect(html).not.toContain("Registration phase");
       expect(html).not.toContain(
         `href="/tournaments/${edition.slug}/register"`,
@@ -110,17 +142,49 @@ describe("homepage registration banner", () => {
     },
   );
   it("shows the configured opening time before registration opens", async () => {
-    vi.mocked(frontendTournaments).mockResolvedValue([summary("upcoming")]);
+    const item = summary("upcoming");
+    item.registration!.opensAt = "2026-12-03T00:00:00Z";
+    showTournament(item);
     const html = await render();
     expect(html).toContain("Registration opens ");
     expect(html).toContain(
-      formatDate(
-        edition.registration!.opensAt,
-        edition.timeZone,
-        english.locale,
-      ),
+      formatDate(item.registration!.opensAt, edition.timeZone, english.locale),
     );
     expect(html).not.toContain(`href="/tournaments/${edition.slug}/register"`);
+  });
+  it("shows an ongoing phase before the nearest future milestone, then advances when it ends", async () => {
+    const schedule = [
+      { label: "finals", kind: "knockout", at: "2026-12-06T04:00:00Z" },
+      {
+        label: "swiss",
+        kind: "group",
+        at: "2026-11-27T04:00:00Z",
+        endAt: "2026-11-30T04:00:00Z",
+      },
+      { label: "exhibition_3", kind: "exhibition", at: "2026-12-02T04:00:00Z" },
+    ] satisfies PublicTournament["schedule"];
+    showTournament(summary("closed"), schedule);
+    const current = await render();
+    expect(current).toContain("Swiss round");
+    expect(current).toContain("In progress");
+    expect(current).toMatch(/Start time:[^<]+<br\/>End time:/);
+    expect(current).not.toContain("Exhibition 3");
+    vi.setSystemTime(new Date("2026-11-30T04:00:00Z"));
+    const upcoming = await render();
+    expect(upcoming).toContain("Exhibition 3");
+    expect(upcoming).toContain("Upcoming");
+    expect(upcoming).not.toContain("Swiss round");
+  });
+  it("uses the public live draft state for a point-in-time milestone", async () => {
+    showTournament(
+      summary("closed"),
+      [{ label: "draft", kind: "draft", at: "2026-11-29T03:30:00Z" }],
+      "live",
+    );
+    const html = await render();
+    expect(html).toContain("Draft ceremony");
+    expect(html).toContain("In progress");
+    expect(html).toContain(`href="/tournaments/${edition.slug}/draft"`);
   });
   it("does not advertise registration when there is no current edition", async () => {
     vi.mocked(frontendTournaments).mockResolvedValue([
@@ -128,6 +192,7 @@ describe("homepage registration banner", () => {
     ]);
     const html = await render();
     expect(frontendTournaments).toHaveBeenCalledOnce();
+    expect(frontendTournament).not.toHaveBeenCalled();
     expect(html).toContain("The next edition has not been announced yet.");
     expect(html).not.toContain("Registration phase");
     expect(html).not.toContain("Deadline ");

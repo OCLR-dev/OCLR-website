@@ -4,18 +4,15 @@ Captains open **Schedule requests** from the separate **Captain workspace**
 section in the left sidebar, alongside **My team** and **Captain draft room**.
 The tool keeps its protected URL,
 `/tournaments/[edition]/schedule/requests`.
-Current players can save up to 40 availability intervals for each published,
-confirmed fixture involving their team. Each interval is an explicit start/end
-instant in the fixture's IANA time zone; stored data uses UTC. Overlapping slots
-from one player count once. Missing submissions are shown separately and never
-mean that a player is available. Only the player and their current captain can
-read individual intervals. Leaving a team removes access; a later membership
-does not inherit the old membership's availability.
+Players maintain their availability in the **Season timetable**. The schedule
+request page links to that timetable and displays the saved intervals in the
+fixture's time zone. Captains see their current team's timetable in one list,
+including their own entry. Other players see their own entry. Available,
+unsure, unavailable and missing responses are shown separately. Ordinary staff
+review does not grant timetable access.
 
-Dragging a range adds a local slot immediately. Manual entry and editing show a
-calendar preview that follows the date/time fields until Add/Update or Cancel.
-Cancelling an edit restores the original local slot. Availability is persisted
-only by Save availability.
+Older clients can still save and read their per-fixture intervals through the
+existing authenticated schedule request endpoint.
 
 Current captains propose one new start time per active request. Proposing means
 the author agrees; only the opposing captain can confirm it. A counterproposal
@@ -72,12 +69,10 @@ from v7 subpaths. No Premium packages, license key, additional UI framework or
 external calendar service is needed. Calendar assets load only in the request
 tool, with MainSheet variables applied to the Classic theme.
 
-Desktop supports dragging to select a slot. Phones default to a day view;
-explicit start/end inputs, editing and removal remain available to keyboard and
-touch users. Dragging adds a slot to the draft list; only Save availability persists slots.
-Selecting a time can prefill a captain proposal but cannot change the official
-fixture. Official and proposed starts are labelled start markers without a
-claimed end time. Staff approval remains a separate confirmation.
+Open **Schedule calendar** to compare team members' available slots. Phones
+default to a day view. Captains can select a time to prefill a proposal, or
+enter a date and time directly. The official start and the proposed start are
+shown as separate markers. Staff approval remains a separate confirmation.
 
 Apply the additive migration before running this release. Application rollback
 must retain these tables, events and invalidation triggers; do not remove saved

@@ -4,6 +4,8 @@ import { MappoolBrowser } from "@/components/mappool-browser";
 import { PublicMappoolLinks } from "@/components/public-mappool-links";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
+import { currentUser } from "@/lib/auth/user";
+import { remoteMode } from "@/lib/data-source";
 import { publicMappools } from "@/lib/mappool-reads";
 import { publicMappoolReplays } from "@/lib/public-mappool-replays";
 import { remotePage } from "@/lib/remote-page";
@@ -26,7 +28,11 @@ async function Issue271Page({
   if (archivePage) return archivePage;
   const [pool] = await publicMappools(edition, poolId);
   if (!pool) notFound();
-  const replays = await publicMappoolReplays(edition, pool.id);
+  const localReviews = !remoteMode();
+  const [replays, viewer] = await Promise.all([
+    publicMappoolReplays(edition, pool.id),
+    localReviews ? currentUser() : null,
+  ]);
   return (
     <>
       <Link className="context-link" href={`/tournaments/${edition}/mappools`}>
@@ -47,7 +53,12 @@ async function Issue271Page({
           />
         </div>
       )}
-      <MappoolBrowser slug={edition} pool={pool} replays={replays} />
+      <MappoolBrowser
+        slug={edition}
+        pool={pool}
+        replays={replays}
+        reviewViewer={localReviews ? { id: viewer?.osuId } : undefined}
+      />
     </>
   );
 }

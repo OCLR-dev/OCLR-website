@@ -8,6 +8,7 @@ function snapshot(version: number): ScheduleWorkspace {
     captain: false,
     ownTeamId: "00000000-0000-4000-8000-000000000001",
     requests: [],
+    timetable: [],
     fixtures: [
       {
         id: "00000000-0000-4000-8000-000000000002",

@@ -18,6 +18,7 @@ import {
   fixtureStreams,
   fixtureCommentators,
   memberships,
+  registrations,
   scheduleRequests,
   scheduleEvents,
   scheduleAvailability,
@@ -32,6 +33,7 @@ import {
 } from "../../src/db/schema";
 import { scheduleCommand } from "../../src/lib/schedule";
 import { scheduleWorkspace } from "../../src/lib/schedule-reads";
+import { playerTimetableCommand } from "../../src/lib/player-workspace";
 import { fixtureCommand } from "../../src/lib/fixtures";
 import { refereeCommand } from "../../src/lib/referee";
 import { refereeWorkspace } from "../../src/lib/referee-workspace";
@@ -164,6 +166,53 @@ describe.skipIf(!url)("private schedule negotiation #591", () => {
     );
     return r;
   }
+  it("reads saved timetable entries under the same captain and player permissions", async () => {
+    await db().insert(registrations).values({
+      editionSlug: slug,
+      userId: player.osuId,
+      status: "accepted",
+      answers: {},
+    });
+    const intervals = [
+      { start: proposed, end: "2090-01-02T13:00:00.000Z", status: "unsure" },
+    ];
+    await playerTimetableCommand(player, slug, {
+      action: "save_availability",
+      expectedVersion: 0,
+      requestKey: randomUUID(),
+      intervals,
+    });
+    expect((await scheduleWorkspace(a, slug)).timetable).toContainEqual({
+      userId: player.osuId,
+      username: player.username,
+      intervals,
+    });
+    expect(
+      (await scheduleWorkspace(player, slug)).timetable.map(
+        (entry) => entry.userId,
+      ),
+    ).toEqual([player.osuId]);
+    expect(
+      (await scheduleWorkspace(b, slug)).timetable.some(
+        (entry) => entry.userId === player.osuId,
+      ),
+    ).toBe(false);
+    expect((await scheduleWorkspace(admin, slug)).timetable).toEqual([]);
+    await db()
+      .update(memberships)
+      .set({ leftAt: new Date() })
+      .where(
+        and(
+          eq(memberships.editionSlug, slug),
+          eq(memberships.userId, player.osuId),
+        ),
+      );
+    expect(
+      (await scheduleWorkspace(a, slug)).timetable.some(
+        (entry) => entry.userId === player.osuId,
+      ),
+    ).toBe(false);
+  });
   it.each(["referee", "streamer", "commentator"] as const)(
     "reports simultaneous bookings across referee and %s roles in both directions",
     async (role) => {

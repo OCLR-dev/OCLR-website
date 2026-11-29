@@ -38,9 +38,10 @@ export const practiceWrite = {
   path: "/api/tournaments/{edition}/player/practice",
   request: practiceCommandSchema,
   summary: "Save or delete the signed-in player's own practice record",
-  description: `The mappool entry must be published. expectedContext must match the current chart and mod policy. Deletion returns the same versioned receipt as a save. ${workspacePolicy}`,
+  description: `The mappool entry must be published. expectedContext must match the current chart and mod policy. FM entries support three independently versioned variants and an optional mod combination per record. Omitting variant targets variant 1. Deletion returns the same versioned receipt as a save. ${workspacePolicy}`,
   errors: {
     ...errors,
+    400: "Invalid practice input or an FM variant on a non-FM entry.",
     404: "The workspace, published mappool entry, or record is unavailable.",
   },
   consumers: ["src/components/player-practice.tsx"],

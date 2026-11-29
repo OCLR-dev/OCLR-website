@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -13,6 +12,7 @@ import {
   focusedTournamentStage,
   type TournamentStage,
 } from "@/lib/tournament-stages";
+import { RefreshAt } from "./refresh-at";
 import "./tournament-stage-scroll.css";
 
 type Labels = {
@@ -36,7 +36,6 @@ export function TournamentStageScroll({
   id?: string;
   nextStageChangeAt?: number;
 }) {
-  const router = useRouter();
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{
     id: number;
@@ -91,21 +90,6 @@ export function TournamentStageScroll({
     observer.observe(element);
     return () => observer.disconnect();
   }, [focused, focusedId, stages.length, measure, rowHeight]);
-  useEffect(() => {
-    if (nextStageChangeAt === undefined) return;
-    let timeout: ReturnType<typeof setTimeout>;
-    const refreshAtBoundary = () => {
-      const remaining = nextStageChangeAt - Date.now();
-      if (remaining <= 0) router.refresh();
-      else
-        timeout = setTimeout(
-          refreshAtBoundary,
-          Math.min(remaining, 2_147_483_647),
-        );
-    };
-    refreshAtBoundary();
-    return () => clearTimeout(timeout);
-  }, [nextStageChangeAt, router]);
   function scroll(direction: number) {
     const element = viewport.current;
     if (element)
@@ -171,6 +155,9 @@ export function TournamentStageScroll({
       className="stage-scroll"
       aria-label={labels.title}
     >
+      {nextStageChangeAt !== undefined && (
+        <RefreshAt time={nextStageChangeAt} />
+      )}
       <div className="stage-scroll-heading">
         <div className="stage-scroll-controls">
           <button
