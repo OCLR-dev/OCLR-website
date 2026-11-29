@@ -5,43 +5,55 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { locales, type Locale } from "../src/i18n/config";
+import {
+  messageModule,
+  messageModules,
+  type MessageModule,
+} from "./i18n-modules";
 
-const shards = [..."0123456789abcdef"];
-const catalogPath = (locale: Locale, shard: string) =>
-  `messages/${locale}/${shard}.json`;
+const catalogPath = (locale: Locale, feature: MessageModule) =>
+  `messages/${locale}/${feature}.json`;
 
-function hash(value: string) {
-  return createHash("sha256").update(value).digest("hex");
-}
-
-function shardForKey(key: string) {
-  return /^m([a-f0-9])[a-f0-9]{11}$/.exec(key)?.[1] ?? hash(key)[0];
-}
-
-export function readCatalog(locale: Locale): Record<string, string> {
-  return Object.fromEntries(
-    shards.flatMap((shard) => {
-      const path = catalogPath(locale, shard);
-      const messages = JSON.parse(readFileSync(path, "utf8")) as Record<
-        string,
-        string
-      >;
-      return Object.entries(messages).map(([key, message]) => {
-        const expected = shardForKey(key);
-        if (expected !== shard)
-          throw new Error(`${path}: ${key} belongs in ${expected}.json.`);
-        return [key, message];
-      });
-    }),
+export function readCatalog(locale: Locale) {
+  const directory = `messages/${locale}`;
+  const expectedFiles = new Set(
+    messageModules.map((feature) => `${feature}.json`),
   );
+  for (const file of readdirSync(directory)) {
+    if (file.endsWith(".json") && !expectedFiles.has(file))
+      throw new Error(`${directory}/${file}: unknown translation module.`);
+  }
+
+  const locations = new Map<string, MessageModule>();
+  const entries: [string, string][] = [];
+  for (const feature of messageModules) {
+    const path = catalogPath(locale, feature);
+    const messages = JSON.parse(readFileSync(path, "utf8")) as Record<
+      string,
+      string
+    >;
+    for (const [key, message] of Object.entries(messages)) {
+      const previous = locations.get(key);
+      if (previous)
+        throw new Error(`${path}: ${key} is also in ${previous}.json.`);
+      locations.set(key, feature);
+      entries.push([key, message]);
+    }
+  }
+  return { ui: Object.fromEntries(entries), locations };
 }
 
 export function sourceMessages() {
-  const messages = new Set<string>();
+  return new Set(sourceMessageModules().keys());
+}
+
+function sourceMessageModules() {
+  const messages = new Map<string, Set<MessageModule>>();
   for (const name of readdirSync(resolve("src"), {
     recursive: true,
   }) as string[]) {
     if (!/\.tsx?$/.test(name)) continue;
+    const feature = messageModule(name);
     const file = ts.createSourceFile(
       name,
       readFileSync(resolve("src", name), "utf8"),
@@ -65,7 +77,11 @@ export function sourceMessages() {
         node.expression.getText(file) === "DeveloperApiError"
       )
         value = node.arguments?.[2];
-      if (value && ts.isStringLiteral(value)) messages.add(value.text);
+      if (value && ts.isStringLiteral(value)) {
+        const modules = messages.get(value.text) ?? new Set<MessageModule>();
+        modules.add(feature);
+        messages.set(value.text, modules);
+      }
       ts.forEachChild(node, walk);
     };
     walk(file);
@@ -78,25 +94,45 @@ export function extract() {
     "zh-Hans": readCatalog("zh-Hans"),
     "zh-Hant": readCatalog("zh-Hant"),
   };
-  const english = catalogs.en;
-  for (const message of sourceMessages()) {
-    if (Object.hasOwn(english, message)) continue;
-    const key = `m${hash(message).slice(0, 12)}`;
-    if (Object.hasOwn(english, key) && english[key] !== message)
-      throw new Error("Translation key collision.");
-    english[key] = message;
+  const source = catalogs.en;
+  for (const [message, modules] of sourceMessageModules()) {
+    if (source.locations.has(message)) continue;
+    const key = `m${createHash("sha256").update(message).digest("hex").slice(0, 12)}`;
+    if (source.locations.has(key)) {
+      if (source.ui[key] !== message)
+        throw new Error("Translation key collision.");
+      continue;
+    }
+    const [feature] = modules;
+    source.locations.set(key, modules.size === 1 ? feature : "shared");
+    source.ui[key] = message;
   }
+
   for (const locale of locales) {
-    const ui = catalogs[locale];
-    for (const key of Object.keys(english))
-      if (!Object.hasOwn(ui, key)) ui[key] = "";
-    const parts = Object.fromEntries(
-      shards.map((shard) => [shard, {} as Record<string, string>]),
-    );
-    for (const key of Object.keys(ui).sort())
-      parts[shardForKey(key)][key] = ui[key];
-    for (const [shard, part] of Object.entries(parts)) {
-      const path = catalogPath(locale, shard);
+    const { ui, locations } = catalogs[locale];
+    for (const [key, feature] of source.locations) {
+      const current = locations.get(key);
+      if (current && current !== feature)
+        throw new Error(
+          `${catalogPath(locale, current)}: move ${key} to ${feature}.json.`,
+        );
+      if (!current) {
+        locations.set(key, feature);
+        ui[key] = "";
+      }
+    }
+  }
+
+  for (const locale of locales) {
+    const { ui, locations } = catalogs[locale];
+    const keys = [...locations.keys()].sort();
+    for (const feature of messageModules) {
+      const path = catalogPath(locale, feature);
+      const part = Object.fromEntries(
+        keys
+          .filter((key) => locations.get(key) === feature)
+          .map((key) => [key, ui[key]]),
+      );
       const contents = `${JSON.stringify(part, null, 2)}\n`;
       if (contents !== readFileSync(path, "utf8"))
         writeFileSync(path, contents);

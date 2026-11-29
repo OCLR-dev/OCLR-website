@@ -1,38 +1,62 @@
-import shard0 from "./en/0.json" with { type: "json" };
-import shard1 from "./en/1.json" with { type: "json" };
-import shard2 from "./en/2.json" with { type: "json" };
-import shard3 from "./en/3.json" with { type: "json" };
-import shard4 from "./en/4.json" with { type: "json" };
-import shard5 from "./en/5.json" with { type: "json" };
-import shard6 from "./en/6.json" with { type: "json" };
-import shard7 from "./en/7.json" with { type: "json" };
-import shard8 from "./en/8.json" with { type: "json" };
-import shard9 from "./en/9.json" with { type: "json" };
-import sharda from "./en/a.json" with { type: "json" };
-import shardb from "./en/b.json" with { type: "json" };
-import shardc from "./en/c.json" with { type: "json" };
-import shardd from "./en/d.json" with { type: "json" };
-import sharde from "./en/e.json" with { type: "json" };
-import shardf from "./en/f.json" with { type: "json" };
+import account from "./en/account.json" with { type: "json" };
+import admin from "./en/admin.json" with { type: "json" };
+import archive from "./en/archive.json" with { type: "json" };
+import awards from "./en/awards.json" with { type: "json" };
+import developer from "./en/developer.json" with { type: "json" };
+import draft from "./en/draft.json" with { type: "json" };
+import fixtures from "./en/fixtures.json" with { type: "json" };
+import legacy from "./en/legacy.json" with { type: "json" };
+import liru from "./en/liru.json" with { type: "json" };
+import mappool from "./en/mappool.json" with { type: "json" };
+import news from "./en/news.json" with { type: "json" };
+import oclChess from "./en/ocl-chess.json" with { type: "json" };
+import pickem from "./en/pickem.json" with { type: "json" };
+import players from "./en/players.json" with { type: "json" };
+import practice from "./en/practice.json" with { type: "json" };
+import ratings from "./en/ratings.json" with { type: "json" };
+import referee from "./en/referee.json" with { type: "json" };
+import registration from "./en/registration.json" with { type: "json" };
+import results from "./en/results.json" with { type: "json" };
+import schedule from "./en/schedule.json" with { type: "json" };
+import shared from "./en/shared.json" with { type: "json" };
+import site from "./en/site.json" with { type: "json" };
+import staff from "./en/staff.json" with { type: "json" };
+import statistics from "./en/statistics.json" with { type: "json" };
+import streaming from "./en/streaming.json" with { type: "json" };
+import teams from "./en/teams.json" with { type: "json" };
+import tournaments from "./en/tournaments.json" with { type: "json" };
+import wiki from "./en/wiki.json" with { type: "json" };
 
 const messages = {
   ui: {
-    ...shard0,
-    ...shard1,
-    ...shard2,
-    ...shard3,
-    ...shard4,
-    ...shard5,
-    ...shard6,
-    ...shard7,
-    ...shard8,
-    ...shard9,
-    ...sharda,
-    ...shardb,
-    ...shardc,
-    ...shardd,
-    ...sharde,
-    ...shardf,
+    ...account,
+    ...admin,
+    ...archive,
+    ...awards,
+    ...developer,
+    ...draft,
+    ...fixtures,
+    ...legacy,
+    ...liru,
+    ...mappool,
+    ...news,
+    ...oclChess,
+    ...pickem,
+    ...players,
+    ...practice,
+    ...ratings,
+    ...referee,
+    ...registration,
+    ...results,
+    ...schedule,
+    ...shared,
+    ...site,
+    ...staff,
+    ...statistics,
+    ...streaming,
+    ...teams,
+    ...tournaments,
+    ...wiki,
   },
 };
 

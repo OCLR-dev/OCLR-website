@@ -29,18 +29,26 @@ To add a message, write `tr("English source with {name}", { name })`, then run
 `npm run i18n:extract`. The command registers a stable content-derived ID in the
 English catalog and adds empty entries in Simplified and Traditional Chinese.
 Fill those entries and preserve all ICU parameters and meaningful consent and
-security wording. `npm run test:i18n` checks that the app loads every shard, all
-three catalogs have the same keys and nonempty translations, ICU syntax and
-parameters agree, and literal translation calls are registered. The same tests
-run in CI.
+security wording. `npm run test:i18n` checks that the app loads every module,
+each key appears in the same file across all three locales, translations are
+nonempty, ICU syntax and parameters agree, and literal calls are registered.
+The same tests run in CI.
 
-Each locale stores its messages in `messages/<locale>/0.json` through
-`messages/<locale>/f.json`. For an ID like `m28427fa78a23`, use `2.json` in each
-locale. For an explicit context key such as `navigation_home` or `draft_module`,
-use the first hexadecimal digit of the key's SHA-256 hash. The extractor sorts
-keys and only rewrites files whose contents changed. The application combines
-these files under the existing `ui` namespace. Ordinary technical names (osu!,
-OCLR, NM/HD/DT/HR/FM/TB, BPM and IDs) retain their spelling.
+Each locale stores messages by feature in `messages/<locale>/`, for example
+`players.json`, `practice.json`, `mappool.json`, or `referee.json`. The extractor
+uses the source path to place new messages and uses `shared.json` for common
+components or messages introduced in several features. Existing keys keep
+their file when a call moves or gains another caller. `legacy.json` preserves
+older text whose feature could not be established from its references or Git
+history.
+
+For an explicit context key, add it to the matching feature file in all three
+locales. Move a key between feature files in all three locales together. The
+extractor sorts keys and only rewrites files whose contents changed. To add a
+feature file, register its source paths in `scripts/i18n-modules.ts` and import
+the file in each locale entry point. The application combines the files under
+`ui`. Ordinary technical names (osu!, OCLR, NM/HD/DT/HR/FM/TB, BPM and IDs)
+retain their spelling.
 
 Dates and numbers use the selected interface locale. Display dates still use the tournament/fixture’s configured IANA time zone, with that zone explicitly shown; wall-clock inputs and stored UTC instants are unchanged. English service error strings/status codes remain stable on the wire and are translated at their existing interface display points.
 

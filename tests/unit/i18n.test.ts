@@ -7,6 +7,7 @@ import en from "../../messages/en";
 import hans from "../../messages/zh-Hans";
 import hant from "../../messages/zh-Hant";
 import { readCatalog } from "../../scripts/i18n";
+import { messageModule } from "../../scripts/i18n-modules";
 import { defaultLocale, locales, readLocale } from "../../src/i18n/config";
 import { contributionDescriptionOptions } from "../../src/i18n/contributor-descriptions";
 import { matchReviewMessage } from "../../src/i18n/match-review";
@@ -99,7 +100,21 @@ describe("localized interface catalogs", () => {
     expect(readThemePreference("dark")).toBe("dark");
     expect(readThemePreference("invalid")).toBe("system");
   });
+  it("uses the feature within nested routes to place new translations", () => {
+    expect(
+      messageModule("app/tournaments/[edition]/player/practice/page.tsx"),
+    ).toBe("practice");
+    expect(
+      messageModule(
+        "app/admin/tournaments/[edition]/matches/[fixtureId]/referee/page.tsx",
+      ),
+    ).toBe("referee");
+    expect(messageModule("components/mappool-workbench.tsx")).toBe("mappool");
+    expect(messageModule("components/player-lineage.tsx")).toBe("players");
+    expect(messageModule("components/time-zone-picker.tsx")).toBe("shared");
+  });
   it("has identical keys and valid ICU parameters in every language", () => {
+    const english = readCatalog("en");
     const parameters = (text: string) =>
       [
         ...new Set([...text.matchAll(/\{(\w+)(?:,|\})/g)].map((m) => m[1])),
@@ -109,8 +124,9 @@ describe("localized interface catalogs", () => {
       ["zh-Hans", hans],
       ["zh-Hant", hant],
     ] as const) {
-      expect(catalog.ui).toEqual(readCatalog(locale));
-      expect(Object.keys(catalog.ui).sort()).toEqual(Object.keys(en.ui).sort());
+      const files = readCatalog(locale);
+      expect(catalog.ui).toEqual(files.ui);
+      expect(files.locations).toEqual(english.locations);
       const tr = createTranslator({
         locale,
         messages: catalog.ui,
