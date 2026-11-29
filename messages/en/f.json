@@ -278,6 +278,7 @@
   "mfcb2ac8dcb88": "This backend does not support the full-site read contract. Update the backend to read API 1.1.0 or later within v1.",
   "mfcb5f40df9be": "W",
   "mfcc1f039ef83": "Draft setup is locked. Changes require supervised draft recovery.",
+  "mfcce4075b971": "Wait a moment before sending another Discord test notification.",
   "mfcdb3f15980f": "Withdraw agreement",
   "mfce4d2a54d47": "Draft awaiting publication",
   "mfd07b00111e5": "Peach carousel",

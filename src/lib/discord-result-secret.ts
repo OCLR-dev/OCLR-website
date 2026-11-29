@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { appUrl } from "./app-url";
+import { discordWebhookUrl } from "./discord-result-contract";
 
 export function discordResultRuntime() {
   const rawKey = process.env.OCLR_DISCORD_RESULT_KEY;
@@ -33,4 +34,12 @@ export function openDiscordWebhook(sealed: string, key: Buffer, scope: string) {
     decipher.update(packet.subarray(28)),
     decipher.final(),
   ]).toString("utf8");
+}
+
+export function readDiscordWebhook(sealed: string, key: Buffer, scope: string) {
+  try {
+    return discordWebhookUrl(openDiscordWebhook(sealed, key, scope));
+  } catch {
+    return null;
+  }
 }

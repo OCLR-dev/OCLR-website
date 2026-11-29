@@ -218,6 +218,14 @@
     "route": "/api/admin/tournaments/{edition}/discord-results",
     "source": "src/app/api/admin/tournaments/[edition]/discord-results/route.ts",
     "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "testDiscordResultWebhook",
+        "access": "browser",
+        "consumers": [
+          "src/components/discord-result-settings.tsx"
+        ]
+      },
       "PATCH": {
         "status": "documented",
         "operationId": "updateDiscordResultSettings",

@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { Locale } from "@/i18n/config";
 import {
+  testDiscordResultWebhookWrite,
   updateDiscordResultSettingsWrite,
   type DiscordResultSettings,
 } from "@/lib/discord-result-contract";
@@ -23,7 +24,7 @@ export function DiscordResultSettingsForm({
   const [enabled, setEnabled] = useState(initial.enabled);
   const [locale, setLocale] = useState(initial.locale);
   const [remove, setRemove] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"save" | "test" | null>(null);
   const [stale, setStale] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
@@ -37,11 +38,12 @@ export function DiscordResultSettingsForm({
     !stale &&
     (!enabled ||
       (saved.available && (saved.configured || Boolean(url.trim()))));
+  const canTest = saved.available && saved.configured && !changed && !stale;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !canSave) return;
-    setBusy(true);
+    setBusy("save");
     setFeedback("");
     setError("");
     try {
@@ -78,13 +80,54 @@ export function DiscordResultSettingsForm({
     } catch {
       setError(tr("This request could not be completed. Please try again."));
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  }
+
+  async function sendTest() {
+    if (busy || !canTest) return;
+    setBusy("test");
+    setFeedback("");
+    setError("");
+    try {
+      const response = await fetch(
+        testDiscordResultWebhookWrite.path.replace(
+          "{edition}",
+          encodeURIComponent(edition),
+        ),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ expectedRevision: saved.revision }),
+        },
+      );
+      const body = await response.json();
+      if (!response.ok) {
+        setStale(response.status === 409);
+        setError(tr(body.error));
+        return;
+      }
+      testDiscordResultWebhookWrite.response.parse(body);
+      setFeedback(
+        tr("Discord received the test notification. Check the channel."),
+      );
+    } catch {
+      setError(
+        tr(
+          "Could not confirm the test notification. Check the Discord channel before trying again.",
+        ),
+      );
+    } finally {
+      setBusy(null);
     }
   }
 
   return (
-    <form className="form-stack" onSubmit={save} aria-busy={busy}>
-      <fieldset className="settings-card form-stack" disabled={busy || stale}>
+    <form className="form-stack" onSubmit={save} aria-busy={busy !== null}>
+      <fieldset
+        className="settings-card form-stack"
+        disabled={busy !== null || stale}
+      >
         <legend>{tr("Discord result notifications")}</legend>
         <p className="muted small">
           {tr(
@@ -155,10 +198,44 @@ export function DiscordResultSettingsForm({
         )}
         <div className="actions">
           <button type="submit" disabled={!canSave}>
-            {busy ? tr("Saving…") : tr("Save")}
+            {busy === "save" ? tr("Saving…") : tr("Save")}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={!canTest}
+            onClick={sendTest}
+          >
+            {busy === "test"
+              ? tr("Sending test notification…")
+              : tr("Send test notification")}
           </button>
         </div>
+        {saved.available && changed && (saved.configured || url.trim()) && (
+          <p className="muted small">
+            {tr("Save changes before sending a test notification.")}
+          </p>
+        )}
       </fieldset>
+      {feedback && (
+        <p role="status" className="notice">
+          {feedback}
+        </p>
+      )}
+      {error && (
+        <div role="alert" className="notice error-text">
+          <p>{error}</p>
+          {stale && (
+            <button
+              className="secondary"
+              type="button"
+              onClick={() => window.location.reload()}
+            >
+              {tr("Refresh")}
+            </button>
+          )}
+        </div>
+      )}
       {saved.recent.length > 0 && (
         <section className="notice form-stack">
           <h3>{tr("Recent Discord deliveries")}</h3>
@@ -186,25 +263,6 @@ export function DiscordResultSettingsForm({
             ))}
           </ul>
         </section>
-      )}
-      {feedback && (
-        <p role="status" className="notice">
-          {feedback}
-        </p>
-      )}
-      {error && (
-        <div role="alert" className="notice error-text">
-          <p>{error}</p>
-          {stale && (
-            <button
-              className="secondary"
-              type="button"
-              onClick={() => window.location.reload()}
-            >
-              {tr("Refresh")}
-            </button>
-          )}
-        </div>
       )}
     </form>
   );

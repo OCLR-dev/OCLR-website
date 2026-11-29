@@ -60,8 +60,12 @@ import {
   saveDiscordResultSettings,
 } from "../../src/lib/discord-result-settings";
 import { drainDiscordResults } from "../../src/lib/discord-result-delivery";
+import { sendDiscordResultTest } from "../../src/lib/discord-result-test";
 import { publicConfigurationModel } from "../../src/lib/frontend-read-models";
-import { PATCH as discordSettingsRoute } from "../../src/app/api/admin/tournaments/[edition]/discord-results/route";
+import {
+  PATCH as discordSettingsRoute,
+  POST as discordTestRoute,
+} from "../../src/app/api/admin/tournaments/[edition]/discord-results/route";
 import { matchReview, type MatchReview } from "../../src/lib/result-review";
 import { importFixtureMatch } from "../../src/lib/result-import";
 import { fetchMatchSource } from "../../src/lib/osu-matches";
@@ -340,6 +344,103 @@ describe.skipIf(!url)(
       locale: "en",
       webhookUrl: webhook,
     };
+
+    it("tests the saved edition webhook without publishing results or retrying the send", async () => {
+      routeActor = admin;
+      const post = (requestOrigin: string) =>
+        discordTestRoute(
+          new Request(
+            `${origin}/api/admin/tournaments/test-cup/discord-results`,
+            {
+              method: "POST",
+              headers: {
+                origin: requestOrigin,
+                "content-type": "application/json",
+              },
+              body: JSON.stringify({ expectedRevision: 0 }),
+            },
+          ),
+          { params: Promise.resolve({ edition: "test-cup" }) },
+        );
+      expect((await post("https://other.example.test")).status).toBe(403);
+      expect((await post(origin)).status).toBe(400);
+
+      await saveDiscordResultSettings(admin, "test-cup", {
+        ...enable,
+        enabled: false,
+        locale: "zh-Hant",
+      });
+      await saveDiscordResultSettings(admin, "private-test-cup", {
+        ...enable,
+        webhookUrl: secondWebhook,
+      });
+      const send = vi.fn<typeof fetch>(async () =>
+        Response.json({ id: messageId }),
+      );
+      await expect(
+        sendDiscordResultTest(
+          outsider,
+          "test-cup",
+          { expectedRevision: 1 },
+          send,
+        ),
+      ).rejects.toMatchObject({ status: 403 });
+      await expect(
+        sendDiscordResultTest(admin, "test-cup", { expectedRevision: 0 }, send),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(send).not.toHaveBeenCalled();
+
+      const testSaved = () =>
+        sendDiscordResultTest(admin, "test-cup", { expectedRevision: 1 }, send);
+      const attempts = await Promise.allSettled([testSaved(), testSaved()]);
+      expect(attempts).toEqual(
+        expect.arrayContaining([
+          { status: "fulfilled", value: { delivered: true } },
+          {
+            status: "rejected",
+            reason: expect.objectContaining({ status: 429 }),
+          },
+        ]),
+      );
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.mock.calls[0][0]).toBe(`${canonical}?wait=true`);
+      expect(send.mock.calls[0][1]).toMatchObject({
+        method: "POST",
+        redirect: "error",
+      });
+      expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({
+        allowed_mentions: { parse: [] },
+        embeds: [
+          {
+            title: "測試賽果通知",
+            description: expect.stringContaining("test-cup"),
+          },
+        ],
+      });
+      send.mockResolvedValueOnce(
+        Response.json({ message: secondWebhook }, { status: 404 }),
+      );
+      await expect(
+        sendDiscordResultTest(
+          admin,
+          "private-test-cup",
+          { expectedRevision: 1 },
+          send,
+        ),
+      ).rejects.toMatchObject({
+        status: 502,
+        message: "discord_failure_rejected",
+      });
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(await db().select().from(discordResultDeliveries)).toHaveLength(0);
+      expect(await db().select().from(matchResults)).toHaveLength(0);
+      const audit = await db()
+        .select()
+        .from(editionEvents)
+        .where(eq(editionEvents.kind, "discord_result_test_requested"));
+      expect(audit).toHaveLength(2);
+      expect(JSON.stringify(audit)).not.toContain("fixture-token");
+    });
 
     it("keeps edition destinations encrypted, scoped, and out of projections and audit", async () => {
       await db().insert(staffRoles).values({

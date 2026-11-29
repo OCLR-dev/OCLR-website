@@ -30,6 +30,11 @@ published result.
 
 ## Check delivery
 
+Save the webhook and language, then select **Send test notification**. The test
+works while automatic notifications are disabled. It sends a labeled message
+to the saved Discord channel without publishing a result or creating a result
+delivery. The edition audit records the test attempt without the webhook URL.
+
 Use a dedicated staging edition and Discord test channel. Submit and approve a
 result, then publish it. Compare the Discord score and match link with the public
 page. Publish a correction, then withdraw the result. Check that Discord updates
