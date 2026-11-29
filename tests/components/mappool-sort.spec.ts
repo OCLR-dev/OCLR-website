@@ -40,8 +40,12 @@ test("a pool with no released maps shows the release notice in either view", asy
 for (const sort of ["stars", "title"]) {
   test(`compact view preserves ${sort} order and detail navigation`, async ({
     page,
+    isMobile,
   }) => {
-    await page.route("**/api/osu-images/{cover,list}/*", (route) => route.abort());
+    if (isMobile) await page.setViewportSize({ width: 390, height: 480 });
+    await page.route("**/api/osu-images/{cover,list}/*", (route) =>
+      route.abort(),
+    );
     await page.goto("/mappool-sort");
     const sorting = page.getByRole("combobox", { name: "Sort Exhibition 1" });
     await sorting.selectOption(sort);
@@ -65,15 +69,34 @@ for (const sort of ["stars", "title"]) {
         .locator("tbody tr")
         .evaluateAll((nodes) => nodes.map((n) => n.id)),
     ).toEqual(expected);
-    await page.locator("tbody tr").first().getByRole("button").first().click();
-    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(
-      "Alpha",
-    );
-    await page.getByRole("button", { name: "Next map", exact: true }).click();
-    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(
-      "Beta",
-    );
-    await page.getByRole("button", { name: "Close map details" }).click();
+    const opener = page.getByRole("button", { name: "View NM2: Alpha" });
+    await opener.click();
+    const dialog = page.getByRole("dialog");
+    const title = dialog.getByRole("heading");
+    await expect(title).toHaveText("Alpha");
+    const previous = dialog.getByRole("button", { name: "Previous map" });
+    const next = dialog.getByRole("button", { name: "Next map" });
+    await expect(previous).toBeDisabled();
+    await expect(next).toBeInViewport({ ratio: 1 });
+    if (isMobile) {
+      const body = dialog.locator(".map-dialog-body");
+      await body.evaluate((node) => {
+        node.scrollTop = node.scrollHeight;
+      });
+      await expect(body).not.toHaveJSProperty("scrollTop", 0);
+      await expect(next).toBeInViewport({ ratio: 1 });
+      await next.tap();
+      await expect(body).toHaveJSProperty("scrollTop", 0);
+    } else {
+      await next.click();
+    }
+    await expect(title).toHaveText("Beta");
+    await expect(previous).toBeInViewport({ ratio: 1 });
+    await previous.click();
+    await expect(title).toHaveText("Alpha");
+    await dialog.getByRole("button", { name: "Close map details" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
     const ids = await page
       .locator("[id]")
       .evaluateAll((nodes) => nodes.map((node) => node.id));

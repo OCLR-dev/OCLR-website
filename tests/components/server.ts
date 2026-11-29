@@ -109,6 +109,7 @@ const themedStyles = new Map(
       "staff-navigation.css",
       "staff-role-form.css",
       "mappool-actions.css",
+      "mappool-sort.css",
       "public-mappools.css",
       "workbench-compact.css",
       "country-flags.css",

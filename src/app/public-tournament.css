@@ -1622,6 +1622,20 @@ html[data-appearance]
   gap: 0.5rem;
   margin-top: 1.25rem;
 }
+.map-dialog[open]:has(> .map-dialog-navigation) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.map-dialog:has(> .map-dialog-navigation) > .map-dialog-body {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.map-dialog > .map-dialog-navigation {
+  margin-top: 0;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--site-border);
+}
 body:has(dialog[open].map-dialog) {
   overflow: hidden;
 }

@@ -91,7 +91,7 @@ function MapDetails({
           {tr("Close")}
         </button>
       </header>
-      <div className="map-dialog-body">
+      <div className="map-dialog-body" key={entry.id}>
         <div className="map-detail-identity">
           <BeatmapCover key={m.setId} setId={m.setId} />
           <div>
@@ -146,24 +146,24 @@ function MapDetails({
             {tr("Map permalink")}
           </Link>
         </div>
-        <div className="map-dialog-navigation">
-          <button
-            className="secondary"
-            type="button"
-            disabled={!previous}
-            onClick={() => previous && onMove(previous.id)}
-          >
-            {tr("Previous map")}
-          </button>
-          <button
-            className="secondary"
-            type="button"
-            disabled={!next}
-            onClick={() => next && onMove(next.id)}
-          >
-            {tr("Next map")}
-          </button>
-        </div>
+      </div>
+      <div className="map-dialog-navigation">
+        <button
+          className="secondary"
+          type="button"
+          disabled={!previous}
+          onClick={() => previous && onMove(previous.id)}
+        >
+          {tr("Previous map")}
+        </button>
+        <button
+          className="secondary"
+          type="button"
+          disabled={!next}
+          onClick={() => next && onMove(next.id)}
+        >
+          {tr("Next map")}
+        </button>
       </div>
     </dialog>
   );
