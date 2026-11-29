@@ -222,7 +222,12 @@ createRoot(document.getElementById("root")!).render(
       ) : params.has("detail") ? (
         <MappoolBrowser slug="synthetic" pool={pools[0]} replays={replays} />
       ) : (
-        <PublicMappools slug="synthetic" pools={pools} replays={replays} />
+        <PublicMappools
+          slug="synthetic"
+          pools={pools}
+          replays={replays}
+          reviewViewer={params.has("review") ? { id: 900001 } : undefined}
+        />
       )}
     </main>
   </NextIntlClientProvider>,

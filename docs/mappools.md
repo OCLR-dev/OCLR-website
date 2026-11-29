@@ -70,6 +70,14 @@ Public presentation, official metadata, mod-specific attributes, staff operation
 
 ## Competition mappools
 
+On a published pool, open the review dialog from the comment button at the
+bottom of a beatmap card or from its details in the compact table. Visitors
+can read the latest reviews. Signed-in osu! accounts can leave one review per
+beatmap in that pool entry with a 1–5 star rating and a signed comment of
+1–1,000 characters. Authors can edit or delete their own reviews.
+Changing the beatmap in a slot keeps reviews attached to the original
+beatmap. Unpublishing the edition or pool hides its reviews.
+
 After publishing a pool, open **Mappack download settings** next to **Showcase
 recording settings** in the staff pool header. Save an HTTPS download URL, or
 clear the field to remove it. The public pool header displays the **Download

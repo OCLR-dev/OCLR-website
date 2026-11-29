@@ -40,6 +40,11 @@ import {
 } from "../src/lib/player-message-write-contract";
 import { setPlayerReactionWrite } from "../src/lib/player-reaction-write-contract";
 import {
+  deleteMappoolReviewWrite,
+  editMappoolReviewWrite,
+  postMappoolReviewWrite,
+} from "../src/lib/mappool-review-write-contract";
+import {
   deleteLiruGalleryMessageWrite,
   editLiruGalleryMessageWrite,
   postLiruGalleryMessageWrite,
@@ -200,6 +205,9 @@ const operations: readonly WriteApiOperation[] = [
   editPlayerMessageWrite,
   deletePlayerMessageWrite,
   setPlayerReactionWrite,
+  postMappoolReviewWrite,
+  editMappoolReviewWrite,
+  deleteMappoolReviewWrite,
   postLiruGalleryMessageWrite,
   editLiruGalleryMessageWrite,
   deleteLiruGalleryMessageWrite,

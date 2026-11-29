@@ -8,6 +8,7 @@ import { competitionStageLabel } from "@/lib/competition-stage";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
 import { MappoolBrowser } from "./mappool-browser";
+import type { MappoolReviewViewer } from "./mappool-review-button";
 import { PublicMappoolLinks } from "./public-mappool-links";
 import { WorkspaceTabs } from "./workspace-tabs";
 import styles from "./public-mappools.module.css";
@@ -23,10 +24,12 @@ export function PublicMappools({
   pools: published,
   slug,
   replays,
+  reviewViewer,
 }: {
   pools: Pool[];
   slug: string;
   replays?: PublicMappoolReplays;
+  reviewViewer?: MappoolReviewViewer;
 }) {
   const tr = useAppTranslations();
   const id = useId();
@@ -126,6 +129,7 @@ export function PublicMappools({
           slug={slug}
           pool={active}
           replays={replays}
+          reviewViewer={reviewViewer}
         />
       </section>
     </div>

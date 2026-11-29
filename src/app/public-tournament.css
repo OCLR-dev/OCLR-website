@@ -1212,6 +1212,19 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
   font-size: var(--text-support);
   line-height: 1.2;
 }
+.map-card-end {
+  position: absolute;
+  inset-inline-end: 1.1rem;
+  bottom: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.map-card-end > .map-card-mode {
+  position: static;
+}
 .map-card-star {
   flex-shrink: 0;
   border-radius: 999px;
@@ -1346,6 +1359,9 @@ html[data-appearance]
   padding-right: 6rem;
   font-variant-numeric: tabular-nums;
 }
+.map-browse-card--band .map-card-copy:has(> .map-card-end) .map-card-values {
+  padding-inline-end: 9.5rem;
+}
 .map-mod-note {
   color: var(--site-muted);
   font-size: var(--text-support);
@@ -1378,6 +1394,51 @@ html[data-appearance]
 }
 .map-dialog::backdrop {
   background: var(--site-backdrop);
+}
+.map-review-dialog {
+  width: min(34rem, calc(100% - 1rem));
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.map-review-dialog > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.map-review-dialog > header :is(h2, p) {
+  margin: 0;
+}
+.map-review-dialog > header button {
+  flex-shrink: 0;
+}
+.map-review-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.map-review-stars label > span {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: var(--site-muted);
+  cursor: pointer;
+  font-size: 1.4rem;
+}
+.map-review-stars label[data-selected="true"] > span,
+.map-review-score {
+  color: var(--site-accent);
+}
+.map-review-stars label:has(input:focus-visible) > span {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 1px;
 }
 .map-dialog > header {
   display: flex;
@@ -1667,6 +1728,12 @@ body:has(dialog[open].map-dialog) {
   }
   .map-browse-card--band .map-card-values {
     padding-right: 0;
+  }
+  .map-browse-card--band .map-card-copy:has(> .map-card-end) .map-card-values {
+    padding-inline-end: 0;
+  }
+  .map-card-end {
+    position: static;
   }
   .map-card-mode {
     right: 0.9rem;

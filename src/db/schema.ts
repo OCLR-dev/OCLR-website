@@ -1135,6 +1135,33 @@ export const mappoolEntries = pgTable(
     index("pool_entry_pool_idx").on(t.poolId),
   ],
 );
+export const mappoolReviews = pgTable(
+  "mappool_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => mappoolEntries.id, { onDelete: "cascade" }),
+    beatmapId: bigint("beatmap_id", { mode: "number" }).notNull(),
+    authorId: bigint("author_id", { mode: "number" })
+      .notNull()
+      .references(() => users.osuId, { onDelete: "cascade" }),
+    requestId: uuid("request_id").notNull(),
+    rating: integer("rating").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("mappool_review_author_entry").on(t.entryId, t.beatmapId, t.authorId),
+    unique("mappool_review_author_request").on(t.authorId, t.requestId),
+    index("mappool_review_entry_time").on(t.entryId, t.beatmapId, t.createdAt),
+    check("mappool_review_rating", sql`${t.rating} BETWEEN 1 AND 5`),
+    check("mappool_review_body", sql`char_length(btrim(${t.body})) BETWEEN 1 AND 1000`),
+  ],
+);
+
 export const mappoolEntrySuggesters = pgTable("mappool_entry_suggesters", {
   entryId: uuid("entry_id")
     .primaryKey()

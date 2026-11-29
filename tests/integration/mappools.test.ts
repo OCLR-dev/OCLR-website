@@ -1,4 +1,5 @@
 let fixtureEditions: unknown[];
+import { randomUUID } from "node:crypto";
 import { seedEditions } from "../fixtures/editions";
 import { assertTestDatabase } from "../database";
 import {
@@ -27,6 +28,12 @@ import {
   previewMappoolBatch,
 } from "../../src/lib/mappool-preview";
 import { mappoolCommand } from "../../src/lib/mappools";
+import {
+  changeMappoolReview,
+  postMappoolReview,
+  publicMappoolReviews,
+} from "../../src/lib/mappool-reviews";
+import { POST as postReviewRoute } from "../../src/app/api/tournaments/[edition]/mappools/entries/[entryId]/beatmaps/[beatmapId]/reviews/route";
 import { mappoolWorkspace, publicMappools } from "../../src/lib/mappool-reads";
 import { mappoolSuggesterEditorData } from "../../src/lib/mappool-suggesters";
 import { fetchBeatmap, fetchBeatmaps } from "../../src/lib/osu-beatmaps";
@@ -895,6 +902,116 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       }),
     ).rejects.toMatchObject({ status: 409 });
   });
+  it("accepts one signed, versioned review for the current published beatmap", async () => {
+    const pool = await create("exhibition");
+    const added = await mappoolCommand(mapper, edition.slug, add(pool.id, 0));
+    const entry = added.entries[0];
+    const target = {
+      edition: edition.slug,
+      entryId: entry.id,
+      beatmapId: String(entry.beatmapId),
+    };
+    const review = {
+      requestId: randomUUID(),
+      rating: 4,
+      text: "Synthetic review",
+    };
+    const submit = (originHeader: string) =>
+      postReviewRoute(
+        new Request(`${origin}/reviews`, {
+          method: "POST",
+          headers: { origin: originHeader, "content-type": "application/json" },
+          body: JSON.stringify(review),
+        }),
+        { params: Promise.resolve(target) },
+      );
+    await expect(publicMappoolReviews(target)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect((await submit(origin)).status).toBe(404);
+    await mappoolCommand(mapper, edition.slug, {
+      ...confirm,
+      action: "pool_publish",
+      poolId: pool.id,
+      expectedVersion: added.pools[0].version,
+      published: true,
+    });
+    expect((await submit("https://elsewhere.example.test")).status).toBe(403);
+    await expect(
+      postMappoolReview(mapper, target, { ...review, rating: 6 }),
+    ).rejects.toMatchObject({ status: 400 });
+    const response = await submit(origin);
+    expect(response.status).toBe(201);
+    const saved = await response.json();
+    expect(saved).toMatchObject({
+      authorId: mapper.osuId,
+      rating: 4,
+      text: review.text,
+    });
+    expect(await postMappoolReview(mapper, target, review)).toEqual(saved);
+    await expect(
+      postMappoolReview(mapper, target, { ...review, requestId: randomUUID() }),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      changeMappoolReview(player, target, saved.id, "delete", {
+        version: saved.version,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+    const updated = await changeMappoolReview(
+      mapper,
+      target,
+      saved.id,
+      "edit",
+      {
+        version: saved.version,
+        rating: 5,
+        text: "Updated review",
+      },
+    );
+    expect(await publicMappoolReviews(target)).toEqual([updated]);
+    await expect(
+      changeMappoolReview(mapper, target, saved.id, "delete", {
+        version: saved.version,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    const otherBeatmap = entry.beatmapId + 1;
+    await db()
+      .update(mappoolEntries)
+      .set({ beatmapId: otherBeatmap })
+      .where(eq(mappoolEntries.id, entry.id));
+    await expect(publicMappoolReviews(target)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(
+      await publicMappoolReviews({
+        ...target,
+        beatmapId: String(otherBeatmap),
+      }),
+    ).toEqual([]);
+    await db()
+      .update(mappoolEntries)
+      .set({ beatmapId: entry.beatmapId })
+      .where(eq(mappoolEntries.id, entry.id));
+    await db()
+      .update(mappools)
+      .set({ publishedAt: null })
+      .where(eq(mappools.id, pool.id));
+    await expect(publicMappoolReviews(target)).rejects.toMatchObject({
+      status: 404,
+    });
+    await db()
+      .update(mappools)
+      .set({ publishedAt: new Date() })
+      .where(eq(mappools.id, pool.id));
+    await changeMappoolReview(mapper, target, saved.id, "delete", {
+      version: updated!.version,
+    });
+    expect(await publicMappoolReviews(target)).toEqual([]);
+    await expect(
+      postMappoolReview(mapper, target, review),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
   it.each([
     {
       action: "pool_showcase_recording",

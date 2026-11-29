@@ -1134,6 +1134,42 @@
     }
   },
   {
+    "route": "/api/tournaments/{edition}/mappools/entries/{entryId}/beatmaps/{beatmapId}/reviews/{messageId}",
+    "source": "src/app/api/tournaments/[edition]/mappools/entries/[entryId]/beatmaps/[beatmapId]/reviews/[messageId]/route.ts",
+    "methods": {
+      "PATCH": {
+        "status": "documented",
+        "operationId": "editMappoolReview",
+        "access": "browser",
+        "consumers": [
+          "src/components/player-message-board.tsx"
+        ]
+      },
+      "DELETE": {
+        "status": "documented",
+        "operationId": "deleteMappoolReview",
+        "access": "browser",
+        "consumers": [
+          "src/components/player-message-board.tsx"
+        ]
+      }
+    }
+  },
+  {
+    "route": "/api/tournaments/{edition}/mappools/entries/{entryId}/beatmaps/{beatmapId}/reviews",
+    "source": "src/app/api/tournaments/[edition]/mappools/entries/[entryId]/beatmaps/[beatmapId]/reviews/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "postMappoolReview",
+        "access": "browser",
+        "consumers": [
+          "src/components/player-message-board.tsx"
+        ]
+      }
+    }
+  },
+  {
     "route": "/api/tournaments/{edition}/pickem/fixtures/{fixtureId}/pick",
     "source": "src/app/api/tournaments/[edition]/pickem/fixtures/[fixtureId]/pick/route.ts",
     "methods": {

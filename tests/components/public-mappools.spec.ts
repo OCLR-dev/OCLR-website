@@ -89,6 +89,92 @@ test("the published replay fits the card and compact table and requests public a
   await expect(tableButton).toBeFocused();
 });
 
+test("the map review dialog submits a star rating and signed text", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  const endpoint = "**/entries/entry-0-0/beatmaps/880000/reviews";
+  let reads = 0;
+  const saved = {
+    id: "28c51437-0e02-403f-9f34-5812bd29e664",
+    authorId: 900001,
+    author: "Synthetic reviewer",
+    createdAt: "2026-11-20T02:00:00Z",
+    version: "1",
+    rating: 4,
+    text: "A fun map for the pool",
+  };
+  await page.route(endpoint, (route) => {
+    if (route.request().method() === "GET") {
+      reads++;
+      return route.fulfill({ json: [] });
+    }
+    expect(route.request().postDataJSON()).toMatchObject({
+      rating: 4,
+      text: saved.text,
+    });
+    return route.fulfill({ status: 201, json: saved });
+  });
+  await page.route(`${endpoint}/${saved.id}`, (route) => {
+    expect(route.request().method()).toBe("PATCH");
+    expect(route.request().postDataJSON()).toEqual({
+      rating: 5,
+      text: saved.text,
+      version: "1",
+    });
+    return route.fulfill({ json: { ...saved, version: "2", rating: 5 } });
+  });
+  await page.goto(
+    `/public-mappools?review&theme=${isMobile ? "dark" : "light"}`,
+  );
+  const opener = page
+    .locator("#map-entry-0-0 .map-card-end")
+    .getByRole("button", { name: "Review map NM1" });
+  await expect(opener).toBeVisible();
+  expect(reads).toBe(0);
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Review map NM1" });
+  const choose = (value: number) =>
+    dialog
+      .locator("label")
+      .filter({
+        has: page.getByRole("radio", { name: `Rating: ${value} out of 5` }),
+      })
+      .click();
+  await dialog.getByLabel("Your review").fill(saved.text);
+  await expect(
+    dialog.getByRole("button", { name: "Post review" }),
+  ).toBeDisabled();
+  await choose(4);
+  await dialog.getByRole("button", { name: "Post review" }).click();
+  await expect(dialog.getByText(saved.text)).toBeVisible();
+  await expect(
+    dialog.getByRole("img", { name: "Rating: 4 out of 5" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Edit message" }).click();
+  await expect(
+    dialog.getByRole("radio", { name: "Rating: 4 out of 5" }),
+  ).toBeChecked();
+  await choose(5);
+  await dialog.getByRole("button", { name: "Save review" }).click();
+  await expect(
+    dialog.getByRole("img", { name: "Rating: 5 out of 5" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+
+  await page.getByRole("button", { name: "Compact table" }).click();
+  await page.locator("tr#map-entry-0-0 .map-open-button").click();
+  const details = page.locator("dialog.map-dialog");
+  await details.getByRole("button", { name: "Review map NM1" }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(details).toBeVisible();
+});
+
 test("pool fragments restore the selected public pool across navigation", async ({
   page,
   isMobile,

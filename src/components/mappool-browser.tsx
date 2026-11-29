@@ -4,7 +4,7 @@ import { useAppTranslations } from "@/i18n/shared";
 import { mappoolDisplayName } from "@/lib/mappool-label";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
 import {
@@ -18,6 +18,7 @@ import { BeatmapActions } from "./beatmap-actions";
 import { BeatmapCover } from "./beatmap-cover";
 import { MapCardBand } from "./map-card-band";
 import { MappoolView } from "./mappool-view";
+import { MappoolReviewButton, type MappoolReviewViewer } from "./mappool-review-button";
 import { PublicMappoolReplayButton } from "./public-mappool-replay-button";
 import { WorkspaceTabs } from "./workspace-tabs";
 import styles from "./public-mappools.module.css";
@@ -43,6 +44,7 @@ function MapDetails({
   onMove,
   onClose,
   display,
+  review,
 }: {
   entry: Entry;
   pool: Pool;
@@ -52,6 +54,7 @@ function MapDetails({
   onMove: (id: string) => void;
   onClose: () => void;
   display: DifficultyDisplay;
+  review?: ReactNode;
 }) {
   const tr = useAppTranslations();
 
@@ -145,6 +148,7 @@ function MapDetails({
           >
             {tr("Map permalink")}
           </Link>
+          {review}
         </div>
       </div>
       <div className="map-dialog-navigation">
@@ -172,14 +176,28 @@ export function MappoolBrowser({
   pool,
   slug,
   replays,
+  reviewViewer,
   headingLevel = 2,
 }: {
   pool: Pool;
   slug: string;
   replays?: PublicMappoolReplays;
+  reviewViewer?: MappoolReviewViewer;
   headingLevel?: 2 | 4 | 5;
 }) {
   const tr = useAppTranslations();
+  function reviewAction(entry: Entry) {
+    if (!reviewViewer || !pool.publishedAt) return null;
+    return (
+      <MappoolReviewButton
+        endpoint={`/api/tournaments/${encodeURIComponent(slug)}/mappools/entries/${entry.id}/beatmaps/${entry.beatmapId}/reviews`}
+        slot={slotLabel(entry.category, entry.position)}
+        title={entry.metadata.title}
+        difficulty={entry.metadata.difficulty}
+        viewer={reviewViewer}
+      />
+    );
+  }
   function replayAction(entry: Entry) {
     const replay = replays?.[entry.id];
     if (!replay) return null;
@@ -427,6 +445,7 @@ export function MappoolBrowser({
                     })}
                     onOpen={() => setSelected(e.id)}
                     actions={replay}
+                    bottomAction={reviewAction(e)}
                     chips={<DifficultyStatus display={d} />}
                     note={
                       e.category === "FM" && (
@@ -460,6 +479,7 @@ export function MappoolBrowser({
           onMove={setSelected}
           onClose={() => setSelected(null)}
           display={difficulty(active)}
+          review={reviewAction(active)}
         />
       )}
     </div>

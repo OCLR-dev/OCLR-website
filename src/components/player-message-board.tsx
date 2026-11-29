@@ -18,11 +18,12 @@ import type {
   EditPlayerMessageInput,
 } from "@/lib/player-message-write-contract";
 
-type MessageChange = (rows: Message[]) => Message[];
+type SignedMessage = Message & { rating?: number };
+type MessageChange = (rows: SignedMessage[]) => SignedMessage[];
 
 const recentMessageLimit = 20;
 
-function limitHistory(rows: Message[], showAll: boolean) {
+function limitHistory(rows: SignedMessage[], showAll: boolean) {
   return showAll ? rows : rows.slice(0, recentMessageLimit);
 }
 
@@ -57,6 +58,7 @@ export function SignedMessageBoard({
   readOnly = false,
   showAll = false,
   collectionAuthorIds,
+  review = false,
 }: {
   endpoint: string;
   name: string;
@@ -65,10 +67,11 @@ export function SignedMessageBoard({
   readOnly?: boolean;
   showAll?: boolean;
   collectionAuthorIds?: number[];
+  review?: boolean;
 }) {
   const tr = useAppTranslations();
   const id = useId();
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<SignedMessage[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
@@ -76,13 +79,15 @@ export function SignedMessageBoard({
   const [replyText, setReplyText] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<SignedMessage | null>(null);
+  const [stars, setStars] = useState(0);
   const [recovery, setRecovery] = useState<{
     draft: string;
-    latest: Message | null;
+    latest: SignedMessage | null;
+    rating?: number;
   } | null>(null);
   const [editConflict, setEditConflict] = useState(false);
-  const [deleting, setDeleting] = useState<Message | null>(null);
+  const [deleting, setDeleting] = useState<SignedMessage | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -96,7 +101,7 @@ export function SignedMessageBoard({
   const loadError = tr(
     "Messages could not be loaded. Please refresh to try again.",
   );
-  const receive = useCallback((rows: Message[]) => {
+  const receive = useCallback((rows: SignedMessage[]) => {
     setMessages(rows);
     setCurrentId((previous) =>
       rows.some((m) => m.id === previous)
@@ -106,7 +111,7 @@ export function SignedMessageBoard({
     setLoaded(true);
   }, []);
   const load = useCallback(
-    async (signal?: AbortSignal): Promise<Message[] | null> => {
+    async (signal?: AbortSignal): Promise<SignedMessage[] | null> => {
       // Keep confirmed writes made after this read started. A newer read
       // replaces the list of changes and supersedes this request.
       const changes: MessageChange[] = [];
@@ -114,7 +119,7 @@ export function SignedMessageBoard({
       try {
         const response = await fetch(endpoint, { signal });
         if (!response.ok) throw new Error();
-        const rows: Message[] = await response.json();
+        const rows: SignedMessage[] = await response.json();
         if (signal?.aborted || pendingRead.current !== changes) return null;
         const history = limitHistory(
           changes.reduce((list, change) => change(list), rows),
@@ -164,6 +169,9 @@ export function SignedMessageBoard({
   );
   const current = messages[index];
   const draft = editing ? editText : replyTo ? replyText : text;
+  const composing =
+    open ||
+    (review && !messages.some((message) => message.authorId === viewerId));
   function close(messageId = editing?.id ?? deleting?.id ?? replyTo) {
     setOpen(false);
     setEditing(null);
@@ -176,7 +184,7 @@ export function SignedMessageBoard({
         showAll && messageId
           ? document.getElementById(`${id}-message-${messageId}`)
           : null;
-      (row ?? trigger.current)?.focus();
+      (row ?? trigger.current ?? (review ? input.current : null))?.focus();
     });
   }
   function applyConfirmedChange(change: MessageChange) {
@@ -184,7 +192,7 @@ export function SignedMessageBoard({
     setMessages((rows) => limitHistory(change(rows), showAll));
     setLoaded(true);
   }
-  function showMessage(message: Message) {
+  function showMessage(message: SignedMessage) {
     applyConfirmedChange((rows) => {
       if (rows.some((row) => row.id === message.id))
         return rows.map((row) => (row.id === message.id ? message : row));
@@ -194,7 +202,7 @@ export function SignedMessageBoard({
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (pending || editConflict) return;
+    if (pending || editConflict || (review && (!loaded || !stars))) return;
     setBusy(true);
     setError("");
     const postId = replyTo ? replyRequestId : requestId;
@@ -214,7 +222,9 @@ export function SignedMessageBoard({
         {
           method: editing ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(
+            review ? { ...payload, rating: stars } : payload,
+          ),
         },
       );
       const result = await response.json();
@@ -224,13 +234,15 @@ export function SignedMessageBoard({
           setEditConflict(true);
         return;
       }
-      showMessage(result as Message);
+      const message = result as SignedMessage;
+      showMessage(message);
+      if (review) setStars(0);
       if (!editing) {
         if (replyTo) setReplyText("");
         else setText("");
         postId.current = null;
       }
-      close();
+      close(review ? message.id : undefined);
     } catch {
       setError(tr("This request could not be completed. Please try again."));
     } finally {
@@ -266,6 +278,7 @@ export function SignedMessageBoard({
           ),
       );
       setCurrentId(nextId);
+      if (review) setStars(0);
       close(nextId);
       if (showAll ? !deleting.parentId : messages.length === recentMessageLimit)
         await load();
@@ -289,7 +302,11 @@ export function SignedMessageBoard({
           ) ?? null;
         // End the old edit session. A new version is only used after the user
         // explicitly reviews the latest message and chooses to edit it.
-        setRecovery({ draft: editText, latest });
+        setRecovery({
+          draft: editText,
+          latest,
+          rating: review ? stars : undefined,
+        });
         setEditing(null);
         setEditConflict(false);
         setOpen(false);
@@ -342,30 +359,33 @@ export function SignedMessageBoard({
       </button>
     </div>
   );
-  const compose = signedIn ? (
-    <button
-      ref={trigger}
-      type="button"
-      className="secondary"
-      aria-expanded={open}
-      aria-controls={`${id}-form`}
-      disabled={pending || open || !!deleting || (showAll && !loaded)}
-      onClick={() => {
-        setEditing(null);
-        setEditConflict(false);
-        setOpen(true);
-        setError("");
-      }}
-    >
-      {tr("Leave a message")}
-    </button>
-  ) : !readOnly ? (
-    <Link className="text-link small" href="/login">
-      {tr("Sign in with osu! to leave a signed message")}
-    </Link>
-  ) : null;
+  const compose =
+    signedIn && !review ? (
+      <button
+        ref={trigger}
+        type="button"
+        className="secondary"
+        aria-expanded={open}
+        aria-controls={`${id}-form`}
+        disabled={pending || open || !!deleting || (showAll && !loaded)}
+        onClick={() => {
+          setEditing(null);
+          setEditConflict(false);
+          setOpen(true);
+          setError("");
+        }}
+      >
+        {tr("Leave a message")}
+      </button>
+    ) : !signedIn && !readOnly ? (
+      <Link className="text-link small" href="/login">
+        {review
+          ? tr("Sign in with osu! to review this map")
+          : tr("Sign in with osu! to leave a signed message")}
+      </Link>
+    ) : null;
 
-  function messageActions(message: Message) {
+  function messageActions(message: SignedMessage) {
     return (
       signedIn &&
       viewerId !== undefined &&
@@ -382,6 +402,7 @@ export function SignedMessageBoard({
               setEditing(message);
               setEditConflict(false);
               setEditText(message.text);
+              if (review) setStars(message.rating ?? 0);
               setOpen(true);
               setError("");
             }}
@@ -433,14 +454,37 @@ export function SignedMessageBoard({
       </div>
     </div>
   );
-  const form = signedIn && open && (
+  const form = signedIn && composing && (
     <form id={`${id}-form`} className="player-message-form" onSubmit={submit}>
-      <label className="sr-only" htmlFor={id}>
-        {editing
-          ? tr("Edit message")
-          : replyTo
-            ? tr("Reply")
-            : tr("Leave a signed message for {name}", { name })}
+      {review && (
+        <fieldset className="map-review-stars" disabled={pending || !loaded}>
+          <legend>{tr("Map rating")}</legend>
+          {[1, 2, 3, 4, 5].map((value) => (
+            <label key={value} data-selected={value <= stars}>
+              <input
+                className="sr-only"
+                type="radio"
+                name={`${id}-rating`}
+                checked={stars === value}
+                aria-label={tr("Rating: {value0} out of 5", { value0: value })}
+                onChange={() => {
+                  setStars(value);
+                  if (!editing) requestId.current = null;
+                }}
+              />
+              <span aria-hidden="true">{value <= stars ? "★" : "☆"}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <label className={review ? undefined : "sr-only"} htmlFor={id}>
+        {review
+          ? tr("Your review")
+          : editing
+            ? tr("Edit message")
+            : replyTo
+              ? tr("Reply")
+              : tr("Leave a signed message for {name}", { name })}
       </label>
       <textarea
         ref={input}
@@ -459,26 +503,39 @@ export function SignedMessageBoard({
         maxLength={1000}
         rows={2}
         required
-        disabled={pending}
+        disabled={pending || (review && !loaded)}
       />
       <div className="player-message-controls">
-        <button disabled={pending || editConflict || !draft.trim()}>
+        <button
+          disabled={
+            pending ||
+            editConflict ||
+            !draft.trim() ||
+            (review && (!loaded || !stars))
+          }
+        >
           {busy
             ? tr("Saving…")
-            : editing
-              ? tr("Save message")
-              : replyTo
-                ? tr("Reply")
-                : tr("Post message")}
+            : review
+              ? editing
+                ? tr("Save review")
+                : tr("Post review")
+              : editing
+                ? tr("Save message")
+                : replyTo
+                  ? tr("Reply")
+                  : tr("Post message")}
         </button>
-        <button
-          type="button"
-          className="secondary"
-          disabled={pending}
-          onClick={() => close()}
-        >
-          {tr("Cancel")}
-        </button>
+        {(!review || editing) && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={pending}
+            onClick={() => close()}
+          >
+            {tr("Cancel")}
+          </button>
+        )}
       </div>
     </form>
   );
@@ -507,6 +564,8 @@ export function SignedMessageBoard({
             onClick={() => {
               setEditing(recovery.latest);
               setEditText(recovery.draft);
+              if (review)
+                setStars(recovery.rating ?? recovery.latest?.rating ?? 0);
               setEditConflict(false);
               setOpen(true);
               setRecovery(null);
@@ -540,8 +599,8 @@ export function SignedMessageBoard({
       </button>
     </div>
   );
-  const repliesByParent = new Map<string, Message[]>();
-  const visibleMessages: Message[] = [];
+  const repliesByParent = new Map<string, SignedMessage[]>();
+  const visibleMessages: SignedMessage[] = [];
   if (showAll) {
     const rootIds = new Set(
       messages
@@ -558,7 +617,7 @@ export function SignedMessageBoard({
   } else if (current) visibleMessages.push(current);
 
   const publicCollectionAuthors = new Set(collectionAuthorIds);
-  function renderMessage(message: Message, replies?: ReactNode) {
+  function renderMessage(message: SignedMessage, replies?: ReactNode) {
     const isEditing = editing?.id === message.id;
     const isDeleting = deleting?.id === message.id;
     const isReplying = replyTo === message.id;
@@ -625,26 +684,42 @@ export function SignedMessageBoard({
         tabIndex={showAll ? -1 : undefined}
       >
         {showAll ? <div className="event-message-meta">{meta}</div> : meta}
+        {review && message.rating !== undefined && (
+          <span
+            className="map-review-score"
+            role="img"
+            aria-label={tr("Rating: {value0} out of 5", {
+              value0: message.rating,
+            })}
+          >
+            {"★".repeat(message.rating)}
+            {"☆".repeat(5 - message.rating)}
+          </span>
+        )}
         <p className="preserve-lines">{message.text}</p>
         {showAll && (
           <>
             <div className="player-message-controls">
-              {signedIn && !message.parentId && !open && !deleting && (
-                <button
-                  className="secondary"
-                  type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    setReplyTo(message.id);
-                    setReplyText("");
-                    replyRequestId.current = null;
-                    setError("");
-                    setOpen(true);
-                  }}
-                >
-                  {tr("Reply")}
-                </button>
-              )}
+              {!review &&
+                signedIn &&
+                !message.parentId &&
+                !open &&
+                !deleting && (
+                  <button
+                    className="secondary"
+                    type="button"
+                    disabled={pending}
+                    onClick={() => {
+                      setReplyTo(message.id);
+                      setReplyText("");
+                      replyRequestId.current = null;
+                      setError("");
+                      setOpen(true);
+                    }}
+                  >
+                    {tr("Reply")}
+                  </button>
+                )}
               {messageActions(message)}
             </div>
             {(isEditing || isReplying) && form}
@@ -661,7 +736,7 @@ export function SignedMessageBoard({
     <>
       {showAll && (
         <>
-          <div className="player-message-controls">{compose}</div>
+          {compose && <div className="player-message-controls">{compose}</div>}
           {!editing && !replyTo && form}
           {draftRecovery}
           {!editing && !deleting && !replyTo && errorPanel}
