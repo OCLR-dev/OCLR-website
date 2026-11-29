@@ -35,7 +35,16 @@ test("the published replay fits the card and compact table and requests public a
   );
   await button.click();
   const dialog = page.getByRole("dialog", { name: "Replay player for NM1" });
+  const titleOffset = () =>
+    dialog.getByRole("heading").evaluate((heading) => {
+      const text = document.createRange();
+      text.selectNodeContents(heading);
+      return (
+        text.getBoundingClientRect().left - heading.getBoundingClientRect().left
+      );
+    });
   await expect(dialog.locator("canvas")).toBeVisible();
+  expect(await titleOffset()).toBeCloseTo(0);
   const requested = ["replay.osr", "beatmap.osz", "skin.osk"].map((asset) =>
     page.waitForRequest(`**${path}${asset}`),
   );
@@ -75,6 +84,7 @@ test("the published replay fits the card and compact table and requests public a
   });
   await tableButton.click();
   await expect(dialog).toBeVisible();
+  expect(await titleOffset()).toBeCloseTo(0);
   await page.keyboard.press("Escape");
   await expect(tableButton).toBeFocused();
 });

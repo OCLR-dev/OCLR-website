@@ -22,6 +22,8 @@ dialog.viewer {
 
 .heading {
   min-width: 0;
+  /* The dialog can inherit centered text from a table action cell. */
+  text-align: start;
 }
 
 .heading h3,
