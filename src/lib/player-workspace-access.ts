@@ -2,12 +2,6 @@ import { db } from "@/db";
 import { captains, editionState, registrations } from "@/db/schema";
 import { and, eq, isNotNull, or } from "drizzle-orm";
 
-export type WorkspaceEdition = {
-  slug: string;
-  name: string;
-  captain: boolean;
-};
-
 export function playerWorkspaceAccess(
   userId: number,
   slug?: string,

@@ -424,11 +424,88 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         },
       ]);
     expect((await tournamentSiteContext(player)).workspaceEditions).toEqual([
-      { slug: live.slug, name: live.name, captain: true },
-      { slug: edition.slug, name: edition.name, captain: false },
+      {
+        slug: live.slug,
+        name: live.name,
+        player: true,
+        captain: true,
+        fixtures: false,
+        streaming: false,
+      },
+      {
+        slug: edition.slug,
+        name: edition.name,
+        player: true,
+        captain: false,
+        fixtures: false,
+        streaming: false,
+      },
     ]);
     expect((await tournamentSiteContext(mapper)).workspaceEditions).toEqual([]);
     expect((await tournamentSiteContext(null)).workspaceEditions).toEqual([]);
+  });
+  it("projects fixture and broadcast shortcuts using the edition's existing staff grants", async () => {
+    await db()
+      .insert(staffRoles)
+      .values([
+        {
+          userId: player.osuId,
+          role: "streamer",
+          editionSlug: "private-test-cup",
+          grantedBy: admin.osuId,
+        },
+        {
+          userId: mapper.osuId,
+          role: "commentator",
+          editionSlug: edition.slug,
+          grantedBy: admin.osuId,
+        },
+      ]);
+    expect((await tournamentSiteContext(referee)).workspaceEditions).toEqual([
+      {
+        slug: edition.slug,
+        name: edition.name,
+        player: false,
+        captain: false,
+        fixtures: true,
+        streaming: false,
+      },
+    ]);
+    expect((await tournamentSiteContext(player)).workspaceEditions).toEqual([
+      {
+        slug: "private-test-cup",
+        name: edition.name,
+        player: false,
+        captain: false,
+        fixtures: false,
+        streaming: true,
+      },
+    ]);
+    expect((await tournamentSiteContext(mapper)).workspaceEditions).toEqual([
+      {
+        slug: edition.slug,
+        name: edition.name,
+        player: false,
+        captain: false,
+        fixtures: false,
+        streaming: true,
+      },
+    ]);
+    expect((await tournamentSiteContext(admin)).workspaceEditions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ fixtures: true, streaming: true }),
+      ]),
+    );
+    await db()
+      .update(staffRoles)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(staffRoles.userId, player.osuId),
+          eq(staffRoles.role, "streamer"),
+        ),
+      );
+    expect((await tournamentSiteContext(player)).workspaceEditions).toEqual([]);
   });
   it("filters unpublished configurations in the database and ignores legacy state without inventing content", async () => {
     await db().execute(

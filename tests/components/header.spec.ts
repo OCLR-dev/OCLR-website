@@ -177,6 +177,54 @@ test("the account menu opens the current edition workspaces for eligible players
   await expect(captain).toHaveCount(0);
 });
 
+test("the account menu shows edition-specific staff tasks without unrelated workspaces", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("**/api/osu-images/avatar/*", (route) => route.abort());
+  const dashboard = page.getByRole("button", { name: "Dashboard" });
+  const menu = page.getByRole("menu", { name: "Dashboards" });
+  const fixtures = menu.getByRole("menuitem", { name: /Fixtures & results/ });
+  const streaming = menu.getByRole("menuitem", { name: /Streaming tasks/ });
+  const path = encodeURIComponent("/admin/tournaments/other-cup/matches");
+  await page.goto(`/header?locale=en&user=referee&path=${path}`);
+  await dashboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(fixtures).toBeFocused();
+  await expect(fixtures).toHaveAttribute(
+    "href",
+    "/admin/tournaments/other-cup/matches",
+  );
+  await expect(fixtures).toHaveAttribute("aria-current", "page");
+  await expect(streaming).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dashboard).toBeFocused();
+
+  await page.goto(
+    `/header?locale=en&user=commentator&path=/streaming/other-cup&theme=${isMobile ? "dark" : "light"}`,
+  );
+  await dashboard.click();
+  await expect(streaming).toHaveAttribute(
+    "href",
+    "/admin/tournaments/other-cup/streaming",
+  );
+  await expect(fixtures).toHaveCount(0);
+  await expect(menu.getByRole("menuitem", { name: /WORKSPACE/ })).toHaveCount(
+    0,
+  );
+  await expect(
+    menu.getByRole("menuitem", { name: "Staff dashboard" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator("[data-route-change]").click();
+  await dashboard.click();
+  await expect(streaming).toHaveAttribute(
+    "href",
+    "/admin/tournaments/live-cup/streaming",
+  );
+});
+
 test("phone menus retain focus and dismiss nested preferences", async ({
   page,
 }) => {

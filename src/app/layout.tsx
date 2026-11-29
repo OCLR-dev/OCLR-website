@@ -32,8 +32,10 @@ import { SiteFrame } from "@/components/site-frame";
 import { Header } from "@/components/header";
 import { AppearanceProvider } from "@/components/appearance-provider";
 import { inheritedAppearance } from "@/lib/appearance-scope";
-import { tournamentSiteContext } from "@/lib/tournament-reads";
-import type { WorkspaceEdition } from "@/lib/player-workspace-access";
+import {
+  tournamentSiteContext,
+  type WorkspaceEdition,
+} from "@/lib/tournament-reads";
 import { cookies, headers } from "next/headers";
 import {
   readThemePreference,

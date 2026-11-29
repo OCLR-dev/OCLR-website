@@ -9,7 +9,7 @@ import { Avatar } from "./avatar";
 import { OclrLogo } from "./oclr-logo";
 import { ThemeControl } from "./theme-control";
 import type { Theme, ThemePreference, Appearance } from "@/lib/preferences";
-import type { WorkspaceEdition } from "@/lib/player-workspace-access";
+import type { WorkspaceEdition } from "@/lib/tournament-reads";
 import { AppearanceControl } from "./appearance-control";
 import { LanguageControl } from "./language-control";
 import { useMobileHeaderScroll } from "./use-mobile-header-scroll";
@@ -37,29 +37,31 @@ function AccountControl({
   const trigger = useRef<HTMLButtonElement>(null);
   const last = useRef(false);
   const id = useId();
-  const routeSlug = /^\/(?:admin\/)?tournaments\/([^/]+)/.exec(path)?.[1];
+  const routeSlug = /^\/(?:tournaments|admin\/tournaments|streaming)\/([^/]+)/.exec(
+    path,
+  )?.[1];
   const currentEdition = user.workspaceEditions?.find(
     ({ slug }) => slug === routeSlug,
   );
-  const playerEdition = currentEdition ?? user.workspaceEditions?.[0];
-  const captainEdition = currentEdition?.captain
-    ? currentEdition
-    : user.workspaceEditions?.find(({ captain }) => captain);
   const items: { href: string; label: string; edition?: string }[] = [
     { href: "/dashboard", label: tr("Player dashboard") },
   ];
-  if (playerEdition)
-    items.push({
-      href: `/tournaments/${playerEdition.slug}/player/practice`,
-      label: tr("PLAYER WORKSPACE"),
-      edition: playerEdition.name,
-    });
-  if (captainEdition)
-    items.push({
-      href: `/tournaments/${captainEdition.slug}/team`,
-      label: tr("CAPTAIN WORKSPACE"),
-      edition: captainEdition.name,
-    });
+  for (const [access, base, page, label] of [
+    ["player", "/tournaments", "player/practice", tr("PLAYER WORKSPACE")],
+    ["captain", "/tournaments", "team", tr("CAPTAIN WORKSPACE")],
+    ["fixtures", "/admin/tournaments", "matches", tr("Fixtures & results")],
+    ["streaming", "/admin/tournaments", "streaming", tr("Streaming tasks")],
+  ] as const) {
+    const edition = currentEdition?.[access]
+      ? currentEdition
+      : user.workspaceEditions?.find((entry) => entry[access]);
+    if (edition)
+      items.push({
+        href: `${base}/${edition.slug}/${page}`,
+        label,
+        edition: edition.name,
+      });
+  }
   if (user.staff) {
     items.push({ href: "/admin", label: tr("Staff dashboard") });
     if (user.developer)

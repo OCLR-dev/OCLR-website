@@ -26,10 +26,8 @@ import { publicHistoricalArchive } from "./historical-archive";
 import { HttpError } from "./http-error";
 import { inReadChannel } from "./read-channel";
 import { compareTournamentSeasons } from "./tournament-order";
-import {
-  playerWorkspaceAccess,
-  type WorkspaceEdition,
-} from "./player-workspace-access";
+import { playerWorkspaceAccess } from "./player-workspace-access";
+import { canViewStreaming } from "./streaming-staff";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 export function storedEdition(
@@ -251,6 +249,15 @@ export function publicEditionSummary(
   };
 }
 
+export type WorkspaceEdition = {
+  slug: string;
+  name: string;
+  player: boolean;
+  captain: boolean;
+  fixtures: boolean;
+  streaming: boolean;
+};
+
 /** Resolve presentation data together so the root layout reads each edition once. */
 export async function tournamentSiteContext(
   actor: User | null,
@@ -270,20 +277,22 @@ export async function tournamentSiteContext(
     const statusOrder = { live: 0, upcoming: 1, completed: 2 };
     const workspaceEditions: WorkspaceEdition[] = tournaments
       .map(({ edition }) => edition)
-      .filter(
-        ({ published, archive, slug }) =>
-          published && !archive && byEdition.has(slug),
-      )
       .sort(
         (a, b) =>
           statusOrder[a.status] - statusOrder[b.status] ||
           compareTournamentSeasons(a, b),
       )
-      .map(({ slug, name }) => ({
-        slug,
-        name,
-        captain: byEdition.get(slug)?.captainId != null,
-      }));
+      .flatMap(({ slug, name, published, archive }) => {
+        const player = published && !archive && byEdition.has(slug);
+        const captain = player && byEdition.get(slug)?.captainId != null;
+        const fixtures =
+          canRead(grants, "manage_fixtures", slug) ||
+          canRead(grants, "record_results", slug);
+        const streaming = canViewStreaming(grants, slug);
+        return player || fixtures || streaming
+          ? [{ slug, name, player, captain, fixtures, streaming }]
+          : [];
+      });
     const scopes = tournaments.flatMap(({ edition }) => {
       const staff = grants.some(
         (g) => !g.editionSlug || g.editionSlug === edition.slug,
