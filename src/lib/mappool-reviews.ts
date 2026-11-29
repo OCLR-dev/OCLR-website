@@ -228,12 +228,12 @@ export async function changeMappoolReview(
   input: unknown,
 ) {
   assertUserWriteChannel();
-  const contract =
-    action === "edit" ? editMappoolReviewWrite : deleteMappoolReviewWrite;
-  const parsed = contract.request.safeParse(input);
+  const edit =
+    action === "edit" ? editMappoolReviewWrite.request.safeParse(input) : null;
+  const parsed = edit ?? deleteMappoolReviewWrite.request.safeParse(input);
   if (
     !parsed.success ||
-    !contract.parameters.messageId.safeParse(messageId).success
+    !editMappoolReviewWrite.parameters.messageId.safeParse(messageId).success
   )
     throw new HttpError(400, "Check the review and try again.");
   const beatmapId = targetBeatmap(target);
@@ -257,10 +257,10 @@ export async function changeMappoolReview(
         "This message has changed. Refresh before trying again.",
       );
     let result = null;
-    if ("rating" in parsed.data) {
+    if (edit?.success) {
       const [saved] = await tx
         .update(mappoolReviews)
-        .set({ rating: parsed.data.rating, body: parsed.data.text })
+        .set({ rating: edit.data.rating, body: edit.data.text })
         .where(eq(mappoolReviews.id, messageId))
         .returning(fields);
       result = publicReview({ ...saved, author: actor.username });
