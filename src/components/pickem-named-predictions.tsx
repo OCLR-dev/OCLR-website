@@ -49,51 +49,68 @@ export function PickemNamedPredictions({
 
   return (
     <details
+      className={styles.namedDetails}
       onToggle={(event) => {
         if (event.currentTarget.open && !page && !failed) void load(0);
       }}
     >
-      <summary>{tr("View named predictions")}</summary>
-      {page?.rows.length ? (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">{tr("osu! name")}</th>
-                <th scope="col">{tr("Prediction")}</th>
-                <th scope="col">{tr("Score")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.rows.map(({ username, outcomeKey, score }, index) => (
-                <tr key={index}>
-                  <th scope="row">{username}</th>
-                  <td>
-                    {outcomeKey === "draw" ? tr("Draw") : card[outcomeKey].name}
-                  </td>
-                  <td>
-                    {score ? `${score.homeWins} : ${score.awayWins}` : "—"}
-                  </td>
+      <summary className={styles.namedSummary}>
+        <span>{tr("View named predictions")}</span>
+      </summary>
+      <div className={styles.namedBody}>
+        {page?.rows.length ? (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">{tr("osu! name")}</th>
+                  <th scope="col">{tr("Prediction")}</th>
+                  <th scope="col">{tr("Score")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        page && <p>{tr("No named predictions yet.")}</p>
-      )}
-      {busy && <p role="status">{tr("Loading…")}</p>}
-      {failed && <p role="alert">{tr("Could not load named predictions.")}</p>}
-      {(failed || page?.nextCursor != null) && (
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy}
-          onClick={() => void load(page?.nextCursor ?? 0)}
-        >
-          {failed ? tr("Try again") : tr("Load more")}
-        </button>
-      )}
+              </thead>
+              <tbody>
+                {page.rows.map(({ username, outcomeKey, score }, index) => (
+                  <tr key={index}>
+                    <th scope="row">{username}</th>
+                    <td>
+                      {outcomeKey === "draw"
+                        ? tr("Draw")
+                        : card[outcomeKey].name}
+                    </td>
+                    <td className={styles.numericCell}>
+                      {score ? `${score.homeWins} : ${score.awayWins}` : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          page && (
+            <p className={styles.muted}>{tr("No named predictions yet.")}</p>
+          )
+        )}
+        {busy && (
+          <p className={styles.muted} role="status">
+            {tr("Loading…")}
+          </p>
+        )}
+        {failed && (
+          <p className={styles.problem} role="alert">
+            {tr("Could not load named predictions.")}
+          </p>
+        )}
+        {(failed || page?.nextCursor != null) && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => void load(page?.nextCursor ?? 0)}
+          >
+            {failed ? tr("Try again") : tr("Load more")}
+          </button>
+        )}
+      </div>
     </details>
   );
 }

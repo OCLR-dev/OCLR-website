@@ -11,44 +11,52 @@ vi.mock("@/i18n/server", () => ({
     Object.assign((message: string) => message, { locale: "en" }),
 }));
 vi.mock("../../src/components/pickem-match-card", () => ({
-  PickemMatchCard: ({ card }: { card: { label: string } }) => (
-    <p>{card.label}</p>
-  ),
+  PickemMatchCard: ({
+    card,
+  }: {
+    card: { label: string; group?: { tone: number; name: string } | null };
+  }) => <p data-group-tone={card.group?.tone}>{card.label}</p>,
 }));
+const pickemReadMock = vi.fn();
 vi.mock("@/lib/pickem", () => ({
-  pickemRead: async () => {
-    const round = { id: "round", name: "Round A" };
-    return {
-      rounds: [round],
-      selectedRound: round,
-      cards: Array.from({ length: 26 }, (_, i) => ({
-        windowId: String(i),
-        fixtureId: String(i),
-        roundId: round.id,
-        label: `Match ${i + 1}`,
-        status: i === 25 ? "closed" : "open",
-        closesAt: "2026-12-01T00:00:00Z",
-        timeZone: "UTC",
-        home: { name: "Home" },
-        mine: i === 0 ? { outcomeKey: "home", score: null } : null,
-      })),
-      myScore: { points: 0 },
-      seasonScore: { points: 0 },
-      leaderboard: [],
-      seasonLeaderboard: Array.from({ length: 51 }, (_, i) => ({
-        username: `Player ${i + 1}`,
-        position: i + 1,
-        points: 0,
-        exact: 0,
-        settled: 1,
-        correct: 0,
-      })),
-    };
-  },
+  pickemRead: (...args: unknown[]) => pickemReadMock(...args),
 }));
+
+function defaultFixtureData() {
+  const round = { id: "round", name: "Round A" };
+  return {
+    rounds: [round],
+    selectedRound: round,
+    groups: [],
+    cards: Array.from({ length: 26 }, (_, i) => ({
+      windowId: String(i),
+      fixtureId: String(i),
+      roundId: round.id,
+      label: `Match ${i + 1}`,
+      status: i === 25 ? "closed" : "open",
+      closesAt: "2026-12-01T00:00:00Z",
+      timeZone: "UTC",
+      home: { name: "Home" },
+      mine: i === 0 ? { outcomeKey: "home", score: null } : null,
+    })),
+    myScore: { points: 0 },
+    seasonScore: { points: 0 },
+    leaderboard: [],
+    seasonLeaderboard: Array.from({ length: 51 }, (_, i) => ({
+      username: `Player ${i + 1}`,
+      position: i + 1,
+      points: 0,
+      exact: 0,
+      settled: 1,
+      correct: 0,
+    })),
+  };
+}
 
 beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "unused-in-page-test");
+  pickemReadMock.mockReset();
+  pickemReadMock.mockImplementation(async () => defaultFixtureData());
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -106,4 +114,61 @@ it("preserves an in-range offset between page boundaries", async () => {
   expect(html).toContain(">Player 51<");
   expect(html).not.toContain(">Player 49<");
   expect(html).toContain('cursor=24">Previous</a>');
+});
+
+it("renders group-toned filter pills and filters cards by group", async () => {
+  const round = { id: "gs", name: "Group Stage" };
+  const groups = [
+    { key: "group-a", name: "A", tone: 0 },
+    { key: "group-b", name: "B", tone: 1 },
+  ];
+  pickemReadMock.mockResolvedValue({
+    rounds: [round],
+    selectedRound: round,
+    groups,
+    cards: [
+      {
+        windowId: "w1",
+        fixtureId: "f1",
+        roundId: round.id,
+        label: "A · 1",
+        group: groups[0],
+        status: "open",
+        closesAt: "2026-12-01T00:00:00Z",
+        timeZone: "UTC",
+        home: { name: "Alpha" },
+        mine: null,
+      },
+      {
+        windowId: "w2",
+        fixtureId: "f2",
+        roundId: round.id,
+        label: "B · 2",
+        group: groups[1],
+        status: "open",
+        closesAt: "2026-12-01T00:00:00Z",
+        timeZone: "UTC",
+        home: { name: "Beta" },
+        mine: { outcomeKey: "home", score: null },
+      },
+    ],
+    myScore: { points: 0 },
+    seasonScore: { points: 0 },
+    leaderboard: [],
+    seasonLeaderboard: [],
+  });
+
+  const allHtml = await render("matches", {});
+  expect(allHtml).toContain('aria-label="Groups"');
+  expect(allHtml).toContain('data-group-tone="0"');
+  expect(allHtml).toContain('data-group-tone="1"');
+  expect(allHtml).toContain(">A · 1<");
+  expect(allHtml).toContain(">B · 2<");
+
+  const groupBHtml = await render("matches", { group: "group-b" });
+  expect(groupBHtml).not.toContain(">A · 1<");
+  expect(groupBHtml).toContain(">B · 2<");
+
+  const mineHtml = await render("mine", {});
+  expect(mineHtml).toContain('<tr data-group-tone="1">');
 });

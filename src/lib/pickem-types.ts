@@ -9,12 +9,14 @@ export type PickemSaved = {
 
 export type PickemStatus = "open" | "closed" | "pending" | "settled" | "void";
 export type PickemTeam = { id: string; name: string; avatarKey: string | null };
+export type PickemGroup = { key: string; name: string; tone: number };
 export type PickemFixture = {
   fixtureId: string;
   windowId: string;
   label: string;
   roundId: string;
   roundName: string;
+  group?: PickemGroup | null;
   scheduledAt: string | null;
   closesAt: string;
   timeZone: string;

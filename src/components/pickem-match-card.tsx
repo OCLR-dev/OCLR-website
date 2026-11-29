@@ -44,61 +44,63 @@ function ScoreFields({
   const available = range.filter((homeWins) => awayFor(homeWins).length > 0);
 
   return (
-    <fieldset className={styles.scoreFields} disabled={disabled}>
-      <legend>{tr("Predict the score (optional)")}</legend>
-      <label>
-        {card.home.name}
-        <select
-          value={home ?? ""}
-          onChange={(event) => {
-            const chosen =
-              event.target.value === "" ? null : Number(event.target.value);
-            const away = score?.awayWins;
-            onChange(
-              chosen === null
-                ? null
-                : {
-                    homeWins: chosen,
-                    awayWins:
-                      away != null && awayFor(chosen).includes(away)
-                        ? away
-                        : null,
-                  },
-            );
-          }}
-        >
-          <option value="">{tr("Map wins")}</option>
-          {available.map((wins) => (
-            <option key={wins} value={wins}>
-              {wins}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {card.away.name}
-        <select
-          value={score?.awayWins ?? ""}
-          disabled={home === null}
-          onChange={(event) => {
-            if (home === null) return;
-            const value = event.target.value;
-            onChange({
-              homeWins: home,
-              awayWins: value === "" ? null : Number(value),
-            });
-          }}
-        >
-          <option value="">{tr("Map wins")}</option>
-          {(home === null ? [] : awayFor(home)).map((wins) => (
-            <option key={wins} value={wins}>
-              {wins}
-            </option>
-          ))}
-        </select>
-      </label>
-      <small>{tr("An exact score earns 1 extra point.")}</small>
-    </fieldset>
+    <div className={styles.scoreBox}>
+      <fieldset className={styles.scoreFields} disabled={disabled}>
+        <legend>{tr("Predict the score (optional)")}</legend>
+        <label>
+          <span className={styles.scoreTeam}>{card.home.name}</span>
+          <select
+            value={home ?? ""}
+            onChange={(event) => {
+              const chosen =
+                event.target.value === "" ? null : Number(event.target.value);
+              const away = score?.awayWins;
+              onChange(
+                chosen === null
+                  ? null
+                  : {
+                      homeWins: chosen,
+                      awayWins:
+                        away != null && awayFor(chosen).includes(away)
+                          ? away
+                          : null,
+                    },
+              );
+            }}
+          >
+            <option value="">{tr("Map wins")}</option>
+            {available.map((wins) => (
+              <option key={wins} value={wins}>
+                {wins}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className={styles.scoreTeam}>{card.away.name}</span>
+          <select
+            value={score?.awayWins ?? ""}
+            disabled={home === null}
+            onChange={(event) => {
+              if (home === null) return;
+              const value = event.target.value;
+              onChange({
+                homeWins: home,
+                awayWins: value === "" ? null : Number(value),
+              });
+            }}
+          >
+            <option value="">{tr("Map wins")}</option>
+            {(home === null ? [] : awayFor(home)).map((wins) => (
+              <option key={wins} value={wins}>
+                {wins}
+              </option>
+            ))}
+          </select>
+        </label>
+        <small>{tr("An exact score earns 1 extra point.")}</small>
+      </fieldset>
+    </div>
   );
 }
 
@@ -282,163 +284,240 @@ export function PickemMatchCard({
     }
   }
 
+  const groupTag =
+    card.group &&
+    !card.label
+      .trim()
+      .toLocaleLowerCase()
+      .startsWith(card.group.name.trim().toLocaleLowerCase())
+      ? card.group.name.trim()
+      : null;
+
   return (
     <article
       className={styles.card}
+      data-group-tone={card.group?.tone}
+      data-status={card.status}
+      data-picked={stored ? "true" : undefined}
       aria-label={`${card.roundName} · ${card.label}`}
     >
       <header className={styles.cardHeader}>
-        <Link href={`/tournaments/${slug}/matches/${card.fixtureId}`}>
-          {card.roundName} · {card.label}
-        </Link>
+        <div className={styles.cardTitle}>
+          {card.group && <span className="group-swatch" aria-hidden="true" />}
+          {groupTag && <span className="match-group-tag">{groupTag}</span>}
+          <Link
+            className={styles.matchLink}
+            href={`/tournaments/${slug}/matches/${card.fixtureId}`}
+          >
+            <span className={styles.matchLabel}>{card.label}</span>
+            <span className={styles.roundTag}>{card.roundName}</span>
+          </Link>
+        </div>
         <span className={styles.status} data-status={card.status}>
           {pickemStatusText(tr, card.status)}
         </span>
       </header>
-      <div className={styles.times}>
-        {card.scheduledAt && (
-          <span>
-            {tr("Starts")}{" "}
-            <time dateTime={card.scheduledAt}>
-              {formatDate(card.scheduledAt, card.timeZone, tr.locale)}
+      <div className={styles.cardBody}>
+        <div className={styles.times}>
+          {card.scheduledAt && (
+            <span className={styles.timeItem}>
+              <span className={styles.timeLabel}>{tr("Starts")}</span>
+              <time dateTime={card.scheduledAt}>
+                {formatDate(card.scheduledAt, card.timeZone, tr.locale)}
+              </time>
+            </span>
+          )}
+          <span className={styles.timeItem} data-deadline="true">
+            <span className={styles.timeLabel}>{tr("Pick deadline")}</span>
+            <time dateTime={card.closesAt}>
+              {formatDate(card.closesAt, card.timeZone, tr.locale)}
             </time>
           </span>
-        )}
-        <strong>
-          {tr("Pick deadline")}{" "}
-          <time dateTime={card.closesAt}>
-            {formatDate(card.closesAt, card.timeZone, tr.locale)}
-          </time>
-        </strong>
-      </div>
-      {card.status === "open" && signedIn ? (
-        <>
-          <fieldset className={styles.choices} disabled={!editable || sending}>
-            <legend className={styles.sr}>{tr("Choose a match result")}</legend>
-            {card.outcomes.map((key) => (
-              <label
-                key={key}
-                className={styles.choice}
-                data-selected={key === outcome}
-              >
-                <input
-                  type="radio"
-                  name={card.windowId}
-                  checked={key === outcome}
-                  onChange={() => {
-                    setOutcome(key);
-                    setSelection(null);
-                    setNotice("");
-                  }}
-                />
-                {key !== "draw" && <TeamAvatar team={card[key]} />}
-                {name(key)}
-              </label>
-            ))}
-          </fieldset>
-          {outcome && card.scoreRules && (
-            <ScoreFields
-              card={card}
-              score={selection}
-              outcome={outcome}
+        </div>
+        {card.status === "open" && signedIn ? (
+          <>
+            <fieldset
+              className={styles.choices}
               disabled={!editable || sending}
-              onChange={setSelection}
-            />
-          )}
-          <p className={styles.muted} id={disclosureId}>
-            {tr(
-              "After the match ends, anyone can see your osu! name, pick and optional score.",
+            >
+              <legend className={styles.sr}>
+                {tr("Choose a match result")}
+              </legend>
+              {card.outcomes.map((key) => (
+                <label
+                  key={key}
+                  className={styles.choice}
+                  data-selected={key === outcome}
+                  data-draw={key === "draw" ? "true" : undefined}
+                >
+                  <input
+                    type="radio"
+                    name={card.windowId}
+                    checked={key === outcome}
+                    onChange={() => {
+                      setOutcome(key);
+                      setSelection(null);
+                      setNotice("");
+                    }}
+                  />
+                  {key !== "draw" && <TeamAvatar team={card[key]} />}
+                  <span className={styles.choiceName}>{name(key)}</span>
+                </label>
+              ))}
+            </fieldset>
+            {outcome && card.scoreRules && (
+              <ScoreFields
+                card={card}
+                score={selection}
+                outcome={outcome}
+                disabled={!editable || sending}
+                onChange={setSelection}
+              />
+            )}
+            <p className={styles.disclosure} id={disclosureId}>
+              {tr(
+                "After the match ends, anyone can see your osu! name, pick and optional score.",
+              )}
+            </p>
+          </>
+        ) : card.distribution?.some((entry) => entry.count) ? (
+          <div className={styles.distribution}>
+            {card.distribution.map(({ outcomeKey, count }, i) => {
+              const isWinner = card.result?.outcomeKey === outcomeKey;
+              const isMine = stored?.outcomeKey === outcomeKey;
+              return (
+                <div
+                  key={outcomeKey}
+                  className={styles.distRow}
+                  data-winner={isWinner ? "true" : undefined}
+                  data-mine={isMine ? "true" : undefined}
+                >
+                  <span className={styles.distLabel}>
+                    {outcomeKey !== "draw" && (
+                      <TeamAvatar team={card[outcomeKey]} />
+                    )}
+                    <strong>{name(outcomeKey)}</strong>
+                  </span>
+                  <span className={styles.distValue}>
+                    <strong>{percentages[i]}%</strong>
+                    <small>{count}</small>
+                  </span>
+                  <progress
+                    value={percentages[i]}
+                    max={100}
+                    aria-hidden="true"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={styles.matchupPreview}>
+            <div className={styles.previewTeams}>
+              <div className={styles.previewTeam}>
+                <TeamAvatar team={card.home} />
+                <span className={styles.choiceName}>
+                  {card.home.name || tr("To be announced")}
+                </span>
+              </div>
+              <span className={styles.vsBadge} aria-hidden="true">
+                VS
+              </span>
+              <div className={styles.previewTeam}>
+                <TeamAvatar team={card.away} />
+                <span className={styles.choiceName}>
+                  {card.away.name || tr("To be announced")}
+                </span>
+              </div>
+            </div>
+            {card.distribution && (
+              <span className={styles.muted}>{tr("No predictions yet")}</span>
+            )}
+          </div>
+        )}
+        {problem && (
+          <p role="alert" className={styles.problem}>
+            {problem}{" "}
+            {problem === tr("Your sign-in has expired.") && (
+              <Link
+                href={`/auth/osu?pickem_return=/tournaments/${slug}/pickem`}
+              >
+                {tr("Sign in with osu!")}
+              </Link>
             )}
           </p>
-          <footer className={styles.cardFooter}>
-            <div role="status" aria-live="polite">
-              {stored && (
-                <span>
-                  {tr("Your prediction")} · {savedMessage}
-                </span>
-              )}
-              {checking && (
-                <span>{tr("Checking the prediction deadline…")}</span>
-              )}
-              {notice && <span className={styles.sr}>{notice}</span>}
-            </div>
-            <button
-              type="button"
-              aria-describedby={disclosureId}
-              aria-busy={sending}
-              aria-disabled={!outcome || !changed || sending || !editable}
-              onClick={() => void submit()}
-            >
-              {sending
-                ? tr("Saving…")
-                : stored && !changed
-                  ? tr("Saved")
-                  : tr("Save prediction")}
-            </button>
-          </footer>
-        </>
-      ) : card.distribution?.some((entry) => entry.count) ? (
-        <div className={styles.distribution}>
-          {card.distribution.map(({ outcomeKey, count }, i) => (
-            <div key={outcomeKey}>
-              <strong>{name(outcomeKey)}</strong>
-              <progress value={percentages[i]} max={100} aria-hidden="true" />
-              <span>
-                {percentages[i]}% · {count}
+        )}
+        {card.distribution && (
+          <PickemNamedPredictions key={card.windowId} slug={slug} card={card} />
+        )}
+      </div>
+      {card.status === "open" && signedIn && (
+        <footer className={styles.cardFooter}>
+          <div className={styles.footerStatus} role="status" aria-live="polite">
+            {stored && (
+              <span className={styles.savedChip}>
+                <span>{tr("Your prediction")}</span>
+                <strong>{savedMessage}</strong>
               </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className={styles.choices}>
-          {[card.home, card.away].map((team) => (
-            <div className={styles.choice} key={team.id}>
-              <TeamAvatar team={team} />
-              {team.name || tr("To be announced")}
-            </div>
-          ))}
-          {card.distribution && <span>{tr("No predictions yet")}</span>}
-        </div>
-      )}
-      {problem && (
-        <p role="alert" className={styles.problem}>
-          {problem}{" "}
-          {problem === tr("Your sign-in has expired.") && (
-            <Link href={`/auth/osu?pickem_return=/tournaments/${slug}/pickem`}>
-              {tr("Sign in with osu!")}
-            </Link>
-          )}
-        </p>
-      )}
-      {card.distribution && (
-        <PickemNamedPredictions key={card.windowId} slug={slug} card={card} />
+            )}
+            {checking && (
+              <span className={styles.muted}>
+                {tr("Checking the prediction deadline…")}
+              </span>
+            )}
+            {notice && <span className={styles.sr}>{notice}</span>}
+          </div>
+          <button
+            type="button"
+            className={styles.saveButton}
+            data-saved={stored && !changed ? "true" : undefined}
+            aria-describedby={disclosureId}
+            aria-busy={sending}
+            aria-disabled={!outcome || !changed || sending || !editable}
+            onClick={() => void submit()}
+          >
+            {sending
+              ? tr("Saving…")
+              : stored && !changed
+                ? tr("Saved")
+                : tr("Save prediction")}
+          </button>
+        </footer>
       )}
       {card.status !== "open" && (
         <footer className={styles.cardFooter}>
-          <div>
+          <div className={styles.footerSummary}>
             {stored && (
-              <div>
-                {tr("Your prediction")} · {savedMessage}
+              <div className={styles.summaryRow}>
+                <span>{tr("Your prediction")}</span>
+                <strong>{savedMessage}</strong>
               </div>
             )}
             {card.result && (
-              <div>
-                {tr("Official result")} · {name(card.result.outcomeKey)}
-                {card.result.score &&
-                  ` · ${card.result.score.homeWins} : ${card.result.score.awayWins}`}
+              <div className={styles.summaryRow}>
+                <span>{tr("Official result")}</span>
+                <strong>
+                  {name(card.result.outcomeKey)}
+                  {card.result.score &&
+                    ` · ${card.result.score.homeWins} : ${card.result.score.awayWins}`}
+                </strong>
               </div>
             )}
             {card.status !== "void" && !card.distribution && (
-              <span>
+              <span className={styles.muted}>
                 {tr("Predictions are revealed after the match ends.")}
               </span>
             )}
             {card.status === "void" && (
-              <span>{pickemVoidText(tr, card.voidReason)}</span>
+              <span className={styles.muted}>
+                {pickemVoidText(tr, card.voidReason)}
+              </span>
             )}
           </div>
           {card.points && (
             <strong
+              className={styles.pointsBadge}
+              data-positive={card.points.points > 0 ? "true" : undefined}
               title={tr(
                 "Result points: {outcome}. Exact score bonus: {score}.",
                 {

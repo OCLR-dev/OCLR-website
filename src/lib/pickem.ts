@@ -20,6 +20,7 @@ import type { User } from "./auth/sessions";
 import { assertCapability, assertUserWriteChannel } from "./auth/staff";
 import { remoteMode } from "./data-source";
 import { HttpError } from "./http-error";
+import { buildGroupLookup } from "./group-tone";
 import { publicCompetition, type PublicFixture } from "./public-competition";
 import { readTournament } from "./tournament-reads";
 import {
@@ -33,6 +34,7 @@ import {
 } from "./pickem-model";
 import type {
   PickemFixture,
+  PickemGroup,
   PickemNamedPage,
   PickemRank,
   PickemSaved,
@@ -205,6 +207,7 @@ function project(
   picks: StoredPick[],
   userId?: number,
   previous?: Map<string, PickemTeam>,
+  group?: PickemGroup | null,
 ): PickemFixture | null {
   const samePair = aligned(window, fixture);
   const home =
@@ -252,6 +255,7 @@ function project(
     label: fixture.label,
     roundId: fixture.roundId,
     roundName: fixture.roundName,
+    ...(group ? { group } : {}),
     scheduledAt: fixture.scheduledAt,
     closesAt: window.closesAt.toISOString(),
     timeZone: fixture.timeZone,
@@ -314,6 +318,11 @@ export async function pickemRead(
     await requireEdition(slug, db(), true);
     const competition = await publicCompetition(slug, db());
     const publicFixtures = new Map(competition?.fixtures.map((f) => [f.id, f]));
+    const competitionGroups = competition?.groups ?? [];
+    const groupLookup =
+      competitionGroups.length >= 2
+        ? buildGroupLookup(competitionGroups, (name) => name)
+        : null;
     const windows = await db()
       .select()
       .from(pickemWindows)
@@ -392,6 +401,10 @@ export async function pickemRead(
       const fixture = publicFixtures.get(window.fixtureId);
       if (!fixture) continue;
       const picks = picksByWindow.get(window.id) ?? [];
+      const matchedGroup =
+        groupLookup && fixture.stage === "group"
+          ? groupLookup.forTeams(window.homeTeamId, window.awayTeamId)
+          : null;
       const card = project(
         window,
         fixture,
@@ -399,6 +412,13 @@ export async function pickemRead(
         picks,
         actor?.osuId,
         identities,
+        matchedGroup
+          ? {
+              key: matchedGroup.key,
+              name: matchedGroup.name,
+              tone: matchedGroup.tone,
+            }
+          : null,
       );
       if (!card || (!actor && card.status !== "open" && !card.distribution))
         continue;
@@ -464,6 +484,9 @@ export async function pickemRead(
       ),
       rounds: orderedRounds,
       selectedRound,
+      groups: groupLookup
+        ? groupLookup.groups.map(({ key, name, tone }) => ({ key, name, tone }))
+        : [],
       leaderboard: board(scores),
       seasonLeaderboard: board(seasonScores),
       myScore: scores.get(actor?.osuId ?? 0) ?? emptyScore,

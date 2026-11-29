@@ -5,6 +5,7 @@ import { getAppTranslations } from "@/i18n/server";
 import { localBrowserUser } from "@/lib/auth/user";
 import { remoteMode } from "@/lib/data-source";
 import { formatDate } from "@/lib/editions";
+import { formatGroupDisplayName } from "@/lib/group-tone";
 import { pickemRead, PickemError } from "@/lib/pickem";
 import { pickemPage } from "@/lib/pickem-model";
 import { pickemStatusText } from "@/lib/pickem-labels";
@@ -87,6 +88,19 @@ export async function PickemPlayerPage({
     { value: "closed", label: tr("Picks closed") },
     { value: "settled", label: tr("Scored") },
   ];
+  const matchesStatus = (card: (typeof inRound)[number], value: string) =>
+    !value ||
+    card.status === value ||
+    (value === "closed" && card.status === "pending") ||
+    (value === "settled" && card.status === "void");
+  const roundGroups = data.groups ?? [];
+  const showGroups =
+    roundGroups.length >= 2 && inRound.some((card) => Boolean(card.group));
+  const requestedGroup = typeof query.group === "string" ? query.group : "";
+  const activeGroup =
+    showGroups && roundGroups.some((g) => g.key === requestedGroup)
+      ? requestedGroup
+      : "";
   const withQuery = (
     changes: Record<string, string | number | undefined>,
     url = path,
@@ -95,6 +109,7 @@ export async function PickemPlayerPage({
     const entries = {
       round: round?.id,
       status: status || undefined,
+      group: view === "matches" && activeGroup ? activeGroup : undefined,
       scope: view === "leaderboard" ? scope : undefined,
       ...changes,
     };
@@ -110,14 +125,22 @@ export async function PickemPlayerPage({
     inRound.filter((card) => card.mine),
     requestedCursor,
   );
+  const statusFiltered = inRound.filter((card) => matchesStatus(card, status));
+  const groupCounts = new Map<string, number>();
+  if (showGroups) {
+    for (const card of statusFiltered) {
+      if (card.group) {
+        groupCounts.set(
+          card.group.key,
+          (groupCounts.get(card.group.key) ?? 0) + 1,
+        );
+      }
+    }
+  }
   const visibleCards = displayPage(
-    inRound.filter(
-      (card) =>
-        !status ||
-        card.status === status ||
-        (status === "closed" && card.status === "pending") ||
-        (status === "settled" && card.status === "void"),
-    ),
+    activeGroup
+      ? statusFiltered.filter((card) => card.group?.key === activeGroup)
+      : statusFiltered,
     requestedCursor,
   );
   const relevantPage =
@@ -134,11 +157,17 @@ export async function PickemPlayerPage({
             <tr>
               <th scope="col">{tr("Rank")}</th>
               <th scope="col">{tr("Player")}</th>
-              <th scope="col">{tr("Points")}</th>
+              <th scope="col" className={styles.numericCell}>
+                {tr("Points")}
+              </th>
               {!preview && (
                 <>
-                  <th scope="col">{tr("Correct predictions")}</th>
-                  <th scope="col">{tr("Exact scores")}</th>
+                  <th scope="col" className={styles.numericCell}>
+                    {tr("Correct predictions")}
+                  </th>
+                  <th scope="col" className={styles.numericCell}>
+                    {tr("Exact scores")}
+                  </th>
                 </>
               )}
             </tr>
@@ -151,21 +180,34 @@ export async function PickemPlayerPage({
                 data-mine={row.mine || undefined}
                 tabIndex={!preview && row.mine ? -1 : undefined}
               >
-                <td>
-                  {row.position}
-                  {row.tied && <small> {tr("Tied")}</small>}
+                <td className={styles.rankCell}>
+                  <span
+                    className={styles.rankBadge}
+                    data-rank={row.position <= 3 ? row.position : undefined}
+                  >
+                    {row.position}
+                  </span>
+                  {row.tied && (
+                    <small className={styles.tiedTag}>{tr("Tied")}</small>
+                  )}
                 </td>
                 <th scope="row">
-                  {row.username}
-                  {row.mine && <small> · {tr("You")}</small>}
+                  <span className={styles.playerName}>
+                    {row.username}
+                    {row.mine && (
+                      <span className={styles.youTag}>{tr("You")}</span>
+                    )}
+                  </span>
                 </th>
-                <td>{row.points}</td>
+                <td className={`${styles.numericCell} ${styles.pointsStrong}`}>
+                  {row.points}
+                </td>
                 {!preview && (
                   <>
-                    <td>
+                    <td className={styles.numericCell}>
                       {row.correct}/{row.settled}
                     </td>
-                    <td>{row.exact}</td>
+                    <td className={styles.numericCell}>{row.exact}</td>
                   </>
                 )}
               </tr>
@@ -174,32 +216,37 @@ export async function PickemPlayerPage({
         </table>
       </div>
     ) : (
-      <p className={styles.muted}>{tr("No scored predictions yet.")}</p>
+      <p className={styles.emptyNote}>{tr("No scored predictions yet.")}</p>
     );
 
   return (
     <div className={styles.page}>
-      <header className={styles.heading}>
-        <h1>{tr("Match predictions")}</h1>
+      <header className={styles.headerBlock}>
+        <div className={styles.heading}>
+          <h1>{tr("Match predictions")}</h1>
+        </div>
+        <nav className={styles.tabs} aria-label={tr("Match predictions")}>
+          {tabs.map((tab) => (
+            <Link
+              key={tab.view}
+              href={withQuery(
+                { status: undefined, group: undefined, scope: undefined },
+                tab.href,
+              )}
+              aria-current={tab.view === view ? "page" : undefined}
+            >
+              {tab.name}
+            </Link>
+          ))}
+        </nav>
       </header>
-      <nav className={styles.tabs} aria-label={tr("Match predictions")}>
-        {tabs.map((tab) => (
-          <Link
-            key={tab.view}
-            href={withQuery({ status: undefined, scope: undefined }, tab.href)}
-            aria-current={tab.view === view ? "page" : undefined}
-          >
-            {tab.name}
-          </Link>
-        ))}
-      </nav>
       {!user && (
-        <p className={styles.login}>
-          {tr("Sign in to make predictions and see the leaderboard.")}{" "}
+        <div className={styles.login}>
+          <p>{tr("Sign in to make predictions and see the leaderboard.")}</p>
           <a className="button" href={signIn}>
             {tr("Sign in with osu!")}
           </a>
-        </p>
+        </div>
       )}
       {(view !== "leaderboard" || scope === "round") &&
         data.rounds.length > 0 && (
@@ -207,7 +254,7 @@ export async function PickemPlayerPage({
             {data.rounds.map((item) => (
               <Link
                 key={item.id}
-                href={withQuery({ round: item.id })}
+                href={withQuery({ round: item.id, group: undefined })}
                 aria-current={item.id === round?.id ? "page" : undefined}
               >
                 {item.name}
@@ -217,22 +264,76 @@ export async function PickemPlayerPage({
         )}
       {view === "matches" && (
         <div className={styles.layout}>
-          <section aria-label={tr("Round matches")}>
-            {user && (
-              <nav className={styles.filters} aria-label={tr("Status")}>
-                {filterLinks.map((filter) => (
-                  <Link
-                    key={filter.value}
-                    href={withQuery({ status: filter.value })}
-                    aria-current={status === filter.value ? "page" : undefined}
+          <section
+            className={styles.mainColumn}
+            aria-label={tr("Round matches")}
+          >
+            {(user || showGroups) && (
+              <div className={styles.toolbar}>
+                {user && (
+                  <nav className={styles.filters} aria-label={tr("Status")}>
+                    {filterLinks.map((filter) => {
+                      const count = inRound.filter((card) =>
+                        matchesStatus(card, filter.value),
+                      ).length;
+                      return (
+                        <Link
+                          key={filter.value}
+                          href={withQuery({ status: filter.value })}
+                          aria-current={
+                            status === filter.value ? "page" : undefined
+                          }
+                        >
+                          <span>{filter.label}</span>
+                          <span className={styles.pillCount}>{count}</span>
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                )}
+                {showGroups && (
+                  <nav
+                    className={styles.groupFilters}
+                    aria-label={tr("Groups")}
                   >
-                    {filter.label}
-                  </Link>
-                ))}
-              </nav>
+                    <Link
+                      href={withQuery({ group: undefined })}
+                      aria-current={activeGroup === "" ? "page" : undefined}
+                    >
+                      <span>{tr("All groups")}</span>
+                      <span className={styles.pillCount}>
+                        {statusFiltered.length}
+                      </span>
+                    </Link>
+                    {roundGroups.map((group) => (
+                      <Link
+                        key={group.key}
+                        href={withQuery({
+                          group:
+                            activeGroup === group.key ? undefined : group.key,
+                        })}
+                        data-group-tone={group.tone}
+                        aria-current={
+                          activeGroup === group.key ? "page" : undefined
+                        }
+                      >
+                        <span className="group-swatch" aria-hidden="true" />
+                        <span>
+                          {formatGroupDisplayName(group.name, (name) =>
+                            tr("Group {name}", { name }),
+                          )}
+                        </span>
+                        <span className={styles.pillCount}>
+                          {groupCounts.get(group.key) ?? 0}
+                        </span>
+                      </Link>
+                    ))}
+                  </nav>
+                )}
+              </div>
             )}
             {!visibleCards.rows.length && (
-              <p className={styles.aside}>
+              <p className={styles.emptyPanel}>
                 {tr("No matches match these filters.")}
               </p>
             )}
@@ -242,7 +343,10 @@ export async function PickemPlayerPage({
               );
               return cards.length ? (
                 <section className={styles.group} key={group.title}>
-                  <h2>{group.title}</h2>
+                  <div className={styles.groupHeading}>
+                    <h2>{group.title}</h2>
+                    <span className={styles.groupCount}>{cards.length}</span>
+                  </div>
                   <div className={styles.cards}>
                     {cards.map((card) => (
                       <PickemMatchCard
@@ -263,8 +367,13 @@ export async function PickemPlayerPage({
             {user && (
               <>
                 <section className={styles.aside}>
-                  <h2>{tr("My progress")}</h2>
-                  <p>
+                  <div className={styles.asideHead}>
+                    <h2>{tr("My progress")}</h2>
+                    <span className={styles.progressRatio}>
+                      {pickedOpen} / {openCards.length}
+                    </span>
+                  </div>
+                  <p className={styles.progressCaption}>
                     {tr("{picked} of {total} open matches picked", {
                       picked: pickedOpen,
                       total: openCards.length,
@@ -276,37 +385,46 @@ export async function PickemPlayerPage({
                     aria-label={tr("My progress")}
                   />
                   <div className={styles.metrics}>
-                    <div>
+                    <div className={styles.metricTile}>
                       <strong>{data.myScore.points}</strong>
                       <span>{tr("Round points")}</span>
                     </div>
-                    <div>
+                    <div className={styles.metricTile}>
                       <strong>{data.seasonScore.points}</strong>
                       <span>{tr("Season points")}</span>
                     </div>
                   </div>
                   {openCards[0] && (
-                    <p className={styles.muted}>
-                      {tr("Next deadline")} ·{" "}
-                      {formatDate(
-                        openCards[0].closesAt,
-                        openCards[0].timeZone,
-                        tr.locale,
-                      )}
+                    <p className={styles.deadlineNote}>
+                      <span>{tr("Next deadline")}</span>
+                      <time dateTime={openCards[0].closesAt}>
+                        {formatDate(
+                          openCards[0].closesAt,
+                          openCards[0].timeZone,
+                          tr.locale,
+                        )}
+                      </time>
                     </p>
                   )}
                 </section>
                 <section className={styles.aside}>
-                  <h2>{tr("Round leaderboard")}</h2>
+                  <div className={styles.asideHead}>
+                    <h2>{tr("Round leaderboard")}</h2>
+                    <Link
+                      className={styles.asideLink}
+                      href={withQuery(
+                        {
+                          scope: "round",
+                          status: undefined,
+                          group: undefined,
+                        },
+                        `${base}/leaderboard`,
+                      )}
+                    >
+                      {tr("View leaderboard")}
+                    </Link>
+                  </div>
                   {list(data.leaderboard.slice(0, 5), true)}
-                  <Link
-                    href={withQuery(
-                      { scope: "round", status: undefined },
-                      `${base}/leaderboard`,
-                    )}
-                  >
-                    {tr("View leaderboard")}
-                  </Link>
                 </section>
               </>
             )}
@@ -315,14 +433,16 @@ export async function PickemPlayerPage({
         </div>
       )}
       {view === "mine" && user && (
-        <section className={styles.aside}>
-          <h2>{tr("My predictions")}</h2>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <h2>{tr("My predictions")}</h2>
+          </div>
           <div className={styles.metrics}>
-            <div>
+            <div className={styles.metricTile}>
               <strong>{data.myScore.points}</strong>
               <span>{tr("Round points")}</span>
             </div>
-            <div>
+            <div className={styles.metricTile}>
               <strong>{data.seasonScore.points}</strong>
               <span>{tr("Season points")}</span>
             </div>
@@ -335,7 +455,9 @@ export async function PickemPlayerPage({
                     <th scope="col">{tr("Match")}</th>
                     <th scope="col">{tr("Your prediction")}</th>
                     <th scope="col">{tr("Official result")}</th>
-                    <th scope="col">{tr("Points")}</th>
+                    <th scope="col" className={styles.numericCell}>
+                      {tr("Points")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -344,20 +466,40 @@ export async function PickemPlayerPage({
                     const result = card.result;
                     const score = card.mine!.score;
                     return (
-                      <tr key={card.windowId}>
+                      <tr
+                        key={card.windowId}
+                        data-group-tone={card.group?.tone}
+                      >
                         <th scope="row">
-                          <Link
-                            href={`/tournaments/${slug}/matches/${card.fixtureId}`}
-                          >
-                            {card.label}
-                          </Link>
-                          <small> · {pickemStatusText(tr, card.status)}</small>
+                          <div className={styles.historyMatch}>
+                            {card.group && (
+                              <span
+                                className="group-swatch"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <Link
+                              href={`/tournaments/${slug}/matches/${card.fixtureId}`}
+                            >
+                              {card.label}
+                            </Link>
+                            <span
+                              className={styles.status}
+                              data-status={card.status}
+                            >
+                              {pickemStatusText(tr, card.status)}
+                            </span>
+                          </div>
                         </th>
                         <td>
                           {key === "draw"
                             ? tr("Draw")
                             : card[key].name || tr("To be announced")}
-                          {score && ` · ${score.homeWins} : ${score.awayWins}`}
+                          {score && (
+                            <span className={styles.scoreChip}>
+                              {score.homeWins} : {score.awayWins}
+                            </span>
+                          )}
                         </td>
                         <td>
                           {result
@@ -365,10 +507,24 @@ export async function PickemPlayerPage({
                               ? tr("Draw")
                               : card[result.outcomeKey].name
                             : "—"}
-                          {result?.score &&
-                            ` · ${result.score.homeWins} : ${result.score.awayWins}`}
+                          {result?.score && (
+                            <span className={styles.scoreChip}>
+                              {result.score.homeWins} : {result.score.awayWins}
+                            </span>
+                          )}
                         </td>
-                        <td>{card.points?.points ?? "—"}</td>
+                        <td className={styles.numericCell}>
+                          <span
+                            className={styles.pointsPill}
+                            data-positive={
+                              card.points && card.points.points > 0
+                                ? "true"
+                                : undefined
+                            }
+                          >
+                            {card.points?.points ?? "—"}
+                          </span>
+                        </td>
                       </tr>
                     );
                   })}
@@ -376,41 +532,48 @@ export async function PickemPlayerPage({
               </table>
             </div>
           ) : (
-            <p>{tr("You have not made a prediction yet.")}</p>
+            <p className={styles.emptyNote}>
+              {tr("You have not made a prediction yet.")}
+            </p>
           )}
         </section>
       )}
       {view === "leaderboard" && user && (
-        <section className={styles.aside}>
-          <h2>{tr("Leaderboard")}</h2>
-          <nav className={styles.filters} aria-label={tr("Leaderboard")}>
-            <Link
-              href={withQuery({ scope: "season" })}
-              aria-current={scope === "season" ? "page" : undefined}
-            >
-              {tr("Season")}
-            </Link>
-            {round && (
-              <Link
-                href={withQuery({ scope: "round" })}
-                aria-current={scope === "round" ? "page" : undefined}
-              >
-                {tr("This round")}
-              </Link>
-            )}
-          </nav>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <h2>{tr("Leaderboard")}</h2>
+            <div className={styles.panelControls}>
+              <nav className={styles.filters} aria-label={tr("Leaderboard")}>
+                <Link
+                  href={withQuery({ scope: "season" })}
+                  aria-current={scope === "season" ? "page" : undefined}
+                >
+                  {tr("Season")}
+                </Link>
+                {round && (
+                  <Link
+                    href={withQuery({ scope: "round" })}
+                    aria-current={scope === "round" ? "page" : undefined}
+                  >
+                    {tr("This round")}
+                  </Link>
+                )}
+              </nav>
+              {myPlace >= 0 && (
+                <Link
+                  className={styles.findRank}
+                  href={`${withQuery({ cursor: Math.floor(myPlace / pageSize) * pageSize })}#my-rank`}
+                >
+                  {tr("Find my rank")}
+                </Link>
+              )}
+            </div>
+          </div>
           {list(boardPage.rows)}
-          {myPlace >= 0 && (
-            <Link
-              href={`${withQuery({ cursor: Math.floor(myPlace / pageSize) * pageSize })}#my-rank`}
-            >
-              {tr("Find my rank")}
-            </Link>
-          )}
         </section>
       )}
       {(relevantPage.cursor > 0 || relevantPage.nextCursor !== null) && (
-        <nav className={styles.filters} aria-label={tr("Pagination")}>
+        <nav className={styles.pagination} aria-label={tr("Pagination")}>
           {relevantPage.cursor > 0 && (
             <Link
               href={withQuery({
@@ -434,8 +597,10 @@ export async function PickemPlayerPage({
 function Rules({ tr }: { tr: Awaited<ReturnType<typeof getAppTranslations>> }) {
   return (
     <section className={styles.aside}>
-      <h2>{tr("How to play")}</h2>
-      <ul>
+      <div className={styles.asideHead}>
+        <h2>{tr("How to play")}</h2>
+      </div>
+      <ul className={styles.rulesList}>
         <li>{tr("You can change your prediction until the deadline.")}</li>
         <li>
           {tr(
