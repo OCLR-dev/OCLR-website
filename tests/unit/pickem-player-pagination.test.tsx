@@ -159,6 +159,8 @@ it("renders group-toned filter pills and filters cards by group", async () => {
   });
 
   const allHtml = await render("matches", {});
+  expect(allHtml).not.toContain('aria-label="Rounds"');
+  expect(allHtml).toContain(">Group Stage<");
   expect(allHtml).toContain('aria-label="Groups"');
   expect(allHtml).toContain('data-group-tone="0"');
   expect(allHtml).toContain('data-group-tone="1"');
@@ -171,4 +173,23 @@ it("renders group-toned filter pills and filters cards by group", async () => {
 
   const mineHtml = await render("mine", {});
   expect(mineHtml).toContain('<tr data-group-tone="1">');
+});
+
+it("shows the round switcher inline when multiple rounds exist", async () => {
+  const r1 = { id: "r1", name: "Group Stage" };
+  const r2 = { id: "r2", name: "Playoffs" };
+  pickemReadMock.mockResolvedValue({
+    rounds: [r1, r2],
+    selectedRound: r1,
+    groups: [],
+    cards: [],
+    myScore: { points: 0 },
+    seasonScore: { points: 0 },
+    leaderboard: [],
+    seasonLeaderboard: [],
+  });
+  const html = await render("matches", {});
+  expect(html).toContain('aria-label="Rounds"');
+  expect(html).toContain(">Group Stage<");
+  expect(html).toContain(">Playoffs<");
 });
