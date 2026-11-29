@@ -263,7 +263,7 @@ describe("localized News categories", () => {
       ["zh-Hant", ["公告", "賽程", "報名", "圖池", "對局", "賽果", "預告"]],
     ] as const) {
       const english = (await import("../../messages/en")).default.ui;
-      const catalog =
+      const catalog: Record<string, string> =
         locale === "zh-Hans"
           ? (await import("../../messages/zh-Hans")).default.ui
           : locale === "zh-Hant"
@@ -287,8 +287,7 @@ describe("localized News categories", () => {
       );
       const source = "{name} for {round} is published.";
       if (locale !== "en") {
-        for (const key of Object.keys(english) as (keyof typeof english)[]) {
-          const source = english[key];
+        for (const [key, source] of Object.entries(english)) {
           if (/\bmappools?\b/i.test(source))
             expect(catalog[key], source).toContain(
               locale === "zh-Hans" ? "图池" : "圖池",
