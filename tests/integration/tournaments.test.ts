@@ -429,6 +429,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         name: live.name,
         player: true,
         captain: true,
+        selection: false,
         fixtures: false,
         streaming: false,
       },
@@ -437,14 +438,26 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         name: edition.name,
         player: true,
         captain: false,
+        selection: false,
         fixtures: false,
         streaming: false,
       },
     ]);
-    expect((await tournamentSiteContext(mapper)).workspaceEditions).toEqual([]);
     expect((await tournamentSiteContext(null)).workspaceEditions).toEqual([]);
   });
-  it("projects fixture and broadcast shortcuts using the edition's existing staff grants", async () => {
+  it("projects staff shortcuts using the edition's existing grants", async () => {
+    const mappoolerEdition = {
+      slug: edition.slug,
+      name: edition.name,
+      player: false,
+      captain: false,
+      selection: true,
+      fixtures: false,
+      streaming: false,
+    };
+    expect((await tournamentSiteContext(mapper)).workspaceEditions).toEqual([
+      mappoolerEdition,
+    ]);
     await db()
       .insert(staffRoles)
       .values([
@@ -467,6 +480,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         name: edition.name,
         player: false,
         captain: false,
+        selection: false,
         fixtures: true,
         streaming: false,
       },
@@ -477,23 +491,21 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         name: edition.name,
         player: false,
         captain: false,
+        selection: false,
         fixtures: false,
         streaming: true,
       },
     ]);
     expect((await tournamentSiteContext(mapper)).workspaceEditions).toEqual([
-      {
-        slug: edition.slug,
-        name: edition.name,
-        player: false,
-        captain: false,
-        fixtures: false,
-        streaming: true,
-      },
+      { ...mappoolerEdition, streaming: true },
     ]);
     expect((await tournamentSiteContext(admin)).workspaceEditions).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ fixtures: true, streaming: true }),
+        expect.objectContaining({
+          selection: true,
+          fixtures: true,
+          streaming: true,
+        }),
       ]),
     );
     await db()

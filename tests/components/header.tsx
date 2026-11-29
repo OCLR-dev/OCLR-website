@@ -54,8 +54,9 @@ const user = params.get("user");
 const player = user === "captain" || user === "member";
 const fixtures = user === "referee";
 const streaming = user === "commentator";
+const selection = user === "mappooler";
 const workspaceEditions =
-  player || fixtures || streaming
+  player || fixtures || streaming || selection
     ? [
         { slug: "live-cup", name: "Live Cup" },
         { slug: "other-cup", name: "Other Cup" },
@@ -63,6 +64,7 @@ const workspaceEditions =
         ...edition,
         player,
         captain: user === "captain",
+        selection,
         fixtures,
         streaming,
       }))
@@ -167,7 +169,8 @@ function Harness() {
                     ? {
                         osuId: 1,
                         username: params.get("username") || "Synthetic Staff",
-                        staff: user === "staff" || fixtures || streaming,
+                        staff:
+                          user === "staff" || fixtures || streaming || selection,
                         workspaceEditions,
                       }
                     : null

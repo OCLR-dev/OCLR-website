@@ -49,6 +49,12 @@ function AccountControl({
   for (const [access, base, page, label] of [
     ["player", "/tournaments", "player/practice", tr("PLAYER WORKSPACE")],
     ["captain", "/tournaments", "team", tr("CAPTAIN WORKSPACE")],
+    [
+      "selection",
+      "/admin/tournaments",
+      "mappool-workbench",
+      tr("Map selection workbench"),
+    ],
     ["fixtures", "/admin/tournaments", "matches", tr("Fixtures & results")],
     ["streaming", "/admin/tournaments", "streaming", tr("Streaming tasks")],
   ] as const) {
