@@ -5079,6 +5079,8 @@ html:lang(zh-Hant) .eyebrow {
   width: max-content;
   min-width: 10rem;
   max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
   padding: 0.3rem;
   background: var(--account-surface);
   border: 1px solid var(--account-border);
@@ -5104,6 +5106,15 @@ html:lang(zh-Hant) .eyebrow {
   height: 18px;
   flex: 0 0 auto;
   color: #b8a3c6;
+}
+.account-link-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-link-edition {
+  display: block;
+  color: var(--site-muted);
+  font-size: var(--text-label);
 }
 .account-dropdown a:hover,
 .account-dropdown a:focus-visible {

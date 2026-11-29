@@ -12,6 +12,10 @@ Staff roles alone do not grant access to personal workspace data.
 The dashboard links each eligible registration card directly to that
 edition's practice sheet. This entry is hidden for archived/unpublished editions,
 ineligible applicants and delegated remote sessions.
+The header dashboard menu also offers the practice sheet to eligible players
+and the team page to appointed captains. Each shortcut prefers the edition
+shown on the current tournament page. Otherwise it uses an eligible live,
+upcoming, or completed edition in that order and displays the destination's name.
 
 ## Practice sheet
 

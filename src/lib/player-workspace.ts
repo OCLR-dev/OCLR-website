@@ -35,6 +35,7 @@ import {
 } from "./player-workspace-model";
 import { z } from "zod";
 import type { WorkspaceWriteReceipt } from "./player-workspace-contracts";
+import { playerWorkspaceAccess } from "./player-workspace-access";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 const digest = (value: unknown) =>
@@ -51,28 +52,10 @@ export async function playerWorkspaceEligible(
   slug: string,
   reader: Reader = db(),
 ) {
-  const [registration] = await reader
-    .select({ status: registrations.status })
-    .from(registrations)
-    .where(
-      and(
-        eq(registrations.userId, actor.osuId),
-        eq(registrations.editionSlug, slug),
-      ),
-    );
-  const [appointment] = await reader
-    .select({ userId: captains.userId })
-    .from(captains)
-    .where(
-      and(
-        eq(captains.userId, actor.osuId),
-        eq(captains.editionSlug, slug),
-        eq(captains.published, true),
-      ),
-    );
+  const [access] = await playerWorkspaceAccess(actor.osuId, slug, reader);
   return {
-    eligible: registration?.status === "accepted" || Boolean(appointment),
-    appointed: Boolean(appointment),
+    eligible: Boolean(access),
+    appointed: access?.captainId != null,
   };
 }
 async function context(reader: Reader, actor: User, slug: string) {

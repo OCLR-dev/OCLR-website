@@ -131,6 +131,52 @@ test("long remote account names fit on phones, tablets and desktop", async ({
   }
 });
 
+test("the account menu opens the current edition workspaces for eligible players", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("**/api/osu-images/avatar/*", (route) => route.abort());
+  const path = encodeURIComponent("/tournaments/other-cup/player/practice");
+  await page.goto(
+    `/header?locale=en&theme=${isMobile ? "dark" : "light"}&user=captain&path=${path}`,
+  );
+  const dashboard = page.getByRole("button", { name: "Dashboard" });
+  await dashboard.press("ArrowDown");
+  const menu = page.getByRole("menu", { name: "Dashboards" });
+  const player = menu.getByRole("menuitem", { name: /PLAYER WORKSPACE/ });
+  const captain = menu.getByRole("menuitem", { name: /CAPTAIN WORKSPACE/ });
+  await expect(
+    menu.getByRole("menuitem", { name: "Player dashboard" }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(player).toBeFocused();
+  await expect(player).toHaveAttribute(
+    "href",
+    "/tournaments/other-cup/player/practice",
+  );
+  await expect(player).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("End");
+  await expect(captain).toBeFocused();
+  await expect(captain).toHaveAttribute("href", "/tournaments/other-cup/team");
+  const bounds = (await menu.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(dashboard).toBeFocused();
+
+  await page.goto("/header?locale=en&user=member");
+  await dashboard.click();
+  await expect(player).toHaveAttribute(
+    "href",
+    "/tournaments/live-cup/player/practice",
+  );
+  await expect(captain).toHaveCount(0);
+});
+
 test("phone menus retain focus and dismiss nested preferences", async ({
   page,
 }) => {

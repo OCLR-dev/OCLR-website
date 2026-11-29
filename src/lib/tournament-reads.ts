@@ -26,6 +26,10 @@ import { publicHistoricalArchive } from "./historical-archive";
 import { HttpError } from "./http-error";
 import { inReadChannel } from "./read-channel";
 import { compareTournamentSeasons } from "./tournament-order";
+import {
+  playerWorkspaceAccess,
+  type WorkspaceEdition,
+} from "./player-workspace-access";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 export function storedEdition(
@@ -252,11 +256,34 @@ export async function tournamentSiteContext(
   actor: User | null,
   chatEnabled = false,
 ) {
-  const empty = { scopes: [], chatEditions: [] };
+  const empty = { scopes: [], chatEditions: [], workspaceEditions: [] };
   if (!process.env.DATABASE_URL) return empty;
   try {
-    const grants = actor ? await staffAccess(actor) : [];
-    const tournaments = await readTournaments();
+    const [grants, tournaments, workspaceAccess] = await Promise.all([
+      actor ? staffAccess(actor) : [],
+      readTournaments(),
+      actor ? playerWorkspaceAccess(actor.osuId).catch(() => []) : [],
+    ]);
+    const byEdition = new Map(
+      workspaceAccess.map((access) => [access.slug, access]),
+    );
+    const statusOrder = { live: 0, upcoming: 1, completed: 2 };
+    const workspaceEditions: WorkspaceEdition[] = tournaments
+      .map(({ edition }) => edition)
+      .filter(
+        ({ published, archive, slug }) =>
+          published && !archive && byEdition.has(slug),
+      )
+      .sort(
+        (a, b) =>
+          statusOrder[a.status] - statusOrder[b.status] ||
+          compareTournamentSeasons(a, b),
+      )
+      .map(({ slug, name }) => ({
+        slug,
+        name,
+        captain: byEdition.get(slug)?.captainId != null,
+      }));
     const scopes = tournaments.flatMap(({ edition }) => {
       const staff = grants.some(
         (g) => !g.editionSlug || g.editionSlug === edition.slug,
@@ -286,7 +313,7 @@ export async function tournamentSiteContext(
             : [],
         )
       : [];
-    return { scopes, chatEditions };
+    return { scopes, chatEditions, workspaceEditions };
   } catch {
     console.error(
       "Tournament appearance defaults are temporarily unavailable.",

@@ -152,6 +152,21 @@ function Harness() {
                         osuId: 1,
                         username: params.get("username") || "Synthetic Staff",
                         staff: user === "staff",
+                        workspaceEditions:
+                          user === "captain" || user === "member"
+                            ? [
+                                {
+                                  slug: "live-cup",
+                                  name: "Live Cup",
+                                  captain: user === "captain",
+                                },
+                                {
+                                  slug: "other-cup",
+                                  name: "Other Cup",
+                                  captain: user === "captain",
+                                },
+                              ]
+                            : undefined,
                       }
                     : null
                 }
