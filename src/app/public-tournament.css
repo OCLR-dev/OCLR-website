@@ -1533,8 +1533,25 @@ html[data-appearance]
 .mappool-actions-cell .beatmap-actions {
   flex-wrap: nowrap;
   justify-content: center;
-  gap: 0.25rem;
+  gap: var(--mappool-action-gap);
   margin: 0;
+}
+.themed-site
+  .mappool-actions-cell
+  .beatmap-actions
+  > :is(a.button, .beatmap-mirror-trigger, .mappool-icon-action) {
+  flex: 0 0 var(--mappool-action-size);
+  width: var(--mappool-action-size);
+  height: var(--mappool-action-size);
+  min-height: var(--mappool-action-size);
+  padding: 0.375rem;
+}
+@container (max-width: 480px) {
+  .mappool-sheet:has(.mappool-actions-cell .mappool-icon-action)
+    .mappool-actions-cell
+    .beatmap-actions {
+    flex-wrap: wrap;
+  }
 }
 .archive-map-list .beatmap-actions {
   flex-direction: column;
@@ -1544,9 +1561,7 @@ html[data-appearance]
   margin: 0;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.mappool-actions-cell, .archive-map-list)
-    .beatmap-actions
-    > :is(a.button, .beatmap-mirror-trigger) {
+  .archive-map-list .beatmap-actions > :is(a.button, .beatmap-mirror-trigger) {
     width: 32px;
     min-height: 32px;
     height: 32px;

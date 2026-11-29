@@ -9,11 +9,11 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("the published replay opens from its card actions and requests public assets", async ({
+test("the published replay fits the card and compact table and requests public assets", async ({
   page,
 }, info) => {
   const mobile = info.project.name === "mobile";
-  await page.setViewportSize({ width: mobile ? 320 : 1280, height: 800 });
+  await page.setViewportSize({ width: mobile ? 320 : 1071, height: 800 });
   const path =
     "/api/tournaments/synthetic/mappools/pool-1/entries/entry-0-0/replay/public-replay/";
   await page.route(`**${path}*`, (route) =>
@@ -47,6 +47,36 @@ test("the published replay opens from its card actions and requests public asset
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(button).toBeFocused();
+
+  await page.getByRole("button", { name: "Compact table" }).click();
+  const row = page.locator("tr#map-entry-0-0");
+  const cell = row.locator(".mappool-actions-cell");
+  const actions = cell.getByRole("button").or(cell.getByRole("link"));
+  await expect(actions).toHaveCount(4);
+  expect(
+    await actions.evaluateAll(
+      (nodes, size) =>
+        nodes.every((node) => {
+          const action = node.getBoundingClientRect();
+          const cell = node.closest("td")!.getBoundingClientRect();
+          const scroll = node.closest(".table-scroll")!.getBoundingClientRect();
+          return (
+            action.width === size &&
+            action.height === size &&
+            action.left >= cell.left &&
+            action.right <= Math.min(cell.right, scroll.right)
+          );
+        }),
+      mobile ? 44 : 32,
+    ),
+  ).toBe(true);
+  const tableButton = cell.getByRole("button", {
+    name: "Open replay player · NM1",
+  });
+  await tableButton.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tableButton).toBeFocused();
 });
 
 test("pool fragments restore the selected public pool across navigation", async ({
