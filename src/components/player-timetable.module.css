@@ -9,19 +9,22 @@
   --timetable-track-bg: var(--site-raised);
   --timetable-gridline: rgba(112, 64, 156, 0.11);
 
-  --tt-avail-fill: rgba(20, 148, 108, 0.16);
-  --tt-avail-hover: rgba(20, 148, 108, 0.25);
-  --tt-avail-border: rgba(16, 134, 96, 0.52);
+  --tt-avail-fill: rgba(20, 148, 108, 0.14);
+  --tt-avail-hover: rgba(20, 148, 108, 0.23);
+  --tt-avail-border: rgba(16, 138, 98, 0.56);
+  --tt-avail-sheen: rgba(255, 255, 255, 0.55);
   --tt-avail-ink: #0b664a;
 
-  --tt-unsure-fill: rgba(212, 138, 18, 0.16);
-  --tt-unsure-hover: rgba(212, 138, 18, 0.24);
-  --tt-unsure-border: rgba(196, 124, 10, 0.5);
+  --tt-unsure-fill: rgba(212, 138, 18, 0.14);
+  --tt-unsure-hover: rgba(212, 138, 18, 0.23);
+  --tt-unsure-border: rgba(196, 124, 10, 0.54);
+  --tt-unsure-sheen: rgba(255, 255, 255, 0.5);
   --tt-unsure-ink: #844f04;
 
-  --tt-unavail-fill: rgba(206, 62, 92, 0.13);
+  --tt-unavail-fill: rgba(206, 62, 92, 0.12);
   --tt-unavail-hover: rgba(206, 62, 92, 0.21);
-  --tt-unavail-border: rgba(198, 56, 86, 0.42);
+  --tt-unavail-border: rgba(198, 56, 86, 0.46);
+  --tt-unavail-sheen: rgba(255, 255, 255, 0.45);
   --tt-unavail-ink: #9f2441;
 
   --tt-overlap-full: #15946d;
@@ -35,19 +38,22 @@
   --timetable-track-bg: rgba(12, 10, 22, 0.45);
   --timetable-gridline: rgba(186, 166, 224, 0.11);
 
-  --tt-avail-fill: rgba(34, 181, 134, 0.24);
-  --tt-avail-hover: rgba(34, 181, 134, 0.35);
-  --tt-avail-border: rgba(62, 218, 168, 0.56);
+  --tt-avail-fill: rgba(34, 181, 134, 0.22);
+  --tt-avail-hover: rgba(34, 181, 134, 0.33);
+  --tt-avail-border: rgba(66, 224, 174, 0.62);
+  --tt-avail-sheen: rgba(143, 242, 208, 0.14);
   --tt-avail-ink: #8ff2d0;
 
-  --tt-unsure-fill: rgba(235, 174, 62, 0.22);
-  --tt-unsure-hover: rgba(235, 174, 62, 0.32);
-  --tt-unsure-border: rgba(246, 196, 98, 0.55);
+  --tt-unsure-fill: rgba(235, 174, 62, 0.2);
+  --tt-unsure-hover: rgba(235, 174, 62, 0.3);
+  --tt-unsure-border: rgba(246, 198, 102, 0.62);
+  --tt-unsure-sheen: rgba(251, 224, 164, 0.14);
   --tt-unsure-ink: #fbe0a4;
 
-  --tt-unavail-fill: rgba(224, 86, 114, 0.22);
-  --tt-unavail-hover: rgba(224, 86, 114, 0.32);
-  --tt-unavail-border: rgba(244, 116, 142, 0.48);
+  --tt-unavail-fill: rgba(224, 86, 114, 0.2);
+  --tt-unavail-hover: rgba(224, 86, 114, 0.3);
+  --tt-unavail-border: rgba(244, 122, 148, 0.52);
+  --tt-unavail-sheen: rgba(255, 182, 198, 0.11);
   --tt-unavail-ink: #ffb6c6;
 
   --tt-overlap-full: #38d4a0;
@@ -392,15 +398,23 @@
 }
 .legend i[data-state="available"] {
   background: var(--tt-avail-fill);
-  border: 1px dashed var(--tt-avail-border);
+  border: 1px solid var(--tt-avail-border);
 }
 .legend i[data-state="unsure"] {
   background: var(--tt-unsure-fill);
-  border: 1px dashed var(--tt-unsure-border);
+  border: 1px solid var(--tt-unsure-border);
 }
 .legend i[data-state="unavailable"] {
   background: var(--tt-unavail-fill);
-  border: 1px dashed var(--tt-unavail-border);
+  border: 1px solid var(--tt-unavail-border);
+}
+.legend i[data-state="mixed"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--tt-avail-fill) 0 3px,
+    var(--tt-unsure-fill) 3px 6px
+  );
+  border: 1px solid var(--site-accent);
 }
 .legend i[data-state="unfilled"] {
   background: var(--timetable-track-bg);
@@ -727,14 +741,15 @@
 
 .table tbody td[data-state="available"] .bar {
   background: var(--tt-avail-fill);
-  border-top: 1px dashed var(--tt-avail-border);
-  border-bottom: 1px dashed var(--tt-avail-border);
+  border-top: 1px solid var(--tt-avail-border);
+  border-bottom: 1px solid var(--tt-avail-border);
+  box-shadow: inset 0 1px 0 var(--tt-avail-sheen);
 }
 .table tbody td[data-state="available"][data-run-start="true"] .bar {
-  border-inline-start: 1px dashed var(--tt-avail-border);
+  border-inline-start: 1px solid var(--tt-avail-border);
 }
 .table tbody td[data-state="available"][data-run-end="true"] .bar {
-  border-inline-end: 1px dashed var(--tt-avail-border);
+  border-inline-end: 1px solid var(--tt-avail-border);
 }
 .table tbody td[data-state="available"] button:hover .bar {
   background: var(--tt-avail-hover);
@@ -748,14 +763,15 @@
       rgba(255, 255, 255, 0.06) 5px 10px
     ),
     var(--tt-unsure-fill);
-  border-top: 1px dashed var(--tt-unsure-border);
-  border-bottom: 1px dashed var(--tt-unsure-border);
+  border-top: 1px solid var(--tt-unsure-border);
+  border-bottom: 1px solid var(--tt-unsure-border);
+  box-shadow: inset 0 1px 0 var(--tt-unsure-sheen);
 }
 .table tbody td[data-state="unsure"][data-run-start="true"] .bar {
-  border-inline-start: 1px dashed var(--tt-unsure-border);
+  border-inline-start: 1px solid var(--tt-unsure-border);
 }
 .table tbody td[data-state="unsure"][data-run-end="true"] .bar {
-  border-inline-end: 1px dashed var(--tt-unsure-border);
+  border-inline-end: 1px solid var(--tt-unsure-border);
 }
 .table tbody td[data-state="unsure"] button:hover .bar {
   background: var(--tt-unsure-hover);
@@ -763,14 +779,15 @@
 
 .table tbody td[data-state="unavailable"] .bar {
   background: var(--tt-unavail-fill);
-  border-top: 1px dashed var(--tt-unavail-border);
-  border-bottom: 1px dashed var(--tt-unavail-border);
+  border-top: 1px solid var(--tt-unavail-border);
+  border-bottom: 1px solid var(--tt-unavail-border);
+  box-shadow: inset 0 1px 0 var(--tt-unavail-sheen);
 }
 .table tbody td[data-state="unavailable"][data-run-start="true"] .bar {
-  border-inline-start: 1px dashed var(--tt-unavail-border);
+  border-inline-start: 1px solid var(--tt-unavail-border);
 }
 .table tbody td[data-state="unavailable"][data-run-end="true"] .bar {
-  border-inline-end: 1px dashed var(--tt-unavail-border);
+  border-inline-end: 1px solid var(--tt-unavail-border);
 }
 .table tbody td[data-state="unavailable"] button:hover .bar {
   background: var(--tt-unavail-hover);
@@ -782,21 +799,21 @@
     var(--tt-avail-fill) 0 4px,
     var(--tt-unsure-fill) 4px 8px
   );
-  border-top: 1px dashed var(--site-accent);
-  border-bottom: 1px dashed var(--site-accent);
+  border-top: 1px solid var(--site-accent);
+  border-bottom: 1px solid var(--site-accent);
 }
 .table tbody td[data-state="mixed"][data-run-start="true"] .bar {
-  border-inline-start: 1px dashed var(--site-accent);
+  border-inline-start: 1px solid var(--site-accent);
 }
 .table tbody td[data-state="mixed"][data-run-end="true"] .bar {
-  border-inline-end: 1px dashed var(--site-accent);
+  border-inline-end: 1px solid var(--site-accent);
 }
 
 /* Team overlap heatmap footer row */
 .overlapRow th,
 .overlapRow td {
   height: 1.75rem;
-  border-top: 1px dashed var(--site-border);
+  border-top: 1px solid var(--site-border);
   background: var(--site-surface);
 }
 .overlapRow th {
@@ -972,12 +989,15 @@
   .workspace {
     --tt-avail-fill: Canvas;
     --tt-avail-border: CanvasText;
+    --tt-avail-sheen: transparent;
     --tt-avail-ink: CanvasText;
     --tt-unsure-fill: Canvas;
     --tt-unsure-border: CanvasText;
+    --tt-unsure-sheen: transparent;
     --tt-unsure-ink: CanvasText;
     --tt-unavail-fill: Canvas;
     --tt-unavail-border: CanvasText;
+    --tt-unavail-sheen: transparent;
     --tt-unavail-ink: CanvasText;
     --tt-overlap-full: Highlight;
     --tt-overlap-high: Highlight;

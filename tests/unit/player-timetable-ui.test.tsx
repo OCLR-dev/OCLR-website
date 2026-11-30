@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { english } from "../../src/i18n/translate";
 import { PlayerTimetable } from "../../src/components/player-timetable";
+import { ScheduleAvailabilityTable } from "../../src/components/schedule-availability-table";
 import type { TimetableWorkspace } from "../../src/lib/player-workspace";
 
 vi.mock("../../src/i18n/shared", () => ({ useAppTranslations: () => english }));
@@ -100,5 +101,31 @@ describe("PlayerTimetable continuous-bar timeline UI", () => {
     expect(html).not.toContain('data-slot="0"');
     expect(html).not.toContain("<tfoot>");
     expect(html).not.toContain("Save season timetable");
+  });
+
+  it("reuses the shared continuous-bar grid in ScheduleAvailabilityTable for rescheduling", () => {
+    const html = renderToStaticMarkup(
+      <ScheduleAvailabilityTable
+        members={[
+          ...baseData.teamAvailability,
+          { userId: 1003, username: "Fallen_HK", intervals: [] },
+        ]}
+        actorId={1001}
+        timeZone="Asia/Taipei"
+        scheduledAt="2026-11-01T10:00:00.000Z"
+      />,
+    );
+
+    expect(html).toContain("schedule-availability-table-scroll");
+    expect(html).toContain('aria-label="Calendar time slots"');
+    expect(html).toContain('aria-label="18:30 · Available"');
+    expect(html).toContain('aria-label="19:30 · Unavailable"');
+    expect(html).toContain("<span>You</span>");
+    expect(html).toContain("<span>Not submitted</span>");
+    expect(html).toContain('class="avatar"');
+    expect(html).toContain("<tfoot>");
+    expect(html).toContain('data-overlap="full"');
+    expect(html).toContain('data-run-start="true"');
+    expect(html).toContain('data-run-end="true"');
   });
 });

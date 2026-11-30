@@ -1,6 +1,5 @@
 "use client";
 import {
-  type CSSProperties,
   type PointerEvent,
   useEffect,
   useMemo,
@@ -33,14 +32,13 @@ import {
   selectableTimetableDate,
   type CellState,
 } from "@/lib/player-timetable-model";
-import { Avatar } from "./avatar";
+import { AvailabilityDayGrid, type PaintState } from "./availability-day-grid";
 import { useUnsavedWorkspace, useWorkspaceSave } from "./player-workspace-save";
 import styles from "./player-timetable.module.css";
 import { SheetIcon } from "./sheet-icon";
 
 const subscribe = () => () => {};
 const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-type PaintState = Exclude<CellState, "mixed">;
 type Drag = {
   pointer: number;
   date: string;
@@ -286,10 +284,6 @@ export function PlayerTimetable({
       unavail,
     };
   }, [hovered, people, visibleDates]);
-
-  const submittedCount = people.filter(
-    (person) => person.intervals.length > 0,
-  ).length;
 
   return (
     <div className={styles.workspace}>
@@ -560,36 +554,37 @@ export function PlayerTimetable({
         tabIndex={0}
         onPointerLeave={() => setHovered(null)}
       >
-        {visibleDates.map(({ date, slots }) => {
-          const offsets = [...new Set(slots.map((slot) => slot.offset))];
-          const personRows = people.map((person) => ({
-            person,
-            states: slots.map((slot) =>
-              cellState(person.intervals, slot.start, slot.end),
-            ),
-          }));
-          const overlapCounts =
-            people.length >= 2
-              ? slots.map((_, index) =>
-                  personRows.reduce(
-                    (count, row) =>
-                      count + (row.states[index] === "available" ? 1 : 0),
-                    0,
-                  ),
-                )
-              : [];
-          const bestOverlap = overlapCounts.length
-            ? Math.max(...overlapCounts)
-            : 0;
-          const overlapDenominator = Math.max(submittedCount, 1);
-
-          return (
-            <section
-              key={`${date}-${timeZone}`}
-              className={styles.day}
-              data-day={date}
-              aria-labelledby={`day-${date}`}
-              onPointerDown={(event) => {
+        {visibleDates.map(({ date, slots }) => (
+          <AvailabilityDayGrid
+            key={`${date}-${timeZone}`}
+            date={date}
+            slots={slots}
+            people={people}
+            ownerId={data.owner.osuId}
+            ownLabel={tr("My availability")}
+            timeZoneLabel={displayTimeZone(timeZone)}
+            dateTitle={dateLabel(date)}
+            weekdayLabel={weekdayShort(date)}
+            monthDayLabel={monthDay(date)}
+            names={names}
+            hoveredIndex={hovered?.date === date ? hovered.index : null}
+            onHoverIndex={(index) =>
+              setHovered(index === null ? null : { date, index })
+            }
+            editable={!disabled}
+            onSlotActivate={(slot, state) => {
+              const nextStatus: PaintState =
+                brush !== null
+                  ? state === brush
+                    ? "unfilled"
+                    : brush
+                  : nextCellState(state);
+              commit(
+                paintAvailability(intervals, slot.start, slot.end, nextStatus),
+              );
+            }}
+            sectionProps={{
+              onPointerDown: (event) => {
                 if (
                   disabled ||
                   drag.current ||
@@ -620,8 +615,8 @@ export function PlayerTimetable({
                   status: targetStatus,
                 };
                 event.currentTarget.setPointerCapture(event.pointerId);
-              }}
-              onPointerMove={(event) => {
+              },
+              onPointerMove: (event) => {
                 const current = drag.current;
                 if (!current || current.pointer !== event.pointerId) return;
                 const cell = document
@@ -644,8 +639,8 @@ export function PlayerTimetable({
                     current.status,
                   ),
                 );
-              }}
-              onPointerUp={(event) => {
+              },
+              onPointerUp: (event) => {
                 const current = drag.current;
                 if (!current || current.pointer !== event.pointerId) return;
                 drag.current = null;
@@ -665,258 +660,12 @@ export function PlayerTimetable({
                   paintAvailability(current.base, a, b, status),
                   current.base,
                 );
-              }}
-              onPointerCancel={cancelDrag}
-              onLostPointerCapture={cancelDrag}
-            >
-              <h2 id={`day-${date}`} className="sr-only">
-                {dateLabel(date)}
-              </h2>
-              <div className={styles.dayScroll} data-day-scroll>
-                <table
-                  className={styles.table}
-                  style={
-                    {
-                      "--timetable-slots": slots.length,
-                    } as CSSProperties
-                  }
-                >
-                  <caption className="sr-only">
-                    {dateLabel(date)} · {displayTimeZone(timeZone)}
-                  </caption>
-                  <colgroup>
-                    <col className={styles.nameCol} />
-                    <col span={slots.length} className={styles.slotCol} />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th scope="col" className={styles.dayCorner}>
-                        <div
-                          className={styles.dayBadge}
-                          title={dateLabel(date)}
-                        >
-                          <span className={styles.dayWeekday}>
-                            {weekdayShort(date)}
-                          </span>
-                          <span className={styles.dayDate}>
-                            {monthDay(date)}
-                          </span>
-                          {offsets.length > 1 && (
-                            <small className={styles.dayOffset}>
-                              {offsets.join(" → ")}
-                            </small>
-                          )}
-                        </div>
-                      </th>
-                      {slots.map((slot, index) => {
-                        const isHour = slot.time.endsWith(":00");
-                        const hourNum = Number(slot.time.slice(0, 2));
-                        const repeated =
-                          slots.filter((value) => value.time === slot.time)
-                            .length > 1;
-                        return (
-                          <th
-                            key={slot.start}
-                            scope="col"
-                            data-start={slot.start}
-                            title={`${slot.time} ${slot.offset}`}
-                            aria-label={`${slot.time} ${slot.offset}`}
-                            data-hour={isHour}
-                            data-even-hour={hourNum % 2 === 0}
-                            data-col-hover={
-                              hovered?.date === date && hovered.index === index
-                                ? "true"
-                                : undefined
-                            }
-                          >
-                            {isHour ? (
-                              <span className={styles.hourLabel}>
-                                {slot.time}
-                              </span>
-                            ) : (
-                              <span className={styles.halfHourLabel}>
-                                {slot.time}
-                              </span>
-                            )}
-                            {repeated && (
-                              <small className={styles.dstOffset}>
-                                {slot.offset}
-                              </small>
-                            )}
-                          </th>
-                        );
-                      })}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {personRows.map(({ person, states }) => {
-                      const isOwn = person.userId === data.owner.osuId;
-                      const unsubmitted = !person.intervals.length;
-                      return (
-                        <tr key={person.userId} data-own={isOwn}>
-                          <th scope="row">
-                            <div className={styles.playerChip}>
-                              <span className={styles.playerAvatar}>
-                                <Avatar
-                                  osuId={person.userId}
-                                  username={person.username}
-                                />
-                              </span>
-                              <span className={styles.playerMeta}>
-                                <strong title={person.username}>
-                                  {person.username}
-                                </strong>
-                                {(isOwn || unsubmitted) && (
-                                  <small>
-                                    {isOwn && tr("My availability")}
-                                    {isOwn && unsubmitted && " · "}
-                                    {unsubmitted && tr("Not submitted")}
-                                  </small>
-                                )}
-                              </span>
-                            </div>
-                          </th>
-                          {slots.map((slot, index) => {
-                            const state = states[index];
-                            const runStart =
-                              state !== "unfilled" &&
-                              (index === 0 || states[index - 1] !== state);
-                            const runEnd =
-                              state !== "unfilled" &&
-                              (index === slots.length - 1 ||
-                                states[index + 1] !== state);
-                            const colHovered =
-                              hovered?.date === date && hovered.index === index;
-                            const label = `${person.username} · ${date} · ${slot.time} ${slot.offset} · ${names[state]}`;
-                            return (
-                              <td
-                                key={slot.start}
-                                data-state={state}
-                                data-hour={slot.time.endsWith(":00")}
-                                data-run-start={runStart}
-                                data-run-end={runEnd}
-                                data-col-hover={colHovered ? "true" : undefined}
-                                title={label}
-                                onPointerEnter={() =>
-                                  setHovered({ date, index })
-                                }
-                              >
-                                {isOwn && !disabled ? (
-                                  <button
-                                    type="button"
-                                    data-slot={index}
-                                    data-date={date}
-                                    data-start={slot.start}
-                                    aria-label={label}
-                                    aria-describedby="timetable-help"
-                                    tabIndex={index === 0 ? 0 : -1}
-                                    onClick={(event) => {
-                                      if (event.detail === 0) {
-                                        const nextStatus: PaintState =
-                                          brush !== null
-                                            ? state === brush
-                                              ? "unfilled"
-                                              : brush
-                                            : nextCellState(state);
-                                        commit(
-                                          paintAvailability(
-                                            intervals,
-                                            slot.start,
-                                            slot.end,
-                                            nextStatus,
-                                          ),
-                                        );
-                                      }
-                                    }}
-                                    onKeyDown={(event) => {
-                                      const next =
-                                        event.key === "ArrowRight"
-                                          ? index + 1
-                                          : event.key === "ArrowLeft"
-                                            ? index - 1
-                                            : event.key === "Home"
-                                              ? 0
-                                              : event.key === "End"
-                                                ? slots.length - 1
-                                                : null;
-                                      if (next !== null) {
-                                        event.preventDefault();
-                                        event.currentTarget
-                                          .closest("tr")
-                                          ?.querySelector<HTMLButtonElement>(
-                                            `button[data-slot="${Math.max(0, Math.min(slots.length - 1, next))}"]`,
-                                          )
-                                          ?.focus();
-                                      }
-                                    }}
-                                  >
-                                    <span
-                                      className={styles.bar}
-                                      aria-hidden="true"
-                                    />
-                                  </button>
-                                ) : (
-                                  <span
-                                    className={styles.readCell}
-                                    role="img"
-                                    aria-label={label}
-                                  >
-                                    <span
-                                      className={styles.bar}
-                                      aria-hidden="true"
-                                    />
-                                  </span>
-                                )}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                  {people.length >= 2 && (
-                    <tfoot>
-                      <tr className={styles.overlapRow}>
-                        <th scope="row">
-                          <div className={styles.overlapMeta}>
-                            <span>{tr("Team availability")}</span>
-                            <small>
-                              {bestOverlap}/{submittedCount}
-                            </small>
-                          </div>
-                        </th>
-                        {slots.map((slot, index) => {
-                          const count = overlapCounts[index] ?? 0;
-                          const level =
-                            submittedCount > 0 && count >= submittedCount
-                              ? "full"
-                              : count >= Math.ceil(overlapDenominator * 0.75) &&
-                                  count >= 2
-                                ? "high"
-                                : count >= 2
-                                  ? "some"
-                                  : "none";
-                          return (
-                            <td
-                              key={slot.start}
-                              data-overlap={level}
-                              title={`${slot.time} ${slot.offset} · ${tr("{value0} available", { value0: count })}`}
-                            >
-                              <span
-                                className={styles.overlapSeg}
-                                aria-hidden="true"
-                              />
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    </tfoot>
-                  )}
-                </table>
-              </div>
-            </section>
-          );
-        })}
+              },
+              onPointerCancel: cancelDrag,
+              onLostPointerCapture: cancelDrag,
+            }}
+          />
+        ))}
       </div>
 
       <details className={styles.savedRanges}>
