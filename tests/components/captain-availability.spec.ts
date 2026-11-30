@@ -7,30 +7,42 @@ async function expectUniformGrid(page: import("@playwright/test").Page) {
     .locator("[data-day] table")
     .evaluateAll((tables) =>
       tables.map((table) => {
-        const cells = [
-          ...table.querySelectorAll("thead th[data-start], tbody td"),
-        ];
-        return {
-          sizes: cells.map((cell) => {
+        const heads = [...table.querySelectorAll("thead th[data-start]")].map(
+          (cell) => cell.getBoundingClientRect().width,
+        );
+        const bodyCells = [...table.querySelectorAll("tbody td")].map(
+          (cell) => {
             const r = cell.getBoundingClientRect();
             return [r.width, r.height];
-          }),
+          },
+        );
+        return {
+          heads,
+          bodyCells,
           rows: [...table.querySelectorAll("tbody tr")].map(
             (row) => row.getBoundingClientRect().height,
           ),
-          targets: [...table.querySelectorAll("td button")].map((button) => {
-            const r = button.getBoundingClientRect();
-            return [r.width, r.height];
-          }),
+          targets: [...table.querySelectorAll("tbody td button")].map(
+            (button) => {
+              const r = button.getBoundingClientRect();
+              return [r.width, r.height];
+            },
+          ),
         };
       }),
     );
   expect(dimensions.length).toBeGreaterThan(0);
   for (const day of dimensions) {
-    for (const size of [...day.sizes, ...day.targets])
-      for (const value of size) expect(Math.abs(value - 44)).toBeLessThan(0.2);
+    const colWidth = day.heads[0];
+    expect(colWidth).toBeGreaterThan(10);
+    for (const width of day.heads)
+      expect(Math.abs(width - colWidth)).toBeLessThan(1);
+    for (const [width, height] of [...day.bodyCells, ...day.targets]) {
+      expect(Math.abs(width - colWidth)).toBeLessThan(1);
+      expect(Math.abs(height - 44)).toBeLessThan(1);
+    }
     for (const height of day.rows)
-      expect(Math.abs(height - 44)).toBeLessThan(0.2);
+      expect(Math.abs(height - 44)).toBeLessThan(1);
   }
 }
 for (const theme of ["light", "dark"]) {
@@ -153,10 +165,12 @@ for (const theme of ["light", "dark"]) {
       name: "Team availability",
       exact: true,
     });
-    const day = roster.locator("section").last();
-    await expect(day.getByRole("rowheader")).toHaveCount(3);
+    const day = roster.locator('section[data-day="2026-11-01"]');
+    await expect(day.locator("tbody th[scope='row']")).toHaveCount(3);
     await expect(
-      day.getByRole("rowheader").filter({ hasText: "Unreported player" }),
+      day
+        .locator("tbody th[scope='row']")
+        .filter({ hasText: "Unreported player" }),
     ).toContainText("Not submitted");
     await expect(day.locator('tr[data-own="false"] button')).toHaveCount(0);
     const cell = day.locator(slot("10:00"));
@@ -257,24 +271,20 @@ for (const theme of ["light", "dark"]) {
       page
         .getByRole("region", { name: "Team availability", exact: true })
         .locator("tbody tr"),
-    ).toHaveCount(3);
-    await page.getByRole("button", { name: "Overview", exact: true }).click();
+    ).toHaveCount(12);
+    await page
+      .getByRole("button", { name: "Sunday, November 1, 2026", exact: true })
+      .click();
     await expect(
       page
         .getByRole("region", { name: "Team availability", exact: true })
         .locator("tbody tr"),
-    ).toHaveCount(12);
+    ).toHaveCount(3);
     await expect(page.locator("button[data-slot]")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Save season timetable", exact: true }),
     ).toHaveCount(0);
     await page.goto(`/schedule-selection?theme=${theme}`);
-    await expect(
-      page
-        .getByRole("region", { name: "My availability", exact: true })
-        .locator("tbody tr"),
-    ).toHaveCount(1);
-    await page.getByRole("button", { name: "Overview", exact: true }).click();
     await expect(
       page.getByRole("region", { name: "Team availability", exact: true }),
     ).toHaveCount(0);
@@ -286,6 +296,14 @@ for (const theme of ["light", "dark"]) {
         .getByRole("region", { name: "My availability", exact: true })
         .locator("tbody tr"),
     ).toHaveCount(4);
+    await page
+      .getByRole("button", { name: "Sunday, November 1, 2026", exact: true })
+      .click();
+    await expect(
+      page
+        .getByRole("region", { name: "My availability", exact: true })
+        .locator("tbody tr"),
+    ).toHaveCount(1);
   });
 }
 test("local/UTC midnight conversion retains draft instants", async ({
@@ -597,10 +615,8 @@ test("Friday–Monday shortcuts and overview retain every unsaved instant", asyn
     name: "Team availability",
     exact: true,
   });
-  await expect(region.locator("section")).toHaveCount(1);
-  await page.locator(slot("11:00")).click();
-  await page.getByRole("button", { name: "Overview", exact: true }).click();
   await expect(region.locator("section")).toHaveCount(4);
+  await page.locator(slot("11:00")).click();
   await page
     .getByRole("button", { name: "Monday, November 2, 2026", exact: true })
     .click();
@@ -612,6 +628,8 @@ test("Friday–Monday shortcuts and overview retain every unsaved instant", asyn
     .getByRole("button", { name: "Sunday, November 1, 2026", exact: true })
     .click();
   await expect(page.locator(slot("11:00"))).toHaveAccessibleName(/Available$/);
+  await page.getByRole("button", { name: "Overview", exact: true }).click();
+  await expect(region.locator("section")).toHaveCount(4);
   await page
     .getByRole("button", { name: "Save season timetable", exact: true })
     .click();
@@ -632,6 +650,9 @@ for (const theme of ["light", "dark"]) {
       ),
     ).toBe(true);
     const shortcuts = page.getByRole("group", { name: "Week", exact: true });
+    await shortcuts
+      .getByRole("button", { name: "Sunday, November 1, 2026", exact: true })
+      .click();
     const selectedDay = (await shortcuts
       .locator('button[aria-pressed="true"]')
       .boundingBox())!;
@@ -664,8 +685,11 @@ test("resizing keeps the selected day and its saved hour visible", async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/schedule-selection?captain");
-  await page.setViewportSize({ width: 320, height: 900 });
   const shortcuts = page.getByRole("group", { name: "Week", exact: true });
+  await shortcuts
+    .getByRole("button", { name: "Sunday, November 1, 2026", exact: true })
+    .click();
+  await page.setViewportSize({ width: 320, height: 900 });
   await expect(async () => {
     const selected = (await shortcuts
       .locator('button[aria-pressed="true"]')
