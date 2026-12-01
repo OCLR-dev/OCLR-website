@@ -202,11 +202,13 @@ export function ContributorManager({
               })}
             </span>
           </div>
-          <div
-            className={styles.kpiCard}
-            data-tone={stats.published > 0 ? "accent" : undefined}
-          >
-            <span className={styles.kpiLabel}>{tr("Shown on About")}</span>
+          <div className={styles.kpiCard}>
+            <span className={styles.kpiLabel}>
+              {stats.published > 0 && (
+                <span className={styles.kpiDot} aria-hidden="true" />
+              )}
+              <span>{tr("Shown on About")}</span>
+            </span>
             <div className={styles.kpiValue}>{stats.published}</div>
             <span className={styles.kpiSub}>{tr("Public credits list")}</span>
           </div>
@@ -219,7 +221,16 @@ export function ContributorManager({
             className={styles.kpiCard}
             data-tone={stats.duplicates > 0 || changed ? "warning" : undefined}
           >
-            <span className={styles.kpiLabel}>{tr("Directory revision")}</span>
+            <span className={styles.kpiLabel}>
+              {(stats.duplicates > 0 || changed) && (
+                <span
+                  className={styles.kpiDot}
+                  data-tone="warning"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{tr("Directory revision")}</span>
+            </span>
             <div className={styles.kpiValue}>#{saved.revision}</div>
             <span className={styles.kpiSub}>
               {stats.duplicates > 0
@@ -260,7 +271,11 @@ export function ContributorManager({
                 <button
                   key={key}
                   type="button"
-                  className={styles.filterBtn}
+                  className={
+                    visibility === key
+                      ? styles.filterBtn
+                      : `secondary ${styles.filterBtn}`
+                  }
                   aria-pressed={visibility === key}
                   onClick={() => setVisibility(key)}
                 >
