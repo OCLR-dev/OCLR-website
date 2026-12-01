@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Fetch } from "../../src/discord-bot/api";
 import {
   guildCommand,
+  parseCommand,
   runCommand,
   type Command,
 } from "../../src/discord-bot/commands";
@@ -86,7 +87,23 @@ describe("Liru public Discord queries", () => {
     expect(results[0].message).toMatchObject({
       allowed_mentions: { parse: [] },
       embeds: [
-        { title: "New Name", description: expect.stringContaining("1,200") },
+        {
+          title: "New Name",
+          color: expect.any(Number),
+          thumbnail: { url: "https://a.ppy.sh/42" },
+          fields: expect.arrayContaining([
+            { name: "Global rank", value: "#1,200", inline: true },
+          ]),
+        },
+      ],
+      components: [
+        {
+          type: 1,
+          components: [
+            { type: 2, style: 5, url: `${origin}/players/42` },
+            { type: 2, style: 5, url: "https://osu.ppy.sh/users/42" },
+          ],
+        },
       ],
     });
     expect(JSON.stringify(results[0])).not.toContain("privateApplication");
@@ -98,7 +115,14 @@ describe("Liru public Discord queries", () => {
       ),
     ).toMatchObject({
       outcome: "missing",
-      message: { content: expect.stringContaining("osu! ID") },
+      message: {
+        embeds: [
+          {
+            description: expect.stringContaining("osu! ID"),
+            thumbnail: { url: `${origin}/mascot/liru/chat-icon.webp` },
+          },
+        ],
+      },
     });
     expect(request).toHaveBeenCalledTimes(4);
     const unavailable = vi.fn<Fetch>(async () => missing());
@@ -286,6 +310,11 @@ describe("Liru public Discord queries", () => {
           return ok({
             slug: "s11",
             name: "Season 11",
+            branding: {
+              logo: null,
+              background: null,
+              keyVisual: "/oclr-s11-key-visual.webp",
+            },
             registration: {
               opensAt: date,
               closesAt: "2026-12-01T09:00:00Z",
@@ -322,6 +351,9 @@ describe("Liru public Discord queries", () => {
       "zh-Hant",
     );
     const json = JSON.stringify(response);
+    expect(response.message).toMatchObject({
+      embeds: [{ image: { url: `${origin}/oclr-s11-key-visual.webp` } }],
+    });
     expect(json).toContain("暫停報名");
     expect(json).toContain(`<t:${Date.parse(date) / 1000}:f>`);
     expect(json).toContain(
@@ -331,6 +363,237 @@ describe("Liru public Discord queries", () => {
     expect(
       await run({ name: "tournament", season: "s11" }, async () => missing()),
     ).toMatchObject({ outcome: "missing" });
+  });
+
+  it("filters live mappools, teams and confirmed schedule entries and renders each with an image", async () => {
+    const poolId = "e2f6eaad-173a-4c19-b76f-807fe45c85c5";
+    const teamId = "ea581c5b-6e82-46f1-aeb3-720ce2bfccbe";
+    const request = vi.fn<Fetch>(async (input) => {
+      switch (target(input).pathname.split("/").at(-1)) {
+        case "s11":
+          return ok({
+            slug: "s11",
+            name: "Season 11",
+            registration: null,
+            rules: null,
+            overview: {
+              kind: "database",
+              teams: [
+                {
+                  id: teamId,
+                  name: "Red",
+                  captainId: 42,
+                  captainName: "Captain R",
+                  members: null,
+                },
+                {
+                  id: poolId,
+                  name: "Blue",
+                  captainId: 43,
+                  captainName: "Captain B",
+                  members: [{ osuId: 43, username: "Captain B" }],
+                },
+              ],
+            },
+          });
+        case "mappools":
+          return ok([
+            {
+              id: poolId,
+              roundName: "Finals",
+              name: "Finals Main Pool",
+              entries: [
+                {
+                  category: "HD",
+                  position: 1,
+                  beatmapId: 24,
+                  metadata: {
+                    setId: 12,
+                    artist: "Artist",
+                    title: "Song",
+                    difficulty: "Insane",
+                    stars: 5.4,
+                  },
+                },
+              ],
+            },
+          ]);
+        case "competition":
+          return ok({
+            fixtures: [
+              fixture,
+              { ...fixture, label: "DRAFT", publishedAt: "" },
+              { ...fixture, label: "UNCONFIRMED", confirmed: false },
+              { ...fixture, label: "CANCELLED", status: "cancelled" },
+              { ...fixture, label: "OTHER ROUND", roundName: "Group" },
+            ],
+          });
+        default:
+          throw new Error("Unexpected public route");
+      }
+    });
+    const pool = await run(
+      { name: "mappool", season: "s11", round: "finals" },
+      request,
+    );
+    expect(pool.message).toMatchObject({
+      embeds: [
+        {
+          image: { url: "https://assets.ppy.sh/beatmaps/12/covers/cover.jpg" },
+          fields: [
+            {
+              name: "HD1",
+              value: expect.stringContaining("https://osu.ppy.sh/beatmaps/24"),
+            },
+          ],
+        },
+      ],
+      components: [
+        {
+          components: [{ url: `${origin}/tournaments/s11/mappools/${poolId}` }],
+        },
+      ],
+    });
+    const red = await run(
+      { name: "team", season: "s11", team: "RED" },
+      request,
+    );
+    expect(red.message).toMatchObject({
+      embeds: [
+        {
+          thumbnail: { url: "https://a.ppy.sh/42" },
+          fields: [
+            { name: "Captain", value: "Captain R" },
+            {
+              name: "Published roster",
+              value: "No public roster is available.",
+            },
+          ],
+        },
+      ],
+    });
+    const schedule = await run(
+      { name: "schedule", season: "s11", round: "Final", team: "Red" },
+      request,
+    );
+    expect(schedule.message).toMatchObject({
+      embeds: [
+        {
+          thumbnail: { url: `${origin}/branding/oclr-180.png` },
+          fields: [
+            {
+              name: "Finals · M1",
+              value: expect.stringContaining(
+                `<t:${Date.parse(date) / 1000}:f>`,
+              ),
+            },
+          ],
+        },
+      ],
+    });
+    expect(JSON.stringify(schedule)).not.toMatch(
+      /DRAFT|UNCONFIRMED|CANCELLED|OTHER ROUND/,
+    );
+  });
+
+  it("uses released archival maps, rosters and matches for historical seasons", async () => {
+    const teams = [team, fixture.away.team];
+    const request = vi.fn<Fetch>(async (input) => {
+      const route = target(input).pathname;
+      if (route.endsWith("/s2"))
+        return ok({
+          slug: "s2",
+          name: "Season 2",
+          registration: null,
+          rules: null,
+          overview: {
+            kind: "historical_archive",
+            rulebook: null,
+            keyVisual: null,
+            counts: { teams: 2, players: 1, results: 1, pools: 1, maps: 1 },
+          },
+        });
+      expect(route).toBe("/api/v1/tournaments/s2/configuration");
+      const match = {
+        id: "gf",
+        label: "GF",
+        stage: "Finals",
+        teamA: "red",
+        teamB: "blue",
+        score: [5, 2],
+        scheduledAt: "2025-01-01T00:00:00Z",
+      };
+      return ok({
+        edition: {
+          slug: "s2",
+          archive: {
+            teams,
+            players: [
+              {
+                osuId: 42,
+                username: "Archived R",
+                teamId: "red",
+                role: "captain",
+              },
+            ],
+            pools: [
+              {
+                id: "final",
+                name: "Finals",
+                maps: [
+                  {
+                    slot: "NM1",
+                    title: "Archive Song",
+                    beatmapId: 24,
+                    beatmapSetId: 12,
+                    stars: 5.4,
+                  },
+                ],
+              },
+            ],
+            matches: [
+              match,
+              {
+                ...match,
+                id: "pending",
+                label: "PRIVATE",
+                review: { status: "pending" },
+              },
+            ],
+          },
+        },
+      });
+    });
+    expect(
+      (await run({ name: "mappool", season: "s2" }, request)).message,
+    ).toMatchObject({
+      embeds: [
+        {
+          fields: [
+            { name: "NM1", value: expect.stringContaining("Archive Song") },
+          ],
+        },
+      ],
+    });
+    expect(
+      (await run({ name: "team", season: "s2", team: "red" }, request)).message,
+    ).toMatchObject({
+      embeds: [{ thumbnail: { url: "https://a.ppy.sh/42" } }],
+    });
+    const schedule = await run({ name: "schedule", season: "s2" }, request);
+    expect(schedule.message).toMatchObject({
+      embeds: [
+        {
+          fields: [
+            {
+              name: "Finals · GF",
+              value: expect.stringContaining("Red **5–2** Blue"),
+            },
+          ],
+        },
+      ],
+    });
+    expect(JSON.stringify(schedule)).not.toContain("PRIVATE");
   });
 
   it("distinguishes available, pending, empty, limited, malformed and timed out MRA reads", async () => {
@@ -420,7 +683,7 @@ describe("Liru Discord interactions", () => {
     },
   };
 
-  it("registers one localized guild command with four subcommands", () => {
+  it("registers seven localized subcommands and accepts independent schedule filters", () => {
     const command = guildCommand();
     expect(command.name).toBe("oclr");
     expect(command.options.map(({ name }) => name)).toEqual([
@@ -428,11 +691,42 @@ describe("Liru Discord interactions", () => {
       "history",
       "tournament",
       "mra",
+      "mappool",
+      "team",
+      "schedule",
     ]);
     expect(command.description_localizations["zh-TW"]).toContain("莉露");
     expect(command.options[0].options.map((option) => option.required)).toEqual(
       [true, false],
     );
+    expect(
+      command.options
+        .find((entry) => entry.name === "schedule")
+        ?.options.map(({ name, required }) => [name, required]),
+    ).toEqual([
+      ["season", true],
+      ["round", false],
+      ["team", false],
+    ]);
+    const schedule = (names: string[]) =>
+      parseCommand({
+        name: "oclr",
+        type: 1,
+        options: [
+          {
+            type: 1,
+            name: "schedule",
+            options: names.map((name) => ({ name, type: 3, value: "S11" })),
+          },
+        ],
+      });
+    expect(schedule(["season", "round", "team"])).toEqual({
+      name: "schedule",
+      season: "s11",
+      round: "S11",
+      team: "S11",
+    });
+    expect(schedule(["season", "team", "team"])).toBeNull();
   });
 
   it("verifies the raw body, responds to PING, and rejects other guilds", async () => {
@@ -483,7 +777,18 @@ describe("Liru Discord interactions", () => {
     );
     expect(request.mock.calls[2][1]).toMatchObject({ method: "PATCH" });
     expect(JSON.parse(String(request.mock.calls[2][1]?.body))).toMatchObject({
-      embeds: [{ description: expect.stringContaining("資料更新中") }],
+      embeds: [
+        {
+          thumbnail: { url: "https://a.ppy.sh/42" },
+          fields: expect.arrayContaining([
+            {
+              name: "木鬥力 V4",
+              value: expect.stringContaining("資料更新中"),
+              inline: true,
+            },
+          ]),
+        },
+      ],
       allowed_mentions: { parse: [] },
     });
     expect(JSON.stringify(log.mock.calls)).not.toContain("synthetic-token");
@@ -492,7 +797,15 @@ describe("Liru Discord interactions", () => {
     const limited = await handler(payload(87));
     expect(limited.body).toMatchObject({
       type: 4,
-      data: { flags: 64, content: expect.stringContaining("頻繁") },
+      data: {
+        flags: 64,
+        embeds: [
+          {
+            description: expect.stringContaining("頻繁"),
+            thumbnail: { url: `${origin}/mascot/liru/chat-icon.webp` },
+          },
+        ],
+      },
     });
     expect(limited.finish).toBeUndefined();
   });

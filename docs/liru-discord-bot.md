@@ -1,10 +1,21 @@
 # Liru Discord Bot (#1462)
 
-Liru lets members of the configured Discord server query published OCLR records
-with `/oclr profile`, `/oclr history`, `/oclr tournament`, and `/oclr mra`.
+Liru lets members of the configured Discord server query published OCLR records.
+
+| Command                                | Public data                                                                             |
+| -------------------------------------- | --------------------------------------------------------------------------------------- |
+| `/oclr profile player [season]`        | osu! avatar, pp, global rank, saved data time, and season participation                 |
+| `/oclr history player [season]`        | Participation, placements, and released team results                                    |
+| `/oclr mra player`                     | Saved career MRA v4 and calculation time                                                |
+| `/oclr tournament season`              | Season overview, registration, published team and pool counts, and next confirmed match |
+| `/oclr mappool season [round]`         | Pools, mod slots, published beatmaps, star ratings, and cover art when available        |
+| `/oclr team season [team]`             | Published teams, captains, and released rosters                                         |
+| `/oclr schedule season [round] [team]` | Confirmed live fixtures or recorded historical matches with local Discord times         |
+
 Player arguments accept an osu! username, numeric ID, or canonical osu! player
 URL. Season arguments use the last segment of the OCLR tournament URL, such as
-`s11`. Query replies appear in the Discord channel and link to the source.
+`s11`. Round and team filters accept names or part of a name. Query replies
+appear in the Discord channel with an image, fields, and link buttons.
 Invalid-command and rate-limit notices are visible only to the invoking member.
 Discord uses the member's language for English, Traditional Chinese, and
 Simplified Chinese. Other languages receive the site's Simplified Chinese default.
@@ -77,6 +88,7 @@ After Discord verifies the endpoint, run this on the OCLR application host.
 sudo oclr bot register
 ```
 
+Run it again after deploying an update that adds or changes slash commands.
 The command reads the Application ID and Guild ID from `/etc/oclr/liru-bot.env`
 and registers or updates `/oclr` in that server. It uses `LIRU_DISCORD_BOT_TOKEN`
 from the same file when configured. Otherwise it prompts once with input hidden.
@@ -106,7 +118,7 @@ reply was delivered.
 
 Run `npm test -- tests/unit/liru-discord-bot.test.ts` for the signed
 interaction tests and the mock API acceptance cases. A live test server check
-covers all four commands, the three Discord languages, reply visibility,
+covers all seven commands, the three Discord languages, reply visibility,
 date rendering and the destination links. Compare a current and archived
 player plus a pending MRA with the same records on the running OCLR site.
 To remove access in the test server, remove the application from that server

@@ -124,7 +124,7 @@ export function interactionHandler(
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
         data: {
           ...ephemeral,
-          ...problem(botTranslator(locale), outcome).message,
+          ...problem(botTranslator(locale), outcome, settings.origin).message,
         },
       },
     });

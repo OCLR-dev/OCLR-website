@@ -12,9 +12,22 @@ import {
   type Participation,
 } from "./api";
 import { botTranslator } from "./messages";
+import {
+  editionPath,
+  link,
+  metric,
+  playerAvatar,
+  richMessage,
+  richReply,
+  safeText,
+  sitePath,
+  timestamp,
+} from "./presentation";
+import { runSeasonCommand } from "./season-commands";
 
 const seasonOption = z.string().trim().toLowerCase().pipe(editionSlugSchema);
 const playerOption = z.string().trim().min(1).max(100);
+const filterOption = z.string().trim().min(1).max(80);
 const commandSchema = z.discriminatedUnion("name", [
   z.strictObject({
     name: z.literal("profile"),
@@ -27,25 +40,49 @@ const commandSchema = z.discriminatedUnion("name", [
     season: seasonOption.optional(),
   }),
   z.strictObject({ name: z.literal("tournament"), season: seasonOption }),
+  z.strictObject({
+    name: z.literal("mappool"),
+    season: seasonOption,
+    round: filterOption.optional(),
+  }),
+  z.strictObject({
+    name: z.literal("team"),
+    season: seasonOption,
+    team: filterOption.optional(),
+  }),
+  z.strictObject({
+    name: z.literal("schedule"),
+    season: seasonOption,
+    round: filterOption.optional(),
+    team: filterOption.optional(),
+  }),
   z.strictObject({ name: z.literal("mra"), player: playerOption }),
 ]);
 export type Command = z.infer<typeof commandSchema>;
-const noMentions = { parse: [] as string[] };
-type Field = { name: string; value: string };
-type Embed = { title: string; description?: string; fields?: Field[] };
 export type CommandOutcome =
   "ok" | "missing" | "limited" | "unavailable" | "invalid";
 
 export function problem(
   tr: AppTranslator,
   outcome: Exclude<CommandOutcome, "ok">,
+  origin: string,
   command?: Command["name"],
 ) {
   const content =
     outcome === "missing"
-      ? tr(command === "tournament" ? "liru_no_tournament" : "liru_no_player")
+      ? tr(
+          command && options[command][0] === "season"
+            ? "liru_no_tournament"
+            : "liru_no_player",
+        )
       : tr(`liru_${outcome}`);
-  return { outcome, message: { content, allowed_mentions: noMentions } };
+  return {
+    outcome,
+    message: richMessage({
+      description: content,
+      thumbnail: { url: sitePath(origin, "/mascot/liru/chat-icon.webp") },
+    }),
+  };
 }
 
 const descriptionKeys = {
@@ -53,13 +90,19 @@ const descriptionKeys = {
   history: "liru_history_description",
   tournament: "liru_tournament_description",
   mra: "liru_mra_description",
+  mappool: "liru_mappool_description",
+  team: "liru_team_description",
+  schedule: "liru_schedule_description",
 };
-type OptionName = "player" | "season";
+type OptionName = "player" | "season" | "round" | "team";
 const options: Record<Command["name"], readonly OptionName[]> = {
   profile: ["player", "season"],
   history: ["player", "season"],
   tournament: ["season"],
   mra: ["player"],
+  mappool: ["season", "round"],
+  team: ["season", "team"],
+  schedule: ["season", "round", "team"],
 };
 
 function description(key: string) {
@@ -84,7 +127,9 @@ export function guildCommand() {
         type: 3,
         name: option,
         ...description(`liru_${option}_option`),
-        required: option === "player" || name === "tournament",
+        required:
+          option === "player" ||
+          (option === "season" && options[name][0] === "season"),
         max_length: option === "player" ? 100 : 80,
       })),
     })),
@@ -102,11 +147,11 @@ const interactionCommand = z.object({
         .array(
           z.object({
             type: z.literal(3),
-            name: z.enum(["player", "season"]),
+            name: z.enum(["player", "season", "round", "team"]),
             value: z.string(),
           }),
         )
-        .max(2)
+        .max(3)
         .optional(),
     }),
   ]),
@@ -125,30 +170,17 @@ export function parseCommand(input: unknown) {
   return command.success ? command.data : null;
 }
 
-const safeText = (value: string, max = 95) => {
-  const characters = Array.from(value.replace(/[\s\p{Cc}]+/gu, " ").trim());
-  const text =
-    characters.slice(0, max).join("") + (characters.length > max ? "…" : "");
-  return text.replace(/[\\`*_~|[\]<>()]/g, "\\$&");
-};
-const timestamp = (value: string | null) => {
-  const time = value ? Date.parse(value) : NaN;
-  return Number.isFinite(time) ? `<t:${Math.floor(time / 1000)}:f>` : null;
-};
-const line = (label: string, value: string | null) =>
-  value ? `**${label}** · ${value}` : null;
-const list = (items: (string | null)[]) => items.filter(Boolean).join("\n");
-const link = (label: string, url: string) => `[${label}](${url})`;
-const sitePath = (origin: string, path: string) => new URL(path, origin).href;
-const editionPath = (season: string) => `/tournaments/${season}`;
 const playerPath = (osuId: number, season?: string) =>
   `/players/${osuId}${season ? `?edition=${season}` : ""}`;
-const publicLinks = (
+const publicProfile = (
   tr: AppTranslator,
   origin: string,
   osuId: number,
   season?: string,
-) => link(tr("liru_oclr_profile"), sitePath(origin, playerPath(osuId, season)));
+) => ({
+  label: tr("liru_oclr_profile"),
+  url: sitePath(origin, playerPath(osuId, season)),
+});
 
 function participationText(row: Participation, tr: AppTranslator) {
   const role = row.captain ? "captain" : (row.role ?? row.participation);
@@ -314,71 +346,9 @@ export async function runCommand(
 ) {
   const tr = botTranslator(locale);
   const reads = publicReads(origin, AbortSignal.timeout(8_000), request);
-  const reply = (embed: Embed) => ({
-    outcome: "ok" as const,
-    message: { embeds: [embed], allowed_mentions: noMentions },
-  });
   try {
-    if (command.name === "tournament") {
-      const season = command.season;
-      const edition = await reads.tournament(season);
-      const [state, fixtures] = await Promise.all([
-        reads.enrollment(season),
-        reads.fixtures(season),
-      ]);
-      const next = fixtures
-        .filter(
-          (f) =>
-            f.confirmed &&
-            f.publishedAt &&
-            f.status === "scheduled" &&
-            !f.result &&
-            f.scheduledAt &&
-            Date.parse(f.scheduledAt) > now,
-        )
-        .sort(
-          (a, b) => Date.parse(a.scheduledAt!) - Date.parse(b.scheduledAt!),
-        )[0];
-      const base = editionPath(season);
-      const hasRules =
-        edition.overview.kind === "historical_archive"
-          ? Boolean(edition.overview.rulebook)
-          : edition.overview.kind === "preview"
-            ? edition.overview.document.rules.length > 0
-            : Boolean(edition.rules);
-      const registration = edition.registration;
-      const links = [
-        link(tr("liru_tournament_link"), sitePath(origin, base)),
-        hasRules ? link(tr("Rules"), sitePath(origin, `${base}#rules`)) : null,
-        registration
-          ? link(tr("Registration"), sitePath(origin, `${base}/register`))
-          : null,
-        link(tr("Schedule"), sitePath(origin, `${base}/schedule`)),
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      return reply({
-        title: safeText(edition.name),
-        description: [
-          list([
-            line(tr("Registration"), tr(`liru_registration_${state}`)),
-            registration
-              ? line(tr("liru_opens_at"), timestamp(registration.opensAt))
-              : null,
-            registration
-              ? line(tr("liru_closes_at"), timestamp(registration.closesAt))
-              : null,
-            line(
-              tr("liru_next_match"),
-              next
-                ? `${link(safeText(next.label, 45), sitePath(origin, `${base}/matches/${encodeURIComponent(next.id)}`))} · ${safeText(next.roundName, 50)} · ${timestamp(next.scheduledAt)}`
-                : tr("liru_no_next_match"),
-            ),
-          ]),
-          links,
-        ].join("\n\n"),
-      });
-    }
+    if (!("player" in command))
+      return await runSeasonCommand(command, reads, origin, tr, now);
 
     const osuId = await resolvePlayer(command.player, reads);
     if (command.name === "history") {
@@ -425,11 +395,14 @@ export async function runCommand(
         if (recent) fields.push(recent);
       }
       const newest = rows.find((row) => row.editionSlug === seasons[0])!;
-      return reply({
-        title: `${safeText(newest.username, 65)} · ${tr("liru_history_title")}`,
-        description: publicLinks(tr, origin, osuId, command.season),
-        fields,
-      });
+      return richReply(
+        {
+          title: `${safeText(newest.username, 65)} · ${tr("liru_history_title")}`,
+          thumbnail: playerAvatar(osuId),
+          fields,
+        },
+        [publicProfile(tr, origin, osuId, command.season)],
+      );
     }
 
     const profile = await reads.profile(
@@ -452,21 +425,26 @@ export async function runCommand(
           : saved.mra === null
             ? tr("liru_mra_missing")
             : saved.mra.toFixed(2);
-      return reply({
-        title: `${name} · ${tr("MRA v4")}`,
-        description: [
-          list([
-            `**${value}**`,
-            saved.state === "ready"
-              ? line(tr("liru_calculated_at"), timestamp(saved.calculatedAt))
-              : null,
-          ]),
-          [
-            publicLinks(tr, origin, osuId),
-            link(tr("Ranking"), sitePath(origin, "/ranking/performance")),
-          ].join(" · "),
-        ].join("\n\n"),
-      });
+      return richReply(
+        {
+          title: name,
+          thumbnail: playerAvatar(osuId),
+          fields: [
+            ...metric(tr("MRA v4"), `**${value}**`),
+            ...metric(
+              tr("liru_calculated_at"),
+              saved.state === "ready" ? timestamp(saved.calculatedAt) : null,
+            ),
+          ],
+        },
+        [
+          publicProfile(tr, origin, osuId),
+          {
+            label: tr("Ranking"),
+            url: sitePath(origin, "/ranking/performance"),
+          },
+        ],
+      );
     }
 
     const snapshot = profile.snapshot;
@@ -477,44 +455,62 @@ export async function runCommand(
           (p) => p.osuId === osuId && p.editionSlug === command.season,
         )
       : [];
-    const summary = list([
-      line("osu! ID", String(osuId)),
-      line("pp", statistics?.pp == null ? null : number.format(statistics.pp)),
-      line(
-        tr("Global rank"),
-        statistics?.globalRank == null
-          ? null
-          : `#${number.format(statistics.globalRank)}`,
-      ),
-      snapshot
-        ? line(
-            tr(snapshot.stale ? "liru_snapshot_stale" : "liru_snapshot_at"),
-            timestamp(snapshot.profile.fetchedAt),
-          )
-        : tr("liru_no_snapshot"),
-    ]);
-    return reply({
-      title: name,
-      description: `${summary}\n\n${publicLinks(tr, origin, osuId, command.season)} · ${link(tr("liru_osu_profile"), `https://osu.ppy.sh/users/${osuId}`)}`,
-      ...(command.season && {
+    return richReply(
+      {
+        title: name,
+        thumbnail: playerAvatar(osuId),
         fields: [
-          {
-            name: selected.length
-              ? safeText(selected[0].editionName)
-              : command.season,
-            value: selected.length
-              ? [...new Set(selected.map((row) => participationText(row, tr)))]
-                  .slice(0, 2)
-                  .join("\n")
-              : tr("liru_no_participation"),
-          },
+          ...metric("osu! ID", String(osuId)),
+          ...metric(
+            "pp",
+            statistics?.pp == null ? null : number.format(statistics.pp),
+          ),
+          ...metric(
+            tr("Global rank"),
+            statistics?.globalRank == null
+              ? null
+              : `#${number.format(statistics.globalRank)}`,
+          ),
+          ...(snapshot
+            ? metric(
+                tr(snapshot.stale ? "liru_snapshot_stale" : "liru_snapshot_at"),
+                timestamp(snapshot.profile.fetchedAt),
+                false,
+              )
+            : [{ name: tr("liru_no_snapshot"), value: "—", inline: false }]),
+          ...(command.season
+            ? [
+                {
+                  name: selected.length
+                    ? safeText(selected[0].editionName)
+                    : command.season,
+                  value: selected.length
+                    ? [
+                        ...new Set(
+                          selected.map((row) => participationText(row, tr)),
+                        ),
+                      ]
+                        .slice(0, 2)
+                        .join("\n")
+                    : tr("liru_no_participation"),
+                },
+              ]
+            : []),
         ],
-      }),
-    });
+      },
+      [
+        publicProfile(tr, origin, osuId, command.season),
+        {
+          label: tr("liru_osu_profile"),
+          url: `https://osu.ppy.sh/users/${osuId}`,
+        },
+      ],
+    );
   } catch (error) {
     return problem(
       tr,
       error instanceof ReadFailure ? error.kind : "unavailable",
+      origin,
       command.name,
     );
   }

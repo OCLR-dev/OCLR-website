@@ -3,6 +3,7 @@ import { publicCompetitionReadContract } from "../lib/competition-read-contracts
 import { editionSlugSchema } from "../lib/editions";
 import { explicitReadContracts } from "../lib/explicit-read-contracts";
 import { historicalArchiveSchema } from "../lib/historical-archive";
+import { categories } from "../lib/mappool-model";
 import {
   oclrProfileSchema,
   paginationSchema,
@@ -77,6 +78,7 @@ const competition = z
   })
   .nullable();
 const archiveMatch = historicalArchiveSchema.shape.matches.element;
+const archivePool = historicalArchiveSchema.shape.pools.element;
 const archivedTournament = z.object({
   edition: z.object({
     slug: editionSlugSchema,
@@ -87,6 +89,7 @@ const archivedTournament = z.object({
             .pick({
               id: true,
               label: true,
+              stage: true,
               teamA: true,
               teamB: true,
               scheduledAt: true,
@@ -94,6 +97,7 @@ const archivedTournament = z.object({
               forfeitWinner: true,
             })
             .extend({
+              stage: archiveMatch.shape.stage.default(""),
               review: z
                 .object({
                   status: archiveMatch.shape.review.unwrap().shape.status,
@@ -110,23 +114,87 @@ const archivedTournament = z.object({
             })
             .strip(),
         ),
+        players: z
+          .array(
+            historicalArchiveSchema.shape.players.element
+              .pick({ osuId: true, username: true, teamId: true, role: true })
+              .strip(),
+          )
+          .default([]),
+        pools: z
+          .array(
+            archivePool
+              .pick({ id: true, name: true })
+              .extend({
+                maps: z.array(
+                  archivePool.shape.maps.element
+                    .pick({
+                      slot: true,
+                      title: true,
+                      beatmapId: true,
+                      beatmapSetId: true,
+                      backgroundSetId: true,
+                      coverPath: true,
+                      stars: true,
+                    })
+                    .strip(),
+                ),
+              })
+              .strip(),
+          )
+          .default([]),
       })
       .optional(),
   }),
 });
+const publicPool = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  roundName: z.string(),
+  entries: z.array(
+    z.object({
+      category: z.enum(categories),
+      position: z.number().int().positive(),
+      beatmapId: z.number().int().positive(),
+      metadata: z.object({
+        setId: z.number().int(),
+        artist: z.string(),
+        title: z.string(),
+        difficulty: z.string(),
+        stars: z.number(),
+      }),
+    }),
+  ),
+});
+
+const overview = publicTournamentSchema.shape.overview.options;
+const databaseOverview = overview[1];
+const previewDocument = overview[2].shape.document;
 const tournament = publicTournamentSchema
-  .pick({ slug: true, name: true, registration: true })
+  .pick({ slug: true, name: true, registration: true, branding: true })
   .extend({
+    summary: publicTournamentSchema.shape.summary.optional(),
     rules: z.object({}).nullable(),
     overview: z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("database") }),
-      z.object({
-        kind: z.literal("historical_archive"),
-        rulebook: z.object({}).nullable(),
-      }),
+      databaseOverview
+        .pick({ kind: true })
+        .extend({
+          teams: databaseOverview.shape.teams.default([]),
+          pools: databaseOverview.shape.pools.default([]),
+          unavailable: databaseOverview.shape.unavailable.default([]),
+        })
+        .strip(),
+      overview[0]
+        .pick({ kind: true, counts: true, keyVisual: true })
+        .extend({
+          rulebook: z.object({}).nullable(),
+        })
+        .strip(),
       z.object({
         kind: z.literal("preview"),
-        document: z.object({ rules: z.array(z.unknown()) }),
+        document: previewDocument
+          .pick({ rules: true, pools: true, teams: true, schedule: true })
+          .strip(),
       }),
     ]),
   })
@@ -145,6 +213,10 @@ export type Fixture = NonNullable<
   z.infer<typeof competition>
 >["fixtures"][number];
 export type Fetch = typeof fetch;
+export type Tournament = z.infer<typeof tournament>;
+export type Archive = NonNullable<
+  z.infer<typeof archivedTournament>["edition"]["archive"]
+>;
 
 export class ReadFailure extends Error {
   constructor(readonly kind: "missing" | "limited" | "unavailable") {
@@ -266,6 +338,11 @@ export function publicReads(
         (await read(`/tournaments/${season}/competition`, competition)).data
           ?.fixtures ?? []
       );
+    },
+    async mappools(season: string) {
+      return (
+        await read(`/tournaments/${season}/mappools`, z.array(publicPool))
+      ).data;
     },
     async archive(season: string) {
       const { data } = await read(
