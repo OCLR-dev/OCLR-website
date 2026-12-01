@@ -31,7 +31,9 @@ import { RefereeAssignment } from "./referee-assignment";
 import { TimeZonePicker } from "./time-zone-picker";
 import { ZonedDateInput } from "./zoned-date-input";
 import { ConfirmMutation } from "./confirm-mutation";
+import "./fixture-manager.css";
 type Fixture = FixtureWorkspace["fixtures"][number];
+type QuickFilter = "all" | "no_ref" | "review" | "scheduled" | "ended";
 function FixtureForm({
   slug,
   data,
@@ -392,6 +394,12 @@ export function FixtureManager({
   const view =
     requested === "groups" || requested === "bracket" ? requested : "schedule";
   const [roundId, setRound] = useState("");
+  const [scheduleRound, setScheduleRound] = useState("");
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
+  const [search, setSearch] = useState("");
+  const [collapsedRounds, setCollapsedRounds] = useState<
+    Record<string, boolean>
+  >({});
   const [notice, setNotice] = useState("");
   const createButton = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<Fixture | "new" | null>(null);
@@ -417,121 +425,263 @@ export function FixtureManager({
   const bracket = fixtureBracket(slug, data);
   const groups = groupedFixtures(data, roundId);
   const poolNames = new Map(data.pools.map((pool) => [pool.id, pool.name]));
+  const roundById = new Map(data.rounds.map((r) => [r.round.id, r]));
+  const normalizedQuery = search.trim().toLowerCase();
+
+  function matchesFilter(f: Fixture, applyRoundFilter: boolean) {
+    if (applyRoundFilter && scheduleRound && f.roundId !== scheduleRound)
+      return false;
+    if (
+      quickFilter === "no_ref" &&
+      (f.referees.length > 0 ||
+        f.status === "ended" ||
+        f.status === "cancelled")
+    )
+      return false;
+    if (quickFilter === "review" && f.result?.state !== "submitted")
+      return false;
+    if (quickFilter === "scheduled" && f.status !== "scheduled") return false;
+    if (quickFilter === "ended" && f.status !== "ended") return false;
+    if (normalizedQuery) {
+      const homeLabel = fixtureSlot(data, f, "home").label;
+      const awayLabel = fixtureSlot(data, f, "away").label;
+      const roundName = roundById.get(f.roundId)?.round.name ?? "";
+      const poolName = f.mappoolId ? (poolNames.get(f.mappoolId) ?? "") : "";
+      const haystack = [
+        f.label,
+        roundName,
+        homeLabel,
+        awayLabel,
+        poolName,
+        ...f.referees.map((r) => r.username),
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
+    return true;
+  }
+
+  const unassignedCount = data.fixtures.filter(
+    (f) =>
+      f.referees.length === 0 &&
+      f.status !== "ended" &&
+      f.status !== "cancelled",
+  ).length;
+  const pendingReviewCount = data.fixtures.filter(
+    (f) => f.result?.state === "submitted",
+  ).length;
+  const populatedRounds = data.rounds
+    .map((r) => ({
+      id: r.round.id,
+      name: r.round.name,
+      count: data.fixtures.filter((f) => f.roundId === r.round.id).length,
+    }))
+    .filter((r) => r.count > 0);
+  const filteredSchedule = chronologicalFixtures(
+    data.fixtures.filter((f) => matchesFilter(f, true)),
+  );
+  const scheduleRoundGroups = (() => {
+    const bucketMap = new Map<
+      string,
+      { id: string; name: string; fixtures: Fixture[] }
+    >();
+    for (const f of filteredSchedule) {
+      const roundName = roundById.get(f.roundId)?.round.name ?? "";
+      const existing = bucketMap.get(f.roundId);
+      if (existing) existing.fixtures.push(f);
+      else bucketMap.set(f.roundId, { id: f.roundId, name: roundName, fixtures: [f] });
+    }
+    const list = [...bucketMap.values()];
+    return list.toSorted((a, b) => {
+      const aEnded = a.fixtures.every(
+        (f) => f.status === "ended" || f.status === "cancelled",
+      );
+      const bEnded = b.fixtures.every(
+        (f) => f.status === "ended" || f.status === "cancelled",
+      );
+      if (aEnded !== bEnded) return aEnded ? 1 : -1;
+      return 0;
+    });
+  })();
+  const filteredGroups = groups
+    .map((group) => ({
+      ...group,
+      fixtures: group.fixtures.filter((f) => matchesFilter(f, false)),
+    }))
+    .filter((group) => group.fixtures.length > 0);
+
   function open(fixture: Fixture | "new") {
     setEditing(fixture);
     editor.current?.showModal();
   }
   function card(f: Fixture) {
-    const round = data.rounds.find((r) => r.round.id === f.roundId);
+    const round = roundById.get(f.roundId);
     const poolName = f.mappoolId ? poolNames.get(f.mappoolId) : undefined;
+    const isMissingRef =
+      f.referees.length === 0 &&
+      f.status !== "ended" &&
+      f.status !== "cancelled";
+    const resultTone =
+      f.result?.publishedRevision !== null && f.result
+        ? "ok"
+        : f.result?.state === "submitted"
+          ? "warn"
+          : f.result?.state === "approved"
+            ? "ok"
+            : "muted";
     return (
       <>
         <header className="fixture-match-heading">
-          <div>
+          <div className="fixture-id-row">
             <h3 id={`match-${f.id}`}>{f.label}</h3>
-            <p className="small muted">{round?.round.name}</p>
-          </div>
-          <span className="badge">
-            {
+            <span className="badge fixture-status-badge" data-tone={f.status}>
               {
-                scheduled: tr("Scheduled"),
-                in_progress: tr("In progress"),
-                ended: tr("Ended"),
-                cancelled: tr("Cancelled"),
-              }[f.status]
-            }
-          </span>
-        </header>
-        <div className="fixture-matchup">
-          {(["home", "away"] as const).map((side) => {
-            const slot = fixtureSlot(data, f, side);
-            const source = data.fixtures.find(
-              (s) => s.id === slot.sourceMatchId,
-            );
-            return (
-              <div className="fixture-team" data-bracket-slot key={side}>
-                {side === "away" && (
-                  <span className="fixture-versus muted">{tr(" vs")}</span>
-                )}
-                <div>
-                  <strong>
-                    {!slot.teamId && source
-                      ? slot.kind === "loser"
-                        ? tr("Loser of match {value0}", {
-                            value0: source.label,
-                          })
-                        : tr("Winner of match {value0}", {
-                            value0: source.label,
-                          })
-                      : slot.label}
-                  </strong>
-                  {source && slot.teamId && (
-                    <small className="muted">
-                      {slot.kind === "loser" ? tr("Loser") : tr("Winner")}{" "}
-                      {tr(" of ")}
-                      {source.label}
-                    </small>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div className="fixture-summary">
+                {
+                  scheduled: tr("Scheduled"),
+                  in_progress: tr("In progress"),
+                  ended: tr("Ended"),
+                  cancelled: tr("Cancelled"),
+                }[f.status]
+              }
+            </span>
+          </div>
           <p className="fixture-time small muted">
             {f.scheduledAt
               ? tr(formatDate(f.scheduledAt, f.timeZone, tr.locale))
               : tr("Time TBA")}
           </p>
-          {viewManagement && (
-            <p className="fixture-pool small muted">
-              {poolName ? (
-                <>
-                  {tr("Associated mappool")} · {poolName}
-                </>
-              ) : (
-                tr("No mappool associated")
-              )}
-            </p>
+          {round && (
+            <p className="fixture-round-sub small muted">{round.round.name}</p>
           )}
-          <p className="fixture-publication small">
-            <span className="badge">
+        </header>
+        <div className="fixture-matchup-zone">
+          <div className="fixture-matchup">
+            {(["home", "away"] as const).map((side) => {
+              const slot = fixtureSlot(data, f, side);
+              const source = data.fixtures.find(
+                (s) => s.id === slot.sourceMatchId,
+              );
+              return (
+                <div className="fixture-team" data-bracket-slot key={side}>
+                  {side === "away" && (
+                    <span className="fixture-versus">{tr(" vs")}</span>
+                  )}
+                  <span
+                    className={`fixture-side-dot is-${side}`}
+                    aria-hidden="true"
+                  />
+                  <div className="fixture-team-name">
+                    <strong>
+                      {!slot.teamId && source
+                        ? slot.kind === "loser"
+                          ? tr("Loser of match {value0}", {
+                              value0: source.label,
+                            })
+                          : tr("Winner of match {value0}", {
+                              value0: source.label,
+                            })
+                        : slot.label}
+                    </strong>
+                    {source && slot.teamId && (
+                      <small className="muted">
+                        {slot.kind === "loser" ? tr("Loser") : tr("Winner")}{" "}
+                        {tr(" of ")}
+                        {source.label}
+                      </small>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="fixture-summary">
+            {viewManagement && (
+              <span className="fixture-pool fixture-meta-pill">
+                {poolName ? (
+                  <>
+                    {tr("Associated mappool")} · {poolName}
+                  </>
+                ) : (
+                  tr("No mappool associated")
+                )}
+              </span>
+            )}
+            <span
+              className="fixture-publication fixture-meta-pill"
+              data-tone={f.publishedAt ? "ok" : "draft"}
+            >
               {f.publishedAt
                 ? tr("Published fixture")
                 : tr("Unpublished fixture")}
-            </span>{" "}
-            ·{" "}
-            {f.result ? (
-              <>
-                {
+            </span>
+            <span
+              className="fixture-result-pill fixture-meta-pill"
+              data-tone={resultTone}
+            >
+              {f.result ? (
+                <>
                   {
-                    draft: tr("Draft result"),
-                    submitted: tr("Submitted result"),
-                    approved: tr("Approved result"),
-                  }[f.result.state]
-                }
-                {f.result.publishedRevision !== null && (
-                  <> · {tr("Published result")}</>
-                )}
-              </>
-            ) : (
-              tr("No result submitted")
-            )}
-          </p>
-          <p className="fixture-referees small muted">
-            {tr("Assigned referees:")}{" "}
-            {f.referees.map((r) => r.username).join(", ") || tr("None")}
-          </p>
+                    {
+                      draft: tr("Draft result"),
+                      submitted: tr("Submitted result"),
+                      approved: tr("Approved result"),
+                    }[f.result.state]
+                  }
+                  {f.result.publishedRevision !== null && (
+                    <> · {tr("Published result")}</>
+                  )}
+                </>
+              ) : (
+                tr("No result submitted")
+              )}
+            </span>
+          </div>
+        </div>
+        <div className="fixture-referees">
+          <span className="fixture-ref-label">{tr("Assigned referees:")} </span>
+          {f.referees.length ? (
+            <span className="fixture-ref-chips">
+              {f.referees.slice(0, 2).map((r, index) => (
+                <span
+                  className="fixture-ref-pill"
+                  key={r.osuId}
+                  title={r.username}
+                >
+                  {index > 0 && <span className="sr-only">, </span>}
+                  {r.username}
+                </span>
+              ))}
+              {f.referees.length > 2 && (
+                <span
+                  className="fixture-ref-pill is-more"
+                  title={f.referees.map((r) => r.username).join(", ")}
+                >
+                  +{f.referees.length - 2}
+                </span>
+              )}
+            </span>
+          ) : (
+            <span
+              className={
+                isMissingRef
+                  ? "fixture-ref-pill is-missing"
+                  : "fixture-ref-pill is-empty"
+              }
+            >
+              {tr("None")}
+            </span>
+          )}
         </div>
         <div className="actions fixture-actions">
           <Link
-            className="button"
+            className="button fixture-btn-referee"
             href={`/admin/tournaments/${slug}/matches/${f.id}/referee`}
           >
             {tr("Referee panel")}
           </Link>
           <Link
-            className="button"
+            className="button secondary fixture-btn-open"
             href={`/admin/tournaments/${slug}/matches/${f.id}`}
           >
             {tr("Open match")}
@@ -540,7 +690,7 @@ export function FixtureManager({
             <>
               <RefereeAssignment slug={slug} fixture={f} data={data} />
               <button
-                className="secondary"
+                className="secondary fixture-btn-manage"
                 type="button"
                 onClick={() => open(f)}
               >
@@ -559,6 +709,10 @@ export function FixtureManager({
           <article
             className="match-card fixture-card"
             key={f.id}
+            data-status={f.status}
+            data-needs-review={
+              f.result?.state === "submitted" ? "true" : undefined
+            }
             aria-labelledby={`match-${f.id}`}
           >
             {card(f)}
@@ -575,35 +729,141 @@ export function FixtureManager({
           {tr(notice)}
         </p>
       )}
-      <div className="fixture-toolbar" aria-busy={navigating}>
-        <WorkspaceTabs
-          appearance="line"
-          id="fixture-views"
-          label={tr("Fixture views")}
-          value={view}
-          items={[
-            { value: "schedule", label: "Schedule" },
-            { value: "groups", label: "Groups" },
-            { value: "bracket", label: "Bracket" },
-          ]}
-          onChange={(value) => {
-            const next = new URLSearchParams(query?.toString());
-            next.set("view", value);
-            startNavigation(() =>
-              router.replace(`?${next}`, { scroll: false }),
-            );
-          }}
-        />
-        {viewManagement && (
-          <button
-            type="button"
-            className="secondary"
-            disabled={!data.rounds.length}
-            ref={createButton}
-            onClick={() => open("new")}
-          >
-            {tr("Create a fixture")}
-          </button>
+      <div className="fixture-toolbar-card">
+        <div className="fixture-toolbar" aria-busy={navigating}>
+          <WorkspaceTabs
+            appearance="line"
+            id="fixture-views"
+            label={tr("Fixture views")}
+            value={view}
+            items={[
+              { value: "schedule", label: "Schedule" },
+              { value: "groups", label: "Groups" },
+              { value: "bracket", label: "Bracket" },
+            ]}
+            onChange={(value) => {
+              const next = new URLSearchParams(query?.toString());
+              next.set("view", value);
+              startNavigation(() =>
+                router.replace(`?${next}`, { scroll: false }),
+              );
+            }}
+          />
+          {data.canManage && (
+            <Link
+              className="button secondary fixture-schedule-link"
+              href={`/admin/tournaments/${slug}/matches/schedule-requests`}
+            >
+              {tr("Review schedule requests")}
+            </Link>
+          )}
+          {viewManagement && (
+            <button
+              type="button"
+              className="primary fixture-create-btn"
+              disabled={!data.rounds.length}
+              ref={createButton}
+              onClick={() => open("new")}
+            >
+              {tr("Create a fixture")}
+            </button>
+          )}
+        </div>
+        {view !== "bracket" && data.fixtures.length > 0 && (
+          <div className="fixture-filter-bar">
+            <label className="fixture-search">
+              <span className="sr-only">{tr("Search fixtures")}</span>
+              <input
+                type="search"
+                value={search}
+                maxLength={100}
+                placeholder={tr("Search match, team, or referee…")}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+            {view === "schedule" && populatedRounds.length > 1 && (
+              <div
+                className="fixture-chip-group"
+                role="group"
+                aria-label={tr("Round")}
+              >
+                <button
+                  type="button"
+                  className="secondary fixture-chip"
+                  aria-pressed={scheduleRound === ""}
+                  onClick={() => setScheduleRound("")}
+                >
+                  {tr("All rounds")}
+                </button>
+                {populatedRounds.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="secondary fixture-chip"
+                    aria-pressed={scheduleRound === r.id}
+                    onClick={() => setScheduleRound(r.id)}
+                  >
+                    <span>{r.name}</span>
+                    <span className="fixture-chip-count">{r.count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div
+              className="fixture-chip-group"
+              role="group"
+              aria-label={tr("Fixture status")}
+            >
+              <button
+                type="button"
+                className="secondary fixture-chip"
+                aria-pressed={quickFilter === "all"}
+                onClick={() => setQuickFilter("all")}
+              >
+                {tr("All statuses")}
+              </button>
+              {viewManagement && unassignedCount > 0 && (
+                <button
+                  type="button"
+                  className="secondary fixture-chip is-warn"
+                  aria-pressed={quickFilter === "no_ref"}
+                  onClick={() => setQuickFilter("no_ref")}
+                >
+                  <span>{tr("Needs referee")}</span>
+                  <span className="fixture-chip-count">{unassignedCount}</span>
+                </button>
+              )}
+              {pendingReviewCount > 0 && (
+                <button
+                  type="button"
+                  className="secondary fixture-chip is-warn"
+                  aria-pressed={quickFilter === "review"}
+                  onClick={() => setQuickFilter("review")}
+                >
+                  <span>{tr("Pending review")}</span>
+                  <span className="fixture-chip-count">
+                    {pendingReviewCount}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="secondary fixture-chip"
+                aria-pressed={quickFilter === "scheduled"}
+                onClick={() => setQuickFilter("scheduled")}
+              >
+                {tr("Scheduled")}
+              </button>
+              <button
+                type="button"
+                className="secondary fixture-chip"
+                aria-pressed={quickFilter === "ended"}
+                onClick={() => setQuickFilter("ended")}
+              >
+                {tr("Ended")}
+              </button>
+            </div>
+          </div>
         )}
       </div>
       {viewManagement && !data.rounds.length && (
@@ -624,14 +884,71 @@ export function FixtureManager({
         tabIndex={0}
       >
         {view === "schedule" &&
-          (data.fixtures.length ? (
-            cards(data.fixtures)
-          ) : (
+          (data.fixtures.length === 0 ? (
             <p className="muted">
               {viewManagement
                 ? tr("No fixtures yet.")
                 : tr("No matches assigned to you.")}
             </p>
+          ) : scheduleRoundGroups.length === 0 ? (
+            <p className="muted">{tr("No matching fixtures.")}</p>
+          ) : scheduleRoundGroups.length === 1 ? (
+            cards(scheduleRoundGroups[0].fixtures)
+          ) : (
+            <div className="fixture-round-groups">
+              {scheduleRoundGroups.map((group) => {
+                const collapsed = Boolean(collapsedRounds[group.id]);
+                const endedCount = group.fixtures.filter(
+                  (f) => f.status === "ended",
+                ).length;
+                const missingRefs = group.fixtures.filter(
+                  (f) =>
+                    f.referees.length === 0 &&
+                    f.status !== "ended" &&
+                    f.status !== "cancelled",
+                ).length;
+                return (
+                  <section key={group.id} className="fixture-round-section">
+                    <div className="fixture-round-head">
+                      <button
+                        type="button"
+                        className="fixture-round-toggle"
+                        aria-expanded={!collapsed}
+                        onClick={() =>
+                          setCollapsedRounds((current) => ({
+                            ...current,
+                            [group.id]: !current[group.id],
+                          }))
+                        }
+                      >
+                        <span
+                          className="fixture-round-chevron"
+                          aria-hidden="true"
+                        >
+                          {collapsed ? "▸" : "▾"}
+                        </span>
+                        <span>{group.name}</span>
+                        <span className="fixture-round-count">
+                          {group.fixtures.length}
+                        </span>
+                        {viewManagement && missingRefs > 0 && (
+                          <span
+                            className="fixture-meta-pill"
+                            data-tone="warn"
+                          >
+                            {tr("Needs referee")} · {missingRefs}
+                          </span>
+                        )}
+                      </button>
+                      <span className="muted small fixture-round-progress">
+                        {endedCount} / {group.fixtures.length} {tr("Ended")}
+                      </span>
+                    </div>
+                    {!collapsed && cards(group.fixtures)}
+                  </section>
+                );
+              })}
+            </div>
           ))}
         {view === "groups" && (
           <div className="stack">
@@ -651,15 +968,28 @@ export function FixtureManager({
                   ))}
               </select>
             </label>
-            {groups.length ? (
-              groups.map((group) => (
-                <section key={group.id}>
-                  <h2>{group.name}</h2>
-                  {cards(group.fixtures)}
-                </section>
-              ))
+            {filteredGroups.length ? (
+              <div className="fixture-round-groups">
+                {filteredGroups.map((group) => (
+                  <section key={group.id} className="fixture-round-section">
+                    <div className="fixture-round-head">
+                      <h2 className="fixture-group-heading">
+                        <span>{group.name}</span>
+                        <span className="fixture-round-count">
+                          {group.fixtures.length}
+                        </span>
+                      </h2>
+                    </div>
+                    {cards(group.fixtures)}
+                  </section>
+                ))}
+              </div>
             ) : (
-              <p className="muted">{tr("No group fixtures in this round.")}</p>
+              <p className="muted">
+                {groups.length
+                  ? tr("No matching fixtures.")
+                  : tr("No group fixtures in this round.")}
+              </p>
             )}
           </div>
         )}

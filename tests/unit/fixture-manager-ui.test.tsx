@@ -1,0 +1,171 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { english } from "../../src/i18n/translate";
+import { FixtureManager } from "../../src/components/fixture-manager";
+import type { FixtureWorkspace } from "../../src/lib/fixture-reads";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("../../src/i18n/shared", () => ({ useAppTranslations: () => english }));
+
+const baseData: FixtureWorkspace = {
+  canManage: true,
+  canViewAll: true,
+  timeZone: "Asia/Shanghai",
+  eligibleReferees: [
+    { osuId: 101, username: "Lapis" },
+    { osuId: 102, username: "Sonoaoi" },
+    { osuId: 103, username: "Tensorera" },
+  ],
+  stages: [],
+  rounds: [
+    {
+      stage: "exhibition",
+      round: {
+        id: "round-ex",
+        editionSlug: "s11",
+        stageId: "stage-ex",
+        name: "Exhibition",
+        position: 1,
+        version: 0,
+        scoringRules: null,
+        standingsRules: null,
+      },
+    },
+    {
+      stage: "group",
+      round: {
+        id: "round-gs",
+        editionSlug: "s11",
+        stageId: "stage-gs",
+        name: "Group Stage",
+        position: 2,
+        version: 0,
+        scoringRules: null,
+        standingsRules: null,
+      },
+    },
+  ],
+  teams: [
+    { id: "t1", name: "fuyukiS", captainId: 201, members: [], unpublished: false },
+    { id: "t2", name: "Phalaenopsis", captainId: 202, members: [], unpublished: false },
+  ],
+  pools: [
+    { id: "pool-ex", name: "Exhibition 3", roundId: "round-ex" },
+    { id: "pool-gs", name: "Group Stage", roundId: "round-gs" },
+  ],
+  fixtures: [
+    {
+      id: "fx-ex3",
+      editionSlug: "s11",
+      roundId: "round-ex",
+      mappoolId: "pool-ex",
+      label: "Exhibition 3",
+      homeTeamId: null,
+      awayTeamId: null,
+      exhibitionSides: {
+        redId: "ex-red",
+        blueId: "ex-blue",
+        redName: "Red Team",
+        blueName: "Blue Team",
+      },
+      homeSourceId: null,
+      homeSourceOutcome: null,
+      awaySourceId: null,
+      awaySourceOutcome: null,
+      scheduledAt: new Date("2026-11-22T12:00:00Z"),
+      timeZone: "Asia/Shanghai",
+      position: 3,
+      status: "ended",
+      version: 1,
+      assignmentRevision: 1,
+      streamRevision: 0,
+      publishedAt: new Date("2026-11-01T00:00:00Z"),
+      updatedAt: new Date("2026-11-22T14:00:00Z"),
+      referees: [
+        { osuId: 101, username: "Lapis" },
+        { osuId: 102, username: "Sonoaoi" },
+        { osuId: 103, username: "Tensorera" },
+        { osuId: 104, username: "DAQAO" },
+      ],
+      refereeIds: [101, 102, 103, 104],
+      result: {
+        fixtureId: "fx-ex3",
+        state: "approved",
+        version: 2,
+        currentRevision: 1,
+        latestImportId: null,
+        publishedRevision: 1,
+        publishedAt: new Date("2026-11-22T14:00:00Z"),
+      },
+    },
+    {
+      id: "fx-a1",
+      editionSlug: "s11",
+      roundId: "round-gs",
+      mappoolId: "pool-gs",
+      label: "A · 1",
+      homeTeamId: "t1",
+      awayTeamId: "t2",
+      homeSourceId: null,
+      homeSourceOutcome: null,
+      awaySourceId: null,
+      awaySourceOutcome: null,
+      scheduledAt: new Date("2026-12-06T12:30:00Z"),
+      timeZone: "Asia/Shanghai",
+      position: 1,
+      status: "scheduled",
+      version: 1,
+      assignmentRevision: 1,
+      streamRevision: 0,
+      publishedAt: new Date("2026-11-25T00:00:00Z"),
+      updatedAt: new Date("2026-11-25T00:00:00Z"),
+      referees: [],
+      refereeIds: [],
+      result: {
+        fixtureId: "fx-a1",
+        state: "submitted",
+        version: 1,
+        currentRevision: 1,
+        latestImportId: null,
+        publishedRevision: null,
+        publishedAt: null,
+      },
+    },
+  ],
+};
+
+describe("FixtureManager redesigned admin matches UI", () => {
+  beforeEach(() => vi.stubGlobal("React", React));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("renders unified toolbar, operational quick filters, active rounds first, referee overflow pills, and restrained actions", () => {
+    const html = renderToStaticMarkup(
+      <FixtureManager slug="s11" data={baseData} />,
+    );
+
+    expect(html).toContain("fixture-toolbar-card");
+    expect(html).toContain("Review schedule requests");
+    expect(html).toContain("Create a fixture");
+    expect(html).toContain("fixture-filter-bar");
+    expect(html).toContain("Needs referee");
+    expect(html).toContain("Pending review");
+    expect(html).toContain("fixture-round-section");
+
+    // Active round (Group Stage) appears before fully ended round (Exhibition)
+    expect(html.indexOf("A · 1")).toBeLessThan(html.indexOf("Exhibition 3"));
+
+    // Referee overflow collapses 4 referees to 2 pills + "+2"
+    expect(html).toContain("+2");
+    expect(html).toContain("fixture-ref-pill is-missing");
+
+    // Semantic status & review markers
+    expect(html).toContain('data-needs-review="true"');
+    expect(html).toContain("fixture-btn-referee");
+    expect(html).toContain("fixture-btn-open");
+    expect(html).toContain("Manage fixture");
+  });
+});
