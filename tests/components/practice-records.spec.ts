@@ -223,7 +223,7 @@ for (const theme of ["light", "dark"]) {
     await expect(form.getByRole("status")).toHaveText("Saved");
     await expect(history).toHaveCount(0);
   });
-  test(`${theme}: owner edits three stacked fields in one record column`, async ({
+  test(`${theme}: owner edits compact score, feel toggles, and note in one record column`, async ({
     page,
   }) => {
     const writes: Record<string, unknown>[] = [];
@@ -257,26 +257,18 @@ for (const theme of ["light", "dark"]) {
         name: "Practice comment",
         exact: true,
       });
-      const feel = form.getByRole("combobox", { name: "Feel", exact: true });
-      await expect(feel).toHaveValue("normal");
-      await expect(form.getByRole("button")).toHaveCount(0);
+      const feelGroup = form.getByRole("group", { name: "Feel", exact: true });
+      await expect(
+        feelGroup.getByRole("button", { name: "Okay", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(feelGroup.getByRole("button")).toHaveCount(3);
       const [scoreBox, feelBox, commentBox] = await Promise.all(
-        [score, feel, comment].map((control) => control.boundingBox()),
+        [score, feelGroup, comment].map((control) => control.boundingBox()),
       );
       if (!scoreBox || !feelBox || !commentBox) {
-        throw new Error("Expected all three practice fields to be visible");
+        throw new Error("Expected score, feel toggles, and note to be visible");
       }
-      expect(feelBox.x).toBeCloseTo(scoreBox.x);
-      expect(commentBox.x).toBeCloseTo(scoreBox.x);
-      expect(feelBox.width).toBeCloseTo(scoreBox.width);
-      expect(commentBox.width).toBeCloseTo(scoreBox.width);
-      for (const gap of [
-        feelBox.y - (scoreBox.y + scoreBox.height),
-        commentBox.y - (feelBox.y + feelBox.height),
-      ]) {
-        expect(gap).toBeGreaterThanOrEqual(0);
-        expect(gap).toBeLessThanOrEqual(6);
-      }
+      expect(commentBox.y).toBeGreaterThanOrEqual(scoreBox.y + scoreBox.height);
       await expect(own.getByRole("row")).toHaveCount(1);
       await expect(own.locator('td[data-own="true"] form')).toHaveCount(1);
       expect((await own.boundingBox())!.height).toBeLessThan(170);
@@ -287,7 +279,9 @@ for (const theme of ["light", "dark"]) {
         ),
       ).toBe(true);
       await comment.fill("Single-row practice note");
-      await feel.selectOption("good");
+      await feelGroup
+        .getByRole("button", { name: "Good", exact: true })
+        .click();
       await expect(form.getByRole("status")).toHaveText("Saved");
       expect(writes.at(-1)).not.toHaveProperty("rating");
       expect(writes.at(-1)).toMatchObject({
@@ -443,11 +437,10 @@ test("clears previously saved fields through autosave and omits the editor when 
   );
   await page.goto("/practice-records");
   const form = page.getByRole("form", { name: "My practice: NM1" });
-  await expect(form.getByRole("button")).toHaveCount(0);
+  const feelGroup = form.getByRole("group", { name: "Feel", exact: true });
+  await expect(form.getByRole("button", { name: "Retry" })).toHaveCount(0);
   await form.getByRole("spinbutton", { name: "Practice score" }).fill("");
-  await form
-    .getByRole("combobox", { name: "Feel", exact: true })
-    .selectOption("");
+  await feelGroup.getByRole("button", { name: "Okay", exact: true }).click();
   await form
     .getByRole("textbox", { name: "Practice comment", exact: true })
     .fill("");
@@ -459,7 +452,7 @@ test("clears previously saved fields through autosave and omits the editor when 
     comment: "",
     expectedVersion: 1,
   });
-  await expect(form.getByRole("button")).toHaveCount(0);
+  await expect(form.getByRole("button", { name: "Retry" })).toHaveCount(0);
   await page.goto("/practice-records?readonly");
   await expect(
     page.getByText("My saved comment", { exact: true }),
@@ -496,8 +489,9 @@ test("autosave keeps newer edits across Mods and confirms the same request after
   });
   await score.fill("910000");
   await form
-    .getByRole("combobox", { name: "Feel", exact: true })
-    .selectOption("good");
+    .getByRole("group", { name: "Feel", exact: true })
+    .getByRole("button", { name: "Good", exact: true })
+    .click();
   await comment.fill("First note");
   await expect(form.getByRole("status")).toHaveText("Unsaved changes");
   await page.clock.runFor(749);
@@ -522,7 +516,7 @@ test("autosave keeps newer edits across Mods and confirms the same request after
   await expect(form.getByRole("status")).toHaveText("Unsaved changes");
   await page.clock.runFor(750);
   await expect(form.getByRole("alert")).toBeVisible();
-  await expect(form.getByRole("button")).toHaveText("Retry");
+  await expect(form.getByRole("button", { name: "Retry" })).toBeVisible();
   expect(writes[1]).toMatchObject({
     expectedVersion: 2,
     comment: "Second note",
@@ -538,7 +532,7 @@ test("autosave keeps newer edits across Mods and confirms the same request after
   await expect(form.getByRole("status")).toHaveText("Unsaved changes");
   await page.clock.runFor(750);
   await expect(form.getByRole("status")).toHaveText("Saved");
-  await expect(form.getByRole("button")).toHaveCount(0);
+  await expect(form.getByRole("button", { name: "Retry" })).toHaveCount(0);
   expect(writes[3]).toMatchObject({
     expectedVersion: 3,
     comment: "Latest note",

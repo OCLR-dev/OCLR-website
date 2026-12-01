@@ -15,10 +15,12 @@ export function PracticeMatchImport({
   slug,
   poolId,
   applyScore,
+  drawerOnly = false,
 }: {
   slug: string;
   poolId: string;
   applyScore: ImportScore;
+  drawerOnly?: boolean;
 }) {
   const tr = useAppTranslations();
   const [match, setMatch] = useState("");
@@ -91,12 +93,8 @@ export function PracticeMatchImport({
     }
   }
 
-  return (
-    <details className={styles.importer}>
-      <summary>
-        <SheetIcon kind="download" />
-        {tr("Import from osu! match")}
-      </summary>
+  const content = (
+    <>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -135,6 +133,20 @@ export function PracticeMatchImport({
           {error}
         </p>
       )}
+    </>
+  );
+
+  if (drawerOnly) {
+    return <div className={styles.drawer}>{content}</div>;
+  }
+
+  return (
+    <details className={styles.importer}>
+      <summary>
+        <SheetIcon kind="download" />
+        {tr("Import from osu! match")}
+      </summary>
+      {content}
     </details>
   );
 }

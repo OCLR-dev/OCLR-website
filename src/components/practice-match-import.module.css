@@ -1,15 +1,20 @@
-.importer {
+.importer,
+.drawer {
   min-width: 0;
   border: 1px solid var(--site-border);
-  border-radius: 0.625rem;
+  border-radius: 0.65rem;
   background: var(--site-surface);
+}
+.drawer {
+  padding: 0.7rem 0.9rem;
+  border-color: var(--site-control-border, var(--site-border));
 }
 .importer summary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.875rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem;
   color: var(--site-accent);
   font-size: var(--text-support);
   font-weight: 700;
@@ -32,25 +37,38 @@
   transform: rotate(225deg);
 }
 .importer[open] {
-  padding-bottom: 0.875rem;
+  padding-bottom: 0.75rem;
 }
-.importer form {
+.importer form,
+.drawer form {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
   gap: 0.5rem;
   max-width: 48rem;
-  margin: 0.25rem 0.875rem;
 }
-.importer form label {
+.importer form {
+  margin: 0.25rem 0.85rem;
+}
+.drawer form {
+  margin: 0;
+}
+.importer form label,
+.drawer form label {
   flex: 1 1 16rem;
   min-width: 0;
+  margin: 0;
 }
 .importer > p,
 .importer > div:not(:empty) {
-  margin: 0.5rem 0.875rem 0;
+  margin: 0.45rem 0.85rem 0;
 }
-.importer > div {
+.drawer > p,
+.drawer > div:not(:empty) {
+  margin: 0.45rem 0 0;
+}
+.importer > div,
+.drawer > div {
   font-size: var(--text-support);
   font-weight: 650;
 }

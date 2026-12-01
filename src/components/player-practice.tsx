@@ -3,6 +3,7 @@ import {
   useEffect,
   useEffectEvent,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type Ref,
@@ -15,7 +16,6 @@ import { practiceWrite } from "@/lib/player-workspace-contracts";
 import {
   defaultFmMods,
   practiceValueSchema,
-  practiceFeels,
   fmPracticeMods,
   type FmPracticeMod,
   type PracticeVariant,
@@ -43,11 +43,22 @@ type PracticeRecord = Entry["records"][number];
 const empty: PracticeValue = { score: null, feel: null, comment: "" };
 type ImportEditors = RefObject<Map<string, ImportScore>>;
 const autosaveDelay = 750;
+const feelOrder: readonly PracticeFeel[] = ["good", "normal", "bad"];
+
 function practiceParticipants(data: PracticeWorkspace) {
   return [
     ...data.participants.filter((player) => player.osuId === data.actorId),
     ...data.participants.filter((player) => player.osuId !== data.actorId),
   ];
+}
+
+function hasSubmittedRecord(record: PracticeRecord | undefined): boolean {
+  if (!record || record.stale) return false;
+  return (
+    record.score !== null ||
+    record.feel !== null ||
+    record.comment.trim().length > 0
+  );
 }
 
 function PracticeTabs({
@@ -58,14 +69,21 @@ function PracticeTabs({
   panel,
   onChange,
   compact = false,
+  pill = false,
 }: {
   id: string;
   label: string;
-  items: { id: string; label: string; accessibleLabel?: string }[];
+  items: {
+    id: string;
+    label: string;
+    accessibleLabel?: string;
+    count?: number;
+  }[];
   value: string;
   panel: (id: string) => string;
   onChange: (id: string) => void;
   compact?: boolean;
+  pill?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -75,7 +93,7 @@ function PracticeTabs({
   return (
     <div
       ref={root}
-      className={`workspace-tabs ${styles.practiceTabs}${compact ? ` ${styles.variantTabs}` : ""}`}
+      className={`workspace-tabs ${styles.practiceTabs}${compact ? ` ${styles.variantTabs}` : ""}${pill ? ` ${styles.modPills}` : ""}`}
       role="tablist"
       aria-label={label}
       onKeyDown={(event) => {
@@ -109,6 +127,7 @@ function PracticeTabs({
           aria-label={item.accessibleLabel}
           aria-selected={value === item.id}
           aria-controls={panel(item.id)}
+          data-count={item.count !== undefined ? String(item.count) : undefined}
           tabIndex={tabStop === item.id ? 0 : -1}
           onFocus={() => setFocusedId(item.id)}
           onBlur={() => setFocusedId(null)}
@@ -124,7 +143,11 @@ function PracticeTabs({
 function PracticeComment({ comment }: { comment: string }) {
   const tr = useAppTranslations();
   if (comment.length <= 120 && comment.split("\n").length <= 3)
-    return <p className={styles.comment}>{comment}</p>;
+    return (
+      <p className={styles.comment} title={comment}>
+        {comment}
+      </p>
+    );
   return (
     <details className={styles.commentDisclosure}>
       <summary role="button" aria-label={tr("Read full comment")}>
@@ -163,7 +186,11 @@ function PracticeEditor({
   importRef: Ref<ImportScore>;
 }) {
   const tr = useAppTranslations();
-  const feelLabels = { bad: tr("Poor"), normal: tr("Okay"), good: tr("Good") };
+  const feelLabels: Record<PracticeFeel, string> = {
+    bad: tr("Poor"),
+    normal: tr("Okay"),
+    good: tr("Good"),
+  };
   const fm = entry.category === "FM";
   const initial =
     own && !own.stale
@@ -206,6 +233,17 @@ function PracticeEditor({
     setValue((current) => ({ ...current, ...changes }));
   }
   const label = slotLabel(entry.category, entry.position);
+  const isTeamBest =
+    !dirty &&
+    !stale &&
+    value.score !== null &&
+    teammates.every(
+      (record) =>
+        record.stale ||
+        record.score === null ||
+        record.mods !== (value.mods ?? undefined) ||
+        value.score! >= record.score,
+    );
   async function persist(snapshot: PracticeValue) {
     setValidation("");
     const parsed = practiceValueSchema.safeParse(snapshot);
@@ -293,76 +331,76 @@ function PracticeEditor({
         </p>
       )}
       <div className={styles.practiceRow}>
-        {fm && (
-          <label className="field">
-            <span className="sr-only">{tr("Mod combination")}</span>
-            <select
-              value={value.mods ?? ""}
-              onChange={(event) =>
+        <div className={styles.practiceTopRow}>
+          {fm && (
+            <label className={`field ${styles.practiceMods}`}>
+              <span className="sr-only">{tr("Mod combination")}</span>
+              <select
+                value={value.mods ?? ""}
+                onChange={(event) =>
+                  updateValue({
+                    mods: (event.target.value || null) as FmPracticeMod | null,
+                  })
+                }
+              >
+                <option value="">{tr("Mod combination")}</option>
+                {fmPracticeMods.map((mods) => (
+                  <option key={mods}>{mods}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className={`field ${styles.practiceScoreField}`}>
+            <span className="sr-only">{tr("Practice score")}</span>
+            <input
+              className={isTeamBest ? styles.bestScore : undefined}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={Number.MAX_SAFE_INTEGER}
+              step={1}
+              placeholder={tr("Score")}
+              value={value.score ?? ""}
+              aria-invalid={badScoreInput || undefined}
+              onChange={(event) => {
+                const input = event.currentTarget;
+                setBadScoreInput(input.validity.badInput);
                 updateValue({
-                  mods: (event.target.value || null) as FmPracticeMod | null,
-                })
-              }
-            >
-              <option value="">{tr("Mod combination")}</option>
-              {fmPracticeMods.map((mods) => (
-                <option key={mods}>{mods}</option>
-              ))}
-            </select>
+                  score: input.value === "" ? null : Number(input.value),
+                });
+              }}
+            />
+            {isTeamBest && (
+              <span className={styles.bestStar} aria-hidden="true">
+                ★
+              </span>
+            )}
           </label>
-        )}
-        <label className="field">
-          <span className="sr-only">{tr("Practice score")}</span>
-          <input
-            className={
-              !dirty &&
-              !stale &&
-              value.score !== null &&
-              teammates.every(
-                (record) =>
-                  record.stale ||
-                  record.score === null ||
-                  record.mods !== (value.mods ?? undefined) ||
-                  value.score! >= record.score,
-              )
-                ? styles.bestScore
-                : undefined
-            }
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={Number.MAX_SAFE_INTEGER}
-            step={1}
-            placeholder={tr("Score")}
-            value={value.score ?? ""}
-            aria-invalid={badScoreInput || undefined}
-            onChange={(event) => {
-              const input = event.currentTarget;
-              setBadScoreInput(input.validity.badInput);
-              updateValue({
-                score: input.value === "" ? null : Number(input.value),
-              });
-            }}
-          />
-        </label>
-        <label className="field">
-          <span className="sr-only">{tr("Feel")}</span>
-          <select
-            value={value.feel ?? ""}
-            onChange={(event) =>
-              updateValue({
-                feel: (event.target.value || null) as PracticeFeel | null,
-              })
-            }
+          <div
+            className={styles.feelSegment}
+            role="group"
+            aria-label={tr("Feel")}
           >
-            <option value="">{tr("Feel")}</option>
-            {practiceFeels.map((feel) => (
-              <option key={feel} value={feel}>
-                {feelLabels[feel]}
-              </option>
-            ))}
-          </select>
-        </label>
+            {feelOrder.map((feel) => {
+              const pressed = value.feel === feel;
+              return (
+                <button
+                  key={feel}
+                  type="button"
+                  className={styles.feelButton}
+                  data-feel={feel}
+                  aria-pressed={pressed}
+                  title={`${tr("Feel")}: ${feelLabels[feel]}`}
+                  onClick={() =>
+                    updateValue({ feel: pressed ? null : feel })
+                  }
+                >
+                  {feelLabels[feel]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <label className={`field ${styles.practiceComment}`}>
           <span className="sr-only">{tr("Practice comment")}</span>
           <textarea
@@ -419,6 +457,7 @@ function PracticeEntry({
   slug,
   onDirty,
   hidden,
+  onRecordSaved,
 }: {
   entry: Entry;
   data: PracticeWorkspace;
@@ -426,6 +465,7 @@ function PracticeEntry({
   onDirty: (id: string, dirty: boolean) => void;
   hidden: boolean;
   importEditors: ImportEditors;
+  onRecordSaved: (entryId: string, submitted: boolean) => void;
 }) {
   const tr = useAppTranslations();
   const feelLabels = { bad: tr("Poor"), normal: tr("Okay"), good: tr("Good") };
@@ -483,13 +523,27 @@ function PracticeEntry({
             <BeatmapCover setId={entry.metadata.setId} compact />
           </div>
           <div className={styles.mapHeading}>
-            <div className={styles.mapTop}>
+            <div className={styles.mapLine1}>
               <span
                 className={styles.slotBadge}
                 style={{ background: slotMod.bg, color: slotMod.color }}
               >
                 {label}
               </span>
+              <h2
+                id={`map-${entry.id}`}
+                className={styles.mapTitle}
+                title={`${entry.metadata.artist} — ${entry.metadata.title}`}
+              >
+                <a
+                  href={links.web ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={tr("Open on osu!")}
+                >
+                  {entry.metadata.artist} — {entry.metadata.title}
+                </a>
+              </h2>
               <button
                 type="button"
                 className={`secondary ${styles.copyButton}`}
@@ -517,57 +571,39 @@ function PracticeEntry({
                 <SheetIcon kind={copyState === "copied" ? "check" : "copy"} />
               </button>
             </div>
-            {fm && (
-              <PracticeTabs
-                id={tabsId}
-                label={`${tr("Mod combinations")} · ${label}`}
-                items={variants.map((item) => {
-                  const { variant } = item;
-                  const own = entriesForVariant(item).find(
-                    (record) => record.userId === data.actorId,
-                  );
-                  const mods = own ? own.mods : defaultFmMods[variant];
-                  return {
-                    id: String(variant),
-                    label: mods ?? String(variant),
-                    accessibleLabel: mods
-                      ? `${variant} · ${mods}`
-                      : String(variant),
-                  };
-                })}
-                value={selected}
-                panel={panelId}
-                onChange={setSelected}
-                compact
-              />
-            )}
-            <div className={styles.identity}>
-              <h2
-                id={`map-${entry.id}`}
-                title={`${entry.metadata.artist} — ${entry.metadata.title}`}
-              >
-                <a
-                  href={links.web ?? undefined}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={tr("Open on osu!")}
-                >
-                  {entry.metadata.artist} — {entry.metadata.title}
-                </a>
-              </h2>
+            <div className={styles.mapLine2}>
               <p
                 className={styles.mapMetadata}
                 title={`${entry.metadata.difficulty} · ${entry.metadata.mapper}`}
               >
                 {entry.metadata.difficulty} · {entry.metadata.mapper}
+                {entry.category === "FM" && data.pool?.fmMode
+                  ? ` · ${fmPolicyName(data.pool.fmMode)}${data.pool.fmRestrictions ? ` (${data.pool.fmRestrictions})` : ""}`
+                  : ""}
               </p>
-              {entry.category === "FM" && data.pool?.fmMode && (
-                <p className="muted small">
-                  {fmPolicyName(data.pool.fmMode)}
-                  {data.pool.fmRestrictions
-                    ? ` · ${data.pool.fmRestrictions}`
-                    : ""}
-                </p>
+              {fm && (
+                <PracticeTabs
+                  id={tabsId}
+                  label={`${tr("Mod combinations")} · ${label}`}
+                  items={variants.map((item) => {
+                    const { variant } = item;
+                    const own = entriesForVariant(item).find(
+                      (record) => record.userId === data.actorId,
+                    );
+                    const mods = own ? own.mods : defaultFmMods[variant];
+                    return {
+                      id: String(variant),
+                      label: mods ?? String(variant),
+                      accessibleLabel: mods
+                        ? `${variant} · ${mods}`
+                        : String(variant),
+                    };
+                  })}
+                  value={selected}
+                  panel={panelId}
+                  onChange={setSelected}
+                  compact
+                />
               )}
             </div>
             {copyState === "copied" && (
@@ -585,32 +621,59 @@ function PracticeEntry({
         {practiceParticipants(data).map((player) => {
           const record = records.find((value) => value.userId === player.osuId);
           const own = player.osuId === data.actorId;
+          const bestForMods = record ? bestScores.get(record.mods) : undefined;
+          const isBest =
+            Boolean(record) &&
+            !record!.stale &&
+            record!.score !== null &&
+            bestForMods !== undefined &&
+            record!.score === bestForMods;
+          const barPct =
+            record &&
+            !record.stale &&
+            record.score !== null &&
+            bestForMods &&
+            bestForMods > 0
+              ? Math.max(12, Math.round((record.score / bestForMods) * 100))
+              : 0;
           const display = record ? (
             <div className={styles.comparisonRecord}>
-              {record.stale && (
-                <span className="badge">{tr("Previous map context")}</span>
+              {(record.stale || record.mods) && (
+                <div className={styles.recordMetaBadges}>
+                  {record.stale && (
+                    <span className="badge">{tr("Previous map context")}</span>
+                  )}
+                  {record.mods && (
+                    <span className={styles.modMiniBadge}>{record.mods}</span>
+                  )}
+                </div>
               )}
-              {record.mods && <span className="badge">{record.mods}</span>}
               <div className={styles.comparisonValues}>
-                <strong
-                  className={
-                    !record.stale &&
-                    record.score !== null &&
-                    record.score === bestScores.get(record.mods)
-                      ? styles.bestScore
-                      : undefined
-                  }
-                >
+                <strong className={isBest ? styles.bestScore : undefined}>
+                  {isBest && (
+                    <span className={styles.bestInlineStar} aria-hidden="true">
+                      ★
+                    </span>
+                  )}
                   <span className="sr-only">{tr("Practice score")}: </span>
                   {record.score?.toLocaleString(tr.locale) ?? "—"}
                 </strong>
                 {record.feel && (
-                  <span className={styles.feel}>
+                  <span className={styles.feelPill} data-feel={record.feel}>
                     <span className="sr-only">{tr("Feel")}: </span>
                     {feelLabels[record.feel]}
                   </span>
                 )}
               </div>
+              {barPct > 0 && (
+                <div className={styles.scoreBarTrack} aria-hidden="true">
+                  <div
+                    className={styles.scoreBarFill}
+                    data-best={isBest || undefined}
+                    style={{ width: `${barPct}%` }}
+                  />
+                </div>
+              )}
               {record.comment && <PracticeComment comment={record.comment} />}
             </div>
           ) : (
@@ -654,12 +717,24 @@ function PracticeEntry({
                             teammates={item.records.filter(
                               (record) => record.userId !== data.actorId,
                             )}
-                            onSaved={(variant, latest) =>
-                              setSaved((previous) => ({
-                                ...previous,
-                                [variant]: latest,
-                              }))
-                            }
+                            onSaved={(variant, latest) => {
+                              setSaved((previous) => {
+                                const next = {
+                                  ...previous,
+                                  [variant]: latest,
+                                };
+                                const anySubmitted = variants.some((v) => {
+                                  const candidate =
+                                    next[v.variant] ??
+                                    v.records.find(
+                                      (r) => r.userId === data.actorId,
+                                    );
+                                  return hasSubmittedRecord(candidate);
+                                });
+                                onRecordSaved(entry.id, anySubmitted);
+                                return next;
+                              });
+                            }}
                           />
                         )}
                       </div>
@@ -685,6 +760,10 @@ export function PlayerPractice({
     router = useRouter();
   const importEditors = useRef(new Map<string, ImportScore>());
   const [dirtyIds, setDirtyIds] = useState<string[]>([]);
+  const [importOpen, setImportOpen] = useState(false);
+  const [ownFilledOverrides, setOwnFilledOverrides] = useState<
+    Record<string, boolean>
+  >({});
   const [onDirty] = useState(
     () => (id: string, dirty: boolean) =>
       setDirtyIds((ids) =>
@@ -699,16 +778,30 @@ export function PlayerPractice({
   useUnsavedWorkspace(dirty);
   const proceed = () =>
     !dirty || window.confirm(tr("Discard your unsaved changes?"));
-  const entries = data.pool?.entries.toSorted(compareMappoolSlots) ?? [];
+  const entries = useMemo(
+    () => data.pool?.entries.toSorted(compareMappoolSlots) ?? [],
+    [data.pool],
+  );
   const mods = mappoolSlotOrder.filter((category) =>
     entries.some((entry) => entry.category === category),
   );
   const filters = [
-    { id: "all", label: tr("All beatmaps") },
-    ...mods.map((category) => ({ id: category, label: category })),
+    { id: "all", label: tr("All beatmaps"), count: entries.length },
+    ...mods.map((category) => ({
+      id: category,
+      label: category,
+      count: entries.filter((entry) => entry.category === category).length,
+    })),
   ];
   const [selectedMod, setSelectedMod] = useState("all");
   const filter = filters.find((item) => item.id === selectedMod) ?? filters[0];
+  const visibleEntries = useMemo(
+    () =>
+      filter.id === "all"
+        ? entries
+        : entries.filter((entry) => entry.category === filter.id),
+    [entries, filter.id],
+  );
   const recordsLabel = `${tr("Team practice records")} · ${filter.label}`;
   const players = practiceParticipants(data);
   const teammateCount = players.filter(
@@ -762,9 +855,27 @@ export function PlayerPractice({
   const fullscreenLabel = isFullscreen
     ? tr("Exit full screen")
     : tr("Full screen");
+  const canImport = !data.readOnly && Boolean(data.pool?.entries.length);
+
+  function playerFilledCount(osuId: number) {
+    return visibleEntries.filter((entry) => {
+      if (osuId === data.actorId && entry.id in ownFilledOverrides) {
+        return ownFilledOverrides[entry.id];
+      }
+      const allRecords = [
+        ...entry.records,
+        ...(entry.fmVariants?.flatMap((variant) => variant.records) ?? []),
+      ];
+      return allRecords.some(
+        (record) => record.userId === osuId && hasSubmittedRecord(record),
+      );
+    }).length;
+  }
+
   return (
     <div className={styles.workspace}>
-      <div className={styles.practiceToolbar}>
+      {/* Strip 1: Pool tabs + compact utility controls */}
+      <div className={styles.topStrip}>
         <div className={styles.poolTabs}>
           {data.pools.length ? (
             <PracticeTabs
@@ -790,40 +901,49 @@ export function PlayerPractice({
             <p className="muted small">{tr("No published mappools yet")}</p>
           )}
         </div>
-        <button
-          type="button"
-          className={`secondary ${styles.reloadButton}`}
-          aria-label={tr("Reload team records")}
-          title={tr("Reload team records")}
-          onClick={() => window.location.reload()}
-        >
-          <SheetIcon kind="reload" />
-        </button>
+        <div className={styles.utilityActions}>
+          {data.readOnly ? (
+            <span className={styles.readonlyPill}>
+              {tr("This player workspace is read-only.")}
+            </span>
+          ) : (
+            <span
+              className={styles.autosaveChip}
+              title={tr("Practice changes save automatically.")}
+            >
+              <SheetIcon kind="save" />
+              <span>{tr("Practice changes save automatically.")}</span>
+            </span>
+          )}
+          {canImport && (
+            <button
+              type="button"
+              className={`secondary ${styles.importToggleButton}`}
+              aria-expanded={importOpen}
+              onClick={() => setImportOpen((current) => !current)}
+            >
+              <SheetIcon kind="download" />
+              <span>{tr("Import from osu! match")}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={`secondary ${styles.reloadButton}`}
+            aria-label={tr("Reload team records")}
+            title={tr("Reload team records")}
+            onClick={() => window.location.reload()}
+          >
+            <SheetIcon kind="reload" />
+          </button>
+        </div>
       </div>
-      <div className={styles.sheetInfo}>
-        <p className="muted small">
-          {data.team
-            ? tr("Shared with {value0}. Only you can edit your own records.", {
-                value0: data.team.name,
-              })
-            : tr(
-                "You can save practice before joining a team. Your records become visible to your team when assigned.",
-              )}
-        </p>
-        {data.readOnly ? (
-          <p className="notice">{tr("This player workspace is read-only.")}</p>
-        ) : (
-          <p className={`muted small ${styles.autosaveHint}`}>
-            <SheetIcon kind="save" />
-            {tr("Practice changes save automatically.")}
-          </p>
-        )}
-      </div>
-      {!data.readOnly && data.pool && data.pool.entries.length > 0 && (
+
+      {canImport && importOpen && data.pool && (
         <PracticeMatchImport
           key={data.pool.id}
           slug={slug}
           poolId={data.pool.id}
+          drawerOnly
           applyScore={async (candidate) => {
             const apply = importEditors.current.get(
               `${candidate.entryId}-${candidate.variant}`,
@@ -832,6 +952,7 @@ export function PlayerPractice({
           }}
         />
       )}
+
       {data.pool?.entries.length ? (
         <dialog
           ref={poolFrame}
@@ -849,7 +970,8 @@ export function PlayerPractice({
             aria-labelledby={`practice-pool-tab-${data.pool.id}`}
             className={styles.practicePool}
           >
-            <div className={styles.practiceToolbar}>
+            {/* Strip 2: Mod pills + compact shared context & fullscreen */}
+            <div className={styles.filterStrip}>
               <div className={styles.poolTabs}>
                 <PracticeTabs
                   id="practice-mod-tab"
@@ -861,20 +983,38 @@ export function PlayerPractice({
                     setSelectedMod(id);
                     if (viewport.current) viewport.current.scrollTop = 0;
                   }}
+                  pill
                 />
               </div>
-              <button
-                ref={fullscreenButton}
-                type="button"
-                className={`secondary ${styles.iconButton}`}
-                aria-label={fullscreenLabel}
-                title={fullscreenLabel}
-                onClick={toggleFullscreen}
-              >
-                <SheetIcon
-                  kind={isFullscreen ? "fullscreen-exit" : "fullscreen"}
-                />
-              </button>
+              <div className={styles.filterMeta}>
+                <p className={styles.sharedHint}>
+                  {data.team
+                    ? tr(
+                        "Shared with {value0}. Only you can edit your own records.",
+                        { value0: data.team.name },
+                      )
+                    : tr(
+                        "You can save practice before joining a team. Your records become visible to your team when assigned.",
+                      )}
+                </p>
+                <div className={styles.feelLegend} aria-hidden="true">
+                  <span data-feel="good">{tr("Good")}</span>
+                  <span data-feel="normal">{tr("Okay")}</span>
+                  <span data-feel="bad">{tr("Poor")}</span>
+                </div>
+                <button
+                  ref={fullscreenButton}
+                  type="button"
+                  className={`secondary ${styles.iconButton}`}
+                  aria-label={fullscreenLabel}
+                  title={fullscreenLabel}
+                  onClick={toggleFullscreen}
+                >
+                  <SheetIcon
+                    kind={isFullscreen ? "fullscreen-exit" : "fullscreen"}
+                  />
+                </button>
+              </div>
             </div>
             <div
               id="practice-mod-panel"
@@ -913,28 +1053,46 @@ export function PlayerPractice({
                   <thead>
                     <tr>
                       <th scope="col">{tr("Beatmap")}</th>
-                      {players.map((player) => (
-                        <th
-                          scope="col"
-                          key={player.osuId}
-                          data-own={player.osuId === data.actorId}
-                        >
-                          <div className={styles.memberHeading}>
-                            <Avatar
-                              osuId={player.osuId}
-                              username={player.username}
-                            />
-                            <div className={styles.memberName}>
-                              <strong title={player.username}>
-                                {player.username}
-                              </strong>
-                              {player.osuId === data.actorId && (
-                                <small>{tr("My practice")}</small>
-                              )}
+                      {players.map((player) => {
+                        const filled = playerFilledCount(player.osuId);
+                        const total = visibleEntries.length;
+                        const pct = total
+                          ? Math.round((filled / total) * 100)
+                          : 0;
+                        const isOwn = player.osuId === data.actorId;
+                        return (
+                          <th scope="col" key={player.osuId} data-own={isOwn}>
+                            <div className={styles.memberHeading}>
+                              <Avatar
+                                osuId={player.osuId}
+                                username={player.username}
+                              />
+                              <div className={styles.memberName}>
+                                <div className={styles.memberTitleRow}>
+                                  <strong title={player.username}>
+                                    {player.username}
+                                  </strong>
+                                  {isOwn && <small>{tr("My practice")}</small>}
+                                </div>
+                                <div
+                                  className={styles.memberProgress}
+                                  aria-hidden="true"
+                                >
+                                  <span className={styles.memberProgressTrack}>
+                                    <span
+                                      className={styles.memberProgressFill}
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </span>
+                                  <span className={styles.memberProgressCount}>
+                                    {filled}/{total}
+                                  </span>
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </th>
-                      ))}
+                          </th>
+                        );
+                      })}
                     </tr>
                   </thead>
                   {entries.map((entry) => (
@@ -945,6 +1103,13 @@ export function PlayerPractice({
                       data={data}
                       entry={entry}
                       onDirty={onDirty}
+                      onRecordSaved={(entryId, submitted) =>
+                        setOwnFilledOverrides((prev) =>
+                          prev[entryId] === submitted
+                            ? prev
+                            : { ...prev, [entryId]: submitted },
+                        )
+                      }
                       hidden={
                         filter.id !== "all" && entry.category !== filter.id
                       }
