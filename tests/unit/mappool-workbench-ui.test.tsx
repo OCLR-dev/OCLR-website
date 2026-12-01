@@ -86,6 +86,33 @@ describe("SelectionWorkbench redesigned UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
 
+  it("renders newer candidates first when the workspace opens", () => {
+    const [earlier, later] = populatedData.candidates;
+    const data = {
+      ...populatedData,
+      candidates: [
+        { ...earlier, createdAt: new Date("2026-11-27T12:00:00Z") },
+        { ...later, category: earlier.category },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <SelectionWorkbench
+          slug="s11"
+          initialData={data}
+          writable
+          viewerId={1001}
+          officialPools={null}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(
+      [...html.matchAll(/<article[^>]*aria-label="BID (\d+)"/g)].map((match) =>
+        Number(match[1]),
+      ),
+    ).toEqual([later.beatmapId, earlier.beatmapId]);
+  });
+
   it("collapses importer by default when candidates exist and renders all filter controls", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">

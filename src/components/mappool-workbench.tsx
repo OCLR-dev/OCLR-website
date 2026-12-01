@@ -875,16 +875,15 @@ export function SelectionWorkbench({
     return true;
   }
 
-  const orderedCandidates =
-    sortBy === "recent"
-      ? data.candidates
-      : [...data.candidates].sort((a, b) => {
-          if (sortBy === "sr_desc")
-            return (b.metadata.stars ?? -1) - (a.metadata.stars ?? -1);
-          if (sortBy === "sr_asc")
-            return (a.metadata.stars ?? 999) - (b.metadata.stars ?? 999);
-          return b.commentCount - a.commentCount;
-        });
+  const orderedCandidates = [...data.candidates].sort((a, b) => {
+    if (sortBy === "recent")
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    if (sortBy === "sr_desc")
+      return (b.metadata.stars ?? -1) - (a.metadata.stars ?? -1);
+    if (sortBy === "sr_asc")
+      return (a.metadata.stars ?? 999) - (b.metadata.stars ?? 999);
+    return b.commentCount - a.commentCount;
+  });
 
   const visibleCount = categoryCandidates.filter(matchesFilters).length;
 

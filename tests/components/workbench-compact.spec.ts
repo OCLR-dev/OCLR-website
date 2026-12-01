@@ -8,7 +8,68 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/**/mappools", (route) =>
     route.fulfill({ json: { rounds: [], pools: [], entries: [] } }),
   );
-  await page.route("**/api/osu-images/{cover,list}/*", (route) => route.abort());
+  await page.route("**/api/osu-images/{cover,list}/*", (route) =>
+    route.abort(),
+  );
+});
+
+test("restores newest-first order after refreshing and switching sort", async ({
+  page,
+}) => {
+  const candidates = [
+    { beatmapId: 203, createdAt: "2026-01-01T10:00:00Z", stars: 4 },
+    { beatmapId: 101, createdAt: "2026-01-01T11:00:00Z", stars: 6 },
+    { beatmapId: 202, createdAt: "2026-01-02T09:00:00Z", stars: 5 },
+  ].map(({ beatmapId, createdAt, stars }) => ({
+    id: `candidate-${beatmapId}`,
+    beatmapId,
+    createdAt,
+    metadataFetchedAt: createdAt,
+    category: "unassigned",
+    authorId: 1,
+    authorName: "Synthetic Pooler",
+    roundIds: [],
+    skillsetTags: [],
+    skillsetVersion: 1,
+    commentCount: 0,
+    metadata: {
+      setId: beatmapId,
+      title: `Song ${beatmapId}`,
+      artist: "Test",
+      mapper: "Test",
+      difficulty: "Hard",
+      stars,
+      bpm: 150,
+      duration: 90,
+    },
+  }));
+  await page.route(
+    "**/api/admin/tournaments/synthetic/mappool-workbench",
+    (route) =>
+      route.fulfill({
+        json: {
+          archived: false,
+          asOf: "2026-01-03T00:00:00Z",
+          rounds: [],
+          candidates,
+        },
+      }),
+  );
+  await page.goto("/workbench-compact?locale=en");
+  await page.getByRole("button", { name: "Refresh list" }).click();
+  const cards = page.getByRole("article", { name: /^BID / });
+  await expect(cards).toHaveCount(3);
+  const order = () =>
+    cards.evaluateAll((rows) =>
+      rows.map((row) => row.getAttribute("aria-label")),
+    );
+  const sort = page.getByRole("combobox", { name: "Sort candidates" });
+  await expect(sort).toHaveValue("recent");
+  await expect.poll(order).toEqual(["BID 202", "BID 101", "BID 203"]);
+  await sort.selectOption("sr_asc");
+  await expect.poll(order).toEqual(["BID 203", "BID 202", "BID 101"]);
+  await sort.selectOption("recent");
+  await expect.poll(order).toEqual(["BID 202", "BID 101", "BID 203"]);
 });
 
 test("checks history before adding and confirms candidate deletion", async ({
