@@ -126,7 +126,13 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     );
 
     expect(html).toContain("mappool-context-top");
+    expect(html).toContain("mappool-context-divider");
     expect(html).toContain("mappool-pool-dot is-published");
+    expect(html).toContain("mappool-pool-count");
+    expect(html).toContain("mappool-pool-submeta");
+    expect(html).toContain("NM 1 · HD 1");
+    expect(html).toContain("mappool-resource-actions");
+    expect(html).toContain("mappool-publish-actions");
     expect(html).toContain("mappool-tool-nav");
     expect(html).toContain("mappool-mod-bar");
 
@@ -136,8 +142,57 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain('data-empty="true"');
     expect(html).toContain(">HR (0)</button>");
 
-    // Mod-colored slot badges
-    expect(html).toContain('class="mappool-slot-badge" data-category="NM">NM1<');
+    // Two-tier order rail structure and Mod-colored slot badges
+    expect(html).toContain("mappool-order-primary");
+    expect(html).toContain("mappool-order-stepper");
+    expect(html).toContain(
+      'class="mappool-slot-badge" data-category="NM">NM1<',
+    );
     expect(html).toContain('data-category="NM"');
+
+    // Scoped BeatmapDetails telemetry hooks retain exact base star rating copy
+    expect(html).toContain("beatmap-stat-stars");
+    expect(html).toContain("5.72</strong>  ★ base");
+    expect(html).toContain("beatmap-bid");
+    expect(html).toContain("mappool-studio-card");
+    expect(html).toContain("mappool-batch-dock");
+    expect(html).toContain("mappool-settings-card");
+  });
+
+  it("marks configured resource links and cached/replay states via styling hooks", () => {
+    const withMedia: MappoolWorkspace = {
+      ...baseData,
+      pools: [
+        {
+          ...baseData.pools[0],
+          showcaseVodUrl: "https://example.test/vod",
+          mappackUrl: null,
+        },
+        baseData.pools[1],
+      ],
+      entries: [
+        {
+          ...baseData.entries[0],
+          replayCount: 2,
+          beatmapCached: true,
+        },
+        baseData.entries[1],
+      ],
+    };
+
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={withMedia}
+          canPlayReplays
+          canManageReplays
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toContain("mappool-resource-btn is-configured");
+    expect(html).toContain('data-has-replays="true"');
+    expect(html).toContain('data-cached="true"');
   });
 });

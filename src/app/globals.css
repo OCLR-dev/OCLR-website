@@ -2908,9 +2908,9 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .mappool-workbench .mappool-entry-controls {
   display: grid;
   padding: 0.85rem;
-  border: 1px solid #303449;
+  border: 1px solid var(--site-border, var(--color-border));
   border-radius: 0.65rem;
-  background: #101422;
+  background: var(--site-raised, var(--color-surface));
   min-width: 0;
   gap: 0.65rem;
 }
@@ -5762,8 +5762,8 @@ html:lang(zh-Hant) .eyebrow {
 }
 .mappool-workbench .mappool-rounds button,
 .mappool-workbench .mappool-pools button {
-  border-color: #303449;
-  background: #0d1120;
+  border-color: var(--site-border, var(--color-border));
+  background: var(--site-raised, var(--color-surface));
 }
 .mappool-workbench .mappool-mods {
   padding: 0.5rem;
@@ -5776,16 +5776,11 @@ html:lang(zh-Hant) .eyebrow {
 }
 .mappool-workbench .mappool-mods button[data-empty] {
   border-style: dashed;
-  border-color: #35394d;
+  border-color: var(--site-border, var(--color-border));
 }
 
 .mappool-workbench .mappool-policy {
   margin: 0.4rem 0 0;
-}
-
-.mappool-workbench .mappool-order-controls strong {
-  color: #ebc5ff;
-  margin-right: auto;
 }
 
 .mappool-workbench .beatmap-copy {
@@ -5812,7 +5807,7 @@ html:lang(zh-Hant) .eyebrow {
   white-space: nowrap;
 }
 .mappool-workbench .beatmap-adjusted {
-  border-left: 2px solid #a57abe;
+  border-left: 2px solid var(--site-accent, var(--color-accent));
   padding-left: 0.6rem;
 }
 .mappool-workbench .beatmap-parameters {

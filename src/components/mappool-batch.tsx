@@ -115,85 +115,95 @@ export function MappoolBatch({
     <ReadOnlyFields>
       <section className="mappool-batch">
         {mode === "import" && (
-          <div className="form-stack">
-            <h3>{tr("Import multiple beatmaps")}</h3>
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Paste up to 50 IDs or difficulty URLs. Slots append automatically; existing maps stay unchanged.",
-                )}
-              </p>
-            </InfoNote>
-            <label className="field">
-              <span>{tr("Import category")}</span>
-              <select
-                aria-label={tr("Import category")}
-                value={category}
-                onChange={(event) => {
-                  request.current?.abort();
-                  setBusy(false);
-                  setPreview(null);
-                  setError("");
-                  setCategory(event.target.value as MappoolCategory);
-                }}
-              >
-                {mappoolSlotOrder.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <details>
-              <summary>{tr("Import format help")}</summary>
+          <div className="form-stack mappool-studio-stack">
+            <div className="form-stack mappool-studio-card">
+              <h3>{tr("Import multiple beatmaps")}</h3>
               <InfoNote>
                 <p className="muted small">
                   {tr(
-                    "Optional: prefix a row with NM1, HD1 or another explicit slot. Plain rows skip reserved slots.",
+                    "Paste up to 50 IDs or difficulty URLs. Slots append automatically; existing maps stay unchanged.",
                   )}
                 </p>
               </InfoNote>
-            </details>
-            <label className="field">
-              <span>{tr("Map rows")}</span>
-              <textarea
-                aria-label={tr("Map rows")}
-                rows={6}
-                maxLength={16000}
-                value={text}
-                placeholder={tr(
-                  "4184799\nhttps://osu.ppy.sh/beatmaps/123\nhttps://osu.ppy.sh/beatmapsets/2010589#osu/4184800",
-                )}
-                onChange={(e) => {
-                  request.current?.abort();
-                  setBusy(false);
-                  setPreview(null);
-                  setError("");
-                  setText(e.target.value);
-                }}
-              />
-            </label>
-            <div className="actions">
-              <button
-                type="button"
-                disabled={busy || !text.trim()}
-                onClick={lookup}
-              >
-                {busy ? tr("Looking up beatmaps…") : tr("Preview batch")}
-              </button>
-            </div>
-            {error && (
-              <p role="alert" className="notice error-text">
-                {error}
-              </p>
-            )}
-            <div role="status" aria-live="polite">
-              {busy
-                ? tr("Retrieving official metadata…")
-                : preview
-                  ? tr("{value0} of {value1} rows ready.", {
-                      value0: preview.rows.filter((r) => !r.error).length,
-                      value1: preview.rows.length,
-                    })
-                  : ""}
+              <div className="mappool-form-grid">
+                <label className="field">
+                  <span>{tr("Import category")}</span>
+                  <select
+                    aria-label={tr("Import category")}
+                    value={category}
+                    onChange={(event) => {
+                      request.current?.abort();
+                      setBusy(false);
+                      setPreview(null);
+                      setError("");
+                      setCategory(event.target.value as MappoolCategory);
+                    }}
+                  >
+                    {mappoolSlotOrder.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <details className="mappool-format-help">
+                  <summary>{tr("Import format help")}</summary>
+                  <InfoNote>
+                    <p className="muted small">
+                      {tr(
+                        "Optional: prefix a row with NM1, HD1 or another explicit slot. Plain rows skip reserved slots.",
+                      )}
+                    </p>
+                  </InfoNote>
+                </details>
+              </div>
+              <label className="field">
+                <span>{tr("Map rows")}</span>
+                <textarea
+                  aria-label={tr("Map rows")}
+                  className="mappool-batch-textarea"
+                  rows={6}
+                  maxLength={16000}
+                  value={text}
+                  placeholder={tr(
+                    "4184799\nhttps://osu.ppy.sh/beatmaps/123\nhttps://osu.ppy.sh/beatmapsets/2010589#osu/4184800",
+                  )}
+                  onChange={(e) => {
+                    request.current?.abort();
+                    setBusy(false);
+                    setPreview(null);
+                    setError("");
+                    setText(e.target.value);
+                  }}
+                />
+              </label>
+              <div className="actions mappool-batch-bar">
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="muted small mappool-batch-status"
+                >
+                  {busy
+                    ? tr("Retrieving official metadata…")
+                    : preview
+                      ? tr("{value0} of {value1} rows ready.", {
+                          value0: preview.rows.filter((r) => !r.error).length,
+                          value1: preview.rows.length,
+                        })
+                      : ""}
+                </div>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={busy || !text.trim()}
+                  onClick={lookup}
+                >
+                  {busy ? tr("Looking up beatmaps…") : tr("Preview batch")}
+                </button>
+              </div>
+              {error && (
+                <p role="alert" className="notice error-text">
+                  {error}
+                </p>
+              )}
             </div>
             {preview && (
               <>
@@ -230,12 +240,23 @@ export function MappoolBatch({
                       {preview.rows.map((r) => (
                         <tr key={r.line}>
                           <th scope="row">
-                            {r.line} ·{" "}
-                            {r.category && r.position
-                              ? slotLabel(r.category, r.position)
-                              : "—"}
+                            <span className="mappool-batch-row-slot">
+                              <span className="muted small">{r.line} ·</span>{" "}
+                              {r.category && r.position ? (
+                                <strong
+                                  className="mappool-slot-badge"
+                                  data-category={r.category}
+                                >
+                                  {slotLabel(r.category, r.position)}
+                                </strong>
+                              ) : (
+                                "—"
+                              )}
+                            </span>
                           </th>
-                          <td>{r.beatmapId ?? "—"}</td>
+                          <td className="mappool-num-cell">
+                            {r.beatmapId ?? "—"}
+                          </td>
                           <td>
                             {r.snapshot
                               ? `${r.snapshot.metadata.artist} — ${r.snapshot.metadata.title}`
@@ -246,15 +267,15 @@ export function MappoolBatch({
                               ? `${r.snapshot.metadata.difficulty} · ${r.snapshot.metadata.mapper}`
                               : "—"}
                           </td>
-                          <td>
+                          <td className="mappool-num-cell">
                             {formatBeatmapNumber(r.snapshot?.metadata.stars, 2)}
                           </td>
-                          <td>
+                          <td className="mappool-num-cell">
                             {r.snapshot?.metadata.attributes
                               ? `${r.snapshot.metadata.attributes.configuration} · ${formatBeatmapNumber(r.snapshot.metadata.attributes.stars, 2)}`
                               : "—"}
                           </td>
-                          <td>
+                          <td className="mappool-num-cell">
                             {r.snapshot
                               ? tr("{value0} BPM · {value1}", {
                                   value0: formatBeatmapNumber(
@@ -267,64 +288,76 @@ export function MappoolBatch({
                               : "—"}
                           </td>
                           <td className={r.error ? "error-text" : ""}>
-                            {r.error
-                              ? tr(r.error)
-                              : r.warning
-                                ? tr(r.warning)
-                                : tr("Ready")}
+                            <span
+                              className="mappool-validation-pill"
+                              data-state={
+                                r.error ? "error" : r.warning ? "warn" : "ready"
+                              }
+                            >
+                              {r.error
+                                ? tr(r.error)
+                                : r.warning
+                                  ? tr(r.warning)
+                                  : tr("Ready")}
+                            </span>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <ConfirmMutation
-                  requireConfirmation={false}
-                  label={tr("Import verified batch")}
-                  title={tr("Import beatmaps")}
-                  description={tr("Save the verified rows atomically.")}
-                  url={url}
-                  disabled={!ready}
-                  onSuccess={() => {
-                    setText("");
-                    setPreview(null);
-                    onFeedback("Beatmap batch imported.");
-                  }}
-                  onError={(message) =>
-                    onFeedback(
-                      `Batch was not saved. ${message} Preview the batch again.`,
-                      true,
-                    )
-                  }
-                  payload={{
-                    ...base,
-                    action: "batch_import",
-                    text,
-                    category,
-                    rows: preview.rows.map((r) => ({
-                      category: r.category,
-                      position: r.position,
-                      beatmap: String(r.beatmapId),
-                      expectedMetadataFingerprint: r.snapshot?.fingerprint,
-                    })),
-                  }}
-                />
+                <div className="mappool-form-footer">
+                  <ConfirmMutation
+                    className="primary"
+                    requireConfirmation={false}
+                    label={tr("Import verified batch")}
+                    title={tr("Import beatmaps")}
+                    description={tr("Save the verified rows atomically.")}
+                    url={url}
+                    disabled={!ready}
+                    onSuccess={() => {
+                      setText("");
+                      setPreview(null);
+                      onFeedback("Beatmap batch imported.");
+                    }}
+                    onError={(message) =>
+                      onFeedback(
+                        `Batch was not saved. ${message} Preview the batch again.`,
+                        true,
+                      )
+                    }
+                    payload={{
+                      ...base,
+                      action: "batch_import",
+                      text,
+                      category,
+                      rows: preview.rows.map((r) => ({
+                        category: r.category,
+                        position: r.position,
+                        beatmap: String(r.beatmapId),
+                        expectedMetadataFingerprint: r.snapshot?.fingerprint,
+                      })),
+                    }}
+                  />
+                </div>
               </>
             )}
           </div>
         )}
         {mode === "batch" &&
           (entries.length > 0 ? (
-            <div className="form-stack">
-              <h3>{tr("Manage multiple map slots")}</h3>
-              <InfoNote>
-                <p className="muted small">
-                  {tr(
-                    "Select up to 50 maps. Insert them at a position in the destination category; remaining maps shift and that category is renumbered.",
-                  )}
-                </p>
-              </InfoNote>
-              <div className="actions">
+            <div className="form-stack mappool-studio-stack">
+              <div className="mappool-batch-header">
+                <h3>{tr("Manage multiple map slots")}</h3>
+                <InfoNote>
+                  <p className="muted small">
+                    {tr(
+                      "Select up to 50 maps. Insert them at a position in the destination category; remaining maps shift and that category is renumbered.",
+                    )}
+                  </p>
+                </InfoNote>
+              </div>
+              <div className="actions mappool-batch-toolbar">
                 <button
                   type="button"
                   className="secondary"
@@ -354,7 +387,7 @@ export function MappoolBatch({
                 >
                   {tr("Clear selection")}
                 </button>
-                <span className="muted small" role="status">
+                <span className="mappool-selection-count small" role="status">
                   {tr("{count} maps selected", { count: selected.length })}
                 </span>
               </div>
@@ -381,7 +414,12 @@ export function MappoolBatch({
                   </thead>
                   <tbody>
                     {orderedEntries.map((e) => (
-                      <tr key={e.id}>
+                      <tr
+                        key={e.id}
+                        data-selected={
+                          selected.includes(e.id) ? "true" : undefined
+                        }
+                      >
                         <td>
                           <input
                             type="checkbox"
@@ -400,7 +438,14 @@ export function MappoolBatch({
                             }}
                           />
                         </td>
-                        <th scope="row">{slotLabel(e.category, e.position)}</th>
+                        <th scope="row">
+                          <strong
+                            className="mappool-slot-badge"
+                            data-category={e.category}
+                          >
+                            {slotLabel(e.category, e.position)}
+                          </strong>
+                        </th>
                         <td>
                           {e.metadata.artist} — {e.metadata.title} [
                           {e.metadata.difficulty}] · {e.beatmapId}
@@ -410,31 +455,87 @@ export function MappoolBatch({
                   </tbody>
                 </table>
               </div>
-              <div className="filters">
-                <label className="field">
-                  <span>{tr("Move to category")}</span>
-                  <select
-                    aria-label={tr("Move to category")}
-                    value={category}
-                    onChange={(e) =>
-                      setCategory(e.target.value as MappoolCategory)
-                    }
-                  >
-                    {mappoolSlotOrder.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>{tr("Insert at position")}</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={999}
-                    value={position}
-                    onChange={(e) => setPosition(e.target.value)}
+              <div className="mappool-batch-dock">
+                <div className="filters mappool-batch-target">
+                  <label className="field">
+                    <span>{tr("Move to category")}</span>
+                    <select
+                      aria-label={tr("Move to category")}
+                      value={category}
+                      onChange={(e) =>
+                        setCategory(e.target.value as MappoolCategory)
+                      }
+                    >
+                      {mappoolSlotOrder.map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>{tr("Insert at position")}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={999}
+                      value={position}
+                      onChange={(e) => setPosition(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="actions mappool-batch-actions">
+                  <ConfirmMutation
+                    className="primary"
+                    loadingFeedback="button"
+                    requireConfirmation={false}
+                    label={tr("Move / renumber selected")}
+                    title={tr("Move map slots")}
+                    description={tr(
+                      "Insert the selected maps and renumber the destination category.",
+                    )}
+                    url={url}
+                    disabled={!selected.length || !!moveError}
+                    payload={{
+                      ...base,
+                      action: "batch_move",
+                      entryIds: selectedEntryIds,
+                      category,
+                      position: Number(position),
+                    }}
                   />
-                </label>
+                  <ConfirmMutation
+                    loadingFeedback="button"
+                    requireConfirmation={false}
+                    label={tr("Refresh selected metadata")}
+                    title={tr("Refresh metadata")}
+                    description={tr(
+                      "Retrieve official metadata for every selected map; any failure leaves all saved maps unchanged.",
+                    )}
+                    url={url}
+                    disabled={!selected.length}
+                    payload={{
+                      ...base,
+                      action: "batch_refresh",
+                      entryIds: selected,
+                    }}
+                  />
+                  <ConfirmMutation
+                    className="secondary destructive-action"
+                    loadingFeedback="button"
+                    label={tr("Remove selected maps")}
+                    title={tr("Remove selected maps")}
+                    description={tr(
+                      "Remove {value0} selected map slots? This cannot be undone in the editor. Historical audit records are retained.",
+                      { value0: selected.length },
+                    )}
+                    url={url}
+                    disabled={!selected.length}
+                    payload={{
+                      ...base,
+                      action: "batch_remove",
+                      entryIds: selected,
+                    }}
+                  />
+                </div>
               </div>
               {moveError && (
                 <p className="error-text" role="status">
@@ -442,7 +543,7 @@ export function MappoolBatch({
                 </p>
               )}
               {movePreview.length > 0 && (
-                <details open>
+                <details className="mappool-preview-details" open>
                   <summary>{tr("Preview destination order")}</summary>
                   <ol className="mappool-move-preview">
                     {movePreview.map((e) => (
@@ -455,58 +556,6 @@ export function MappoolBatch({
                   </ol>
                 </details>
               )}
-              <div className="actions">
-                <ConfirmMutation
-                  loadingFeedback="button"
-                  requireConfirmation={false}
-                  label={tr("Move / renumber selected")}
-                  title={tr("Move map slots")}
-                  description={tr(
-                    "Insert the selected maps and renumber the destination category.",
-                  )}
-                  url={url}
-                  disabled={!selected.length || !!moveError}
-                  payload={{
-                    ...base,
-                    action: "batch_move",
-                    entryIds: selectedEntryIds,
-                    category,
-                    position: Number(position),
-                  }}
-                />
-                <ConfirmMutation
-                  loadingFeedback="button"
-                  requireConfirmation={false}
-                  label={tr("Refresh selected metadata")}
-                  title={tr("Refresh metadata")}
-                  description={tr(
-                    "Retrieve official metadata for every selected map; any failure leaves all saved maps unchanged.",
-                  )}
-                  url={url}
-                  disabled={!selected.length}
-                  payload={{
-                    ...base,
-                    action: "batch_refresh",
-                    entryIds: selected,
-                  }}
-                />
-                <ConfirmMutation
-                  loadingFeedback="button"
-                  label={tr("Remove selected maps")}
-                  title={tr("Remove selected maps")}
-                  description={tr(
-                    "Remove {value0} selected map slots? This cannot be undone in the editor. Historical audit records are retained.",
-                    { value0: selected.length },
-                  )}
-                  url={url}
-                  disabled={!selected.length}
-                  payload={{
-                    ...base,
-                    action: "batch_remove",
-                    entryIds: selected,
-                  }}
-                />
-              </div>
             </div>
           ) : (
             <p className="muted small">

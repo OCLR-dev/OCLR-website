@@ -41,6 +41,11 @@ export function PublicLinkSettings({
   const parsed = httpsLinkUrl.nullable().safeParse(input.trim() || null);
   return (
     <ConfirmMutation
+      className={
+        savedUrl
+          ? "secondary mappool-resource-btn is-configured"
+          : "secondary mappool-resource-btn"
+      }
       label={label}
       title={label}
       description={tr(

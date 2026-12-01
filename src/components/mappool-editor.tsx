@@ -1,5 +1,8 @@
 "use client";
-import { competitionStages, competitionStageLabel } from "@/lib/competition-stage";
+import {
+  competitionStages,
+  competitionStageLabel,
+} from "@/lib/competition-stage";
 import { ExhibitionPoolImport } from "./exhibition-pool-import";
 import {
   StaffReadOnlyContext,
@@ -119,23 +122,25 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
   const [fmRestrictions, setRestrictions] = useState(pool.fmRestrictions);
   return (
     <ReadOnlyFields>
-      <div className="form-stack">
-        <label className="field">
-          <span>{tr("Pool name")}</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={80}
-          />
-        </label>
-        <label className="field">
-          <span>{tr("FM policy")}</span>
-          <select value={fmMode} onChange={(e) => setFmMode(e.target.value)}>
-            <option value="">{tr("Disabled")}</option>
-            <option value="free_mod">{fmModeNames.free_mod}</option>
-            <option value="force_mod">{fmModeNames.force_mod}</option>
-          </select>
-        </label>
+      <div className="form-stack mappool-settings-card">
+        <div className="mappool-form-grid">
+          <label className="field">
+            <span>{tr("Pool name")}</span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={80}
+            />
+          </label>
+          <label className="field">
+            <span>{tr("FM policy")}</span>
+            <select value={fmMode} onChange={(e) => setFmMode(e.target.value)}>
+              <option value="">{tr("Disabled")}</option>
+              <option value="free_mod">{fmModeNames.free_mod}</option>
+              <option value="force_mod">{fmModeNames.force_mod}</option>
+            </select>
+          </label>
+        </div>
         {(fmMode || fmRestrictions) && (
           <label className="field">
             <span>{tr("Approved FM restrictions")}</span>
@@ -146,18 +151,21 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
             />
           </label>
         )}
-        <Save
-          change={change}
-          label={tr("Save pool settings")}
-          payload={{
-            action: "pool_settings",
-            poolId: pool.id,
-            expectedVersion: pool.version,
-            name,
-            fmMode: fmMode || null,
-            fmRestrictions,
-          }}
-        />
+        <div className="mappool-form-footer">
+          <Save
+            change={change}
+            className="primary"
+            label={tr("Save pool settings")}
+            payload={{
+              action: "pool_settings",
+              poolId: pool.id,
+              expectedVersion: pool.version,
+              name,
+              fmMode: fmMode || null,
+              fmRestrictions,
+            }}
+          />
+        </div>
       </div>
     </ReadOnlyFields>
   );
@@ -218,26 +226,54 @@ export function EntryForm({
   );
   return (
     <ReadOnlyFields>
-      <div className="form-stack">
-        <label className="field">
-          <span>{tr("Beatmap URL or ID")}</span>
-          <input
-            ref={input}
-            value={beatmap}
-            readOnly={candidateBeatmapId !== undefined}
-            onChange={(e) => {
-              const next = e.target.value;
-              if (parseBeatmapId(next) !== id) {
-                setPreview(null);
-                setDownloadMirror("");
-              }
-              setBeatmap(next);
-            }}
-            aria-invalid={Boolean(beatmap.trim() && !id)}
-            autoComplete="off"
-            maxLength={250}
-          />
-        </label>
+      <div className="form-stack mappool-entry-form">
+        <div className="mappool-entry-grid-top">
+          <label className="field">
+            <span>{tr("Beatmap URL or ID")}</span>
+            <input
+              ref={input}
+              value={beatmap}
+              readOnly={candidateBeatmapId !== undefined}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (parseBeatmapId(next) !== id) {
+                  setPreview(null);
+                  setDownloadMirror("");
+                }
+                setBeatmap(next);
+              }}
+              aria-invalid={Boolean(beatmap.trim() && !id)}
+              autoComplete="off"
+              maxLength={250}
+            />
+          </label>
+          <label className="field">
+            <span>{tr("Mod category")}</span>
+            <select
+              value={mod}
+              onChange={(e) => {
+                setMod(e.target.value);
+                if (!entry) setPosition(nextPosition(e.target.value));
+              }}
+            >
+              {mappoolSlotOrder.map((c) => (
+                <option key={c} value={c}>
+                  {c} — {categoryNames[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>{tr("Slot number")}</span>
+            <input
+              type="number"
+              min={1}
+              max={999}
+              value={position}
+              onChange={(e) => setPosition(e.target.value)}
+            />
+          </label>
+        </div>
         {beatmap.trim() && !id && (
           <p role="alert" className="notice error-text">
             {tr(
@@ -245,44 +281,46 @@ export function EntryForm({
             )}
           </p>
         )}
-        <label className="field">
-          <span>{tr("Download mirror (optional)")}</span>
-          <input
-            type="url"
-            value={downloadMirror}
-            maxLength={2048}
-            placeholder="https://github.com/…"
-            onChange={(e) => setDownloadMirror(e.target.value)}
-          />
-        </label>
-        <fieldset className="mappool-attributes">
-          <legend>{tr("Official mod attributes")}</legend>
+        <div className="mappool-entry-grid-meta">
           <label className="field">
-            <span>{tr("Difficulty calculation mods")}</span>
-            <select
-              aria-label={tr("Difficulty calculation mods")}
-              value={difficultyConfiguration ?? ""}
-              onChange={(e) => {
-                setPreview(null);
-                setDifficultyConfiguration(
-                  (e.target.value as DifficultyConfiguration) || null,
-                );
-              }}
-            >
-              <option value="">{tr("Variable / unconfigured")}</option>
-              {difficultyConfigurations.map((mods) => (
-                <option key={mods} value={mods}>
-                  {mods}
-                  {mods.includes("DT")
-                    ? tr(" · standard DT speed")
-                    : mods === "HT"
-                      ? tr(" · standard HT speed")
-                      : ""}
-                </option>
-              ))}
-            </select>
+            <span>{tr("Download mirror (optional)")}</span>
+            <input
+              type="url"
+              value={downloadMirror}
+              maxLength={2048}
+              placeholder="https://github.com/…"
+              onChange={(e) => setDownloadMirror(e.target.value)}
+            />
           </label>
-        </fieldset>
+          <fieldset className="mappool-attributes">
+            <legend>{tr("Official mod attributes")}</legend>
+            <label className="field">
+              <span>{tr("Difficulty calculation mods")}</span>
+              <select
+                aria-label={tr("Difficulty calculation mods")}
+                value={difficultyConfiguration ?? ""}
+                onChange={(e) => {
+                  setPreview(null);
+                  setDifficultyConfiguration(
+                    (e.target.value as DifficultyConfiguration) || null,
+                  );
+                }}
+              >
+                <option value="">{tr("Variable / unconfigured")}</option>
+                {difficultyConfigurations.map((mods) => (
+                  <option key={mods} value={mods}>
+                    {mods}
+                    {mods.includes("DT")
+                      ? tr(" · standard DT speed")
+                      : mods === "HT"
+                        ? tr(" · standard HT speed")
+                        : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </fieldset>
+        </div>
         {id && !readOnly && (
           <BeatmapPreview
             key={`${id}-${difficultyConfiguration}`}
@@ -293,50 +331,27 @@ export function EntryForm({
             onReady={setPreview}
           />
         )}
-        <label className="field">
-          <span>{tr("Mod category")}</span>
-          <select
-            value={mod}
-            onChange={(e) => {
-              setMod(e.target.value);
-              if (!entry) setPosition(nextPosition(e.target.value));
+        <div className="mappool-form-footer">
+          <Save
+            change={change}
+            className="primary"
+            label={entry ? tr("Save map slot") : tr("Add beatmap")}
+            onSuccess={onSuccess}
+            disabled={!id || preview?.beatmapId !== id}
+            payload={{
+              action: "entry_save",
+              downloadMirror: downloadMirror.trim() || null,
+              difficultyConfiguration,
+              expectedMetadataFingerprint: preview?.fingerprint,
+              poolId: pool.id,
+              expectedVersion: pool.version,
+              entryId: entry?.id ?? null,
+              beatmap,
+              category: mod,
+              position: Number(position),
             }}
-          >
-            {mappoolSlotOrder.map((c) => (
-              <option key={c} value={c}>
-                {c} — {categoryNames[c]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>{tr("Slot number")}</span>
-          <input
-            type="number"
-            min={1}
-            max={999}
-            value={position}
-            onChange={(e) => setPosition(e.target.value)}
           />
-        </label>
-        <Save
-          change={change}
-          label={entry ? tr("Save map slot") : tr("Add beatmap")}
-          onSuccess={onSuccess}
-          disabled={!id || preview?.beatmapId !== id}
-          payload={{
-            action: "entry_save",
-            downloadMirror: downloadMirror.trim() || null,
-            difficultyConfiguration,
-            expectedMetadataFingerprint: preview?.fingerprint,
-            poolId: pool.id,
-            expectedVersion: pool.version,
-            entryId: entry?.id ?? null,
-            beatmap,
-            category: mod,
-            position: Number(position),
-          }}
-        />
+        </div>
       </div>
     </ReadOnlyFields>
   );
@@ -601,7 +616,8 @@ function MappoolEditorContent({
   const [poolId, setPoolId] = useState("");
   const [category, setCategory] =
     useState<(typeof mappoolSlotOrder)[number]>("NM");
-  const [orderActionsHost, setOrderActionsHost] = useState<HTMLDivElement | null>(null);
+  const [orderActionsHost, setOrderActionsHost] =
+    useState<HTMLDivElement | null>(null);
   const [task, setTask] = useState<Task>("maps");
   const [creatingPool, setCreatingPool] = useState(false);
   const [editingEntry, setEditingEntry] = useState<string | null>(null);
@@ -652,6 +668,19 @@ function MappoolEditorContent({
           entry.id === replayTarget.entryId && entry.category === category,
       )
     : undefined;
+  const poolSummaryParts = mappoolSlotOrder
+    .map((c) => {
+      const count = poolEntries.filter((e) => e.category === c).length;
+      return count > 0 ? `${c} ${count}` : null;
+    })
+    .filter((value): value is string => value !== null);
+  const hasResourceActions = Boolean(pool?.publishedAt);
+  const hasPublishActions = Boolean(
+    pool &&
+    ((canConfigureShowcase && !pool.publishedAt && !pool.lockedAt) ||
+      !pool.lockedAt ||
+      stage === "exhibition"),
+  );
   function resetContext() {
     setReplayTarget(null);
     setTask("maps");
@@ -680,6 +709,7 @@ function MappoolEditorContent({
               resetContext();
             }}
           />
+          <span className="mappool-context-divider" aria-hidden="true" />
           <div
             className="mappool-stage-panel"
             role="tabpanel"
@@ -739,27 +769,33 @@ function MappoolEditorContent({
             role="group"
             aria-label={tr("Mappools")}
           >
-            {pools.map((p) => (
-              <button
-                type="button"
-                key={p.id}
-                className="secondary"
-                aria-pressed={pool?.id === p.id}
-                onClick={() => {
-                  setPoolId(p.id);
-                  resetContext();
-                }}
-              >
-                <span
-                  className={`mappool-pool-dot${p.publishedAt ? " is-published" : p.selectionLockedAt ? " is-locked" : ""}`}
-                  aria-hidden="true"
-                />
-                <span>{p.name}</span>
-                <span className="muted small">
-                  {p.publishedAt ? tr("Published") : tr("Draft")}
-                </span>
-              </button>
-            ))}
+            {pools.map((p) => {
+              const count = data.entries.filter(
+                (e) => e.poolId === p.id,
+              ).length;
+              return (
+                <button
+                  type="button"
+                  key={p.id}
+                  className="secondary"
+                  aria-pressed={pool?.id === p.id}
+                  onClick={() => {
+                    setPoolId(p.id);
+                    resetContext();
+                  }}
+                >
+                  <span
+                    className={`mappool-pool-dot${p.publishedAt ? " is-published" : p.selectionLockedAt ? " is-locked" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span>{p.name}</span>
+                  <span className="mappool-pool-count">{count}</span>
+                  <span className="muted small">
+                    {p.publishedAt ? tr("Published") : tr("Draft")}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -828,109 +864,136 @@ function MappoolEditorContent({
                   {poolEntries.length === 1 ? tr("map") : tr("maps")}
                 </span>
               </h2>
-              {!pool.lockedAt && pool.publishedAt && (
-                <span className="muted small">
-                  {tr("Public changes appear on Save.")}
-                </span>
+              {((!pool.lockedAt && pool.publishedAt) ||
+                poolSummaryParts.length > 0) && (
+                <div className="mappool-pool-submeta small muted">
+                  {!pool.lockedAt && pool.publishedAt && (
+                    <span>{tr("Public changes appear on Save.")}</span>
+                  )}
+                  {!pool.lockedAt &&
+                    pool.publishedAt &&
+                    poolSummaryParts.length > 0 && (
+                      <span aria-hidden="true">·</span>
+                    )}
+                  {poolSummaryParts.length > 0 && (
+                    <span className="mappool-mod-distribution">
+                      {poolSummaryParts.join(" · ")}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
-            {stage === "exhibition" && editable && !readOnly && (
+            {(hasResourceActions || hasPublishActions) && (
+              <div className="actions mappool-pool-actions">
+                {hasResourceActions && (
+                  <div className="mappool-action-group mappool-resource-actions">
+                    <RecordingSettings
+                      key={`${pool.id}:${pool.showcaseVodUrl}`}
+                      label={tr("Showcase recording settings")}
+                      savedUrl={pool.showcaseVodUrl ?? null}
+                      endpoint={change.url}
+                      command={(vodUrl) => ({
+                        action: "pool_showcase_recording",
+                        poolId: pool.id,
+                        expectedVersion: pool.version,
+                        vodUrl,
+                        confirmed: true,
+                      })}
+                    />
+                    {!readOnly && (
+                      <PublicLinkSettings
+                        key={`${pool.id}:mappack:${pool.mappackUrl}`}
+                        label={tr("Mappack download settings")}
+                        fieldLabel={tr("Mappack download URL")}
+                        invalidMessage={tr("Enter a valid HTTPS download URL.")}
+                        savedUrl={pool.mappackUrl ?? null}
+                        endpoint={change.url}
+                        command={(mappackUrl) => ({
+                          action: "pool_mappack",
+                          poolId: pool.id,
+                          expectedVersion: pool.version,
+                          mappackUrl,
+                          confirmed: true,
+                        })}
+                      />
+                    )}
+                  </div>
+                )}
+                {hasPublishActions && (
+                  <div className="mappool-action-group mappool-publish-actions">
+                    {canConfigureShowcase &&
+                      !pool.publishedAt &&
+                      !pool.lockedAt && (
+                        <ConfirmMutation
+                          loadingFeedback="button"
+                          url={change.url}
+                          label={tr("Lock map selection")}
+                          switchChecked={Boolean(pool.selectionLockedAt)}
+                          title={
+                            pool.selectionLockedAt
+                              ? tr("Unlock map selection")
+                              : tr("Lock map selection")
+                          }
+                          description={
+                            pool.selectionLockedAt
+                              ? tr("Unlocking withdraws Showcase access.")
+                              : tr(
+                                  "Lock the saved slots before granting Showcase access. The pool stays unpublished.",
+                                )
+                          }
+                          payload={{
+                            action: "pool_selection_lock",
+                            poolId: pool.id,
+                            expectedVersion: pool.version,
+                            locked: !pool.selectionLockedAt,
+                            confirmed: true,
+                          }}
+                        />
+                      )}
+                    {(!pool.lockedAt || stage === "exhibition") && (
+                      <ConfirmMutation
+                        loadingFeedback="button"
+                        url={change.url}
+                        label={tr("Publish pool")}
+                        switchChecked={Boolean(pool.publishedAt)}
+                        title={
+                          pool.publishedAt
+                            ? tr("Unpublish pool")
+                            : tr("Publish pool")
+                        }
+                        description={
+                          pool.publishedAt
+                            ? tr(
+                                "Hide this pool from public queries. History is retained.",
+                              )
+                            : tr(
+                                "Release this pool and its current maps publicly. Confirm that FM details and every map are approved.",
+                              )
+                        }
+                        payload={{
+                          action: "pool_publish",
+                          poolId: pool.id,
+                          expectedVersion: pool.version,
+                          published: !pool.publishedAt,
+                          confirmed: true,
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          {stage === "exhibition" && editable && !readOnly && (
+            <div className="mappool-pool-banner">
               <ExhibitionPoolImport
                 key={`${pool.id}-${pool.version}`}
                 slug={slug}
                 pool={pool}
                 onFeedback={setFeedback}
               />
-            )}
-            <div className="actions mappool-pool-actions">
-              {pool.publishedAt && (
-                <RecordingSettings
-                  key={`${pool.id}:${pool.showcaseVodUrl}`}
-                  label={tr("Showcase recording settings")}
-                  savedUrl={pool.showcaseVodUrl ?? null}
-                  endpoint={change.url}
-                  command={(vodUrl) => ({
-                    action: "pool_showcase_recording",
-                    poolId: pool.id,
-                    expectedVersion: pool.version,
-                    vodUrl,
-                    confirmed: true,
-                  })}
-                />
-              )}
-              {pool.publishedAt && !readOnly && (
-                <PublicLinkSettings
-                  key={`${pool.id}:mappack:${pool.mappackUrl}`}
-                  label={tr("Mappack download settings")}
-                  fieldLabel={tr("Mappack download URL")}
-                  invalidMessage={tr("Enter a valid HTTPS download URL.")}
-                  savedUrl={pool.mappackUrl ?? null}
-                  endpoint={change.url}
-                  command={(mappackUrl) => ({
-                    action: "pool_mappack",
-                    poolId: pool.id,
-                    expectedVersion: pool.version,
-                    mappackUrl,
-                    confirmed: true,
-                  })}
-                />
-              )}
-              {canConfigureShowcase && !pool.publishedAt && !pool.lockedAt && (
-                <ConfirmMutation
-                  loadingFeedback="button"
-                  url={change.url}
-                  label={tr("Lock map selection")}
-                  switchChecked={Boolean(pool.selectionLockedAt)}
-                  title={
-                    pool.selectionLockedAt
-                      ? tr("Unlock map selection")
-                      : tr("Lock map selection")
-                  }
-                  description={
-                    pool.selectionLockedAt
-                      ? tr("Unlocking withdraws Showcase access.")
-                      : tr(
-                          "Lock the saved slots before granting Showcase access. The pool stays unpublished.",
-                        )
-                  }
-                  payload={{
-                    action: "pool_selection_lock",
-                    poolId: pool.id,
-                    expectedVersion: pool.version,
-                    locked: !pool.selectionLockedAt,
-                    confirmed: true,
-                  }}
-                />
-              )}
-              {(!pool.lockedAt || stage === "exhibition") && (
-                <ConfirmMutation
-                  loadingFeedback="button"
-                  url={change.url}
-                  label={tr("Publish pool")}
-                  switchChecked={Boolean(pool.publishedAt)}
-                  title={
-                    pool.publishedAt ? tr("Unpublish pool") : tr("Publish pool")
-                  }
-                  description={
-                    pool.publishedAt
-                      ? tr(
-                          "Hide this pool from public queries. History is retained.",
-                        )
-                      : tr(
-                          "Release this pool and its current maps publicly. Confirm that FM details and every map are approved.",
-                        )
-                  }
-                  payload={{
-                    action: "pool_publish",
-                    poolId: pool.id,
-                    expectedVersion: pool.version,
-                    published: !pool.publishedAt,
-                    confirmed: true,
-                  }}
-                />
-              )}
             </div>
-          </div>
+          )}
           {canConfigureShowcase &&
             pool.selectionLockedAt &&
             !pool.publishedAt &&
@@ -1037,9 +1100,14 @@ function MappoolEditorContent({
                   })}
                 />
                 {category === "FM" && pool.fmMode && (
-                  <span className="muted small">{fmModeNames[pool.fmMode]}</span>
+                  <span className="muted small">
+                    {fmModeNames[pool.fmMode]}
+                  </span>
                 )}
-                <div className="mappool-order-actions" ref={setOrderActionsHost} />
+                <div
+                  className="mappool-order-actions"
+                  ref={setOrderActionsHost}
+                />
               </div>
               <div
                 role="tabpanel"

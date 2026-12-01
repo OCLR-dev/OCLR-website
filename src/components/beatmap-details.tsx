@@ -49,24 +49,27 @@ export function BeatmapDetails({
             {m.title} ↗
           </a>
         </h3>
-        <p className="muted small">
-          {m.difficulty} {tr(" · mapped by ")}
+        <p className="muted small beatmap-meta">
+          <span className="beatmap-difficulty-name">{m.difficulty}</span>
+          {tr(" · mapped by ")}
           {m.mapper}
           {showBeatmapId && (
-            <span className="ml-1 inline-block">
+            <span className="ml-1 inline-block beatmap-bid">
               {" · "}
               {tr("BID")} {beatmapId}
             </span>
           )}
         </p>
         <p className="small beatmap-stats">
-          <span>
+          <span className="beatmap-stat-stars">
             <strong>{formatBeatmapNumber(m.stars, 2)}</strong> {tr(" ★ base")}
           </span>{" "}
-          <span>
+          <span className="beatmap-stat-bpm">
             {formatBeatmapNumber(m.bpm)} {tr(" BPM")}
           </span>{" "}
-          <span>{formatBeatmapDuration(m.duration)}</span>
+          <span className="beatmap-stat-duration">
+            {formatBeatmapDuration(m.duration)}
+          </span>
         </p>
         {(m.ar !== undefined ||
           m.od !== undefined ||

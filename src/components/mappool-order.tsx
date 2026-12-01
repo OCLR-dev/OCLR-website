@@ -274,92 +274,96 @@ export function MappoolOrder({
             >
               {editable ? (
                 <div className="mappool-order-controls">
-                  <button
-                    type="button"
-                    className="secondary mappool-drag-handle"
-                    aria-label={tr("Move {value0}", { value0: label })}
-                    aria-describedby={helpId}
-                    disabled={!canMove}
-                    onPointerDown={(event) => start(event, entry.id)}
-                    onPointerMove={(event) => {
-                      if (pointer.current?.pointerId === event.pointerId) {
-                        pointer.current.x = event.clientX;
-                        pointer.current.y = event.clientY;
-                      }
-                    }}
-                    onPointerUp={drop}
-                    onPointerCancel={cancelDrag}
-                    onLostPointerCapture={cancelDrag}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") cancelDrag();
-                      const position =
-                        event.key === "ArrowUp"
-                          ? index - 1
-                          : event.key === "ArrowDown"
-                            ? index + 1
-                            : event.key === "Home"
-                              ? 0
-                              : event.key === "End"
-                                ? ordered.length - 1
-                                : null;
-                      if (
-                        position !== null &&
-                        !dragging &&
-                        position >= 0 &&
-                        position < ordered.length
-                      ) {
-                        event.preventDefault();
-                        move(entry.id, position);
-                      }
-                    }}
-                  >
-                    <span aria-hidden="true">⠿</span>
-                  </button>
-                  {badge}
-                  <div className="actions mappool-move-arrows">
+                  <div className="mappool-order-primary">
                     <button
                       type="button"
-                      className="secondary"
-                      disabled={!canMove || !!dragging || index === 0}
-                      aria-label={tr("Move {value0} up", { value0: label })}
-                      onClick={() => move(entry.id, index - 1)}
+                      className="secondary mappool-drag-handle"
+                      aria-label={tr("Move {value0}", { value0: label })}
+                      aria-describedby={helpId}
+                      disabled={!canMove}
+                      onPointerDown={(event) => start(event, entry.id)}
+                      onPointerMove={(event) => {
+                        if (pointer.current?.pointerId === event.pointerId) {
+                          pointer.current.x = event.clientX;
+                          pointer.current.y = event.clientY;
+                        }
+                      }}
+                      onPointerUp={drop}
+                      onPointerCancel={cancelDrag}
+                      onLostPointerCapture={cancelDrag}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") cancelDrag();
+                        const position =
+                          event.key === "ArrowUp"
+                            ? index - 1
+                            : event.key === "ArrowDown"
+                              ? index + 1
+                              : event.key === "Home"
+                                ? 0
+                                : event.key === "End"
+                                  ? ordered.length - 1
+                                  : null;
+                        if (
+                          position !== null &&
+                          !dragging &&
+                          position >= 0 &&
+                          position < ordered.length
+                        ) {
+                          event.preventDefault();
+                          move(entry.id, position);
+                        }
+                      }}
                     >
-                      ↑
+                      <span aria-hidden="true">⠿</span>
                     </button>
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={
-                        !canMove || !!dragging || index === ordered.length - 1
-                      }
-                      aria-label={tr("Move {value0} down", { value0: label })}
-                      onClick={() => move(entry.id, index + 1)}
-                    >
-                      ↓
-                    </button>
+                    {badge}
                   </div>
-                  <label className="mappool-position">
-                    <span className="sr-only">
-                      {tr("Position for ")}
-                      {label}
-                    </span>
-                    <select
-                      aria-label={tr("Position for {value0}", {
-                        value0: label,
-                      })}
-                      disabled={!canMove || !!dragging}
-                      value={index + 1}
-                      onChange={(event) =>
-                        move(entry.id, Number(event.target.value) - 1)
-                      }
-                    >
-                      {ordered.map((_, i) => (
-                        <option key={i + 1} value={i + 1}>
-                          {i + 1}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="mappool-order-stepper">
+                    <div className="actions mappool-move-arrows">
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={!canMove || !!dragging || index === 0}
+                        aria-label={tr("Move {value0} up", { value0: label })}
+                        onClick={() => move(entry.id, index - 1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={
+                          !canMove || !!dragging || index === ordered.length - 1
+                        }
+                        aria-label={tr("Move {value0} down", { value0: label })}
+                        onClick={() => move(entry.id, index + 1)}
+                      >
+                        ↓
+                      </button>
+                    </div>
+                    <label className="mappool-position">
+                      <span className="sr-only">
+                        {tr("Position for ")}
+                        {label}
+                      </span>
+                      <select
+                        aria-label={tr("Position for {value0}", {
+                          value0: label,
+                        })}
+                        disabled={!canMove || !!dragging}
+                        value={index + 1}
+                        onChange={(event) =>
+                          move(entry.id, Number(event.target.value) - 1)
+                        }
+                      >
+                        {ordered.map((_, i) => (
+                          <option key={i + 1} value={i + 1}>
+                            {i + 1}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                 </div>
               ) : (
                 badge

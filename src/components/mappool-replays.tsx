@@ -389,6 +389,7 @@ export function MappoolReplays({
             type="button"
             ref={summary}
             className={`secondary ${labeledTrigger ? "mappool-labeled-action" : "mappool-icon-action"}`}
+            data-has-replays={hasReplays ? "true" : undefined}
             aria-label={triggerLabel}
             title={triggerLabel}
             aria-haspopup="dialog"
@@ -423,6 +424,7 @@ export function MappoolReplays({
               type="button"
               ref={cacheTrigger}
               className="secondary mappool-labeled-action"
+              data-cached={cached ? "true" : undefined}
               aria-haspopup="dialog"
               aria-expanded={cacheOpen}
               aria-controls={`${id}-cache`}
