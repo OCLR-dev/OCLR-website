@@ -1,8 +1,14 @@
 "use client";
+import { useMemo, useState } from "react";
+import { Avatar } from "./avatar";
 import { PlayerClassBadge } from "./player-class-badge";
 import { useAppTranslations } from "@/i18n/shared";
 import { awardTierLabel } from "@/lib/award-tiers";
 import { awardValue, type AwardCandidate } from "@/lib/award-model";
+import styles from "./award-table.module.css";
+
+type CandidateFilter = "all" | "winners" | "mvp" | "rookie";
+
 export function AwardTable({
   candidates,
   mvp,
@@ -10,6 +16,8 @@ export function AwardTable({
   rookie,
   explain = false,
   policy = "relative-game-mean-v1",
+  weekNumber,
+  filterable = false,
 }: {
   candidates: (AwardCandidate & { username: string })[];
   mvp: number[];
@@ -17,102 +25,294 @@ export function AwardTable({
   rookie: number[];
   explain?: boolean;
   policy?: string;
+  weekNumber?: number;
+  filterable?: boolean;
 }) {
   const tr = useAppTranslations();
+  const [filter, setFilter] = useState<CandidateFilter>("all");
+  const [search, setSearch] = useState("");
+
+  const winnerIds = useMemo(
+    () => new Set([...mvp, ...mip, ...rookie]),
+    [mvp, mip, rookie],
+  );
+
+  const counts = useMemo(() => {
+    let winners = 0;
+    let mvpEligible = 0;
+    let rookieEligible = 0;
+    for (const row of candidates) {
+      if (winnerIds.has(row.userId)) winners++;
+      if (row.appearances >= 6) mvpEligible++;
+      if (row.tier !== null && row.tier >= 4) rookieEligible++;
+    }
+    return {
+      all: candidates.length,
+      winners,
+      mvp: mvpEligible,
+      rookie: rookieEligible,
+    };
+  }, [candidates, winnerIds]);
+
+  const rankedRows = useMemo(
+    () => candidates.map((row, index) => ({ row, rank: index + 1 })),
+    [candidates],
+  );
+
+  const visibleRows = useMemo(() => {
+    if (!filterable) return rankedRows;
+    const needle = search.trim().toLowerCase();
+    return rankedRows.filter(({ row }) => {
+      if (
+        needle &&
+        !`${row.username} ${row.userId}`.toLowerCase().includes(needle)
+      ) {
+        return false;
+      }
+      if (filter === "winners") return winnerIds.has(row.userId);
+      if (filter === "mvp") return row.appearances >= 6;
+      if (filter === "rookie") return row.tier !== null && row.tier >= 4;
+      return true;
+    });
+  }, [filterable, rankedRows, search, filter, winnerIds]);
+
+  const isMipWeek = weekNumber === undefined || weekNumber >= 2;
+
   return (
-    <div className="table-scroll">
-      <table className="award-table">
-        <thead>
-          <tr>
-            <th>{tr("Player")}</th>
-            <th>{tr("Tier")}</th>
-            <th>{tr("Appearances")}</th>
-            <th>{tr("Weekly performance")}</th>
-            {policy === "yumu-mra-v1" && <th>{tr("Player evaluation")}</th>}
-            <th>{tr("Previous week")}</th>
-            <th>{tr("Improvement")}</th>
-            <th>{tr("Awards")}</th>
-            {explain && <th>{tr("Eligibility")}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {candidates.map((row) => (
-            <tr key={row.userId}>
-              <th scope="row">
-                <a
-                  href={`https://osu.ppy.sh/users/${row.userId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {row.username}
-                </a>
-              </th>
-              <td>{awardTierLabel(row.tier)}</td>
-              <td>{row.appearances}</td>
-              <td>{awardValue(row.performance, policy)}</td>
-              {policy === "yumu-mra-v1" && (
-                <td>
-                  <PlayerClassBadge
-                    classification={row.ratingClass ?? null}
-                    indices={row.rating}
-                  />
-                </td>
-              )}
-              <td>
-                {row.previousPerformance === null
-                  ? "—"
-                  : `${awardValue(row.previousPerformance, policy)} (${row.previousAppearances})`}
-              </td>
-              <td>
-                {row.improvement === null
-                  ? "—"
-                  : policy === "yumu-mra-v1"
-                    ? `${row.improvement > 0 ? "+" : ""}${awardValue(row.improvement, policy)}`
-                    : tr("{value0} percentage points", {
-                        value0: `${row.improvement > 0 ? "+" : ""}${(row.improvement / 10_000_000).toFixed(7)}`,
-                      })}
-              </td>
-              <td>
-                {[
-                  ["MVP", mvp],
-                  ["MIP", mip],
-                  [tr("Best Rookie"), rookie],
-                ]
-                  .flatMap(([name, ids]) =>
-                    (ids as number[]).includes(row.userId)
-                      ? [
-                          `${name}${(ids as number[]).length > 1 ? ` (${tr("Tied")})` : ""}`,
-                        ]
-                      : [],
-                  )
-                  .join(" · ") || "—"}
-              </td>
-              {explain && (
-                <td className="small">
-                  {tr("MVP: {value0}/6 appearances", {
-                    value0: row.appearances,
-                  })}
-                  <br />
-                  {tr(
-                    "MIP: {value0}/5 current, {value1}/5 previous; positive gain required",
-                    {
-                      value0: row.appearances,
-                      value1: row.previousAppearances,
-                    },
-                  )}
-                  <br />
-                  {tr("Rookie: {value0}/5 appearances; Tier T4/T5+ required", {
-                    value0: row.appearances,
-                  })}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!candidates.length && (
-        <p className="muted">{tr("No eligible appearances in this week.")}</p>
+    <div className={styles.wrapper}>
+      {filterable && candidates.length > 0 && (
+        <div className={styles.toolbar}>
+          <div
+            className={styles.filterChips}
+            role="group"
+            aria-label={tr("Filter weekly candidates")}
+          >
+            {(
+              [
+                ["all", tr("All"), counts.all],
+                ["winners", tr("Award winners"), counts.winners],
+                ["mvp", tr("MVP threshold (6+)"), counts.mvp],
+                ["rookie", tr("Rookie pool (T4+)"), counts.rookie],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                className={styles.chip}
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+              >
+                <span>{label}</span>
+                <span className={styles.chipCount}>{count}</span>
+              </button>
+            ))}
+          </div>
+          <input
+            type="search"
+            className={styles.searchInput}
+            aria-label={tr("Filter players in this week")}
+            placeholder={tr("Filter players in this week")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
       )}
+      <div className={`table-scroll ${styles.tableScroll}`}>
+        <table className={`award-table ${styles.table}`}>
+          <thead>
+            <tr>
+              <th>{tr("Player")}</th>
+              <th>{tr("Tier")}</th>
+              <th className={styles.num}>{tr("Appearances")}</th>
+              <th className={styles.num}>{tr("Weekly performance")}</th>
+              {policy === "yumu-mra-v1" && <th>{tr("Player evaluation")}</th>}
+              <th className={styles.num}>{tr("Previous week")}</th>
+              <th className={styles.num}>{tr("Improvement")}</th>
+              <th>{tr("Awards")}</th>
+              {explain && <th>{tr("Eligibility")}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {visibleRows.map(({ row, rank }) => {
+              const rowAwards = (
+                [
+                  ["mvp", "MVP", mvp],
+                  ["mip", "MIP", mip],
+                  ["rookie", tr("Best Rookie"), rookie],
+                ] as const
+              ).flatMap(([kind, name, ids]) =>
+                ids.includes(row.userId)
+                  ? [
+                      {
+                        kind,
+                        label: `${name}${ids.length > 1 ? ` (${tr("Tied")})` : ""}`,
+                      },
+                    ]
+                  : [],
+              );
+              const isWinner = rowAwards.length > 0;
+              const tierKind =
+                row.tier === 0
+                  ? "captain"
+                  : row.tier !== null && row.tier >= 4
+                    ? "rookie"
+                    : row.tier !== null
+                      ? "drafted"
+                      : "none";
+              const tierText = awardTierLabel(row.tier);
+              const mvpPass = row.appearances >= 6;
+              const mipPass =
+                isMipWeek &&
+                row.appearances >= 5 &&
+                row.previousAppearances >= 5 &&
+                row.improvement !== null &&
+                row.improvement > 0;
+              const rookiePass =
+                row.appearances >= 5 && row.tier !== null && row.tier >= 4;
+
+              return (
+                <tr key={row.userId} data-winner={isWinner || undefined}>
+                  <th scope="row">
+                    <div className={styles.playerCell}>
+                      <span className={styles.rankNum}>{rank}</span>
+                      <Avatar osuId={row.userId} username={row.username} />
+                      <a
+                        className={styles.playerLink}
+                        href={`https://osu.ppy.sh/users/${row.userId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {row.username}
+                      </a>
+                    </div>
+                  </th>
+                  <td>
+                    <span className={styles.tierBadge} data-tier={tierKind}>
+                      {tierText}
+                    </span>
+                  </td>
+                  <td className={styles.num}>{row.appearances}</td>
+                  <td className={`${styles.num} ${styles.perfValue}`}>
+                    {awardValue(row.performance, policy)}
+                  </td>
+                  {policy === "yumu-mra-v1" && (
+                    <td>
+                      <PlayerClassBadge
+                        classification={row.ratingClass ?? null}
+                        indices={row.rating}
+                      />
+                    </td>
+                  )}
+                  <td className={styles.num}>
+                    {row.previousPerformance === null
+                      ? "—"
+                      : `${awardValue(row.previousPerformance, policy)} (${row.previousAppearances})`}
+                  </td>
+                  <td className={styles.num}>
+                    {row.improvement === null ? (
+                      "—"
+                    ) : (
+                      <span
+                        className={
+                          row.improvement > 0
+                            ? styles.deltaPositive
+                            : styles.deltaNegative
+                        }
+                      >
+                        {policy === "yumu-mra-v1"
+                          ? `${row.improvement > 0 ? "+" : ""}${awardValue(row.improvement, policy)}`
+                          : tr("{value0} percentage points", {
+                              value0: `${row.improvement > 0 ? "+" : ""}${(row.improvement / 10_000_000).toFixed(7)}`,
+                            })}
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    {rowAwards.length > 0 ? (
+                      <div className={styles.awardPills}>
+                        {rowAwards.map((award) => (
+                          <span
+                            key={award.kind}
+                            className={styles.awardPill}
+                            data-award={award.kind}
+                          >
+                            {award.label}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
+                  </td>
+                  {explain && (
+                    <td>
+                      <div className={styles.eligStack}>
+                        <span
+                          className={styles.eligChip}
+                          data-pass={mvpPass}
+                          title={tr("MVP: {value0}/6 appearances", {
+                            value0: row.appearances,
+                          })}
+                        >
+                          <span aria-hidden="true">{mvpPass ? "✓" : "·"}</span>
+                          <span>
+                            {"MVP"} {row.appearances}/6
+                          </span>
+                        </span>
+                        <span
+                          className={styles.eligChip}
+                          data-pass={mipPass}
+                          title={tr(
+                            "MIP: {value0}/5 current, {value1}/5 previous; positive gain required",
+                            {
+                              value0: row.appearances,
+                              value1: row.previousAppearances,
+                            },
+                          )}
+                        >
+                          <span aria-hidden="true">{mipPass ? "✓" : "·"}</span>
+                          <span>
+                            {"MIP"} {row.appearances}/5 ·{" "}
+                            {row.previousAppearances}/5
+                          </span>
+                        </span>
+                        <span
+                          className={styles.eligChip}
+                          data-pass={rookiePass}
+                          title={tr(
+                            "Rookie: {value0}/5 appearances; Tier T4/T5+ required",
+                            {
+                              value0: row.appearances,
+                            },
+                          )}
+                        >
+                          <span aria-hidden="true">
+                            {rookiePass ? "✓" : "·"}
+                          </span>
+                          <span>
+                            {tr("Best Rookie")} {row.appearances}/5 · {tierText}
+                          </span>
+                        </span>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!candidates.length ? (
+          <p className={`muted ${styles.emptyRow}`}>
+            {tr("No eligible appearances in this week.")}
+          </p>
+        ) : (
+          !visibleRows.length && (
+            <p className={`muted ${styles.emptyRow}`}>
+              {tr("No matching players in this week.")}
+            </p>
+          )
+        )}
+      </div>
     </div>
   );
 }
