@@ -7,8 +7,6 @@ import type {
   PlayerRelationshipRow,
   summarizePlayerRelationships,
 } from "@/lib/player-relationships-model";
-import type { PlayerLineageSummary } from "@/lib/player-lineage-model";
-import { PlayerLineage } from "./player-lineage";
 import { Avatar } from "./avatar";
 import { InfoHint } from "./info-hint";
 import appearanceStyles from "./player-mappool-appearances.module.css";
@@ -116,15 +114,15 @@ function RelationshipList({
 }
 
 export function PlayerRelationships({
+  osuId,
   record,
   edition,
   unavailable = false,
-  lineage,
 }: {
+  osuId: string;
   record: Relationships;
   edition: string | null;
   unavailable?: boolean;
-  lineage?: PlayerLineageSummary;
 }) {
   const tr = useAppTranslations();
   return (
@@ -139,6 +137,12 @@ export function PlayerRelationships({
             "Relationships count shared map appearances in published or approved results. Wins and losses follow the team map result. Only opponents with at least twice as many wins as losses, or losses as wins, enter the dominance lists. Each list shows up to five players.",
           )}
         </InfoHint>
+        <Link
+          prefetch={false}
+          href={`/dominance?id=${encodeURIComponent(osuId)}${edition ? `&edition=${encodeURIComponent(edition)}` : ""}`}
+        >
+          {tr("Dominance graph")} →
+        </Link>
       </div>
       <div className={styles.cards}>
         <div className={`panel ${appearanceStyles.card}`}>
@@ -185,7 +189,6 @@ export function PlayerRelationships({
           {tr("Some tournament records are temporarily unavailable.")}
         </p>
       )}
-      {lineage && <PlayerLineage record={lineage} />}
     </section>
   );
 }

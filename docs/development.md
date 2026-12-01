@@ -115,6 +115,10 @@ After changing a read schema or resource registry, or rebasing or merging `main`
 
 Before adding E2E coverage, explain the missing observable behavior and why it needs a real browser and server. Reuse fixtures for unrelated prerequisites, wait for observable state, and use the viewport supplied by the browser project. Sample shared presentation boundaries once and keep catalog completeness in i18n tests. Merge duplicate checks in both core and full. Record removed cases, surviving coverage, and comparable counts and timings. See the [#869 cleanup record](verification/issue-869/README.md).
 
+### Retired player Bloodline coverage (2026-12-01)
+
+Removing the Bloodline section also removes its model and loader suites: 24 cases → 0 (16 model, 8 loader). The retired behavior has no replacement coverage. Reviewed-map relationships remain covered by [the relationship tests](../tests/unit/player-relationships.test.ts), and the i18n module-routing assertion uses the surviving relationships component. Tests and before/after timings were not run under the local resource preference.
+
 ## CI browser isolation and execution time
 
 See [CI coverage](ci.md) for the current suite matrix, job isolation, and timing evidence. Run Playwright locally only for requested or browser-specific verification. The DB-free component suite (`npm run test:components`) uses real components and synthetic HTTP responses. It covers client behavior such as the message board, statistics identity handling, and avatar previews under the app's CSP.

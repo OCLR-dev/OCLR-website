@@ -65,6 +65,7 @@ State the intended action directly. Avoid adding what you won't do, what will re
 - Reuse isolated fixtures for prerequisites unrelated to the behavior under test. Await observable state instead of fixed sleeps. Browser projects already supply desktop/mobile contexts; do not resize and screenshot every width after every business flow. Playwright retains failure evidence.
 - Full regression covers distinct business behavior and necessary browser differences. It must also shed redundant cases; moving duplicates to full/nightly, skipping them, reducing CI frequency or merely increasing timeouts does not complete test cleanup. Keep authorization, publication, ownership, version/conflict, idempotency and transaction coverage.
 - When changing test scope, record removed/merged cases, their surviving coverage and comparable before/after counts/timings. Update this file, docs/development.md and docs/ci.md together. See [test cleanup evidence](docs/verification/issue-869/README.md).
+- Player Bloodline removal (2026-12-01): retired its model and loader suites (24 cases → 0: 16 model, 8 loader). Reviewed-map relationship coverage remains in [the relationship tests](tests/unit/player-relationships.test.ts); i18n module routing now uses the surviving relationships component. Tests and timing measurements were not run under the local resource preference.
 
 ## Verification and data safety
 

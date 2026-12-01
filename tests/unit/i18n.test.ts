@@ -15,8 +15,61 @@ import { appTranslator } from "../../src/i18n/translate";
 import { readThemePreference } from "../../src/lib/preferences";
 import { formatDate } from "../../src/lib/editions";
 import { historicalOverviewSummary } from "../../src/lib/historical-archive";
+import { dominanceTierDescription } from "../../src/lib/player-dominance-label";
 
 describe("localized interface catalogs", () => {
+  it("separates dominance faction, layer and literal branch codes in each language", () => {
+    for (const [locale, catalog, expected] of [
+      [
+        "en",
+        en,
+        [
+          "Faction A · Layer 7 · Branch LBADB",
+          "Faction AA · Layer 12 · Branch a[AA]",
+          "Faction a · Layer 1",
+          "Faction A · Layer 1 · Cycle member α",
+          "Isolated player",
+        ],
+      ],
+      [
+        "zh-Hans",
+        hans,
+        [
+          "第A派系·第7层·分支LBADB",
+          "第AA派系·第12层·分支a[AA]",
+          "第a派系·第1层",
+          "第A派系·第1层·环内α",
+          "孤点",
+        ],
+      ],
+      [
+        "zh-Hant",
+        hant,
+        [
+          "第A派系·第7層·分支LBADB",
+          "第AA派系·第12層·分支a[AA]",
+          "第a派系·第1層",
+          "第A派系·第1層·環內α",
+          "孤點",
+        ],
+      ],
+    ] as const) {
+      const native = createTranslator({ locale, messages: catalog.ui });
+      const tr = appTranslator(
+        (key, values) => native(key as keyof typeof en.ui, values),
+        locale,
+      );
+      expect(
+        [
+          { factionCode: "A", level: 7, branch: "LBADB" },
+          { factionCode: "AA", level: 12, branch: "a[AA]" },
+          { factionCode: "a", level: 1, branch: "" },
+          { factionCode: "A", level: 1, branch: "", cycleLabel: "α" },
+          { factionCode: "", level: null, branch: "" },
+        ].map((node) => dominanceTierDescription(node, tr)),
+      ).toEqual(expected);
+    }
+  });
   it("looks up saved contributor descriptions in each language", () => {
     const savedDescriptions = [
       "Contribute to OCLR historical data discovery",
@@ -110,7 +163,9 @@ describe("localized interface catalogs", () => {
       ),
     ).toBe("referee");
     expect(messageModule("components/mappool-workbench.tsx")).toBe("mappool");
-    expect(messageModule("components/player-lineage.tsx")).toBe("players");
+    expect(messageModule("components/player-relationships.tsx")).toBe(
+      "players",
+    );
     expect(messageModule("components/time-zone-picker.tsx")).toBe("shared");
   });
   it("has identical keys and valid ICU parameters in every language", () => {
