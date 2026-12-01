@@ -7011,6 +7011,7 @@ body:has([data-broadcast]) .site-shell {
 
 /* Independent group fixtures fill the available width; advancement paths stay columnar. */
 .bracket-group-scroll {
+  padding: 1rem;
   background: var(--site-surface);
   border-color: var(--site-border);
 }
@@ -7028,7 +7029,7 @@ body:has([data-broadcast]) .site-shell {
 }
 .bracket-group-grid .round-matches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: 1rem;
   align-items: start;
 }
