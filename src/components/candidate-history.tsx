@@ -93,34 +93,28 @@ export function CandidateHistory({
             if (id !== null) void search(id);
           }}
         >
-          <div className={styles.historyInputGroup}>
-            <label className={styles.historyField}>
-              <span className="sr-only">
-                {tr("Beatmap ID or difficulty URL")}
-              </span>
-              <input
-                type="search"
-                maxLength={250}
-                value={query}
-                placeholder={tr("Beatmap ID or difficulty URL")}
-                aria-invalid={invalidQuery}
-                aria-describedby={
-                  invalidQuery ? `${titleId}-query-error` : undefined
-                }
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setInvalidQuery(false);
-                }}
-              />
-            </label>
-            <button
-              ref={trigger}
-              className={`secondary ${styles.historySubmit}`}
-              disabled={!query.trim()}
-            >
-              {tr("Check history")}
-            </button>
-          </div>
+          <label className={styles.historyField}>
+            <span className="sr-only">
+              {tr("Beatmap ID or difficulty URL")}
+            </span>
+            <input
+              type="search"
+              maxLength={250}
+              value={query}
+              placeholder={tr("Beatmap ID or difficulty URL")}
+              aria-invalid={invalidQuery}
+              aria-describedby={
+                invalidQuery ? `${titleId}-query-error` : undefined
+              }
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setInvalidQuery(false);
+              }}
+            />
+          </label>
+          <button ref={trigger} className="secondary" disabled={!query.trim()}>
+            {tr("Check history")}
+          </button>
           {invalidQuery && (
             <p
               id={`${titleId}-query-error`}
