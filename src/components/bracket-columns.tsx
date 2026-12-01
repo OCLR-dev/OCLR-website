@@ -757,7 +757,19 @@ export function BracketColumns({
                   </section>
                 );
               })
-            : group.rounds.map((round) => renderRound(round))}
+            : (() => {
+                if (flat || !showSources) {
+                  return group.rounds.map((round) => renderRound(round));
+                }
+                const allIds = new Set(allMatches.map((match) => match.id));
+                const ordered = orderLaneRoundMatches(
+                  group.rounds.map((round) => round.matches),
+                  allIds,
+                );
+                return group.rounds.map((round, idx) =>
+                  renderRound({ ...round, matches: ordered[idx] }),
+                );
+              })()}
         </div>
       </div>
     </>

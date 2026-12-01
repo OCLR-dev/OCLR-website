@@ -2107,8 +2107,10 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   flex: none;
 }
 .match-drop-origin {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+  max-width: 4.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 0.04rem 0.38rem;
   border-radius: 999px;
   font-size: 0.68rem;
@@ -2118,7 +2120,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   background: var(--bracket-lower-tint);
   border: 1px solid var(--bracket-lower-border);
   white-space: nowrap;
-  flex: none;
+  flex: 0 1 auto;
 }
 .bracket-frame[data-drop-mode="bus"] .match-drop-origin {
   display: none;

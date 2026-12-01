@@ -25,43 +25,100 @@ type LaneMatchLike = {
 };
 
 /**
- * Order matches within each column of a bracket lane by the vertical order of
- * their same-lane predecessors so feeder lines flow straight across without
- * unnecessary crossings (for example, S10 lower-bracket 23->25 and 24->26).
+ * Order matches within each column of a bracket lane to eliminate crossings:
+ * 1. Right-to-left pass: align each column to the `(targetIndex, targetSlot)`
+ *    of its same-lane downstream match so rooted knockout trees (Winners and
+ *    Losers brackets across S3, S4, S6, S10, S11) lay out planarly with zero
+ *    solid-line crossings—including when a target match lists feeders in
+ *    reversed slot order (e.g. S4 K1/K2 -> K5, S6 (B)/(G) & (J)/(C)).
+ * 2. Left-to-right fallback: for any column whose matches have no same-lane
+ *    downstream target (e.g. unlinked/partial archives), align by same-lane
+ *    predecessor positions.
  */
 export function orderLaneRoundMatches<T extends LaneMatchLike>(
   columns: readonly (readonly T[])[],
   laneMatchIds: ReadonlySet<string>,
 ): T[][] {
-  const position = new Map<string, number>();
-  return columns.map((matches, colIndex) => {
-    const ordered =
-      colIndex === 0 || matches.length <= 1
-        ? [...matches]
-        : matches
-            .map((match, originalIndex) => {
-              const preds = match.slots
-                .map((slot) => slot.sourceMatchId)
-                .filter(
-                  (id): id is string =>
-                    id !== null && laneMatchIds.has(id) && position.has(id),
-                )
-                .map((id) => position.get(id)!);
-              const barycenter = preds.length
-                ? preds.reduce((sum, value) => sum + value, 0) / preds.length
-                : Infinity;
-              return { match, barycenter, originalIndex };
-            })
-            .sort(
-              (a, b) =>
-                a.barycenter - b.barycenter ||
-                a.originalIndex - b.originalIndex,
-            )
-            .map((entry) => entry.match);
+  if (columns.length <= 1) return columns.map((col) => [...col]);
 
-    ordered.forEach((match, index) => position.set(match.id, index));
-    return ordered;
-  });
+  // Map each same-lane predecessor match id -> list of downstream (targetId, targetSlot).
+  const downstream = new Map<string, { targetId: string; targetSlot: number }[]>();
+  for (const matches of columns) {
+    for (const match of matches) {
+      match.slots.forEach((slot, targetSlot) => {
+        if (slot.sourceMatchId && laneMatchIds.has(slot.sourceMatchId)) {
+          const list = downstream.get(slot.sourceMatchId) ?? [];
+          list.push({ targetId: match.id, targetSlot });
+          downstream.set(slot.sourceMatchId, list);
+        }
+      });
+    }
+  }
+
+  // Pass 1: Right-to-left ordering anchored at lane finals / sinks.
+  const ordered: T[][] = columns.map((col) => [...col]);
+  const rightPos = new Map<string, number>();
+
+  for (let colIndex = ordered.length - 1; colIndex >= 0; colIndex--) {
+    const matches = ordered[colIndex];
+    if (colIndex < ordered.length - 1 && matches.length > 1) {
+      const sorted = matches
+        .map((match, originalIndex) => {
+          const targets = (downstream.get(match.id) ?? []).filter((t) =>
+            rightPos.has(t.targetId),
+          );
+          const key = targets.length
+            ? targets.reduce(
+                (sum, t) => sum + rightPos.get(t.targetId)! * 2 + t.targetSlot,
+                0,
+              ) / targets.length
+            : Infinity;
+          return { match, key, originalIndex };
+        })
+        .sort(
+          (a, b) => a.key - b.key || a.originalIndex - b.originalIndex,
+        )
+        .map((entry) => entry.match);
+      ordered[colIndex] = sorted;
+    }
+    ordered[colIndex].forEach((match, idx) => rightPos.set(match.id, idx));
+  }
+
+  // Pass 2: Left-to-right alignment only for matches without a resolved
+  // same-lane downstream target (for example, trailing disconnected rounds).
+  const leftPos = new Map<string, number>();
+  for (let colIndex = 0; colIndex < ordered.length; colIndex++) {
+    const matches = ordered[colIndex];
+    if (colIndex > 0 && matches.length > 1) {
+      const hasDownstream = matches.some((m) =>
+        (downstream.get(m.id) ?? []).some((t) => rightPos.has(t.targetId)),
+      );
+      if (!hasDownstream) {
+        ordered[colIndex] = matches
+          .map((match, originalIndex) => {
+            const preds = match.slots
+              .map((slot) => slot.sourceMatchId)
+              .filter(
+                (id): id is string =>
+                  id !== null && laneMatchIds.has(id) && leftPos.has(id),
+              )
+              .map((id) => leftPos.get(id)!);
+            const barycenter = preds.length
+              ? preds.reduce((sum, value) => sum + value, 0) / preds.length
+              : Infinity;
+            return { match, barycenter, originalIndex };
+          })
+          .sort(
+            (a, b) =>
+              a.barycenter - b.barycenter || a.originalIndex - b.originalIndex,
+          )
+          .map((entry) => entry.match);
+      }
+    }
+    ordered[colIndex].forEach((match, idx) => leftPos.set(match.id, idx));
+  }
+
+  return ordered;
 }
 
 function fmt(value: number) {

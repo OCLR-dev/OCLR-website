@@ -90,22 +90,66 @@ describe("bracket connector routing", () => {
     expect(path).toContain(",440");
   });
 
-  it("orders lane rounds by same-lane predecessor positions to eliminate crossings", () => {
-    const col0: { id: string; slots: { sourceMatchId: string | null }[] }[] = [
+  it("orders lane rounds right-to-left to eliminate crossings across S3, S4, S6, and S10 patterns", () => {
+    type M = { id: string; slots: { sourceMatchId: string | null }[] };
+
+    // Pattern 1 (S4/S6 upper bracket): target match K5 lists bottom feeder K2 in slot 0
+    // and top feeder K1 in slot 1. Right-to-left ordering reorders col 0 to [K2, K1].
+    const s4Col0: M[] = [
+      { id: "K1", slots: [{ sourceMatchId: null }, { sourceMatchId: null }] },
+      { id: "K2", slots: [{ sourceMatchId: null }, { sourceMatchId: null }] },
+    ];
+    const s4Col1: M[] = [
+      { id: "K5", slots: [{ sourceMatchId: "K2" }, { sourceMatchId: "K1" }] },
+    ];
+    const s4Ordered = orderLaneRoundMatches(
+      [s4Col0, s4Col1],
+      new Set(["K1", "K2", "K5"]),
+    );
+    expect(s4Ordered[0].map((m) => m.id)).toEqual(["K2", "K1"]);
+    expect(s4Ordered[1].map((m) => m.id)).toEqual(["K5"]);
+
+    // Pattern 2 (S3/S6/S10 lower bracket): col 1 matches feed col 2 (28) as [25, 26],
+    // while col 0 has [23, 24] feeding [25, 26]. Right-to-left aligns both columns cleanly.
+    const s10Col0: M[] = [
       { id: "match-23", slots: [{ sourceMatchId: null }, { sourceMatchId: null }] },
       { id: "match-24", slots: [{ sourceMatchId: null }, { sourceMatchId: null }] },
     ];
-    // match-26 is fed by match-24 (bottom) while match-25 is fed by match-23 (top),
-    // plus upper-bracket drops match-21/match-22 that are outside this lane.
-    const col1: { id: string; slots: { sourceMatchId: string | null }[] }[] = [
+    const s10Col1: M[] = [
       { id: "match-26", slots: [{ sourceMatchId: "match-21" }, { sourceMatchId: "match-24" }] },
       { id: "match-25", slots: [{ sourceMatchId: "match-22" }, { sourceMatchId: "match-23" }] },
     ];
-    const laneIds = new Set(["match-23", "match-24", "match-25", "match-26"]);
+    const s10Col2: M[] = [
+      { id: "match-28", slots: [{ sourceMatchId: "match-25" }, { sourceMatchId: "match-26" }] },
+    ];
+    const s10Ordered = orderLaneRoundMatches(
+      [s10Col0, s10Col1, s10Col2],
+      new Set(["match-23", "match-24", "match-25", "match-26", "match-28"]),
+    );
+    expect(s10Ordered[0].map((m) => m.id)).toEqual(["match-23", "match-24"]);
+    expect(s10Ordered[1].map((m) => m.id)).toEqual(["match-25", "match-26"]);
+    expect(s10Ordered[2].map((m) => m.id)).toEqual(["match-28"]);
 
-    const ordered = orderLaneRoundMatches([col0, col1], laneIds);
-    expect(ordered[0].map((m) => m.id)).toEqual(["match-23", "match-24"]);
-    expect(ordered[1].map((m) => m.id)).toEqual(["match-25", "match-26"]);
+    // Pattern 3 (S3/S6 lower bracket with reversed col 2 target): col 2 puts B6 in slot 0
+    // and B7 in slot 1, so col 1 keeps [B6, B7] while col 0 aligns to [B4, B2] (no crossing!).
+    const s3Col0: M[] = [
+      { id: "B2", slots: [{ sourceMatchId: null }, { sourceMatchId: null }] },
+      { id: "B4", slots: [{ sourceMatchId: null }, { sourceMatchId: null }] },
+    ];
+    const s3Col1: M[] = [
+      { id: "B6", slots: [{ sourceMatchId: "A3" }, { sourceMatchId: "B4" }] },
+      { id: "B7", slots: [{ sourceMatchId: "B2" }, { sourceMatchId: "A1" }] },
+    ];
+    const s3Col2: M[] = [
+      { id: "B8", slots: [{ sourceMatchId: "B6" }, { sourceMatchId: "B7" }] },
+    ];
+    const s3Ordered = orderLaneRoundMatches(
+      [s3Col0, s3Col1, s3Col2],
+      new Set(["B2", "B4", "B6", "B7", "B8"]),
+    );
+    expect(s3Ordered[0].map((m) => m.id)).toEqual(["B4", "B2"]);
+    expect(s3Ordered[1].map((m) => m.id)).toEqual(["B6", "B7"]);
+    expect(s3Ordered[2].map((m) => m.id)).toEqual(["B8"]);
   });
 
   it("staggers crossing solid winner edges while keeping disjoint converging spines aligned", () => {
