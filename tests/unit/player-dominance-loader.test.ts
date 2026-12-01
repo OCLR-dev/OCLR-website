@@ -159,6 +159,32 @@ describe("public whole-population dominance loader", () => {
     expect(individual.dominatedBy[0].osuId).toBe(3);
   });
 
+  it("ranks equally sized factions using their cores' enriched saved or estimated pp", async () => {
+    mocks.directory.mockResolvedValue({
+      rows: [person(1), person(2), person(3), person(4)],
+    });
+    mocks.plays.mockResolvedValue([...duel(1, 1, 2), ...duel(2, 3, 4)]);
+    mocks.statistics.mockResolvedValue({
+      statistics: new Map([[1, { pp: 5000 }]]),
+    });
+    mocks.derived.mockResolvedValue(new Map([[3, 9000]]));
+
+    const result = await playerDominanceGraph();
+    expect(
+      result.factions.map(({ id, code, size, coreAveragePp }) => ({
+        id,
+        code,
+        size,
+        coreAveragePp,
+      })),
+    ).toEqual([
+      { id: 3, code: "A", size: 2, coreAveragePp: 9000 },
+      { id: 1, code: "B", size: 2, coreAveragePp: 5000 },
+    ]);
+    expect(mocks.statistics).toHaveBeenCalledTimes(1);
+    expect(mocks.derived).toHaveBeenCalledTimes(1);
+  });
+
   it("does not borrow published pp from seasons the viewed player never participated in", async () => {
     mocks.tournaments.mockResolvedValue([
       { slug: "one", name: "One" },

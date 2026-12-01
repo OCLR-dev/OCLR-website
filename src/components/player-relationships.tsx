@@ -139,7 +139,7 @@ export function PlayerRelationships({
           prefetch={false}
           href={`/players/dominance${edition ? `?edition=${encodeURIComponent(edition)}` : ""}`}
         >
-          {tr("3D dominance graph")} →
+          {tr("Dominance graph")} →
         </Link>
       </div>
       <div className={styles.cards}>

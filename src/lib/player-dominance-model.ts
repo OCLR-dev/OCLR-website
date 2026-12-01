@@ -10,7 +10,7 @@ export type DominanceNode = {
   id: number;
   username: string;
   factionId: number;
-  /** No incoming edge in the complete union of selected connections. */
+  /** Belongs to a multi-player faction and has no incoming edge in the complete graph. */
   root: boolean;
   /** The node itself belongs to a primary-parent cycle. */
   cyclic: boolean;
@@ -23,12 +23,30 @@ export type DominanceLink = {
   losses: number;
   primary: boolean;
 };
+
+/** Count distinct directly connected opponents, including secondary connections. */
+export function countDominanceConnections(
+  links: readonly DominanceLink[],
+  playerId: number | null,
+) {
+  const dominate = new Set<number>();
+  const dominatedBy = new Set<number>();
+  for (const link of links) {
+    if (link.source === link.target) continue;
+    if (link.source === playerId) dominate.add(link.target);
+    if (link.target === playerId) dominatedBy.add(link.source);
+  }
+  return { dominate: dominate.size, dominatedBy: dominatedBy.size };
+}
+
 export type DominanceFaction = {
   id: number;
+  code: string;
   username: string;
   rootId: number | null;
   cyclic: boolean;
   size: number;
+  coreAveragePp: number | null;
 };
 export type DominanceGraph = {
   nodes: DominanceNode[];
@@ -45,6 +63,17 @@ export type DominanceEdition = {
   relationships: ReadonlyMap<number, PlayerRelationshipPairs>;
   unavailable: boolean;
 };
+
+/** Zero-based, extensible faction labels: A–Z, a–z, AA, AB, … */
+export function dominanceFactionCode(index: number): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let code = "";
+  do {
+    code = alphabet[index % alphabet.length] + code;
+    index = Math.floor(index / alphabet.length) - 1;
+  } while (index >= 0);
+  return code;
+}
 
 /** Keep at most two: the second must match the first's directional win margin. */
 export function selectDominanceCandidates(
@@ -69,6 +98,7 @@ export function buildPlayerDominanceGraph(
   editions: readonly DominanceEdition[],
 ): DominanceGraph {
   const identities = new Map<number, PlayerRelationshipIdentity>();
+  const savedPp = new Map<number, { pp: number; estimated: boolean }>();
   const byPlayer = new Map<number, PlayerRelationshipEdition[]>();
   const unavailable = new Set<string>();
   const seenEditions = new Set<string>();
@@ -84,6 +114,21 @@ export function buildPlayerDominanceGraph(
         player.username.localeCompare(previous.username, "en") < 0
       )
         identities.set(player.osuId, player);
+      // Resolve saved pp separately from names, independent of season input order.
+      // Positive finite official values outrank estimates; within either kind use the max.
+      if (player.pp !== null && Number.isFinite(player.pp) && player.pp > 0) {
+        const previousPp = savedPp.get(player.osuId);
+        if (
+          !previousPp ||
+          (previousPp.estimated && !player.ppEstimated) ||
+          (previousPp.estimated === player.ppEstimated &&
+            player.pp > previousPp.pp)
+        )
+          savedPp.set(player.osuId, {
+            pp: player.pp,
+            estimated: player.ppEstimated,
+          });
+      }
       let entries = byPlayer.get(player.osuId);
       if (!entries) byPlayer.set(player.osuId, (entries = []));
       entries.push({
@@ -173,27 +218,54 @@ export function buildPlayerDominanceGraph(
     for (const member of path) factionById.set(member, factionId);
   }
 
+  const factionSizes = new Map<number, number>();
+  for (const factionId of factionById.values())
+    factionSizes.set(factionId, (factionSizes.get(factionId) ?? 0) + 1);
   const nodes: DominanceNode[] = ids.map((id) => ({
     id,
     username: identities.get(id)!.username,
     factionId: factionById.get(id)!,
-    root: !incoming.has(id),
+    root: factionSizes.get(factionById.get(id)!)! > 1 && !incoming.has(id),
     cyclic: cycleMembers.has(id),
   }));
-  const factionSizes = new Map<number, number>();
-  for (const node of nodes)
-    factionSizes.set(
-      node.factionId,
-      (factionSizes.get(node.factionId) ?? 0) + 1,
-    );
+  const corePp = new Map<number, { total: number; count: number }>();
+  // Singleton groups retain their stable identity key, but form no faction,
+  // even when secondary relationships connect them to other groups.
+  for (const node of nodes) {
+    if (factionSizes.get(node.factionId)! <= 1) continue;
+    const isCore = cyclicFactions.has(node.factionId)
+      ? node.cyclic
+      : node.id === node.factionId;
+    const pp = savedPp.get(node.id)?.pp;
+    if (isCore && pp !== undefined) {
+      const aggregate = corePp.get(node.factionId) ?? { total: 0, count: 0 };
+      aggregate.total += pp;
+      aggregate.count += 1;
+      corePp.set(node.factionId, aggregate);
+    }
+  }
   const factions: DominanceFaction[] = [...factionSizes]
-    .sort(([a], [b]) => a - b)
-    .map(([id, size]) => ({
-      id,
-      username: identities.get(id)!.username,
-      rootId: !incoming.has(id) ? id : null,
-      cyclic: cyclicFactions.has(id),
-      size,
+    .filter(([, size]) => size > 1)
+    .map(([id, size]) => {
+      const aggregate = corePp.get(id);
+      return {
+        id,
+        username: identities.get(id)!.username,
+        rootId: !incoming.has(id) ? id : null,
+        cyclic: cyclicFactions.has(id),
+        size,
+        coreAveragePp: aggregate ? aggregate.total / aggregate.count : null,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.size - a.size ||
+        (b.coreAveragePp ?? -1) - (a.coreAveragePp ?? -1) ||
+        a.id - b.id,
+    )
+    .map((faction, index) => ({
+      ...faction,
+      code: dominanceFactionCode(index),
     }));
   return {
     nodes,

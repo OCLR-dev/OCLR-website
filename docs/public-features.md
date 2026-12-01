@@ -169,7 +169,7 @@ for the schedule and key configuration.
 
 Profile lookup is API-only: the protected `POST /api/admin/profiles` supplies in-context Captain identity enrichment and throttled refresh for Admins with registration permissions. There is no standalone Profile or Beatmap lookup page; beatmap previews and bulk lookup stay in the Mappool workflow. Mappoolers, Referees, captains and ordinary accounts have no lookup privilege through those roles. Lookup never creates a user, publishes participation, changes eligibility or approves a registration. Use the organizer regression input `https://osu.ppy.sh/users/651307/osu` after configuring real API credentials. Automated fixtures are synthetic; the unauthenticated official request returned HTTP 403, so that player's current statistics remain unverified.
 
-## 3D player dominance graph
+## Player dominance graph
 
 The Relationships chapter links to `/players/dominance`, optionally scoped with
 `?edition={slug}`. Without a season, the graph combines all public seasons before
@@ -180,19 +180,84 @@ matches first place. Arrows run from suppressor to suppressed; duplicate directe
 connections are merged without adding their counts twice.
 
 Factions follow each player's first dominated-by opponent recursively. Additional
-connections never merge factions. Roots have no incoming connection in the final
-union graph. Primary-parent cycles form explicitly rootless factions, represented
-by the lowest UID in the cycle; tails entering a cycle share its faction without
-being marked as cycle members. A primary-chain endpoint that still has another
-incoming connection is also rootless. Public players without connections remain
-visible as isolated nodes.
+connections never merge factions. Roots have outgoing connections but no incoming
+connection in the final union graph. Primary-parent cycles form explicitly rootless
+factions, represented by the lowest UID in the cycle; tails entering a cycle share
+its faction without being marked as cycle members. A primary-chain endpoint that
+still has another incoming connection is also rootless. Groups containing only one
+player are isolated players, even when they have secondary connections to other
+groups. They are scattered naturally through the gaps between factions, are never
+roots and do not count as factions or receive faction codes. Seeded placement
+keeps their positions stable across reloads and faction filters.
 
-Spherical nodes use charge, link and collision forces to reduce overlap, with
-larger root nodes, faction filtering, search, camera controls and a physics pause.
-Screen projection can still overlap. The keyboard-accessible player selector and
-connection details remain usable when WebGL is unavailable. Reduced-motion
-preferences initially pause physics. Faction filtering shows internal edges while
-player details retain cross-faction connections.
+Factions are ranked by descending player count, then by the descending average
+saved pp (or estimated pp when saved pp is unavailable) of their core player or
+primary-cycle members. Cycle tails do not contribute to this average. Missing
+values are omitted from the average; cores with no available values rank last
+among equally sized factions. Remaining ties use the faction's stable UID.
+Codes are assigned in order `A`–`Z`, then `a`–`z`, continuing with `AA`, `AB`, …
+after the first 52 factions. Filters retain these codes from the complete graph.
+
+Circular SVG nodes contain each player's cached osu! avatar, with an initial as a
+fallback. Circle diameters follow primary-parent layers, with five fixed increases
+above the 24-unit base: layers 1–5 use 2×, 1.8×, 1.6×, 1.4× and 1.2× respectively;
+layer 6 onward and isolated players use 1×. The maximum diameter is 48 units.
+Win–loss margins and subtree scores do not affect circle size. Layers are computed
+from the complete graph before filtering; primary-cycle members share layer 1.
+At 1:1 zoom graph units equal CSS pixels; zoom scales all nodes uniformly.
+Each faction grows outward from its top
+player or central primary cycle, aiming for similar primary-edge lengths rather
+than aligned hierarchy rows. Cycle members share layer 1 and form the faction's
+central ring; their external children share one set of branch letters. Dense
+branches may require longer edges to leave room for nodes and their labels.
+Pathologically crowded trees use a bounded fallback along each branch's existing
+direction. It keeps node labels apart but can introduce long primary edges,
+crossings or edges through other nodes.
+Only secondary edges pointing to layer 1 (a top player or central cycle) are drawn,
+using brighter, higher-contrast dashes. Other secondary edges remain available in
+connection details and the graph data but are hidden from the drawing. Secondary
+edges do not change factions or layers and may cross other lines.
+
+Names beneath the circles gradually fade in between rendered scales 0.35 and
+0.9; layer labels follow between 0.65 and 1.2. Selected and keyboard-focused
+players always show both labels.
+Both label font sizes retain their enlarged presentation. Node centres are drawn
+at half the layout spacing, retaining avatar and text sizes. Labels can be closer
+together in crowded branches; zoom controls their visibility. The reset view
+includes the full avatar and label bounds.
+Labels begin with the faction code,
+then the layer and inherited branch letters: `A12BCDD` identifies faction `A`,
+layer `12`, branch `BCDD`. Layers count from 1 along primary connections; branch
+letters are appended only at a split and inherited along a chain, for example
+`A3A → A4A → A5AA / A5AB`. After 26 sibling branches, bracketed
+letters such as `[AA]` distinguish wide splits from nested splits. Isolates show
+the isolated-player label instead of a numbered layer. These labels are derived
+for display only and do not change the saved-read schema.
+
+Pan, wheel/pinch zoom, zoom buttons, reset, faction filtering and searchable
+player results support navigation. The sidebar's “View myself” control selects
+and centres the signed-in browser user's player, clearing the faction and search
+filters first. Self-focus and search focus use the same camera calculation:
+centre the selected player and zoom in to at least 1:1, retaining any closer manual
+zoom. At 1:1, circle diameters range from 24 to 48 CSS pixels according to layer.
+Focus moves and zooms together over a 500ms eased animation. Another focus replaces
+the current animation; dragging, wheel/pinch zoom, zoom buttons, faction changes
+and reset interrupt it. Reduced-motion preferences make focus immediate.
+The whole SVG scales uniformly, including avatars and connections, preserving
+relative circle sizes. Subsequent manual zoom remains
+available. Visitors receive a sign-in link; signed-in users absent from the
+current season graph see an explanation and a disabled control. Remote Developer
+credentials are not used as the browser viewer's identity. Nodes remain fixed as
+the view moves. Faction filtering shows internal edges while player details
+retain cross-faction connections; isolated players have their own filter.
+The selected player's details show distinct directly dominated opponents and
+directly dominating opponents. Counts include secondary and cross-faction
+connections from the complete graph, even when those edges are hidden, and do not
+include indirect descendants or ancestors. Players without connections show zero
+for both; singleton groups retain any secondary relationships in these counts.
+Rendering requires no WebGL or continuously running physics. The title,
+statistics, season picker, notices, controls and explanatory text are grouped in
+the right sidebar, leaving the drawing area for player nodes, labels and edges.
 
 The loader reads public directories and map projections in season batches. It
 never walks profiles or contacts providers. Remote mode uses public saved reads

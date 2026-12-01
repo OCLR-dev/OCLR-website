@@ -74,5 +74,28 @@ export async function playerDominanceGraph(
   const groups = [...rowsBySubject.values()];
   // Same cache and BP rules as the individual rankings, batched across subjects.
   await enrichPlayerRelationshipPp(groups.flat(), groups);
+  // Make the same saved/estimated pp available to faction-core ranking.
+  const rankedPp = new Map<number, PlayerRelationshipIdentity>();
+  for (const player of [
+    ...editions.flatMap((season) => season.players),
+    ...groups.flat(),
+  ]) {
+    if (player.pp === null || !Number.isFinite(player.pp) || player.pp <= 0)
+      continue;
+    const previous = rankedPp.get(player.osuId);
+    if (
+      !previous ||
+      (previous.ppEstimated && !player.ppEstimated) ||
+      (previous.ppEstimated === player.ppEstimated && player.pp > previous.pp!)
+    )
+      rankedPp.set(player.osuId, player);
+  }
+  for (const season of editions)
+    season.players = season.players.map((player) => {
+      const ranked = rankedPp.get(player.osuId);
+      return ranked
+        ? { ...player, pp: ranked.pp, ppEstimated: ranked.ppEstimated }
+        : player;
+    });
   return buildPlayerDominanceGraph(editions);
 }
