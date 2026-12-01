@@ -1,16 +1,38 @@
 "use client";
 
 import { InfoNote } from "./info-note";
-
 import { TeamAvatar } from "./team-avatar";
 import { useAppTranslations } from "@/i18n/shared";
-
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "./pending-link";
 import type { BracketDisplay, ResolvedMatch } from "@/lib/bracket-model";
+import {
+  buildConnectorPaths,
+  type ConnectorMeasurement,
+  type ConnectorPath,
+} from "@/lib/bracket-connectors";
 import { bracketRouting } from "@/lib/bracket-routing";
 import { doubleBracketMatches } from "@/lib/double-bracket-adapter";
+
 type Round = BracketDisplay["groups"][number]["rounds"][number];
+type DisplayMatch = Round["matches"][number];
+
+const REDUNDANT_LANE_NOTES = new Set([
+  "winners bracket",
+  "losers bracket",
+  "winners bracket final",
+  "losers bracket final",
+  "grand final",
+]);
+
+function teamTrackingKey(slot: DisplayMatch["slots"][number]): string | null {
+  if (slot.teamId) return `id:${slot.teamId}`;
+  if (slot.kind === "team" && slot.label.trim()) {
+    return `name:${slot.label.trim()}`;
+  }
+  return null;
+}
+
 export function BracketColumns({
   bracket,
   renderMatch,
@@ -25,19 +47,20 @@ export function BracketColumns({
   const tr = useAppTranslations();
 
   const [groupId, setGroup] = useState(bracket.groups[0].id);
+  const [showAllDrops, setShowAllDrops] = useState(false);
+  const [selectedTeamKey, setSelectedTeamKey] = useState("");
+  const [hoveredMatchId, setHoveredMatchId] = useState<string | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const [lines, setLines] = useState<{
     width: number;
     height: number;
-    paths: { id: string; path: string; drop: boolean }[];
+    paths: ConnectorPath[];
   }>({ width: 0, height: 0, paths: [] });
+
   const group =
     bracket.groups.find((g) => g.id === groupId) ?? bracket.groups[0];
   const flat = group.layout === "grid";
   const showSources = group.showAdvancement === true;
-  const sourceLabelClass = /^s(?:[1-9]|10)$/.test(bracket.editionSlug)
-    ? "sr-only"
-    : "match-source";
   const double = showSources && !flat ? doubleBracketMatches(group) : null;
   const grandFinal = double?.upper.find((match) => !match.nextMatchId);
   const separateLanes = grandFinal !== undefined;
@@ -45,96 +68,239 @@ export function BracketColumns({
     double && grandFinal
       ? [
           {
-            id: "upper",
+            id: "upper" as const,
             label: tr("Winners bracket"),
             matches: double.upper.filter((match) => match.id !== grandFinal.id),
           },
-          { id: "lower", label: tr("Losers bracket"), matches: double.lower },
-          { id: "final", label: tr("Grand final"), matches: [grandFinal] },
+          {
+            id: "lower" as const,
+            label: tr("Losers bracket"),
+            matches: double.lower,
+          },
+          {
+            id: "final" as const,
+            label: tr("Grand final"),
+            matches: [grandFinal],
+          },
         ]
       : null;
-  const matchLabels = new Map(
-    group.rounds.flatMap((round) =>
-      round.matches.map((match) => [match.id, match.label]),
-    ),
+
+  const allMatches = useMemo(
+    () => group.rounds.flatMap((round) => round.matches),
+    [group],
   );
+  const matchLabels = useMemo(
+    () => new Map(allMatches.map((match) => [match.id, match.label])),
+    [allMatches],
+  );
+
+  const routingEdges = useMemo(() => {
+    if (flat) return [];
+    if (showSources) return bracketRouting(group).edges;
+    return group.rounds.flatMap((round) =>
+      round.matches.flatMap((match) =>
+        match.slots.flatMap((slot, targetSlot) =>
+          slot.sourceMatchId
+            ? [
+                {
+                  id: `${match.id}:${targetSlot}`,
+                  sourceId: slot.sourceMatchId,
+                  sourceSlot: null as 0 | 1 | null,
+                  targetId: match.id,
+                  targetSlot,
+                  kind: "appearance" as const,
+                },
+              ]
+            : [],
+        ),
+      ),
+    );
+  }, [flat, group, showSources]);
+
+  const hasDropEdges = useMemo(
+    () => routingEdges.some((edge) => edge.kind === "loser"),
+    [routingEdges],
+  );
+
+  const trackableTeams = useMemo(() => {
+    if (flat) return [];
+    const byKey = new Map<string, string>();
+    for (const match of allMatches) {
+      for (const slot of match.slots) {
+        const key = teamTrackingKey(slot);
+        if (key && !byKey.has(key)) {
+          byKey.set(key, slot.label);
+        }
+      }
+    }
+    return [...byKey.entries()].map(([key, label]) => ({ key, label }));
+  }, [allMatches, flat]);
+
+  const activeTeamKey = trackableTeams.some((t) => t.key === selectedTeamKey)
+    ? selectedTeamKey
+    : "";
+
+  const localizedLaneNotes = useMemo(() => {
+    const entries = new Set(REDUNDANT_LANE_NOTES);
+    for (const label of [
+      tr("Winners bracket"),
+      tr("Losers bracket"),
+      tr("Winners bracket final"),
+      tr("Losers bracket final"),
+      tr("Grand final"),
+    ]) {
+      entries.add(label.trim().toLocaleLowerCase());
+    }
+    return entries;
+  }, [tr]);
+
+  const { activeMatchIds, activeEdgeIds, hasFocus } = useMemo(() => {
+    if (flat) {
+      return {
+        activeMatchIds: new Set<string>(),
+        activeEdgeIds: new Set<string>(),
+        hasFocus: false,
+      };
+    }
+    if (activeTeamKey) {
+      const matches = new Set<string>();
+      for (const match of allMatches) {
+        if (match.slots.some((slot) => teamTrackingKey(slot) === activeTeamKey)) {
+          matches.add(match.id);
+        }
+      }
+      const edges = new Set<string>();
+      for (const edge of routingEdges) {
+        if (matches.has(edge.sourceId) && matches.has(edge.targetId)) {
+          edges.add(edge.id);
+        }
+      }
+      return {
+        activeMatchIds: matches,
+        activeEdgeIds: edges,
+        hasFocus: matches.size > 0,
+      };
+    }
+    if (hoveredMatchId) {
+      const matches = new Set<string>([hoveredMatchId]);
+      const edges = new Set<string>();
+      for (const edge of routingEdges) {
+        if (
+          edge.sourceId === hoveredMatchId ||
+          edge.targetId === hoveredMatchId
+        ) {
+          edges.add(edge.id);
+          matches.add(edge.sourceId);
+          matches.add(edge.targetId);
+        }
+      }
+      return {
+        activeMatchIds: matches,
+        activeEdgeIds: edges,
+        hasFocus: true,
+      };
+    }
+    return {
+      activeMatchIds: new Set<string>(),
+      activeEdgeIds: new Set<string>(),
+      hasFocus: false,
+    };
+  }, [activeTeamKey, allMatches, flat, hoveredMatchId, routingEdges]);
+
   useEffect(() => {
     const node = frame.current;
     if (!node || flat) return;
-    const edges = showSources
-      ? bracketRouting(group).edges
-      : group.rounds.flatMap((round) =>
-          round.matches.flatMap((match) =>
-            match.slots.flatMap((slot, targetSlot) =>
-              slot.sourceMatchId
-                ? [
-                    {
-                      id: `${match.id}:${targetSlot}`,
-                      sourceId: slot.sourceMatchId,
-                      sourceSlot: null,
-                      targetId: match.id,
-                      targetSlot,
-                      kind: "appearance",
-                    },
-                  ]
-                : [],
-            ),
-          ),
-        );
     const observer = new ResizeObserver(() => {
       const origin = node.getBoundingClientRect();
-      const columnGap = separateLanes
-        ? parseFloat(getComputedStyle(node).columnGap)
-        : Infinity;
+      const computedGap = parseFloat(getComputedStyle(node).columnGap);
+      const columnGap =
+        Number.isFinite(computedGap) && computedGap > 0 ? computedGap : 48;
+      const upperLane = node.querySelector<HTMLElement>(".bracket-lane-upper");
+      const lowerLane = node.querySelector<HTMLElement>(".bracket-lane-lower");
+      const corridorMidY =
+        separateLanes && upperLane && lowerLane
+          ? (upperLane.getBoundingClientRect().bottom -
+              origin.top +
+              (lowerLane.getBoundingClientRect().top - origin.top)) /
+            2
+          : null;
+
       const cards = new Map(
         [...node.querySelectorAll<HTMLElement>("[data-match-id]")].map((el) => [
           el.dataset.matchId!,
           el,
         ]),
       );
-      const dropsByTargetColumn = new Map<number, number>();
-      const paths = edges.flatMap((edge) => {
+
+      const measurements: ConnectorMeasurement[] = [];
+      for (const edge of routingEdges) {
         const source = cards.get(edge.sourceId);
         const target = cards
           .get(edge.targetId)
           ?.querySelectorAll("[data-bracket-slot]")[edge.targetSlot];
-        if (!source || !target) return [];
-        const sourceSlot =
-          edge.sourceSlot !== null
-            ? source.querySelectorAll("[data-bracket-slot]")[edge.sourceSlot]
-            : source;
-        const a = (sourceSlot ?? source).getBoundingClientRect();
-        const b = target.getBoundingClientRect();
-        const x1 = source.getBoundingClientRect().right - origin.left;
-        const y1 = a.top + a.height / 2 - origin.top;
-        const x2 = b.left - origin.left;
-        const y2 = b.top + b.height / 2 - origin.top;
-        // Keep turns for long outcomes in the gutter before the target.
-        // Fan out drops in that gutter so simultaneous drops stay distinct.
-        let turn = 0.5;
-        if (separateLanes && edge.kind === "loser") {
-          const drops = dropsByTargetColumn.get(x2) ?? 0;
-          dropsByTargetColumn.set(x2, drops + 1);
-          turn = drops === 0 ? 0.75 : 1 / (drops + 3);
+        if (!source || !target) continue;
+
+        const sourceSlots = source.querySelectorAll("[data-bracket-slot]");
+        let sourceAnchor: Element = source;
+        if (edge.sourceSlot !== null && sourceSlots[edge.sourceSlot]) {
+          sourceAnchor = sourceSlots[edge.sourceSlot];
+        } else if (separateLanes && sourceSlots.length >= 2) {
+          // Separate winner and loser exits vertically on pending matches so
+          // solid and dashed lines never overlap leaving the source card.
+          sourceAnchor =
+            edge.kind === "loser" ? sourceSlots[1] : sourceSlots[0];
         }
-        const middle = x2 - Math.min(x2 - x1, columnGap) * turn;
-        return [
-          {
-            id: edge.id,
-            path: `M${x1},${y1} H${middle} V${y2} H${x2}`,
-            drop: edge.kind === "loser",
-          },
-        ];
+
+        const a = sourceAnchor.getBoundingClientRect();
+        const b = target.getBoundingClientRect();
+        const sBox = source.getBoundingClientRect();
+        measurements.push({
+          id: edge.id,
+          sourceId: edge.sourceId,
+          targetId: edge.targetId,
+          drop: edge.kind === "loser",
+          x1: sBox.right - origin.left,
+          y1: a.top + a.height / 2 - origin.top,
+          x2: b.left - origin.left,
+          y2: b.top + b.height / 2 - origin.top,
+        });
+      }
+
+      const paths = buildConnectorPaths(measurements, {
+        separateLanes,
+        columnGap,
+        corridorMidY,
       });
       setLines({ width: node.scrollWidth, height: node.scrollHeight, paths });
     });
     observer.observe(node);
-    if (separateLanes)
+    if (separateLanes) {
       node
         .querySelectorAll("[data-match-id]")
         .forEach((card) => observer.observe(card));
+    }
     return () => observer.disconnect();
-  }, [group, flat, separateLanes, showSources]);
+  }, [flat, routingEdges, separateLanes, showAllDrops]);
+
+  function scrollToLane(laneId: "upper" | "lower" | "final") {
+    const laneEl = frame.current?.querySelector<HTMLElement>(
+      `.bracket-lane-${laneId}`,
+    );
+    laneEl?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }
+
+  function resolveVisibleNote(match: DisplayMatch): string | null {
+    if (!match.note) return null;
+    if (separateLanes) {
+      const normalized = match.note.trim().toLocaleLowerCase();
+      if (localizedLaneNotes.has(normalized)) return null;
+    }
+    return match.note;
+  }
 
   function renderRound(round: Round, lane?: string, column?: number) {
     const headingId = `round-${group.id}-${lane ? `${lane}-` : ""}${round.id}`;
@@ -162,13 +328,55 @@ export function BracketColumns({
                 .startsWith(match.groupLabel.trim().toLocaleLowerCase())
                 ? match.groupLabel.trim()
                 : null;
+            const visibleNote = resolveVisibleNote(match);
+            const statusTone =
+              match.statusTone ??
+              (match.status === "completed" ? "completed" : "pending");
+            const isActive = !flat && activeMatchIds.has(match.id);
+            const showLaneDot =
+              match.groupTone === undefined && !flat && lane !== undefined;
+
             return (
               <article
                 data-match-id={match.id}
                 data-group-tone={match.groupTone}
+                data-active={isActive ? "true" : undefined}
                 className="match-card"
                 key={match.id}
                 aria-labelledby={`match-${match.id}`}
+                onMouseEnter={
+                  !flat && !activeTeamKey
+                    ? () => setHoveredMatchId(match.id)
+                    : undefined
+                }
+                onMouseLeave={
+                  !flat && !activeTeamKey
+                    ? () =>
+                        setHoveredMatchId((current) =>
+                          current === match.id ? null : current,
+                        )
+                    : undefined
+                }
+                onFocus={
+                  !flat && !activeTeamKey
+                    ? () => setHoveredMatchId(match.id)
+                    : undefined
+                }
+                onBlur={
+                  !flat && !activeTeamKey
+                    ? (event) => {
+                        if (
+                          !event.currentTarget.contains(
+                            event.relatedTarget as Node | null,
+                          )
+                        ) {
+                          setHoveredMatchId((current) =>
+                            current === match.id ? null : current,
+                          );
+                        }
+                      }
+                    : undefined
+                }
               >
                 {renderMatch ? (
                   renderMatch(match)
@@ -179,12 +387,21 @@ export function BracketColumns({
                         {match.groupTone !== undefined && (
                           <span className="group-swatch" aria-hidden="true" />
                         )}
+                        {showLaneDot && (
+                          <span
+                            className="bracket-lane-dot"
+                            aria-hidden="true"
+                          />
+                        )}
                         {groupTag && (
                           <span className="match-group-tag">{groupTag}</span>
                         )}
                         <h3 id={`match-${match.id}`}>{match.label}</h3>
                       </div>
-                      <span>
+                      <span
+                        className="match-status"
+                        data-status-tone={statusTone}
+                      >
                         {match.statusLabel ??
                           (match.status === "completed"
                             ? tr("Completed")
@@ -202,15 +419,28 @@ export function BracketColumns({
                           : value0 && slot.kind === "loser"
                             ? tr("Loser of match {value0}", { value0 })
                             : slot.groupSeed;
+                      const isTeamFocused =
+                        !flat &&
+                        activeTeamKey !== "" &&
+                        teamTrackingKey(slot) === activeTeamKey;
+                      const showDropOriginBadge =
+                        separateLanes &&
+                        showSources &&
+                        slot.kind === "loser" &&
+                        Boolean(value0) &&
+                        Boolean(slot.teamId);
+
                       return (
                         <div
                           key={index}
                           data-bracket-slot
+                          data-team-focus={isTeamFocused ? "true" : undefined}
                           className={`match-slot ${match.winnerSlot === index ? "match-winner" : match.status === "completed" && match.winnerSlot !== null ? "match-loser" : ""}`}
                         >
-                          <span>
+                          <span className="match-slot-main">
                             {slot.teamId ? (
                               <Link
+                                className="match-team-link"
                                 href={
                                   teamUrls?.[slot.teamId] ??
                                   `/tournaments/${bracket.editionSlug}/teams/${slot.teamId}`
@@ -222,13 +452,52 @@ export function BracketColumns({
                                     name: slot.label,
                                     avatarKey: slot.avatarKey,
                                   }}
-                                />{" "}
-                                {slot.label}
+                                />
+                                <span
+                                  className="match-team-name"
+                                  title={slot.label}
+                                >
+                                  {slot.label}
+                                </span>
                               </Link>
                             ) : value0 && source ? (
-                              source
+                              <span
+                                className="match-slot-tbd"
+                                title={source}
+                              >
+                                <span
+                                  className={`match-source-arrow${slot.kind === "loser" ? " is-drop" : ""}`}
+                                  aria-hidden="true"
+                                >
+                                  {slot.kind === "loser" ? "↘" : "↗"}
+                                </span>
+                                <span>{source}</span>
+                              </span>
                             ) : (
-                              slot.label
+                              <span
+                                className={
+                                  slot.kind === "tba" || slot.kind === "bye"
+                                    ? "match-slot-tbd"
+                                    : "match-team-name"
+                                }
+                                title={slot.label}
+                              >
+                                {slot.label}
+                              </span>
+                            )}
+                            {slot.groupSeed && (
+                              <span className="match-seed-chip">
+                                {slot.groupSeed}
+                              </span>
+                            )}
+                            {showDropOriginBadge && value0 && (
+                              <span
+                                className="match-drop-origin"
+                                aria-hidden="true"
+                                title={source}
+                              >
+                                ↘ {value0}
+                              </span>
                             )}
                             {match.winnerSlot === index && (
                               <span className="sr-only">
@@ -236,11 +505,14 @@ export function BracketColumns({
                                 {tr(" (winner)")}
                               </span>
                             )}
-                            {source && (slot.teamId || !value0) && (
-                              <span className={sourceLabelClass}>{source}</span>
-                            )}
+                            {source &&
+                              (slot.teamId || !value0) &&
+                              source !== slot.groupSeed && (
+                                <span className="sr-only">{source}</span>
+                              )}
                           </span>
                           <strong
+                            className="match-score"
                             aria-label={tr("Score {value0}", {
                               value0: match.scores[index] ?? "unreported",
                             })}
@@ -250,7 +522,9 @@ export function BracketColumns({
                         </div>
                       );
                     })}
-                    {match.note && <p className="match-note">{match.note}</p>}
+                    {visibleNote && (
+                      <p className="match-note">{visibleNote}</p>
+                    )}
                     {(match.detailsUrl || match.scheduledTime) && (
                       <p
                         className={
@@ -300,18 +574,93 @@ export function BracketColumns({
           ))}
         </div>
       )}
-      {!flat && (
+      {!flat && renderMatch && (
         <InfoNote>
           {" "}
           <p className="muted small">
-            {renderMatch
-              ? tr(
-                  "Scroll across rounds. Switch to Schedule for a chronological list.",
-                )
-              : tr("Scroll across rounds.")}
+            {tr(
+              "Scroll across rounds. Switch to Schedule for a chronological list.",
+            )}
           </p>
         </InfoNote>
       )}
+      {!flat &&
+        !renderMatch &&
+        (separateLanes || trackableTeams.length >= 2) && (
+          <div className="bracket-toolbar">
+            <div className="bracket-toolbar-group">
+              {lanes && (
+                <div
+                  className="bracket-lane-jumps"
+                  role="group"
+                  aria-label={tr("Bracket sections")}
+                >
+                  {lanes.map((lane) => (
+                    <button
+                      key={lane.id}
+                      type="button"
+                      className={`bracket-jump-btn bracket-jump-${lane.id}`}
+                      onClick={() => scrollToLane(lane.id)}
+                    >
+                      <span
+                        className="bracket-lane-dot"
+                        aria-hidden="true"
+                      />
+                      <span>{lane.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {separateLanes && hasDropEdges && (
+                <div className="bracket-legend" aria-hidden="true">
+                  <span className="bracket-legend-item">
+                    <span className="bracket-legend-line is-win" />
+                    <span>{tr("Winner advances")}</span>
+                  </span>
+                  <span className="bracket-legend-item">
+                    {showAllDrops ? (
+                      <span className="bracket-legend-line is-drop" />
+                    ) : (
+                      <span className="bracket-legend-pill">↘</span>
+                    )}
+                    <span>{tr("Drops to losers")}</span>
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="bracket-toolbar-group">
+              {trackableTeams.length >= 2 && (
+                <label className="bracket-team-tracker">
+                  <span>{tr("Track team")}</span>
+                  <select
+                    value={activeTeamKey}
+                    onChange={(event) => {
+                      setSelectedTeamKey(event.target.value);
+                      setHoveredMatchId(null);
+                    }}
+                  >
+                    <option value="">{tr("All teams")}</option>
+                    {trackableTeams.map((team) => (
+                      <option key={team.key} value={team.key}>
+                        {team.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {separateLanes && hasDropEdges && (
+                <button
+                  type="button"
+                  className="bracket-drop-toggle"
+                  aria-pressed={showAllDrops}
+                  onClick={() => setShowAllDrops((current) => !current)}
+                >
+                  {tr("Show drop lines")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       <div
         className={`bracket-scroll${flat ? " bracket-group-scroll" : ""}`}
         role="region"
@@ -326,6 +675,10 @@ export function BracketColumns({
       >
         <div
           className={`bracket-frame${flat ? " bracket-group-grid" : ""}${separateLanes ? " bracket-double" : ""}`}
+          data-drop-mode={
+            separateLanes ? (showAllDrops ? "bus" : "clean") : undefined
+          }
+          data-has-focus={hasFocus ? "true" : undefined}
           ref={frame}
         >
           {!flat && (
@@ -335,13 +688,34 @@ export function BracketColumns({
               height={lines.height}
               aria-hidden="true"
             >
-              {lines.paths.map(({ id, path, drop }) => (
-                <path
-                  key={id}
-                  d={path}
-                  strokeDasharray={drop ? "5 4" : undefined}
-                />
-              ))}
+              {lines.paths.map(
+                ({ id, path, drop, endX, endY }) => {
+                  const isEdgeActive = activeEdgeIds.has(id);
+                  return (
+                    <g
+                      key={id}
+                      data-drop={drop ? "true" : undefined}
+                      data-active={isEdgeActive ? "true" : undefined}
+                    >
+                      <path
+                        d={path}
+                        className={`bracket-connector-path${drop ? " is-drop" : " is-win"}`}
+                        data-active={isEdgeActive ? "true" : undefined}
+                        strokeDasharray={drop ? "4 4" : undefined}
+                      />
+                      {drop && separateLanes && (
+                        <circle
+                          className="bracket-connector-dot"
+                          data-active={isEdgeActive ? "true" : undefined}
+                          cx={endX}
+                          cy={endY}
+                          r={2.5}
+                        />
+                      )}
+                    </g>
+                  );
+                },
+              )}
             </svg>
           )}
           {lanes
@@ -354,7 +728,9 @@ export function BracketColumns({
                     aria-labelledby={headingId}
                     key={lane.id}
                   >
-                    <h2 id={headingId}>{lane.label}</h2>
+                    <h2 id={headingId} className="bracket-lane-heading">
+                      {lane.label}
+                    </h2>
                     <div className="bracket-lane-rounds">
                       {group.rounds.map((round, index) => {
                         const matches = round.matches.filter((match) =>

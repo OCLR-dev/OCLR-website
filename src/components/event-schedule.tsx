@@ -212,6 +212,14 @@ export function EventSchedule({
               : !match.score && match.status === "in_progress"
                 ? tr("In progress")
                 : undefined,
+        statusTone:
+          match.status === "cancelled"
+            ? "cancelled"
+            : !match.score && match.status === "in_progress"
+              ? "live"
+              : match.score || match.status === "ended"
+                ? "completed"
+                : "pending",
         slots: [slot(0, sideLabel(match, 0)), slot(1, sideLabel(match, 1))],
         scores: match.score ?? [null, null],
         winnerSlot: match.winner ?? null,

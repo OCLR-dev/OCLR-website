@@ -73,14 +73,14 @@ export function BracketCanvas({
     return (
       <div className={historical ? "bracket-library-references" : undefined}>
         {!historical && (
-          <p className="muted small">
+          <p className="bracket-archive-notice">
             {tr(
               "Some bracket sources are missing. Recorded matches are shown without invented advancement links.",
             )}
           </p>
         )}
         {historical && (
-          <p className="muted small">
+          <p className="bracket-archive-notice">
             {tr("Recorded appearance only (unconfirmed progression)")}
           </p>
         )}
@@ -99,6 +99,8 @@ export function BracketCanvas({
     onMouseLeave,
   }: MatchComponentProps) {
     const match = value as LibraryMatch;
+    const statusTone =
+      match.original.status === "completed" ? "completed" : "pending";
     return (
       <article
         className="match-card"
@@ -107,10 +109,12 @@ export function BracketCanvas({
         aria-labelledby={`match-${match.id}`}
       >
         <div className="match-meta">
-          <h3 title={match.original.label} id={`match-${match.id}`}>
-            {match.original.label}
-          </h3>
-          <span>
+          <div className="match-meta-title">
+            <h3 title={match.original.label} id={`match-${match.id}`}>
+              {match.original.label}
+            </h3>
+          </div>
+          <span className="match-status" data-status-tone={statusTone}>
             {match.original.status === "completed"
               ? tr("Completed")
               : tr("Pending")}
@@ -153,6 +157,7 @@ export function BracketCanvas({
                 )}
               </span>
               <strong
+                className="match-score"
                 aria-label={tr("Score {value0}", {
                   value0: party.resultText ?? "unreported",
                 })}

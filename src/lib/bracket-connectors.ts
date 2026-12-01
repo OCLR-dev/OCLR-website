@@ -1,0 +1,189 @@
+export type ConnectorMeasurement = {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  drop: boolean;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+};
+
+export type ConnectorPath = {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  drop: boolean;
+  path: string;
+  endX: number;
+  endY: number;
+};
+
+function fmt(value: number) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+/** Build an SVG path string with smooth quadratic corners between orthogonal waypoints. */
+export function roundedOrthogonalPath(
+  points: readonly [number, number][],
+  radius = 7,
+): string {
+  if (points.length < 2) return "";
+  // Drop consecutive duplicate points so corner math stays well-defined.
+  const clean: [number, number][] = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const prev = clean[clean.length - 1];
+    if (Math.hypot(points[i][0] - prev[0], points[i][1] - prev[1]) >= 0.5) {
+      clean.push(points[i]);
+    }
+  }
+  if (clean.length < 2) {
+    return `M${fmt(points[0][0])},${fmt(points[0][1])}`;
+  }
+  if (clean.length === 2) {
+    return `M${fmt(clean[0][0])},${fmt(clean[0][1])} L${fmt(clean[1][0])},${fmt(clean[1][1])}`;
+  }
+
+  let d = `M${fmt(clean[0][0])},${fmt(clean[0][1])}`;
+  for (let i = 1; i < clean.length - 1; i++) {
+    const [x0, y0] = clean[i - 1];
+    const [x1, y1] = clean[i];
+    const [x2, y2] = clean[i + 1];
+    const dx1 = x1 - x0;
+    const dy1 = y1 - y0;
+    const dx2 = x2 - x1;
+    const dy2 = y2 - y1;
+    const len1 = Math.hypot(dx1, dy1);
+    const len2 = Math.hypot(dx2, dy2);
+    // Collinear segments do not need a corner arc.
+    const cross = Math.abs(dx1 * dy2 - dy1 * dx2);
+    if (len1 < 1 || len2 < 1 || cross < 0.01) {
+      d += ` L${fmt(x1)},${fmt(y1)}`;
+      continue;
+    }
+    const r = Math.min(radius, len1 / 2, len2 / 2);
+    const ax = x1 - (dx1 / len1) * r;
+    const ay = y1 - (dy1 / len1) * r;
+    const bx = x1 + (dx2 / len2) * r;
+    const by = y1 + (dy2 / len2) * r;
+    d += ` L${fmt(ax)},${fmt(ay)} Q${fmt(x1)},${fmt(y1)} ${fmt(bx)},${fmt(by)}`;
+  }
+  const last = clean[clean.length - 1];
+  d += ` L${fmt(last[0])},${fmt(last[1])}`;
+  return d;
+}
+
+/**
+ * Route bracket connector paths so winner lines and loser drop lines avoid
+ * collinear overlap. Drop edges sharing a source gutter are nested bottom-up
+ * into distinct vertical tracks; multi-column drops travel through the empty
+ * corridor between upper and lower lanes.
+ */
+export function buildConnectorPaths(
+  edges: readonly ConnectorMeasurement[],
+  options: {
+    separateLanes: boolean;
+    columnGap: number;
+    corridorMidY: number | null;
+  },
+): ConnectorPath[] {
+  const gap =
+    Number.isFinite(options.columnGap) && options.columnGap > 0
+      ? options.columnGap
+      : 48;
+
+  const dropsByGutter = new Map<number, ConnectorMeasurement[]>();
+  const multiColDrops: ConnectorMeasurement[] = [];
+
+  if (options.separateLanes) {
+    for (const edge of edges) {
+      if (!edge.drop) continue;
+      const colKey = Math.round(edge.x1 / 20);
+      const list = dropsByGutter.get(colKey) ?? [];
+      list.push(edge);
+      dropsByGutter.set(colKey, list);
+
+      const span = edge.x2 - edge.x1;
+      if ((span > gap + 16 || span <= 16) && options.corridorMidY !== null) {
+        multiColDrops.push(edge);
+      }
+    }
+    // Lowest upper-bracket source turns closest to the card; higher sources
+    // nest outside so monotonic drops do not cross one another.
+    for (const list of dropsByGutter.values()) {
+      list.sort((a, b) => b.y1 - a.y1);
+    }
+  }
+
+  return edges.map((edge) => {
+    const span = edge.x2 - edge.x1;
+    let points: [number, number][];
+
+    if (!options.separateLanes) {
+      const mid =
+        span > 0
+          ? edge.x2 - Math.min(span, gap) * 0.5
+          : edge.x1 + Math.max(12, gap * 0.35);
+      points = [
+        [edge.x1, edge.y1],
+        [mid, edge.y1],
+        [mid, edge.y2],
+        [edge.x2, edge.y2],
+      ];
+    } else if (!edge.drop) {
+      // Solid winner paths turn in the right half of the gutter, away from
+      // drop tracks allocated on the left half.
+      const offset = Math.min(Math.max(span, 0) * 0.42, Math.max(gap * 0.42, 18));
+      const mid = span > 0 ? edge.x2 - offset : edge.x1 + 14;
+      points = [
+        [edge.x1, edge.y1],
+        [mid, edge.y1],
+        [mid, edge.y2],
+        [edge.x2, edge.y2],
+      ];
+    } else {
+      const colKey = Math.round(edge.x1 / 20);
+      const siblings = dropsByGutter.get(colKey) ?? [edge];
+      const idx = Math.max(0, siblings.indexOf(edge));
+      const usableLeft = Math.max(12, Math.min(gap * 0.52, 28));
+      const step =
+        siblings.length > 1
+          ? Math.min(7, (usableLeft - 8) / (siblings.length - 1))
+          : 0;
+      const trackX = edge.x1 + 8 + idx * step;
+
+      const multiIdx = multiColDrops.indexOf(edge);
+      if (multiIdx !== -1 && options.corridorMidY !== null) {
+        const busY =
+          options.corridorMidY +
+          (multiIdx - (multiColDrops.length - 1) / 2) * 7;
+        const entryX = edge.x2 - Math.min(14, gap * 0.3);
+        points = [
+          [edge.x1, edge.y1],
+          [trackX, edge.y1],
+          [trackX, busY],
+          [entryX, busY],
+          [entryX, edge.y2],
+          [edge.x2, edge.y2],
+        ];
+      } else {
+        points = [
+          [edge.x1, edge.y1],
+          [trackX, edge.y1],
+          [trackX, edge.y2],
+          [edge.x2, edge.y2],
+        ];
+      }
+    }
+
+    return {
+      id: edge.id,
+      sourceId: edge.sourceId,
+      targetId: edge.targetId,
+      drop: edge.drop,
+      path: roundedOrthogonalPath(points, edge.drop ? 6 : 7),
+      endX: edge.x2,
+      endY: edge.y2,
+    };
+  });
+}

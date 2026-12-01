@@ -700,7 +700,10 @@ html[data-theme="dark"] {
   background: var(--site-surface);
   border-color: var(--site-border);
 }
-.public-tournament .bracket-connectors path {
+.public-tournament .bracket-lane-final .match-card {
+  border-color: var(--bracket-final-border);
+}
+.public-tournament .bracket-connectors path:not(.is-drop):not([data-active="true"]) {
   stroke: var(--site-connector);
 }
 .public-tournament .bracket-tabs button {
@@ -2276,7 +2279,7 @@ body:has(dialog[open].map-dialog) {
 /* Retained compact/bracket surfaces use the same readable light palette. */
 .public-tournament .bracket-round > h2,
 .public-tournament .match-slot strong,
-.public-tournament .match-meta > span,
+.public-tournament .match-meta > span:not(.match-status),
 .public-tournament .match-note,
 .public-tournament .match-loser {
   color: var(--site-muted);
@@ -2292,6 +2295,22 @@ body:has(dialog[open].map-dialog) {
 }
 .public-tournament .match-winner strong {
   color: var(--site-accent);
+}
+.public-tournament .bracket-lane-lower .match-winner {
+  background: var(--bracket-lower-tint);
+  box-shadow: inset 3px 0 var(--bracket-lower-accent);
+  color: var(--bracket-lower-ink);
+}
+.public-tournament .bracket-lane-lower .match-winner strong {
+  color: var(--bracket-lower-ink);
+}
+.public-tournament .bracket-lane-final .match-winner {
+  background: var(--bracket-final-tint);
+  box-shadow: inset 3px 0 var(--bracket-final-accent);
+  color: var(--bracket-final-ink);
+}
+.public-tournament .bracket-lane-final .match-winner strong {
+  color: var(--bracket-final-ink);
 }
 .public-tournament .mappool-category-heading {
   background: var(--site-tint);

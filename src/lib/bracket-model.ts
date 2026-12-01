@@ -91,6 +91,7 @@ export type BracketDisplayMatch = Omit<ResolvedMatch, "slots"> & {
   slots: [BracketDisplaySlot, BracketDisplaySlot];
   scheduledTime?: string;
   statusLabel?: string;
+  statusTone?: "live" | "completed" | "pending" | "cancelled";
   groupKey?: string;
   groupLabel?: string;
   groupTone?: number;
