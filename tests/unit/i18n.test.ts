@@ -110,7 +110,7 @@ describe("localized interface catalogs", () => {
       ),
     ).toBe("referee");
     expect(messageModule("components/mappool-workbench.tsx")).toBe("mappool");
-    expect(messageModule("components/player-lineage.tsx")).toBe("players");
+    expect(messageModule("components/player-relationships.tsx")).toBe("players");
     expect(messageModule("components/time-zone-picker.tsx")).toBe("shared");
   });
   it("has identical keys and valid ICU parameters in every language", () => {

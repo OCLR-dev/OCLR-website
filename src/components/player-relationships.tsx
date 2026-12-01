@@ -7,8 +7,6 @@ import type {
   PlayerRelationshipRow,
   summarizePlayerRelationships,
 } from "@/lib/player-relationships-model";
-import type { PlayerLineageSummary } from "@/lib/player-lineage-model";
-import { PlayerLineage } from "./player-lineage";
 import { Avatar } from "./avatar";
 import { InfoHint } from "./info-hint";
 import appearanceStyles from "./player-mappool-appearances.module.css";
@@ -119,12 +117,10 @@ export function PlayerRelationships({
   record,
   edition,
   unavailable = false,
-  lineage,
 }: {
   record: Relationships;
   edition: string | null;
   unavailable?: boolean;
-  lineage?: PlayerLineageSummary;
 }) {
   const tr = useAppTranslations();
   return (
@@ -185,7 +181,6 @@ export function PlayerRelationships({
           {tr("Some tournament records are temporarily unavailable.")}
         </p>
       )}
-      {lineage && <PlayerLineage record={lineage} />}
     </section>
   );
 }
