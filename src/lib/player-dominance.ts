@@ -14,7 +14,7 @@ import {
 
 export * from "./player-dominance-model";
 
-/** Complete public population; no profile walk, external provider or business write. */
+/** Public playing population; no profile walk, external provider or business write. */
 export async function playerDominanceGraph(
   edition?: string,
 ): Promise<DominanceGraph> {
@@ -40,17 +40,23 @@ export async function playerDominanceGraph(
     };
     try {
       const directory = await frontendPlayers(entry.slug);
-      season.players = directory.rows.map((player) => ({
-        osuId: player.osuId,
-        username: player.username,
-        pp:
-          player.statistics.pp !== null &&
-          Number.isFinite(player.statistics.pp) &&
-          player.statistics.pp >= 0
-            ? player.statistics.pp
-            : null,
-        ppEstimated: false,
-      }));
+      // Coaches are not part of this season's playing roster.
+      season.players = directory.rows
+        .filter(
+          (player) =>
+            player.participation !== "coach" && player.role !== "coach",
+        )
+        .map((player) => ({
+          osuId: player.osuId,
+          username: player.username,
+          pp:
+            player.statistics.pp !== null &&
+            Number.isFinite(player.statistics.pp) &&
+            player.statistics.pp >= 0
+              ? player.statistics.pp
+              : null,
+          ppEstimated: false,
+        }));
       const plays = await publicSeasonMapPlays(entry.slug);
       if (plays === null) season.unavailable = true;
       else

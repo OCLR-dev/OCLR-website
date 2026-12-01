@@ -171,9 +171,13 @@ Profile lookup is API-only: the protected `POST /api/admin/profiles` supplies in
 
 ## Player dominance graph
 
-The Relationships chapter links to `/players/dominance`, optionally scoped with
-`?edition={slug}`. Without a season, the graph combines all public seasons before
-ranking. It uses the same reviewed map appearances, team results, eligibility and
+The Relationships chapter links to `/dominance?id={osuId}`, optionally scoped with
+`&edition={slug}`. The graph selects and centres the linked player when present.
+An empty `edition=` redirects to the same URL without that parameter, preserving
+`id` and other query parameters. Without a season, the graph combines all public seasons before
+ranking. Coaches are excluded from each season's graph roster, including isolated
+nodes; a player who competes in another selected season remains eligible through
+that playing season. It uses the same reviewed map appearances, team results, eligibility and
 ranking as the profile's domination and dominated-by lists. Each list contributes
 its first player, plus its second only when the directional win–loss margin
 matches first place. Arrows run from suppressor to suppressed; duplicate directed
@@ -186,9 +190,16 @@ factions, represented by the lowest UID in the cycle; tails entering a cycle sha
 its faction without being marked as cycle members. A primary-chain endpoint that
 still has another incoming connection is also rootless. Groups containing only one
 player are isolated players, even when they have secondary connections to other
-groups. They are scattered naturally through the gaps between factions, are never
-roots and do not count as factions or receive faction codes. Seeded placement
-keeps their positions stable across reloads and faction filters.
+groups. They are never roots and do not count as factions or receive faction
+codes. Each isolated player is placed near their most frequent valid teammate
+from the selected seasons, using the existing teammate ranking (shared reviewed
+map appearances, then saved pp and player ID for ties). Nearby positions expand
+outward until a clear slot is found, avoiding node labels and primary edges.
+Teammates that are themselves isolated are placed first when possible; mutual
+preferences and longer cycles use a stable starting point. Players without a
+usable teammate fall back to the free gaps between factions. These placement
+hints add no relationship edges and do not affect factions or layers. Seeded
+placement keeps positions stable across reloads and faction filters.
 
 Factions are ranked by descending player count, then by the descending average
 saved pp (or estimated pp when saved pp is unavailable) of their core player or
@@ -208,15 +219,29 @@ At 1:1 zoom graph units equal CSS pixels; zoom scales all nodes uniformly.
 Each faction grows outward from its top
 player or central primary cycle, aiming for similar primary-edge lengths rather
 than aligned hierarchy rows. Cycle members share layer 1 and form the faction's
-central ring; their external children share one set of branch letters. Dense
-branches may require longer edges to leave room for nodes and their labels.
-Pathologically crowded trees use a bounded fallback along each branch's existing
-direction. It keeps node labels apart but can introduce long primary edges,
-crossings or edges through other nodes.
-Only secondary edges pointing to layer 1 (a top player or central cycle) are drawn,
-using brighter, higher-contrast dashes. Other secondary edges remain available in
-connection details and the graph data but are hidden from the drawing. Secondary
-edges do not change factions or layers and may cross other lines.
+central ring; their external children share one set of branch letters. Forks with
+12 or more children use staggered radial bands: a single root fills multiple
+rings, while other parents fill an outward-facing sector. Bands alternate their
+ordering and full rings use a half-slot offset, keeping wide forks compact instead
+of increasing one circle's radius in proportion to the child count. Dense forks
+reserve label space but allow spokes to cross other edges or labels. Ordinary
+branches still prefer clear, similarly sized connections. Pathologically crowded
+trees use a bounded fallback along each branch's existing direction. It keeps
+node labels apart before display spacing is applied but can introduce long
+primary edges, crossings or edges through other nodes.
+By default, only secondary edges pointing to layer 1 (a top player or central
+cycle) are drawn, using brighter, higher-contrast dashes. Selecting a player also
+reveals every incoming and outgoing connection for that player, including hidden
+secondary edges and direct neighbours outside the current faction filter. The
+selected player and all directly connected players stay bright; players two or
+more connections away, and unrelated players, are dimmed. Only edges touching
+the selected player stay bright, and are drawn above the dimmed context edges.
+Connections count in either direction when determining direct neighbours; faction
+layers do not determine this highlight. Clicking the selected player again,
+clicking empty canvas or pressing Escape clears the selection and restores the
+default drawing. Selecting a temporarily revealed neighbour clears the faction
+filter while preserving the camera view. Secondary edges do not change factions
+or layers and may cross other lines.
 
 Names beneath the circles gradually fade in between rendered scales 0.35 and
 0.9; layer labels follow between 0.65 and 1.2. Selected and keyboard-focused
@@ -229,8 +254,18 @@ Labels begin with the faction code,
 then the layer and inherited branch letters: `A12BCDD` identifies faction `A`,
 layer `12`, branch `BCDD`. Layers count from 1 along primary connections; branch
 letters are appended only at a split and inherited along a chain, for example
-`A3A → A4A → A5AA / A5AB`. After 26 sibling branches, bracketed
-letters such as `[AA]` distinguish wide splits from nested splits. Isolates show
+`A3A → A4A → A5AA / A5AB`. Sibling branches use `A`–`Z`, then `a`–`z`.
+After 52 sibling branches, bracketed letters such as `[AA]` distinguish wide
+splits from nested splits. Within each primary cycle, members receive lowercase
+Greek suffixes `α`, `β`, `γ`, …, `ω`, then `αα`, `αβ`, …, ranked by the number of
+distinct directly connected players in the complete graph. Both directions,
+hidden secondary edges and cross-faction connections count; repeated or reciprocal
+edges to one player count once, and ties use ascending player ID. For example,
+the best-connected member of the faction `A` top cycle is `A1α`. Filtering or
+selection does not change these ranks. Greek suffixes identify cycle members and
+are not inherited by descendants. Localized details and hover text separate the
+faction, layer and cycle suffix, for example `第A派系·第1层·环内α` or
+`Faction A · Layer 1 · Cycle member α`. Isolates show
 the isolated-player label instead of a numbered layer. These labels are derived
 for display only and do not change the saved-read schema.
 
@@ -248,8 +283,9 @@ relative circle sizes. Subsequent manual zoom remains
 available. Visitors receive a sign-in link; signed-in users absent from the
 current season graph see an explanation and a disabled control. Remote Developer
 credentials are not used as the browser viewer's identity. Nodes remain fixed as
-the view moves. Faction filtering shows internal edges while player details
-retain cross-faction connections; isolated players have their own filter.
+the view moves. Faction filtering normally shows internal edges; selecting a
+player temporarily adds their direct cross-faction connections. Player details
+retain all cross-faction connections; isolated players have their own filter.
 The selected player's details show distinct directly dominated opponents and
 directly dominating opponents. Counts include secondary and cross-faction
 connections from the complete graph, even when those edges are hidden, and do not

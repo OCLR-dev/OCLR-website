@@ -18,8 +18,38 @@
   min-height: 2.75rem;
 }
 
+/* Keep this workspace within the viewport, including the shared header and notices. */
+:global(.site-shell):has(.explorer) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:global(.site-shell):has(.explorer) > :global(.site-header),
+:global(.site-shell):has(.explorer) > :global(.container) {
+  flex-shrink: 0;
+}
+
+:global(html[data-appearance]) :global(.site-shell):has(.explorer) > :global(main#main) {
+  display: flex;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+:global(.site-shell):has(.explorer) > :global(.site-footer) {
+  display: none;
+}
+
 .explorer {
-  margin-block: 1.5rem 3rem;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
 }
 
 .sidebarHeader h1 {
@@ -42,9 +72,12 @@
 
 .layout {
   display: grid;
+  height: 100%;
+  min-height: 0;
   grid-template-columns: minmax(0, 1fr) 18rem;
+  grid-template-rows: minmax(0, 1fr);
   border: 1px solid var(--site-border, var(--color-border));
-  border-radius: 0.75rem;
+  border-radius: 0;
   overflow: hidden;
   background: var(--site-surface, var(--color-surface));
 }
@@ -52,7 +85,7 @@
 .stage {
   position: relative;
   min-width: 0;
-  min-height: 38rem;
+  min-height: 0;
 }
 
 .canvas {
@@ -95,6 +128,19 @@
 .node {
   cursor: pointer;
   outline: none;
+}
+
+.primaryLink[data-dimmed="true"],
+.topLevelLink[data-dimmed="true"] {
+  opacity: 0.12;
+}
+
+.node[data-dimmed="true"] {
+  opacity: 0.2;
+}
+
+.node:focus-visible {
+  opacity: 1;
 }
 
 .nodeName,
@@ -147,7 +193,7 @@
 
 .sidebar {
   min-width: 0;
-  max-height: 48rem;
+  min-height: 0;
   overflow: auto;
   padding: 1.25rem;
   border-inline-start: 1px solid var(--site-border, var(--color-border));
@@ -323,14 +369,10 @@
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .stage {
-    min-height: 27rem;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .sidebar {
-    max-height: none;
     border-inline-start: 0;
     border-top: 1px solid var(--site-border, var(--color-border));
   }

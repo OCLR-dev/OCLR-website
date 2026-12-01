@@ -158,6 +158,77 @@ describe("whole-population relationship aggregation", () => {
   });
 });
 
+describe("dominance teammate placement hints", () => {
+  it("uses the most frequent teammate across selected available editions without changing dominance", () => {
+    const one = edition([[2, 4, 3, 0]], [1, 2, 3, 4], "one");
+    const two = edition([], [1, 2, 3, 4], "two");
+    const missing = { ...edition([], [1, 2], "missing"), unavailable: true };
+    const selected = [one, two, one, missing];
+    const baseline = buildPlayerDominanceGraph(selected);
+    one.relationships.get(1)!.teammates.push(row(2, 4, 0), row(3, 1, 0));
+    two.relationships.get(1)!.teammates.push(row(3, 4, 0));
+    missing.relationships.get(1)!.teammates.push(row(2, 100, 0));
+
+    const result = buildPlayerDominanceGraph(selected);
+    expect(result.nodes.find((node) => node.id === 1)?.teammateId).toBe(3);
+    expect(buildPlayerDominanceGraph([one]).nodes[0].teammateId).toBe(2);
+    expect(buildPlayerDominanceGraph([two]).nodes[0].teammateId).toBe(3);
+    expect(buildPlayerDominanceGraph([missing, two, one, one])).toEqual(result);
+    expect(result.unavailableEditions).toEqual(["missing"]);
+    expect(result.links).toEqual(baseline.links);
+    expect(result.factions).toEqual(baseline.factions);
+    expect(
+      result.nodes.map(({ teammateId: _teammateId, ...node }) => node),
+    ).toEqual(baseline.nodes);
+  });
+
+  it("keeps the existing pp then UID ordering when teammate frequencies tie", () => {
+    const input = edition([], [1, 2, 3, 4]);
+    input.relationships
+      .get(1)!
+      .teammates.push(
+        row(4, 0, 5, 5000),
+        row(2, 5, 0, 1000),
+        row(3, 2, 3, 5000),
+      );
+    input.relationships
+      .get(2)!
+      .teammates.push(row(3, 5, 0, 5000), row(4, 0, 5, 6000));
+    const result = buildPlayerDominanceGraph([input]);
+    expect(result.nodes.find((node) => node.id === 1)?.teammateId).toBe(3);
+    expect(result.nodes.find((node) => node.id === 2)?.teammateId).toBe(4);
+    expect(result.links).toEqual([]);
+    expect(result.factions).toEqual([]);
+  });
+
+  it.each([0, -1, Number.POSITIVE_INFINITY, Number.NaN])(
+    "ignores missing, self and invalid teammate counts (%s), omitting absent hints",
+    (times) => {
+      const input = edition([], [1, 2, 3]);
+      input.relationships
+        .get(1)!
+        .teammates.push(
+          row(99, 2000, 0),
+          row(1, 1000, 0),
+          { ...row(2, 0, 0), times },
+          row(3, 1, 0),
+        );
+      input.relationships
+        .get(2)!
+        .teammates.push(row(99, 2000, 0), row(2, 1000, 0), {
+          ...row(3, 0, 0),
+          times,
+        });
+      const result = buildPlayerDominanceGraph([input]);
+      expect(result.nodes[0].teammateId).toBe(3);
+      expect(result.nodes[1]).not.toHaveProperty("teammateId");
+      expect(result.nodes[2]).not.toHaveProperty("teammateId");
+      expect(result.links).toEqual([]);
+      expect(result.factions).toEqual([]);
+    },
+  );
+});
+
 describe("dominance graph selection and factions", () => {
   it("compares directional win margin, keeps at most a tied second, and ignores different bar values", () => {
     const ranked = [row(2, 6, 3), row(3, 5, 2), row(4, 4, 1)];

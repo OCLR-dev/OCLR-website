@@ -9,6 +9,8 @@ import {
 export type DominanceNode = {
   id: number;
   username: string;
+  /** Placement hint from the selected editions' most frequent valid teammate. */
+  teammateId?: number;
   factionId: number;
   /** Belongs to a multi-player faction and has no incoming edge in the complete graph. */
   root: boolean;
@@ -145,6 +147,7 @@ export function buildPlayerDominanceGraph(
 
   const ids = [...identities.keys()].sort((a, b) => a - b);
   const primaryParents = new Map<number, number>();
+  const teammateById = new Map<number, number>();
   const edges = new Map<string, DominanceLink>();
   const addEdge = (
     source: number,
@@ -161,6 +164,14 @@ export function buildPlayerDominanceGraph(
   };
   for (const id of ids) {
     const summary = summarizePlayerRelationships(byPlayer.get(id) ?? []);
+    const teammate = summary.teammates.find(
+      (row) =>
+        row.osuId !== id &&
+        identities.has(row.osuId) &&
+        Number.isFinite(row.times) &&
+        row.times > 0,
+    );
+    if (teammate) teammateById.set(id, teammate.osuId);
     const firstParent = summary.dominatedBy[0]?.osuId;
     if (
       firstParent !== undefined &&
@@ -224,6 +235,7 @@ export function buildPlayerDominanceGraph(
   const nodes: DominanceNode[] = ids.map((id) => ({
     id,
     username: identities.get(id)!.username,
+    ...(teammateById.has(id) ? { teammateId: teammateById.get(id)! } : {}),
     factionId: factionById.get(id)!,
     root: factionSizes.get(factionById.get(id)!)! > 1 && !incoming.has(id),
     cyclic: cycleMembers.has(id),

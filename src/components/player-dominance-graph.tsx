@@ -30,6 +30,8 @@ import {
   DOMINANCE_SPACING_SCALE,
   layoutDominanceGraph,
 } from "@/lib/player-dominance-layout";
+import { dominanceDrawingGraph } from "@/lib/player-dominance-selection";
+import { dominanceTierDescription } from "@/lib/player-dominance-label";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
 import styles from "./player-dominance-graph.module.css";
 
@@ -50,8 +52,11 @@ const DominanceDrawing = memo(function DominanceDrawing({
   onSelect,
 }: {
   graph: {
-    nodes: ReturnType<typeof layoutDominanceGraph>;
-    links: DominanceLink[];
+    nodes: Array<
+      ReturnType<typeof layoutDominanceGraph>[number] & { factionCode: string }
+    >;
+    links: Array<DominanceLink & { dimmed: boolean }>;
+    highlightedIds: Set<number> | null;
   };
   prefix: string;
   selectedId: number | null;
@@ -93,82 +98,78 @@ const DominanceDrawing = memo(function DominanceDrawing({
           </clipPath>
         ))}
       </defs>
-      {/* Only secondary edges into layer 1 remain visible beneath the main chains. */}
-      {graph.links
-        .filter((link) => link.primary || byId.get(link.target)?.level === 1)
-        .sort((a, b) => Number(a.primary) - Number(b.primary))
-        .map((link) => {
-          const source = byId.get(link.source)!;
-          const target = byId.get(link.target)!;
-          const reciprocalCycle =
-            source.cycleId !== null &&
-            source.cycleId === target.cycleId &&
-            cycleSizes.get(source.cycleId) === 2;
-          const dx = target.x - source.x,
-            dy = target.y - source.y;
-          const length = Math.hypot(dx, dy) || 1;
-          const sr = dominanceNodeRadius(source) + 2,
-            er = dominanceNodeRadius(target) + 4;
-          // Two-player cycles use opposing curves so both arrows remain visible.
-          const control = {
-            x: (source.x + target.x) / 2 - dy * 0.3,
-            y: (source.y + target.y) / 2 + dx * 0.3,
-          };
-          const startDirection = reciprocalCycle
-            ? {
-                x: control.x - source.x,
-                y: control.y - source.y,
-              }
-            : { x: dx, y: dy };
-          const endDirection = reciprocalCycle
-            ? {
-                x: target.x - control.x,
-                y: target.y - control.y,
-              }
-            : { x: dx, y: dy };
-          const startLength =
-            Math.hypot(startDirection.x, startDirection.y) || length;
-          const endLength =
-            Math.hypot(endDirection.x, endDirection.y) || length;
-          const start = {
-            x: source.x + (startDirection.x / startLength) * sr,
-            y: source.y + (startDirection.y / startLength) * sr,
-          };
-          const end = {
-            x: target.x - (endDirection.x / endLength) * er,
-            y: target.y - (endDirection.y / endLength) * er,
-          };
-          const d =
-            source.id === target.id
-              ? `M ${dominanceSvgNumber(source.x - sr * 0.7)} ${dominanceSvgNumber(source.y - sr * 0.7)} C ${dominanceSvgNumber(source.x - 24)} ${dominanceSvgNumber(source.y - 48)}, ${dominanceSvgNumber(source.x + 24)} ${dominanceSvgNumber(source.y - 48)}, ${dominanceSvgNumber(source.x + er * 0.7)} ${dominanceSvgNumber(source.y - er * 0.7)}`
-              : reciprocalCycle
-                ? `M ${dominanceSvgNumber(start.x)} ${dominanceSvgNumber(start.y)} Q ${dominanceSvgNumber(control.x)} ${dominanceSvgNumber(control.y)} ${dominanceSvgNumber(end.x)} ${dominanceSvgNumber(end.y)}`
-                : `M ${dominanceSvgNumber(start.x)} ${dominanceSvgNumber(start.y)} L ${dominanceSvgNumber(end.x)} ${dominanceSvgNumber(end.y)}`;
-          return (
-            <path
-              key={dominanceLinkKey(link)}
-              d={d}
-              className={
-                link.primary ? styles.primaryLink : styles.topLevelLink
-              }
-              markerEnd={`url(#${prefix}-arrow)`}
-            >
-              <title>{`${source.username} → ${target.username} · ${link.wins} ${tr("W")} / ${link.losses} ${tr("L")}`}</title>
-            </path>
-          );
-        })}
+      {/* Context edges are drawn first, with the selected player's links on top. */}
+      {graph.links.map((link) => {
+        const source = byId.get(link.source)!;
+        const target = byId.get(link.target)!;
+        const reciprocalCycle =
+          source.cycleId !== null &&
+          source.cycleId === target.cycleId &&
+          cycleSizes.get(source.cycleId) === 2;
+        const dx = target.x - source.x,
+          dy = target.y - source.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const sr = dominanceNodeRadius(source) + 2,
+          er = dominanceNodeRadius(target) + 4;
+        // Two-player cycles use opposing curves so both arrows remain visible.
+        const control = {
+          x: (source.x + target.x) / 2 - dy * 0.3,
+          y: (source.y + target.y) / 2 + dx * 0.3,
+        };
+        const startDirection = reciprocalCycle
+          ? {
+              x: control.x - source.x,
+              y: control.y - source.y,
+            }
+          : { x: dx, y: dy };
+        const endDirection = reciprocalCycle
+          ? {
+              x: target.x - control.x,
+              y: target.y - control.y,
+            }
+          : { x: dx, y: dy };
+        const startLength =
+          Math.hypot(startDirection.x, startDirection.y) || length;
+        const endLength = Math.hypot(endDirection.x, endDirection.y) || length;
+        const start = {
+          x: source.x + (startDirection.x / startLength) * sr,
+          y: source.y + (startDirection.y / startLength) * sr,
+        };
+        const end = {
+          x: target.x - (endDirection.x / endLength) * er,
+          y: target.y - (endDirection.y / endLength) * er,
+        };
+        const d =
+          source.id === target.id
+            ? `M ${dominanceSvgNumber(source.x - sr * 0.7)} ${dominanceSvgNumber(source.y - sr * 0.7)} C ${dominanceSvgNumber(source.x - 24)} ${dominanceSvgNumber(source.y - 48)}, ${dominanceSvgNumber(source.x + 24)} ${dominanceSvgNumber(source.y - 48)}, ${dominanceSvgNumber(source.x + er * 0.7)} ${dominanceSvgNumber(source.y - er * 0.7)}`
+            : reciprocalCycle
+              ? `M ${dominanceSvgNumber(start.x)} ${dominanceSvgNumber(start.y)} Q ${dominanceSvgNumber(control.x)} ${dominanceSvgNumber(control.y)} ${dominanceSvgNumber(end.x)} ${dominanceSvgNumber(end.y)}`
+              : `M ${dominanceSvgNumber(start.x)} ${dominanceSvgNumber(start.y)} L ${dominanceSvgNumber(end.x)} ${dominanceSvgNumber(end.y)}`;
+        return (
+          <path
+            key={dominanceLinkKey(link)}
+            d={d}
+            className={link.primary ? styles.primaryLink : styles.topLevelLink}
+            data-dimmed={link.dimmed}
+            markerEnd={`url(#${prefix}-arrow)`}
+          >
+            <title>{`${source.username} → ${target.username} · ${link.wins} ${tr("W")} / ${link.losses} ${tr("L")}`}</title>
+          </path>
+        );
+      })}
       {graph.nodes.map((node) => {
         const radius = dominanceNodeRadius(node);
-        const tier =
-          node.tierLabel === null
-            ? tr("Isolated player")
-            : tr("Layer {layer}", { layer: node.tierLabel });
+        const tier = dominanceTierDescription(node, tr);
         const label = `${node.username} · ${node.id} · ${tier} · ${isolated.has(node.id) ? tr("Isolated player") : node.root ? tr("Root player") : node.cyclic ? tr("Cycle member") : tr("Faction member")}`;
         return (
           <g
             key={node.id}
             transform={`translate(${dominanceSvgNumber(node.x)} ${dominanceSvgNumber(node.y)})`}
             className={styles.node}
+            data-dimmed={
+              graph.highlightedIds !== null &&
+              !graph.highlightedIds.has(node.id)
+            }
             role="button"
             tabIndex={0}
             aria-label={label}
@@ -248,8 +249,10 @@ export function PlayerDominanceGraph({
   edition,
   seasons,
   viewerOsuId,
+  initialOsuId = null,
 }: {
   data: DominanceGraph;
+  initialOsuId?: number | null;
   edition: string | null;
   seasons: { slug: string; name: string }[];
   viewerOsuId: number | null;
@@ -259,7 +262,10 @@ export function PlayerDominanceGraph({
   const prefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [factionId, setFactionId] = useState("");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(() =>
+    data.nodes.some((node) => node.id === initialOsuId) ? initialOsuId : null,
+  );
+  const initialFocusApplied = useRef(false);
   const [view, setView] = useState<View | null>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const pointers = useRef(new Map<number, Point>());
@@ -290,6 +296,7 @@ export function PlayerDominanceGraph({
       DOMINANCE_SPACING_SCALE,
     ).map((node) => ({
       ...node,
+      factionCode: codes.get(node.factionId) ?? "",
       tierLabel:
         node.tierLabel === null
           ? null
@@ -304,12 +311,13 @@ export function PlayerDominanceGraph({
           ? isolated.has(node.id)
           : !isolated.has(node.id) && node.factionId === Number(factionId)),
     );
-    const ids = new Set(nodes.map((node) => node.id));
-    const links = data.links.filter(
-      (link) => ids.has(link.source) && ids.has(link.target),
-    );
-    return { nodes, links };
-  }, [data, positioned, factionId, isolated]);
+    return { nodes, ids: new Set(nodes.map((node) => node.id)) };
+  }, [positioned, factionId, isolated]);
+  const drawing = useMemo(
+    () =>
+      dominanceDrawingGraph(positioned, data.links, visible.ids, selectedId),
+    [positioned, data.links, visible, selectedId],
+  );
   const byId = useMemo(
     () => new Map(positioned.map((node) => [node.id, node])),
     [positioned],
@@ -336,6 +344,18 @@ export function PlayerDominanceGraph({
     };
   }, [visible]);
   const currentView = view ?? bounds;
+  const selectPlayer = useCallback(
+    (id: number) => {
+      cancelFocusAnimation();
+      // A temporarily revealed cross-faction neighbour can become the new focus.
+      if (!visible.ids.has(id)) {
+        setView((previous) => previous ?? bounds);
+        setFactionId("");
+      }
+      setSelectedId((previous) => (previous === id ? null : id));
+    },
+    [visible, bounds, cancelFocusAnimation],
+  );
   // Update inherited opacity without rerendering every node while zooming.
   const labelOpacity = dominanceLabelOpacity(
     Math.min(
@@ -359,8 +379,16 @@ export function PlayerDominanceGraph({
     (faction) => faction.id === selected?.factionId,
   );
   const names = useMemo(
-    () => new Map(data.nodes.map((node) => [node.id, node.username])),
-    [data],
+    () =>
+      new Map(
+        positioned.map((node) => [
+          node.id,
+          node.id !== selectedId && node.tierLabel !== null
+            ? `${node.username}（${node.tierLabel}）`
+            : node.username,
+        ]),
+      ),
+    [positioned, selectedId],
   );
   const connections = useMemo(
     () =>
@@ -410,14 +438,23 @@ export function PlayerDominanceGraph({
     if (!element) return;
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
-      setCanvasSize({
+      const size = {
         width: entry.contentRect.width,
         height: entry.contentRect.height,
-      });
+      };
+      setCanvasSize(size);
+      // Wait for the real canvas dimensions, then focus a profile deep link once.
+      if (!initialFocusApplied.current && size.width > 0 && size.height > 0) {
+        initialFocusApplied.current = true;
+        const node = initialOsuId === null ? undefined : byId.get(initialOsuId);
+        if (node) {
+          setView((previous) => previous ?? dominanceFocusView(node, bounds, size));
+        }
+      }
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [initialOsuId, byId, bounds]);
 
   // A non-passive listener keeps wheel zoom local to the graph.
   useEffect(() => {
@@ -567,14 +604,21 @@ export function PlayerDominanceGraph({
             onPointerUp={pointerEnd}
             onPointerCancel={pointerEnd}
             onLostPointerCapture={pointerEnd}
+            onClick={(event) => {
+              if (event.target === event.currentTarget && !moved.current)
+                setSelectedId(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setSelectedId(null);
+            }}
           >
             <DominanceDrawing
-              graph={visible}
+              graph={drawing}
               prefix={prefix}
               selectedId={selectedId}
               isolated={isolated}
               moved={moved}
-              onSelect={setSelectedId}
+              onSelect={selectPlayer}
             />
           </svg>
         </div>
@@ -600,10 +644,13 @@ export function PlayerDominanceGraph({
             </p>
           </header>
           <form
-            action="/players/dominance"
+            action="/dominance"
             method="get"
             className={styles.seasonPicker}
           >
+            {selectedId !== null && (
+              <input type="hidden" name="id" value={selectedId} />
+            )}
             <label htmlFor="dominance-edition">{tr("Season")}</label>
             <select
               id="dominance-edition"
@@ -793,7 +840,7 @@ export function PlayerDominanceGraph({
                     : ""}
                 </p>
                 {selected.tierLabel !== null && (
-                  <p>{tr("Layer {layer}", { layer: selected.tierLabel })}</p>
+                  <p>{dominanceTierDescription(selected, tr)}</p>
                 )}
                 <Link prefetch={false} href={profileHref(selected.id)}>
                   {tr("Player profile")} →

@@ -463,6 +463,74 @@ describe("organic static dominance layout", () => {
     expectSeparated(result);
   });
 
+  it("places isolates near their most frequent teammate without moving factions or covering primary edges", () => {
+    const members = [node(1), node(2), node(3, 3), node(4, 3)];
+    const nodes: DominanceNode[] = [
+      ...members,
+      { ...node(9, 9), teammateId: 4 },
+      { ...node(10, 10), teammateId: 1 },
+    ];
+    const links = [edge(1, 2), edge(3, 4)];
+    const result = layoutDominanceGraph(nodes, links);
+    const index = positions(result);
+    expect(result.slice(0, members.length)).toEqual(
+      layoutDominanceGraph(members, links),
+    );
+    for (const [id, teammateId] of [
+      [9, 4],
+      [10, 1],
+    ]) {
+      expect(
+        distance(index.get(id)!, index.get(teammateId)!),
+      ).toBeLessThanOrEqual(DOMINANCE_EDGE_LENGTH * 2);
+      expect(tier(index.get(id)!)).toEqual({
+        level: null,
+        branch: "",
+        tierLabel: null,
+        cycleId: null,
+      });
+    }
+    expectSeparated(result);
+    expectNoStraightCrossings(result, links);
+  });
+
+  it("resolves isolated teammate chains and mutual preferences deterministically with safe missing-player fallbacks", () => {
+    const nodes: DominanceNode[] = [
+      node(1),
+      node(2),
+      { ...node(10, 10), teammateId: 20 },
+      { ...node(20, 20), teammateId: 30 },
+      { ...node(30, 30), teammateId: 2 },
+      { ...node(40, 40), teammateId: 50 },
+      { ...node(50, 50), teammateId: 40 },
+      { ...node(60, 60), teammateId: 999 },
+      { ...node(70, 70), teammateId: 70 },
+    ];
+    const links = [edge(1, 2)];
+    const result = layoutDominanceGraph(nodes, links);
+    const index = positions(result);
+    for (const [id, teammateId] of [
+      [10, 20],
+      [20, 30],
+      [30, 2],
+      [40, 50],
+    ])
+      expect(
+        distance(index.get(id)!, index.get(teammateId)!),
+      ).toBeLessThanOrEqual(DOMINANCE_EDGE_LENGTH * 2);
+    expect(result.slice(2).every((entry) => entry.level === null)).toBe(true);
+    expect(
+      result.every(
+        (entry) => Number.isFinite(entry.x) && Number.isFinite(entry.y),
+      ),
+    ).toBe(true);
+    expect(byId(layoutDominanceGraph([...nodes].reverse(), links))).toEqual(
+      byId(result),
+    );
+    expectSeparated(result);
+    expectNoStraightCrossings(result, links);
+  });
+
   it("scatters isolates through free space between factions without covering main edges", () => {
     const nodes: DominanceNode[] = [];
     const links: DominanceLink[] = [];
@@ -575,13 +643,18 @@ describe("organic static dominance layout", () => {
       edge(5, 8),
     ];
     const result = layoutDominanceGraph(nodes, links);
-    for (const entry of result.slice(0, 3))
+    for (const [index, entry] of result.slice(0, 3).entries())
       expect(tier(entry)).toEqual({
         level: 1,
         branch: "",
-        tierLabel: "1",
+        tierLabel: `1${"αβγ"[index]}`,
         cycleId: 1,
       });
+    expect(result.slice(0, 3).map((entry) => entry.cycleLabel)).toEqual([
+      "α",
+      "β",
+      "γ",
+    ]);
     expect(result.slice(3).map((entry) => entry.tierLabel)).toEqual([
       "2A",
       "2B",
@@ -590,6 +663,36 @@ describe("organic static dominance layout", () => {
       "3B",
     ]);
     for (const entry of result.slice(3)) expect(entry.cycleId).toBeNull();
+  });
+
+  it("ranks only cycle members by full-graph connections without passing Greek labels to descendants", () => {
+    const nodes = [node(1), node(2), node(3), node(4), node(5, 5), node(6, 6)];
+    const links = [
+      edge(1, 2),
+      edge(2, 3),
+      edge(3, 1),
+      edge(2, 4),
+      edge(5, 3, false),
+      edge(3, 6, false),
+    ];
+    const result = layoutDominanceGraph(nodes, links);
+    expect(result.map((entry) => entry.tierLabel)).toEqual([
+      "1γ",
+      "1β",
+      "1α",
+      "2",
+      null,
+      null,
+    ]);
+    expect(result.map((entry) => entry.cycleLabel)).toEqual([
+      "γ",
+      "β",
+      "α",
+      null,
+      null,
+      null,
+    ]);
+    expect(result.every((entry) => entry.branch === "")).toBe(true);
   });
 
   it("inherits branch letters down chains and appends letters at another fork", () => {
@@ -779,7 +882,36 @@ describe("organic static dominance layout", () => {
     expect(byId(reversed)).toEqual(byId(first));
   });
 
-  it("reserves a large top fan with finite separated spokes and unique sibling labels", () => {
+  it.each([1, 2])(
+    "packs a wide fork at layer %s into compact staggered rings without overlapping labels",
+    (parentId) => {
+      const count = 40;
+      const nodes = Array.from({ length: parentId + count }, (_, index) =>
+        node(index + 1),
+      );
+      const links = [
+        ...(parentId === 2 ? [edge(1, 2)] : []),
+        ...Array.from({ length: count }, (_, index) =>
+          edge(parentId, parentId + index + 1),
+        ),
+      ];
+      const result = layoutDominanceGraph(nodes, links);
+      const parent = result[parentId - 1];
+      const radii = result
+        .slice(parentId)
+        .map((entry) => distance(parent, entry));
+      expect(
+        new Set(radii.map((radius) => Math.round(radius))).size,
+      ).toBeGreaterThan(1);
+      expect(Math.max(...radii)).toBeLessThan(2_000);
+      expectSeparated(result);
+      expect(
+        byId(layoutDominanceGraph([...nodes].reverse(), [...links].reverse())),
+      ).toEqual(byId(result));
+    },
+  );
+
+  it("packs a large top fan within a square-root radius with unique sibling labels", () => {
     const count = 1_500;
     const nodes = Array.from({ length: count + 1 }, (_, index) =>
       node(index + 1),
@@ -794,17 +926,20 @@ describe("organic static dominance layout", () => {
       const entry = children[i];
       expect(entry.level).toBe(2);
       expect(Number.isFinite(entry.x) && Number.isFinite(entry.y)).toBe(true);
-      // Consecutive IDs are consecutive spokes; avoid all-pairs work in this
-      // large fixture, just as the production layout avoids it.
+      expect(distance(result[0], entry)).toBeLessThan(
+        DOMINANCE_EDGE_LENGTH * Math.sqrt(count),
+      );
+      // Consecutive IDs are neighbours within a ring or cross a radial band.
+      // Keep this large fixture linear instead of checking every pair.
       expect(
         distance(entry, children[(i + 1) % children.length]),
       ).toBeGreaterThan(125);
     }
   });
 
-  it("preserves an overflowing branch's direction instead of cascading into a rightward row", () => {
-    // A non-root fan this wide needs edges longer than the fine-grid query cap.
-    // Every regular candidate is rejected, exercising the finite escape path.
+  it("keeps a dense non-root fan compact and outward while preserving descendant branches", () => {
+    // A wide non-root fork uses staggered bands in its outward cone, rather than
+    // lengthening every sibling edge or escaping into a rightward row.
     const fanCount = 256;
     const tailCount = 8;
     const nodes = Array.from({ length: fanCount + tailCount + 2 }, (_, index) =>
@@ -828,7 +963,10 @@ describe("organic static dominance layout", () => {
       const dx = child.x - parent.x;
       const dy = child.y - parent.y;
       const length = Math.hypot(dx, dy);
-      // The escape must retain the seeded outward cone, even when it faces left.
+      expect(length).toBeLessThan(
+        DOMINANCE_EDGE_LENGTH * Math.sqrt(fanCount) * 2,
+      );
+      // The fan retains its parent's outward cone, even when it faces left.
       expect((dx * ux + dy * uy) / length).toBeGreaterThan(0.3);
       sides.push((ux * dy - uy * dx) / length);
       expect(child.level).toBe(3);

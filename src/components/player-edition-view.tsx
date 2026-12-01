@@ -128,11 +128,12 @@ export function PlayerEditionView({
         (entry) => !selected || entry.editionSlug === selected,
       ) ?? [];
     return {
+      osuId,
       record: summarizePlayerRelationships(editions),
       edition: selected,
       unavailable: editions.some((entry) => entry.unavailable),
     };
-  }, [relationships, selected]);
+  }, [osuId, relationships, selected]);
   const selectedMapPerformance = selected
     ? (mapByEdition[selected] ?? null)
     : mapPerformance;

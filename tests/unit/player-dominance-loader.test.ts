@@ -101,6 +101,56 @@ describe("public whole-population dominance loader", () => {
     expect(JSON.parse(JSON.stringify(result))).toEqual(result);
   });
 
+  it("omits both coach identity formats while retaining ordinary isolated players", async () => {
+    mocks.remote.mockReturnValue(true);
+    mocks.directory.mockResolvedValue({
+      rows: [
+        person(1),
+        person(2),
+        { ...person(3), role: "coach", participation: "historical" },
+        { ...person(4), role: "player", participation: "coach" },
+        person(5),
+      ],
+    });
+    mocks.plays.mockResolvedValue([
+      ...duel(1, 1, 2),
+      ...duel(2, 3, 1),
+      ...duel(3, 4, 2),
+    ]);
+    const result = await playerDominanceGraph();
+    expect(result.nodes.map((node) => node.id)).toEqual([1, 2, 5]);
+    expect(result.links).toEqual([
+      { source: 1, target: 2, wins: 1, losses: 0, primary: true },
+    ]);
+    expect(result.factions.map((faction) => faction.id)).toEqual([1]);
+  });
+
+  it("retains a coach's playing seasons while excluding their coach-season appearances", async () => {
+    mocks.remote.mockReturnValue(true);
+    mocks.tournaments.mockResolvedValue([
+      { slug: "one", name: "One" },
+      { slug: "two", name: "Two" },
+    ]);
+    mocks.directory.mockImplementation(async (slug: string) => ({
+      rows:
+        slug === "one"
+          ? [{ ...person(1), role: "coach" }, person(2), person(3)]
+          : [person(1), { ...person(2), participation: "coach" }, person(3)],
+    }));
+    mocks.plays.mockResolvedValue(duel(1, 1, 3));
+    const result = await playerDominanceGraph();
+    expect(result.nodes.map((node) => node.id)).toEqual([1, 2, 3]);
+    expect(result.links).toEqual([
+      { source: 1, target: 3, wins: 1, losses: 0, primary: true },
+    ]);
+    expect(
+      (await playerDominanceGraph("one")).nodes.map((node) => node.id),
+    ).toEqual([2, 3]);
+    expect(
+      (await playerDominanceGraph("two")).nodes.map((node) => node.id),
+    ).toEqual([1, 3]);
+  });
+
   it("validates a selected season against the complete public list before reading resources", async () => {
     mocks.tournaments.mockResolvedValue([
       { slug: "one", name: "One" },

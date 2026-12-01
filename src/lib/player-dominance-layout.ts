@@ -1,4 +1,5 @@
 import type { DominanceLink, DominanceNode } from "./player-dominance-model";
+import { dominanceCycleLabels } from "./player-dominance-cycle";
 
 /** Also used by the renderer when fitting names and tier labels into the view. */
 export const DOMINANCE_LABEL_HALF_WIDTH = 96;
@@ -92,6 +93,8 @@ export type DominancePosition = {
   branch: string;
   tierLabel: string | null;
   cycleId: number | null;
+  /** Connection-count rank within the primary cycle, separate from branch letters. */
+  cycleLabel: string | null;
 };
 
 /** Keep SVG attributes identical across server/browser floating-point math. */
@@ -466,6 +469,31 @@ type Component = {
   bottom: number;
 };
 
+/** Pack wide forks into staggered rings instead of growing one enormous circle. */
+function* compactFan(
+  spread: number,
+  remaining: number,
+): Generator<Point, never, unknown> {
+  const pitch = DOMINANCE_EDGE_LENGTH + 16;
+  const fullCircle = spread === TAU;
+  for (let ring = 1; ; ring++) {
+    const radius = ring * pitch;
+    // A 272-unit chord exceeds the padded label diagonal (about 257 units).
+    // Equal radial spacing also separates labels belonging to adjacent rings.
+    const step = 2 * Math.asin(pitch / (2 * radius));
+    const capacity = Math.max(1, Math.floor(spread / step));
+    const count = remaining > 0 ? Math.min(capacity, remaining) : capacity;
+    remaining -= count;
+    for (let slot = 0; slot < count; slot++) {
+      const index = ring % 2 ? slot : count - 1 - slot;
+      const angle = fullCircle
+        ? ((index + (ring % 2 ? 0 : 0.5)) / count) * spread
+        : ((index + 0.5) / count - 0.5) * spread;
+      yield { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+    }
+  }
+}
+
 /**
  * Fixed candidate growth, not a force simulation. Branches spread around their
  * top and retain their outward bearing; small seeded bends avoid artificial rows.
@@ -479,6 +507,9 @@ function grow(
   parents: Map<number, number>,
 ) {
   const space = new Space();
+  // Dense forks prioritize compact, non-overlapping labels over edge clearance.
+  // Keep this index free of edges so crossing spokes cannot inflate the fan.
+  const nodeSpace = new Space();
   const bearings = new Map<number, number>();
   const top = component.top;
   const rng = random(component.id);
@@ -493,6 +524,7 @@ function grow(
     component.points.set(top[i], point);
     bearings.set(top[i], angle);
     space.addNode(top[i], point);
+    nodeSpace.addNode(top[i], point);
   }
   if (top.length > 1) {
     for (let i = 0; i < top.length; i++) {
@@ -515,7 +547,9 @@ function grow(
     const spread = isSingleTop
       ? TAU
       : Math.min(2.2, 0.9 + siblings.length * 0.25);
-    const openStar = isSingleTop && siblings.length >= 6;
+    const dense = siblings.length >= 12;
+    const fan = dense ? compactFan(spread, siblings.length) : null;
+    const openStar = isSingleTop && siblings.length >= 6 && !dense;
     // A large unobstructed top fan can reserve disjoint radial spokes directly.
     // Its chord spacing exceeds the diagonal of a padded label, so even very
     // high-degree tops need no quadratic shared-endpoint intersection checks.
@@ -533,8 +567,7 @@ function grow(
             ? (TAU * i) / siblings.length
             : ((i + 0.5) / siblings.length - 0.5) * spread;
       const jitter = openStar ? (TAU / siblings.length) * 0.04 : 0.16;
-      const bearing =
-        bearings.get(id)! + offset + (childRandom() - 0.5) * jitter;
+      let bearing = bearings.get(id)! + offset + (childRandom() - 0.5) * jitter;
       const spokeLength = baseLength + childRandom() * 5;
       let chosen: Point | undefined = openStar
         ? {
@@ -543,7 +576,26 @@ function grow(
           }
         : undefined;
       let chosenAngle = bearing;
-      for (let attempt = 0; !chosen && attempt < 80; attempt++) {
+      if (fan) {
+        const direction = bearings.get(id)!;
+        const cos = Math.cos(direction);
+        const sin = Math.sin(direction);
+        for (let attempt = 0; !chosen && attempt < 80; attempt++) {
+          const candidate = fan.next().value;
+          const point = {
+            x: parentPoint.x + candidate.x * cos - candidate.y * sin,
+            y: parentPoint.y + candidate.x * sin + candidate.y * cos,
+          };
+          if (!nodeSpace.nodeClear(point)) continue;
+          chosen = point;
+          bearing = Math.atan2(
+            point.y - parentPoint.y,
+            point.x - parentPoint.x,
+          );
+          chosenAngle = bearing;
+        }
+      }
+      for (let attempt = 0; !dense && !chosen && attempt < 80; attempt++) {
         const band = Math.floor(attempt / 10);
         const swing = attempt % 10;
         // Prefer the outward cone, then inspect the whole circle before escaping.
@@ -569,7 +621,9 @@ function grow(
       if (!chosen) {
         // Preserve this branch's bearing even when the bounded search overflows.
         // A global rightmost escape would turn later generations into a flat row.
-        chosen = space.outside(parentPoint, bearing, baseLength);
+        chosen = dense
+          ? nodeSpace.outside(parentPoint, bearing)
+          : space.outside(parentPoint, bearing, baseLength);
         chosenAngle = bearing;
       }
       component.points.set(child, chosen);
@@ -583,6 +637,7 @@ function grow(
         ),
       );
       space.addNode(child, chosen);
+      nodeSpace.addNode(child, chosen);
       const segment = {
         source: parents.get(child)!,
         target: child,
@@ -626,6 +681,7 @@ export function layoutDominanceGraph<T extends DominanceNode>(
     nodes,
     links,
   );
+  const cycleLabels = dominanceCycleLabels(cycles, links, new Set(ids));
   const tiers = new Map<number, Tier>();
   const components: Component[] = [];
   const componentByNode = new Map<number, number>();
@@ -652,8 +708,15 @@ export function layoutDominanceGraph<T extends DominanceNode>(
     const direct = top
       .flatMap((id) => children.get(id) ?? [])
       .sort((a, b) => a - b);
-    for (const id of top)
-      tiers.set(id, { level: 1, branch: "", tierLabel: "1", cycleId });
+    for (const id of top) {
+      const cycleLabel = cycleId === null ? "" : cycleLabels.get(id)!;
+      tiers.set(id, {
+        level: 1,
+        branch: "",
+        tierLabel: `1${cycleLabel}`,
+        cycleId,
+      });
+    }
     // A ring is one virtual parent: siblings across all its members share A/B/….
     for (let i = 0; i < direct.length; i++) {
       const branch = direct.length > 1 ? branchCode(i) : "";
@@ -785,21 +848,47 @@ export function layoutDominanceGraph<T extends DominanceNode>(
     top: topY - padding,
     bottom: bottom + padding,
   };
-  for (const id of isolates) {
+  const teammateById = new Map(nodes.map((node) => [node.id, node.teammateId]));
+  const pending = new Set(isolates);
+  const isolateOrder: number[] = [];
+  // Place an isolated teammate before its followers, even when its ID is higher.
+  // Deleting during traversal also breaks mutual preferences and longer cycles.
+  for (const start of isolates) {
+    const path: number[] = [];
+    let current: number | undefined = start;
+    while (current !== undefined && pending.delete(current)) {
+      path.push(current);
+      current = teammateById.get(current);
+    }
+    for (let i = path.length - 1; i >= 0; i--) isolateOrder.push(path[i]);
+  }
+  for (const id of isolateOrder) {
     const rng = random(id ^ 0x85ebca6b);
+    const teammateId = teammateById.get(id);
+    const reference =
+      teammateId === undefined ? undefined : points.get(teammateId);
+    const angle = reference ? rng() * TAU : 0;
     let point: Point | undefined;
     for (let attempt = 0; attempt < 96; attempt++) {
-      const candidate = {
-        x: scatter.left + rng() * (scatter.right - scatter.left),
-        y: scatter.top + rng() * (scatter.bottom - scatter.top),
-      };
+      // Search nearby clear slots first, expanding only when that band is full.
+      const radius =
+        DOMINANCE_EDGE_LENGTH * (0.8 + Math.floor(attempt / 16) * 0.4);
+      const candidate = reference
+        ? {
+            x: reference.x + Math.cos(angle + attempt * GOLDEN_ANGLE) * radius,
+            y: reference.y + Math.sin(angle + attempt * GOLDEN_ANGLE) * radius,
+          }
+        : {
+            x: scatter.left + rng() * (scatter.right - scatter.left),
+            y: scatter.top + rng() * (scatter.bottom - scatter.top),
+          };
       if (space.nodeClear(candidate)) {
         point = candidate;
         break;
       }
     }
     point ??= space.outside(
-      {
+      reference ?? {
         x: (scatter.left + scatter.right) / 2,
         y: (scatter.top + scatter.bottom) / 2,
       },
@@ -810,12 +899,14 @@ export function layoutDominanceGraph<T extends DominanceNode>(
     tiers.set(id, { level: null, branch: "", tierLabel: null, cycleId: null });
   }
   return nodes.map((node) => {
+    const tier = tiers.get(node.id)!;
     const point = points.get(node.id)!;
     const x = point.x * spacingScale;
     const y = point.y * spacingScale;
     return {
       ...node,
-      ...tiers.get(node.id)!,
+      ...tier,
+      cycleLabel: tier.cycleId === null ? null : cycleLabels.get(node.id)!,
       x,
       y,
       z: 0,

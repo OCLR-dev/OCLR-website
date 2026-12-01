@@ -114,10 +114,12 @@ function RelationshipList({
 }
 
 export function PlayerRelationships({
+  osuId,
   record,
   edition,
   unavailable = false,
 }: {
+  osuId: string;
   record: Relationships;
   edition: string | null;
   unavailable?: boolean;
@@ -137,7 +139,7 @@ export function PlayerRelationships({
         </InfoHint>
         <Link
           prefetch={false}
-          href={`/players/dominance${edition ? `?edition=${encodeURIComponent(edition)}` : ""}`}
+          href={`/dominance?id=${encodeURIComponent(osuId)}${edition ? `&edition=${encodeURIComponent(edition)}` : ""}`}
         >
           {tr("Dominance graph")} →
         </Link>
