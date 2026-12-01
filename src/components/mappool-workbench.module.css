@@ -261,6 +261,11 @@
   font-size: var(--text-label);
 }
 
+.historyField input::placeholder {
+  color: var(--site-muted);
+  opacity: 1;
+}
+
 .historySearch > p {
   grid-column: 1 / -1;
   margin: 0;
