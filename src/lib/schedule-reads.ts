@@ -174,6 +174,7 @@ export async function scheduleWorkspace(actor: User, slug: string) {
         String(id);
       return {
         admin: c.admin,
+        serverNow: c.now,
         actorId: actor.osuId,
         captain,
         ownTeamId: ownTeamId ?? null,

@@ -4,6 +4,7 @@ import type { ScheduleWorkspace } from "../../src/lib/schedule-reads";
 function snapshot(version: number): ScheduleWorkspace {
   return {
     admin: false,
+    serverNow: Date.now(),
     actorId: 676001,
     captain: false,
     ownTeamId: "00000000-0000-4000-8000-000000000001",
@@ -34,6 +35,43 @@ function snapshot(version: number): ScheduleWorkspace {
     ],
   };
 }
+
+test("offers only future overlap suggestions and removes them when they start", async ({
+  page,
+}) => {
+  // The device is an hour behind the schedule server.
+  await page.clock.install({ time: new Date("2090-01-01T08:58:00Z") });
+  await page.clock.pauseAt(new Date("2090-01-01T08:59:00Z"));
+  const data = snapshot(3);
+  data.serverNow = Date.parse("2090-01-01T09:59:00Z");
+  data.captain = true;
+  const intervals = ["08", "10", "11"].map((hour) => ({
+    start: `2090-01-01T${hour}:00:00.000Z`,
+    end: `2090-01-01T${hour}:30:00.000Z`,
+  }));
+  data.timetable = [
+    { userId: data.actorId, username: "Captain", intervals },
+    { userId: 2, username: "Teammate", intervals },
+  ];
+  await page.route("**/api/tournaments/synthetic/schedule/requests", (route) =>
+    route.fulfill({ json: data }),
+  );
+  await page.goto("/schedule-selection?fixture");
+  await page.getByRole("button", { name: "Reload schedule" }).click();
+  const chips = page.locator(".schedule-overlap-chips").getByRole("button");
+  await expect(chips).toHaveText([/18:00/, /19:00/]);
+  await page.clock.fastForward(60_000);
+  await expect(chips).toHaveText([/19:00/]);
+  await chips.click();
+  await expect(
+    page.getByLabel("Proposed start: time (HH:mm)", { exact: true }),
+  ).toHaveValue("19:00");
+  await page.clock.fastForward(60 * 60_000);
+  await expect(chips).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Team availability" }),
+  ).toBeVisible();
+});
 
 test("filters deleted fixture history and shows an empty state only when nothing matches", async ({
   page,

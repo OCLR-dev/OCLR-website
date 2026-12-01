@@ -17,6 +17,7 @@ vi.mock("../../src/i18n/shared", () => ({ useAppTranslations: () => english }));
 
 const baseWorkspace: ScheduleWorkspace = {
   admin: false,
+  serverNow: Date.parse("2026-12-01T00:00:00Z"),
   actorId: 1001,
   captain: true,
   ownTeamId: "team-a",
@@ -77,6 +78,48 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
 
+  it("only suggests starts strictly after the current instant", () => {
+    const intervals = [
+      { start: "2026-12-01T09:00:00Z", end: "2026-12-01T09:30:00Z" },
+      { start: "2026-12-02T10:30:00Z", end: "2026-12-02T11:00:00Z" },
+      { start: "2026-12-02T12:00:00Z", end: "2026-12-02T12:30:00Z" },
+    ];
+    const best = findBestOverlapSlots(
+      [{ userId: 1, username: "Captain", intervals }],
+      "Asia/Shanghai",
+      "2026-12-04T09:00:00Z",
+      3,
+      Date.parse("2026-12-02T10:30:00Z"),
+    );
+    expect(best.map((slot) => slot.start)).toEqual([
+      "2026-12-02T12:00:00.000Z",
+    ]);
+  });
+
+  it("keeps a future report in the search when fourteen old dates are closer to the match", () => {
+    const future = Date.parse("2026-12-31T09:00:00Z");
+    const starts = [
+      ...Array.from({ length: 14 }, (_, day) =>
+        Date.UTC(2026, 10, 18 + day, 9),
+      ),
+      future,
+    ];
+    const intervals = starts.map((start) => ({
+      start: new Date(start).toISOString(),
+      end: new Date(start + 30 * 60_000).toISOString(),
+    }));
+    const best = findBestOverlapSlots(
+      [{ userId: 1, username: "Captain", intervals }],
+      "Asia/Shanghai",
+      "2026-12-03T09:00:00Z",
+      3,
+      Date.parse("2026-12-02T10:30:00Z"),
+    );
+    expect(best.map((slot) => slot.start)).toEqual([
+      new Date(future).toISOString(),
+    ]);
+  });
+
   it("computes best overlap suggestions, counts, and quick dates accurately", () => {
     const members = baseWorkspace.timetable!;
     const best = findBestOverlapSlots(
@@ -84,6 +127,7 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
       "Asia/Shanghai",
       "2026-12-02T12:00:00.000Z",
       3,
+      baseWorkspace.serverNow,
     );
     expect(best.length).toBeGreaterThanOrEqual(2);
     expect(best[0].start).toBe("2026-12-03T12:00:00.000Z");

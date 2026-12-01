@@ -46,20 +46,32 @@ function statusLabel(
   }
 }
 
+function receiveSchedule(data: ScheduleWorkspace) {
+  const serverNow = data.serverNow ?? Date.now();
+  // Advance the server's timestamp using elapsed time on this device.
+  const receivedAt = performance.now();
+  return {
+    data,
+    serverNow,
+    now: () => serverNow + (performance.now() - receivedAt),
+  };
+}
+
 function FixtureEditor({
   slug,
-  data,
+  workspace,
   f,
   reload,
   review,
 }: {
   slug: string;
-  data: ScheduleWorkspace;
+  workspace: ReturnType<typeof receiveSchedule>;
   f: ScheduleWorkspace["fixtures"][number];
   reload: () => Promise<void>;
   review: boolean;
 }) {
   const tr = useAppTranslations();
+  const { data, serverNow, now } = workspace;
   const [drafts, setDrafts] = useState<
     { id: number; value: string | null; valid: boolean }[]
   >([{ id: 0, value: null, valid: false }]);
@@ -150,13 +162,32 @@ function FixtureEditor({
     [data.timetable, f.participant],
   );
   const reported = timetable.filter((person) => person.intervals.length).length;
+  const [expiredThrough, setExpiredThrough] = useState(0);
+  const cutoff = Math.max(serverNow, expiredThrough);
   const bestOverlaps = useMemo(
     () =>
       canPropose && timetable.length > 0
-        ? findBestOverlapSlots(timetable, f.timeZone, f.scheduledAt, 3)
+        ? findBestOverlapSlots(timetable, f.timeZone, f.scheduledAt, 3, cutoff)
         : [],
-    [canPropose, timetable, f.timeZone, f.scheduledAt],
+    [canPropose, timetable, f.timeZone, f.scheduledAt, cutoff],
   );
+  const nextOverlapStart = bestOverlaps[0]?.start;
+  useEffect(() => {
+    if (!nextOverlapStart) return;
+    const start = Date.parse(nextOverlapStart);
+    let timer: number;
+    const expire = () => {
+      const current = now();
+      if (current >= start) setExpiredThrough(current);
+      else
+        timer = window.setTimeout(
+          expire,
+          Math.min(start - current, 2_147_483_647),
+        );
+    };
+    expire();
+    return () => window.clearTimeout(timer);
+  }, [nextOverlapStart, now]);
   const activeProposedMarkers = proposalTimes.length
     ? [...new Set(proposalTimes)]
     : request?.status === "pending"
@@ -550,7 +581,12 @@ function FixtureEditor({
                       type="button"
                       className="secondary schedule-overlap-chip"
                       aria-pressed={selected}
-                      onClick={() => handleSelectSlot(slot.start)}
+                      onClick={() => {
+                        const current = now();
+                        if (Date.parse(slot.start) <= current)
+                          setExpiredThrough(current);
+                        else handleSelectSlot(slot.start);
+                      }}
                     >
                       <span>{shortChipTime(slot.start)}</span>
                       <span className="schedule-chip-count">
@@ -812,7 +848,8 @@ export function ScheduleManager({
   review?: boolean;
 }) {
   const tr = useAppTranslations();
-  const [data, setData] = useState(initial);
+  const [workspace, setWorkspace] = useState(() => receiveSchedule(initial));
+  const { data } = workspace;
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(
     initial.fixtures.find((fixture) => fixture.eligible)?.id ??
@@ -842,7 +879,7 @@ export function ScheduleManager({
       const next: ScheduleWorkspace = await response.json();
       // The manual button and post-mutation reload share the same ordering.
       if (sequence !== reloadSequence.current) return;
-      setData(next);
+      setWorkspace(receiveSchedule(next));
       setError("");
     } catch {
       if (sequence === reloadSequence.current)
@@ -947,7 +984,7 @@ export function ScheduleManager({
               .map((r) => [r.id, r.version, r.status]),
           ])}
           slug={slug}
-          data={data}
+          workspace={workspace}
           f={f}
           reload={reload}
           review={review}

@@ -24,15 +24,23 @@ export type OverlapSuggestion = {
 export function collectReportedDates(
   members: TimetableMember[],
   timeZone: string,
+  fromMs = -Infinity,
 ) {
   const dates = new Set<string>();
   for (const { intervals } of members) {
     for (const { start, end } of intervals) {
-      const startMs = Date.parse(start);
+      const startMs = Math.max(Date.parse(start), fromMs);
       const endMs = Date.parse(end);
-      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs)
+      if (
+        !Number.isFinite(startMs) ||
+        !Number.isFinite(endMs) ||
+        endMs <= startMs
+      )
         continue;
-      const first = localDateTime(start, timeZone).slice(0, 10);
+      const first = localDateTime(
+        new Date(startMs).toISOString(),
+        timeZone,
+      ).slice(0, 10);
       const last = localDateTime(
         new Date(endMs - 1).toISOString(),
         timeZone,
@@ -119,13 +127,14 @@ export function findBestOverlapSlots(
   timeZone: string,
   scheduledAt: string | null,
   maxSuggestions = 3,
+  now = Date.now(),
 ): OverlapSuggestion[] {
   if (!members.length) return [];
-  const reportedDates = collectReportedDates(members, timeZone);
+  const reportedDates = collectReportedDates(members, timeZone, now);
   if (!reportedDates.length) return [];
 
   const officialMs = scheduledAt ? Date.parse(scheduledAt) : NaN;
-  const anchorMs = Number.isFinite(officialMs) ? officialMs : Date.now();
+  const anchorMs = Number.isFinite(officialMs) ? officialMs : now;
   // Limit scan window to the closest 14 reported dates around the match.
   const scanDates =
     reportedDates.length <= 14
@@ -147,8 +156,7 @@ export function findBestOverlapSlots(
     const slots = daySlots(date, timeZone);
     for (const slot of slots) {
       const slotMs = Date.parse(slot.start);
-      // Skip exact current official match time.
-      if (Number.isFinite(officialMs) && slotMs === officialMs) continue;
+      if (slotMs <= now || slotMs === officialMs) continue;
       let available = 0;
       for (const member of members) {
         if (cellState(member.intervals, slot.start, slot.end) === "available") {
