@@ -109,7 +109,10 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   min-width: 0;
 }
 
-.mappool-context-top > .workspace-tabs {
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-context-top
+  > .workspace-tabs {
   margin: 0;
   flex: none;
   border-radius: 0.65rem;
@@ -123,7 +126,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   button {
   min-height: 2rem;
   padding: 0.2rem 0.8rem;
-  border-radius: 0.45rem;
+  border-radius: 0.43rem;
 }
 
 .mappool-context-divider {
@@ -1231,6 +1234,11 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 /* Preserve 44px touch targets on coarse pointers */
 @media (pointer: coarse) {
+  .themed-site.private-site
+    .mappool-workbench
+    .mappool-context-top
+    > .workspace-tabs
+    button,
   .themed-site.private-site .mappool-workbench .mappool-order-controls button,
   .themed-site.private-site .mappool-workbench .mappool-position select,
   .themed-site.private-site .mappool-workbench .mappool-rounds button,
