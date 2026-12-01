@@ -67,15 +67,22 @@ export async function playerRelationships(
     }
   }
 
+  await enrichPlayerRelationshipPp(
+    editions.flatMap((edition) => [...edition.teammates, ...edition.opponents]),
+  );
+  return editions;
+}
+
+/** Mutates only already-public identities, with one saved-cache and one BP batch. */
+export async function enrichPlayerRelationshipPp(
+  rows: readonly PlayerRelationshipIdentity[],
+  groups: readonly (readonly PlayerRelationshipIdentity[])[] = [rows],
+): Promise<void> {
   // Remote directories already provide all permitted pp. Saved BP estimates
   // have no public remote bulk resource, so never fall back to a local database.
-  if (remoteMode() || !process.env.DATABASE_URL) return editions;
-  const rows = editions.flatMap((edition) => [
-    ...edition.teammates,
-    ...edition.opponents,
-  ]);
+  if (remoteMode() || !process.env.DATABASE_URL) return;
   const ids = [...new Set(rows.map((row) => row.osuId))];
-  if (!ids.length) return editions;
+  if (!ids.length) return;
 
   // Historical directories intentionally omit current pp. Read the same saved
   // directory cache once for already-public related UIDs, plus one BP batch.
@@ -84,34 +91,42 @@ export async function playerRelationships(
     .transaction(() => cachedDirectoryStatistics(ids))
     .then((result) => result.statistics)
     .catch(() => new Map<number, { pp: number | null }>());
-  const officialById = new Map<number, number | null>();
-  for (const row of rows) {
-    const current = validPp(saved.get(row.osuId)?.pp);
-    const published = validPp(row.pp);
-    const previous = officialById.get(row.osuId);
-    officialById.set(
-      row.osuId,
-      (current ?? 0) > 0
-        ? current
-        : (published ?? 0) > 0
-          ? published
-          : (previous ?? current ?? published),
-    );
-  }
-  const missingPpIds = ids.filter((id) => (officialById.get(id) ?? 0) <= 0);
+  // Keep the published-pp fallback scoped to each subject's own seasons. A
+  // global graph must not borrow another subject's unrelated historical pp.
+  const officialGroups = groups.map((group) => {
+    const officialById = new Map<number, number | null>();
+    for (const row of group) {
+      const current = validPp(saved.get(row.osuId)?.pp);
+      const published = validPp(row.pp);
+      const previous = officialById.get(row.osuId);
+      officialById.set(
+        row.osuId,
+        (current ?? 0) > 0
+          ? current
+          : (published ?? 0) > 0
+            ? published
+            : (previous ?? current ?? published),
+      );
+    }
+    return { group, officialById };
+  });
+  const missing = new Set<number>();
+  for (const { officialById } of officialGroups)
+    for (const [id, pp] of officialById) if ((pp ?? 0) <= 0) missing.add(id);
+  const missingPpIds = ids.filter((id) => missing.has(id));
   const derived = missingPpIds.length
     ? await db()
         .transaction(() => readDerivedPlayerPp(missingPpIds))
         .catch(() => new Map<number, number | null>())
     : new Map<number, number | null>();
-  for (const row of rows) {
-    const official = officialById.get(row.osuId) ?? null;
-    const estimate = validPp(derived.get(row.osuId));
-    const estimated = (official ?? 0) <= 0 && (estimate ?? 0) > 0;
-    row.pp = estimated ? estimate : official;
-    row.ppEstimated = estimated;
-  }
-  return editions;
+  for (const { group, officialById } of officialGroups)
+    for (const row of group) {
+      const official = officialById.get(row.osuId) ?? null;
+      const estimate = validPp(derived.get(row.osuId));
+      const estimated = (official ?? 0) <= 0 && (estimate ?? 0) > 0;
+      row.pp = estimated ? estimate : official;
+      row.ppEstimated = estimated;
+    }
 }
 
 function validPp(value: number | null | undefined): number | null {

@@ -46,11 +46,45 @@ export function mapPlayerRelationships(
   osuId: number,
   directory: readonly PlayerRelationshipIdentity[],
 ): Pick<PlayerRelationshipEdition, "teammates" | "opponents"> {
-  const identities = new Map(directory.map((person) => [person.osuId, person]));
-  const teammates = new Map<number, PlayerRelationshipRow>();
-  const opponents = new Map<number, PlayerRelationshipRow>();
-  if (!identities.has(osuId)) return { teammates: [], opponents: [] };
+  return (
+    aggregatePlayerRelationships(plays, directory, new Set([osuId])).get(
+      osuId,
+    ) ?? {
+      teammates: [],
+      opponents: [],
+    }
+  );
+}
 
+export type PlayerRelationshipPairs = Pick<
+  PlayerRelationshipEdition,
+  "teammates" | "opponents"
+>;
+
+/** Group reviewed maps once for the complete public directory. */
+export function mapAllPlayerRelationships(
+  plays: readonly MapPlay[],
+  directory: readonly PlayerRelationshipIdentity[],
+): Map<number, PlayerRelationshipPairs> {
+  return aggregatePlayerRelationships(plays, directory);
+}
+
+function aggregatePlayerRelationships(
+  plays: readonly MapPlay[],
+  directory: readonly PlayerRelationshipIdentity[],
+  subjects?: ReadonlySet<number>,
+): Map<number, PlayerRelationshipPairs> {
+  const identities = new Map(directory.map((person) => [person.osuId, person]));
+  const counts = new Map<
+    number,
+    {
+      teammates: Map<number, PlayerRelationshipRow>;
+      opponents: Map<number, PlayerRelationshipRow>;
+    }
+  >();
+  for (const id of identities.keys())
+    if (!subjects || subjects.has(id))
+      counts.set(id, { teammates: new Map(), opponents: new Map() });
   const games = new Map<string, Map<number, MapPlay>>();
   for (const play of plays) {
     const raw = play.rawScore ?? play.score;
@@ -65,30 +99,43 @@ export function mapPlayerRelationships(
   }
 
   for (const players of games.values()) {
-    const own = players.get(osuId);
-    if (!own) continue;
     const game = [...players.values()];
-    const result = mapResult(game, own.teamId);
-    for (const other of game) {
-      const identity = identities.get(other.osuId);
-      if (other.osuId === osuId || !identity) continue;
-      const rows = other.teamId === own.teamId ? teammates : opponents;
-      let row = rows.get(other.osuId);
-      if (!row) {
-        row = { ...identity, times: 0, wins: 0, losses: 0 };
-        rows.set(other.osuId, row);
+    const results = new Map<string, ReturnType<typeof mapResult>>();
+    for (const own of game) {
+      const ownCounts = counts.get(own.osuId);
+      if (!ownCounts) continue;
+      if (!results.has(own.teamId))
+        results.set(own.teamId, mapResult(game, own.teamId));
+      const result = results.get(own.teamId);
+      for (const other of game) {
+        const identity = identities.get(other.osuId);
+        if (other.osuId === own.osuId || !identity) continue;
+        const rows =
+          other.teamId === own.teamId
+            ? ownCounts.teammates
+            : ownCounts.opponents;
+        let row = rows.get(other.osuId);
+        if (!row) {
+          row = { ...identity, times: 0, wins: 0, losses: 0 };
+          rows.set(other.osuId, row);
+        }
+        row.times++;
+        if (result === "win") row.wins++;
+        if (result === "loss") row.losses++;
       }
-      row.times++;
-      if (result === "win") row.wins++;
-      if (result === "loss") row.losses++;
     }
   }
   const byUid = (a: PlayerRelationshipRow, b: PlayerRelationshipRow) =>
     a.osuId - b.osuId;
-  return {
-    teammates: [...teammates.values()].sort(byUid),
-    opponents: [...opponents.values()].sort(byUid),
-  };
+  return new Map(
+    [...counts].map(([id, rows]) => [
+      id,
+      {
+        teammates: [...rows.teammates.values()].sort(byUid),
+        opponents: [...rows.opponents.values()].sort(byUid),
+      },
+    ]),
+  );
 }
 
 const usablePp = (row: PlayerRelationshipIdentity) =>

@@ -135,6 +135,12 @@ export function PlayerRelationships({
             "Relationships count shared map appearances in published or approved results. Wins and losses follow the team map result. Only opponents with at least twice as many wins as losses, or losses as wins, enter the dominance lists. Each list shows up to five players.",
           )}
         </InfoHint>
+        <Link
+          prefetch={false}
+          href={`/players/dominance${edition ? `?edition=${encodeURIComponent(edition)}` : ""}`}
+        >
+          {tr("3D dominance graph")} →
+        </Link>
       </div>
       <div className={styles.cards}>
         <div className={`panel ${appearanceStyles.card}`}>

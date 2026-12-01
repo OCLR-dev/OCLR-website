@@ -169,6 +169,38 @@ for the schedule and key configuration.
 
 Profile lookup is API-only: the protected `POST /api/admin/profiles` supplies in-context Captain identity enrichment and throttled refresh for Admins with registration permissions. There is no standalone Profile or Beatmap lookup page; beatmap previews and bulk lookup stay in the Mappool workflow. Mappoolers, Referees, captains and ordinary accounts have no lookup privilege through those roles. Lookup never creates a user, publishes participation, changes eligibility or approves a registration. Use the organizer regression input `https://osu.ppy.sh/users/651307/osu` after configuring real API credentials. Automated fixtures are synthetic; the unauthenticated official request returned HTTP 403, so that player's current statistics remain unverified.
 
+## 3D player dominance graph
+
+The Relationships chapter links to `/players/dominance`, optionally scoped with
+`?edition={slug}`. Without a season, the graph combines all public seasons before
+ranking. It uses the same reviewed map appearances, team results, eligibility and
+ranking as the profile's domination and dominated-by lists. Each list contributes
+its first player, plus its second only when the directional win–loss margin
+matches first place. Arrows run from suppressor to suppressed; duplicate directed
+connections are merged without adding their counts twice.
+
+Factions follow each player's first dominated-by opponent recursively. Additional
+connections never merge factions. Roots have no incoming connection in the final
+union graph. Primary-parent cycles form explicitly rootless factions, represented
+by the lowest UID in the cycle; tails entering a cycle share its faction without
+being marked as cycle members. A primary-chain endpoint that still has another
+incoming connection is also rootless. Public players without connections remain
+visible as isolated nodes.
+
+Spherical nodes use charge, link and collision forces to reduce overlap, with
+larger root nodes, faction filtering, search, camera controls and a physics pause.
+Screen projection can still overlap. The keyboard-accessible player selector and
+connection details remain usable when WebGL is unavailable. Reduced-motion
+preferences initially pause physics. Faction filtering shows internal edges while
+player details retain cross-faction connections.
+
+The loader reads public directories and map projections in season batches. It
+never walks profiles or contacts providers. Remote mode uses public saved reads
+without falling back to a local database; local optional saved pp/BP enrichment
+uses shared batches and the profile's per-subject fallback scope. Missing season
+resources produce an explicit partial-data notice because they can change roots
+and factions. New Chinese interface wording awaits organizer review.
+
 ## Public competition center and group standings
 
 Current and historical tournament rules are read on the selected edition's main page at `/tournaments/{edition}#rules`. The tournament menu has no separate Rules destination, and registration acknowledgements open this same section. Published versions, eligibility, contents, historical illustrations and unavailable-rule states remain on the homepage. The legacy `/rules` route only redirects: JavaScript maps recognized chapter fragments to the corresponding homepage anchor; unknown fragments and browsers without JavaScript fall back to that edition's `#rules`. It has a homepage canonical and is excluded from indexing. Private archive previews and Admin rule editing remain separate from public navigation.
