@@ -34,6 +34,7 @@ import { MappoolReplayViewer } from "./mappool-replay-viewer";
 import { MappoolSuggester } from "./mappool-suggester";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import showcaseStyles from "./mappool-showcase-access.module.css";
+import "./mappool-editor.css";
 type Pool = MappoolWorkspace["pools"][number];
 type Entry = MappoolWorkspace["entries"][number];
 type Change = { url: string };
@@ -652,97 +653,111 @@ function MappoolEditorContent({
     setEditingEntry(null);
     setFeedback("");
   }
+  const modSummary = mappoolSlotOrder
+    .map((c) => ({ mod: c, count: poolEntries.filter((e) => e.category === c).length }))
+    .filter((item) => item.count > 0);
   return (
     <div className="mappool-workbench">
       <div className="mappool-context">
-        <WorkspaceTabs
-          appearance="line"
-          id={`${id}-stage`}
-          label={tr("Competition stage")}
-          value={stage}
-          items={competitionStages.map((value) => ({
-            value,
-            label: competitionStageLabel(value),
-          }))}
-          onChange={(value) => {
-            setStage(value);
-            setRoundId("");
-            setPoolId("");
-            resetContext();
-          }}
-        />
-        <div
-          role="tabpanel"
-          id={`${id}-stage-panel`}
-          aria-labelledby={`${id}-stage-${stage}`}
-          tabIndex={0}
-        >
-          {rounds.length ? (
-            <div className="mappool-round-bar">
-              <div
-                className="mappool-rounds"
-                role="group"
-                aria-label={tr("Rounds")}
-              >
-                {rounds.map((r) => (
-                  <button
-                    type="button"
-                    key={r.id}
-                    aria-pressed={round?.id === r.id}
-                    onClick={() => {
-                      setRoundId(r.id);
-                      setPoolId("");
-                      resetContext();
-                    }}
-                  >
-                    {r.name}
-                  </button>
-                ))}
-              </div>
-              <MutationButton
-                type="button"
-                className="secondary"
-                aria-expanded={creatingPool}
-                aria-controls={creatingPool ? `${id}-setup` : undefined}
-                onClick={() => {
-                  setFeedback("");
-                  setCreatingPool(!creatingPool);
-                }}
-              >
-                {tr("+ New pool")}
-              </MutationButton>
-            </div>
-          ) : (
-            <p className="muted small mappool-empty">
-              {tr("No rounds in this stage.")}{" "}
-              {tr("Create rounds in Round management before adding mappools.")}
-            </p>
-          )}
-          {pools.length > 1 && (
-            <div
-              className="mappool-pools"
-              role="group"
-              aria-label={tr("Mappools")}
-            >
-              {pools.map((p) => (
-                <button
+        <div className="mappool-context-top">
+          <WorkspaceTabs
+            appearance="segmented"
+            id={`${id}-stage`}
+            label={tr("Competition stage")}
+            value={stage}
+            items={competitionStages.map((value) => ({
+              value,
+              label: competitionStageLabel(value),
+            }))}
+            onChange={(value) => {
+              setStage(value);
+              setRoundId("");
+              setPoolId("");
+              resetContext();
+            }}
+          />
+          <div
+            className="mappool-stage-panel"
+            role="tabpanel"
+            id={`${id}-stage-panel`}
+            aria-labelledby={`${id}-stage-${stage}`}
+            tabIndex={0}
+          >
+            {rounds.length ? (
+              <div className="mappool-round-bar">
+                <div
+                  className="mappool-rounds"
+                  role="group"
+                  aria-label={tr("Rounds")}
+                >
+                  {rounds.map((r) => (
+                    <button
+                      type="button"
+                      key={r.id}
+                      className="secondary"
+                      aria-pressed={round?.id === r.id}
+                      onClick={() => {
+                        setRoundId(r.id);
+                        setPoolId("");
+                        resetContext();
+                      }}
+                    >
+                      {r.name}
+                    </button>
+                  ))}
+                </div>
+                <MutationButton
                   type="button"
-                  key={p.id}
-                  aria-pressed={pool?.id === p.id}
+                  className="secondary mappool-new-btn"
+                  aria-expanded={creatingPool}
+                  aria-controls={creatingPool ? `${id}-setup` : undefined}
                   onClick={() => {
-                    setPoolId(p.id);
-                    resetContext();
+                    setFeedback("");
+                    setCreatingPool(!creatingPool);
                   }}
                 >
-                  {p.name}
-                  <span className="muted small">
-                    {p.publishedAt ? tr("Published") : tr("Draft")}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+                  {tr("+ New pool")}
+                </MutationButton>
+              </div>
+            ) : (
+              <p className="muted small mappool-empty">
+                {tr("No rounds in this stage.")}{" "}
+                {tr(
+                  "Create rounds in Round management before adding mappools.",
+                )}
+              </p>
+            )}
+          </div>
         </div>
+        {pools.length > 1 && (
+          <div
+            className="mappool-pools"
+            role="group"
+            aria-label={tr("Mappools")}
+          >
+            {pools.map((p) => (
+              <button
+                type="button"
+                key={p.id}
+                className="secondary"
+                aria-pressed={pool?.id === p.id}
+                onClick={() => {
+                  setPoolId(p.id);
+                  resetContext();
+                }}
+              >
+                <span
+                  className={`mappool-pool-dot${p.publishedAt ? " is-published" : p.selectionLockedAt ? " is-locked" : ""}`}
+                  aria-hidden="true"
+                />
+                <span>{p.name}</span>
+                <span className="muted small">
+                  {p.publishedAt ? tr("Published") : tr("Draft")}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {creatingPool && round && (
         <section
@@ -784,20 +799,45 @@ function MappoolEditorContent({
       {pool ? (
         <section className="mappool-active" aria-label={tr("Selected mappool")}>
           <div className="mappool-toolbar mappool-pool-heading">
-            <div>
+            <div className="mappool-pool-identity">
               <h2>
                 {round?.name !== pool.name && (
                   <span className="muted small">{round?.name} / </span>
                 )}
                 {pool.name}{" "}
-                <span className="badge">
+                <span
+                  className="badge mappool-status-badge"
+                  data-state={
+                    pool.lockedAt
+                      ? "locked"
+                      : pool.publishedAt
+                        ? "published"
+                        : "draft"
+                  }
+                >
                   {pool.publishedAt ? tr("Published") : tr("Draft")}
                 </span>{" "}
-                <span className="muted small">
+                <span className="muted small mappool-count-tag">
                   {poolEntries.length}{" "}
                   {poolEntries.length === 1 ? tr("map") : tr("maps")}
                 </span>
               </h2>
+              {(modSummary.length > 0 || (pool.publishedAt && !pool.lockedAt)) && (
+                <div className="mappool-pool-sub">
+                  {modSummary.length > 0 && (
+                    <span className="mappool-mod-summary">
+                      {modSummary
+                        .map((item) => `${item.mod} ${item.count}`)
+                        .join(" · ")}
+                    </span>
+                  )}
+                  {!pool.lockedAt && pool.publishedAt && (
+                    <span className="muted small">
+                      {tr("Public changes appear on Save.")}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
             {stage === "exhibition" && editable && !readOnly && (
               <ExhibitionPoolImport
@@ -900,38 +940,38 @@ function MappoolEditorContent({
             pool.selectionLockedAt &&
             !pool.publishedAt &&
             data.showcaseStreamers && (
-              <ShowcasePoolAccess
-                key={`${pool.id}:${pool.version}`}
-                pool={pool}
-                streamers={data.showcaseStreamers}
-                url={change.url}
-              />
+              <div className="mappool-pool-banner">
+                <ShowcasePoolAccess
+                  key={`${pool.id}:${pool.version}`}
+                  pool={pool}
+                  streamers={data.showcaseStreamers}
+                  url={change.url}
+                />
+              </div>
             )}
-          {pool.lockedAt ? (
-            <p className="notice">
-              {tr(
-                "This pool is referenced by a completed fixture. Map changes are locked; create a new pool for later matches.",
-              )}
-            </p>
-          ) : (
-            pool.publishedAt && (
-              <p className="muted small">
-                {tr("Public changes appear on Save.")}
+          {pool.lockedAt && (
+            <div className="mappool-pool-banner">
+              <p className="notice">
+                {tr(
+                  "This pool is referenced by a completed fixture. Map changes are locked; create a new pool for later matches.",
+                )}
               </p>
-            )
+            </div>
           )}
-          <WorkspaceTabs
-            appearance="line"
-            id={`${id}-task`}
-            label={tr("Pool tools")}
-            value={activeTask}
-            onChange={(value) => {
-              setTask(value);
-              setReplayTarget(null);
-              setFeedback("");
-            }}
-            items={taskTabs}
-          />
+          <div className="mappool-tool-nav">
+            <WorkspaceTabs
+              appearance="segmented"
+              id={`${id}-task`}
+              label={tr("Pool tools")}
+              value={activeTask}
+              onChange={(value) => {
+                setTask(value);
+                setReplayTarget(null);
+                setFeedback("");
+              }}
+              items={taskTabs}
+            />
+          </div>
           <div
             className="mappool-task"
             role="tabpanel"
@@ -956,20 +996,29 @@ function MappoolEditorContent({
                     }}
                   />
                 )}
-              <WorkspaceTabs
-                id={`${id}-mods`}
-                label={tr("Mod categories")}
-                appearance="line"
-                value={category}
-                onChange={(value) => {
-                  setCategory(value);
-                  setReplayTarget(null);
-                }}
-                items={mappoolSlotOrder.map((c) => ({
-                  value: c,
-                  label: `${c} (${poolEntries.filter((e) => e.category === c).length})`,
-                }))}
-              />
+              <div className="mappool-mod-bar">
+                <WorkspaceTabs
+                  id={`${id}-mods`}
+                  label={tr("Mod categories")}
+                  appearance="line"
+                  value={category}
+                  onChange={(value) => {
+                    setCategory(value);
+                    setReplayTarget(null);
+                  }}
+                  items={mappoolSlotOrder.map((c) => {
+                    const count = poolEntries.filter(
+                      (e) => e.category === c,
+                    ).length;
+                    return {
+                      value: c,
+                      label: `${c} (${count})`,
+                      literal: true,
+                      empty: count === 0,
+                    };
+                  })}
+                />
+              </div>
               <div
                 role="tabpanel"
                 id={`${id}-mods-panel`}
@@ -984,13 +1033,17 @@ function MappoolEditorContent({
                   const category = mod;
                   return (
                     <div key={mod} hidden={!active}>
-                      <h3 className="spaced">
-                        {category} /{" "}
-                        {category === "FM" && pool.fmMode
-                          ? pool.fmMode === "free_mod"
-                            ? fmModeNames.free_mod
-                            : fmModeNames.force_mod
-                          : categoryNames[category]}
+                      <h3 className="mappool-category-heading" data-category={category}>
+                        <span className="mappool-category-pill" data-category={category}>
+                          {category}
+                        </span>
+                        <span>
+                          {category === "FM" && pool.fmMode
+                            ? pool.fmMode === "free_mod"
+                              ? fmModeNames.free_mod
+                              : fmModeNames.force_mod
+                            : categoryNames[category]}
+                        </span>
                       </h3>
                       {entries.length > 0 && (
                         <MappoolOrder
@@ -1065,7 +1118,7 @@ function MappoolEditorContent({
                                   }
                                 />
                                 {saved && (
-                                  <p className="small muted mb-0">
+                                  <p className="mappool-suggester-tag small mb-0">
                                     {tr("Suggester")} · {saved.username}
                                   </p>
                                 )}

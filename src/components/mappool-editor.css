@@ -1,0 +1,819 @@
+.mappool-workbench {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+
+  --mp-ok-fill: rgba(16, 148, 108, 0.11);
+  --mp-ok-border: rgba(16, 138, 98, 0.36);
+  --mp-ok-ink: #0a5c42;
+
+  --mp-warn-fill: rgba(212, 138, 18, 0.12);
+  --mp-warn-border: rgba(196, 124, 10, 0.42);
+  --mp-warn-ink: #7a4803;
+
+  --mp-nm-bg: rgba(37, 99, 235, 0.1);
+  --mp-nm-bd: rgba(37, 99, 235, 0.36);
+  --mp-nm-fg: #1d4ed8;
+
+  --mp-hd-bg: rgba(217, 119, 6, 0.12);
+  --mp-hd-bd: rgba(217, 119, 6, 0.4);
+  --mp-hd-fg: #854d0e;
+
+  --mp-hr-bg: rgba(225, 29, 72, 0.1);
+  --mp-hr-bd: rgba(225, 29, 72, 0.36);
+  --mp-hr-fg: #ae1337;
+
+  --mp-dt-bg: rgba(124, 58, 237, 0.11);
+  --mp-dt-bd: rgba(124, 58, 237, 0.36);
+  --mp-dt-fg: #5b21b6;
+
+  --mp-fm-bg: rgba(5, 150, 105, 0.11);
+  --mp-fm-bd: rgba(5, 150, 105, 0.36);
+  --mp-fm-fg: #046c4e;
+
+  --mp-tb-bg: rgba(219, 39, 119, 0.11);
+  --mp-tb-bd: rgba(219, 39, 119, 0.36);
+  --mp-tb-fg: #a81554;
+}
+
+html:is([data-theme="dark"], [data-appearance="retro-arcade"])
+  .mappool-workbench {
+  --mp-ok-fill: rgba(34, 181, 134, 0.18);
+  --mp-ok-border: rgba(66, 224, 174, 0.45);
+  --mp-ok-ink: #92f4d2;
+
+  --mp-warn-fill: rgba(235, 174, 62, 0.18);
+  --mp-warn-border: rgba(246, 198, 102, 0.48);
+  --mp-warn-ink: #fce4ae;
+
+  --mp-nm-bg: rgba(96, 165, 250, 0.18);
+  --mp-nm-bd: rgba(147, 197, 253, 0.44);
+  --mp-nm-fg: #c7e0ff;
+
+  --mp-hd-bg: rgba(251, 191, 36, 0.18);
+  --mp-hd-bd: rgba(252, 211, 77, 0.45);
+  --mp-hd-fg: #fef0a8;
+
+  --mp-hr-bg: rgba(251, 113, 133, 0.18);
+  --mp-hr-bd: rgba(253, 164, 175, 0.44);
+  --mp-hr-fg: #ffd2da;
+
+  --mp-dt-bg: rgba(167, 139, 250, 0.19);
+  --mp-dt-bd: rgba(196, 181, 253, 0.45);
+  --mp-dt-fg: #e2dcff;
+
+  --mp-fm-bg: rgba(52, 211, 153, 0.18);
+  --mp-fm-bd: rgba(110, 231, 183, 0.42);
+  --mp-fm-fg: #b2f7dc;
+
+  --mp-tb-bg: rgba(244, 114, 182, 0.18);
+  --mp-tb-bd: rgba(249, 168, 212, 0.44);
+  --mp-tb-fg: #ffd6ec;
+}
+
+/* Unified Context Selector Card (Stage + Round + Pool) */
+.themed-site.private-site .mappool-workbench .mappool-context {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--site-border);
+  border-radius: 0.875rem;
+  background: var(--site-surface);
+  box-shadow: 0 4px 16px -12px var(--site-soft-shadow);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.mappool-context-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  padding: 0.65rem 0.9rem;
+  min-width: 0;
+}
+
+.mappool-context-top > .workspace-tabs {
+  margin: 0;
+  flex: none;
+}
+
+.mappool-stage-panel {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.mappool-workbench .mappool-round-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+}
+
+.mappool-workbench .mappool-rounds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-rounds button {
+  min-height: 2.05rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  font-weight: 650;
+  transform: none;
+  box-shadow: none;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-rounds button:hover {
+  border-color: var(--site-control-border);
+  color: var(--site-foreground);
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-rounds
+  button[aria-pressed="true"] {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent);
+  font-weight: 700;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-new-btn {
+  min-height: 2.05rem;
+  padding: 0.25rem 0.8rem;
+  border-radius: 0.55rem;
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-pools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.9rem;
+  border-top: 1px solid var(--site-border);
+  background: var(--site-raised);
+}
+
+.themed-site.private-site .mappool-workbench .mappool-pools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.05rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 650;
+  transform: none;
+  box-shadow: none;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-pools
+  button[aria-pressed="true"] {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent);
+}
+
+.mappool-pool-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--site-muted);
+  flex: none;
+}
+
+.mappool-pool-dot.is-published {
+  background: var(--mp-ok-border);
+}
+
+.mappool-pool-dot.is-locked {
+  background: var(--mp-warn-border);
+}
+
+/* Create pool setup drawer */
+.mappool-workbench .mappool-setup {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--site-accent);
+  border-radius: 0.875rem;
+  background: var(--site-surface);
+  box-shadow: 0 4px 16px -12px var(--site-soft-shadow);
+}
+
+/* Main Pool Workspace Card */
+.themed-site.private-site .mappool-workbench .mappool-active {
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--site-border);
+  border-radius: 0.95rem;
+  background: var(--site-surface);
+  box-shadow: 0 6px 20px -14px var(--site-soft-shadow);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.mappool-workbench .mappool-pool-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--site-border);
+}
+
+.mappool-pool-identity {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.mappool-pool-identity h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  margin: 0;
+  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  font-weight: 800;
+}
+
+.mappool-status-badge[data-state="published"] {
+  background: var(--mp-ok-fill);
+  border: 1px solid var(--mp-ok-border);
+  color: var(--mp-ok-ink);
+}
+
+.mappool-status-badge[data-state="locked"] {
+  background: var(--mp-warn-fill);
+  border: 1px solid var(--mp-warn-border);
+  color: var(--mp-warn-ink);
+}
+
+.mappool-count-tag {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mappool-pool-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.mappool-mod-summary {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mappool-workbench .mappool-pool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.mappool-workbench .mappool-pool-actions > :is(button, .button) {
+  min-height: 2.15rem;
+  border-radius: 0.55rem;
+  font-size: var(--text-label);
+}
+
+.mappool-pool-banner {
+  padding: 0.65rem 1.1rem 0;
+}
+
+.mappool-pool-banner > .notice {
+  margin: 0;
+}
+
+/* Segmented Pool Tools Bar */
+.mappool-tool-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  background: var(--site-raised);
+  border-bottom: 1px solid var(--site-border);
+}
+
+.mappool-tool-nav > .workspace-tabs {
+  margin: 0;
+}
+
+.mappool-task {
+  padding: 0.9rem 1.1rem 1.1rem;
+  min-width: 0;
+}
+
+/* Color-Coded osu! Mod Category Pills */
+.mappool-mod-bar {
+  margin-bottom: 0.75rem;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  .workspace-tabs[data-appearance="line"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  .workspace-tabs[data-appearance="line"]
+  > button[role="tab"] {
+  min-height: 2.1rem;
+  padding: 0.25rem 0.8rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  .workspace-tabs[data-appearance="line"]
+  > button[role="tab"]::after {
+  display: none;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  .workspace-tabs[data-appearance="line"]
+  > button[role="tab"][data-empty="true"] {
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  button[id$="-mods-NM"][aria-selected="true"] {
+  background: var(--mp-nm-bg);
+  border-color: var(--mp-nm-bd);
+  color: var(--mp-nm-fg);
+  opacity: 1;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  button[id$="-mods-HD"][aria-selected="true"] {
+  background: var(--mp-hd-bg);
+  border-color: var(--mp-hd-bd);
+  color: var(--mp-hd-fg);
+  opacity: 1;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  button[id$="-mods-HR"][aria-selected="true"] {
+  background: var(--mp-hr-bg);
+  border-color: var(--mp-hr-bd);
+  color: var(--mp-hr-fg);
+  opacity: 1;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  button[id$="-mods-DT"][aria-selected="true"] {
+  background: var(--mp-dt-bg);
+  border-color: var(--mp-dt-bd);
+  color: var(--mp-dt-fg);
+  opacity: 1;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  button[id$="-mods-FM"][aria-selected="true"] {
+  background: var(--mp-fm-bg);
+  border-color: var(--mp-fm-bd);
+  color: var(--mp-fm-fg);
+  opacity: 1;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-mod-bar
+  button[id$="-mods-TB"][aria-selected="true"] {
+  background: var(--mp-tb-bg);
+  border-color: var(--mp-tb-bd);
+  color: var(--mp-tb-fg);
+  opacity: 1;
+}
+
+/* Mod Section Heading */
+.mappool-category-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  font-size: var(--text-body);
+  font-weight: 750;
+}
+
+.mappool-category-pill,
+.mappool-slot-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.5rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.mappool-category-pill, .mappool-slot-badge)[data-category="NM"] {
+  background: var(--mp-nm-bg);
+  border: 1px solid var(--mp-nm-bd);
+  color: var(--mp-nm-fg);
+}
+
+:is(.mappool-category-pill, .mappool-slot-badge)[data-category="HD"] {
+  background: var(--mp-hd-bg);
+  border: 1px solid var(--mp-hd-bd);
+  color: var(--mp-hd-fg);
+}
+
+:is(.mappool-category-pill, .mappool-slot-badge)[data-category="HR"] {
+  background: var(--mp-hr-bg);
+  border: 1px solid var(--mp-hr-bd);
+  color: var(--mp-hr-fg);
+}
+
+:is(.mappool-category-pill, .mappool-slot-badge)[data-category="DT"] {
+  background: var(--mp-dt-bg);
+  border: 1px solid var(--mp-dt-bd);
+  color: var(--mp-dt-fg);
+}
+
+:is(.mappool-category-pill, .mappool-slot-badge)[data-category="FM"] {
+  background: var(--mp-fm-bg);
+  border: 1px solid var(--mp-fm-bd);
+  color: var(--mp-fm-fg);
+}
+
+:is(.mappool-category-pill, .mappool-slot-badge)[data-category="TB"] {
+  background: var(--mp-tb-bg);
+  border: 1px solid var(--mp-tb-bd);
+  color: var(--mp-tb-fg);
+}
+
+/* Contextual Order Toolbar */
+.mappool-workbench .mappool-order-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.4rem 0.65rem;
+  margin-bottom: 0.65rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+}
+
+.mappool-workbench .mappool-order-toolbar[data-dirty="true"] {
+  border-color: var(--mp-warn-border);
+  background: var(--mp-warn-fill);
+}
+
+.mappool-order-dirty-note {
+  margin: 0;
+  color: var(--mp-warn-ink);
+  font-weight: 650;
+}
+
+.mappool-workbench .mappool-order-toolbar .actions {
+  margin: 0;
+  margin-inline-start: auto;
+  gap: 0.4rem;
+}
+
+.mappool-workbench .mappool-order-toolbar button {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: var(--text-label);
+}
+
+/* High-Density Beatmap Slot Rows */
+.mappool-active .mappool-order {
+  container-type: inline-size;
+  gap: 0.5rem;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-entry-controls {
+  display: grid;
+  gap: 0.55rem 0.85rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--site-border);
+  border-inline-start: 3.5px solid var(--site-accent);
+  border-radius: 0.7rem;
+  background: var(--site-raised);
+  min-width: 0;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-entry-controls:hover {
+  border-color: var(--site-control-border);
+  background: var(--site-surface);
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-entry-controls[data-category="NM"] {
+  border-inline-start-color: var(--mp-nm-bd);
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-entry-controls[data-category="HD"] {
+  border-inline-start-color: var(--mp-hd-bd);
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-entry-controls[data-category="HR"] {
+  border-inline-start-color: var(--mp-hr-bd);
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-entry-controls[data-category="DT"] {
+  border-inline-start-color: var(--mp-dt-bd);
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-entry-controls[data-category="FM"] {
+  border-inline-start-color: var(--mp-fm-bd);
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-entry-controls[data-category="TB"] {
+  border-inline-start-color: var(--mp-tb-bd);
+}
+
+.themed-site.private-site .mappool-workbench .mappool-order-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--site-border);
+  padding-bottom: 0.45rem;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-order-controls
+  .mappool-slot-badge {
+  margin-inline-end: auto;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-order-controls button {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.45rem;
+  font-size: var(--text-label);
+}
+
+.mappool-move-arrows {
+  margin: 0;
+  gap: 0.25rem;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-position {
+  width: 4.1rem;
+  margin: 0;
+}
+
+.themed-site.private-site .mappool-workbench .mappool-position select {
+  min-height: 2rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.45rem;
+  font-size: var(--text-label);
+}
+
+.mappool-active .mappool-entry-controls .beatmap-row {
+  grid-template-columns: clamp(4.25rem, 11%, 5.75rem) minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: center;
+}
+
+.mappool-active .mappool-entry-controls .beatmap-cover {
+  border: 1px solid var(--site-border);
+  border-radius: 0.45rem;
+}
+
+.mappool-active .mappool-entry-controls .beatmap-copy {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.mappool-active .mappool-entry-controls .beatmap-copy :is(h3, p) {
+  margin: 0;
+}
+
+.mappool-active .mappool-entry-controls .beatmap-copy h3 {
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-size: var(--text-support);
+}
+
+.mappool-active .mappool-entry-controls .beatmap-copy
+  > :is(p:not(.beatmap-stats, .beatmap-parameters), .beatmap-adjusted) {
+  flex-basis: 100%;
+}
+
+.mappool-suggester-tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-control-border);
+  background: var(--site-tint);
+  color: var(--site-accent);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+/* Inline Editor Panel */
+.themed-site.private-site .mappool-inline-editor {
+  border: 1px solid var(--site-accent);
+  border-radius: 0.75rem;
+  background: var(--site-surface);
+  padding: 0.9rem 1rem;
+}
+
+/* Wide desktop single-row card layout */
+@container (min-width: 52rem) {
+  .themed-site.private-site
+    .mappool-active
+    .mappool-entry-controls:not(:has(.mappool-inline-editor)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .themed-site.private-site
+    .mappool-active
+    .mappool-entry-controls:has(.mappool-order-controls):not(
+      :has(.mappool-inline-editor)
+    ) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .themed-site.private-site
+    .mappool-active
+    .mappool-entry-controls:not(:has(.mappool-inline-editor))
+    > .mappool-order-controls {
+    grid-column: 1;
+    border-bottom: 0;
+    padding-bottom: 0;
+    padding-inline-end: 0.65rem;
+    border-inline-end: 1px solid var(--site-border);
+    flex-wrap: nowrap;
+  }
+
+  .themed-site.private-site
+    .mappool-active
+    .mappool-entry-controls:not(:has(.mappool-inline-editor))
+    > .mappool-order-controls
+    .mappool-slot-badge {
+    margin-inline-end: 0;
+  }
+
+  .themed-site.private-site
+    .mappool-active
+    .mappool-entry-controls:not(:has(.mappool-inline-editor))
+    > .mappool-replays {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .themed-site.private-site
+    .mappool-active
+    .mappool-entry-controls:not(:has(.mappool-inline-editor))
+    > .mappool-replays
+    > :is(.mappool-entry-action-row, .mappool-media-actions) {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+  }
+
+  .themed-site.private-site
+    .mappool-active
+    .mappool-entry-controls:has(.mappool-order-controls):not(
+      :has(.mappool-inline-editor)
+    )
+    > .mappool-suggester-tag {
+    grid-column: 2;
+  }
+}
+
+/* Preserve 44px touch targets on coarse pointers */
+@media (pointer: coarse) {
+  .themed-site.private-site .mappool-workbench .mappool-order-controls button,
+  .themed-site.private-site .mappool-workbench .mappool-position select,
+  .themed-site.private-site .mappool-workbench .mappool-rounds button,
+  .themed-site.private-site .mappool-workbench .mappool-pools button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mappool-context-top,
+  .mappool-pool-heading,
+  .mappool-tool-nav,
+  .mappool-task {
+    padding-inline: 0.75rem;
+  }
+
+  .themed-site.private-site .mappool-workbench .mappool-pools {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .themed-site.private-site .mappool-workbench .mappool-entry-controls {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .mappool-workbench {
+    --mp-ok-fill: Canvas;
+    --mp-ok-border: CanvasText;
+    --mp-ok-ink: CanvasText;
+    --mp-warn-fill: Canvas;
+    --mp-warn-border: Highlight;
+    --mp-warn-ink: CanvasText;
+    --mp-nm-bg: Canvas;
+    --mp-nm-bd: Highlight;
+    --mp-nm-fg: CanvasText;
+    --mp-hd-bg: Canvas;
+    --mp-hd-bd: Highlight;
+    --mp-hd-fg: CanvasText;
+    --mp-hr-bg: Canvas;
+    --mp-hr-bd: Highlight;
+    --mp-hr-fg: CanvasText;
+    --mp-dt-bg: Canvas;
+    --mp-dt-bd: Highlight;
+    --mp-dt-fg: CanvasText;
+    --mp-fm-bg: Canvas;
+    --mp-fm-bd: Highlight;
+    --mp-fm-fg: CanvasText;
+    --mp-tb-bg: Canvas;
+    --mp-tb-bd: Highlight;
+    --mp-tb-fg: CanvasText;
+  }
+}

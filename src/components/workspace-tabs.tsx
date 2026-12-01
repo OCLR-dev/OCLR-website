@@ -12,7 +12,7 @@ export function WorkspaceTabs<T extends string>({
 }: {
   id: string;
   label: string;
-  items: { value: T; label: string; literal?: boolean }[];
+  items: { value: T; label: string; literal?: boolean; empty?: boolean }[];
   value: T;
   onChange: (value: T) => void;
   appearance?: "segmented" | "line";
@@ -50,6 +50,7 @@ export function WorkspaceTabs<T extends string>({
           id={`${id}-${item.value}`}
           aria-controls={`${id}-panel`}
           aria-selected={value === item.value}
+          data-empty={item.empty ? "true" : undefined}
           tabIndex={value === item.value ? 0 : -1}
           key={item.value}
           onClick={() => onChange(item.value)}

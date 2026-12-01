@@ -198,15 +198,25 @@ export function MappoolOrder({
     <>
       {busy && <LoadingRegion />}
       {editable && (
-        <div className="mappool-order-toolbar">
+        <div
+          className="mappool-order-toolbar"
+          data-dirty={changed ? "true" : "false"}
+        >
           <p id={helpId} className="sr-only">
             {tr(
               "Drag to a drop indicator, or use Arrow Up / Down, Home / End on a handle. Move buttons and the position picker also change the preview.",
             )}
           </p>
+          {changed && (
+            <p className="small mappool-order-dirty-note">
+              {tr("Unsaved order · ")}
+              {category} {tr(" slots will be renumbered.")}
+            </p>
+          )}
           <div className="actions">
             <button
               type="button"
+              className="primary"
               disabled={!changed || busy || !!dragging}
               aria-busy={busy}
               onClick={save}
@@ -225,12 +235,6 @@ export function MappoolOrder({
               {tr("Reset order")}
             </button>
           </div>
-          {changed && (
-            <p className="small muted">
-              {tr("Unsaved order · ")}
-              {category} {tr(" slots will be renumbered.")}
-            </p>
-          )}
         </div>
       )}
       <ol
@@ -254,6 +258,7 @@ export function MappoolOrder({
               key={entry.id}
               data-map-entry={entry.id}
               data-beatmap-id={entry.beatmapId}
+              data-category={category}
               className={`mappool-entry-controls${dragging === entry.id ? " is-dragging" : ""}${dropClass}`}
             >
               {editable && (
@@ -299,8 +304,10 @@ export function MappoolOrder({
                   >
                     <span aria-hidden="true">⠿</span>
                   </button>
-                  <strong>{label}</strong>
-                  <div className="actions">
+                  <strong className="mappool-slot-badge" data-category={category}>
+                    {label}
+                  </strong>
+                  <div className="actions mappool-move-arrows">
                     <button
                       type="button"
                       className="secondary"
