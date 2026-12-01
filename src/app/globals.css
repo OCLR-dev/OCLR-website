@@ -6841,8 +6841,10 @@ body:has([data-broadcast]) .site-shell {
   /* Share tracks across the list so every map uses the same stat columns. */
   .archive-map-list {
     display: grid;
-    grid-template-columns:
-      5rem minmax(0, 1fr) repeat(7, minmax(2.5rem, max-content)) max-content;
+    grid-template-columns: 5rem minmax(0, 1fr) repeat(
+        7,
+        minmax(2.5rem, max-content)
+      ) max-content;
     column-gap: 0.75rem;
   }
   .archive-map-list > li {
@@ -7778,124 +7780,13 @@ button.staff-role-save {
 
 .contributors-workspace {
   container-type: inline-size;
+  min-width: 0;
 }
 .themed-site.private-site .contributors-workspace .page-heading {
   margin-bottom: 0.75rem;
 }
 .contributors-workspace .page-heading h1 {
   margin-bottom: 0;
-}
-.contributor-manager {
-  margin-top: 0;
-  gap: 1rem;
-}
-.contributor-intro {
-  max-width: 72ch;
-  margin: 0;
-}
-.contributor-manager > .contributor-list {
-  display: grid;
-  gap: 0.75rem;
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.contributor-manager .contributor-row {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  align-items: start;
-  gap: 0.75rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0.75rem;
-}
-.contributor-avatar {
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  padding-top: 1.5rem;
-}
-.contributor-avatar .avatar {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.5rem;
-}
-.contributor-fields {
-  display: grid;
-  min-width: 0;
-  gap: 0.75rem;
-}
-.contributor-fields .field {
-  min-width: 0;
-  gap: 0.25rem;
-}
-.contributor-fields :is(input, select) {
-  min-height: 44px;
-}
-.contributor-description-field {
-  grid-column: 1 / -1;
-}
-.contributor-row-footer {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  min-width: 0;
-}
-.contributor-row-actions {
-  gap: 0.5rem;
-}
-.contributor-row-actions button {
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-}
-.themed-site .contributor-manager .contributor-row-actions .contributor-move {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--button-radius);
-  background: transparent;
-  box-shadow: none;
-}
-.themed-site
-  .contributor-manager
-  .contributor-row-actions
-  .contributor-move:hover:not(:disabled) {
-  background: var(--site-tint);
-}
-.contributor-public {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-.contributor-public span {
-  color: var(--site-muted);
-}
-.contributor-public input {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: none;
-  accent-color: var(--site-accent);
-}
-.contributor-toolbar {
-  align-items: center;
-  gap: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--site-border);
-}
-@container (min-width: 30rem) {
-  .contributor-fields {
-    grid-template-columns: minmax(0, 1fr) 11rem;
-  }
 }
 
 .bws-review {
