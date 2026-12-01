@@ -23,7 +23,7 @@ export async function AdminOverviewTournaments({
   const filtered = Boolean(list.query || list.status);
   return (
     <section
-      className={`section-space ${styles.overview}`}
+      className={styles.overview}
       id="accessible-tournaments"
       aria-labelledby="accessible-tournaments-title"
     >
@@ -87,27 +87,59 @@ export async function AdminOverviewTournaments({
       {list.rows.length ? (
         <>
           <div className={styles.cards}>
-            {list.rows.map((row) => (
-              <article className={`panel ${styles.card}`} key={row.slug}>
-                <h3>{row.name}</h3>
-                <div className={styles.cardDetails}>
-                  <p className="muted small">
-                    {row.season
-                      ? tr("Season {value0} · ", { value0: row.season })
-                      : ""}
-                    {tr(row.status)} ·{" "}
-                    {row.published ? tr("Published") : tr("Draft")}
-                  </p>
-                  <Link
-                    className="button secondary"
-                    href={`/admin/tournaments/${row.slug}`}
-                  >
-                    {tr("Open tournament")}
-                    <span className="sr-only"> {row.name}</span>
-                  </Link>
-                </div>
-              </article>
-            ))}
+            {list.rows.map((row) => {
+              const cardTone = !row.published
+                ? "draft"
+                : row.status === "completed"
+                  ? "completed"
+                  : "live";
+              return (
+                <article
+                  className={`panel ${styles.card}`}
+                  data-tone={cardTone}
+                  key={row.slug}
+                >
+                  <div className={styles.cardHeader}>
+                    <h3>{row.name}</h3>
+                    <div className={styles.badgeRow}>
+                      {row.season && (
+                        <span className={styles.badge}>
+                          {tr("Season {value0}", { value0: row.season })}
+                        </span>
+                      )}
+                      <span
+                        className={styles.badge}
+                        data-tone={
+                          cardTone === "live"
+                            ? "accent"
+                            : cardTone === "completed"
+                              ? "muted"
+                              : undefined
+                        }
+                      >
+                        {tr(row.status)}
+                      </span>
+                      <span
+                        className={styles.badge}
+                        data-tone={row.published ? undefined : "muted"}
+                      >
+                        {row.published ? tr("Published") : tr("Draft")}
+                      </span>
+                    </div>
+                  </div>
+                  <div className={styles.cardDetails}>
+                    <span className={styles.cardSlug}>/{row.slug}</span>
+                    <Link
+                      className="button secondary"
+                      href={`/admin/tournaments/${row.slug}`}
+                    >
+                      {tr("Open tournament")}
+                      <span className="sr-only"> {row.name}</span>
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
           </div>
           <nav
             className={styles.pagination}
