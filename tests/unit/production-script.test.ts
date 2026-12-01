@@ -36,7 +36,7 @@ describe("production operator commands", () => {
         `#!/bin/bash
 role=runtime
 [[ "$DATABASE_URL" == *migrator* ]] && role=migration
-printf '%s|%s|%s\\n' "$*" "$role" "\${MIGRATION_DATABASE_URL-unset}" >> "$COMMAND_LOG"
+printf '%s|%s|%s%s\\n' "$*" "$role" "\${MIGRATION_DATABASE_URL-unset}" "\${OCLR_RELEASE_BUILD:+|release-build=$OCLR_RELEASE_BUILD}" >> "$COMMAND_LOG"
 printf '%s|%s\\n' "$*" "\${NODE_OPTIONS-unset}" >> "$HEAP_LOG"
 if [[ "$*" == 'run db:migrate' && "$FAIL_MIGRATION" == yes ]]; then exit 7; fi
 if [[ "$*" == "run $FAIL_COMMAND" ]]; then exit 134; fi
@@ -73,7 +73,7 @@ exit 0
       "ci --include=dev|runtime|unset",
       "run db:migrate|migration|unset",
       "run release:check|runtime|unset",
-      "run build|runtime|unset",
+      "run build|runtime|unset|release-build=1",
     ]);
     expect(result.stdout + result.stderr).not.toContain("postgres://");
   });
@@ -85,7 +85,7 @@ exit 0
       "run lint|runtime|unset",
       "run archive:relations:check|runtime|unset",
       "run write-api:check|runtime|unset",
-      "run build|runtime|unset",
+      "run build|runtime|unset|release-build=1",
     ]);
   });
   it("stops on failed migration and never reaches release checking or build", () => {

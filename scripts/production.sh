@@ -111,7 +111,7 @@ if [[ "$action" == setup || "$action" == prepare ]]; then
     run 'npm run archive:relations:check' preparation_command run archive:relations:check
     run 'npm run write-api:check' preparation_command run write-api:check
   fi
-  run 'npm run build' preparation_command run build
+  OCLR_RELEASE_BUILD=1 run 'npm run build' preparation_command run build
   if "$dry_run"; then
     printf '%s\n' 'Preparation preview only; no commands executed.'
   else

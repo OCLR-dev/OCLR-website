@@ -34,6 +34,10 @@ const config: NextConfig = {
     : {}),
   distDir: process.env.OCLR_DATA_SOURCE === "remote" ? ".next-remote" : ".next",
   experimental: {
+    // Each release builds in a fresh directory alongside the running server.
+    ...(process.env.OCLR_RELEASE_BUILD === "1"
+      ? { cpus: 1, turbopackFileSystemCacheForBuild: false }
+      : {}),
     // Backup imports skip Proxy's body clone. OSZ uploads still use it.
     proxyClientMaxBodySize: REPLAY_BEATMAP_MAX_BYTES + 16384,
     ...(process.env.OCLR_DATA_SOURCE === "remote"
