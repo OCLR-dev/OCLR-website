@@ -15,7 +15,10 @@ export function syntheticAwardWorkspace(
     weeks,
     policy: AWARD_POLICY,
     tiers: [],
-    participants: [],
+    participants: [
+      { userId: 910001, username: "Synthetic Alpha", status: "accepted" },
+      { userId: 910002, username: "Synthetic Beta", status: "accepted" },
+    ],
     releases: [],
     roundRatings: [],
     reports: weeklyStandings(weeks, [], []).map((report) => ({

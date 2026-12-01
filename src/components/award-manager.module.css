@@ -59,9 +59,13 @@
   transform: rotate(225deg);
 }
 
-.configBody {
+.configBody,
+.configForm {
   display: grid;
   gap: 1.1rem;
+}
+
+.configBody {
   padding: 1rem 1.15rem 1.15rem;
 }
 

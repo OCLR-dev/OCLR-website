@@ -1,6 +1,58 @@
 import { test, expect } from "@playwright/test";
 import { syntheticAwardWorkspace } from "../fixtures/award-workspace";
 
+for (const draft of ["policy", "weeks"] as const) {
+  test(`searching players with Enter keeps the ${draft} draft unsaved`, async ({
+    page,
+  }) => {
+    const initial = syntheticAwardWorkspace(2);
+    const writes: Record<string, unknown>[] = [];
+    await page.route("**/api/admin/tournaments/synthetic/awards", (route) => {
+      const command = route.request().postDataJSON();
+      writes.push(command);
+      return route.fulfill({
+        json: {
+          ...initial,
+          policy: command.policy,
+          weeks: command.weeks,
+          version: initial.version + 1,
+        },
+      });
+    });
+    await page.goto("/award-manager?weeks=2");
+    await page.getByText("Weeks and player Tiers", { exact: true }).click();
+    const save = page.getByRole("button", { name: "Save configuration" });
+    if (draft === "policy") {
+      await page.getByLabel("Rating policy").selectOption("yumu-mra-v1");
+    } else {
+      await page.getByRole("button", { name: "Remove last week" }).click();
+    }
+    await expect(save).toBeEnabled();
+    const search = page.getByRole("textbox", { name: "Search players" });
+    await search.fill(draft === "policy" ? "Alpha" : "910001");
+    await search.press("Enter");
+    await expect(
+      page.getByRole("link", { name: "OCLR profile for Synthetic Alpha" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "OCLR profile for Synthetic Beta" }),
+    ).toHaveCount(0);
+    expect(writes).toHaveLength(0);
+    await expect(save).toBeEnabled();
+    await save.press("Enter");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Saved." }),
+    ).toBeVisible();
+    expect(writes).toEqual([
+      expect.objectContaining({
+        action: "configure",
+        policy: draft === "policy" ? "yumu-mra-v1" : initial.policy,
+        weeks: draft === "weeks" ? initial.weeks.slice(0, 1) : initial.weeks,
+      }),
+    ]);
+  });
+}
+
 for (const count of [2, 3]) {
   test(`removing selected week ${count} restores an existing report`, async ({
     page,

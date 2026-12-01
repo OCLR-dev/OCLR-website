@@ -9,7 +9,7 @@ import {
   MutationButton,
   useStaffReadOnly,
 } from "./staff-read-only";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { awardTierLabel } from "@/lib/award-tiers";
 import type { awardWorkspace } from "@/lib/award-reads";
@@ -25,6 +25,7 @@ type Data = Awaited<ReturnType<typeof awardWorkspace>>;
 export function AwardManager({ initial }: { initial: Data }) {
   const readOnly = useStaffReadOnly();
   const tr = useAppTranslations();
+  const configFormId = useId();
   const [data, setData] = useState(initial),
     [weeks, setWeeks] = useState<AwardWeek[]>(initial.weeks);
   const [policy, setPolicy] = useState<Policy>(initial.policy);
@@ -138,98 +139,105 @@ export function AwardManager({ initial }: { initial: Data }) {
             </span>
           </span>
         </summary>
-        <form
-          className={styles.configBody}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send({ action: "configure", weeks, policy });
-          }}
-        >
+        <div className={styles.configBody}>
           {busy && activeAction === "configure" && <LoadingRegion />}
-          <div className={styles.policyBar}>
-            <div className={styles.policyFields}>
-              <ReadOnlyFields>
-                <label className={`field ${styles.policyField}`}>
-                  <span>{tr("Rating policy")}</span>
-                  <select
-                    value={policy}
-                    onChange={(e) => setPolicy(e.target.value as Policy)}
-                  >
-                    <option value="yumu-mra-v1">{tr("YumuRating")}</option>
-                    <option value="relative-game-mean-v1">
-                      {tr("Legacy relative-score mean")}
-                    </option>
-                  </select>
-                </label>
-              </ReadOnlyFields>
-              <span className={styles.timeZonePill}>
-                {displayTimeZone(data.edition.timeZone)}
-              </span>
-            </div>
-            <div className={`actions ${styles.weekControls}`}>
-              <MutationButton
-                type="button"
-                className="secondary"
-                disabled={busy || weeks.length >= 52}
-                onClick={() =>
-                  setWeeks([
-                    ...weeks,
-                    { number: weeks.length + 1, startsAt: "", endsAt: "" },
-                  ])
-                }
-              >
-                {tr("Add week")}
-              </MutationButton>
-              <MutationButton
-                type="button"
-                className="secondary"
-                disabled={busy || !weeks.length}
-                onClick={() => {
-                  setWeeks(weeks.slice(0, -1));
-                  setValidity({});
-                }}
-              >
-                {tr("Remove last week")}
-              </MutationButton>
-            </div>
-          </div>
-          {weeks.length > 0 && (
-            <div className={styles.weeksGrid}>
-              {weeks.map((week, index) => (
-                <ReadOnlyFields key={week.number}>
-                  <fieldset className={styles.weekCard}>
-                    <legend>
-                      {tr("Week {value0}", { value0: week.number })}
-                    </legend>
-                    <div className="form-grid">
-                      {(["startsAt", "endsAt"] as const).map((key) => (
-                        <ZonedDateInput
-                          key={key}
-                          label={key === "startsAt" ? tr("Starts") : tr("Ends")}
-                          value={week[key] || null}
-                          timeZone={data.edition.timeZone}
-                          onChange={(value) =>
-                            setWeeks((rows) =>
-                              rows.map((r, i) =>
-                                i === index ? { ...r, [key]: value ?? "" } : r,
-                              ),
-                            )
-                          }
-                          onValidityChange={(valid) =>
-                            setValidity((state) =>
-                              state[`${index}-${key}`] === valid
-                                ? state
-                                : { ...state, [`${index}-${key}`]: valid },
-                            )
-                          }
-                        />
-                      ))}
-                    </div>
-                  </fieldset>
+          <form
+            id={configFormId}
+            className={styles.configForm}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send({ action: "configure", weeks, policy });
+            }}
+          >
+            <div className={styles.policyBar}>
+              <div className={styles.policyFields}>
+                <ReadOnlyFields>
+                  <label className={`field ${styles.policyField}`}>
+                    <span>{tr("Rating policy")}</span>
+                    <select
+                      value={policy}
+                      onChange={(e) => setPolicy(e.target.value as Policy)}
+                    >
+                      <option value="yumu-mra-v1">{tr("YumuRating")}</option>
+                      <option value="relative-game-mean-v1">
+                        {tr("Legacy relative-score mean")}
+                      </option>
+                    </select>
+                  </label>
                 </ReadOnlyFields>
-              ))}
+                <span className={styles.timeZonePill}>
+                  {displayTimeZone(data.edition.timeZone)}
+                </span>
+              </div>
+              <div className={`actions ${styles.weekControls}`}>
+                <MutationButton
+                  type="button"
+                  className="secondary"
+                  disabled={busy || weeks.length >= 52}
+                  onClick={() =>
+                    setWeeks([
+                      ...weeks,
+                      { number: weeks.length + 1, startsAt: "", endsAt: "" },
+                    ])
+                  }
+                >
+                  {tr("Add week")}
+                </MutationButton>
+                <MutationButton
+                  type="button"
+                  className="secondary"
+                  disabled={busy || !weeks.length}
+                  onClick={() => {
+                    setWeeks(weeks.slice(0, -1));
+                    setValidity({});
+                  }}
+                >
+                  {tr("Remove last week")}
+                </MutationButton>
+              </div>
             </div>
-          )}
+            {weeks.length > 0 && (
+              <div className={styles.weeksGrid}>
+                {weeks.map((week, index) => (
+                  <ReadOnlyFields key={week.number}>
+                    <fieldset className={styles.weekCard}>
+                      <legend>
+                        {tr("Week {value0}", { value0: week.number })}
+                      </legend>
+                      <div className="form-grid">
+                        {(["startsAt", "endsAt"] as const).map((key) => (
+                          <ZonedDateInput
+                            key={key}
+                            label={
+                              key === "startsAt" ? tr("Starts") : tr("Ends")
+                            }
+                            value={week[key] || null}
+                            timeZone={data.edition.timeZone}
+                            onChange={(value) =>
+                              setWeeks((rows) =>
+                                rows.map((r, i) =>
+                                  i === index
+                                    ? { ...r, [key]: value ?? "" }
+                                    : r,
+                                ),
+                              )
+                            }
+                            onValidityChange={(valid) =>
+                              setValidity((state) =>
+                                state[`${index}-${key}`] === valid
+                                  ? state
+                                  : { ...state, [`${index}-${key}`]: valid },
+                              )
+                            }
+                          />
+                        ))}
+                      </div>
+                    </fieldset>
+                  </ReadOnlyFields>
+                ))}
+              </div>
+            )}
+          </form>
           <div className={styles.playersSection}>
             <InfoNote>
               <p className="muted small">
@@ -329,6 +337,8 @@ export function AwardManager({ initial }: { initial: Data }) {
           </div>
           <div className={styles.saveBar}>
             <MutationButton
+              type="submit"
+              form={configFormId}
               aria-busy={busy && activeAction === "configure"}
               disabled={
                 busy || !dirty || Object.values(validity).some((v) => !v)
@@ -337,7 +347,7 @@ export function AwardManager({ initial }: { initial: Data }) {
               {tr("Save configuration")}
             </MutationButton>
           </div>
-        </form>
+        </div>
       </details>
       <section className="panel form-stack">
         {busy && activeAction !== "configure" && <LoadingRegion />}
