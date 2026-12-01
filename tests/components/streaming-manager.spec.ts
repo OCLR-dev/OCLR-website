@@ -362,6 +362,11 @@ test("manages the recording of an ended fixture without offering to cancel the s
   await field.fill("javascript:alert(1)");
   await expect(save).toBeDisabled();
   await field.fill(vod);
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Add match recording" }).click();
+  await expect(field).toHaveValue("");
+  await expect(save).toBeDisabled();
+  await field.fill(vod);
   await save.click();
   await expect(dialog).toBeHidden();
   await expect(
@@ -375,6 +380,48 @@ test("manages the recording of an ended fixture without offering to cancel the s
     }),
   ]);
 });
+
+for (const dismiss of ["Cancel", "Escape"] as const) {
+  test(`discards the match recording draft on ${dismiss}`, async ({ page }) => {
+    const savedUrl = "https://video.example.test/original";
+    const writes: unknown[] = [];
+    await page.route("**/synthetic-streaming-state", (route) =>
+      route.fulfill({ json: { streamRevision: 9, vodUrl: savedUrl } }),
+    );
+    await page.route(
+      "**/api/admin/tournaments/synthetic/streaming/*",
+      (route) => {
+        writes.push(route.request().postDataJSON());
+        return route.fulfill({ json: { saved: true } });
+      },
+    );
+    await page.goto("/streaming-manager?vod&refresh");
+    const edit = page.getByRole("button", { name: "Edit match recording" });
+    const dialog = page.getByRole("dialog", { name: "Edit match recording" });
+    const field = dialog.getByLabel("Recording URL");
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    await edit.click();
+    await expect(field).toHaveValue(savedUrl);
+    await expect(save).toBeDisabled();
+    await field.fill(
+      dismiss === "Cancel" ? "" : "https://video.example.test/draft",
+    );
+    await expect(save).toBeEnabled();
+    if (dismiss === "Cancel") {
+      await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    } else {
+      await field.press("Escape");
+    }
+    await expect(dialog).toBeHidden();
+    expect(writes).toHaveLength(0);
+    await expect(
+      page.getByRole("link", { name: "Watch match recording" }),
+    ).toHaveAttribute("href", savedUrl);
+    await edit.click();
+    await expect(field).toHaveValue(savedUrl);
+    await expect(save).toBeDisabled();
+  });
+}
 
 test("preserves the pending streamer when saving commentators", async ({
   page,

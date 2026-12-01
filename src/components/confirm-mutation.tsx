@@ -21,6 +21,7 @@ export function ConfirmMutation({
   url,
   payload,
   compressJson,
+  onOpen,
   onSuccess,
   onError,
   requireConfirmation = true,
@@ -40,6 +41,7 @@ export function ConfirmMutation({
   url: string;
   payload: Record<string, unknown>;
   compressJson?: boolean;
+  onOpen?: () => void;
   onSuccess?: () => void | Promise<void>;
   onError?: (message: string) => void;
   requireConfirmation?: boolean;
@@ -102,8 +104,12 @@ export function ConfirmMutation({
     readOnly || disabled || pending || (!requireConfirmation && !canConfirm);
   function activate() {
     setError("");
-    if (requireConfirmation) dialog.current?.showModal();
-    else void confirm();
+    if (requireConfirmation) {
+      onOpen?.();
+      dialog.current?.showModal();
+    } else {
+      void confirm();
+    }
   }
   return (
     <>

@@ -459,6 +459,7 @@ function MatchRecording({ slug, fixture }: { slug: string; fixture: Fixture }) {
         }
         confirmLabel={tr("Save")}
         description={fixture.label}
+        onOpen={() => setUrl(fixture.vodUrl ?? "")}
         url={`/api/admin/tournaments/${slug}/streaming/${fixture.id}`}
         payload={{
           action: "set_vod",
