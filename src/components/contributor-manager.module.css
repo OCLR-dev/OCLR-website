@@ -24,9 +24,9 @@
   align-items: center;
   gap: 0.3rem;
   min-height: 44px;
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem 0.85rem;
   border-radius: 999px;
-  border: 1px solid var(--site-border);
+  border: 1px solid var(--site-control-border, var(--site-border));
   background: var(--site-surface);
   color: var(--site-foreground);
   font-size: var(--text-support);
@@ -40,7 +40,7 @@
   background: var(--site-tint);
 }
 
-/* 1. KPI Summary Strip */
+/* 1. KPI Summary Strip (clean native rounded cards without clipped left bars) */
 .kpiGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -49,38 +49,39 @@
 }
 
 .kpiCard {
-  position: relative;
   display: grid;
   align-content: start;
-  gap: 0.2rem;
-  padding: 0.8rem 0.95rem 0.85rem 1.05rem;
+  gap: 0.22rem;
+  padding: 0.85rem 1rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.85rem;
+  border-radius: var(--panel-radius, 0.85rem);
   background: var(--site-surface);
-  overflow: hidden;
   min-width: 0;
 }
 
-.kpiCard::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--site-border);
-}
-
-.kpiCard[data-tone="accent"]::before {
-  background: var(--site-accent);
-}
-
-.kpiCard[data-tone="warning"]::before {
-  background: var(--site-warning, var(--site-accent));
+.kpiCard[data-tone="warning"] {
+  border-color: var(--site-warning, var(--site-accent));
 }
 
 .kpiLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
   font-size: var(--text-label);
   font-weight: 650;
   color: var(--site-muted);
+}
+
+.kpiDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--site-accent);
+  flex: none;
+}
+
+.kpiDot[data-tone="warning"] {
+  background: var(--site-warning, var(--site-accent));
 }
 
 .kpiValue {
@@ -99,7 +100,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 2. Filter & Search Bar */
+/* 2. Search & Visibility Filter Bar (relies on native theme primary vs .secondary button contrast) */
 .filterBar {
   display: flex;
   flex-wrap: wrap;
@@ -108,7 +109,7 @@
   gap: 0.65rem 0.85rem;
   padding: 0.75rem 0.95rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.85rem;
+  border-radius: var(--panel-radius, 0.85rem);
   background: var(--site-surface);
   min-width: 0;
 }
@@ -129,7 +130,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   min-width: 0;
 }
 
@@ -137,31 +138,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   min-height: 44px;
   min-width: 44px;
-  padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  border: 1px solid var(--site-border);
-  background: var(--site-raised);
-  color: var(--site-foreground);
+  padding: 0.4rem 0.85rem;
   font-size: var(--text-support);
-  font-weight: 650;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
-}
-
-.filterBtn:hover {
-  border-color: var(--site-control-border, var(--site-accent));
-}
-
-.filterBtn[aria-pressed="true"] {
-  background: var(--site-tint);
-  border-color: var(--site-accent);
-  color: var(--site-foreground);
 }
 
 .filterNotice {
@@ -170,57 +152,49 @@
   color: var(--site-muted);
 }
 
-/* 3. Contributor List & Cards */
-.listFieldset {
+/* 3. Contributor List & Cards (high specificity guarantees immunity to cached legacy pages.css) */
+.manager > .listFieldset {
   display: grid;
-  gap: 0.8rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
   border: 0;
   padding: 0;
   margin: 0;
   min-width: 0;
 }
 
-.rowCard {
-  position: relative;
+:global(.themed-site) .manager .rowCard,
+.manager .rowCard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
   gap: 0.85rem;
   min-width: 0;
   margin: 0;
-  padding: 0.9rem 1rem 0.9rem 1.15rem;
+  padding: 0.95rem 1.05rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.85rem;
   background: var(--site-surface);
-  overflow: hidden;
   transition: border-color 140ms ease;
 }
 
-.rowCard:hover {
+:global(.themed-site) .manager .rowCard:hover,
+.manager .rowCard:hover {
   border-color: var(--site-control-border, var(--site-border));
 }
 
-.rowCard::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--site-border);
-}
-
-.rowCard[data-published="true"]::before {
-  background: var(--site-accent);
-}
-
-.rowCard[data-duplicate="true"]::before {
-  background: var(--site-danger, #c62828);
+:global(.themed-site) .manager .rowCard[data-duplicate="true"],
+.manager .rowCard[data-duplicate="true"] {
+  border-color: var(--site-danger, #c62828);
 }
 
 .rowHeader {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.55rem 0.85rem;
-  padding-bottom: 0.7rem;
+  padding-bottom: 0.72rem;
   border-bottom: 1px solid var(--site-border);
   min-width: 0;
 }
@@ -238,7 +212,7 @@
   align-items: center;
   justify-content: center;
   min-width: 2rem;
-  padding: 0.12rem 0.45rem;
+  padding: 0.12rem 0.48rem;
   border-radius: 999px;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
@@ -249,14 +223,16 @@
   flex: none;
 }
 
-.avatarBox {
+.rowHeader .avatarBox {
   display: inline-flex;
   align-items: center;
+  justify-items: normal;
   gap: 0.4rem;
+  padding-top: 0;
   flex: none;
 }
 
-.avatarBox :global(.avatar) {
+.rowHeader .avatarBox :global(.avatar) {
   width: 40px;
   height: 40px;
   flex: 0 0 40px;
@@ -321,7 +297,7 @@
 .statusPill {
   display: inline-flex;
   align-items: center;
-  padding: 0.14rem 0.58rem;
+  padding: 0.14rem 0.6rem;
   border-radius: 999px;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
@@ -346,46 +322,48 @@
   font-weight: 750;
 }
 
-/* Structured Fields */
-.fieldsGrid {
+/* Structured Fields (high specificity guarantees 3-col desktop even with cached legacy pages.css) */
+.rowCard .fieldsGrid {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.7rem 0.8rem;
+  gap: 0.75rem 0.85rem;
   min-width: 0;
 }
 
-.fieldsGrid :global(.field) {
+.rowCard .fieldsGrid :global(.field) {
   min-width: 0;
   gap: 0.28rem;
   margin: 0;
 }
 
-.fieldsGrid :is(input, select) {
+.rowCard .fieldsGrid :is(input, select) {
   width: 100%;
   min-width: 0;
   min-height: 44px;
 }
 
 /* Card Footer */
-.rowFooter {
+.rowCard .rowFooter {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.55rem 0.9rem;
-  padding-top: 0.65rem;
+  padding-top: 0.7rem;
   border-top: 1px solid var(--site-border);
   min-width: 0;
 }
 
-.publicToggle {
+.rowCard .publicToggle {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
   min-width: 44px;
   max-width: 100%;
-  padding: 0.2rem 0.7rem 0.2rem 0.55rem;
+  padding: 0.2rem 0.8rem 0.2rem 0.6rem;
   border-radius: 999px;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
@@ -393,12 +371,12 @@
   overflow-wrap: anywhere;
 }
 
-.publicToggle[data-checked="true"] {
+.rowCard .publicToggle[data-checked="true"] {
   border-color: var(--site-control-border, var(--site-accent));
   background: var(--site-tint);
 }
 
-.publicToggle input {
+.rowCard .publicToggle input {
   width: 1.1rem;
   height: 1.1rem;
   flex: none;
@@ -406,13 +384,13 @@
   margin: 0;
 }
 
-.publicToggle span {
+.rowCard .publicToggle span {
   color: var(--site-foreground);
   font-size: var(--text-support);
   font-weight: 600;
 }
 
-.rowActions {
+.rowCard .rowActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -420,14 +398,14 @@
   margin: 0;
 }
 
-.rowActions button {
+.rowCard .rowActions button {
   min-height: 44px;
   min-width: 44px;
-  padding: 0.45rem 0.75rem;
+  padding: 0.45rem 0.8rem;
 }
 
-:global(.themed-site) .rowActions .moveBtn,
-.moveBtn {
+:global(.themed-site) .manager .rowCard .rowActions .moveBtn,
+.rowCard .rowActions .moveBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -436,38 +414,37 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  border: 1px solid var(--site-border);
-  border-radius: var(--button-radius, 0.5rem);
-  background: var(--site-raised);
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
   color: var(--site-foreground);
-  box-shadow: none;
 }
 
-:global(.themed-site) .rowActions .moveBtn:hover:not(:disabled),
-.moveBtn:hover:not(:disabled) {
+:global(.themed-site)
+  .manager
+  .rowCard
+  .rowActions
+  .moveBtn:hover:not(:disabled),
+.rowCard .rowActions .moveBtn:hover:not(:disabled) {
   border-color: var(--site-accent);
   background: var(--site-tint);
 }
 
-/* Sticky Command Toolbar */
-.toolbar {
-  position: sticky;
-  bottom: 0.75rem;
-  z-index: 5;
+/* Non-Overlapping Static Bottom Toolbar */
+.manager .toolbar {
+  position: static;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem 0.85rem;
-  padding: 0.75rem 0.95rem;
+  padding: 0.85rem 1rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.85rem;
+  border-radius: var(--panel-radius, 0.85rem);
   background: var(--site-surface);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
   margin: 0;
 }
 
-.toolbar[data-dirty="true"] {
+.manager .toolbar[data-dirty="true"] {
   border-color: var(--site-accent);
 }
 
@@ -479,7 +456,7 @@
   min-width: 0;
 }
 
-.toolbar button {
+.manager .toolbar button {
   min-height: 44px;
   min-width: 44px;
   max-width: 100%;
@@ -493,7 +470,7 @@
 .emptyPanel {
   padding: 1.5rem 1.15rem;
   border: 1px dashed var(--site-border);
-  border-radius: 0.85rem;
+  border-radius: var(--panel-radius, 0.85rem);
   background: var(--site-surface);
   text-align: center;
 }
@@ -521,26 +498,25 @@
 
 :global([data-appearance="retro-arcade"]) .kpiCard,
 :global([data-appearance="retro-arcade"]) .filterBar,
-:global([data-appearance="retro-arcade"]) .rowCard,
-:global([data-appearance="retro-arcade"]) .toolbar,
+:global([data-appearance="retro-arcade"]) .manager .toolbar,
 :global([data-appearance="retro-arcade"]) .emptyPanel {
   border-radius: 2px;
 }
 
 @container (min-width: 30rem) {
-  .fieldsGrid {
+  .rowCard .fieldsGrid {
     grid-template-columns: minmax(0, 1fr) 10.5rem;
   }
-  .descriptionField {
+  .rowCard .fieldsGrid .descriptionField {
     grid-column: 1 / -1;
   }
 }
 
 @container (min-width: 48rem) {
-  .fieldsGrid {
+  .rowCard .fieldsGrid {
     grid-template-columns: minmax(0, 1.3fr) 10.5rem minmax(0, 1.25fr);
   }
-  .descriptionField {
+  .rowCard .fieldsGrid .descriptionField {
     grid-column: auto;
   }
 }
@@ -553,9 +529,8 @@
 
 @media (forced-colors: active) {
   .kpiCard,
-  .rowCard,
-  .toolbar,
-  .filterBtn[aria-pressed="true"] {
+  .manager .rowCard,
+  .manager .toolbar {
     border: 1px solid CanvasText;
   }
 }

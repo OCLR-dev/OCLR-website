@@ -62,9 +62,18 @@ describe("ContributorManager redesigned UI", () => {
     expect(html).toContain("#4");
     expect(html).toContain("1 with description");
 
-    // Search & visibility filter bar
+    // Search & visibility filter bar (selected uses primary style; unselected uses secondary)
     expect(html).toContain('aria-label="Search contributors"');
     expect(html).toContain('aria-label="Filter contributor visibility"');
+    expect(html).toMatch(
+      /<button[^>]*aria-pressed="true"[^>]*><span>All<\/span>/,
+    );
+    expect(html).not.toMatch(
+      /<button[^>]*class="[^"]*secondary[^"]*"[^>]*aria-pressed="true"/,
+    );
+    expect(html).toMatch(
+      /<button[^>]*class="[^"]*secondary[^"]*"[^>]*aria-pressed="false"[^>]*><span>Public<\/span>/,
+    );
 
     // Structured cards & preserved E2E selectors/labels
     expect(html).toContain("contributor-manager");
