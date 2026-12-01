@@ -381,48 +381,101 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
         </span>
       </summary>
       <div className={styles.adminRowBody}>
-        {series && (
-          <p>
-            {series.type === "first_to"
-              ? tr("First to {wins} map wins", { wins: series.wins })
-              : tr("{count} fixed maps", { count: series.count })}
+        {(series || active) && (
+          <div className={styles.adminMetaStrip}>
+            {series && (
+              <span className={styles.adminMetaChip}>
+                {series.type === "first_to"
+                  ? tr("First to {wins} map wins", { wins: series.wins })
+                  : tr("{count} fixed maps", { count: series.count })}
+              </span>
+            )}
+            {active && (
+              <>
+                <span className={styles.adminMetaChip}>
+                  {tr("Pick deadline")} ·{" "}
+                  <time dateTime={active.closesAt}>
+                    {formatDate(active.closesAt, row.timeZone, tr.locale)}
+                  </time>
+                </span>
+                <span
+                  className={styles.adminMetaChip}
+                  data-tone={active.scoreEnabled ? "accent" : undefined}
+                >
+                  {active.scoreEnabled
+                    ? tr("Score picks enabled")
+                    : tr("Results only")}
+                </span>
+              </>
+            )}
+            {active?.count !== null && active?.count !== undefined && (
+              <span className={styles.adminMetaChip}>
+                {tr("Total predictions")} · <strong>{active.count}</strong>
+              </span>
+            )}
+            {active?.result && (
+              <span className={styles.adminMetaChip} data-tone="accent">
+                {tr("Official result")} ·{" "}
+                <strong>
+                  {active.result.outcomeKey === "draw"
+                    ? tr("Draw")
+                    : active.result.outcomeKey === "home"
+                      ? row.home
+                      : row.away}
+                </strong>
+              </span>
+            )}
+          </div>
+        )}
+        {!active && disabledReason && (
+          <p className={styles.adminNotice}>{disabledReason}</p>
+        )}
+        {row.lastVoid && !active && (
+          <p className={styles.adminNotice}>
+            {pickemVoidText(tr, row.lastVoid)}
           </p>
         )}
-        {active && (
-          <p>
-            {tr("Pick deadline")} ·{" "}
-            {formatDate(active.closesAt, row.timeZone, tr.locale)} ·{" "}
-            {active.scoreEnabled
-              ? tr("Score picks enabled")
-              : tr("Results only")}
-          </p>
-        )}
-        {active?.count !== null && active?.count !== undefined && (
-          <p>
-            {tr("Total predictions")} · {active.count}
-          </p>
-        )}
-        {active?.result && (
-          <p>
-            {tr("Official result")} ·{" "}
-            {active.result.outcomeKey === "draw"
-              ? tr("Draw")
-              : active.result.outcomeKey === "home"
-                ? row.home
-                : row.away}
-          </p>
-        )}
-        {!active && disabledReason && <p>{disabledReason}</p>}
-        {row.lastVoid && !active && <p>{pickemVoidText(tr, row.lastVoid)}</p>}
         {((!active && !disabledReason) || active?.status === "open") && (
-          <>
-            <ZonedDateInput
-              label={tr("Pick deadline")}
-              value={closesAt}
-              timeZone={row.timeZone}
-              onChange={setClosesAt}
-              onValidityChange={setValid}
-            />
+          <div className={styles.adminDeadlineBox}>
+            <div className={styles.adminDeadlineControls}>
+              <ZonedDateInput
+                label={tr("Pick deadline")}
+                value={closesAt}
+                timeZone={row.timeZone}
+                onChange={setClosesAt}
+                onValidityChange={setValid}
+              />
+              {!active && !disabledReason && (
+                <button
+                  type="button"
+                  className={styles.adminCompactButton}
+                  disabled={pending || !canSaveDeadline}
+                  onClick={() => void save("open")}
+                >
+                  {tr("Open predictions")}
+                </button>
+              )}
+              {active?.status === "open" && (
+                <button
+                  type="button"
+                  className={styles.adminCompactButton}
+                  disabled={pending || !canSaveDeadline}
+                  onClick={() => void save("tighten")}
+                >
+                  {tr("Set earlier deadline")}
+                </button>
+              )}
+            </div>
+            {!active && !disabledReason && (
+              <label className="check-field">
+                <input
+                  type="checkbox"
+                  checked={scoreEnabled}
+                  onChange={(event) => setScoreEnabled(event.target.checked)}
+                />{" "}
+                {tr("Allow score predictions")}
+              </label>
+            )}
             {valid && deadline > limit && (
               <p role="alert" className={styles.problem}>
                 {active
@@ -430,61 +483,35 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
                   : tr("Choose a deadline at or before the match start.")}
               </p>
             )}
-          </>
-        )}
-        {!active && !disabledReason && (
-          <label className="check-field">
-            <input
-              type="checkbox"
-              checked={scoreEnabled}
-              onChange={(event) => setScoreEnabled(event.target.checked)}
-            />{" "}
-            {tr("Allow score predictions")}
-          </label>
+          </div>
         )}
         <div className={styles.adminActions}>
-          {!active && !disabledReason && (
+          {active?.status === "open" && (
             <button
               type="button"
-              disabled={pending || !canSaveDeadline}
-              onClick={() => void save("open")}
+              className={`secondary ${styles.adminCompactButton}`}
+              disabled={pending}
+              onClick={() => void save("close")}
             >
-              {tr("Open predictions")}
+              {tr("Close now")}
             </button>
-          )}
-          {active?.status === "open" && (
-            <>
-              <button
-                type="button"
-                disabled={pending || !canSaveDeadline}
-                onClick={() => void save("tighten")}
-              >
-                {tr("Set earlier deadline")}
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => void save("close")}
-              >
-                {tr("Close now")}
-              </button>
-            </>
           )}
           {active && (
             <button
               type="button"
               disabled={pending}
-              className="secondary"
+              className={`secondary ${styles.adminCompactButton} ${styles.adminDangerButton}`}
               onClick={() => void save("void")}
             >
               {tr("Void predictions")}
             </button>
           )}
           <Link
-            className="button secondary"
+            className={styles.adminDetailsLink}
             href={`/admin/tournaments/${slug}/matches/${row.id}`}
           >
-            {tr("Fixtures & results")}
+            <span>{tr("Fixtures & results")}</span>
+            <span aria-hidden="true">↗</span>
           </Link>
         </div>
         {error && (

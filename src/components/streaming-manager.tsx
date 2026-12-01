@@ -369,12 +369,24 @@ function MatchRecording({ slug, fixture }: { slug: string; fixture: Fixture }) {
     <div className={styles.recording}>
       {fixture.vodUrl && (
         <a
-          className="text-link"
+          className={styles.recordingLink}
           href={fixture.vodUrl}
           target="_blank"
           rel="noreferrer"
         >
-          {tr("Watch match recording")}
+          <svg
+            className={styles.recordingIcon}
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            aria-hidden="true"
+          >
+            <path d="M4 3.2v9.6L12.5 8 4 3.2Z" fill="currentColor" />
+          </svg>
+          <span>{tr("Watch match recording")}</span>
+          <span className={styles.recordingExternal} aria-hidden="true">
+            ↗
+          </span>
         </a>
       )}
       <StreamingMutation
