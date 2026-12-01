@@ -13,22 +13,11 @@ export async function generateMetadata() {
   return { title: tr("Tournament management") };
 }
 
-async function Issue271Page({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    q?: string | string[];
-    visibility?: string | string[];
-  }>;
-}) {
+async function Issue271Page() {
   const tr = await getAppTranslations();
 
   return authorizedPage(async () => {
     const data = await tournamentList(await requireUser());
-    const filters = await searchParams;
-    const query = typeof filters.q === "string" ? filters.q.slice(0, 100) : "";
-    const visibility =
-      typeof filters.visibility === "string" ? filters.visibility : "";
     const rows = data.rows.map((r) => ({
       slug: r.slug,
       name: r.name,
@@ -50,17 +39,12 @@ async function Issue271Page({
           eyebrow={tr("OCLR OPERATIONS")}
           title={tr("Tournament management")}
         />
-        <TournamentsDirectory
-          rows={rows}
-          canCreate={data.canCreate}
-          initialQuery={query}
-          initialVisibility={visibility}
-        />
+        <TournamentsDirectory rows={rows} canCreate={data.canCreate} />
       </>
     );
   });
 }
 
-export default function Page(props: Parameters<typeof Issue271Page>[0]) {
-  return remotePage(() => Issue271Page(props));
+export default function Page() {
+  return remotePage(Issue271Page);
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { startTransition, useOptimistic } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { EmptyState } from "./ui";
 import "./tournaments-directory.css";
@@ -67,27 +68,27 @@ function selectQuickLinks(
     .slice(0, limit);
 }
 
+function filterValue(params: URLSearchParams, key: string, allowed?: string[]) {
+  const values = params.getAll(key);
+  if (values.length !== 1 || (allowed && !allowed.includes(values[0])))
+    return "";
+  return values[0];
+}
+
 export function TournamentsDirectory({
   rows,
   canCreate,
-  initialQuery = "",
-  initialVisibility = "",
 }: {
   rows: TournamentDirectoryRow[];
   canCreate: boolean;
-  initialQuery?: string;
-  initialVisibility?: string;
 }) {
   const tr = useAppTranslations();
-  const [query, setQuery] = useState(initialQuery);
-  const [visibility, setVisibility] = useState(
-    initialVisibility === "published" || initialVisibility === "draft"
-      ? initialVisibility
-      : "",
-  );
-  const [statusFilter, setStatusFilter] = useState<
-    "" | "ongoing" | "completed"
-  >("");
+  const searchParams = useSearchParams();
+  const [search, setSearch] = useOptimistic(searchParams?.toString() ?? "");
+  const params = new URLSearchParams(search);
+  const query = filterValue(params, "q").slice(0, 100);
+  const visibility = filterValue(params, "visibility", ["published", "draft"]);
+  const statusFilter = filterValue(params, "status", ["ongoing", "completed"]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const hasFilters = Boolean(normalizedQuery || visibility || statusFilter);
@@ -124,10 +125,25 @@ export function TournamentsDirectory({
     (r) => r.status === "completed" && r.published,
   );
 
+  function updateFilters(
+    changes: Partial<Record<"q" | "visibility" | "status", string>>,
+    historyMode: "push" | "replace" = "push",
+  ) {
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href === window.location.href) return;
+    startTransition(() => {
+      setSearch(url.searchParams.toString());
+      if (historyMode === "replace") window.history.replaceState(null, "", url);
+      else window.history.pushState(null, "", url);
+    });
+  }
+
   function clearFilters() {
-    setQuery("");
-    setVisibility("");
-    setStatusFilter("");
+    updateFilters({ q: "", visibility: "", status: "" });
   }
 
   function registrationTone(state: string) {
@@ -191,7 +207,7 @@ export function TournamentsDirectory({
             placeholder={tr("Search name, slug, or season…")}
             maxLength={100}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => updateFilters({ q: e.target.value }, "replace")}
           />
           <div
             className="tournaments-vis-pills"
@@ -209,7 +225,7 @@ export function TournamentsDirectory({
                 key={value || "all"}
                 type="button"
                 aria-pressed={visibility === value}
-                onClick={() => setVisibility(value)}
+                onClick={() => updateFilters({ visibility: value })}
               >
                 {label}
               </button>
@@ -219,9 +235,7 @@ export function TournamentsDirectory({
             className="tournaments-status-select"
             aria-label={tr("Filter by status")}
             value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as "" | "ongoing" | "completed")
-            }
+            onChange={(e) => updateFilters({ status: e.target.value })}
           >
             <option value="">{tr("All statuses")}</option>
             <option value="ongoing">{tr("Active & upcoming")}</option>

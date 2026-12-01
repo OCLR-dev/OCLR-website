@@ -1,6 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import {
@@ -146,15 +147,31 @@ describe("TournamentsDirectory redesigned UI", () => {
   it("renders empty state when filters match no tournaments", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-        <TournamentsDirectory
-          rows={sampleRows}
-          canCreate={false}
-          initialQuery="nonexistent"
-        />
+        <SearchParamsContext.Provider
+          value={new URLSearchParams({ q: "nonexistent" })}
+        >
+          <TournamentsDirectory rows={sampleRows} canCreate={false} />
+        </SearchParamsContext.Provider>
       </NextIntlClientProvider>,
     );
 
     expect(html).toContain("No matching tournaments");
     expect(html).toContain("Clear filters");
+  });
+
+  it("renders a completed-edition bookmark and ignores ambiguous or unknown filters", () => {
+    const params = new URLSearchParams(
+      "q=one&q=two&visibility=unknown&status=completed",
+    );
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <SearchParamsContext.Provider value={params}>
+          <TournamentsDirectory rows={sampleRows} canCreate={false} />
+        </SearchParamsContext.Provider>
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain("<h2>OCLR Season 10</h2>");
+    expect(html).not.toContain("<h2>OCLR Season 11</h2>");
+    expect(html).not.toContain("<h2>OCLR Season 12 Draft</h2>");
   });
 });
