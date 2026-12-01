@@ -1,9 +1,12 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ComponentProps } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps } from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import { formatTimeZoneLabel } from "@/lib/edition-time";
+import {
+  countAvailableAt,
+  findBestOverlapSlots,
+} from "@/lib/schedule-overlap";
 import type { ScheduleWorkspace } from "@/lib/schedule-reads";
 import type { ScheduleStatus } from "@/lib/schedule-model";
 import { activeSchedule, maxScheduleProposalTimes } from "@/lib/schedule-model";
@@ -11,7 +14,7 @@ import { ConfirmMutation } from "./confirm-mutation";
 import { ScheduleAvailabilityTable } from "./schedule-availability-table";
 import { ZonedDateInput } from "./zoned-date-input";
 import "./schedule.css";
-const Calendar = dynamic(() => import("./schedule-calendar"), { ssr: false });
+
 function Mutation(props: ComponentProps<typeof ConfirmMutation>) {
   const [requestKey] = useState(() => crypto.randomUUID());
   return (
@@ -22,6 +25,7 @@ function Mutation(props: ComponentProps<typeof ConfirmMutation>) {
     />
   );
 }
+
 function statusLabel(
   status: ScheduleStatus,
   tr: ReturnType<typeof useAppTranslations>,
@@ -41,6 +45,7 @@ function statusLabel(
       return tr("Expired");
   }
 }
+
 function FixtureEditor({
   slug,
   data,
@@ -61,7 +66,6 @@ function FixtureEditor({
   const nextDraftId = useRef(1);
   const [chosen, setChosen] = useState("");
   const [note, setNote] = useState("");
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const requests = data.requests.filter((r) => r.fixtureId === f.id);
   const request = requests.findLast((r) => activeSchedule(r.status));
   const canReview =
@@ -87,6 +91,15 @@ function FixtureEditor({
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(value));
+  const shortChipTime = (value: string) =>
+    new Intl.DateTimeFormat(tr.locale, {
+      timeZone: f.timeZone,
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(value));
   const canCaptain = data.captain && f.participant;
   const canPropose =
     f.eligible && canCaptain && (!request || request.status === "waiting");
@@ -95,6 +108,7 @@ function FixtureEditor({
     canCaptain &&
     request?.status === "waiting" &&
     request.proposerId !== data.actorId;
+
   function editDraft(id: number, patch: Partial<(typeof drafts)[number]>) {
     setDrafts((rows) => {
       const row = rows.find((candidate) => candidate.id === id);
@@ -105,6 +119,7 @@ function FixtureEditor({
         : rows.map((candidate) => (candidate.id === id ? next : candidate));
     });
   }
+
   function addDraft(value: string | null = null) {
     const id = nextDraftId.current++;
     setDrafts((rows) =>
@@ -113,22 +128,41 @@ function FixtureEditor({
         : rows,
     );
   }
-  const timetable = f.participant ? (data.timetable ?? []) : [];
+
+  function handleSelectSlot(start: string) {
+    const targetMs = Date.parse(start);
+    const existing = drafts.find(
+      ({ value, valid }) => valid && value && Date.parse(value) === targetMs,
+    );
+    if (existing) {
+      if (drafts.length > 1) {
+        setDrafts((rows) => rows.filter((row) => row.id !== existing.id));
+      }
+      return;
+    }
+    const empty = drafts.find(({ valid }) => !valid);
+    if (empty) editDraft(empty.id, { value: start, valid: true });
+    else addDraft(start);
+  }
+
+  const timetable = useMemo(
+    () => (f.participant ? (data.timetable ?? []) : []),
+    [data.timetable, f.participant],
+  );
   const reported = timetable.filter((person) => person.intervals.length).length;
-  const ownIntervals =
-    timetable
-      .find((person) => person.userId === data.actorId)
-      ?.intervals.filter(
-        (interval) => !interval.status || interval.status === "available",
-      ) ?? [];
-  const teammates = timetable
-    .filter((person) => person.userId !== data.actorId)
-    .map((person) => ({
-      ...person,
-      intervals: person.intervals.filter(
-        (interval) => !interval.status || interval.status === "available",
-      ),
-    }));
+  const bestOverlaps = useMemo(
+    () =>
+      canPropose && timetable.length > 0
+        ? findBestOverlapSlots(timetable, f.timeZone, f.scheduledAt, 3)
+        : [],
+    [canPropose, timetable, f.timeZone, f.scheduledAt],
+  );
+  const activeProposedMarkers = proposalTimes.length
+    ? [...new Set(proposalTimes)]
+    : request?.status === "pending"
+      ? [request.proposedAt]
+      : proposedTimes;
+
   const proposalHeading = useId();
   const choiceName = useId();
   const availabilityHeading = useId();
@@ -149,6 +183,7 @@ function FixtureEditor({
       )}
     </>
   );
+
   const action = (action: string, label: string, description?: string) => (
     <Mutation
       key={JSON.stringify([
@@ -159,7 +194,13 @@ function FixtureEditor({
         acceptTime,
       ])}
       label={label}
-      className={action === "approve" && review ? "primary" : undefined}
+      className={
+        (action === "approve" && review) || action === "accept"
+          ? "primary"
+          : action === "reject" || action === "withdraw"
+            ? "secondary schedule-btn-danger"
+            : undefined
+      }
       title={label}
       description={description}
       url={url}
@@ -179,22 +220,33 @@ function FixtureEditor({
       }
     />
   );
+
   const officialStart = (
     <div className="schedule-official-start">
       <p className="muted small">{tr("Official start")}</p>
       {f.scheduledAt ? (
         <time dateTime={f.scheduledAt}>{time(f.scheduledAt)}</time>
       ) : (
-        tr("Match time TBA")
+        <span>{tr("Match time TBA")}</span>
       )}
       {!sharedZone && <span className="muted small">{officialZone}</span>}
     </div>
   );
+
+  const showStepper = f.eligible || Boolean(request);
+  const stepStates: ("done" | "active" | "pending")[] = !request
+    ? ["active", "pending", "pending"]
+    : request.status === "waiting"
+      ? ["done", "active", "pending"]
+      : request.status === "pending"
+        ? ["done", "done", "active"]
+        : ["done", "done", "done"];
+
   return (
     <article className="schedule-editor panel">
       <div className="schedule-heading">
-        <div>
-          <p className="muted small">
+        <div className="schedule-heading-main">
+          <p className="schedule-eyebrow">
             {f.roundName} · {f.label}
           </p>
           <h2>
@@ -203,6 +255,41 @@ function FixtureEditor({
         </div>
         {(!review || !request) && officialStart}
       </div>
+
+      {showStepper && (
+        <ol
+          className="schedule-stepper"
+          aria-label={tr("Reschedule progress")}
+        >
+          <li data-state={stepStates[0]}>
+            <span className="schedule-step-num" aria-hidden="true">
+              {stepStates[0] === "done" ? "✓" : "1"}
+            </span>
+            <span>{tr("Propose a new start")}</span>
+          </li>
+          <li data-state={stepStates[1]}>
+            <span className="schedule-step-num" aria-hidden="true">
+              {stepStates[1] === "done" ? "✓" : "2"}
+            </span>
+            <span>
+              {stepStates[1] === "done"
+                ? tr("Captain agreed")
+                : tr("Awaiting other captain")}
+            </span>
+          </li>
+          <li data-state={stepStates[2]}>
+            <span className="schedule-step-num" aria-hidden="true">
+              {stepStates[2] === "done" ? "✓" : "3"}
+            </span>
+            <span>
+              {stepStates[2] === "done"
+                ? tr("Staff approved")
+                : tr("Awaiting staff review")}
+            </span>
+          </li>
+        </ol>
+      )}
+
       {!!f.sameStart.length && (
         <p className="notice">
           {tr("Same start time as: {value0}", {
@@ -215,60 +302,131 @@ function FixtureEditor({
           {tr("This fixture is no longer available for rescheduling.")}
         </p>
       )}
+
       {request && (
-        <section className="schedule-proposal-box">
+        <section
+          className="schedule-proposal-box"
+          data-status={request.status}
+        >
           <div className="schedule-request-meta">
             <span className="badge">{statusLabel(request.status, tr)}</span>
-            {sharedZone && <span className="muted small">{officialZone}</span>}
+            <span className="muted small">
+              {tr("Proposed by {value0}", { value0: request.proposerName })}
+            </span>
+            {sharedZone && (
+              <span className="muted small schedule-meta-zone">
+                {officialZone}
+              </span>
+            )}
           </div>
           <div className={review ? "schedule-review-times" : undefined}>
             {review && officialStart}
+            {review && (
+              <span className="schedule-review-arrow" aria-hidden="true">
+                →
+              </span>
+            )}
             <div className="schedule-request-proposed">
               {request.status === "waiting" && proposedTimes.length > 1 ? (
                 canAccept ? (
                   <fieldset className="schedule-time-choices">
                     <legend>{tr("Choose a proposed time")}</legend>
-                    {proposedTimes.map((value) => (
-                      <label key={value}>
-                        <input
-                          type="radio"
-                          name={choiceName}
-                          checked={chosen === value}
-                          disabled={!availableTimes.includes(value)}
-                          onChange={() => setChosen(value)}
-                        />
-                        {proposedTime(value)}
-                        {!availableTimes.includes(value) && (
-                          <span className="muted small">{tr("Expired")}</span>
-                        )}
-                      </label>
-                    ))}
+                    <div className="schedule-choice-grid">
+                      {proposedTimes.map((value) => {
+                        const isAvailable = availableTimes.includes(value);
+                        const teamCount = countAvailableAt(timetable, value);
+                        return (
+                          <label
+                            key={value}
+                            className="schedule-choice-card"
+                            data-selected={chosen === value}
+                            data-expired={!isAvailable}
+                          >
+                            <input
+                              type="radio"
+                              name={choiceName}
+                              checked={chosen === value}
+                              disabled={!isAvailable}
+                              onChange={() => setChosen(value)}
+                            />
+                            <span className="schedule-choice-body">
+                              <span className="schedule-choice-time">
+                                {proposedTime(value)}
+                              </span>
+                              {!isAvailable && (
+                                <span className="muted small">
+                                  {tr("Expired")}
+                                </span>
+                              )}
+                            </span>
+                            {teamCount && isAvailable && (
+                              <span className="schedule-avail-pill">
+                                {tr("{value0}/{value1} available", {
+                                  value0: teamCount.available,
+                                  value1: teamCount.total,
+                                })}
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
                   </fieldset>
                 ) : (
                   <>
                     <h3>{tr("Proposed times")}</h3>
                     <ul className="schedule-time-list">
-                      {proposedTimes.map((value) => (
-                        <li key={value}>{proposedTime(value)}</li>
-                      ))}
+                      {proposedTimes.map((value) => {
+                        const teamCount = countAvailableAt(timetable, value);
+                        return (
+                          <li key={value}>
+                            {proposedTime(value)}
+                            {teamCount && (
+                              <span className="schedule-avail-pill">
+                                {tr("{value0}/{value1} available", {
+                                  value0: teamCount.available,
+                                  value1: teamCount.total,
+                                })}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </>
                 )
               ) : (
-                <h3>
-                  {review ? (
-                    <span className="muted small schedule-time-label">
-                      {tr("Proposed start")}
-                    </span>
-                  ) : (
-                    <>{tr("Proposed start")}: </>
-                  )}
-                  {proposedTime(request.proposedAt)}
-                </h3>
+                <div className="schedule-single-proposal">
+                  <h3>
+                    {review ? (
+                      <span className="muted small schedule-time-label">
+                        {tr("Proposed start")}
+                      </span>
+                    ) : (
+                      <span className="muted small schedule-time-label">
+                        {tr("Proposed start")}
+                      </span>
+                    )}
+                    {proposedTime(request.proposedAt)}
+                  </h3>
+                  {!review &&
+                    timetable.length > 0 &&
+                    (() => {
+                      const teamCount = countAvailableAt(
+                        timetable,
+                        request.proposedAt,
+                      );
+                      return teamCount ? (
+                        <span className="schedule-avail-pill">
+                          {tr("{value0}/{value1} available", {
+                            value0: teamCount.available,
+                            value1: teamCount.total,
+                          })}
+                        </span>
+                      ) : null;
+                    })()}
+                </div>
               )}
-              <p className="muted">
-                {tr("Proposed by {value0}", { value0: request.proposerName })}
-              </p>
             </div>
           </div>
           <div className="actions">
@@ -310,45 +468,105 @@ function FixtureEditor({
           )}
         </section>
       )}
+
       {canPropose && (
         <section
           className="schedule-proposal-form"
           aria-labelledby={proposalHeading}
         >
-          <h3 id={proposalHeading}>{tr("Propose a new start")}</h3>
-          <div className="schedule-time-drafts">
-            {drafts.map(({ id, value }, index) => (
-              <ZonedDateInput
-                key={id}
-                hideEmptyError
-                label={
-                  index === 0
-                    ? tr("Proposed start")
-                    : tr("Proposed time {value0}", { value0: index + 1 })
-                }
-                value={value}
-                timeZone={f.timeZone}
-                offsetReference={f.scheduledAt}
-                onChange={(next) => editDraft(id, { value: next })}
-                onValidityChange={(valid) => editDraft(id, { valid })}
-                trailingAction={
-                  drafts.length > 1 && (
+          <div className="schedule-composer-head">
+            <h3 id={proposalHeading}>{tr("Propose a new start")}</h3>
+            <span className="schedule-slot-counter muted small">
+              {drafts.length} / {maxScheduleProposalTimes}
+            </span>
+          </div>
+
+          {bestOverlaps.length > 0 && (
+            <div className="schedule-overlap-picks">
+              <span className="schedule-overlap-label">
+                {tr("Best team overlap")}
+              </span>
+              <div className="schedule-overlap-chips">
+                {bestOverlaps.map((slot) => {
+                  const selected = proposalTimes.some(
+                    (value) => Date.parse(value) === Date.parse(slot.start),
+                  );
+                  return (
                     <button
+                      key={slot.start}
                       type="button"
-                      className="secondary"
-                      aria-label={tr("Remove proposed time {value0}", {
-                        value0: index + 1,
-                      })}
-                      onClick={() =>
-                        setDrafts((rows) => rows.filter((row) => row.id !== id))
-                      }
+                      className="secondary schedule-overlap-chip"
+                      aria-pressed={selected}
+                      onClick={() => handleSelectSlot(slot.start)}
                     >
-                      {tr("Remove")}
+                      <span>{shortChipTime(slot.start)}</span>
+                      <span className="schedule-chip-count">
+                        {slot.available}/{slot.total}
+                      </span>
                     </button>
-                  )
-                }
-              />
-            ))}
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="schedule-time-drafts">
+            {drafts.map(({ id, value, valid }, index) => {
+              const teamCount =
+                valid && value && timetable.length > 0
+                  ? countAvailableAt(timetable, value)
+                  : null;
+              return (
+                <div key={id} className="schedule-draft-card">
+                  <div className="schedule-draft-meta">
+                    <span className="schedule-draft-index" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    {teamCount && (
+                      <span className="schedule-avail-pill">
+                        {tr("{value0}/{value1} available", {
+                          value0: teamCount.available,
+                          value1: teamCount.total,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  <ZonedDateInput
+                    hideEmptyError
+                    label={
+                      index === 0
+                        ? tr("Proposed start")
+                        : tr("Proposed time {value0}", { value0: index + 1 })
+                    }
+                    value={value}
+                    timeZone={f.timeZone}
+                    offsetReference={f.scheduledAt}
+                    onChange={(next) => editDraft(id, { value: next })}
+                    onValidityChange={(nextValid) =>
+                      editDraft(id, { valid: nextValid })
+                    }
+                    trailingAction={
+                      drafts.length > 1 && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          aria-label={tr("Remove proposed time {value0}", {
+                            value0: index + 1,
+                          })}
+                          onClick={() =>
+                            setDrafts((rows) =>
+                              rows.filter((row) => row.id !== id),
+                            )
+                          }
+                        >
+                          {tr("Remove")}
+                        </button>
+                      )
+                    }
+                  />
+                </div>
+              );
+            })}
           </div>
           {!distinct && (
             <p className="error-text small" role="alert">
@@ -358,7 +576,7 @@ function FixtureEditor({
           <div className="schedule-form-actions">
             <button
               type="button"
-              className="secondary"
+              className="secondary schedule-add-btn"
               disabled={drafts.length >= maxScheduleProposalTimes}
               onClick={() => addDraft()}
             >
@@ -387,40 +605,7 @@ function FixtureEditor({
           </div>
         </section>
       )}
-      <details
-        className="schedule-calendar-disclosure"
-        onToggle={(event) => setCalendarOpen(event.currentTarget.open)}
-      >
-        <summary>{tr("Schedule calendar")}</summary>
-        {calendarOpen && (
-          <Calendar
-            timeZone={f.timeZone}
-            official={f.scheduledAt}
-            proposed={
-              proposalTimes.length
-                ? [...new Set(proposalTimes)]
-                : request?.status === "pending"
-                  ? [request.proposedAt]
-                  : proposedTimes
-            }
-            intervals={ownIntervals}
-            teammates={teammates}
-            summary={[]}
-            editable={canPropose}
-            onSelect={(start) => {
-              if (
-                proposalTimes.some(
-                  (value) => Date.parse(value) === Date.parse(start),
-                )
-              )
-                return;
-              const empty = drafts.find(({ valid }) => !valid);
-              if (empty) editDraft(empty.id, { value: start, valid: true });
-              else addDraft(start);
-            }}
-          />
-        )}
-      </details>
+
       {timetable.length > 0 && (
         <section
           className="schedule-team-availability"
@@ -453,9 +638,12 @@ function FixtureEditor({
             actorId={data.actorId}
             timeZone={f.timeZone}
             scheduledAt={f.scheduledAt}
+            proposedTimes={activeProposedMarkers}
+            onSelectSlot={canPropose ? handleSelectSlot : undefined}
           />
         </section>
       )}
+
       {data.admin && (
         <div className="schedule-staffing">
           <dl>
@@ -481,49 +669,63 @@ function FixtureEditor({
           </a>
         </div>
       )}
+
       {requests.length > 0 && (
         <section className="schedule-request-history">
           <h3>{tr("Request history")}</h3>
           {requests.toReversed().map((r) => (
             <details key={r.id}>
               <summary>
-                {statusLabel(r.status, tr)} ·{" "}
-                {r.history.some((e) => e.action === "accept")
-                  ? time(r.proposedAt)
-                  : r.proposedTimes.map(time).join(" · ")}
+                <span className="schedule-history-status" data-status={r.status}>
+                  {statusLabel(r.status, tr)}
+                </span>
+                <span className="schedule-history-times">
+                  {r.history.some((e) => e.action === "accept")
+                    ? time(r.proposedAt)
+                    : r.proposedTimes.map(time).join(" · ")}
+                </span>
               </summary>
-              <p>
-                {tr("Official start")}: {time(r.basis.scheduledAt)}
-              </p>
-              {r.decisionNote && <p>{r.decisionNote}</p>}
-              <ol>
-                {r.history.map((e) => (
-                  <li key={e.id}>
-                    {time(e.at)} ·{" "}
-                    {e.actor ??
-                      (e.action === "expired"
-                        ? tr("System")
-                        : tr("Staff"))}{" "}
-                    ·{" "}
-                    {e.action === "propose"
-                      ? tr("Time proposed")
-                      : e.action === "accept"
-                        ? tr("Captain agreed")
-                        : e.action === "approve"
-                          ? tr("Staff approved")
-                          : e.action === "withdraw"
-                            ? tr("Withdrawn")
-                            : e.action === "expired"
-                              ? tr("Expired")
-                              : tr("Rejected")}
-                    {e.proposedTimes.length
-                      ? ` · ${e.proposedTimes.map(time).join(" · ")}`
-                      : e.proposedAt
-                        ? ` · ${time(e.proposedAt)}`
-                        : ""}
-                  </li>
-                ))}
-              </ol>
+              <div className="schedule-history-body">
+                <p className="muted small">
+                  {tr("Official start")}: {time(r.basis.scheduledAt)}
+                </p>
+                {r.decisionNote && (
+                  <p className="schedule-history-note">{r.decisionNote}</p>
+                )}
+                <ol className="schedule-history-timeline">
+                  {r.history.map((e) => (
+                    <li key={e.id} data-action={e.action}>
+                      <span className="schedule-history-action">
+                        {e.action === "propose"
+                          ? tr("Time proposed")
+                          : e.action === "accept"
+                            ? tr("Captain agreed")
+                            : e.action === "approve"
+                              ? tr("Staff approved")
+                              : e.action === "withdraw"
+                                ? tr("Withdrawn")
+                                : e.action === "expired"
+                                  ? tr("Expired")
+                                  : tr("Rejected")}
+                      </span>
+                      <span className="muted small">
+                        {" · "}
+                        {e.actor ??
+                          (e.action === "expired"
+                            ? tr("System")
+                            : tr("Staff"))}
+                        {" · "}
+                        {time(e.at)}
+                        {e.proposedTimes.length
+                          ? ` · ${e.proposedTimes.map(time).join(" · ")}`
+                          : e.proposedAt
+                            ? ` · ${time(e.proposedAt)}`
+                            : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </details>
           ))}
         </section>
@@ -531,6 +733,7 @@ function FixtureEditor({
     </article>
   );
 }
+
 export function ScheduleManager({
   slug,
   data: initial,
@@ -541,15 +744,15 @@ export function ScheduleManager({
   review?: boolean;
 }) {
   const tr = useAppTranslations();
-  const [data, setData] = useState(initial),
-    [error, setError] = useState("");
+  const [data, setData] = useState(initial);
+  const [error, setError] = useState("");
   const [selected, setSelected] = useState(
     initial.fixtures.find((fixture) => fixture.eligible)?.id ??
       initial.fixtures[0]?.id ??
       "",
   );
-  const [status, setStatus] = useState(initial.admin ? "pending" : "all"),
-    [round, setRound] = useState("");
+  const [status, setStatus] = useState(initial.admin ? "pending" : "all");
+  const [round, setRound] = useState("");
   const reloadSequence = useRef(0);
   useEffect(
     () => () => {
@@ -557,6 +760,7 @@ export function ScheduleManager({
     },
     [slug],
   );
+
   async function reload() {
     const sequence = ++reloadSequence.current;
     try {
@@ -577,6 +781,7 @@ export function ScheduleManager({
         setError(tr("Reload failed. Refresh before continuing."));
     }
   }
+
   const listed = data.fixtures.filter(
     (f) =>
       (!round || f.roundId === round) &&
@@ -589,77 +794,82 @@ export function ScheduleManager({
         (r) => !r.fixtureId && (status === "all" || r.status === status),
       )
     : [];
+
   return (
     <div className={review ? "schedule-tool schedule-review" : "schedule-tool"}>
-      <div className="actions schedule-filters">
-        <label className="field">
-          <span>{tr("Round")}</span>
-          <select
-            aria-label={tr("Round")}
-            value={round}
-            onChange={(e) => setRound(e.target.value)}
+      <div className="schedule-toolbar">
+        <div className="actions schedule-filters">
+          <label className="field">
+            <span>{tr("Round")}</span>
+            <select
+              aria-label={tr("Round")}
+              value={round}
+              onChange={(e) => setRound(e.target.value)}
+            >
+              <option value="">{tr("All rounds")}</option>
+              {[
+                ...new Map(
+                  data.fixtures.map((f) => [f.roundId, f.roundName]),
+                ).entries(),
+              ].map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>{tr("Request status")}</span>
+            <select
+              aria-label={tr("Request status")}
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              <option value="all">{tr("All requests")}</option>
+              {(
+                [
+                  "waiting",
+                  "pending",
+                  "approved",
+                  "rejected",
+                  "withdrawn",
+                  "expired",
+                ] as const
+              ).map((s) => (
+                <option key={s} value={s}>
+                  {statusLabel(s, tr)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {(!review || listed.length > 0) && (
+            <label className="field schedule-match-filter">
+              <span>{tr("Match")}</span>
+              <select
+                aria-label={tr("Match")}
+                value={f?.id ?? ""}
+                onChange={(e) => setSelected(e.target.value)}
+              >
+                {listed.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label} · {f.home} vs {f.away}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            className="secondary schedule-reload-btn"
+            onClick={() => void reload()}
           >
-            <option value="">{tr("All rounds")}</option>
-            {[
-              ...new Map(
-                data.fixtures.map((f) => [f.roundId, f.roundName]),
-              ).entries(),
-            ].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>{tr("Request status")}</span>
-          <select
-            aria-label={tr("Request status")}
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="all">{tr("All requests")}</option>
-            {(
-              [
-                "waiting",
-                "pending",
-                "approved",
-                "rejected",
-                "withdrawn",
-                "expired",
-              ] as const
-            ).map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s, tr)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => void reload()}
-        >
-          {tr("Reload schedule")}
-        </button>
+            {tr("Reload schedule")}
+          </button>
+        </div>
       </div>
+
       {error && <p role="alert">{error}</p>}
-      {(!review || listed.length > 0) && (
-        <label className="field schedule-match-filter">
-          <span>{tr("Match")}</span>
-          <select
-            aria-label={tr("Match")}
-            value={f?.id ?? ""}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            {listed.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.label} · {f.home} vs {f.away}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+
       {f ? (
         <FixtureEditor
           key={JSON.stringify([
@@ -677,8 +887,9 @@ export function ScheduleManager({
       ) : deletedRequests.length === 0 ? (
         <p className="notice">{tr("No matching schedule requests.")}</p>
       ) : null}
+
       {deletedRequests.map((r) => (
-        <details key={r.id}>
+        <details key={r.id} className="schedule-deleted-history">
           <summary>
             {r.label} · {statusLabel(r.status, tr)}
           </summary>

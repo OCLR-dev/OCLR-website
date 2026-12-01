@@ -421,6 +421,16 @@
   background: var(--timetable-track-bg);
   border: 1px solid var(--site-control-border);
 }
+.legend i[data-marker="official"] {
+  background: var(--tt-unsure-fill);
+  border: 1px solid var(--tt-unsure-border);
+  box-shadow: inset 0 -2px 0 var(--tt-unsure-border);
+}
+.legend i[data-marker="proposed"] {
+  background: var(--site-tint);
+  border: 1px solid var(--site-accent);
+  box-shadow: inset 0 -2px 0 var(--site-accent);
+}
 
 .actions {
   flex-shrink: 0;
@@ -568,6 +578,56 @@
   background: var(--site-tint);
   color: var(--site-accent);
 }
+.workspace .table thead th[data-marker="official"] {
+  background: var(--tt-unsure-fill);
+  color: var(--tt-unsure-ink);
+  box-shadow: inset 0 -2px 0 var(--tt-unsure-border);
+}
+.workspace .table thead th[data-marker="proposed"],
+.workspace .table thead th[data-marker="both"] {
+  background: var(--site-tint);
+  color: var(--site-accent);
+  box-shadow: inset 0 -2.5px 0 var(--site-accent);
+}
+.workspace .table thead th[data-marker="both"] {
+  box-shadow:
+    inset 0 2px 0 var(--tt-unsure-border),
+    inset 0 -2.5px 0 var(--site-accent);
+}
+.workspace.workspace .table thead th .slotPickBtn {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow: visible;
+  transform: none;
+  box-shadow: none;
+}
+.workspace.workspace .table thead th .slotPickBtn:hover {
+  background: var(--site-tint);
+  color: var(--site-accent);
+  transform: none;
+  box-shadow: none;
+}
+.workspace.workspace .table thead th .slotPickBtn:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -2px;
+  z-index: 3;
+}
 .hourLabel {
   position: relative;
   display: block;
@@ -679,6 +739,38 @@
 }
 .workspace .table tbody td[data-col-hover="true"] {
   background: var(--tt-col-hover);
+}
+.workspace .table tbody td[data-marker="official"] {
+  background: color-mix(
+    in srgb,
+    var(--tt-unsure-fill) 65%,
+    var(--timetable-track-bg)
+  );
+  box-shadow:
+    inset 0 -1px var(--timetable-row-divider),
+    inset 2px 0 var(--tt-unsure-border);
+}
+.workspace .table tbody td[data-marker="proposed"],
+.workspace .table tbody td[data-marker="both"] {
+  background: color-mix(
+    in srgb,
+    var(--site-tint) 85%,
+    var(--timetable-track-bg)
+  );
+  box-shadow:
+    inset 0 -1px var(--timetable-row-divider),
+    inset 2px 0 var(--site-accent);
+}
+.workspace .table tbody td[data-selectable="true"],
+.workspace .table .overlapRow td[data-selectable="true"] {
+  cursor: pointer;
+}
+.workspace .table .overlapRow td[data-marker="proposed"],
+.workspace .table .overlapRow td[data-marker="both"] {
+  background: var(--site-tint);
+}
+.workspace .table .overlapRow td[data-marker="official"] {
+  background: var(--tt-unsure-fill);
 }
 
 .workspace.workspace .table tbody td button {

@@ -1,37 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
-
-async function selectRange(page: Page, mobile: boolean) {
-  const calendar = page.locator(".schedule-calendar-root");
-  await calendar.waitFor();
-  await calendar.scrollIntoViewIfNeeded();
-  const lane = page.locator('.schedule-day-lane[data-date="2026-11-01"]');
-  const box = await lane.boundingBox();
-  expect(box).toBeTruthy();
-  const x = box!.x + box!.width / 2,
-    y = box!.y + (box!.height * 20) / 24;
-  if (mobile) {
-    const touch = await page.context().newCDPSession(page);
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [{ x, y }],
-    });
-    await page.waitForTimeout(1100); // FullCalendar's actual long-press selection gesture.
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [{ x, y: y + box!.height / 24 }],
-    });
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-    await touch.detach();
-  } else {
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y + box!.height / 24, { steps: 12 });
-    await page.mouse.up();
-  }
-}
+import { test, expect } from "@playwright/test";
 
 test("compares teammates' availability by time and carries overnight slots into the next day", async ({
   page,
@@ -109,13 +76,12 @@ test("members see just their own saved timetable and the timetable link", async 
   ).toHaveCount(0);
 });
 
-test("the collapsed calendar can set a proposal without changing timetable entries", async ({
+test("clicking the team availability timeline sets a proposal without changing timetable entries", async ({
   page,
   isMobile,
 }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/schedule-selection?fixture&captain");
-  const disclosure = page.locator(".schedule-calendar-disclosure > summary");
   const date = page.getByLabel("Proposed start: date", { exact: true });
   const time = page.getByLabel("Proposed start: time (HH:mm)", { exact: true });
   const zoneLabels = page.locator(".schedule-proposal-form .zoned-date-zone");
@@ -124,21 +90,16 @@ test("the collapsed calendar can set a proposal without changing timetable entri
   );
   await expect(date).toBeVisible();
   await expect(page.locator(".schedule-calendar-root")).toHaveCount(0);
-  await disclosure.press("Enter");
-  await expect(page.locator(".schedule-own")).toHaveCount(1);
-  await expect(page.locator(".schedule-teammate")).toHaveCount(1);
-  await selectRange(page, isMobile);
+  await page
+    .getByRole("button", { name: "Propose 20:00 UTC+8", exact: true })
+    .click();
   await expect(date).toHaveValue("2026-11-01");
+  await expect(time).toHaveValue("20:00");
   await expect(
     page.getByRole("button", { name: "Send time proposal" }),
   ).toBeEnabled();
   const chosenTime = await time.inputValue();
-  expect(chosenTime).not.toBe("");
-  await expect(page.locator(".schedule-own")).toHaveCount(1);
-  await disclosure.press("Enter");
-  await expect(page.locator(".schedule-calendar-root")).toHaveCount(0);
-  await expect(date).toHaveValue("2026-11-01");
-  await expect(time).toHaveValue(chosenTime);
+  expect(chosenTime).toBe("20:00");
   await page.getByRole("button", { name: "Add proposed time" }).click();
   const secondDate = page.getByLabel("Proposed time 2: date", { exact: true });
   await expect(secondDate).toHaveValue("");

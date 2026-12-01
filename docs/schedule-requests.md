@@ -69,18 +69,14 @@ operations. Remote/Developer delegated channels reject these new routes and
 never obtain business writes or personal time slots. No new saved-read or public
 API resource is introduced.
 
-## FullCalendar
+## Interactive availability timeline
 
-Uses MIT-licensed `@fullcalendar/react` 7.1.3 and its required
-`temporal-polyfill` 1.0.1. Standard week/day and interaction plugins are imported
-from v7 subpaths. No Premium packages, license key, additional UI framework or
-external calendar service is needed. Calendar assets load only in the request
-tool, with MainSheet variables applied to the Classic theme.
-
-Open **Schedule calendar** to compare team members' available slots. Phones
-default to a day view. Captains can select a time to prefill a proposal, or
-enter a date and time directly. The official start and candidate times are
-shown as separate markers. Staff approval remains a separate confirmation.
+The request tool embeds the shared solid-border `AvailabilityDayGrid` directly
+below the proposal composer with date shortcuts, official and proposed time
+markers, team overlap highlights, and one-click slot selection. Captains can
+click a suggested best-overlap chip, click any half-hour slot on the team
+availability timeline to populate a proposal, or enter a date and time directly.
+Staff approval remains a separate confirmation.
 
 Apply the additive migration `0133_schedule_proposed_times` before running this
 release. Existing requests with a single proposed time remain readable.

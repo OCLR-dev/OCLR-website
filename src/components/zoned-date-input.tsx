@@ -65,7 +65,7 @@ export function ZonedDateInput({
   );
   const valid = result.value !== undefined;
   const showError = Boolean(
-    result.error && (!hideEmptyError || draft.date || draft.time),
+    result.error && (!hideEmptyError || (draft.date && draft.time)),
   );
   useEffect(() => {
     onValidityChange(valid);

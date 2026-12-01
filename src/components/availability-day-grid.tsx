@@ -37,6 +37,9 @@ export function AvailabilityDayGrid({
   scrollClassName,
   scrollAriaLabel,
   editable = false,
+  officialSlotStart = null,
+  proposedSlotStarts,
+  onSelectSlotStart,
   cellLabel,
   onSlotActivate,
   sectionProps,
@@ -57,6 +60,9 @@ export function AvailabilityDayGrid({
   scrollClassName?: string;
   scrollAriaLabel?: string;
   editable?: boolean;
+  officialSlotStart?: string | null;
+  proposedSlotStarts?: readonly string[];
+  onSelectSlotStart?: (start: string) => void;
   cellLabel?: (
     person: AvailabilityPerson,
     slot: AvailabilitySlot,
@@ -69,6 +75,24 @@ export function AvailabilityDayGrid({
 }) {
   const tr = useAppTranslations();
   const offsets = [...new Set(slots.map((slot) => slot.offset))];
+  const officialMs = officialSlotStart ? Date.parse(officialSlotStart) : NaN;
+  const proposedMsSet = new Set(
+    (proposedSlotStarts ?? [])
+      .map((value) => Date.parse(value))
+      .filter(Number.isFinite),
+  );
+  const slotMarker = (start: string) => {
+    const ms = Date.parse(start);
+    const isOfficial = Number.isFinite(officialMs) && ms === officialMs;
+    const isProposed = proposedMsSet.has(ms);
+    return isOfficial && isProposed
+      ? "both"
+      : isProposed
+        ? "proposed"
+        : isOfficial
+          ? "official"
+          : undefined;
+  };
   const repeatedTimes = new Set(
     slots
       .filter((slot, index) =>
@@ -145,17 +169,10 @@ export function AvailabilityDayGrid({
               const isHour = slot.time.endsWith(":00");
               const hourNum = Number(slot.time.slice(0, 2));
               const repeated = repeatedTimes.has(slot.time);
-              return (
-                <th
-                  key={slot.start}
-                  scope="col"
-                  data-start={slot.start}
-                  title={`${slot.time} ${slot.offset}`}
-                  aria-label={`${slot.time} ${slot.offset}`}
-                  data-hour={isHour}
-                  data-even-hour={hourNum % 2 === 0}
-                  data-col-hover={hoveredIndex === index ? "true" : undefined}
-                >
+              const marker = slotMarker(slot.start);
+              const isProposed = marker === "proposed" || marker === "both";
+              const headerLabels = (
+                <>
                   {isHour ? (
                     <span className={styles.hourLabel}>{slot.time}</span>
                   ) : (
@@ -163,6 +180,55 @@ export function AvailabilityDayGrid({
                   )}
                   {repeated && (
                     <small className={styles.dstOffset}>{slot.offset}</small>
+                  )}
+                </>
+              );
+              return (
+                <th
+                  key={slot.start}
+                  scope="col"
+                  data-start={slot.start}
+                  title={
+                    onSelectSlotStart
+                      ? tr("Propose {value0}", {
+                          value0: `${slot.time} ${slot.offset}`,
+                        })
+                      : `${slot.time} ${slot.offset}`
+                  }
+                  aria-label={
+                    onSelectSlotStart
+                      ? undefined
+                      : `${slot.time} ${slot.offset}`
+                  }
+                  data-hour={isHour}
+                  data-even-hour={hourNum % 2 === 0}
+                  data-col-hover={hoveredIndex === index ? "true" : undefined}
+                  data-marker={marker}
+                  data-selectable={onSelectSlotStart ? "true" : undefined}
+                >
+                  {onSelectSlotStart ? (
+                    <button
+                      type="button"
+                      className={styles.slotPickBtn}
+                      data-pick-start={slot.start}
+                      aria-label={tr("Propose {value0}", {
+                        value0: `${slot.time} ${slot.offset}`,
+                      })}
+                      aria-pressed={isProposed}
+                      onClick={() => onSelectSlotStart(slot.start)}
+                      onPointerEnter={
+                        onHoverIndex
+                          ? (event) => {
+                              if (event.pointerType === "mouse")
+                                onHoverIndex(index);
+                            }
+                          : undefined
+                      }
+                    >
+                      {headerLabels}
+                    </button>
+                  ) : (
+                    headerLabels
                   )}
                 </th>
               );
@@ -209,6 +275,7 @@ export function AvailabilityDayGrid({
                     ? cellLabel(person, slot, state, repeated)
                     : `${person.username} · ${date} · ${slot.time} ${slot.offset} · ${names[state]}`;
                   const canEditCell = editable && isOwn;
+                  const marker = slotMarker(slot.start);
                   return (
                     <td
                       key={slot.start}
@@ -217,8 +284,17 @@ export function AvailabilityDayGrid({
                       data-run-start={runStart}
                       data-run-end={runEnd}
                       data-col-hover={colHovered ? "true" : undefined}
+                      data-marker={marker}
+                      data-selectable={
+                        !canEditCell && onSelectSlotStart ? "true" : undefined
+                      }
                       title={label}
                       aria-label={canEditCell ? undefined : label}
+                      onClick={
+                        !canEditCell && onSelectSlotStart
+                          ? () => onSelectSlotStart(slot.start)
+                          : undefined
+                      }
                       onPointerEnter={
                         onHoverIndex
                           ? (event) => {
@@ -299,11 +375,27 @@ export function AvailabilityDayGrid({
                       : count >= 2
                         ? "some"
                         : "none";
+                const marker = slotMarker(slot.start);
                 return (
                   <td
                     key={slot.start}
                     data-overlap={level}
+                    data-marker={marker}
+                    data-selectable={onSelectSlotStart ? "true" : undefined}
                     title={`${slot.time} ${slot.offset} · ${tr("{value0} available", { value0: count })}`}
+                    onClick={
+                      onSelectSlotStart
+                        ? () => onSelectSlotStart(slot.start)
+                        : undefined
+                    }
+                    onPointerEnter={
+                      onHoverIndex
+                        ? (event) => {
+                            if (event.pointerType === "mouse")
+                              onHoverIndex(index);
+                          }
+                        : undefined
+                    }
                   >
                     <span className={styles.overlapSeg} aria-hidden="true" />
                   </td>
