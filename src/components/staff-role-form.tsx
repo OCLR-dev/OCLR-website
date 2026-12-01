@@ -6,12 +6,13 @@ import { useId, useState } from "react";
 import { ConfirmMutation } from "./confirm-mutation";
 import type { StaffRoleInput } from "@/lib/staff-administration-write-contracts";
 import type { StaffRole } from "@/lib/staff-role-model";
+import "./staff-workspace.css";
 type EditableRoles = {
   userId: number;
   editionSlug: string | null;
   grants: { id: string; role: StaffRole }[];
 };
-const roleOptions = [
+const operationalRoleOptions = [
   ["mappooler", "Mappooler"],
   ["tester", "Tester"],
   ["replayer", "Replayer"],
@@ -20,8 +21,14 @@ const roleOptions = [
   ["commentator", "Commentator"],
   ["mapper", "mapper"],
   ["designer", "Designer"],
-  ["developer", "Developer"],
+] as const;
+const privilegedRoleOptions = [
   ["admin", "Admin"],
+  ["developer", "Developer"],
+] as const;
+const roleOptions = [
+  ...operationalRoleOptions,
+  ...privilegedRoleOptions,
 ] as const;
 type StaffRoleFormProps = {
   editions: { slug: string; name: string }[];
@@ -103,16 +110,23 @@ function StaffRoleFields({
       .filter(([role]) => roles.includes(role))
       .map(([, label]) => tr(label))
       .join(" / ") || tr("None");
+  const visiblePrivilegedRoles = privilegedRoleOptions.filter(
+    ([role]) => role !== "developer" || (!scopes && !scope),
+  );
   return (
     <div className="staff-role-fields">
-      {!existing && <h2>{tr("Grant a role")}</h2>}
       {!existing && (
-        <>
+        <div className="staff-grant-head">
+          <h2>{tr("Grant a role")}</h2>
           <p className="muted staff-role-help">
             {tr(
               "The user must have signed in. Verify their osu! ID before granting access.",
             )}
           </p>
+        </div>
+      )}
+      <div className="staff-grant-body">
+        {!existing && (
           <div className="staff-role-targets">
             <label className="field">
               <span>{tr("Verified osu! user ID")}</span>
@@ -153,37 +167,22 @@ function StaffRoleFields({
               </select>
             </label>
           </div>
-        </>
-      )}
-      {existing && (
-        <p className="staff-saved-roles">
-          <span className="muted">{tr("Saved roles")}</span>{" "}
-          <strong>{roleNames(existing.grants.map((g) => g.role))}</strong>
-        </p>
-      )}
-      <fieldset className="staff-role-options">
-        <legend>{tr("Roles (select multiple)")}</legend>
-        <div className="staff-role-grid">
-          {roleOptions
-            .filter(([role]) => role !== "developer" || (!scopes && !scope))
-            .map(([role, label]) => (
-              <label
-                key={role}
-                className={
-                  role === "developer" || role === "admin"
-                    ? "staff-role-option staff-role-option-detailed"
-                    : "staff-role-option"
-                }
-              >
+        )}
+        {existing && (
+          <p className="staff-saved-roles">
+            <span className="muted">{tr("Saved roles")}</span>{" "}
+            <strong>{roleNames(existing.grants.map((g) => g.role))}</strong>
+          </p>
+        )}
+        <fieldset className="staff-role-options">
+          <legend>{tr("Roles (select multiple)")}</legend>
+          <div className="staff-role-grid">
+            {operationalRoleOptions.map(([role, label]) => (
+              <label key={role} className="staff-role-option" data-role={role}>
                 <input
                   type="checkbox"
                   value={role}
                   aria-label={tr(label)}
-                  aria-describedby={
-                    role === "developer" || role === "admin"
-                      ? `${id}-${role}`
-                      : undefined
-                  }
                   checked={selectedRoles.includes(role)}
                   onChange={(e) => {
                     onEdit();
@@ -194,32 +193,58 @@ function StaffRoleFields({
                     );
                   }}
                 />
-                <span>
+                <span className="staff-role-dot" aria-hidden="true" />
+                <span className="staff-role-option-name">{tr(label)}</span>
+              </label>
+            ))}
+          </div>
+          <div className="staff-role-privileged-grid">
+            {visiblePrivilegedRoles.map(([role, label]) => (
+              <label
+                key={role}
+                className="staff-role-option staff-role-option-detailed"
+                data-role={role}
+              >
+                <input
+                  type="checkbox"
+                  value={role}
+                  aria-label={tr(label)}
+                  aria-describedby={`${id}-${role}`}
+                  checked={selectedRoles.includes(role)}
+                  onChange={(e) => {
+                    onEdit();
+                    setSelectedRoles((current) =>
+                      e.target.checked
+                        ? [...current, role]
+                        : current.filter((item) => item !== role),
+                    );
+                  }}
+                />
+                <span className="staff-role-option-copy">
                   <span className="staff-role-option-name">{tr(label)}</span>
-                  {(role === "developer" || role === "admin") && (
-                    <span
-                      id={`${id}-${role}`}
-                      className="staff-role-option-description muted"
-                    >
-                      {role === "developer"
-                        ? tr(
-                            "Global read-only access. Requires an explicit Developer grant.",
-                          )
-                        : tr("Full access within the selected scope.")}
-                    </span>
-                  )}
+                  <span
+                    id={`${id}-${role}`}
+                    className="staff-role-option-description muted"
+                  >
+                    {role === "developer"
+                      ? tr(
+                          "Global read-only access. Requires an explicit Developer grant.",
+                        )
+                      : tr("Full access within the selected scope.")}
+                  </span>
                 </span>
               </label>
             ))}
-        </div>
-      </fieldset>
-      {selectedRoles.includes("developer") && (
-        <p className="notice">
-          {tr(
-            "Developer can read private applications and unpublished editions. Other roles retain their existing write permissions and export access within scope.",
-          )}
-        </p>
-      )}
+          </div>
+        </fieldset>
+        {selectedRoles.includes("developer") && (
+          <p className="notice">
+            {tr(
+              "Developer can read private applications and unpublished editions. Other roles retain their existing write permissions and export access within scope.",
+            )}
+          </p>
+        )}
+      </div>
       <div className="staff-role-submit">
         <p
           role="status"
@@ -238,7 +263,7 @@ function StaffRoleFields({
               : tr("Review and confirm to apply.")}
         </p>
         <ConfirmMutation
-          className="staff-role-save"
+          className="primary staff-role-save"
           loadingFeedback="button"
           label={existing ? tr("Save roles") : tr("Review role grant")}
           title={
@@ -263,14 +288,16 @@ function StaffRoleFields({
           url="/api/admin/staff"
           onSuccess={onSaved}
           onError={onError}
-          payload={{
-            action: "set_roles",
-            userId: Number(userId),
-            roles: selectedRoles,
-            editionSlug: scope || null,
-            expectedGrantIds: existing?.grants.map((g) => g.id) ?? [],
-            confirmed: true,
-          } satisfies StaffRoleInput}
+          payload={
+            {
+              action: "set_roles",
+              userId: Number(userId),
+              roles: selectedRoles,
+              editionSlug: scope || null,
+              expectedGrantIds: existing?.grants.map((g) => g.id) ?? [],
+              confirmed: true,
+            } satisfies StaffRoleInput
+          }
         />
       </div>
     </div>
@@ -301,7 +328,11 @@ export function RevokeRole({
       )}
       url="/api/admin/staff"
       payload={
-        { action: "revoke", grantId: id, confirmed: true } satisfies StaffRoleInput
+        {
+          action: "revoke",
+          grantId: id,
+          confirmed: true,
+        } satisfies StaffRoleInput
       }
     />
   );
@@ -333,13 +364,15 @@ export function StaffPublicVisibility({
       )}
       url="/api/admin/staff"
       requireConfirmation={!published}
-      payload={{
-        action: "visibility",
-        grantId: id,
-        published: !published,
-        expectedPublished: published,
-        confirmed: true,
-      } satisfies StaffRoleInput}
+      payload={
+        {
+          action: "visibility",
+          grantId: id,
+          published: !published,
+          expectedPublished: published,
+          confirmed: true,
+        } satisfies StaffRoleInput
+      }
     />
   );
 }
