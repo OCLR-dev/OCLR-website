@@ -19,6 +19,51 @@ export type ConnectorPath = {
   endY: number;
 };
 
+type LaneMatchLike = {
+  id: string;
+  slots: readonly { sourceMatchId: string | null }[];
+};
+
+/**
+ * Order matches within each column of a bracket lane by the vertical order of
+ * their same-lane predecessors so feeder lines flow straight across without
+ * unnecessary crossings (for example, S10 lower-bracket 23->25 and 24->26).
+ */
+export function orderLaneRoundMatches<T extends LaneMatchLike>(
+  columns: readonly (readonly T[])[],
+  laneMatchIds: ReadonlySet<string>,
+): T[][] {
+  const position = new Map<string, number>();
+  return columns.map((matches, colIndex) => {
+    const ordered =
+      colIndex === 0 || matches.length <= 1
+        ? [...matches]
+        : matches
+            .map((match, originalIndex) => {
+              const preds = match.slots
+                .map((slot) => slot.sourceMatchId)
+                .filter(
+                  (id): id is string =>
+                    id !== null && laneMatchIds.has(id) && position.has(id),
+                )
+                .map((id) => position.get(id)!);
+              const barycenter = preds.length
+                ? preds.reduce((sum, value) => sum + value, 0) / preds.length
+                : Infinity;
+              return { match, barycenter, originalIndex };
+            })
+            .sort(
+              (a, b) =>
+                a.barycenter - b.barycenter ||
+                a.originalIndex - b.originalIndex,
+            )
+            .map((entry) => entry.match);
+
+    ordered.forEach((match, index) => position.set(match.id, index));
+    return ordered;
+  });
+}
+
 function fmt(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
@@ -74,6 +119,70 @@ export function roundedOrthogonalPath(
 }
 
 /**
+ * Assign distinct horizontal offsets only to solid edges in the same gutter
+ * whose vertical spans strictly overlap, keeping normal converging tree spines
+ * aligned while preventing crossing edges from merging into an H shape.
+ */
+function assignSolidGutterOffsets(
+  edges: readonly ConnectorMeasurement[],
+  gap: number,
+): Map<string, number> {
+  const offsets = new Map<string, number>();
+  const byTargetCol = new Map<number, ConnectorMeasurement[]>();
+
+  for (const edge of edges) {
+    if (edge.drop) continue;
+    const key = Math.round(edge.x2 / 20);
+    const list = byTargetCol.get(key) ?? [];
+    list.push(edge);
+    byTargetCol.set(key, list);
+  }
+
+  for (const list of byTargetCol.values()) {
+    if (list.length < 2) continue;
+    const intervals = list.map((edge) => ({
+      edge,
+      minY: Math.min(edge.y1, edge.y2),
+      maxY: Math.max(edge.y1, edge.y2),
+    }));
+
+    const overlaps = (
+      a: { minY: number; maxY: number },
+      b: { minY: number; maxY: number },
+    ) => a.minY < b.maxY - 2 && b.minY < a.maxY - 2;
+
+    // Greedy track coloring for overlapping vertical spans.
+    const trackAssignment = new Map<string, number>();
+    const tracks: { minY: number; maxY: number }[][] = [];
+    for (const item of intervals) {
+      const hasAnyOverlap = intervals.some(
+        (other) => other !== item && overlaps(item, other),
+      );
+      if (!hasAnyOverlap) continue;
+      let chosen = tracks.findIndex((track) =>
+        track.every((placed) => !overlaps(item, placed)),
+      );
+      if (chosen === -1) {
+        chosen = tracks.length;
+        tracks.push([]);
+      }
+      tracks[chosen].push(item);
+      trackAssignment.set(item.edge.id, chosen);
+    }
+
+    if (tracks.length > 1) {
+      const step = Math.min(8, Math.max(5, (gap * 0.32) / (tracks.length - 1)));
+      const center = (tracks.length - 1) / 2;
+      for (const [id, trackIndex] of trackAssignment.entries()) {
+        offsets.set(id, (trackIndex - center) * step);
+      }
+    }
+  }
+
+  return offsets;
+}
+
+/**
  * Route bracket connector paths so winner lines and loser drop lines avoid
  * collinear overlap. Drop edges sharing a source gutter are nested bottom-up
  * into distinct vertical tracks; multi-column drops travel through the empty
@@ -92,6 +201,7 @@ export function buildConnectorPaths(
       ? options.columnGap
       : 48;
 
+  const solidOffsets = assignSolidGutterOffsets(edges, gap);
   const dropsByGutter = new Map<number, ConnectorMeasurement[]>();
   const multiColDrops: ConnectorMeasurement[] = [];
 
@@ -120,10 +230,11 @@ export function buildConnectorPaths(
     let points: [number, number][];
 
     if (!options.separateLanes) {
-      const mid =
+      const baseMid =
         span > 0
           ? edge.x2 - Math.min(span, gap) * 0.5
           : edge.x1 + Math.max(12, gap * 0.35);
+      const mid = baseMid + (solidOffsets.get(edge.id) ?? 0);
       points = [
         [edge.x1, edge.y1],
         [mid, edge.y1],
@@ -133,8 +244,12 @@ export function buildConnectorPaths(
     } else if (!edge.drop) {
       // Solid winner paths turn in the right half of the gutter, away from
       // drop tracks allocated on the left half.
-      const offset = Math.min(Math.max(span, 0) * 0.42, Math.max(gap * 0.42, 18));
-      const mid = span > 0 ? edge.x2 - offset : edge.x1 + 14;
+      const offset = Math.min(
+        Math.max(span, 0) * 0.42,
+        Math.max(gap * 0.42, 18),
+      );
+      const baseMid = span > 0 ? edge.x2 - offset : edge.x1 + 14;
+      const mid = baseMid + (solidOffsets.get(edge.id) ?? 0);
       points = [
         [edge.x1, edge.y1],
         [mid, edge.y1],

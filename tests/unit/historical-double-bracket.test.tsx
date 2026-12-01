@@ -35,7 +35,7 @@ it("places reviewed matches in separate winners, losers and grand final sections
   expect(upper).toContain(">Winners bracket</h2>");
   expect(matches(upper)).toEqual(["21", "22", "27"]);
   expect(lower).toContain(">Losers bracket</h2>");
-  expect(matches(lower)).toEqual(["23", "24", "26", "25", "28", "29"]);
+  expect(matches(lower)).toEqual(["23", "24", "25", "26", "28", "29"]);
   expect(final).toContain(">Grand final</h2>");
   expect(matches(final)).toEqual(["30"]);
   expect(final).toContain('href="/matches/match-30"');
