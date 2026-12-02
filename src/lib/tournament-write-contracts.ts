@@ -87,6 +87,10 @@ const commandSchema = z.discriminatedUnion("action", [
       archive: shape.archive.unwrap(),
     })
     .strict(),
+  z.strictObject({
+    ...version,
+    action: z.literal("end-registration"),
+  }),
   z
     .object({
       ...version,
@@ -202,7 +206,7 @@ export const changeTournamentWrite = {
   request: commandSchema,
   summary: "Change tournament settings or correct historical archive evidence",
   description:
-    "Requires configure_tournament for the selected edition, explicit confirmation and the current configuration revision. Registration enablement, operational pause and tournament visibility have separate commands. Archive corrections require eligible saved history. Historical staff linking rechecks the verified provider ID and records the confirmation source without creating a role grant. A save with no change at the current revision creates no audit event. A committed change and its audit entry are transactional.",
+    "Requires configure_tournament for the selected edition, explicit confirmation and the current configuration revision. Registration enablement, operational pause and tournament visibility have separate commands. Ending a started registration window sets its cutoff to the server time and retains its withdrawal cutoff. Archive corrections require eligible saved history. Historical staff linking rechecks the verified provider ID and records the confirmation source without creating a role grant. A save with no change at the current revision creates no audit event. A committed change and its audit entry are transactional.",
   successStatus: 200,
   successDescription: "The saved private tournament admin workspace and revision.",
   response: workspace,

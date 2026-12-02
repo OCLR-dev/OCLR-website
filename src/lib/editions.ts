@@ -302,6 +302,17 @@ export function registrationBlockers(
       : []),
   ];
 }
+export function canEndRegistration(edition: Edition, now = new Date()) {
+  const registration = edition.registration;
+  return Boolean(
+    edition.published &&
+    edition.status !== "completed" &&
+    registration &&
+    Date.parse(registration.opensAt) < now.getTime() &&
+    now.getTime() < Date.parse(registration.closesAt),
+  );
+}
+
 export function enrollmentState(
   edition: Edition,
   now = new Date(),

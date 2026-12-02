@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canEndRegistration,
   editionSchema,
   editionsSchema,
   enrollmentState,
@@ -10,6 +11,30 @@ import {
 } from "../../src/lib/editions";
 import { edition } from "../fixtures/edition";
 describe("edition configuration", () => {
+  it("allows ending a started registration window before its saved cutoff", () => {
+    const registration = {
+      ...edition.registration!,
+      opensAt: "2026-11-01T08:00:00Z",
+      closesAt: "2026-12-01T08:00:00Z",
+      enabled: false,
+    };
+    const configured = { ...edition, published: true, registration };
+    const during = new Date("2026-11-10T08:00:00Z");
+    expect(canEndRegistration(configured, during)).toBe(true);
+    expect(canEndRegistration(configured, new Date(registration.opensAt))).toBe(
+      false,
+    );
+    expect(
+      canEndRegistration(configured, new Date(registration.closesAt)),
+    ).toBe(false);
+    expect(
+      canEndRegistration({ ...configured, published: false }, during),
+    ).toBe(false);
+    expect(
+      canEndRegistration({ ...configured, status: "completed" }, during),
+    ).toBe(false);
+  });
+
   it("normalizes ICU date spacing consistently between server and browser", () => {
     const formatter = Object.getOwnPropertyDescriptor(
       Intl.DateTimeFormat.prototype,

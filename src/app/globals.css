@@ -5520,6 +5520,28 @@ html:lang(zh-Hant) .eyebrow {
 .zoned-date-fields input[type="date"] {
   max-width: 100%;
 }
+.tournament-settings .zoned-date-input:has(.zoned-time > button) {
+  container: optional-zoned-date / inline-size;
+}
+.tournament-settings .zoned-date-fields:has(.zoned-time > button) {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 7rem);
+}
+.tournament-settings
+  .zoned-date-fields:has(.zoned-time > button)
+  > .zoned-time {
+  display: contents;
+}
+.tournament-settings .zoned-time > button {
+  justify-self: start;
+}
+@container optional-zoned-date (min-width: 33rem) {
+  .tournament-settings .zoned-date-fields:has(.zoned-time > button) {
+    grid-template-columns: 11rem 7rem minmax(0, max-content) auto;
+    justify-content: start;
+  }
+}
+
 .zoned-offset {
   margin-top: 0.65rem;
   max-width: 28rem;

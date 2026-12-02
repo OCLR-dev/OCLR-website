@@ -29,6 +29,22 @@ document.documentElement.dataset.appearance =
 const initial: Workspace = {
   edition: {
     ...edition,
+    ...(params.has("dated-milestone") && {
+      schedule: [
+        {
+          kind: "exhibition",
+          label: "exhibition_1",
+          at: "2026-11-08T12:00:00Z",
+        },
+      ],
+    }),
+    ...(params.has("ended") && {
+      registration: {
+        ...edition.registration!,
+        opensAt: "2020-01-01T00:00:00Z",
+        closesAt: "2020-02-01T00:00:00Z",
+      },
+    }),
     coachesEnabled: false,
     branding: {
       logo: "/oclr-s11-square-logo.webp",
@@ -38,7 +54,7 @@ const initial: Workspace = {
   },
   revision: 4,
   applications: 0,
-  registrationPaused: false,
+  registrationPaused: params.has("paused"),
   readiness: [],
 };
 function Fixture() {
