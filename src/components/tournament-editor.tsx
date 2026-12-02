@@ -43,6 +43,8 @@ import { WorkspaceTabs } from "./workspace-tabs";
 import { TimeZonePicker } from "./time-zone-picker";
 import { ApplicationQuestionEditor } from "./application-question-editor";
 import { ZonedDateInput } from "./zoned-date-input";
+import styles from "./tournament-editor.module.css";
+
 type Workspace = Pick<
   Awaited<ReturnType<typeof tournamentForAdmin>>,
   "edition" | "revision" | "applications" | "registrationPaused" | "readiness"
@@ -51,18 +53,21 @@ type Identity = Pick<
   Edition,
   "name" | "season" | "summary" | "timeZone" | "branding"
 >;
+
 function IdentityFields({
   value,
   onChange,
   published,
   children,
   metadata,
+  appearanceSection,
 }: {
   published: boolean;
   value: Identity;
   onChange: (value: Identity) => void;
   children: ReactNode;
   metadata?: ReactNode;
+  appearanceSection?: ReactNode;
 }) {
   const tr = useAppTranslations();
   const assets = [
@@ -85,23 +90,52 @@ function IdentityFields({
   return (
     <>
       <fieldset className="settings-card form-stack">
-        <legend>
+        <legend className={styles.visuallyHiddenLegend}>
           {tr("Tournament identity")}
-          {metadata && (
-            <span className="settings-identity-meta">{metadata}</span>
-          )}
         </legend>
-        <label className="field">
-          <span>{tr("Tournament name")}</span>
-          <input
-            required
-            maxLength={100}
-            value={value.name}
-            onChange={(e) => onChange({ ...value, name: e.target.value })}
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitleGroup}>
+            <h2 className={styles.cardTitle}>{tr("Tournament identity")}</h2>
+          </div>
+          {metadata && (
+            <span className={`settings-identity-meta ${styles.metaPill}`}>
+              {metadata}
+            </span>
+          )}
+        </div>
+        <div className={styles.grid2}>
+          <label className="field">
+            <span>{tr("Tournament name")}</span>
+            <input
+              required
+              maxLength={100}
+              value={value.name}
+              onChange={(e) => onChange({ ...value, name: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>{tr("Season identifier (optional)")}</span>
+            <input
+              maxLength={40}
+              value={value.season ?? ""}
+              onChange={(e) =>
+                onChange({ ...value, season: e.target.value || null })
+              }
+            />
+          </label>
+          {children}
+          <TimeZonePicker
+            value={value.timeZone}
+            onChange={(timeZone) => onChange({ ...value, timeZone })}
           />
-        </label>
+        </div>
         <label className="field">
-          <span>{tr("Summary")}</span>
+          <span className={styles.fieldLabelRow}>
+            <span>{tr("Summary")}</span>
+            <span className={styles.charCount}>
+              {value.summary.length} / 2000
+            </span>
+          </span>
           <textarea
             required={published}
             placeholder={tr("Add approved public copy before publishing.")}
@@ -110,30 +144,21 @@ function IdentityFields({
             onChange={(e) => onChange({ ...value, summary: e.target.value })}
           />
         </label>
-        <TimeZonePicker
-          value={value.timeZone}
-          onChange={(timeZone) => onChange({ ...value, timeZone })}
-        />
-        {children}
       </fieldset>
+
       <fieldset className="settings-card form-stack">
-        <legend>{tr("Season")}</legend>
-        <label className="field">
-          <span>{tr("Season identifier (optional)")}</span>
-          <input
-            maxLength={40}
-            value={value.season ?? ""}
-            onChange={(e) =>
-              onChange({ ...value, season: e.target.value || null })
-            }
-          />
-        </label>
-      </fieldset>
-      <fieldset className="settings-card form-stack">
-        <legend>{tr("Artwork & branding")}</legend>
+        <legend className={styles.visuallyHiddenLegend}>
+          {tr("Artwork & branding")}
+        </legend>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitleGroup}>
+            <h2 className={styles.cardTitle}>{tr("Artwork & branding")}</h2>
+          </div>
+        </div>
+        {appearanceSection}
         <div className="settings-artwork-grid">
           {assets.map((asset) => (
-            <div key={asset.key}>
+            <div key={asset.key} className={styles.artworkTile}>
               <label className="field">
                 <span>{asset.label}</span>
                 <select
@@ -203,16 +228,22 @@ function IdentityFields({
                   </option>
                 </select>
               </label>
-              {value.branding[asset.key] && (
-                <Image
-                  className="settings-artwork-preview"
-                  src={value.branding[asset.key]!}
-                  alt={asset.label}
-                  width={240}
-                  height={135}
-                  unoptimized
-                />
-              )}
+              <div className={styles.artworkFrame}>
+                {value.branding[asset.key] ? (
+                  <Image
+                    className="settings-artwork-preview"
+                    src={value.branding[asset.key]!}
+                    alt={asset.label}
+                    width={240}
+                    height={135}
+                    unoptimized
+                  />
+                ) : (
+                  <span className={styles.artworkEmpty}>
+                    {tr("No edition artwork")}
+                  </span>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -220,6 +251,7 @@ function IdentityFields({
     </>
   );
 }
+
 export function CreateTournamentForm() {
   const tr = useAppTranslations();
 
@@ -324,7 +356,9 @@ export function CreateTournamentForm() {
     </ReadOnlyFields>
   );
 }
+
 type EditorProps = { data: Workspace; saved: (message: string) => void };
+
 function Save({
   data,
   action,
@@ -346,7 +380,11 @@ function Save({
 
   return (
     <div className="settings-save">
-      <p className="small muted" aria-live="polite">
+      <p
+        className={`small muted ${styles.saveStatus}`}
+        data-dirty={dirty || undefined}
+        aria-live="polite"
+      >
         {dirty ? tr("Unsaved changes") : tr("Saved settings")}
       </p>
       <ConfirmMutation
@@ -375,6 +413,7 @@ function Save({
     </div>
   );
 }
+
 function General({ data, saved }: EditorProps) {
   const tr = useAppTranslations();
 
@@ -410,7 +449,7 @@ function General({ data, saved }: EditorProps) {
   );
   return (
     <ReadOnlyFields>
-      <section className="general-settings form-stack">
+      <section className={`general-settings form-stack ${styles.sectionStack}`}>
         <IdentityFields
           value={value}
           onChange={setValue}
@@ -420,6 +459,33 @@ function General({ data, saved }: EditorProps) {
               {tr("Permanent slug: ")}
               <strong>{data.edition.slug}</strong>
             </>
+          }
+          appearanceSection={
+            <div className={styles.grid2}>
+              <label className="field">
+                <span>{tr("Default tournament appearance")}</span>
+                <select
+                  value={appearance}
+                  onChange={(e) =>
+                    setAppearance(e.target.value as "site" | Appearance)
+                  }
+                >
+                  <option value="site">{tr("Use site default")}</option>
+                  {appearances.map((item) => (
+                    <option key={item} value={item}>
+                      {appearanceLabel(item, tr)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <InfoNote>
+                <p className="muted small">
+                  {tr(
+                    "Use tournament/site defaults: the current tournament takes priority, otherwise use the site default. Explicit visitor preferences take priority over both.",
+                  )}
+                </p>
+              </InfoNote>
+            </div>
           }
         >
           <label className="field">
@@ -434,90 +500,84 @@ function General({ data, saved }: EditorProps) {
             </select>
           </label>
         </IdentityFields>
-        <fieldset className="settings-card form-stack">
-          <legend>{tr("Teams")}</legend>
-          <label className="field">
-            <span>{tr("Roster capacity (optional)")}</span>
-            <input
-              type="number"
-              min={1}
-              max={256}
-              value={rosterCapacity}
-              onChange={(e) => setRosterCapacity(e.target.value)}
-            />
-          </label>
-          <p className="muted small">
-            {tr(
-              "The roster capacity applies to every team and includes the captain.",
-            )}
-          </p>
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={coachesEnabled}
-              onChange={(e) => setCoachesEnabled(e.target.checked)}
-            />
-            <span>{tr("Enable coaches for this tournament")}</span>
-          </label>
-          <p className="muted small">
-            {tr(
-              "Disabling coaching hides and locks coach configuration. Existing assignments and their publication remain unchanged.",
-            )}
-          </p>
-        </fieldset>
-        <fieldset className="settings-card form-stack">
-          <legend>{tr("Statistics")}</legend>
-          <label className="field">
-            <span>{tr("EZ statistics score multiplier (optional)")}</span>
-            <input
-              type="number"
-              min={0.0001}
-              max={100}
-              step="0.0001"
-              value={ezMultiplier}
-              aria-invalid={!validEzMultiplier || undefined}
-              onChange={(event) => setEzMultiplier(event.target.value)}
-            />
-          </label>
-          <p className="muted small">
-            {tr(
-              "Uses MP score × multiplier for EZ, including combined mods. Blank uses 1. Saving recalculates statistics from published scores.",
-            )}
-          </p>
-          <p className="muted small">
-            {tr("Adjusted scores are rounded to the nearest whole number.")}
-          </p>
-          {!validEzMultiplier && (
-            <p role="alert">
+
+        <div className={styles.grid2}>
+          <fieldset className="settings-card form-stack">
+            <legend className={styles.visuallyHiddenLegend}>
+              {tr("Teams")}
+            </legend>
+            <div className={styles.cardHeader}>
+              <h2 className={styles.cardTitle}>{tr("Teams")}</h2>
+            </div>
+            <label className="field">
+              <span>{tr("Roster capacity (optional)")}</span>
+              <input
+                type="number"
+                min={1}
+                max={256}
+                value={rosterCapacity}
+                onChange={(e) => setRosterCapacity(e.target.value)}
+              />
+            </label>
+            <p className="muted small">
               {tr(
-                "Enter a multiplier from 0.0001 to 100 with up to 4 decimal places.",
+                "The roster capacity applies to every team and includes the captain.",
               )}
             </p>
-          )}
-        </fieldset>
-        <label className="field">
-          <span>{tr("Default tournament appearance")}</span>
-          <select
-            value={appearance}
-            onChange={(e) =>
-              setAppearance(e.target.value as "site" | Appearance)
-            }
-          >
-            <option value="site">{tr("Use site default")}</option>
-            {appearances.map((value) => (
-              <option key={value} value={value}>
-                {appearanceLabel(value, tr)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <InfoNote>
-          <p className="muted small">
-            {tr(
-              "Use tournament/site defaults: the current tournament takes priority, otherwise use the site default. Explicit visitor preferences take priority over both.",
+            <div className={styles.toggleBox}>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={coachesEnabled}
+                  onChange={(e) => setCoachesEnabled(e.target.checked)}
+                />
+                <span>{tr("Enable coaches for this tournament")}</span>
+              </label>
+              <p className="muted small">
+                {tr(
+                  "Disabling coaching hides and locks coach configuration. Existing assignments and their publication remain unchanged.",
+                )}
+              </p>
+            </div>
+          </fieldset>
+
+          <fieldset className="settings-card form-stack">
+            <legend className={styles.visuallyHiddenLegend}>
+              {tr("Statistics")}
+            </legend>
+            <div className={styles.cardHeader}>
+              <h2 className={styles.cardTitle}>{tr("Statistics")}</h2>
+            </div>
+            <label className="field">
+              <span>{tr("EZ statistics score multiplier (optional)")}</span>
+              <input
+                type="number"
+                min={0.0001}
+                max={100}
+                step="0.0001"
+                value={ezMultiplier}
+                aria-invalid={!validEzMultiplier || undefined}
+                onChange={(event) => setEzMultiplier(event.target.value)}
+              />
+            </label>
+            <p className="muted small">
+              {tr(
+                "Uses MP score × multiplier for EZ, including combined mods. Blank uses 1. Saving recalculates statistics from published scores.",
+              )}
+            </p>
+            <p className="muted small">
+              {tr("Adjusted scores are rounded to the nearest whole number.")}
+            </p>
+            {!validEzMultiplier && (
+              <p role="alert">
+                {tr(
+                  "Enter a multiplier from 0.0001 to 100 with up to 4 decimal places.",
+                )}
+              </p>
             )}
-          </p>
-        </InfoNote>
+          </fieldset>
+        </div>
+
         <Save
           data={data}
           saved={saved}
@@ -550,6 +610,7 @@ function General({ data, saved }: EditorProps) {
     </ReadOnlyFields>
   );
 }
+
 function Rules({ data, saved }: EditorProps) {
   const tr = useAppTranslations();
 
@@ -572,8 +633,19 @@ function Rules({ data, saved }: EditorProps) {
   );
   return (
     <ReadOnlyFields>
-      <section className="panel form-stack">
-        <h2>{tr("Rules & eligibility")}</h2>
+      <section className={`panel form-stack ${styles.sectionStack}`}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitleGroup}>
+            <h2 className={styles.cardTitle}>{tr("Rules & eligibility")}</h2>
+          </div>
+          <span
+            className={styles.metaPill}
+            data-tone={configured ? "ok" : undefined}
+          >
+            {configured && version.trim() ? version.trim() : tr("Optional")}
+          </span>
+        </div>
+
         <InfoNote>
           <p className="muted small">
             {tr(
@@ -581,27 +653,31 @@ function Rules({ data, saved }: EditorProps) {
             )}
           </p>
         </InfoNote>
-        {
-          <label className="check-field">
-            <input
-              type="checkbox"
-              checked={configured}
-              onChange={(e) => setConfigured(e.target.checked)}
-            />
-            <span>{tr("Configure approved rules")}</span>
-          </label>
-        }
-        {configured && (
-          <>
-            <fieldset className="settings-card form-stack">
-              <legend>{tr("Rules release")}</legend>
-              <InfoNote>
-                <p className="small muted">
-                  {tr(
-                    "This is the published identifier players acknowledge. Use a new identifier when rules change; past acknowledgments remain attached to the original release.",
-                  )}
-                </p>
-              </InfoNote>
+
+        <fieldset className="settings-card form-stack">
+          <legend className={styles.visuallyHiddenLegend}>
+            {tr("Rules release")}
+          </legend>
+          <div className={styles.cardHeader}>
+            <h3 className={styles.cardTitle}>{tr("Rules release")}</h3>
+          </div>
+          <div className={styles.grid2}>
+            <div className={styles.toggleBox}>
+              <label className="check-field">
+                <input
+                  type="checkbox"
+                  checked={configured}
+                  onChange={(e) => setConfigured(e.target.checked)}
+                />
+                <span>{tr("Configure approved rules")}</span>
+              </label>
+              <p className="small muted">
+                {tr(
+                  "This is the published identifier players acknowledge. Use a new identifier when rules change; past acknowledgments remain attached to the original release.",
+                )}
+              </p>
+            </div>
+            {configured && (
               <label className="field">
                 <span>{tr("Rules version")}</span>
                 <input
@@ -610,180 +686,220 @@ function Rules({ data, saved }: EditorProps) {
                   onChange={(e) => setVersion(e.target.value)}
                 />
               </label>
-            </fieldset>
-            {sections.map((s, i) => (
-              <fieldset className="form-stack" key={i}>
-                <legend>
-                  {tr("Rules section ")}
-                  {i + 1}
-                </legend>
-                <label className="field">
-                  <span>
-                    {tr("Section ")}
-                    {i + 1} {tr(" heading")}
-                  </span>
-                  <input
-                    maxLength={200}
-                    value={s.heading}
-                    onChange={(e) =>
-                      setSections(
-                        sections.map((v, j) =>
-                          i === j ? { ...v, heading: e.target.value } : v,
-                        ),
-                      )
-                    }
-                  />
-                </label>
-                <label className="field">
-                  <span>
-                    {tr("Section ")}
-                    {i + 1} {tr(" content")}
-                  </span>
-                  <textarea
-                    rows={6}
-                    maxLength={20000}
-                    value={s.body}
-                    onChange={(e) =>
-                      setSections(
-                        sections.map((v, j) =>
-                          i === j ? { ...v, body: e.target.value } : v,
-                        ),
-                      )
-                    }
-                  />
-                </label>
-                <div className="actions">
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={!i}
-                    onClick={() =>
-                      setSections(
-                        sections.map((v, j) =>
-                          j === i - 1
-                            ? sections[i]
-                            : j === i
-                              ? sections[i - 1]
-                              : v,
-                        ),
-                      )
-                    }
-                  >
-                    {tr("Move section ")}
-                    {i + 1} {tr(" up")}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={sections.length === 1}
-                    onClick={() =>
-                      setSections(sections.filter((_, j) => j !== i))
-                    }
-                  >
-                    {tr("Remove section ")}
+            )}
+          </div>
+
+          {configured && (
+            <>
+              {sections.map((s, i) => (
+                <fieldset className={styles.itemCard} key={i}>
+                  <legend className={styles.visuallyHiddenLegend}>
+                    {tr("Rules section ")}
                     {i + 1}
-                  </button>
-                </div>
-              </fieldset>
-            ))}
-            <button
-              type="button"
-              className="secondary"
-              disabled={sections.length >= 32}
-              onClick={() =>
-                setSections([...sections, { heading: "", body: "" }])
-              }
-            >
-              {tr("Add rules section")}
-            </button>
-          </>
-        )}
-        <fieldset className="settings-card form-stack">
-          <legend>{tr("Eligibility")}</legend>
-          <label className="field">
-            <span>{tr("Eligibility disclosure")}</span>
-            <textarea
-              rows={5}
-              maxLength={4000}
-              value={eligibility}
-              onChange={(e) => setEligibility(e.target.value)}
-            />
-          </label>
+                  </legend>
+                  <div className={styles.itemCardHead}>
+                    <div className={styles.itemCardTitle}>
+                      <span className={styles.stepNum}>
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span>
+                        {s.heading.trim() || `${tr("Rules section ")}${i + 1}`}
+                      </span>
+                    </div>
+                    <div className={styles.itemActions}>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={!i}
+                        onClick={() =>
+                          setSections(
+                            sections.map((v, j) =>
+                              j === i - 1
+                                ? sections[i]
+                                : j === i
+                                  ? sections[i - 1]
+                                  : v,
+                            ),
+                          )
+                        }
+                      >
+                        {tr("Move section ")}
+                        {i + 1} {tr(" up")}
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={sections.length === 1}
+                        onClick={() =>
+                          setSections(sections.filter((_, j) => j !== i))
+                        }
+                      >
+                        {tr("Remove section ")}
+                        {i + 1}
+                      </button>
+                    </div>
+                  </div>
+                  <div className={styles.itemCardBody}>
+                    <label className="field">
+                      <span>
+                        {tr("Section ")}
+                        {i + 1} {tr(" heading")}
+                      </span>
+                      <input
+                        maxLength={200}
+                        value={s.heading}
+                        onChange={(e) =>
+                          setSections(
+                            sections.map((v, j) =>
+                              i === j ? { ...v, heading: e.target.value } : v,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>
+                        {tr("Section ")}
+                        {i + 1} {tr(" content")}
+                      </span>
+                      <textarea
+                        rows={6}
+                        maxLength={20000}
+                        value={s.body}
+                        onChange={(e) =>
+                          setSections(
+                            sections.map((v, j) =>
+                              i === j ? { ...v, body: e.target.value } : v,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                  </div>
+                </fieldset>
+              ))}
+              <div className="actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={sections.length >= 32}
+                  onClick={() =>
+                    setSections([...sections, { heading: "", body: "" }])
+                  }
+                >
+                  {tr("Add rules section")}
+                </button>
+              </div>
+            </>
+          )}
         </fieldset>
-        <fieldset className="settings-card form-stack">
-          <legend>{tr("Automatic eligibility")}</legend>
-          <InfoNote>
-            <p className="small muted">
-              {"osu!standard"} ·{" "}
-              {tr(
-                "All configured limits apply together, inclusively. Empty fields impose no restriction.",
+
+        <div className={styles.grid2}>
+          <fieldset className="settings-card form-stack">
+            <legend className={styles.visuallyHiddenLegend}>
+              {tr("Automatic eligibility")}
+            </legend>
+            <div className={styles.cardHeader}>
+              <h3 className={styles.cardTitle}>
+                {tr("Automatic eligibility")}
+              </h3>
+            </div>
+            <InfoNote>
+              <p className="small muted">
+                {"osu!standard"} ·{" "}
+                {tr(
+                  "All configured limits apply together, inclusively. Empty fields impose no restriction.",
+                )}
+              </p>
+            </InfoNote>
+            <div className="form-grid">
+              {(["minPp", "maxPp", "minRank", "maxRank"] as const).map(
+                (key) => (
+                  <label className="field" key={key}>
+                    <span>
+                      {tr(
+                        key === "minPp"
+                          ? "Minimum PP"
+                          : key === "maxPp"
+                            ? "Maximum PP"
+                            : key === "minRank"
+                              ? "Minimum numeric rank (rank ≥)"
+                              : "Maximum numeric rank (rank ≤)",
+                      )}
+                    </span>
+                    <input
+                      type="number"
+                      min={key.endsWith("Rank") ? 1 : 0}
+                      step={key.endsWith("Rank") ? 1 : "any"}
+                      value={limits[key] ?? ""}
+                      onChange={(e) =>
+                        setLimits({
+                          ...limits,
+                          [key]:
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                ),
               )}
-            </p>
-          </InfoNote>
-          <div className="form-grid">
-            {(["minPp", "maxPp", "minRank", "maxRank"] as const).map((key) => (
-              <label className="field" key={key}>
-                <span>
-                  {tr(
-                    key === "minPp"
-                      ? "Minimum PP"
-                      : key === "maxPp"
-                        ? "Maximum PP"
-                        : key === "minRank"
-                          ? "Minimum numeric rank (rank ≥)"
-                          : "Maximum numeric rank (rank ≤)",
-                  )}
-                </span>
+            </div>
+          </fieldset>
+
+          <fieldset className="settings-card form-stack">
+            <legend className={styles.visuallyHiddenLegend}>
+              {tr("Rank grace range (manual review)")}
+            </legend>
+            <div className={styles.cardHeader}>
+              <h3 className={styles.cardTitle}>
+                {tr("Rank grace range (manual review)")}
+              </h3>
+            </div>
+            <InfoNote>
+              <p className="small muted">
+                {tr(
+                  "Optional organizer-approved numeric rank range. Rank-only failures in this range may submit for review; PP limits still apply. No application is automatically accepted or deferred.",
+                )}
+              </p>
+            </InfoNote>
+            <div className="form-grid">
+              <label className="field">
+                <span>{tr("Grace minimum numeric rank")}</span>
                 <input
                   type="number"
-                  min={key.endsWith("Rank") ? 1 : 0}
-                  step={key.endsWith("Rank") ? 1 : "any"}
-                  value={limits[key] ?? ""}
-                  onChange={(e) =>
-                    setLimits({
-                      ...limits,
-                      [key]:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
+                  min={1}
+                  step={1}
+                  value={graceMin}
+                  onChange={(e) => setGraceMin(e.target.value)}
                 />
               </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="settings-card form-stack">
-          <legend>{tr("Rank grace range (manual review)")}</legend>
-          <InfoNote>
-            <p className="small muted">
-              {tr(
-                "Optional organizer-approved numeric rank range. Rank-only failures in this range may submit for review; PP limits still apply. No application is automatically accepted or deferred.",
-              )}
-            </p>
-          </InfoNote>
-          <div className="form-grid">
+              <label className="field">
+                <span>{tr("Grace maximum numeric rank")}</span>
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={graceMax}
+                  onChange={(e) => setGraceMax(e.target.value)}
+                />
+              </label>
+            </div>
             <label className="field">
-              <span>{tr("Grace minimum numeric rank")}</span>
-              <input
-                type="number"
-                min={1}
-                step={1}
-                value={graceMin}
-                onChange={(e) => setGraceMin(e.target.value)}
+              <span>{tr("Eligibility disclosure")}</span>
+              <textarea
+                rows={4}
+                maxLength={4000}
+                value={eligibility}
+                onChange={(e) => setEligibility(e.target.value)}
               />
             </label>
-            <label className="field">
-              <span>{tr("Grace maximum numeric rank")}</span>
-              <input
-                type="number"
-                min={1}
-                step={1}
-                value={graceMax}
-                onChange={(e) => setGraceMax(e.target.value)}
-              />
-            </label>
-          </div>
-        </fieldset>
+          </fieldset>
+        </div>
+
         <EligibilityLimitsSummary limits={limits} />
+
         <Save
           data={data}
           saved={saved}
@@ -803,6 +919,7 @@ function Rules({ data, saved }: EditorProps) {
     </ReadOnlyFields>
   );
 }
+
 function Registration({ data, saved }: EditorProps) {
   const tr = useAppTranslations();
 
@@ -833,11 +950,32 @@ function Registration({ data, saved }: EditorProps) {
 
   return (
     <ReadOnlyFields>
-      <section className="panel form-stack">
-        <h2>{tr("Registration settings")}</h2>
+      <section className={`panel form-stack ${styles.sectionStack}`}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitleGroup}>
+            <h2 className={styles.cardTitle}>{tr("Registration settings")}</h2>
+          </div>
+          <span
+            className={styles.metaPill}
+            data-tone={
+              data.registrationPaused
+                ? "warn"
+                : configured && enabled
+                  ? "ok"
+                  : undefined
+            }
+          >
+            {data.registrationPaused
+              ? tr("Paused")
+              : configured && enabled
+                ? tr("Enabled")
+                : tr("Not enabled")}
+          </span>
+        </div>
+
         {data.registrationPaused && (
-          <div className="section-title">
-            <p className="muted small">
+          <div className={styles.pausedBanner}>
+            <p className="small">
               {tr("Registration remains paused by tournament operations.")}
             </p>
             <ConfirmMutation
@@ -847,12 +985,14 @@ function Registration({ data, saved }: EditorProps) {
               title={tr("Resume registration")}
               disabled={blockers.length > 0 || !e.registration}
               url={`/api/admin/tournaments/${e.slug}`}
-              payload={{
-                action: "enrollment",
-                paused: false,
-                expectedRevision: data.revision,
-                confirmed: true,
-              } satisfies TournamentSettingsInput}
+              payload={
+                {
+                  action: "enrollment",
+                  paused: false,
+                  expectedRevision: data.revision,
+                  confirmed: true,
+                } satisfies TournamentSettingsInput
+              }
               onSuccess={() =>
                 saved(
                   tr(
@@ -863,6 +1003,7 @@ function Registration({ data, saved }: EditorProps) {
             />
           </div>
         )}
+
         <InfoNote>
           <p className="muted small">
             {tr(
@@ -870,57 +1011,75 @@ function Registration({ data, saved }: EditorProps) {
             )}
           </p>
         </InfoNote>
-        <fieldset className="settings-card form-stack">
-          <legend>{tr("Registration window & enablement")}</legend>
-          <label className="check-field">
-            <input
-              type="checkbox"
-              checked={configured}
-              onChange={(e) => setConfigured(e.target.checked)}
-            />
-            <span>{tr("Configure registration window")}</span>
-          </label>
-          {configured && (
-            <>
-              <ZonedDateInput
-                label={tr("Registration opens")}
-                value={opensAt}
-                timeZone={e.timeZone}
-                onChange={setOpens}
-                onValidityChange={setOpensValid}
-              />
-              <ZonedDateInput
-                label={tr("Registration closes")}
-                value={closesAt}
-                timeZone={e.timeZone}
-                onChange={setCloses}
-                onValidityChange={setClosesValid}
-              />
-              {blockers.length > 0 && (
-                <aside className="registration-blockers">
-                  <strong>{tr("Before enabling registration")}</strong>
-                  <ul>
-                    {blockers.map((message) => (
-                      <li key={message}>{tr(message)}</li>
-                    ))}
-                  </ul>
-                </aside>
-              )}
+
+        <div className={styles.grid2}>
+          <fieldset className="settings-card form-stack">
+            <legend className={styles.visuallyHiddenLegend}>
+              {tr("Registration window & enablement")}
+            </legend>
+            <div className={styles.cardHeader}>
+              <h3 className={styles.cardTitle}>
+                {tr("Registration window & enablement")}
+              </h3>
+            </div>
+            <div className={styles.toggleBox}>
               <label className="check-field">
                 <input
                   type="checkbox"
-                  checked={enabled}
-                  disabled={!enabled && blockers.length > 0}
-                  onChange={(e) => setEnabled(e.target.checked)}
+                  checked={configured}
+                  onChange={(e) => setConfigured(e.target.checked)}
                 />
-                <span>{tr("Enable registration during this window")}</span>
+                <span>{tr("Configure registration window")}</span>
               </label>
-            </>
-          )}
-        </fieldset>
-        <>
+            </div>
+            {configured && (
+              <>
+                <ZonedDateInput
+                  label={tr("Registration opens")}
+                  value={opensAt}
+                  timeZone={e.timeZone}
+                  onChange={setOpens}
+                  onValidityChange={setOpensValid}
+                />
+                <ZonedDateInput
+                  label={tr("Registration closes")}
+                  value={closesAt}
+                  timeZone={e.timeZone}
+                  onChange={setCloses}
+                  onValidityChange={setClosesValid}
+                />
+                {blockers.length > 0 && (
+                  <aside className="registration-blockers">
+                    <strong>{tr("Before enabling registration")}</strong>
+                    <ul>
+                      {blockers.map((message) => (
+                        <li key={message}>{tr(message)}</li>
+                      ))}
+                    </ul>
+                  </aside>
+                )}
+                <div className={styles.toggleBox}>
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={enabled}
+                      disabled={!enabled && blockers.length > 0}
+                      onChange={(e) => setEnabled(e.target.checked)}
+                    />
+                    <span>{tr("Enable registration during this window")}</span>
+                  </label>
+                </div>
+              </>
+            )}
+          </fieldset>
+
           <fieldset className="settings-card form-stack" disabled={!configured}>
-            <legend>{tr("Withdrawal deadline")}</legend>
+            <legend className={styles.visuallyHiddenLegend}>
+              {tr("Withdrawal deadline")}
+            </legend>
+            <div className={styles.cardHeader}>
+              <h3 className={styles.cardTitle}>{tr("Withdrawal deadline")}</h3>
+            </div>
             <div className="form-stack">
               <ZonedDateInput
                 label={tr("Withdrawal deadline")}
@@ -931,9 +1090,6 @@ function Registration({ data, saved }: EditorProps) {
                 optional
               />
             </div>
-          </fieldset>
-          <fieldset className="settings-card form-stack" disabled={!configured}>
-            <legend>{tr("Application questions")}</legend>
             <label className="field">
               <span>{tr("Public self introduction question")}</span>
               <select
@@ -958,47 +1114,53 @@ function Registration({ data, saved }: EditorProps) {
                 "The selected answer is public for accepted players, including existing submissions. Select only the self introduction intended for publication.",
               )}
             </p>
-            <p className="muted small">
+          </fieldset>
+        </div>
+
+        <fieldset className="settings-card form-stack" disabled={!configured}>
+          <legend className={styles.visuallyHiddenLegend}>
+            {tr("Application questions")}
+          </legend>
+          <div className={styles.cardHeader}>
+            <h3 className={styles.cardTitle}>{tr("Application questions")}</h3>
+            <span className={styles.metaPill}>
               {tr("{count, plural, one {# question} other {# questions}}", {
                 count: questions.length,
               })}
-            </p>
-            <div className="form-stack">
-              <InfoNote>
-                <p className="muted small">
-                  {tr(
-                    "Collect only necessary information. Saved applications retain their original answers.",
-                  )}
-                </p>
-              </InfoNote>
-              <InfoNote>
-                <p className="muted small">
-                  {tr(
-                    "Changes to question types, options or labels only affect future applications. Submitted answers retain their original version.",
-                  )}
-                </p>
-              </InfoNote>
-              {questions.map((q, i) => (
-                <fieldset
-                  className="application-question form-stack"
-                  key={q.id}
-                >
-                  <legend>
-                    {tr("Question ")}
-                    {i + 1}
-                  </legend>
-                  <ApplicationQuestionEditor
-                    question={q}
-                    index={i}
-                    onChange={(question) =>
-                      setQuestions(
-                        questions.map((value, index) =>
-                          index === i ? question : value,
-                        ),
-                      )
-                    }
-                  />
-                  <div className="actions">
+            </span>
+          </div>
+          <div className="form-stack">
+            <InfoNote>
+              <p className="muted small">
+                {tr(
+                  "Collect only necessary information. Saved applications retain their original answers.",
+                )}
+              </p>
+            </InfoNote>
+            <InfoNote>
+              <p className="muted small">
+                {tr(
+                  "Changes to question types, options or labels only affect future applications. Submitted answers retain their original version.",
+                )}
+              </p>
+            </InfoNote>
+            {questions.map((q, i) => (
+              <fieldset
+                className={`application-question ${styles.itemCard}`}
+                key={q.id}
+              >
+                <legend className={styles.visuallyHiddenLegend}>
+                  {tr("Question ")}
+                  {i + 1}
+                </legend>
+                <div className={styles.itemCardHead}>
+                  <div className={styles.itemCardTitle}>
+                    <span className={styles.stepNum}>#{i + 1}</span>
+                    <span>
+                      {q.label.trim() || `${tr("Question ")}${i + 1}`}
+                    </span>
+                  </div>
+                  <div className={styles.itemActions}>
                     <button
                       type="button"
                       className="secondary"
@@ -1029,8 +1191,23 @@ function Registration({ data, saved }: EditorProps) {
                       {i + 1}
                     </button>
                   </div>
-                </fieldset>
-              ))}
+                </div>
+                <div className={styles.itemCardBody}>
+                  <ApplicationQuestionEditor
+                    question={q}
+                    index={i}
+                    onChange={(question) =>
+                      setQuestions(
+                        questions.map((value, index) =>
+                          index === i ? question : value,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+              </fieldset>
+            ))}
+            <div className="actions">
               <button
                 type="button"
                 className="secondary"
@@ -1051,8 +1228,9 @@ function Registration({ data, saved }: EditorProps) {
                 {tr("Add question")}
               </button>
             </div>
-          </fieldset>
-        </>
+          </div>
+        </fieldset>
+
         <Save
           data={data}
           saved={saved}
@@ -1091,6 +1269,7 @@ function Registration({ data, saved }: EditorProps) {
     </ReadOnlyFields>
   );
 }
+
 function Schedule({ data, saved }: EditorProps) {
   const tr = useAppTranslations();
 
@@ -1101,205 +1280,261 @@ function Schedule({ data, saved }: EditorProps) {
   const [invalid, setInvalid] = useState<Record<number, boolean>>({});
   return (
     <ReadOnlyFields>
-      <section className="panel form-stack">
-        <h2>{tr("Competition times and milestones")}</h2>
-        <InfoNote>
-          <p className="muted small">
-            {tr("Registration dates are maintained in Registration settings.")}
-          </p>
-        </InfoNote>
-        <InfoNote>
-          <p className="muted small">
-            {tr("Leave unconfirmed dates blank for TBA.")}
-          </p>
-        </InfoNote>
+      <section className={`panel form-stack ${styles.sectionStack}`}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardTitleGroup}>
+            <h2 className={styles.cardTitle}>
+              {tr("Competition times and milestones")}
+            </h2>
+          </div>
+          <span className={styles.metaPill}>{schedule.length} / 64</span>
+        </div>
+
+        <div className={styles.grid2}>
+          <InfoNote>
+            <p className="muted small">
+              {tr(
+                "Registration dates are maintained in Registration settings.",
+              )}
+            </p>
+          </InfoNote>
+          <InfoNote>
+            <p className="muted small">
+              {tr("Leave unconfirmed dates blank for TBA.")}
+            </p>
+          </InfoNote>
+        </div>
+
         {schedule.map((s, i) => (
-          <fieldset key={s.id} className="form-stack">
-            <legend>
+          <fieldset key={s.id} className={styles.itemCard}>
+            <legend className={styles.visuallyHiddenLegend}>
               {tr("Milestone ")}
               {i + 1}
             </legend>
-            <label className="field">
-              <span>{tr("Phase type")}</span>
-              <select
-                aria-label={tr("Phase type")}
-                value={s.kind ?? ""}
-                onChange={(e) => {
-                  const kind = e.currentTarget.value as MilestoneKind;
-                  if (isSingleTimeMilestone(kind)) {
-                    setInvalid((old) => ({ ...old, [s.id * 2 + 1]: false }));
-                  }
-                  setSchedule(
-                    schedule.map((v, j) =>
-                      j === i
-                        ? {
-                            ...v,
-                            kind,
-                            label: milestoneNames[kind][0],
-                            ...(isSingleTimeMilestone(kind)
-                              ? { endAt: undefined, precision: undefined }
-                              : {}),
-                          }
-                        : v,
-                    ),
-                  );
-                }}
-              >
-                {!s.kind && (
-                  <option value="" disabled>
-                    {tr("Select a phase")}
-                  </option>
-                )}
-                <option value="draft">{milestoneName("draft", tr)}</option>
-                <option value="group">{tr("Group stage")}</option>
-                <option value="knockout">{tr("Knockout stage")}</option>
-                <option value="exhibition">{tr("Exhibition")}</option>
-              </select>
-            </label>
-            {s.kind && milestoneNames[s.kind].length > 1 && (
-              <label className="field">
-                <span>{tr("Milestone {number} name", { number: i + 1 })}</span>
-                <select
-                  aria-label={tr("Milestone {number} name", { number: i + 1 })}
-                  value={s.label}
-                  onChange={(e) => {
-                    const label = e.currentTarget.value;
-                    setSchedule(
-                      schedule.map((v, j) => (j === i ? { ...v, label } : v)),
-                    );
-                  }}
-                >
-                  {!isMilestoneName(s.kind, s.label) && (
-                    <option value={s.label} disabled>
-                      {s.label}
-                    </option>
-                  )}
-                  {milestoneNames[s.kind].map((name) => (
-                    <option key={name} value={name}>
-                      {milestoneName(name, tr)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {!isSingleTimeMilestone(s.kind) && (
-              <label className="field">
-                <span>{tr("Date precision")}</span>
-                <select
-                  aria-label={tr("Date precision")}
-                  value={s.precision ?? "instant"}
-                  onChange={(e) =>
+            <div className={styles.itemCardHead}>
+              <div className={styles.itemCardTitle}>
+                <span className={styles.stepNum}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span>
+                  {s.kind && isMilestoneName(s.kind, s.label)
+                    ? milestoneName(s.label, tr)
+                    : s.label || `${tr("Milestone ")}${i + 1}`}
+                </span>
+              </div>
+              <div className={styles.itemActions}>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!i}
+                  onClick={() =>
                     setSchedule(
                       schedule.map((v, j) =>
-                        j === i
-                          ? {
-                              ...v,
-                              precision: e.target.value as "day" | "instant",
-                            }
-                          : v,
+                        j === i - 1
+                          ? schedule[i]
+                          : j === i
+                            ? schedule[i - 1]
+                            : v,
                       ),
                     )
                   }
                 >
-                  <option value="instant">{tr("Date and time")}</option>
-                  <option value="day">{tr("Date only")}</option>
-                </select>
-              </label>
-            )}
-            <ZonedDateInput
-              label={
-                isSingleTimeMilestone(s.kind)
-                  ? tr("Milestone {value0} time", { value0: i + 1 })
-                  : tr("Start time")
-              }
-              onValidityChange={(valid) =>
-                setInvalid((old) =>
-                  old[s.id * 2] === !valid
-                    ? old
-                    : { ...old, [s.id * 2]: !valid },
-                )
-              }
-              value={s.at}
-              timeZone={data.edition.timeZone}
-              optional
-              onChange={(at) =>
-                setSchedule(
-                  schedule.map((v, j) => (j === i ? { ...v, at } : v)),
-                )
-              }
-            />
-            {s.kind && !isSingleTimeMilestone(s.kind) && (
-              <>
+                  {tr("Move milestone ")}
+                  {i + 1} {tr(" up")}
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    setSchedule(schedule.filter((_, j) => i !== j))
+                  }
+                >
+                  {tr("Remove milestone ")}
+                  {i + 1}
+                </button>
+              </div>
+            </div>
+            <div className={styles.itemCardBody}>
+              <div className={styles.grid3}>
+                <label className="field">
+                  <span>{tr("Phase type")}</span>
+                  <select
+                    aria-label={tr("Phase type")}
+                    value={s.kind ?? ""}
+                    onChange={(e) => {
+                      const kind = e.currentTarget.value as MilestoneKind;
+                      if (isSingleTimeMilestone(kind)) {
+                        setInvalid((old) => ({
+                          ...old,
+                          [s.id * 2 + 1]: false,
+                        }));
+                      }
+                      setSchedule(
+                        schedule.map((v, j) =>
+                          j === i
+                            ? {
+                                ...v,
+                                kind,
+                                label: milestoneNames[kind][0],
+                                ...(isSingleTimeMilestone(kind)
+                                  ? { endAt: undefined, precision: undefined }
+                                  : {}),
+                              }
+                            : v,
+                        ),
+                      );
+                    }}
+                  >
+                    {!s.kind && (
+                      <option value="" disabled>
+                        {tr("Select a phase")}
+                      </option>
+                    )}
+                    <option value="draft">{milestoneName("draft", tr)}</option>
+                    <option value="group">{tr("Group stage")}</option>
+                    <option value="knockout">{tr("Knockout stage")}</option>
+                    <option value="exhibition">{tr("Exhibition")}</option>
+                  </select>
+                </label>
+                {s.kind && milestoneNames[s.kind].length > 1 && (
+                  <label className="field">
+                    <span>
+                      {tr("Milestone {number} name", { number: i + 1 })}
+                    </span>
+                    <select
+                      aria-label={tr("Milestone {number} name", {
+                        number: i + 1,
+                      })}
+                      value={s.label}
+                      onChange={(e) => {
+                        const label = e.currentTarget.value;
+                        setSchedule(
+                          schedule.map((v, j) =>
+                            j === i ? { ...v, label } : v,
+                          ),
+                        );
+                      }}
+                    >
+                      {!isMilestoneName(s.kind, s.label) && (
+                        <option value={s.label} disabled>
+                          {s.label}
+                        </option>
+                      )}
+                      {milestoneNames[s.kind].map((name) => (
+                        <option key={name} value={name}>
+                          {milestoneName(name, tr)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {!isSingleTimeMilestone(s.kind) && (
+                  <label className="field">
+                    <span>{tr("Date precision")}</span>
+                    <select
+                      aria-label={tr("Date precision")}
+                      value={s.precision ?? "instant"}
+                      onChange={(e) =>
+                        setSchedule(
+                          schedule.map((v, j) =>
+                            j === i
+                              ? {
+                                  ...v,
+                                  precision: e.target.value as
+                                    "day" | "instant",
+                                }
+                              : v,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="instant">{tr("Date and time")}</option>
+                      <option value="day">{tr("Date only")}</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+
+              <div className={styles.grid2}>
                 <ZonedDateInput
-                  label={tr("End time")}
-                  value={s.endAt ?? null}
-                  timeZone={data.edition.timeZone}
-                  optional
+                  label={
+                    isSingleTimeMilestone(s.kind)
+                      ? tr("Milestone {value0} time", { value0: i + 1 })
+                      : tr("Start time")
+                  }
                   onValidityChange={(valid) =>
                     setInvalid((old) =>
-                      old[s.id * 2 + 1] === !valid
+                      old[s.id * 2] === !valid
                         ? old
-                        : { ...old, [s.id * 2 + 1]: !valid },
+                        : { ...old, [s.id * 2]: !valid },
                     )
                   }
-                  onChange={(endAt) =>
+                  value={s.at}
+                  timeZone={data.edition.timeZone}
+                  optional
+                  onChange={(at) =>
                     setSchedule(
-                      schedule.map((v, j) => (j === i ? { ...v, endAt } : v)),
+                      schedule.map((v, j) => (j === i ? { ...v, at } : v)),
                     )
                   }
                 />
-                {s.at && s.endAt && Date.parse(s.endAt) < Date.parse(s.at) && (
-                  <p role="alert" className="error-text">
-                    {tr("End time must not precede start time")}
-                  </p>
+                {s.kind && !isSingleTimeMilestone(s.kind) && (
+                  <div>
+                    <ZonedDateInput
+                      label={tr("End time")}
+                      value={s.endAt ?? null}
+                      timeZone={data.edition.timeZone}
+                      optional
+                      onValidityChange={(valid) =>
+                        setInvalid((old) =>
+                          old[s.id * 2 + 1] === !valid
+                            ? old
+                            : { ...old, [s.id * 2 + 1]: !valid },
+                        )
+                      }
+                      onChange={(endAt) =>
+                        setSchedule(
+                          schedule.map((v, j) =>
+                            j === i ? { ...v, endAt } : v,
+                          ),
+                        )
+                      }
+                    />
+                    {s.at &&
+                      s.endAt &&
+                      Date.parse(s.endAt) < Date.parse(s.at) && (
+                        <p role="alert" className="error-text">
+                          {tr("End time must not precede start time")}
+                        </p>
+                      )}
+                  </div>
                 )}
-              </>
-            )}
-            <div className="actions">
-              <button
-                type="button"
-                className="secondary"
-                disabled={!i}
-                onClick={() =>
-                  setSchedule(
-                    schedule.map((v, j) =>
-                      j === i - 1 ? schedule[i] : j === i ? schedule[i - 1] : v,
-                    ),
-                  )
-                }
-              >
-                {tr("Move milestone ")}
-                {i + 1} {tr(" up")}
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setSchedule(schedule.filter((_, j) => i !== j))}
-              >
-                {tr("Remove milestone ")}
-                {i + 1}
-              </button>
+              </div>
             </div>
           </fieldset>
         ))}
-        <button
-          type="button"
-          className="secondary"
-          disabled={schedule.length >= 64}
-          onClick={() =>
-            setSchedule([
-              ...schedule,
-              {
-                kind: "draft",
-                label: milestoneNames.draft[0],
-                at: null,
-                id: nextId.current++,
-              },
-            ])
-          }
-        >
-          {tr("Add milestone")}
-        </button>
+
+        <div className="actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={schedule.length >= 64}
+            onClick={() =>
+              setSchedule([
+                ...schedule,
+                {
+                  kind: "draft",
+                  label: milestoneNames.draft[0],
+                  at: null,
+                  id: nextId.current++,
+                },
+              ])
+            }
+          >
+            {tr("Add milestone")}
+          </button>
+        </div>
+
         <Save
           data={data}
           saved={saved}
@@ -1322,6 +1557,7 @@ function Schedule({ data, saved }: EditorProps) {
     </ReadOnlyFields>
   );
 }
+
 function Publication({
   data,
   saved,
@@ -1330,86 +1566,145 @@ function Publication({
   const tr = useAppTranslations();
   const router = useRouter();
   const [confirmSlug, setConfirmSlug] = useState("");
+  const readyCount = data.readiness.filter((item) => item.ready).length;
 
   return (
     <ReadOnlyFields>
-      <section className="panel form-stack">
-        <h2>{tr("Publication")}</h2>
-        <p className="notice">
-          {data.edition.published
-            ? tr(
-                "Unpublishing hides tournament information and pauses registration. Existing competition records are preserved.",
-              )
-            : tr(
-                "Publishing makes approved information public. Registration stays paused until explicitly enabled in Registration settings.",
-              )}
-        </p>
-        <ConfirmMutation
-          label={
-            data.edition.published
-              ? tr("Unpublish tournament")
-              : tr("Publish tournament")
-          }
-          title={
-            data.edition.published
-              ? tr("Hide this tournament?")
-              : tr("Publish this tournament?")
-          }
-          description={tr(
-            "Review tournament identity, public wording and the effect on visibility before confirming.",
-          )}
-          url={`/api/admin/tournaments/${data.edition.slug}`}
-          payload={{
-            action: "publication",
-            expectedRevision: data.revision,
-            confirmed: true,
-            published: !data.edition.published,
-          } satisfies TournamentSettingsInput}
-          onSuccess={() => {
-            saved("Publication updated.");
-          }}
-        />
-        <InfoNote>
-          <p className="muted small">
-            {tr(
-              "Historical tournaments are retained. Mark an edition Completed in General settings; use visibility controls to archive it privately.",
-            )}
+      <div className={styles.sectionStack}>
+        <section className="panel form-stack">
+          <div className={styles.cardHeader}>
+            <div className={styles.cardTitleGroup}>
+              <h2 className={styles.cardTitle}>{tr("Publication")}</h2>
+            </div>
+            <span
+              className={styles.metaPill}
+              data-tone={data.edition.published ? "ok" : "warn"}
+            >
+              {data.edition.published ? tr("Published") : tr("Private draft")}
+            </span>
+          </div>
+
+          <p className="notice">
+            {data.edition.published
+              ? tr(
+                  "Unpublishing hides tournament information and pauses registration. Existing competition records are preserved.",
+                )
+              : tr(
+                  "Publishing makes approved information public. Registration stays paused until explicitly enabled in Registration settings.",
+                )}
           </p>
-        </InfoNote>
+
+          {data.readiness.length > 0 && (
+            <div className="form-stack">
+              <div className={styles.fieldLabelRow}>
+                <h3 className={styles.cardTitle}>
+                  {tr("Readiness checklist")}
+                </h3>
+                <span className={styles.metaPill}>
+                  {readyCount} / {data.readiness.length}
+                </span>
+              </div>
+              <ul className={styles.readinessGrid}>
+                {data.readiness.map((item) => (
+                  <li className={styles.readinessItem} key={item.label}>
+                    <span>{tr(item.label)}</span>
+                    <span
+                      className={styles.metaPill}
+                      data-tone={item.ready ? "ok" : "warn"}
+                    >
+                      {item.ready ? tr("Ready") : tr("Needs setup")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className={styles.publicationFooter}>
+            <InfoNote>
+              <p className="muted small">
+                {tr(
+                  "Historical tournaments are retained. Mark an edition Completed in General settings; use visibility controls to archive it privately.",
+                )}
+              </p>
+            </InfoNote>
+            <ConfirmMutation
+              label={
+                data.edition.published
+                  ? tr("Unpublish tournament")
+                  : tr("Publish tournament")
+              }
+              title={
+                data.edition.published
+                  ? tr("Hide this tournament?")
+                  : tr("Publish this tournament?")
+              }
+              description={tr(
+                "Review tournament identity, public wording and the effect on visibility before confirming.",
+              )}
+              url={`/api/admin/tournaments/${data.edition.slug}`}
+              payload={
+                {
+                  action: "publication",
+                  expectedRevision: data.revision,
+                  confirmed: true,
+                  published: !data.edition.published,
+                } satisfies TournamentSettingsInput
+              }
+              onSuccess={() => {
+                saved("Publication updated.");
+              }}
+            />
+          </div>
+        </section>
+
         {canDeleteDraft && isBlankTournamentDraft(data.edition) && (
-          <ConfirmMutation
-            label={tr("Delete unused draft")}
-            title={tr("Delete this unused draft?")}
-            description={tr(
-              "Only blank drafts that have never been used can be deleted. Saved history is retained; the draft will disappear from tournament pages.",
-            )}
-            url={`/api/admin/tournaments/${data.edition.slug}/delete-draft`}
-            payload={{
-              expectedRevision: data.revision,
-              confirmed: true,
-              confirmSlug,
-            } satisfies DeleteTournamentDraftInput}
-            canConfirm={confirmSlug === data.edition.slug}
-            onError={saved}
-            onSuccess={() => router.replace("/admin/tournaments")}
-          >
-            <p>
-              {data.edition.name} · {data.edition.slug}
-            </p>
-            <label className="field">
-              <span>{tr("Type the draft slug to confirm")}</span>
-              <input
-                autoComplete="off"
-                value={confirmSlug}
-                onChange={(event) => setConfirmSlug(event.target.value)}
-              />
-            </label>
-          </ConfirmMutation>
+          <section className={styles.dangerZone}>
+            <div>
+              <h3>{tr("Delete unused draft")}</h3>
+              <p>
+                {tr(
+                  "Only blank drafts that have never been used can be deleted. Saved history is retained; the draft will disappear from tournament pages.",
+                )}
+              </p>
+            </div>
+            <ConfirmMutation
+              label={tr("Delete unused draft")}
+              title={tr("Delete this unused draft?")}
+              description={tr(
+                "Only blank drafts that have never been used can be deleted. Saved history is retained; the draft will disappear from tournament pages.",
+              )}
+              url={`/api/admin/tournaments/${data.edition.slug}/delete-draft`}
+              payload={
+                {
+                  expectedRevision: data.revision,
+                  confirmed: true,
+                  confirmSlug,
+                } satisfies DeleteTournamentDraftInput
+              }
+              canConfirm={confirmSlug === data.edition.slug}
+              onError={saved}
+              onSuccess={() => router.replace("/admin/tournaments")}
+            >
+              <p>
+                {data.edition.name} · {data.edition.slug}
+              </p>
+              <label className="field">
+                <span>{tr("Type the draft slug to confirm")}</span>
+                <input
+                  autoComplete="off"
+                  value={confirmSlug}
+                  onChange={(event) => setConfirmSlug(event.target.value)}
+                />
+              </label>
+            </ConfirmMutation>
+          </section>
         )}
-      </section>
+      </div>
     </ReadOnlyFields>
   );
 }
+
 export function TournamentEditor({
   data,
   canDeleteDraft = false,
@@ -1434,8 +1729,128 @@ export function TournamentEditor({
       : "general";
   const [message, setMessage] = useState("");
   const props = { data, saved: setMessage };
+
+  const switchSection = (next: string) => {
+    router.replace(
+      `/admin/tournaments/${data.edition.slug}/settings?section=${next}`,
+      { scroll: false },
+    );
+    setMessage("");
+  };
+
+  const readyCount = data.readiness.filter((item) => item.ready).length;
+  const registrationState = data.registrationPaused
+    ? tr("Paused")
+    : data.edition.registration?.enabled
+      ? tr("Enabled")
+      : tr("Not enabled");
+  const statusLabel =
+    data.edition.status === "live"
+      ? tr("Live")
+      : data.edition.status === "completed"
+        ? tr("Completed")
+        : tr("Upcoming");
+  const appearanceText = data.edition.defaultAppearance
+    ? appearanceLabel(data.edition.defaultAppearance, tr)
+    : tr("Use site default");
+
   return (
     <div className="tournament-settings">
+      <div
+        className={styles.statusRibbon}
+        role="region"
+        aria-label={tr("Settings overview")}
+      >
+        <button
+          type="button"
+          className={styles.ribbonCard}
+          onClick={() => switchSection("publication")}
+        >
+          <span className={styles.ribbonLabel}>{tr("Publication")}</span>
+          <span className={styles.ribbonValue}>
+            <span
+              className={styles.dot}
+              data-tone={data.edition.published ? "ok" : "warn"}
+              aria-hidden="true"
+            />
+            {data.edition.published ? tr("Published") : tr("Private draft")}
+          </span>
+          <span className={styles.ribbonSub}>
+            {statusLabel} · #{data.revision}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={styles.ribbonCard}
+          onClick={() => switchSection("registration")}
+        >
+          <span className={styles.ribbonLabel}>{tr("Registration")}</span>
+          <span className={styles.ribbonValue}>
+            <span
+              className={styles.dot}
+              data-tone={
+                data.edition.registration?.enabled && !data.registrationPaused
+                  ? "ok"
+                  : "warn"
+              }
+              aria-hidden="true"
+            />
+            {registrationState}
+          </span>
+          <span className={styles.ribbonSub}>
+            {tr("{count, plural, one {# question} other {# questions}}", {
+              count: data.edition.registration?.questions.length ?? 0,
+            })}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={styles.ribbonCard}
+          onClick={() =>
+            switchSection(data.readiness.length ? "publication" : "schedule")
+          }
+        >
+          <span className={styles.ribbonLabel}>
+            {data.readiness.length
+              ? tr("Readiness checklist")
+              : tr("Milestones")}
+          </span>
+          <span className={styles.ribbonValue}>
+            <span
+              className={styles.dot}
+              data-tone={
+                data.readiness.length
+                  ? readyCount === data.readiness.length
+                    ? "ok"
+                    : "warn"
+                  : data.edition.schedule.length > 0
+                    ? "ok"
+                    : undefined
+              }
+              aria-hidden="true"
+            />
+            {data.readiness.length
+              ? `${readyCount} / ${data.readiness.length}`
+              : String(data.edition.schedule.length)}
+          </span>
+          <span className={styles.ribbonSub}>{data.edition.slug}</span>
+        </button>
+
+        <button
+          type="button"
+          className={styles.ribbonCard}
+          onClick={() => switchSection("general")}
+        >
+          <span className={styles.ribbonLabel}>
+            {tr("Default tournament appearance")}
+          </span>
+          <span className={styles.ribbonValue}>{appearanceText}</span>
+          <span className={styles.ribbonSub}>{data.edition.timeZone}</span>
+        </button>
+      </div>
+
       <WorkspaceTabs
         appearance="line"
         id={id}
@@ -1451,13 +1866,7 @@ export function TournamentEditor({
             ? [{ value: "discord", label: "Discord notifications" }]
             : []),
         ]}
-        onChange={(next) => {
-          router.replace(
-            `/admin/tournaments/${data.edition.slug}/settings?section=${next}`,
-            { scroll: false },
-          );
-          setMessage("");
-        }}
+        onChange={switchSection}
       />
       <div
         role="tabpanel"
