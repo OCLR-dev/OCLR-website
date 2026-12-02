@@ -1,9 +1,10 @@
 # Background player analytics (#916)
 
 The same background job computes the cross-season performance (MRA v4), career
-and beatmap leaderboards. Player pages read one player's saved MRA. The three
-ranking pages and their public API resources read saved results and show a pending
-state when a current snapshot is unavailable.
+and beatmap leaderboards, then the dominance graph. Player pages read one player's
+saved MRA. Ranking pages and their public API resources read saved results and show
+a pending state when a current snapshot is unavailable. The dominance page reads
+only a saved graph for all seasons or the selected season.
 
 ## Consistency and retained data
 
@@ -36,6 +37,46 @@ invalidated result stays pending. Web reads never fill the cache. Bump
 `PLAYER_LEADERBOARD_PROJECTOR` or the corresponding policy in
 `ranking-snapshot-cache.ts` when projection semantics change.
 
+## Dominance snapshots
+
+Migration `0149_dominance_snapshots.sql` adds `dominance_snapshots`. Each source
+version stores one graph for all public seasons (`scope = ''`) and one per public
+season slug. The web reader checks the current source and validates the saved
+shape; a missing, invalid or superseded graph returns empty arrays with the
+selected public seasons in `unavailableEditions`, using the existing unavailable
+notice. It never reads map plays, constructs relationships, fetches osu! data or
+writes snapshots. Invalid season selection remains a 404.
+
+The source includes the existing performance/career manifests, accepted directory
+identities, coach/captain metadata, published current names, saved profiles and BP
+estimates. Approved live import IDs/fingerprints, normalized game data and result
+game claims are included too. Large saved payloads are hashed row by row inside
+PostgreSQL; only digests reach the web process. Withdrawals and publication changes
+invalidate old graphs immediately. PP/profile changes conservatively invalidate all
+scopes. There is no stale-result fallback or request-time population calculation.
+Bump `DOMINANCE_PROJECTOR` when graph, relationship or pp selection rules change.
+
+The existing refresh script/timer also refreshes dominance and reports a separate
+`dominance` status. Both workers use the same advisory transaction lock, preventing
+overlapping expensive projections across processes. The dominance worker calculates
+scopes serially, validates each graph, rechecks the source and commits its scopes
+atomically. A read/projection failure rolls back this worker; a source change
+returns `superseded`. The earlier leaderboard transaction can already have committed.
+Unchanged scopes are skipped. `--apply --rebuild` replaces invalid graphs with new
+versions; prior snapshots remain retained, as with the other saved rankings.
+
+After an approved migration, run the existing `db:refresh-player-leaderboard`
+command below once with `--apply` to warm the cache. Until then the dominance page
+shows unavailable data. Runtime permissions must include SELECT/INSERT on
+`dominance_snapshots`. The existing service's five-minute budget includes both
+workers; operators should check count-only status and job duration after activation.
+No production timing or memory measurement is implied by this implementation.
+
+Read contract **1.56.0** adds `/api/v1/statistics/dominance?edition=<slug>`.
+Remote frontends read this saved resource without a local database. Earlier
+backends show unavailable data until upgraded; they never trigger remote archive
+fan-out to reconstruct the graph.
+
 ## Preview and first calculation
 
 Use a reviewed release after the normal backed-up migration/deployment. Runtime
@@ -60,8 +101,8 @@ SH
 
 No arguments also previews without writing. Count-only statuses are `pending`,
 `current`, `updated`, `busy` and `superseded`. The output includes separate
-career and beatmap statuses. `--apply --rebuild` recomputes all three rankings
-while retaining prior versions. Missing source digests fail closed;
+career, beatmap and dominance statuses. `--apply --rebuild` recomputes all rankings
+and dominance scopes while retaining prior versions. Missing source digests fail closed;
 use the reviewed archive-normalization workflow to repair metadata. Diagnostics
 never print driver SQL, connection strings or raw sources.
 

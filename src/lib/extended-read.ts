@@ -32,6 +32,10 @@ export async function extendedRead(
       return (await import("./saved-rankings")).databaseCareerLeaderboard();
     case "beatmapLeaderboard":
       return (await import("./saved-rankings")).databaseBeatmapLeaderboard();
+    case "playerDominanceGraph":
+      return (await import("./player-dominance")).databasePlayerDominanceGraph(
+        slugSchema.optional().parse(query.get("edition") ?? undefined),
+      );
     case "publicPlayerMra":
       return (await import("./player-leaderboard")).databasePublicPlayerMra(
         playerId,

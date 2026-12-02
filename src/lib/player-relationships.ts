@@ -77,6 +77,7 @@ export async function playerRelationships(
 export async function enrichPlayerRelationshipPp(
   rows: readonly PlayerRelationshipIdentity[],
   groups: readonly (readonly PlayerRelationshipIdentity[])[] = [rows],
+  strict = false,
 ): Promise<void> {
   // Remote directories already provide all permitted pp. Saved BP estimates
   // have no public remote bulk resource, so never fall back to a local database.
@@ -90,7 +91,10 @@ export async function enrichPlayerRelationshipPp(
   const saved = await db()
     .transaction(() => cachedDirectoryStatistics(ids))
     .then((result) => result.statistics)
-    .catch(() => new Map<number, { pp: number | null }>());
+    .catch((error) => {
+      if (strict) throw error;
+      return new Map<number, { pp: number | null }>();
+    });
   // Keep the published-pp fallback scoped to each subject's own seasons. A
   // global graph must not borrow another subject's unrelated historical pp.
   const officialGroups = groups.map((group) => {
@@ -117,7 +121,10 @@ export async function enrichPlayerRelationshipPp(
   const derived = missingPpIds.length
     ? await db()
         .transaction(() => readDerivedPlayerPp(missingPpIds))
-        .catch(() => new Map<number, number | null>())
+        .catch((error) => {
+          if (strict) throw error;
+          return new Map<number, number | null>();
+        })
     : new Map<number, number | null>();
   for (const { group, officialById } of officialGroups)
     for (const row of group) {

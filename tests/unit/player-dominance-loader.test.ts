@@ -27,7 +27,8 @@ vi.mock("../../src/lib/player-best-scores", () => ({
   readDerivedPlayerPp: mocks.derived,
 }));
 
-import { playerDominanceGraph } from "../../src/lib/player-dominance";
+// Existing graph/pp semantics now exercise the background projector.
+import { projectPlayerDominanceGraph as playerDominanceGraph } from "../../src/lib/player-dominance-projector";
 import {
   playerRelationships,
   summarizePlayerRelationships,

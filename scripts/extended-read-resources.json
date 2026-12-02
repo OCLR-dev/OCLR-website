@@ -639,6 +639,16 @@
     "scope": "tournaments:read"
   },
   {
+    "module": "player-dominance",
+    "fn": "playerDominanceGraph",
+    "id": "playerDominanceGraph",
+    "path": "/statistics/dominance",
+    "args": ["edition"],
+    "public": true,
+    "query": ["edition"],
+    "scope": "tournaments:read"
+  },
+  {
     "module": "player-leaderboard",
     "fn": "publicPlayerMra",
     "id": "publicPlayerMra",
