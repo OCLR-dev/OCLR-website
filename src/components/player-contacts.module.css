@@ -6,13 +6,8 @@
   max-width: 100%;
   scroll-margin-top: 7rem;
 }
-.caption,
 .feedback {
   font-size: var(--text-support);
-}
-.caption {
-  margin-inline-end: 0.2rem;
-  color: var(--site-muted);
 }
 .group :is(button, a).control,
 .group button.unlink {

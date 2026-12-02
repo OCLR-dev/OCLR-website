@@ -29,7 +29,6 @@ export function PlayerContactSettings({
   const { refreshing, refresh } = usePendingRefresh();
   const pending = busy || refreshing;
   const callbackMessages: Record<string, string> = {
-    linked: tr("Discord account linked."),
     cancelled: tr("Discord linking cancelled."),
     failed: tr("Discord linking failed. Please try again."),
     taken: tr("This Discord account is already linked to another player."),
@@ -83,7 +82,6 @@ export function PlayerContactSettings({
         role="group"
         aria-label={tr("Public contact details")}
       >
-        <span className={styles.caption}>{tr("Public contact details")}</span>
         <button
           type="button"
           popoverTarget="qq-editor"
