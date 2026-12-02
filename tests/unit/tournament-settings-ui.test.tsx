@@ -102,17 +102,11 @@ describe("TournamentEditor redesigned UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
 
-  it("renders the settings overview ribbon, consolidated general cards, and preserved test contracts", () => {
+  it("opens settings with section tabs and consolidated general cards", () => {
     const html = renderEditor(sampleWorkspace());
 
-    // Overview status ribbon
-    expect(html).toContain('aria-label="Settings overview"');
-    expect(html).toContain("Published");
-    expect(html).toContain("Live · #18");
-    expect(html).toContain("2 / 3");
-    expect(html).toContain("S10 · Skyline Pop");
-
-    // Preserved tab labels & general selectors
+    expect(html).not.toContain('aria-label="Settings overview"');
+    expect(html).toContain('role="tablist" aria-label="Tournament settings"');
     expect(html).toContain("general-settings");
     expect(html).toContain("settings-artwork-grid");
     expect(html).toContain("settings-save");

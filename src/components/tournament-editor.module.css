@@ -1,82 +1,3 @@
-/* Top compact status overview ribbon */
-.statusRibbon {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.65rem;
-  margin-bottom: 1rem;
-}
-
-.statusRibbon > button.ribbonCard {
-  display: grid;
-  gap: 0.16rem;
-  align-content: start;
-  padding: 0.62rem 0.85rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--site-border);
-  background: var(--site-surface);
-  color: var(--site-foreground);
-  text-align: left;
-  cursor: pointer;
-  min-width: 0;
-  transition:
-    border-color 140ms ease,
-    background-color 140ms ease;
-}
-
-.statusRibbon > button.ribbonCard:is(:hover, :focus-visible) {
-  border-color: var(--site-accent);
-  background: var(--site-raised);
-}
-
-.ribbonLabel {
-  font-size: var(--text-label);
-  font-weight: 700;
-  color: var(--site-muted);
-  letter-spacing: 0.03em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ribbonValue {
-  display: flex;
-  align-items: center;
-  gap: 0.38rem;
-  font-size: var(--text-small);
-  font-weight: 750;
-  color: var(--site-foreground);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ribbonSub {
-  font-size: var(--text-label);
-  color: var(--site-muted);
-  font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dot {
-  display: inline-block;
-  width: 0.48rem;
-  height: 0.48rem;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--site-muted);
-}
-
-.dot[data-tone="ok"] {
-  background: var(--site-success, #0f9d58);
-}
-
-.dot[data-tone="warn"] {
-  background: var(--site-warning, #d97706);
-}
-
 /* Section and card grids */
 .sectionStack {
   display: grid;
@@ -209,6 +130,7 @@
 
 .artworkFrame {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   height: 112px;
   border-radius: 0.55rem;
@@ -459,7 +381,6 @@
   color: var(--site-danger, #b91c1c);
 }
 
-:global([data-appearance="retro-arcade"]) .statusRibbon > button.ribbonCard,
 :global([data-appearance="retro-arcade"]) .toggleBox,
 :global([data-appearance="retro-arcade"]) .artworkTile,
 :global([data-appearance="retro-arcade"]) .itemCard,
@@ -470,9 +391,6 @@
 }
 
 @media (max-width: 860px) {
-  .statusRibbon {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .grid2,
   .grid3,
   .readinessGrid {
@@ -480,23 +398,10 @@
   }
 }
 
-@media (max-width: 480px) {
-  .statusRibbon {
-    gap: 0.5rem;
-  }
-  .statusRibbon > button.ribbonCard {
-    padding: 0.52rem 0.68rem;
-  }
-}
-
 @media (forced-colors: active) {
-  .statusRibbon > button.ribbonCard,
   .toggleBox,
   .itemCard,
   .dangerZone {
     border: 1px solid CanvasText;
-  }
-  .statusRibbon > button.ribbonCard:is(:hover, :focus-visible) {
-    border-color: Highlight;
   }
 }
