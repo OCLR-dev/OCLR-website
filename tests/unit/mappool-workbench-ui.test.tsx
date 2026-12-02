@@ -4,6 +4,11 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import { SelectionWorkbench } from "../../src/components/mappool-workbench";
+import { CommentBodyWithBids } from "../../src/components/comment-bid-preview";
+import {
+  hasCommentBidRef,
+  parseCommentBidRefs,
+} from "../../src/lib/comment-bid-refs";
 import { candidateLimit } from "../../src/lib/mappool-workbench-model";
 import type { SelectionWorkspace } from "../../src/lib/mappool-workbench-reads";
 
@@ -173,5 +178,81 @@ describe("SelectionWorkbench redesigned UI", () => {
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain("Hide importer");
     expect(html).not.toContain('aria-label="Filter and sort"');
+  });
+
+  it("uses dense workbench rows with inline skillsets and a docked discussion drawer instead of public MapCardBand", () => {
+    const richData: SelectionWorkspace = {
+      ...populatedData,
+      candidates: [
+        {
+          ...populatedData.candidates[0],
+          skillsetTags: ["jump", "stream", "tech", "aim-consistency"],
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <SelectionWorkbench
+          slug="s11"
+          initialData={richData}
+          writable
+          viewerId={1001}
+          officialPools={null}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    // No longer reuses public MapCardBand card style
+    expect(html).not.toContain("map-browse-card--band");
+
+    // Dense stats + inline skillsets (+1 overflow for 4 tags)
+    expect(html).toContain("6.04 ★");
+    expect(html).toContain("CS 4.2");
+    expect(html).toContain("AR 9.4");
+    expect(html).toContain("OD 8.8");
+    expect(html).toContain("HP 5.8");
+    expect(html).toContain(">+1</span>");
+    expect(html).toContain('aria-label="Edit tags"');
+
+    // Docked discussion drawer with search, #BID filter, and composer hint
+    expect(html).toContain("<aside");
+    expect(html).toContain('aria-label="Search comments"');
+    expect(html).toContain("#BID only");
+    expect(html).toContain("Use #BID (e.g. #4512389)");
+  });
+
+  it("parses #bid comment references on clean boundaries and renders clickable preview triggers safely", () => {
+    expect(
+      parseCommentBidRefs(
+        "Compare #4512389 with (#3982110)，還有 #4120885！忽略 https://osu.ppy.sh/beatmapsets/1#osu/222 與 foo#999 與 #0",
+      ),
+    ).toEqual([
+      { type: "text", value: "Compare " },
+      { type: "bid", raw: "#4512389", beatmapId: 4512389 },
+      { type: "text", value: " with (" },
+      { type: "bid", raw: "#3982110", beatmapId: 3982110 },
+      { type: "text", value: ")，還有 " },
+      { type: "bid", raw: "#4120885", beatmapId: 4120885 },
+      {
+        type: "text",
+        value:
+          "！忽略 https://osu.ppy.sh/beatmapsets/1#osu/222 與 foo#999 與 #0",
+      },
+    ]);
+    expect(hasCommentBidRef("Check #4512389")).toBe(true);
+    expect(hasCommentBidRef("No refs here #0 foo#123")).toBe(false);
+
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <CommentBodyWithBids
+          body="Compare #4512389 <script>alert(1)</script>"
+          onSelectBid={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain(">#4512389</button>");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).not.toContain("<script>");
   });
 });
