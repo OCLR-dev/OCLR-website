@@ -1,5 +1,6 @@
 import type { PublicPlayer } from "./read-api-contract";
 import { csv } from "./csv";
+import { teamsInPickOrder } from "./draft-order";
 
 /** Client-safe projection: callers supply only edition-public facts. */
 export type DirectoryPlayer = {
@@ -141,13 +142,15 @@ export function directoryErrors(state: DirectoryState) {
   return errors;
 }
 
-export function directoryOptions(players: DirectoryPlayer[]) {
+export function directoryOptions(
+  players: DirectoryPlayer[],
+  teamOrder: string[] = [],
+) {
+  const teams = [
+    ...new Map(players.flatMap((p) => p.teams).map((t) => [t.id, t])).values(),
+  ];
   return {
-    teams: [
-      ...new Map(
-        players.flatMap((p) => p.teams).map((t) => [t.id, t]),
-      ).values(),
-    ],
+    teams: teamsInPickOrder(teams, teamOrder, (team) => team.id),
     roles: [...new Set(players.flatMap((p) => p.roles))],
     freeAgent: players.some((p) => p.freeAgent),
     rank: players.some((p) => directoryMetricValue(p.rank, "rank") !== null),
@@ -188,6 +191,7 @@ export function directoryPlayersCsv(players: DirectoryPlayer[]) {
 export function selectDirectoryPlayers<T extends DirectoryPlayer>(
   players: T[],
   state: DirectoryState,
+  teamOrder: string[] = [],
 ): T[] {
   if (directoryErrors(state).length) return [];
   // Merge repeated public facts defensively; UID remains the sole identity.
@@ -264,13 +268,12 @@ export function selectDirectoryPlayers<T extends DirectoryPlayer>(
       return (x - y) * (direction === "asc" ? 1 : -1) || a.id - b.id;
     });
   if (state.group === "team") {
-    const groups = [...new Set(players.map((p) => p.teams[0]?.id ?? ""))];
-    // Stable sort keeps the requested order inside each original team group.
-    rows.sort(
-      (a, b) =>
-        groups.indexOf(a.teams[0]?.id ?? "") -
-        groups.indexOf(b.teams[0]?.id ?? ""),
-    );
+    // Keep teams missing from the published order together, ahead of teamless players.
+    const order = [...teamOrder];
+    for (const player of unique.values()) {
+      if (player.teams[0]) order.push(player.teams[0].id);
+    }
+    return teamsInPickOrder(rows, order, (player) => player.teams[0]?.id ?? "");
   }
   return rows;
 }

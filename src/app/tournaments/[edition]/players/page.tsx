@@ -17,6 +17,7 @@ import {
   publicDirectoryPlayer,
 } from "@/lib/player-directory";
 import { HttpError } from "@/lib/http";
+import { databasePublishedTeamOrder } from "@/lib/team-reads";
 import { getPublicEdition } from "@/lib/content";
 import { notFound } from "next/navigation";
 import { Action, PageHeading } from "@/components/ui";
@@ -47,10 +48,17 @@ async function PlayersContent({
 
   const { edition } = await params;
   const remote = remoteMode();
+  let teamOrder: string[] = [];
   if (remote) {
     const archivePage = await historicalPage(edition, "players");
     if (archivePage) return archivePage;
-    if (!(await frontendTournament(edition))) notFound();
+    const tournament = await frontendTournament(edition);
+    if (!tournament) notFound();
+    const { overview } = tournament;
+    if (overview.kind === "database")
+      teamOrder = overview.teams.map((team) => team.id);
+    else if (overview.kind === "preview")
+      teamOrder = overview.document.teams.map((team) => team.name);
   } else {
     // The edition layout already uses this request-scoped read.
     const currentEdition = await getPublicEdition(edition);
@@ -69,7 +77,12 @@ async function PlayersContent({
     return (
       <>
         <PageHeading title={tr("Players")} />
-        <EventPlayers edition={edition} players={preview.players} preview />
+        <EventPlayers
+          edition={edition}
+          players={preview.players}
+          teamOrder={preview.teams}
+          preview
+        />
       </>
     );
   const base = `/tournaments/${edition}/players`;
@@ -95,6 +108,11 @@ async function PlayersContent({
   }
   // Filtering runs over the complete public collection, including remote pages.
   const { rows, refreshIds } = await frontendPlayers(edition);
+  if (
+    !remote &&
+    rows.some((player) => player.team || player.coachedTeams.length)
+  )
+    teamOrder = await databasePublishedTeamOrder(edition);
   const showRatings = edition === importedRatingsEdition;
   const osuIds = rows.map((player) => player.osuId);
   const otrRatings =
@@ -123,6 +141,7 @@ async function PlayersContent({
       <EventPlayers
         edition={edition}
         remote={remote}
+        teamOrder={teamOrder}
         signedIn={Boolean(viewer)}
         viewerId={viewer?.osuId}
         reactionDirectory={reactionDirectory}

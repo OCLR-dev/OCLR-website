@@ -32,8 +32,15 @@ const browserQuery = () => window.location.search.slice(1);
 
 export function usePlayerDirectory<T extends DirectoryPlayer>(
   players: T[],
-  grouped = false,
-  otrLoading = false,
+  {
+    grouped = false,
+    otrLoading = false,
+    teamOrder,
+  }: {
+    grouped?: boolean;
+    otrLoading?: boolean;
+    teamOrder?: string[];
+  } = {},
 ) {
   const params = useSearchParams();
   // History updates are transitions in Next. Subscribe synchronously as well so
@@ -73,8 +80,10 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
   return {
     state,
     update,
-    rows: waitingForRating ? [] : selectDirectoryPlayers(players, state),
-    options: directoryOptions(players),
+    rows: waitingForRating
+      ? []
+      : selectDirectoryPlayers(players, state, teamOrder),
+    options: directoryOptions(players, teamOrder),
     errors,
     total: new Set(players.map((p) => p.id)).size,
     waitingForRating,

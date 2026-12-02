@@ -22,11 +22,13 @@ export type ArchiveDirectoryPlayer = DirectoryPlayer & {
 
 export function ArchivePlayerSearch({
   players,
+  teamOrder,
 }: {
   players: ArchiveDirectoryPlayer[];
+  teamOrder?: string[];
 }) {
   const tr = useAppTranslations();
-  const directory = usePlayerDirectory(players);
+  const directory = usePlayerDirectory(players, { teamOrder });
   const [limit, setLimit] = useState(PAGE_SIZE);
   const filterKey = JSON.stringify(directory.state);
   const [windowFilter, setWindowFilter] = useState(filterKey);
