@@ -4,7 +4,8 @@
   min-width: 0;
 }
 
-.overviewStack > :global(.page-heading) {
+:global(.admin-workspace) .overviewStack > :global(header.page-heading),
+.overviewStack > :global(header.page-heading) > h1 {
   margin-bottom: 0;
 }
 
