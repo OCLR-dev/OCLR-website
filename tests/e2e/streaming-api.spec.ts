@@ -65,6 +65,7 @@ test.describe("streaming API credentials", () => {
     await page
       .getByRole("button", { name: "Revoke token", exact: true })
       .click();
+    await page.getByText("API access history", { exact: true }).click();
     await expect(page.getByText("Revoked", { exact: true })).toBeVisible();
     for (const theme of ["light", "dark"]) {
       await page.evaluate(

@@ -50,6 +50,54 @@ export function ApiAccessHistory({
     timeStyle: "short",
     timeZone: "UTC",
   });
+  const recentEntries = entries.slice(0, 50).map((entry) => {
+    const expiry = new Date(entry.expiresAt);
+    const closed = Boolean(entry.revokedAt) || expiry.getTime() <= confirmedAt;
+    const status = entry.revokedAt
+      ? tr("Revoked")
+      : closed
+        ? tr("Expired")
+        : blocked || expiry.getTime() <= now
+          ? tr("Unconfirmed")
+          : null;
+    return { entry, closed, status, expiry };
+  });
+  const current = recentEntries.filter(({ closed }) => !closed);
+  const history = recentEntries.filter(({ closed }) => closed);
+
+  function renderEntries(items: typeof recentEntries) {
+    return (
+      <ul className={styles.list}>
+        {items.map(({ entry, status, expiry }) => (
+          <li key={entry.id}>
+            <div className={styles.identity}>
+              <strong>{entry.title}</strong>
+              <span>{entry.scopeText}</span>
+            </div>
+            <time dateTime={entry.expiresAt}>
+              {expiryText(formatter.format(expiry))}
+            </time>
+            <div className={styles.action}>
+              {status ? (
+                <span>{status}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={pending}
+                  aria-busy={pending && activeAction === entry.id}
+                  onClick={() => onRevoke(entry.id)}
+                >
+                  {tr("Revoke token")}
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <section className={styles.history} aria-labelledby="developer-existing">
       <h2 id="developer-existing">{tr("Your API access")}</h2>
@@ -61,48 +109,14 @@ export function ApiAccessHistory({
           {notice}
         </p>
       )}
-      {entries.length ? (
-        <ul className={styles.list}>
-          {entries.slice(0, 50).map((entry) => {
-            const expiry = new Date(entry.expiresAt);
-            const status = entry.revokedAt
-              ? tr("Revoked")
-              : expiry.getTime() <= confirmedAt
-                ? tr("Expired")
-                : blocked || expiry.getTime() <= now
-                  ? tr("Unconfirmed")
-                  : null;
-            return (
-              <li key={entry.id}>
-                <div className={styles.identity}>
-                  <strong>{entry.title}</strong>
-                  <span>{entry.scopeText}</span>
-                </div>
-                <time dateTime={entry.expiresAt}>
-                  {expiryText(formatter.format(expiry))}
-                </time>
-                <div className={styles.action}>
-                  {status ? (
-                    <span>{status}</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={pending}
-                      aria-busy={pending && activeAction === entry.id}
-                      onClick={() => onRevoke(entry.id)}
-                    >
-                      {tr("Revoke token")}
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className={styles.empty}>{emptyMessage}</p>
+      {current.length > 0 && renderEntries(current)}
+      {history.length > 0 && (
+        <details className={styles.archive}>
+          <summary>{tr("API access history")}</summary>
+          {renderEntries(history)}
+        </details>
       )}
+      {!recentEntries.length && <p className={styles.empty}>{emptyMessage}</p>}
     </section>
   );
 }

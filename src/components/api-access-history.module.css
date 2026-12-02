@@ -12,6 +12,25 @@
   color: var(--color-muted);
   font-size: var(--text-support);
 }
+.archive {
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: var(--color-surface);
+}
+.list + .archive {
+  margin-top: 0.75rem;
+}
+.archive > summary {
+  min-height: var(--button-height);
+  padding: 0.7rem 0.85rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+.archive > .list {
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: transparent;
+}
 .list {
   list-style: none;
   margin: 0;
