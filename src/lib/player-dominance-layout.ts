@@ -474,13 +474,14 @@ type Component = {
 function* compactFan(
   spread: number,
   remaining: number,
+  pitch = DOMINANCE_EDGE_LENGTH + 16,
 ): Generator<Point, never, unknown> {
-  const pitch = DOMINANCE_EDGE_LENGTH + 16;
   const fullCircle = spread === TAU;
   for (let ring = 1; ; ring++) {
     const radius = ring * pitch;
-    // A 272-unit chord exceeds the padded label diagonal (about 257 units).
+    // The default 272-unit chord exceeds the padded label diagonal (about 257).
     // Equal radial spacing also separates labels belonging to adjacent rings.
+    // Smaller search pitches need explicit collision checks for every candidate.
     const step = 2 * Math.asin(pitch / (2 * radius));
     const capacity = Math.max(1, Math.floor(spread / step));
     const count = remaining > 0 ? Math.min(capacity, remaining) : capacity;
@@ -626,11 +627,14 @@ function grow(
         // A dense ancestor's spokes can block every edge-clear candidate, even
         // where labels still fit nearby. Search local rings without reserving
         // edge clearance before escaping past the entire component's bounds.
-        // Like dense fans, prefer short connections and readable labels here.
-        const nearby = compactFan(TAU, 0);
+        // Sample more finely than a new fan: its default 272-unit pitch can
+        // miss gaps between existing labels. Collision checks still enforce
+        // label separation. These 512 candidates stay within 13 half-length
+        // rings, keeping this local search closer than seven edge lengths.
+        const nearby = compactFan(TAU, 0, DOMINANCE_EDGE_LENGTH / 2);
         const cos = Math.cos(bearing);
         const sin = Math.sin(bearing);
-        for (let attempt = 0; !chosen && attempt < 96; attempt++) {
+        for (let attempt = 0; !chosen && attempt < 512; attempt++) {
           const candidate = nearby.next().value;
           const point = {
             x: parentPoint.x + candidate.x * cos - candidate.y * sin,
