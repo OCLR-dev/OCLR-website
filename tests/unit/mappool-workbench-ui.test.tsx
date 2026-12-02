@@ -143,6 +143,7 @@ describe("SelectionWorkbench redesigned UI", () => {
     expect(html).toContain("hidden");
 
     // Mod tabs with exact labels and empty flags
+    expect(html).toContain(">All mods (2)</button>");
     expect(html).toContain(">Unassigned (1)</button>");
     expect(html).toContain(">NM (1)</button>");
     expect(html).toContain(">HD (0)</button>");

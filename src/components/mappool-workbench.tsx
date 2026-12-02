@@ -1,12 +1,24 @@
 "use client";
 import { competitionStageLabel } from "@/lib/competition-stage";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type {
   CandidateComments,
   SelectionWorkspace,
 } from "@/lib/mappool-workbench-reads";
 import type { CandidatePreview } from "@/lib/mappool-write-contracts";
+import {
+  baseDifficulty,
+  displayDifficulty,
+  type DifficultyDisplay,
+} from "@/lib/difficulty-display";
 import type { BeatmapMetadata } from "@/lib/mappool-model";
 import {
   formatBeatmapDuration,
@@ -15,6 +27,8 @@ import {
 } from "@/lib/mappool-model";
 import {
   candidateCategories,
+  candidateDifficultyConfigurations,
+  candidateFreeMods,
   type CandidateCategory,
   candidateLimit,
   commentLength,
@@ -39,6 +53,80 @@ import {
   type BidPreviewState,
 } from "./comment-bid-preview";
 import styles from "./mappool-workbench.module.css";
+
+type Candidate = SelectionWorkspace["candidates"][number];
+
+function candidateDifficulties(candidate: Candidate) {
+  const { metadata, category, beatmapId } = candidate;
+  const input = {
+    beatmapId,
+    category,
+    base: baseDifficulty(metadata),
+    ruleset: metadata.mode,
+    checksum: metadata.checksum,
+    attributes: metadata.attributes,
+    snapshot: metadata.difficultySnapshot,
+  };
+  return (category === "FM" ? candidateFreeMods : ([""] as const)).map((fm) =>
+    displayDifficulty(input, {
+      adjusted: candidateDifficultyConfigurations(category).length > 0,
+      fm,
+    }),
+  );
+}
+
+function CandidateStats({
+  difficulties,
+  compact = false,
+}: {
+  difficulties: DifficultyDisplay[];
+  compact?: boolean;
+}) {
+  const tr = useAppTranslations();
+  return difficulties.map(({ values, status, configuration }) => (
+    <div
+      className={styles.denseStatSet}
+      key={configuration}
+      data-mod={
+        status === "adjusted" || status === "missing"
+          ? configuration
+          : undefined
+      }
+    >
+      <div className={styles.denseStatTop}>
+        {(status === "adjusted" || status === "missing") && (
+          <span className={styles.denseStatMod}>{configuration}</span>
+        )}
+        <span
+          className={styles.denseSr}
+          title={status === "missing" ? tr("Not calculated") : undefined}
+        >
+          {formatBeatmapNumber(values.stars, 2)} ★
+        </span>
+        <span>
+          {formatBeatmapNumber(values.bpm)} {tr("BPM")}
+        </span>
+        <span>{formatBeatmapDuration(values.duration)}</span>
+      </div>
+      {!compact && (
+        <div className={styles.denseStatQuad}>
+          <span>
+            {tr("CS")} {formatBeatmapNumber(values.cs)}
+          </span>
+          <span>
+            {tr("AR")} {formatBeatmapNumber(values.ar)}
+          </span>
+          <span>
+            {tr("OD")} {formatBeatmapNumber(values.od)}
+          </span>
+          <span>
+            {tr("HP")} {formatBeatmapNumber(values.hp)}
+          </span>
+        </div>
+      )}
+    </div>
+  ));
+}
 
 async function request<T>(url: string, data?: unknown): Promise<T> {
   const response = await fetch(
@@ -353,6 +441,7 @@ function CommentItem({
 function DiscussionDrawer({
   slug,
   candidate,
+  difficulties,
   writable,
   viewerId,
   draft,
@@ -364,7 +453,8 @@ function DiscussionDrawer({
   onSelectBid,
 }: {
   slug: string;
-  candidate: SelectionWorkspace["candidates"][number];
+  candidate: Candidate;
+  difficulties: DifficultyDisplay[];
   writable: boolean;
   viewerId: number;
   draft: string;
@@ -516,11 +606,9 @@ function DiscussionDrawer({
               {candidate.metadata.title} [{candidate.metadata.difficulty}]
             </a>
             <p className={styles.drawerMapStats}>
-              {tr("BID")} {candidate.beatmapId} ·{" "}
-              {formatBeatmapNumber(candidate.metadata.stars, 2)} ★ ·{" "}
-              {formatBeatmapNumber(candidate.metadata.bpm)} {tr("BPM")} ·{" "}
-              {formatBeatmapDuration(candidate.metadata.duration)}
+              {tr("BID")} {candidate.beatmapId}
             </p>
+            <CandidateStats difficulties={difficulties} compact />
           </div>
         </div>
       </div>
@@ -893,6 +981,8 @@ function CandidateRounds({
   );
 }
 
+const categoryTabs = ["all", ...candidateCategories] as const;
+
 type WorkbenchSort = "recent" | "sr_desc" | "sr_asc" | "comments_desc";
 
 export function SelectionWorkbench({
@@ -910,7 +1000,10 @@ export function SelectionWorkbench({
 }) {
   const tr = useAppTranslations();
   const [data, setData] = useState(initialData);
-  const [category, setCategory] = useState<CandidateCategory>("unassigned");
+  const [category, setCategory] = useState<CandidateCategory | "all">(
+    "unassigned",
+  );
+  const importCategory = category === "all" ? "unassigned" : category;
   const [importOverride, setImportOverride] = useState<boolean | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [roundFilter, setRoundFilter] = useState("");
@@ -951,7 +1044,7 @@ export function SelectionWorkbench({
   };
 
   const categoryCandidates = data.candidates.filter(
-    (c) => c.category === category,
+    (c) => category === "all" || c.category === category,
   );
   const importerOpen =
     writable &&
@@ -1001,7 +1094,7 @@ export function SelectionWorkbench({
   function matchesFilters(
     c: SelectionWorkspace["candidates"][number],
   ): boolean {
-    if (c.category !== category) return false;
+    if (category !== "all" && c.category !== category) return false;
     if (normalizedQuery) {
       const haystack = [
         c.metadata.title,
@@ -1031,13 +1124,33 @@ export function SelectionWorkbench({
     return true;
   }
 
+  const stats = useMemo(
+    () =>
+      new Map(
+        data.candidates.map((candidate) => {
+          const difficulties = candidateDifficulties(candidate);
+          const stars = Math.max(
+            ...difficulties.map(({ values }) => values.stars ?? -1),
+          );
+          return [
+            candidate.id,
+            { difficulties, stars: stars < 0 ? null : stars },
+          ];
+        }),
+      ),
+    [data.candidates],
+  );
+
   const orderedCandidates = [...data.candidates].sort((a, b) => {
     if (sortBy === "recent")
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     if (sortBy === "sr_desc")
-      return (b.metadata.stars ?? -1) - (a.metadata.stars ?? -1);
+      return (stats.get(b.id)?.stars ?? -1) - (stats.get(a.id)?.stars ?? -1);
     if (sortBy === "sr_asc")
-      return (a.metadata.stars ?? 999) - (b.metadata.stars ?? 999);
+      return (
+        (stats.get(a.id)?.stars ?? Number.MAX_VALUE) -
+        (stats.get(b.id)?.stars ?? Number.MAX_VALUE)
+      );
     return b.commentCount - a.commentCount;
   });
 
@@ -1132,7 +1245,7 @@ export function SelectionWorkbench({
       try {
         const result = await request<CandidatePreview>(base, {
           action: "preview",
-          category,
+          category: importCategory,
           text: String(beatmapId),
         });
         if (generation !== bidLookupGeneration.current) return;
@@ -1166,14 +1279,22 @@ export function SelectionWorkbench({
         });
       }
     },
-    [base, category, data.candidates, data.rounds, officialPools, tr, writable],
+    [
+      base,
+      importCategory,
+      data.candidates,
+      data.rounds,
+      officialPools,
+      tr,
+      writable,
+    ],
   );
 
   function jumpToCandidate(candidateId: string) {
     const target = data.candidates.find((c) => c.id === candidateId);
     if (!target) return;
     closeBidPopover();
-    setCategory(target.category);
+    setCategory((current) => (current === "all" ? current : target.category));
     clearFilters();
     setActiveCandidateId(target.id);
     setDrawerOpen(true);
@@ -1210,7 +1331,8 @@ export function SelectionWorkbench({
     if (next) setActiveCandidateId(next.id);
   }
 
-  const categoryLabel = category === "unassigned" ? tr("Unassigned") : category;
+  const importCategoryLabel =
+    importCategory === "unassigned" ? tr("Unassigned") : importCategory;
 
   return (
     <div className={`mappool-selection-workbench ${styles.workbench}`}>
@@ -1279,9 +1401,9 @@ export function SelectionWorkbench({
                 <span>{tr("Add candidate maps")}</span>
                 <span
                   className={styles.targetCategoryBadge}
-                  data-category={category}
+                  data-category={importCategory}
                 >
-                  {categoryLabel}
+                  {importCategoryLabel}
                 </span>
               </h2>
             </div>
@@ -1298,7 +1420,7 @@ export function SelectionWorkbench({
                 try {
                   const result = await request<CandidatePreview>(base, {
                     action: "preview",
-                    category,
+                    category: importCategory,
                     text,
                   });
                   setPreview(result);
@@ -1378,7 +1500,7 @@ export function SelectionWorkbench({
                         }>(base, {
                           action: "add",
                           roundIds: importRoundIds,
-                          category,
+                          category: importCategory,
                           rows: chosen.map((r) => ({
                             beatmapId: r.beatmapId,
                             fingerprint: r.snapshot!.fingerprint,
@@ -1484,13 +1606,21 @@ export function SelectionWorkbench({
               id="candidate-mods"
               label="Mod category"
               appearance="line"
-              items={candidateCategories.map((value) => {
-                const count = data.candidates.filter(
-                  (c) => c.category === value,
-                ).length;
+              items={categoryTabs.map((value) => {
+                const count =
+                  value === "all"
+                    ? data.candidates.length
+                    : data.candidates.filter((c) => c.category === value)
+                        .length;
+                const label =
+                  value === "all"
+                    ? tr("All mods")
+                    : value === "unassigned"
+                      ? tr("Unassigned")
+                      : value;
                 return {
                   value,
-                  label: `${value === "unassigned" ? tr("Unassigned") : value} (${count})`,
+                  label: `${label} (${count})`,
                   literal: true,
                   empty: count === 0,
                 };
@@ -1762,30 +1892,38 @@ export function SelectionWorkbench({
                                 : c.category}
                             </span>
                           )}
-                          <a
-                            className={styles.denseTitleLink}
-                            href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            title={`${c.metadata.artist} — ${c.metadata.title}`}
-                          >
-                            {c.metadata.title ?? `BID ${c.beatmapId}`}
-                          </a>
-                          {c.metadata.difficulty && (
-                            <span className={styles.denseDiff}>
-                              [{c.metadata.difficulty}]
-                            </span>
-                          )}
+                          <BidCopyButton beatmapId={c.beatmapId} />
+                          <div className={styles.denseIdentity}>
+                            <a
+                              className={styles.denseTitleLink}
+                              href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {c.metadata.artist && (
+                                <span className={styles.denseTitleArtist}>
+                                  {c.metadata.artist} –{" "}
+                                </span>
+                              )}
+                              {c.metadata.title ?? `BID ${c.beatmapId}`}
+                            </a>
+                            {c.metadata.difficulty && (
+                              <span className={styles.denseDiff}>
+                                {" "}
+                                [{c.metadata.difficulty}]
+                              </span>
+                            )}
+                            {c.metadata.mapper && (
+                              <span className={styles.denseMapper}>
+                                {" · "}
+                                {c.metadata.mapper}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className={styles.denseInfo}>
                           <div className={styles.denseLine2}>
-                            <BidCopyButton beatmapId={c.beatmapId} />
-                            <span className={styles.denseArtist}>
-                              {c.metadata.artist} ·{" "}
-                              <strong>{c.metadata.mapper}</strong>
-                            </span>
-                            <span aria-hidden="true">·</span>
                             <div className={styles.assignedRounds}>
                               {assignedRounds.length > 0 ? (
                                 assignedRounds.map((round) => (
@@ -1829,31 +1967,9 @@ export function SelectionWorkbench({
                         </div>
 
                         <div className={styles.denseStats}>
-                          <div className={styles.denseStatTop}>
-                            <span className={styles.denseSr}>
-                              {formatBeatmapNumber(c.metadata.stars, 2)} ★
-                            </span>
-                            <span>
-                              {formatBeatmapNumber(c.metadata.bpm)} {tr("BPM")}
-                            </span>
-                            <span>
-                              {formatBeatmapDuration(c.metadata.duration)}
-                            </span>
-                          </div>
-                          <div className={styles.denseStatQuad}>
-                            <span>
-                              {tr("CS")} {formatBeatmapNumber(c.metadata.cs)}
-                            </span>
-                            <span>
-                              {tr("AR")} {formatBeatmapNumber(c.metadata.ar)}
-                            </span>
-                            <span>
-                              {tr("OD")} {formatBeatmapNumber(c.metadata.od)}
-                            </span>
-                            <span>
-                              {tr("HP")} {formatBeatmapNumber(c.metadata.hp)}
-                            </span>
-                          </div>
+                          <CandidateStats
+                            difficulties={stats.get(c.id)!.difficulties}
+                          />
                         </div>
 
                         <div className={styles.denseActions}>
@@ -1950,6 +2066,7 @@ export function SelectionWorkbench({
             key={activeCandidate.id}
             slug={slug}
             candidate={activeCandidate}
+            difficulties={stats.get(activeCandidate.id)!.difficulties}
             writable={writable}
             viewerId={viewerId}
             draft={draftsByCandidate[activeCandidate.id] ?? ""}

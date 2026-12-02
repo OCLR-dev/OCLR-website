@@ -881,6 +881,17 @@
   transform: none;
 }
 
+.denseIdentity {
+  flex: 1 1 12rem;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.denseTitleArtist {
+  font-weight: 550;
+}
+
 .denseTitleLink {
   font-size: 0.88rem;
   font-weight: 750;
@@ -904,7 +915,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Line 2: Artist / Mapper + Intended Rounds + Inline Skillsets */
+/* Line 2: Intended rounds and skillsets */
 .denseLine2 {
   display: flex;
   flex-wrap: wrap;
@@ -915,11 +926,10 @@
   min-width: 0;
 }
 
-.denseArtist {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
+.denseMapper {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--site-muted);
 }
 
 .assignedRounds {
@@ -1011,19 +1021,31 @@
   grid-column: 3;
   grid-row: 2;
   display: grid;
-  gap: 0.16rem;
+  gap: 0.35rem;
   justify-items: end;
   font-variant-numeric: tabular-nums;
 }
 
+.denseStatSet {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
 .denseStatTop {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.38rem;
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--site-foreground);
   white-space: nowrap;
+}
+
+.denseStatMod {
+  font-size: 0.68rem;
+  color: var(--site-muted);
 }
 
 .denseSr {
@@ -1033,6 +1055,7 @@
 
 .denseStatQuad {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.28rem;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;

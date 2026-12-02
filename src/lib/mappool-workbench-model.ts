@@ -1,6 +1,13 @@
 import { categories, parseBeatmapId } from "./mappool-model";
+import { previewConfigurations } from "./difficulty-display";
 export const candidateCategories = ["unassigned", ...categories] as const;
 export type CandidateCategory = (typeof candidateCategories)[number];
+export const candidateFreeMods = ["HD", "HR"] as const;
+export function candidateDifficultyConfigurations(category: CandidateCategory) {
+  return category === "FM"
+    ? candidateFreeMods
+    : previewConfigurations(category);
+}
 export const candidateBatchLimit = 50;
 export const candidateLimit = 500;
 export const commentLimit = 200;

@@ -6,6 +6,10 @@ import {
 } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { SelectionWorkbench } from "../../src/components/mappool-workbench";
 import type { SelectionWorkspace } from "../../src/lib/mappool-workbench-reads";
+import type {
+  BeatmapAttributes,
+  DifficultyValues,
+} from "../../src/lib/mappool-model";
 import en from "../../messages/en";
 import hans from "../../messages/zh-Hans";
 import hant from "../../messages/zh-Hant";
@@ -18,6 +22,26 @@ document.documentElement.lang = locale;
 document.documentElement.dataset.theme = params.get("theme") ?? "light";
 document.documentElement.dataset.appearance = "default";
 const date = new Date("2026-01-01T00:00:00Z");
+const base: DifficultyValues = {
+  stars: 6.9,
+  bpm: 155,
+  duration: 202,
+  cs: 4.4,
+  ar: 9.6,
+  od: 9.3,
+  hp: 6,
+};
+function attributes(mod: "HD" | "HR", stars: number): BeatmapAttributes {
+  return {
+    configuration: mod,
+    mods: [mod],
+    ruleset: "osu",
+    stars,
+    maxCombo: 1200,
+    values: {},
+    fetchedAt: date.toISOString(),
+  };
+}
 const router = {
   back() {},
   forward() {},
@@ -45,7 +69,13 @@ const data: SelectionWorkspace = {
   ],
   candidates: [1, 2].map((id) => ({
     id: `candidate-${id}`,
-    category: "unassigned",
+    category: params.has("adjusted")
+      ? id === 1
+        ? "FM"
+        : "DT"
+      : params.has("mixedMods") && id === 2
+        ? "HD"
+        : "unassigned",
     beatmapId: 5722290 + id,
     roundIds: params.has("unassignedRounds")
       ? []
@@ -73,6 +103,21 @@ const data: SelectionWorkspace = {
       ar: 9.6,
       od: 9.3,
       hp: 6,
+      ...(params.has("adjusted") && id === 1
+        ? {
+            difficultySnapshot: {
+              beatmapId: 5722291,
+              ruleset: "osu" as const,
+              checksum: null,
+              base,
+              fetchedAt: date.toISOString(),
+              variants: {
+                HD: attributes("HD", 7.1),
+                HR: attributes("HR", 7.6),
+              },
+            },
+          }
+        : {}),
     },
   })),
 };

@@ -15,7 +15,16 @@ import { remoteMode } from "./data-source";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
-import { candidateLimit, commentLimit } from "./mappool-workbench-model";
+import type { BeatmapMetadata } from "./mappool-model";
+import {
+  candidateDifficultyConfigurations,
+  candidateLimit,
+  commentLimit,
+} from "./mappool-workbench-model";
+import {
+  loadSavedDifficulties,
+  selectSavedDifficulty,
+} from "./saved-difficulty";
 
 async function databaseSelectionWorkspace(
   actor: User,
@@ -33,7 +42,7 @@ async function databaseSelectionWorkspace(
           category: mappoolCandidates.category,
           skillsetTags: mappoolCandidates.skillsetTags,
           skillsetVersion: mappoolCandidates.skillsetVersion,
-          metadata: mappoolCandidates.metadata,
+          metadata: sql<BeatmapMetadata>`${mappoolCandidates.metadata} - 'difficultyRetryAt'`,
           metadataFetchedAt: mappoolCandidates.metadataFetchedAt,
           authorId: mappoolCandidates.authorId,
           authorName: mappoolCandidates.authorName,
@@ -101,10 +110,41 @@ export async function selectionWorkspace(
     await assertRemoteSubject(actor.osuId);
     return frontendResource("selectionWorkspace", { slug });
   }
-  return databaseSelectionWorkspace(actor, slug);
+  const workspace = await databaseSelectionWorkspace(actor, slug);
+  const saved = await loadSavedDifficulties(
+    workspace.candidates
+      .filter(
+        (candidate) =>
+          !candidate.metadata.difficultySnapshot &&
+          candidateDifficultyConfigurations(candidate.category).length > 0,
+      )
+      .map((candidate) => candidate.beatmapId),
+  );
+  return {
+    ...workspace,
+    candidates: workspace.candidates.map((candidate) => {
+      const { beatmapId, category, metadata } = candidate;
+      const configurations = candidateDifficultyConfigurations(category);
+      if (metadata.difficultySnapshot || !configurations.length)
+        return candidate;
+      const snapshot = selectSavedDifficulty(
+        saved,
+        beatmapId,
+        configurations,
+        undefined,
+        metadata.checksum,
+        metadata.mode,
+      );
+      return snapshot
+        ? {
+            ...candidate,
+            metadata: { ...metadata, difficultySnapshot: snapshot },
+          }
+        : candidate;
+    }),
+  };
 }
-export type SelectionWorkspace =
-  ExplicitReadData<"selectionWorkspace">;
+export type SelectionWorkspace = ExplicitReadData<"selectionWorkspace">;
 export type CandidateComments = ExplicitReadData<"candidateComments">;
 async function databaseCandidateComments(
   actor: User,

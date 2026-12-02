@@ -2,15 +2,20 @@ import { db, getPool } from "@/db";
 import {
   beatmapDifficultySnapshots,
   editionState,
+  mappoolCandidates,
   mappoolEntries,
   mappools,
 } from "@/db/schema";
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { remoteMode } from "./data-source";
 import { previewConfigurations } from "./difficulty-display";
 import { difficultySnapshotSchema } from "./difficulty-snapshot";
 import { HttpError } from "./http-error";
+import {
+  candidateDifficultyConfigurations,
+  type CandidateCategory,
+} from "./mappool-workbench-model";
 import type {
   DifficultyConfiguration,
   DifficultySnapshot,
@@ -29,6 +34,13 @@ const freshFor = 7 * day;
 function isFresh(value: { fetchedAt: string } | undefined, now: number) {
   return value && Date.parse(value.fetchedAt) > now - freshFor;
 }
+
+type DifficultyTarget = {
+  beatmapId: number;
+  configurations: readonly DifficultyConfiguration[];
+  previous?: DifficultySnapshot;
+  candidate?: { id: string; category: CandidateCategory };
+};
 
 async function pendingDifficulties(
   database: Pick<ReturnType<typeof db>, "select" | "execute">,
@@ -64,6 +76,28 @@ async function pendingDifficulties(
     WHERE ${published}
     ORDER BY ${editionState.configurationUpdatedAt} DESC, ${editionState.slug}, pool.position, map.position
   `);
+  const candidates = await database
+    .select({
+      id: mappoolCandidates.id,
+      beatmapId: mappoolCandidates.beatmapId,
+      category: mappoolCandidates.category,
+      snapshot: sql<unknown>`${mappoolCandidates.metadata}->'difficultySnapshot'`,
+      retryAt: sql<
+        string | null
+      >`${mappoolCandidates.metadata}->>'difficultyRetryAt'`,
+    })
+    .from(mappoolCandidates)
+    .innerJoin(
+      editionState,
+      eq(editionState.slug, mappoolCandidates.editionSlug),
+    )
+    .where(
+      and(
+        sql`${editionState.configuration}->>'status' <> 'completed'`,
+        inArray(mappoolCandidates.category, ["HD", "HR", "DT", "FM"]),
+      ),
+    )
+    .orderBy(desc(mappoolCandidates.createdAt), mappoolCandidates.id);
   const targets = new Map<number, Set<DifficultyConfiguration>>();
   function add(beatmapId: unknown, configurations: DifficultyConfiguration[]) {
     if (
@@ -90,21 +124,18 @@ async function pendingDifficulties(
       map.beatmapId,
       previewConfigurations(map.slot?.replace(/\d+$/, "") ?? ""),
     );
-  if (!targets.size) return { pending: [], tracked: 0, deferred: 0 };
-  const rows = await database
-    .select()
-    .from(beatmapDifficultySnapshots)
-    .where(
-      sql`${beatmapDifficultySnapshots.beatmapId} = ANY(${sql.param([...targets.keys()])}::bigint[])`,
-    );
+  const rows = targets.size
+    ? await database
+        .select()
+        .from(beatmapDifficultySnapshots)
+        .where(
+          sql`${beatmapDifficultySnapshots.beatmapId} = ANY(${sql.param([...targets.keys()])}::bigint[])`,
+        )
+    : [];
   const saved = new Map(rows.map((row) => [row.beatmapId, row]));
   const now = Date.now();
   let deferred = 0;
-  const pending: {
-    beatmapId: number;
-    configurations: DifficultyConfiguration[];
-    previous?: DifficultySnapshot;
-  }[] = [];
+  const pending: DifficultyTarget[] = [];
   for (const [beatmapId, configurations] of targets) {
     const row = saved.get(beatmapId);
     const parsed = difficultySnapshotSchema.safeParse(row?.snapshot);
@@ -124,7 +155,29 @@ async function pendingDifficulties(
         previous,
       });
   }
-  return { pending, tracked: targets.size, deferred };
+  // Store candidate calculations on private rows. Published snapshots must not
+  // gain variants solely because staff considered a map for a private pool.
+  for (const candidate of candidates) {
+    const { id, category, beatmapId, retryAt } = candidate;
+    const configurations = candidateDifficultyConfigurations(category);
+    const parsed = difficultySnapshotSchema.safeParse(candidate.snapshot);
+    const previous =
+      parsed.data?.beatmapId === beatmapId ? parsed.data : undefined;
+    if (
+      isFresh(previous, now) &&
+      configurations.every((mod) => isFresh(previous?.variants[mod], now))
+    )
+      continue;
+    if (retryAt && Date.parse(retryAt) > now) deferred++;
+    else
+      pending.push({
+        beatmapId,
+        configurations,
+        previous,
+        candidate: { id, category },
+      });
+  }
+  return { pending, tracked: targets.size + candidates.length, deferred };
 }
 
 /** Independent worker entry point. Public reads never call this function. */
@@ -161,10 +214,12 @@ export async function refreshBeatmapDifficulties(apply = false) {
     let saved = 0;
     let failed = 0;
     let partial = 0;
-    for (const { beatmapId, configurations, previous } of pending.slice(
-      0,
-      batchSize,
-    )) {
+    for (const {
+      beatmapId,
+      configurations,
+      previous,
+      candidate,
+    } of pending.slice(0, batchSize)) {
       const retry = { at: null as Date | null, limited: false };
       function defer(error: unknown) {
         const status = error instanceof HttpError ? error.status : undefined;
@@ -202,14 +257,40 @@ export async function refreshBeatmapDifficulties(apply = false) {
         }
         snapshot = difficultySnapshotSchema.parse(snapshot);
       }
-      const update = { retryAt: retry.at, ...(snapshot ? { snapshot } : {}) };
-      await database
-        .insert(beatmapDifficultySnapshots)
-        .values({ beatmapId, ...update })
-        .onConflictDoUpdate({
-          target: beatmapDifficultySnapshots.beatmapId,
-          set: update,
-        });
+      if (candidate) {
+        const retryAt = retry.at?.toISOString() ?? null;
+        await database
+          .update(mappoolCandidates)
+          .set(
+            snapshot && base
+              ? {
+                  metadata: sql`${JSON.stringify({
+                    ...base.metadata,
+                    difficultySnapshot: snapshot,
+                    difficultyRetryAt: retryAt,
+                  })}::jsonb`,
+                  metadataFetchedAt: new Date(base.fetchedAt),
+                }
+              : {
+                  metadata: sql`${mappoolCandidates.metadata} || ${JSON.stringify({ difficultyRetryAt: retryAt })}::jsonb`,
+                },
+          )
+          .where(
+            and(
+              eq(mappoolCandidates.id, candidate.id),
+              eq(mappoolCandidates.category, candidate.category),
+            ),
+          );
+      } else {
+        const update = { retryAt: retry.at, ...(snapshot ? { snapshot } : {}) };
+        await database
+          .insert(beatmapDifficultySnapshots)
+          .values({ beatmapId, ...update })
+          .onConflictDoUpdate({
+            target: beatmapDifficultySnapshots.beatmapId,
+            set: update,
+          });
+      }
       if (retry.at) {
         failed++;
         if (snapshot) partial++;
