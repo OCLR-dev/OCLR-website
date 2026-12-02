@@ -9,6 +9,7 @@ import { usePendingRefresh } from "./use-pending-refresh";
 import { DiscordIcon } from "./discord-icon";
 import { QqIcon } from "./qq-icon";
 import { DiscordProfileContact } from "./discord-profile-contact";
+import { ContactCopyButton } from "./contact-copy-button";
 import styles from "./player-contacts.module.css";
 
 export function PlayerContactSettings({
@@ -82,16 +83,20 @@ export function PlayerContactSettings({
         role="group"
         aria-label={tr("Public contact details")}
       >
-        <button
-          type="button"
-          popoverTarget="qq-editor"
-          className={styles.control}
-          title={tr("QQ number")}
-          aria-label={`${tr("QQ number")} ${savedQq}`.trim()}
-        >
-          <QqIcon />
-          {savedQq}
-        </button>
+        <span className={`${styles.group} ${styles.contactPair}`}>
+          <button
+            type="button"
+            popoverTarget="qq-editor"
+            className={styles.control}
+            title={tr("Edit QQ number")}
+            aria-label={tr("Edit QQ number")}
+          >
+            <QqIcon />
+          </button>
+          {savedQq && (
+            <ContactCopyButton key={savedQq} kind="qq" value={savedQq} />
+          )}
+        </span>
         <form
           id="qq-editor"
           ref={editor}

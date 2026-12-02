@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { ContactCopyButton } from "./contact-copy-button";
 import { DiscordIcon } from "./discord-icon";
 import styles from "./player-contacts.module.css";
 
@@ -13,24 +13,9 @@ export function DiscordProfileContact({
   username: string | null;
 }) {
   const tr = useAppTranslations();
-  const [feedback, setFeedback] = useState("");
-  useEffect(() => {
-    if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(""), 2400);
-    return () => window.clearTimeout(timer);
-  }, [feedback]);
   const profileLabel = tr("Open Discord profile");
-  async function copyUsername() {
-    if (!username) return;
-    try {
-      await navigator.clipboard.writeText(username);
-      setFeedback(tr("Copied"));
-    } catch {
-      setFeedback(tr("Could not copy the username."));
-    }
-  }
   return (
-    <span className={`${styles.group} ${styles.discord}`}>
+    <span className={`${styles.group} ${styles.contactPair}`}>
       <a
         className={styles.control}
         href={`https://discord.com/users/${discordId}`}
@@ -42,20 +27,7 @@ export function DiscordProfileContact({
         <DiscordIcon />
         {!username && discordId}
       </a>
-      {username && (
-        <button
-          type="button"
-          className={styles.control}
-          title={tr("Copy Discord username")}
-          aria-label={`${tr("Copy Discord username")} · @${username}`}
-          onClick={copyUsername}
-        >
-          @{username}
-        </button>
-      )}
-      <span role="status" className={styles.feedback}>
-        {feedback}
-      </span>
+      {username && <ContactCopyButton kind="discord" value={username} />}
     </span>
   );
 }
