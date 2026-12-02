@@ -768,6 +768,31 @@ it.skipIf(!url)(
     });
     expect(byHistory.sources[1].url).toBe("/players/" + eligible.osuId);
 
+    const ordinal = await chatEvidence(
+      slug,
+      "第一位在 S7 的 HD 表現如何？",
+      hdQuestion,
+      Date.now(),
+      undefined,
+      undefined,
+      `1. **${eligible.username}** (osu! ID ${eligible.osuId})`,
+    );
+    expect(ordinal.draftFollowup).toBe(true);
+    expect(ordinal.sources.map((s) => s.url)).toEqual([
+      `/players/${eligible.osuId}?edition=s7`,
+    ]);
+    expect(JSON.parse(ordinal.sources[0].text)).toMatchObject({
+      osuId: eligible.osuId,
+      poolCategory: "HD",
+      poolPerformance: [
+        {
+          category: "HD",
+          ratedMaps: 3,
+          averageEffectiveRating: expect.any(Number),
+        },
+      ],
+    });
+
     const profile = await chatEvidence(
       slug,
       eligible.username + "的 HD 實戰如何？",

@@ -1,3 +1,4 @@
+import { draftFollowupEvidence } from "./chat-draft-followup";
 import { chatAnalysisIntent } from "./chat-analysis-intent";
 import { chatTechnicalAnalysis } from "./chat-technical-analysis";
 import { chatRequestBlockReason } from "./chat-request-filter";
@@ -54,6 +55,7 @@ type ChatEvidence = {
   blocked?: NonNullable<ReturnType<typeof chatRequestBlockReason>>;
   technical?: Awaited<ReturnType<typeof chatTechnicalAnalysis>>;
   greeting?: true;
+  draftFollowup?: true;
   draftRecommendation?: true;
   playerProfile?: true;
   selfRequest?: NonNullable<ReturnType<typeof selfPlayerRequest>>;
@@ -74,6 +76,10 @@ export async function chatEvidence(
   previousAnswer = "",
   requesterId?: number,
   previousQuestions: readonly string[] = previous ? [previous] : [],
+  previousTurns: readonly {
+    question: string;
+    answer: string | null;
+  }[] = previous ? [{ question: previous, answer: previousAnswer }] : [],
 ): Promise<ChatEvidence> {
   const selected = await getPublicEdition(slug);
   if (!selected) throw new HttpError(404, "Tournament not found.");
@@ -110,6 +116,13 @@ export async function chatEvidence(
   if (selfRequest === "identity")
     return { edition: selected.name, selfRequest, sources: [] };
 
+  const followup = await draftFollowupEvidence(
+    selected,
+    previousTurns,
+    question,
+    signal,
+  );
+  if (followup) return followup;
   const draft = draftRecommendationRequest(question, previous);
   const direct = chatAnalysisIntent(question, "");
   const technical =
