@@ -29,7 +29,7 @@ const categories = {
   },
   results: {
     title: "Results",
-    path: "results",
+    path: "schedule?status=recorded",
     subject:
       /^(?:(?:(?:已公布|公[開开])的?)?(?:[賽赛]果|比[賽赛][結结]果)|比[賽赛](?:已)?(?:公布|有)(?:了)?(?:[賽赛]果|[結结]果)|(?:published )?results|matches (?:with|have) published results)$/,
   },

@@ -1,66 +1,55 @@
 import { test, expect } from "@playwright/test";
 
-test("exhibition results do not offer a group filter", async ({ page }) => {
+test("exhibition matches do not offer a group filter", async ({ page }) => {
   await page.goto("/public-results");
-  const stages = page.getByRole("group", { name: "Competition stage" });
+  const stages = page.getByRole("group", { name: "Stage", exact: true });
   await stages.getByRole("button", { name: "Exhibition", exact: true }).click();
   await expect(
-    page.getByRole("combobox", { name: "Group", exact: true }),
+    page.getByRole("group", { name: "Groups", exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator(".public-match-card h3")).toHaveText(
+  await expect(page.locator("[data-match-id] h3")).toHaveText(
     "Exhibition rematch",
   );
 });
 
-test("changing rounds keeps a compatible group and clears it for knockout", async ({
+test("selecting a group updates its bracket and standings without including rematches", async ({
   page,
 }) => {
   await page.goto("/public-results");
-  const round = page.getByRole("combobox", { name: "Competition round" });
-  const group = page.getByRole("combobox", { name: "Group", exact: true });
-  const matches = page.locator(".public-match-card h3");
-  await group.selectOption("group-0");
-  await round.selectOption("group-round");
-  await expect(group).toHaveValue("group-0");
-  await expect(matches).toHaveText("Group A match");
-
-  await round.selectOption("knockout-round");
-  await expect(matches).toHaveText("Knockout rematch");
-  await expect(group).toHaveCount(0);
-  await expect(page.getByRole("status")).toHaveText("1 published fixture");
-
-  await round.selectOption("");
-  await expect(group).toHaveValue("");
-  await expect(matches).toHaveCount(4);
+  const groups = page.getByRole("group", { name: "Groups", exact: true });
+  const cards = page.locator("[data-match-id] h3");
+  await groups.getByRole("button", { name: /Group A/ }).click();
+  await expect(cards).toHaveText("Group A match");
+  await expect(page.getByRole("table", { name: "Group A" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Group B" })).toHaveCount(0);
+  await groups.getByRole("button", { name: /Group B/ }).click();
+  await expect(cards).toHaveText("Group B match");
+  await groups.getByRole("button", { name: /All groups/ }).click();
+  await expect(cards).toHaveCount(2);
 });
 
-test("group selection excludes same-team knockout and exhibition rematches in both views", async ({
+test("recorded scores can be found by MP ID and narrowed by round", async ({
   page,
 }) => {
   await page.goto("/public-results");
-  const cards = page.locator(".public-match-card");
-  const group = page.getByRole("combobox", { name: "Group", exact: true });
-  await expect(cards).toHaveCount(4);
-  await group.selectOption("group-0");
-  await expect(cards).toHaveCount(1);
-  await expect(cards.getByRole("heading")).toHaveText("Group A match");
-  await expect(page.getByRole("status")).toHaveText("1 published fixture");
-  await page.getByRole("button", { name: "Compact", exact: true }).click();
-  await expect(
-    page.locator('.public-match-list[data-view="compact"]'),
-  ).toHaveCount(1);
-  await expect(cards).toHaveCount(1);
-  await group.selectOption("group-1");
-  await expect(cards.getByRole("heading")).toHaveText("Group B match");
-  await group.selectOption("");
-  await expect(cards).toHaveCount(4);
+  const rows = page.locator(".event-matches tr[id]");
+  const status = page.getByRole("combobox", {
+    name: "Match publication status",
+  });
+  const search = page.getByRole("searchbox", { name: "Search matches" });
+  await status.selectOption("recorded");
+  await expect(rows).toHaveCount(2);
+  await search.fill("12345");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveAttribute("id", "row-group-a-match");
   await page
-    .getByRole("group", { name: "Competition stage" })
-    .getByRole("button", { name: "Group Stage", exact: true })
-    .click();
-  await group.selectOption("group-0");
-  await expect(cards).toHaveCount(1);
-  await expect(cards.getByRole("heading")).toHaveText("Group A match");
+    .getByRole("combobox", { name: "Rounds" })
+    .selectOption("exhibition");
+  await expect(
+    page.getByRole("cell", { name: "No matches in this view." }),
+  ).toBeVisible();
+  await search.fill("");
+  await expect(rows).toHaveAttribute("id", "row-exhibition-rematch");
 });
 
 test("standings columns align across groups and only overflowing names animate", async ({

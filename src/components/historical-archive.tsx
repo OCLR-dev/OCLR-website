@@ -54,7 +54,7 @@ import { deriveS8Standings } from "@/lib/s8-standings";
 import { hasS1FinalStandings } from "@/lib/s1-archive";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArchiveCompetition } from "./archive-competition";
 import { ArchiveMappools } from "./archive-mappools";
 import { ArchivePlayerSearch } from "./archive-player-search";
@@ -92,7 +92,7 @@ export type ArchiveSection =
   | "awards";
 export async function historicalPage(
   slug: string,
-  section: Exclude<ArchiveSection, "rules">,
+  section: Exclude<ArchiveSection, "rules" | "results">,
   id?: string,
   statusFilter?: "all" | "recorded" | "unconfirmed",
 ) {
@@ -106,8 +106,6 @@ export async function historicalPage(
     if (error instanceof HttpError && error.status === 404) notFound();
     throw error;
   }
-  if (edition.archive && section === "results")
-    redirect(`/tournaments/${slug}/schedule?status=recorded`);
   return edition.archive ? (
     <HistoricalArchiveView
       edition={edition}

@@ -58,7 +58,6 @@ function Navigation({
     ["schedule", archived ? "Matches & results" : "Schedule"],
     ["mappools", "Pools"],
     ["teams", "Teams"],
-    ...(!archived ? [["results", "Results"]] : []),
     ["bracket", "Bracket"],
     ["players", "Players"],
     ...(liveDraft ? [["draft", "Live draft"]] : []),
@@ -86,11 +85,7 @@ function Navigation({
     ? [...primaryLinks, ["pickem", "Match predictions"]]
     : primaryLinks;
   const section = publicTournamentSection(pathname, base);
-  const active = mobileMenu
-    ? ["bracket", "results"].includes(section ?? "")
-      ? "schedule"
-      : section
-    : section;
+  const active = mobileMenu && section === "bracket" ? "schedule" : section;
   return (
     <div
       ref={root}

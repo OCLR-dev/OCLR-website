@@ -2,6 +2,7 @@
 import "../app/tournaments/[edition]/event-pages.css";
 import { selectFragment, useUrlFragment } from "./url-fragment";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import type { BracketDisplay, BracketDisplayMatch } from "@/lib/bracket-model";
 import { progressionColumns } from "@/lib/bracket-routing";
@@ -31,6 +32,7 @@ export function EventSchedule({
   initialStatus = "all",
   competition,
   liveBracket = false,
+  showMatchTools = liveBracket,
   stageArtwork = EMPTY_ARTWORK,
 }: {
   matches: EventMatch[];
@@ -44,6 +46,7 @@ export function EventSchedule({
   initialStatus?: "all" | "recorded" | "unconfirmed";
   competition?: ReactNode;
   liveBracket?: boolean;
+  showMatchTools?: boolean;
   stageArtwork?: Record<string, string[]>;
 }) {
   const tr = useAppTranslations();
@@ -94,11 +97,16 @@ export function EventSchedule({
         .getElementById(fragment.slice(1))
         ?.scrollIntoView({ block: "nearest" });
   }, [fragment, linkedMatch]);
-  const [status, setStatus] = useState(initialStatus);
-  const listed = matches.filter(
-    (m) => status === "all" || m.recorded === (status === "recorded"),
+  const [status, setStatus] = useState<typeof initialStatus | "cancelled">(
+    initialStatus,
   );
+  const listed = showMatchTools
+    ? matches
+    : matches.filter(
+        (m) => status === "all" || m.recorded === (status === "recorded"),
+      );
   const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [selectedGroup, setSelectedGroup] = useState("");
   const selected = listed.filter((m) => m.stage === phase);
   const showGroupDistinction = groups.length >= 2;
@@ -170,6 +178,34 @@ export function EventSchedule({
     }
     return index === 0 ? match.red : match.blue;
   }
+  const term = search.trim().toLocaleLowerCase();
+  const tableMatches = listed.filter((match) => {
+    if (filter && match.round !== filter) return false;
+    if (!showMatchTools) return true;
+    if (status === "recorded" && !match.recorded) return false;
+    if (
+      status === "unconfirmed" &&
+      (match.recorded || match.status === "cancelled")
+    )
+      return false;
+    if (status === "cancelled" && match.status !== "cancelled") return false;
+    return (
+      !term ||
+      [
+        match.label,
+        match.round,
+        sideLabel(match, 0),
+        sideLabel(match, 1),
+        match.mpId,
+        match.mp,
+        ...(match.mps ?? []),
+      ].some((value) =>
+        String(value ?? "")
+          .toLocaleLowerCase()
+          .includes(term),
+      )
+    );
+  });
 
   function matchRounds() {
     type Round = BracketDisplay["groups"][number]["rounds"][number];
@@ -269,9 +305,21 @@ export function EventSchedule({
   return (
     <div
       className={`event-schedule${liveBracket ? ` ${competitionStyles.competition}` : ""}`}
+      data-match-tools={showMatchTools || undefined}
     >
       {heading && (
-        <PageHeading title={tr("Schedule")}>{timeZone}</PageHeading>
+        <PageHeading title={tr("Schedule")}>
+          {showMatchTools ? (
+            <>
+              {timeZone && <span>{timeZone}</span>}
+              <Link href={`/tournaments/${edition}/results/awards`}>
+                {tr("Weekly awards")}
+              </Link>
+            </>
+          ) : (
+            timeZone
+          )}
+        </PageHeading>
       )}
       {reviewMode && (
         <label>
@@ -378,9 +426,36 @@ export function EventSchedule({
           )}
         </>
       )}
-      <section className="event-match-summary">
+      <section className="event-match-summary" id="match-information">
         <div className="event-section-heading">
           <h2>{tr("Match information")}</h2>
+          {showMatchTools && (
+            <>
+              <label>
+                {tr("Search matches")}
+                <input
+                  type="search"
+                  value={search}
+                  placeholder={tr("Team, match or MP ID")}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </label>
+              <label>
+                {tr("Match publication status")}
+                <select
+                  value={status}
+                  onChange={(event) =>
+                    setStatus(event.target.value as typeof status)
+                  }
+                >
+                  <option value="all">{tr("All matches")}</option>
+                  <option value="recorded">{tr("Published results")}</option>
+                  <option value="unconfirmed">{tr("Awaiting result")}</option>
+                  <option value="cancelled">{tr("Cancelled")}</option>
+                </select>
+              </label>
+            </>
+          )}
           <label>
             {tr("Rounds")}
             <select
@@ -412,9 +487,14 @@ export function EventSchedule({
               </tr>
             </thead>
             <tbody>
-              {listed
-                .filter((m) => !filter || m.round === filter)
-                .map((m) => {
+              {showMatchTools && !tableMatches.length ? (
+                <tr>
+                  <td colSpan={columns.length}>
+                    {tr("No matches in this view.")}
+                  </td>
+                </tr>
+              ) : (
+                tableMatches.map((m) => {
                   const group = matchGroup(m);
                   return (
                     <tr
@@ -525,7 +605,8 @@ export function EventSchedule({
                       <td>{m.streamer ?? "—"}</td>
                     </tr>
                   );
-                })}
+                })
+              )}
             </tbody>
           </table>
         </div>

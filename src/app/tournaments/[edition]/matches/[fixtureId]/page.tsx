@@ -55,7 +55,10 @@ async function Issue271Page({
   }
   return (
     <>
-      <Link className="text-link" href={`/tournaments/${slug}/results`}>
+      <Link
+        className="text-link"
+        href={`/tournaments/${slug}/schedule#row-${f.id}`}
+      >
         {tr("← All matches")}
       </Link>
       {f.stage === "exhibition" && (

@@ -2,7 +2,7 @@
 import { selectFragment, useUrlFragment } from "./url-fragment";
 import { StatisticsNotice } from "./statistics-notice";
 import { PageHeading } from "./ui";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useFormatter } from "next-intl";
 import {
   rateSeasonSeries,
@@ -48,11 +48,13 @@ export function EventStatistics({
   scores,
   coverage,
   series = null,
+  roundRatings,
   edition,
 }: {
   scores: EventScore[];
   coverage?: PublicArchiveStatistics;
   series?: SeasonSeries | null;
+  roundRatings?: ReactNode;
   edition?: string;
 }) {
   const tr = useAppTranslations();
@@ -623,6 +625,7 @@ export function EventStatistics({
           </tbody>
         </table>
       </div>
+      {showSeries && roundRatings}
     </section>
   );
 }
