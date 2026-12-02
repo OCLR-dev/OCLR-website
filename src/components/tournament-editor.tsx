@@ -21,9 +21,12 @@ import { noEligibilityLimits } from "@/lib/eligibility-model";
 import { useAppTranslations } from "@/i18n/shared";
 
 import Image from "next/image";
+import { useNow } from "next-intl";
 import { useId, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  canEndRegistration,
+  enrollmentState,
   registrationBlockers,
   questionSchema,
   suggestEditionSlug,
@@ -501,7 +504,7 @@ function General({ data, saved }: EditorProps) {
           </label>
         </IdentityFields>
 
-        <div className={styles.grid2}>
+        <div className={`${styles.grid2} ${styles.generalCards}`}>
           <fieldset className="settings-card form-stack">
             <legend className={styles.visuallyHiddenLegend}>
               {tr("Teams")}
@@ -923,6 +926,7 @@ function Rules({ data, saved }: EditorProps) {
 function Registration({ data, saved }: EditorProps) {
   const tr = useAppTranslations();
 
+  const now = useNow({ updateInterval: 30_000 });
   const e = data.edition;
   const [configured, setConfigured] = useState(Boolean(e.registration));
   const [enabled, setEnabled] = useState(e.registration?.enabled ?? false);
@@ -941,6 +945,24 @@ function Registration({ data, saved }: EditorProps) {
   const [questions, setQuestions] = useState(e.registration?.questions ?? []);
   const [publicIntroductionQuestionId, setPublicIntroductionQuestionId] =
     useState(e.registration?.publicIntroductionQuestionId ?? "");
+  const registration = configured
+    ? {
+        enabled,
+        opensAt,
+        closesAt,
+        withdrawUntil,
+        questions,
+        publicIntroductionQuestionId: questions.some(
+          (q) => q.id === publicIntroductionQuestionId && q.type === "text",
+        )
+          ? publicIntroductionQuestionId
+          : null,
+      }
+    : null;
+  const [original] = useState(() => JSON.stringify(registration));
+  const dirty = original !== JSON.stringify(registration);
+  const closed = enrollmentState(e, now) === "closed";
+  const canEnd = canEndRegistration(e, now);
   const blockers = registrationBlockers(
     e,
     data.readiness.some(
@@ -955,22 +977,49 @@ function Registration({ data, saved }: EditorProps) {
           <div className={styles.cardTitleGroup}>
             <h2 className={styles.cardTitle}>{tr("Registration settings")}</h2>
           </div>
-          <span
-            className={styles.metaPill}
-            data-tone={
-              data.registrationPaused
-                ? "warn"
-                : configured && enabled
-                  ? "ok"
-                  : undefined
-            }
-          >
-            {data.registrationPaused
-              ? tr("Paused")
-              : configured && enabled
-                ? tr("Enabled")
-                : tr("Not enabled")}
-          </span>
+          <div className={styles.registrationActions}>
+            <span
+              className={styles.metaPill}
+              data-tone={
+                closed
+                  ? undefined
+                  : data.registrationPaused
+                    ? "warn"
+                    : configured && enabled
+                      ? "ok"
+                      : undefined
+              }
+            >
+              {closed
+                ? tr("Registration closed")
+                : data.registrationPaused
+                  ? tr("Paused")
+                  : configured && enabled
+                    ? tr("Enabled")
+                    : tr("Not enabled")}
+            </span>
+            {canEnd && (
+              <ConfirmMutation
+                label={tr("End registration now")}
+                title={tr("End registration now")}
+                description={tr(
+                  "Set the registration deadline to now and stop accepting new applications.",
+                )}
+                disabled={
+                  dirty || !opensValid || !closesValid || !withdrawValid
+                }
+                url={`/api/admin/tournaments/${e.slug}`}
+                payload={
+                  {
+                    action: "end-registration",
+                    expectedRevision: data.revision,
+                    confirmed: true,
+                  } satisfies TournamentSettingsInput
+                }
+                onSuccess={() => saved(tr("Registration closed"))}
+              />
+            )}
+          </div>
         </div>
 
         {data.registrationPaused && (
@@ -1080,16 +1129,14 @@ function Registration({ data, saved }: EditorProps) {
             <div className={styles.cardHeader}>
               <h3 className={styles.cardTitle}>{tr("Withdrawal deadline")}</h3>
             </div>
-            <div className="form-stack">
-              <ZonedDateInput
-                label={tr("Withdrawal deadline")}
-                value={withdrawUntil}
-                timeZone={e.timeZone}
-                onChange={setWithdraw}
-                onValidityChange={setWithdrawValid}
-                optional
-              />
-            </div>
+            <ZonedDateInput
+              label={tr("Withdrawal deadline")}
+              value={withdrawUntil}
+              timeZone={e.timeZone}
+              onChange={setWithdraw}
+              onValidityChange={setWithdrawValid}
+              optional
+            />
             <label className="field">
               <span>{tr("Public self introduction question")}</span>
               <select
@@ -1235,24 +1282,7 @@ function Registration({ data, saved }: EditorProps) {
           data={data}
           saved={saved}
           action="registration"
-          fields={{
-            registration: configured
-              ? {
-                  enabled,
-                  opensAt,
-                  closesAt,
-                  withdrawUntil,
-                  questions,
-                  publicIntroductionQuestionId: questions.some(
-                    (q) =>
-                      q.id === publicIntroductionQuestionId &&
-                      q.type === "text",
-                  )
-                    ? publicIntroductionQuestionId
-                    : null,
-                }
-              : null,
-          }}
+          fields={{ registration }}
           label={tr("Save registration settings")}
           disabled={
             configured &&
@@ -1455,7 +1485,11 @@ function Schedule({ data, saved }: EditorProps) {
                 )}
               </div>
 
-              <div className={styles.grid2}>
+              <div
+                className={
+                  isSingleTimeMilestone(s.kind) ? undefined : styles.grid2
+                }
+              >
                 <ZonedDateInput
                   label={
                     isSingleTimeMilestone(s.kind)

@@ -1101,6 +1101,48 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
       eligibilityAcknowledged: true,
     });
   });
+  it("ends an active registration window at server time and retains withdrawal settings", async () => {
+    const close = {
+      action: "end-registration",
+      expectedRevision: 0,
+      confirmed: true,
+    };
+    await expect(
+      tournamentCommand(mapper, edition.slug, close),
+    ).rejects.toMatchObject({
+      status: 403,
+    });
+    const started = Date.now();
+    const saved = await tournamentCommand(admin, edition.slug, close);
+    const registration = saved.edition.registration!;
+    expect(Date.parse(registration.closesAt)).toBeGreaterThanOrEqual(started);
+    expect(Date.parse(registration.closesAt)).toBeLessThanOrEqual(Date.now());
+    expect(registration).toEqual({
+      ...edition.registration,
+      closesAt: registration.closesAt,
+    });
+    expect(saved.revision).toBe(1);
+    expect(saved.registrationPaused).toBe(false);
+    expect(
+      (await tournamentList(admin)).rows.find(
+        (row) => row.slug === edition.slug,
+      )?.registrationState,
+    ).toBe("closed");
+    await expect(
+      tournamentCommand(admin, edition.slug, { ...close, expectedRevision: 1 }),
+    ).rejects.toMatchObject({ status: 409 });
+    const events = await db()
+      .select()
+      .from(editionEvents)
+      .where(
+        and(
+          eq(editionEvents.editionSlug, edition.slug),
+          eq(editionEvents.kind, "tournament_end-registration"),
+        ),
+      );
+    expect(events).toHaveLength(1);
+  });
+
   it("pauses registration on completion, so restoring Upcoming cannot reopen it implicitly", async () => {
     const command = {
       expectedRevision: 0,

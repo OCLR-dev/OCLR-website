@@ -11,6 +11,14 @@
   align-items: start;
 }
 
+.generalCards {
+  align-items: stretch;
+}
+
+.generalCards > fieldset {
+  align-content: start;
+}
+
 .grid3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -161,6 +169,13 @@
 }
 
 /* Paused banner & callouts */
+.registrationActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .pausedBanner {
   display: flex;
   flex-wrap: wrap;

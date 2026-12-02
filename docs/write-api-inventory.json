@@ -777,6 +777,7 @@
           "resolve-archive-identity",
           "approve-archive-matches",
           "archive",
+          "end-registration",
           "enrollment",
           "general",
           "rules",

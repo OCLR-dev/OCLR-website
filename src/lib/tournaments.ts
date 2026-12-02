@@ -24,6 +24,7 @@ import { assertCapability } from "./auth/staff";
 import { draftSetupProtection } from "./draft-setup";
 import { refreshDraftSnapshot } from "./draft-snapshot";
 import {
+  canEndRegistration,
   editionSchema,
   registrationBlockers,
   suggestEditionSlug,
@@ -351,6 +352,18 @@ export async function tournamentCommand(
           );
       }
       next = { ...e, archive: correctS2PoolArchive(c.archive) };
+    }
+    if (c.action === "end-registration") {
+      const now = new Date();
+      if (!e.registration || !canEndRegistration(e, now))
+        throw new HttpError(
+          409,
+          "Only a started registration window that has not ended can be closed now.",
+        );
+      next = {
+        ...e,
+        registration: { ...e.registration, closesAt: now.toISOString() },
+      };
     }
     if (c.action === "enrollment") {
       if (!c.paused) {

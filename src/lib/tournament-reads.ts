@@ -143,7 +143,9 @@ async function databaseTournamentList(actor: User): Promise<TournamentList> {
         published: row.edition.published,
         registrationState: !row.edition.registration
           ? "not_configured"
-          : row.registrationPaused || row.edition.status === "completed"
+          : row.registrationPaused ||
+              row.edition.status === "completed" ||
+              enrollmentState(row.edition) === "closed"
             ? "closed"
             : row.edition.registration.enabled === false
               ? "paused"

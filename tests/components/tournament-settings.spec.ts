@@ -295,6 +295,93 @@ test("current S11 artwork loads through the existing branding choices", async ({
   await expect(images).toHaveCount(3);
 });
 
+test("aligns the optional dates in registration and milestones", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 844 });
+
+  for (const [section, field] of [
+    ["registration", "Withdrawal deadline"],
+    ["schedule", "Milestone 1 time"],
+  ]) {
+    await page.goto(`/tournament-settings?section=${section}&dated-milestone`);
+    const date = page.getByLabel(`${field}: date`, { exact: true });
+    const time = page.getByLabel(`${field}: time (HH:mm)`, { exact: true });
+    const clear = page.getByRole("button", {
+      name: `Clear ${field}`,
+      exact: true,
+    });
+    await expect(date).toBeVisible();
+    const [dateBox, timeBox, clearBox] = await Promise.all([
+      date.boundingBox(),
+      time.boundingBox(),
+      clear.boundingBox(),
+    ]);
+    expect(Math.abs(dateBox!.y - timeBox!.y)).toBeLessThanOrEqual(1);
+    expect(timeBox!.x).toBeGreaterThanOrEqual(dateBox!.x + dateBox!.width);
+    expect(clearBox!.x + clearBox!.width).toBeLessThanOrEqual(
+      await page.evaluate(() => innerWidth),
+    );
+    await clear.click();
+    await expect(date).toHaveValue("");
+    await expect(time).toHaveValue("");
+  }
+});
+
+test("keeps the team and statistics cards aligned in the general settings", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/tournament-settings");
+  const teams = await page
+    .getByRole("group", { name: "Teams", exact: true })
+    .boundingBox();
+  const stats = await page
+    .getByRole("group", { name: "Statistics", exact: true })
+    .boundingBox();
+  if (isMobile) {
+    expect(stats!.y).toBeGreaterThanOrEqual(teams!.y + teams!.height);
+  } else {
+    expect(Math.abs(stats!.y - teams!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(stats!.height - teams!.height)).toBeLessThanOrEqual(1);
+  }
+});
+
+test("confirms ending a paused registration window and hides the action after its cutoff", async ({
+  page,
+}) => {
+  await page.goto("/tournament-settings?section=registration&paused");
+  const trigger = page.getByRole("button", {
+    name: "End registration now",
+    exact: true,
+  });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", {
+    name: "End registration now",
+    exact: true,
+  });
+  await expect(dialog).toBeVisible();
+  const writes: unknown[] = [];
+  await page.route("**/api/admin/tournaments/test-cup", async (route) => {
+    writes.push(route.request().postDataJSON());
+    await route.fulfill({ json: {} });
+  });
+  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Registration closed" }),
+  ).toBeVisible();
+  expect(writes).toEqual([
+    { action: "end-registration", expectedRevision: 4, confirmed: true },
+  ]);
+
+  await page.goto("/tournament-settings?section=registration&paused&ended");
+  await expect(
+    page.getByText("Registration closed", { exact: true }),
+  ).toBeVisible();
+  await expect(trigger).toHaveCount(0);
+});
+
 test("read-only save row keeps the action disabled", async ({ page }) => {
   await page.goto("/tournament-settings?readonly");
   await expect(
