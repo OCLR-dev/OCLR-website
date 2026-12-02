@@ -502,16 +502,6 @@
     "scope": "identity:read"
   },
   {
-    "module": "site-settings",
-    "fn": "publicSiteFeatures",
-    "id": "publicSiteFeatures",
-    "path": "/site/features",
-    "args": [],
-    "public": true,
-    "query": [],
-    "scope": "tournaments:read"
-  },
-  {
     "module": "contributors",
     "fn": "publicContributors",
     "id": "publicContributors",

@@ -48263,7 +48263,7 @@
     "/api/admin/settings": {
       "patch": {
         "operationId": "updateSiteAppearance",
-        "summary": "Update the global website appearance or Dominance visibility",
+        "summary": "Update the global website appearance",
         "description": "Requires global configure_tournament. Only public appearances can be saved. The current revision is required even for unchanged values. Unchanged settings at the current revision do not create an audit event.",
         "security": [
           {
@@ -48290,55 +48290,33 @@
           "content": {
             "application/json": {
               "schema": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "defaultAppearance": {
-                        "type": "string",
-                        "enum": [
-                          "default",
-                          "cute-pastel",
-                          "swiss-minimal",
-                          "claymorphism",
-                          "manga-halftone",
-                          "glassmorphism",
-                          "esports-broadcast",
-                          "retro-arcade",
-                          "frutiger-aero"
-                        ]
-                      },
-                      "expectedRevision": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 2147483646
-                      }
-                    },
-                    "required": [
-                      "defaultAppearance",
-                      "expectedRevision"
-                    ],
-                    "additionalProperties": false
+                "type": "object",
+                "properties": {
+                  "defaultAppearance": {
+                    "type": "string",
+                    "enum": [
+                      "default",
+                      "cute-pastel",
+                      "swiss-minimal",
+                      "claymorphism",
+                      "manga-halftone",
+                      "glassmorphism",
+                      "esports-broadcast",
+                      "retro-arcade",
+                      "frutiger-aero"
+                    ]
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "dominanceEnabled": {
-                        "type": "boolean"
-                      },
-                      "expectedRevision": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 2147483646
-                      }
-                    },
-                    "required": [
-                      "dominanceEnabled",
-                      "expectedRevision"
-                    ],
-                    "additionalProperties": false
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483646
                   }
-                ]
+                },
+                "required": [
+                  "defaultAppearance",
+                  "expectedRevision"
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -48388,9 +48366,6 @@
                         "chromatic-origins"
                       ]
                     },
-                    "dominanceEnabled": {
-                      "type": "boolean"
-                    },
                     "revision": {
                       "type": "integer",
                       "minimum": 0,
@@ -48405,7 +48380,6 @@
                   "required": [
                     "id",
                     "defaultAppearance",
-                    "dominanceEnabled",
                     "revision",
                     "updatedAt"
                   ],
@@ -48415,7 +48389,7 @@
             }
           },
           "400": {
-            "description": "Invalid appearance, feature setting, or revision.",
+            "description": "Invalid appearance or revision.",
             "content": {
               "application/json": {
                 "schema": {

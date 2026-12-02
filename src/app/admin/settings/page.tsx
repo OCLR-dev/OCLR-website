@@ -38,7 +38,6 @@ async function Issue271Page() {
         )}
         <SiteAppearanceForm
           initialAppearance={settings.defaultAppearance}
-          initialDominanceEnabled={settings.dominanceEnabled ?? false}
           revision={settings.revision}
         />
         {chatPrompt && <SiteChatPromptForm initial={chatPrompt} />}

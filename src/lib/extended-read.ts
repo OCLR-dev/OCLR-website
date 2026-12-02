@@ -46,8 +46,6 @@ export async function extendedRead(
         slug,
         filters,
       );
-    case "publicSiteFeatures":
-      return (await import("./site-settings")).publicSiteFeatures();
     case "publicContributors":
       return (await import("./contributors")).publicContributors();
     case "contributorsForAdmin":

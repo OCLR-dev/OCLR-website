@@ -86,6 +86,7 @@ export const siteSettings = pgTable(
       .$type<import("@/lib/preferences").Appearance>()
       .notNull()
       .default("default"),
+    // Retired switch: retained for migration compatibility, never gates Dominance.
     dominanceEnabled: boolean("dominance_enabled").notNull().default(false),
     revision: integer("revision").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true })

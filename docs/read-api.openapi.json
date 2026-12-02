@@ -10055,157 +10055,6 @@
         }
       }
     },
-    "/api/v1/site/features": {
-      "get": {
-        "operationId": "publicSiteFeatures",
-        "description": "Saved-only domain projection for the existing site. Subject-bound resources use the actual token identity; no initialization, provider request or mutation.",
-        "x-oclr-issues": [269, 271, 272, 186],
-        "x-oclr-scopes": ["tournaments:read"],
-        "x-oclr-query-model": "publicSiteFeatures",
-        "x-oclr-coverage": "docs/remote-coverage.json",
-        "x-oclr-read-only": true,
-        "x-response-size-limit": 2097152,
-        "security": [{}, { "DeveloperBearer": [] }],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Saved read projection; no provider work or business writes",
-            "headers": {
-              "Cache-Control": {
-                "schema": { "type": "string", "const": "no-store" }
-              },
-              "X-Request-Id": {
-                "schema": { "type": "string", "format": "uuid" }
-              },
-              "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.55.0" }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["data", "meta"],
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/publicSiteFeatures"
-                    },
-                    "meta": { "$ref": "#/components/schemas/ReadMeta" }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          },
-          "401": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          },
-          "403": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          },
-          "404": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          },
-          "409": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          },
-          "413": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          },
-          "429": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "headers": {
-              "Retry-After": {
-                "description": "Wait this many seconds before a new request; no automatic replay",
-                "schema": { "type": "integer", "minimum": 1 }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          },
-          "500": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          },
-          "503": {
-            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadError" }
-              }
-            }
-          }
-        }
-      },
-      "head": {
-        "operationId": "publicSiteFeaturesHead",
-        "description": "Identical authorization, status and headers; no response body.",
-        "x-oclr-issues": [269, 271, 272, 186],
-        "security": [{}, { "DeveloperBearer": [] }],
-        "parameters": [],
-        "responses": {
-          "200": { "description": "Identical GET status and headers; no body" },
-          "400": { "description": "Identical GET status and headers; no body" },
-          "401": { "description": "Identical GET status and headers; no body" },
-          "403": { "description": "Identical GET status and headers; no body" },
-          "404": { "description": "Identical GET status and headers; no body" },
-          "409": { "description": "Identical GET status and headers; no body" },
-          "413": { "description": "Identical GET status and headers; no body" },
-          "429": { "description": "Identical GET status and headers; no body" },
-          "500": { "description": "Identical GET status and headers; no body" },
-          "503": { "description": "Identical GET status and headers; no body" }
-        }
-      },
-      "options": {
-        "operationId": "publicSiteFeaturesPreflight",
-        "x-oclr-issues": [269, 271, 272, 186],
-        "security": [],
-        "responses": {
-          "204": { "description": "Read-only preflight, no private data" },
-          "403": { "description": "Origin, method or headers denied" }
-        }
-      }
-    },
     "/api/v1/site/contributors": {
       "get": {
         "operationId": "publicContributors",
@@ -29398,12 +29247,6 @@
                   { "type": "string", "const": "chromatic-origins" }
                 ]
               },
-              "dominanceEnabled": {
-                "anyOf": [
-                  { "type": "null", "x-oclr-undefined": true },
-                  { "type": "boolean" }
-                ]
-              },
               "revision": { "type": "number" },
               "updatedAt": {
                 "type": "string",
@@ -29419,12 +29262,6 @@
             "properties": {
               "id": { "type": "number" },
               "defaultAppearance": { "type": "string", "const": "default" },
-              "dominanceEnabled": {
-                "anyOf": [
-                  { "type": "null", "x-oclr-undefined": true },
-                  { "type": "boolean" }
-                ]
-              },
               "revision": { "type": "number" },
               "updatedAt": { "type": "null" }
             },
@@ -30276,12 +30113,6 @@
           { "$ref": "#/components/schemas/Read9c2188951a50" },
           { "$ref": "#/components/schemas/Read1b80af68e444" }
         ]
-      },
-      "publicSiteFeatures": {
-        "type": "object",
-        "properties": { "dominanceEnabled": { "type": "boolean" } },
-        "required": ["dominanceEnabled"],
-        "additionalProperties": false
       },
       "publicContributors": {
         "type": "array",

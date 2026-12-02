@@ -10,45 +10,32 @@ import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
 import { readSiteAppearance } from "./preferences";
 import type { ExplicitReadData } from "./explicit-read-contracts";
+
 type SiteSettings = ExplicitReadData<"siteSettingsForAdmin">;
+
+// Keep legacy feature columns out of reads and write responses. Dominance is
+// always public; its retired setting survives only for migration compatibility.
+const appearanceFields = {
+  id: siteSettings.id,
+  defaultAppearance: siteSettings.defaultAppearance,
+  revision: siteSettings.revision,
+  updatedAt: siteSettings.updatedAt,
+};
 
 export async function readSiteSettings(): Promise<SiteSettings> {
   const [settings] = await db()
-    .select({
-      id: siteSettings.id,
-      defaultAppearance: siteSettings.defaultAppearance,
-      dominanceEnabled: siteSettings.dominanceEnabled,
-      revision: siteSettings.revision,
-      updatedAt: siteSettings.updatedAt,
-    })
+    .select(appearanceFields)
     .from(siteSettings)
     .where(eq(siteSettings.id, 1));
   return (
     settings ?? {
       id: 1,
       defaultAppearance: "default" as const,
-      dominanceEnabled: false,
       revision: 0,
       updatedAt: null,
     }
   );
 }
-
-export const publicSiteFeatures = cache(async () => {
-  try {
-    if (remoteMode())
-      return await frontendResource<ExplicitReadData<"publicSiteFeatures">>(
-        "publicSiteFeatures",
-      );
-    if (process.env.DATABASE_URL)
-      return {
-        dominanceEnabled: (await readSiteSettings()).dominanceEnabled === true,
-      };
-  } catch {
-    // A feature is unavailable when its published state cannot be confirmed.
-  }
-  return { dominanceEnabled: false };
-});
 
 // Request-local deduplication only: the next request sees a saved default without
 // redeployment. A cosmetic preference must not take down public pages on DB failure.
@@ -69,6 +56,7 @@ async function databaseSiteSettingsForAdmin(actor: User) {
   await assertReadCapability(actor, "configure_tournament");
   return readSiteSettings();
 }
+
 export async function siteSettingsForAdmin(actor: User): Promise<SiteSettings> {
   if (remoteMode()) {
     await assertRemoteSubject(actor.osuId);
@@ -85,7 +73,7 @@ export async function updateSiteSettings(actor: User, input: unknown) {
   return db().transaction(async (tx) => {
     await tx.insert(siteSettings).values({ id: 1 }).onConflictDoNothing();
     const [before] = await tx
-      .select()
+      .select(appearanceFields)
       .from(siteSettings)
       .where(eq(siteSettings.id, 1))
       .for("update");
@@ -95,35 +83,21 @@ export async function updateSiteSettings(actor: User, input: unknown) {
         409,
         "Website settings changed. Refresh before saving.",
       );
-    const defaultAppearance =
-      "defaultAppearance" in parsed.data
-        ? parsed.data.defaultAppearance
-        : before.defaultAppearance;
-    const dominanceEnabled =
-      "dominanceEnabled" in parsed.data
-        ? parsed.data.dominanceEnabled
-        : before.dominanceEnabled;
-    if (
-      before.defaultAppearance === defaultAppearance &&
-      before.dominanceEnabled === dominanceEnabled
-    )
+    if (before.defaultAppearance === parsed.data.defaultAppearance)
       return before;
     const [after] = await tx
       .update(siteSettings)
       .set({
-        defaultAppearance,
-        dominanceEnabled,
+        defaultAppearance: parsed.data.defaultAppearance,
         revision: before.revision + 1,
         updatedAt: new Date(),
       })
       .where(eq(siteSettings.id, 1))
-      .returning();
+      .returning(appearanceFields);
     await tx.insert(siteSettingEvents).values({
       actorId: actor.osuId,
       before: before.defaultAppearance,
       after: after.defaultAppearance,
-      beforeDominanceEnabled: before.dominanceEnabled,
-      afterDominanceEnabled: after.dominanceEnabled,
       revision: after.revision,
     });
     return after;
