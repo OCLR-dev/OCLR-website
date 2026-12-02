@@ -1700,132 +1700,131 @@ export function SelectionWorkbench({
                         data-highlighted={highlightedId === c.id || undefined}
                         aria-label={`BID ${c.beatmapId}`}
                       >
-                        <div className={styles.denseMain}>
-                          <div className={styles.denseCover}>
-                            <BeatmapCover setId={c.metadata.setId} compact />
-                          </div>
-                          <div className={styles.denseInfo}>
-                            <div className={styles.denseLine1}>
-                              {writable ? (
-                                <span className={styles.modSelectWrap}>
-                                  <select
-                                    aria-label={tr("Mod category")}
-                                    className={styles.modSelector}
-                                    data-select-compact=""
-                                    value={c.category}
-                                    disabled={busy}
-                                    onChange={async (event) => {
-                                      setBusy(true);
-                                      setError("");
-                                      try {
-                                        await request(base, {
-                                          action: "classify",
-                                          candidateId: c.id,
-                                          category: event.target.value,
-                                          expectedCategory: c.category,
-                                        });
-                                        await reload();
-                                      } catch (e) {
-                                        setError((e as Error).message);
-                                      } finally {
-                                        setBusy(false);
-                                      }
-                                    }}
-                                  >
-                                    {candidateCategories.map((value) => (
-                                      <option key={value} value={value}>
-                                        {value === "unassigned"
-                                          ? tr("Unassigned")
-                                          : value}
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <svg
-                                    className={styles.modCaret}
-                                    viewBox="0 0 12 12"
-                                    aria-hidden="true"
-                                    focusable="false"
-                                  >
-                                    <path
-                                      d="m3 4.5 3 3 3-3"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="1.5"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                    />
-                                  </svg>
-                                </span>
-                              ) : (
-                                <span className={styles.modStaticPill}>
-                                  {c.category === "unassigned"
-                                    ? tr("Unassigned")
-                                    : c.category}
-                                </span>
-                              )}
-                              <a
-                                className={styles.denseTitleLink}
-                                href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                title={`${c.metadata.artist} — ${c.metadata.title}`}
+                        <div className={styles.denseCover}>
+                          <BeatmapCover setId={c.metadata.setId} compact />
+                        </div>
+
+                        <div className={styles.denseLine1}>
+                          {writable ? (
+                            <span className={styles.modSelectWrap}>
+                              <select
+                                aria-label={tr("Mod category")}
+                                className={styles.modSelector}
+                                data-select-compact=""
+                                value={c.category}
+                                disabled={busy}
+                                onChange={async (event) => {
+                                  setBusy(true);
+                                  setError("");
+                                  try {
+                                    await request(base, {
+                                      action: "classify",
+                                      candidateId: c.id,
+                                      category: event.target.value,
+                                      expectedCategory: c.category,
+                                    });
+                                    await reload();
+                                  } catch (e) {
+                                    setError((e as Error).message);
+                                  } finally {
+                                    setBusy(false);
+                                  }
+                                }}
                               >
-                                {c.metadata.title ?? `BID ${c.beatmapId}`}
-                              </a>
-                              {c.metadata.difficulty && (
-                                <span className={styles.denseDiff}>
-                                  [{c.metadata.difficulty}]
-                                </span>
+                                {candidateCategories.map((value) => (
+                                  <option key={value} value={value}>
+                                    {value === "unassigned"
+                                      ? tr("Unassigned")
+                                      : value}
+                                  </option>
+                                ))}
+                              </select>
+                              <svg
+                                className={styles.modCaret}
+                                viewBox="0 0 12 12"
+                                aria-hidden="true"
+                                focusable="false"
+                              >
+                                <path
+                                  d="m3 4.5 3 3 3-3"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.5"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </span>
+                          ) : (
+                            <span className={styles.modStaticPill}>
+                              {c.category === "unassigned"
+                                ? tr("Unassigned")
+                                : c.category}
+                            </span>
+                          )}
+                          <a
+                            className={styles.denseTitleLink}
+                            href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={`${c.metadata.artist} — ${c.metadata.title}`}
+                          >
+                            {c.metadata.title ?? `BID ${c.beatmapId}`}
+                          </a>
+                          {c.metadata.difficulty && (
+                            <span className={styles.denseDiff}>
+                              [{c.metadata.difficulty}]
+                            </span>
+                          )}
+                        </div>
+
+                        <div className={styles.denseInfo}>
+                          <div className={styles.denseLine2}>
+                            <BidCopyButton beatmapId={c.beatmapId} />
+                            <span className={styles.denseArtist}>
+                              {c.metadata.artist} ·{" "}
+                              <strong>{c.metadata.mapper}</strong>
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <div className={styles.assignedRounds}>
+                              {assignedRounds.length > 0 ? (
+                                assignedRounds.map((round) => (
+                                  <span
+                                    key={round.id}
+                                    className={styles.assignedRound}
+                                  >
+                                    {round.name}
+                                  </span>
+                                ))
+                              ) : (
+                                <span>{tr("Unassigned")}</span>
                               )}
                             </div>
+                            <CandidateSkillsets
+                              key={`${c.id}:${writable}`}
+                              candidateId={c.id}
+                              title={c.metadata.title ?? `BID ${c.beatmapId}`}
+                              tags={c.skillsetTags ?? []}
+                              version={c.skillsetVersion}
+                              url={base}
+                              writable={writable}
+                              inline
+                              onChange={reload}
+                            />
+                          </div>
 
-                            <div className={styles.denseLine2}>
-                              <BidCopyButton beatmapId={c.beatmapId} />
-                              <span className={styles.denseArtist}>
-                                {c.metadata.artist} ·{" "}
-                                <strong>{c.metadata.mapper}</strong>
-                              </span>
-                              <span aria-hidden="true">·</span>
-                              <div className={styles.assignedRounds}>
-                                {assignedRounds.length > 0 ? (
-                                  assignedRounds.map((round) => (
-                                    <span
-                                      key={round.id}
-                                      className={styles.assignedRound}
-                                    >
-                                      {round.name}
-                                    </span>
-                                  ))
-                                ) : (
-                                  <span>{tr("Unassigned")}</span>
-                                )}
-                              </div>
-                              <CandidateSkillsets
-                                key={`${c.id}:${writable}`}
-                                candidateId={c.id}
-                                title={c.metadata.title ?? `BID ${c.beatmapId}`}
-                                tags={c.skillsetTags ?? []}
-                                version={c.skillsetVersion}
-                                url={base}
-                                writable={writable}
-                                inline
-                                onChange={reload}
-                              />
-                            </div>
-
-                            <div className={styles.denseMetaLine}>
-                              <span>
-                                {tr("Added by")}{" "}
-                                <a
-                                  className="text-link"
-                                  href={`https://osu.ppy.sh/users/${c.authorId}`}
-                                >
-                                  <strong>{c.authorName}</strong>
-                                </a>
-                              </span>
-                              <span aria-hidden="true">·</span>
-                              <Stamp value={c.createdAt} />
-                            </div>
+                          <div className={styles.denseMetaLine}>
+                            <span>
+                              {tr("Added by")}{" "}
+                              <a
+                                className="text-link"
+                                href={`https://osu.ppy.sh/users/${c.authorId}`}
+                              >
+                                <strong>{c.authorName}</strong>
+                              </a>
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <Stamp value={c.createdAt} />
                           </div>
                         </div>
 

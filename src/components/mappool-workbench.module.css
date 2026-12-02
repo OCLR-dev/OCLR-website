@@ -665,8 +665,8 @@
 
 .colHeader {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 10.75rem 11.75rem;
-  gap: 0.6rem;
+  grid-template-columns: 60px minmax(0, 1fr) 10.75rem 11.75rem;
+  column-gap: 0.65rem;
   padding: 0.38rem 0.9rem 0.38rem 1.05rem;
   background: var(--site-raised);
   border-bottom: 1px solid var(--site-border);
@@ -675,6 +675,10 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--site-muted);
+}
+
+.colHeader > :first-child {
+  grid-column: 1 / 3;
 }
 
 .colRight {
@@ -715,8 +719,10 @@
 .denseRow {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 10.75rem 11.75rem;
-  gap: 0.6rem;
+  grid-template-columns: 60px minmax(0, 1fr) 10.75rem 11.75rem;
+  grid-template-rows: auto auto;
+  column-gap: 0.65rem;
+  row-gap: 0.28rem;
   align-items: center;
   padding: 0.52rem 0.9rem 0.52rem 1.05rem;
   background: var(--site-surface);
@@ -743,15 +749,10 @@
   box-shadow: inset 0 0 0 2px var(--site-accent);
 }
 
-.denseMain {
-  display: grid;
-  grid-template-columns: 60px minmax(0, 1fr);
-  gap: 0.68rem;
-  align-items: center;
-  min-width: 0;
-}
-
 .denseCover {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
   width: 60px;
   height: 44px;
   border-radius: 0.42rem;
@@ -773,17 +774,21 @@
   object-fit: cover;
 }
 
-.denseInfo {
-  display: grid;
-  gap: 0.22rem;
-  min-width: 0;
-}
-
 .denseLine1 {
+  grid-column: 2 / -1;
+  grid-row: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.16rem 0.4rem;
+  gap: 0.16rem 0.42rem;
+  min-width: 0;
+}
+
+.denseInfo {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  gap: 0.22rem;
   min-width: 0;
 }
 
@@ -1003,6 +1008,8 @@
 
 /* Column 2: Tabular Dense Stats */
 .denseStats {
+  grid-column: 3;
+  grid-row: 2;
   display: grid;
   gap: 0.16rem;
   justify-items: end;
@@ -1036,6 +1043,8 @@
 
 /* Column 3: Comment Trigger + Compact Action Icons */
 .denseActions {
+  grid-column: 4;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -2107,15 +2116,39 @@
   }
 
   .denseRow {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.45rem;
+    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-rows: auto;
+    column-gap: 0.6rem;
+    row-gap: 0.35rem;
+  }
+
+  .denseCover {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    width: 56px;
+    height: 42px;
+  }
+
+  .denseLine1 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .denseInfo {
+    grid-column: 1 / -1;
+    grid-row: auto;
   }
 
   .denseStats {
+    grid-column: 1 / -1;
+    grid-row: auto;
     justify-items: start;
   }
 
   .denseActions {
+    grid-column: 1 / -1;
+    grid-row: auto;
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
