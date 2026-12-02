@@ -25,6 +25,11 @@
 }
 .policy p {
   margin: 0;
+  text-wrap: pretty;
+}
+.policy > p:lang(zh),
+.notes :global(.info-note-box) p:lang(zh) {
+  max-width: none;
 }
 .rules {
   display: grid;
@@ -41,6 +46,7 @@
   padding: 0.75rem 1rem;
   font-size: var(--text-small);
   line-height: 1.65;
+  text-wrap: balance;
 }
 .rules li + li {
   border-block-start: 1px solid var(--site-border);
