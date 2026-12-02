@@ -883,11 +883,11 @@ describe.skipIf(!url)("private schedule negotiation #591", () => {
           url: origin + "/tournaments/" + slug + "/schedule/requests",
           fields: [
             {
-              name: "Official start",
+              name: "Current start time",
               value: "<t:" + Date.parse(official) / 1000 + ":F>",
             },
             {
-              name: "Proposed start times",
+              name: "Proposed new start times",
               value:
                 "<t:" +
                 Date.parse(proposed) / 1000 +
