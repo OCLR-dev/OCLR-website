@@ -851,6 +851,7 @@ export function ScheduleManager({
 }) {
   const tr = useAppTranslations();
   const [workspace, setWorkspace] = useState(() => receiveSchedule(initial));
+  const matchRequestsHintId = useId();
   const { data } = workspace;
   const [error, setError] = useState("");
   const linkedFixture = initial.fixtures.find(
@@ -863,7 +864,9 @@ export function ScheduleManager({
       "",
   );
   const [status, setStatus] = useState(
-    initial.admin && !linkedFixture ? "pending" : "all",
+    initial.admin && (review || !initial.captain) && !linkedFixture
+      ? "pending"
+      : "all",
   );
   const [round, setRound] = useState("");
   const reloadSequence = useRef(0);
@@ -902,6 +905,26 @@ export function ScheduleManager({
         data.requests.some((r) => r.fixtureId === f.id && r.status === status)),
   );
   const f = listed.find((f) => f.id === selected) ?? listed[0];
+  const matchRequestHints = new Map<string, string>();
+  if (data.captain && !review) {
+    const teamMatches = new Set(
+      listed
+        .filter((match) => match.participant && match.eligible)
+        .map((match) => match.id),
+    );
+    for (const request of data.requests) {
+      if (
+        !request.fixtureId ||
+        !teamMatches.has(request.fixtureId) ||
+        !activeSchedule(request.status)
+      ) continue;
+      const hint =
+        request.status === "waiting" && request.proposerId !== data.actorId
+          ? tr("Awaiting your response")
+          : statusLabel(request.status, tr);
+      matchRequestHints.set(request.fixtureId, hint);
+    }
+  }
   const deletedRequests = data.admin
     ? data.requests.filter(
         (r) => !r.fixtureId && (status === "all" || r.status === status),
@@ -957,14 +980,26 @@ export function ScheduleManager({
           </label>
           {(!review || listed.length > 0) && (
             <label className="field schedule-match-filter">
-              <span>{tr("Match")}</span>
+              <span className="schedule-match-label">
+                {tr("Match")}
+                {matchRequestHints.size > 0 && (
+                  <span className="schedule-match-hint" id={matchRequestsHintId}>
+                    {tr("Active reschedule requests")}
+                  </span>
+                )}
+              </span>
               <select
                 aria-label={tr("Match")}
+                aria-describedby={
+                  matchRequestHints.size > 0 ? matchRequestsHintId : undefined
+                }
                 value={f?.id ?? ""}
                 onChange={(e) => setSelected(e.target.value)}
               >
                 {listed.map((f) => (
                   <option key={f.id} value={f.id}>
+                    {matchRequestHints.has(f.id) &&
+                      `${matchRequestHints.get(f.id)} · `}
                     {f.label} · {f.home} vs {f.away}
                   </option>
                 ))}

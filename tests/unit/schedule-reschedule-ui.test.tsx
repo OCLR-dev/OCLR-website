@@ -182,6 +182,83 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     expect(html).toContain("schedule-editor panel");
   });
 
+  it("identifies the next responder only on the captain's active matches in the match selector", () => {
+    const fixture = baseWorkspace.fixtures[0];
+    const fixtures = [
+      "incoming",
+      "outgoing",
+      "staff",
+      "expired",
+      "unrelated",
+    ].map((id) => ({
+      ...fixture,
+      id,
+      participant: id !== "unrelated",
+    }));
+    const requests: ScheduleWorkspace["requests"] = fixtures.map(({ id }) => ({
+      id: `request-${id}`,
+      fixtureId: id,
+      label: fixture.label,
+      basis: {
+        scheduledAt: "2026-12-02T12:00:00.000Z",
+        timeZone: fixture.timeZone,
+        homeTeamId: "team-a",
+        awayTeamId: "team-b",
+        homeCaptainId: 1001,
+        awayCaptainId: 2001,
+      },
+      proposedAt: "2026-12-03T12:00:00.000Z",
+      proposedTimes: ["2026-12-03T12:00:00.000Z"],
+      availableProposedTimes: ["2026-12-03T12:00:00.000Z"],
+      proposerId: id === "outgoing" ? 1001 : 2001,
+      proposerName: "Captain",
+      status:
+        id === "expired" ? "expired" : id === "staff" ? "pending" : "waiting",
+      version: 1,
+      decisionNote: null,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      canReview: false,
+      history: [],
+    }));
+    const data = { ...baseWorkspace, fixtures, requests };
+    const render = (workspace: ScheduleWorkspace, review = false) =>
+      renderToStaticMarkup(
+        <ScheduleManager slug="s11" data={workspace} review={review} />,
+      ).match(
+        /<label class="field schedule-match-filter">[\s\S]*?<\/label>/,
+      )?.[0];
+    const selector = render(data);
+    expect(selector).toContain("Active reschedule requests");
+    expect(render({ ...data, admin: true })).toContain("Awaiting your response");
+    expect(selector).toMatch(
+      /value="incoming"[^>]*>Awaiting your response · SF 2 · Snowfield vs Dawn</,
+    );
+    expect(selector).toMatch(
+      /value="outgoing"[^>]*>Awaiting other captain · SF 2 · Snowfield vs Dawn</,
+    );
+    expect(selector).toMatch(
+      /value="staff"[^>]*>Awaiting staff review · SF 2 · Snowfield vs Dawn</,
+    );
+    expect(selector).toMatch(/value="expired"[^>]*>SF 2 · Snowfield vs Dawn</);
+    expect(selector).toMatch(
+      /value="unrelated"[^>]*>SF 2 · Snowfield vs Dawn</,
+    );
+    for (const hidden of [
+      render({
+        ...data,
+        requests: requests.map((r) => ({
+          ...r,
+          status: r.status === "expired" ? "expired" : "approved",
+        })),
+      }),
+      render({ ...data, captain: false }),
+      render({ ...data, admin: true }, true),
+    ]) {
+      expect(hidden).toBeDefined();
+      expect(hidden).not.toMatch(/schedule-match-hint|Awaiting/);
+    }
+  });
+
   it("renders multi-choice proposal cards with team availability badges for opposing captains", () => {
     const html = renderToStaticMarkup(
       <ScheduleManager
