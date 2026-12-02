@@ -40,6 +40,12 @@ const createSchema = z
   .strict();
 const commandSchema = z.discriminatedUnion("action", [
   resolveArchiveStaffCommand,
+  z.strictObject({
+    ...version,
+    action: z.literal("append-archive-mp"),
+    fixtureId: z.string().min(1).max(80),
+    match: z.string().trim().min(1).max(200),
+  }),
   z
     .object({
       ...version,
@@ -212,6 +218,7 @@ export const changeTournamentWrite = {
   consumers: [
     editor,
     "src/components/archive-importer.tsx",
+    "src/components/archive-mp-link.tsx",
     "src/components/archive-player-exchange.tsx",
     "src/components/archive-staff-resolver.tsx",
     "src/components/archive-substitute.tsx",

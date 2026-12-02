@@ -169,6 +169,19 @@ export async function tournamentCommand(
         );
       }
     }
+    if (c.action === "append-archive-mp") {
+      if (!e.archive || e.status !== "completed" || e.registration)
+        throw new HttpError(
+          409,
+          "Select a completed historical archive without registration.",
+        );
+      await assertCapability(actor, "approve_results", slug, tx);
+      const { appendArchiveMp } = await import("./archive-statistics");
+      next = {
+        ...e,
+        archive: await appendArchiveMp(tx, e.archive, c.fixtureId, c.match),
+      };
+    }
     if (c.action === "add-archive-substitute") {
       if (!e.archive || e.status !== "completed" || e.registration)
         throw new HttpError(
@@ -504,6 +517,14 @@ export async function tournamentCommand(
       kind: `tournament_${c.action}`,
       detail: {
         entity: { type: "tournament", id: slug },
+        ...(c.action === "append-archive-mp"
+          ? {
+              fixtureId: c.fixtureId,
+              mpUrl: next
+                .archive!.matches.find((m) => m.id === c.fixtureId)!
+                .mpUrls.at(-1),
+            }
+          : {}),
         ...(c.action === "resolve-archive-staff"
           ? {
               identityConfirmation: {

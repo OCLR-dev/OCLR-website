@@ -14,6 +14,8 @@ import {
 } from "@/lib/historical-archive";
 import { ConfirmMutation } from "./confirm-mutation";
 import { useRouter } from "next/navigation";
+import { ArchiveMpLink } from "./archive-mp-link";
+import { supportsArchiveStatistics } from "@/lib/archive-statistics-model";
 import { ArchiveSubstitute } from "./archive-substitute";
 import { ArchivePlayerExchange } from "./archive-player-exchange";
 import { ArchiveStaffResolver } from "./archive-staff-resolver";
@@ -392,6 +394,9 @@ export function ArchiveImporter({
         </ReadOnlyFields>
       </details>
       <ReadOnlyFields>
+        {eligible && archive && supportsArchiveStatistics(slug) && (
+          <ArchiveMpLink archive={archive} revision={revision} />
+        )}
         {eligible && archive && (
           <ArchiveStaffResolver
             key={revision}

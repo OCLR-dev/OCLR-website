@@ -771,6 +771,7 @@
         "access": "browser",
         "actions": [
           "resolve-archive-staff",
+          "append-archive-mp",
           "confirm-s1-tier-four-roster",
           "exchange-archive-players",
           "add-archive-substitute",
@@ -787,6 +788,7 @@
         "consumers": [
           "src/components/tournament-editor.tsx",
           "src/components/archive-importer.tsx",
+          "src/components/archive-mp-link.tsx",
           "src/components/archive-player-exchange.tsx",
           "src/components/archive-staff-resolver.tsx",
           "src/components/archive-substitute.tsx"
