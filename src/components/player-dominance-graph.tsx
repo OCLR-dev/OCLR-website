@@ -42,6 +42,43 @@ function factionColor(id: number) {
   return `hsl(${(id * 137.508) % 360}, 62%, 57%)`;
 }
 
+// Start avatar requests after hydration, outside the SVG. Only populate each
+// node once its image is available; slow or failed requests keep the initial.
+const DominanceAvatar = memo(function DominanceAvatar({
+  id,
+  radius,
+  prefix,
+}: {
+  id: number;
+  radius: number;
+  prefix: string;
+}) {
+  const src = cachedImageUrl(`https://a.ppy.sh/${id}`);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  useEffect(() => {
+    const image = new Image();
+    image.onload = () => setLoadedSrc(src);
+    image.src = src;
+    return () => {
+      image.onload = null;
+    };
+  }, [src]);
+  return (
+    <image
+      href={loadedSrc === src ? src : undefined}
+      x={-radius}
+      y={-radius}
+      width={radius * 2}
+      height={radius * 2}
+      preserveAspectRatio="xMidYMid slice"
+      clipPath={`url(#${prefix}-avatar-${id})`}
+      onError={(event) => {
+        event.currentTarget.style.display = "none";
+      }}
+    />
+  );
+});
+
 // Camera changes update the SVG viewBox and label visibility, not every node.
 const DominanceDrawing = memo(function DominanceDrawing({
   graph,
@@ -202,18 +239,7 @@ const DominanceDrawing = memo(function DominanceDrawing({
             >
               {Array.from(node.username)[0]}
             </text>
-            <image
-              href={cachedImageUrl(`https://a.ppy.sh/${node.id}`)}
-              x={-radius}
-              y={-radius}
-              width={radius * 2}
-              height={radius * 2}
-              preserveAspectRatio="xMidYMid slice"
-              clipPath={`url(#${prefix}-avatar-${node.id})`}
-              onError={(event) => {
-                event.currentTarget.style.display = "none";
-              }}
-            />
+            <DominanceAvatar id={node.id} radius={radius} prefix={prefix} />
             <circle
               r={radius + 2}
               fill="none"

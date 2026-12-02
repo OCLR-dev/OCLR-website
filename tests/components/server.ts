@@ -76,6 +76,7 @@ const bundle = await build({
     "tests/components/team-editor.tsx",
     "tests/components/statistics-manager.tsx",
     "tests/components/rank-chart.tsx",
+    "tests/components/player-dominance.tsx",
     "tests/components/player-id-badge.tsx",
     "tests/components/player-profile-cover.tsx",
     "tests/components/player-profile-no-cover.tsx",
@@ -290,7 +291,8 @@ createServer((request, response) => {
       path === "/pickem-match" ||
       path === "/pickem-admin" ||
       path === "/captain-strategy" ||
-      path === "/liru-chat";
+      path === "/liru-chat" ||
+      path === "/player-dominance";
     const fixtureName = directFixture
       ? path.slice(1)
       : request.url?.startsWith("/wiki-gallery")
