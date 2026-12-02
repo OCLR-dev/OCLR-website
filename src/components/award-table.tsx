@@ -59,6 +59,15 @@ export function AwardTable({
     [candidates],
   );
 
+  const maxPerformance = useMemo(
+    () =>
+      candidates.reduce(
+        (best, row) => (row.performance > best ? row.performance : best),
+        0,
+      ),
+    [candidates],
+  );
+
   const visibleRows = useMemo(() => {
     if (!filterable) return rankedRows;
     const needle = search.trim().toLowerCase();
@@ -174,7 +183,12 @@ export function AwardTable({
                 <tr key={row.userId} data-winner={isWinner || undefined}>
                   <th scope="row">
                     <div className={styles.playerCell}>
-                      <span className={styles.rankNum}>{rank}</span>
+                      <span
+                        className={styles.rankNum}
+                        data-top={rank <= 3 ? String(rank) : undefined}
+                      >
+                        {rank}
+                      </span>
                       <Avatar osuId={row.userId} username={row.username} />
                       <a
                         className={styles.playerLink}
@@ -193,7 +207,30 @@ export function AwardTable({
                   </td>
                   <td className={styles.num}>{row.appearances}</td>
                   <td className={`${styles.num} ${styles.perfValue}`}>
-                    {awardValue(row.performance, policy)}
+                    <div className={styles.perfStack}>
+                      <span>{awardValue(row.performance, policy)}</span>
+                      {maxPerformance > 0 && row.performance > 0 && (
+                        <span
+                          className={styles.perfBarTrack}
+                          aria-hidden="true"
+                        >
+                          <span
+                            className={styles.perfBarFill}
+                            style={{
+                              width: `${Math.max(
+                                10,
+                                Math.min(
+                                  100,
+                                  Math.round(
+                                    (row.performance / maxPerformance) * 100,
+                                  ),
+                                ),
+                              )}%`,
+                            }}
+                          />
+                        </span>
+                      )}
+                    </div>
                   </td>
                   {policy === "yumu-mra-v1" && (
                     <td>

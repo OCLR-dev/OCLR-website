@@ -7,13 +7,19 @@ import styles from "./award-policy.module.css";
 import { useAppTranslations } from "@/i18n/shared";
 export function AwardPolicy({
   policy = "relative-game-mean-v1",
+  id: sectionId,
 }: {
   policy?: string;
+  id?: string;
 }) {
   const tr = useAppTranslations();
   const id = useId();
   return (
-    <section className={`panel ${styles.policy}`} aria-labelledby={id}>
+    <section
+      id={sectionId}
+      className={`panel ${styles.policy}`}
+      aria-labelledby={id}
+    >
       <header className={styles.heading}>
         <h2 id={id}>{tr("Award policy and calculation")}</h2>
         <code className={styles.version}>{policy}</code>

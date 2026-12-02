@@ -130,6 +130,29 @@
   color: var(--site-foreground);
 }
 
+.perfStack {
+  display: inline-grid;
+  justify-items: end;
+  gap: 0.22rem;
+}
+
+.perfBarTrack {
+  display: block;
+  width: 4.25rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--site-raised);
+  border: 1px solid color-mix(in srgb, var(--site-border) 60%, transparent);
+  overflow: hidden;
+}
+
+.perfBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--site-accent);
+}
+
 .playerCell {
   display: flex;
   align-items: center;
@@ -146,12 +169,36 @@
 }
 
 .rankNum {
-  min-width: 1.35rem;
-  text-align: right;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  padding-inline: 0.2rem;
+  border-radius: 0.4rem;
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
+  background: var(--site-raised);
   color: var(--site-muted);
+}
+
+.rankNum[data-top="1"] {
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 18%,
+    var(--site-surface)
+  );
+  color: var(--site-warning, #b45309);
+}
+
+.rankNum[data-top="2"] {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.rankNum[data-top="3"] {
+  background: color-mix(in srgb, var(--site-success) 15%, var(--site-surface));
+  color: var(--site-success);
 }
 
 .playerLink {
