@@ -1,4 +1,6 @@
 import { DiscordProfileContact } from "@/components/discord-profile-contact";
+import { ContactCopyButton } from "@/components/contact-copy-button";
+import contactStyles from "@/components/player-contacts.module.css";
 import { QqIcon } from "@/components/qq-icon";
 import { PlayerEditionView } from "@/components/player-edition-view";
 import { publicSiteFeatures } from "@/lib/site-settings";
@@ -157,10 +159,12 @@ async function ProfileContent({
             </span>
           )}
           {data.contacts?.qq && (
-            <span className={styles.contactItem}>
-              <QqIcon />
-              <span className="sr-only">QQ </span>
-              {data.contacts.qq}
+            <span className={contactStyles.group}>
+              <ContactCopyButton
+                kind="qq"
+                value={data.contacts.qq}
+                icon={<QqIcon />}
+              />
             </span>
           )}
           {data.contacts?.discordId && (

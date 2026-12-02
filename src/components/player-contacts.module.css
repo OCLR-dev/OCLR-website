@@ -6,13 +6,10 @@
   max-width: 100%;
   scroll-margin-top: 7rem;
 }
-.discord {
+.contactPair {
   display: inline-grid;
   grid-template-columns: auto minmax(0, auto);
   gap: 0;
-}
-.discord .feedback {
-  grid-column: 1 / -1;
 }
 .group :is(button, a).control,
 .group button.unlink {
@@ -36,6 +33,13 @@
   width: 1.125rem;
   height: 1.125rem;
   flex-shrink: 0;
+}
+.group .control .copyFeedback {
+  width: 1rem;
+  height: 1rem;
+}
+.copyFeedback[data-visible="false"] {
+  visibility: hidden;
 }
 .group .control:has(svg) {
   min-width: 2rem;
