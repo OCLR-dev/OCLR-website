@@ -114,7 +114,7 @@ async function Issue271Page({
               {tr("osu! ID: ")}
               {user.osuId}
             </p>
-            <p className="small">
+            <div className="identity-contact-row small">
               <Link
                 className="text-link"
                 href={`/players/${user.osuId}`}
@@ -122,14 +122,6 @@ async function Issue271Page({
               >
                 {tr("OCLR profile")} →
               </Link>
-            </p>
-            <div className="identity-contact-row">
-              {country && (
-                <span className="small">
-                  <CountryFlag code={country} decorative />{" "}
-                  {profile?.countryName ?? country}
-                </span>
-              )}
               {!remoteMode() && (
                 <PlayerContactSettings
                   contacts={contacts}
@@ -138,6 +130,12 @@ async function Issue271Page({
                 />
               )}
             </div>
+            {country && (
+              <p className="identity-country small">
+                <CountryFlag code={country} size="small" decorative />
+                {profile?.countryName ?? country}
+              </p>
+            )}
           </div>
           <div className="player-statistics">
             <p className="eyebrow">

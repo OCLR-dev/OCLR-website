@@ -6,8 +6,13 @@
   max-width: 100%;
   scroll-margin-top: 7rem;
 }
-.feedback {
-  font-size: var(--text-support);
+.discord {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, auto);
+  gap: 0;
+}
+.discord .feedback {
+  grid-column: 1 / -1;
 }
 .group :is(button, a).control,
 .group button.unlink {
@@ -28,8 +33,8 @@
   text-decoration: none;
 }
 .group .control svg {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.125rem;
+  height: 1.125rem;
   flex-shrink: 0;
 }
 .group .control:has(svg) {
@@ -47,6 +52,7 @@
   display: none;
 }
 .feedback {
+  font-size: var(--text-support);
   overflow-wrap: anywhere;
 }
 .editor {
