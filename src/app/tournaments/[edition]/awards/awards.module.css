@@ -8,6 +8,14 @@
   margin: 0;
 }
 
+.page > :global(.page-heading) > p {
+  text-wrap: pretty;
+}
+
+:global(.themed-site) .page > :global(.page-heading) > p:lang(zh) {
+  max-width: none;
+}
+
 /* 2. Week Switcher Bar */
 .weekBar {
   display: flex;

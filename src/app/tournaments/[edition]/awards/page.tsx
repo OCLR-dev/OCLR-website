@@ -56,7 +56,7 @@ async function Issue271Page({
       <PageHeading title={tr("Weekly awards")}>
         {tr(
           "Published weekly honors recognizing top performance (MVP), biggest gain (MIP), and Best Rookie (Tier T4+).",
-        )}
+        ).replace("Tier T4+", "Tier\u00a0T4+")}
       </PageHeading>
 
       {!orderedReleases.length ? (
