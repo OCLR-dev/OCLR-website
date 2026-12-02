@@ -9,6 +9,7 @@ import {
   scheduleAvailability,
   scheduleEvents,
   scheduleRequests,
+  users,
 } from "@/db/schema";
 import type { User } from "./auth/sessions";
 import { openExhibitionSides } from "./exhibition-sides";
@@ -137,16 +138,26 @@ export async function scheduleWorkspace(actor: User, slug: string) {
           : [];
       const refereeRows = c.admin
         ? await tx
-            .select()
+            .select({
+              fixtureId: fixtureReferees.fixtureId,
+              userId: fixtureReferees.userId,
+              username: users.username,
+            })
             .from(fixtureReferees)
             .innerJoin(fixtures, eq(fixtures.id, fixtureReferees.fixtureId))
+            .innerJoin(users, eq(users.osuId, fixtureReferees.userId))
             .where(eq(fixtures.editionSlug, slug))
         : [];
       const streamRows = c.admin
         ? await tx
-            .select()
+            .select({
+              fixtureId: fixtureStreams.fixtureId,
+              userId: fixtureStreams.userId,
+              username: users.username,
+            })
             .from(fixtureStreams)
             .innerJoin(fixtures, eq(fixtures.id, fixtureStreams.fixtureId))
+            .innerJoin(users, eq(users.osuId, fixtureStreams.userId))
             .where(eq(fixtures.editionSlug, slug))
         : [];
       const commentaryRows = c.admin
@@ -159,17 +170,7 @@ export async function scheduleWorkspace(actor: User, slug: string) {
             .innerJoin(fixtures, eq(fixtures.id, fixtureCommentators.fixtureId))
             .where(eq(fixtures.editionSlug, slug))
         : [];
-      const staffBookings = [
-        ...refereeRows.map((row) => ({
-          fixtureId: row.fixture_referees.fixtureId,
-          userId: row.fixture_referees.userId,
-        })),
-        ...streamRows.map((row) => ({
-          fixtureId: row.fixture_streams.fixtureId,
-          userId: row.fixture_streams.userId,
-        })),
-        ...commentaryRows,
-      ];
+      const staffBookings = [...refereeRows, ...streamRows, ...commentaryRows];
       const name = (id: number) =>
         c.memberRows.find((m) => m.membership.userId === id)?.username ??
         String(id);
@@ -192,6 +193,8 @@ export async function scheduleWorkspace(actor: User, slug: string) {
           : [],
         fixtures: visible.map(({ fixture: f, roundName }) => {
           const { eligible } = c.match(f);
+          const referees = refereeRows.filter((row) => row.fixtureId === f.id);
+          const streamer = streamRows.find((row) => row.fixtureId === f.id);
           const rows = availability.filter(
             (a) =>
               a.fixtureId === f.id &&
@@ -269,15 +272,13 @@ export async function scheduleWorkspace(actor: User, slug: string) {
                     )),
               )
               .map((v) => v.fixture.label),
-            referees: refereeRows
-              .filter((r) => r.fixture_referees.fixtureId === f.id)
-              .map((r) => r.fixture_referees.userId),
+            referees: referees.map((row) => row.userId),
+            refereeNames: referees.map((row) => row.username),
             commentators: commentaryRows
               .filter((row) => row.fixtureId === f.id)
               .map((row) => row.userId),
-            streamer:
-              streamRows.find((r) => r.fixture_streams.fixtureId === f.id)
-                ?.fixture_streams.userId ?? null,
+            streamer: streamer?.userId ?? null,
+            streamerName: streamer?.username ?? null,
           };
         }),
         requests: requests.map((r) => {

@@ -67,9 +67,11 @@ const baseWorkspace: ScheduleWorkspace = {
       summary: [],
       unreported: 1,
       sameStart: [],
-      referees: [9001],
+      referees: [9001, 9003],
+      refereeNames: ["Ref A", "Ref B"],
       commentators: [],
       streamer: 9002,
+      streamerName: "Stream A",
     },
   ],
 };
@@ -166,6 +168,19 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     expect(html).toContain('data-pick-start="2026-12-03T12:00:00.000Z"');
     expect(html).toContain('aria-label="Date shortcuts"');
     expect(html).not.toContain("Enter both a date and a time.");
+  });
+
+  it("shows staff all request statuses on the tournament page and pending requests in the review queue", () => {
+    const data = { ...baseWorkspace, admin: true, captain: false };
+    const page = renderToStaticMarkup(
+      <ScheduleManager slug="s11" data={data} />,
+    );
+    const queue = renderToStaticMarkup(
+      <ScheduleManager slug="s11" data={data} review />,
+    );
+
+    expect(page).toContain('value="all" selected=""');
+    expect(queue).toContain('value="pending" selected=""');
   });
 
   it("opens the linked fixture in the authorized workspace, including for captains with staff access", () => {
@@ -348,6 +363,8 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     );
 
     expect(html).toContain("schedule-review-times");
+    expect(html).toContain("<dd>Ref A, Ref B</dd>");
+    expect(html).toContain("<dd>Stream A</dd>");
     expect(html).toContain("schedule-review-arrow");
     expect(html).toContain("Approve schedule change");
     expect(html).toContain("Reject schedule change");
