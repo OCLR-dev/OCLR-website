@@ -123,12 +123,21 @@ async function Issue271Page({
                 {tr("OCLR profile")} →
               </Link>
             </p>
-            {country && (
-              <p className="small">
-                <CountryFlag code={country} decorative />{" "}
-                {profile?.countryName ?? country}
-              </p>
-            )}
+            <div className="identity-contact-row">
+              {country && (
+                <span className="small">
+                  <CountryFlag code={country} decorative />{" "}
+                  {profile?.countryName ?? country}
+                </span>
+              )}
+              {!remoteMode() && (
+                <PlayerContactSettings
+                  contacts={contacts}
+                  discordReady={discordLinkReady()}
+                  discordStatus={params.discord}
+                />
+              )}
+            </div>
           </div>
           <div className="player-statistics">
             <p className="eyebrow">
@@ -174,13 +183,6 @@ async function Issue271Page({
             </p>
           </div>
         </section>
-        {!remoteMode() && (
-          <PlayerContactSettings
-            contacts={contacts}
-            discordReady={discordLinkReady()}
-            discordStatus={params.discord}
-          />
-        )}
         <PlayerHistory history={history} />
         <HistoricalStaffHistory history={staffHistory} personal />
         <section className="section-space" id="registrations">
