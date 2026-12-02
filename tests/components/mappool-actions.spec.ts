@@ -134,6 +134,11 @@ test("two fingers on separate handles leave the first finger in control", async 
   page,
   context,
 }) => {
+  const session = await context.newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 2,
+  });
   await page.goto("/mappool-actions");
   const handles = page.locator(".mappool-drag-handle");
   await expect(handles).toHaveCount(2);
@@ -144,11 +149,6 @@ test("two fingers on separate handles leave the first finger in control", async 
     };
     window.scrollBy(0, (center(a).y + center(b).y - window.innerHeight) / 2);
     return [a, b].map((el, index) => ({ ...center(el), id: index + 1 }));
-  });
-  const session = await context.newCDPSession(page);
-  await session.send("Emulation.setTouchEmulationEnabled", {
-    enabled: true,
-    maxTouchPoints: 2,
   });
   const touch = (
     type: "touchStart" | "touchMove" | "touchEnd",
