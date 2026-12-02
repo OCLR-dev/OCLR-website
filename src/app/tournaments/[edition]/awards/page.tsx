@@ -53,18 +53,11 @@ async function Issue271Page({
 
   return (
     <div className={styles.page}>
-      <header className={styles.masthead}>
-        <PageHeading title={tr("Weekly awards")}>
-          {tr(
-            "Published weekly honors recognizing top performance (MVP), biggest gain (MIP), and Best Rookie (Tier T4+).",
-          )}
-        </PageHeading>
-        <a className={styles.policyJump} href="#award-policy">
-          <span>{tr("Rating policy")}</span>
-          <code className={styles.policyCode}>{activePolicy}</code>
-          <span aria-hidden="true">↓</span>
-        </a>
-      </header>
+      <PageHeading title={tr("Weekly awards")}>
+        {tr(
+          "Published weekly honors recognizing top performance (MVP), biggest gain (MIP), and Best Rookie (Tier T4+).",
+        )}
+      </PageHeading>
 
       {!orderedReleases.length ? (
         <section className={`panel ${styles.emptyPanel}`}>
