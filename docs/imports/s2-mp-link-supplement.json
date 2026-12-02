@@ -1,0 +1,310 @@
+{
+  "format": "oclr-s2-mp-link-supplement",
+  "version": 1,
+  "edition": "s2",
+  "recordedOn": "2026-12-02",
+  "applied": false,
+  "sources": {
+    "schedule": "https://oclr.org/tournaments/s2/schedule",
+    "lobbyList": "Organizer-supplied osu! lobby list (match id, lobby name, created at), 2026-12-02",
+    "teamPages": "https://oclr.org/tournaments/s2/teams"
+  },
+  "teams": {
+    "a": "脑袋对折",
+    "b": "PyCharm",
+    "c": "膜鲜保",
+    "d": "D",
+    "e": "Baby's breath",
+    "f": "让我康康你发育",
+    "g": "全员呆瓜",
+    "h": "我打你们队",
+    "i": "老公我在跑步",
+    "j": "不黑光法"
+  },
+  "summary": {
+    "fixtures": 30,
+    "expectedMp": 29,
+    "forfeitWithoutMp": 1,
+    "published": 18,
+    "missingBefore": 11,
+    "recovered": 7,
+    "remaining": 4
+  },
+  "recovered": [
+    {
+      "fixtureId": "gs-a1",
+      "label": "A1",
+      "phase": "group",
+      "group": "A",
+      "teams": {
+        "red": "e",
+        "blue": "d"
+      },
+      "score": [
+        5,
+        2
+      ],
+      "mpId": 52633893,
+      "mpUrl": "https://osu.ppy.sh/community/matches/52633893",
+      "lobbyName": "OCLR S2: (Baby's breath) vs (D)",
+      "lobbyCreatedAt": "2019-06-15T17:52:13+08:00",
+      "replacesMpIds": [
+        52633792
+      ],
+      "confidence": "high",
+      "note": "房间 52633893 是空房（无对局），原记录 52633792 已删除；7 张计分图由主办直播截图恢复，E 5:2 D。红 ban HD2/HD1，蓝 ban HR3/DT4；红先 pick。第 6 图 Ryuzu 的分数按队伍总分相减得出。",
+      "recordFile": "docs/imports/s2-match-gs-a1-record.json",
+      "recordMaps": 7,
+      "recordMapsPending": 0,
+      "recordMapsComplete": 7
+    },
+    {
+      "fixtureId": "gs-a10",
+      "label": "A10",
+      "phase": "group",
+      "group": "A",
+      "teams": {
+        "blue": "d",
+        "red": "a"
+      },
+      "score": [
+        5,
+        0
+      ],
+      "mpId": 52841992,
+      "mpUrl": "https://osu.ppy.sh/community/matches/52841992",
+      "access": "private",
+      "recordFile": "docs/imports/s2-match-52841992-record.json",
+      "recordPending": true,
+      "confidence": "confirmed",
+      "note": "两笔链接都属于 gs-a10。52841992 是第一个房间（2 张热身 + 计分图 1-2 Indoor HR4、Manima HR2，含完整成绩），因设为私密而匿名读取返回 401；52842604 是第一个房间解散后新建的比赛（计分图 3-5 Pressure、HR1、Peer Gynt），目前返回 404。HR1 由 D（[-Agony-] 的队伍）选择。第 3 图只有胜负，第 4-5 图有分数/连击/准确率/rank。裁判聊天确认蓝队（D）5-0 红队。 禁图：A 禁 NM3，D 禁 NM4；之后交替 pick、A 先，五张图依次由 A、D、A、D、A 选出。",
+      "recordMaps": 5,
+      "recordMapsPending": 0,
+      "recordMapsComplete": 2,
+      "secondRoom": {
+        "mpId": 52842604,
+        "mpUrl": "https://osu.ppy.sh/community/matches/52842604",
+        "access": "404",
+        "scoringMaps": [
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "fixtureId": "es-a2",
+      "label": "A2",
+      "phase": "knockout",
+      "round": "败者组第一轮",
+      "teams": {
+        "red": "h",
+        "blue": "j"
+      },
+      "score": [
+        5,
+        6
+      ],
+      "mpId": 53169928,
+      "mpUrl": "https://osu.ppy.sh/community/matches/53169928",
+      "lobbyName": "OCLR S2: (H 我打你们队) vs (J 不黑光法)",
+      "lobbyCreatedAt": "2019-07-07T19:49:08+08:00",
+      "replacesMpIds": [],
+      "confidence": "high",
+      "note": "7/7 20:00 两场淘汰赛之一；H vs J 只出现在败者组第一轮，创建时间贴近开赛。 对局数据已由 osu! API v2 拉取并写入记录，全部计分图完整（分数/连击/准确率/hit counts）。",
+      "recordFile": "docs/imports/s2-match-53169928-record.json",
+      "recordMaps": 11,
+      "recordMapsPending": 0
+    },
+    {
+      "fixtureId": "es-a3",
+      "label": "A3",
+      "phase": "knockout",
+      "round": "胜者组半决赛",
+      "teams": {
+        "red": "e",
+        "blue": "b"
+      },
+      "score": [
+        6,
+        3
+      ],
+      "mpId": 53170006,
+      "mpUrl": "https://osu.ppy.sh/community/matches/53170006",
+      "lobbyName": "OCLR S2: (Baby's breath) vs (Pycharm)",
+      "lobbyCreatedAt": "2019-07-07T19:54:14+08:00",
+      "replacesMpIds": [],
+      "confidence": "high",
+      "note": "7/7 20:00 两场淘汰赛之一；E vs B 只出现在胜者组半决赛，与 es-a2 的房号相邻。 对局数据已由 osu! API v2 拉取并写入记录，全部计分图完整（分数/连击/准确率/hit counts）。",
+      "recordFile": "docs/imports/s2-match-53170006-record.json",
+      "recordMaps": 9,
+      "recordMapsPending": 0
+    },
+    {
+      "fixtureId": "es-a7",
+      "label": "A7",
+      "phase": "knockout",
+      "round": "胜者组决赛",
+      "teams": {
+        "red": "e",
+        "blue": "g"
+      },
+      "score": [
+        6,
+        1
+      ],
+      "mpId": 53334305,
+      "mpUrl": "https://osu.ppy.sh/community/matches/53334305",
+      "lobbyName": "OCLR S2: (E Baby's Breath) vs (G 全员呆瓜)",
+      "lobbyCreatedAt": "2019-07-14T21:54:26+08:00",
+      "replacesMpIds": [],
+      "confidence": "high",
+      "note": "站上推定 7/14 22:00；E vs G 的淘汰赛只此一场，创建时间吻合。 对局数据已由 osu! API v2 拉取并写入记录，全部计分图完整（分数/连击/准确率/hit counts）。",
+      "recordFile": "docs/imports/s2-match-53334305-record.json",
+      "recordMaps": 7,
+      "recordMapsPending": 0
+    },
+    {
+      "fixtureId": "es-a9",
+      "label": "A9",
+      "phase": "knockout",
+      "round": "败者组决赛",
+      "teams": {
+        "red": "g",
+        "blue": "j"
+      },
+      "score": [
+        1,
+        6
+      ],
+      "mpId": 53450156,
+      "mpUrl": "https://osu.ppy.sh/community/matches/53450156",
+      "lobbyName": "OCLR s2: (G ziku) vs (J 不黑光法)",
+      "lobbyCreatedAt": "2019-07-19T20:47:00+08:00",
+      "replacesMpIds": [],
+      "confidence": "high",
+      "note": "G vs J 的淘汰赛只此一场；ziku 是 G 队队长。站上推定为 7/20 20:00，但总决赛是 7/20 21:16，实际应在 7/19。用 1:6 复核。 对局数据已由 osu! API v2 拉取并写入记录，全部计分图完整（分数/连击/准确率/hit counts）。",
+      "recordFile": "docs/imports/s2-match-53450156-record.json",
+      "recordMaps": 7,
+      "recordMapsPending": 0
+    },
+    {
+      "fixtureId": "es-a10",
+      "label": "A10",
+      "phase": "final",
+      "round": "总决赛",
+      "teams": {
+        "red": "e",
+        "blue": "j"
+      },
+      "score": [
+        6,
+        3
+      ],
+      "mpId": 53475474,
+      "mpUrl": "https://osu.ppy.sh/community/matches/53475474",
+      "lobbyName": "OCLR S2: (E Baby's Breath) vs (J 不黑光法)",
+      "lobbyCreatedAt": "2019-07-20T21:16:57+08:00",
+      "replacesMpIds": [],
+      "confidence": "high",
+      "note": "总决赛 E vs J，与冠军/亚军归属一致。 对局数据已由 osu! API v2 拉取并写入记录，全部计分图完整（分数/连击/准确率/hit counts）。",
+      "recordFile": "docs/imports/s2-match-53475474-record.json",
+      "recordMaps": 9,
+      "recordMapsPending": 0
+    }
+  ],
+  "remaining": [
+    {
+      "fixtureId": "gs-b3",
+      "label": "B3",
+      "phase": "group",
+      "group": "B",
+      "teams": {
+        "blue": "f",
+        "red": "b"
+      },
+      "score": [
+        3,
+        5
+      ],
+      "recordedMpIds": [
+        52637948
+      ],
+      "recordedMpStatus": {
+        "52637948": "404"
+      },
+      "searchHint": "6/15 21:00 前后，让我康康你发育 vs PyCharm；原房号已删，在 52637xxx–52638xxx 找 F vs B。",
+      "recordFile": "docs/imports/s2-match-gs-b3-record.json",
+      "recordMaps": 8,
+      "recordMapsPending": 0,
+      "note": "8 图全部由直播画面恢复，最终 F 3:5 B。蓝 F ban NM3、红 B ban DT4，红首 pick HD1，之后按轮换。第 4 图 Duraaa 面板被遮挡，分数由主办补充。房间 52637948 仍 404，比赛 ID 未知。"
+    },
+    {
+      "fixtureId": "gs-b5",
+      "label": "B5",
+      "phase": "group",
+      "group": "B",
+      "teams": {
+        "blue": "b",
+        "red": "h"
+      },
+      "score": [
+        5,
+        1
+      ],
+      "recordedMpIds": [
+        52665967
+      ],
+      "recordedMpStatus": {
+        "52665967": "404"
+      },
+      "searchHint": "6/16 20:30 前后，PyCharm vs 我打你们队；在 52665xxx–52666xxx 找 B vs H。",
+      "recordFile": "docs/imports/s2-match-gs-b5-record.json",
+      "recordMaps": 6,
+      "recordMapsPending": 0,
+      "note": "第 1-5 图（HD2、HR3、HD3、DT1、NM5）已由直播画面恢复，第 6 图 Manima ni 无记录、按 5:1 的系列赛果记为 B 胜。最终 B 5:1 H。蓝 B ban DT4、红 H ban HD1，蓝首 pick HD2（cplayer 选）。房间 52665967 仍 404，比赛 ID 未知。"
+    },
+    {
+      "fixtureId": "es-a1",
+      "label": "A1",
+      "phase": "knockout",
+      "round": "败者组第一轮",
+      "teams": {
+        "red": "f",
+        "blue": "d"
+      },
+      "score": [
+        1,
+        6
+      ],
+      "recordedMpIds": [],
+      "recordedMpStatus": {},
+      "searchHint": "7/6 20:00，让我康康你发育 vs D；目前 16 条 lobby 里没有对应房间，预计 ID 在 5314xxxx–5315xxxx。"
+    },
+    {
+      "fixtureId": "es-a6",
+      "label": "A6",
+      "phase": "knockout",
+      "round": "败者组第二轮",
+      "teams": {
+        "red": "b",
+        "blue": "j"
+      },
+      "score": [
+        3,
+        6
+      ],
+      "recordedMpIds": [],
+      "recordedMpStatus": {},
+      "searchHint": "7/13 21:00，PyCharm vs 不黑光法；预计 ID 在 5329xxxx–5332xxxx，可对照 7/12（53283566）与 7/14（53334305）。"
+    }
+  ],
+  "notAFixture": [
+    {
+      "mpId": 52271328,
+      "lobbyName": "OCLR S2:(队长资格赛) vs (教练资格赛)",
+      "lobbyCreatedAt": "2019-06-01T19:43:25+08:00",
+      "reason": "赛前队长/教练资格赛，不属于 30 场正赛。"
+    }
+  ]
+}

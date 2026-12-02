@@ -1,0 +1,1420 @@
+{
+  "format": "oclr-match-record",
+  "version": 2,
+  "edition": "s2",
+  "fixtureId": "gs-a10",
+  "match": {
+    "id": 52841992,
+    "url": "https://osu.ppy.sh/community/matches/52841992",
+    "title": "OCLR: ( D kazami-menhera) vs ( A 脑袋对折)",
+    "roomCreatedAt": "2019-06-23T16:33:04+08:00",
+    "roomDisbandedAt": "2019-06-23T17:15:14+08:00",
+    "createdBy": {
+      "osuId": 4464845,
+      "name": "Aimseky"
+    },
+    "access": "private",
+    "accessNote": "Only GMT and participating players can read this room; anonymous reads return 401."
+  },
+  "rooms": [
+    {
+      "matchId": 52841992,
+      "url": "https://osu.ppy.sh/community/matches/52841992",
+      "role": "first room",
+      "access": "private",
+      "createdAt": "2019-06-23T16:33:04+08:00",
+      "disbandedAt": "2019-06-23T17:15:14+08:00",
+      "warmupMaps": 2,
+      "scoringMaps": [
+        1,
+        2
+      ]
+    },
+    {
+      "matchId": 52842604,
+      "url": "https://osu.ppy.sh/community/matches/52842604",
+      "role": "second room",
+      "access": "404",
+      "scoringMaps": [
+        3,
+        4,
+        5
+      ],
+      "note": "New lobby created after the first room disbanded; its page currently returns 404."
+    }
+  ],
+  "source": {
+    "kind": "osu! match page capture",
+    "file": "OCLR_ ( D kazami-menhera) vs ( A 脑袋对折)_ · 比赛_ _ _osu!_.mhtml",
+    "capturedOn": "2026-12-02"
+  },
+  "teams": {
+    "blue": "d",
+    "red": "a"
+  },
+  "teamNames": {
+    "d": "D",
+    "a": "脑袋对折"
+  },
+  "series": {
+    "score": {
+      "d": 5,
+      "a": 0
+    },
+    "rooms": [
+      52841992,
+      52842604
+    ],
+    "mapsInFirstRoom": 2,
+    "mapsKnown": 5,
+    "mapsPending": 0,
+    "confirmation": "Referee Aimseky announced 蓝队 5-0 红队 at 17:35 and 比赛结束 at 17:36 in the stream chat; blue is team D.",
+    "note": "The first room, 52841992, holds two warm-up maps and scoring maps 1-2 (Indoor, Manima). The second room, 52842604, holds maps 3-5 (Pressure, HR1, Peer Gynt) and currently returns 404."
+  },
+  "bans": [
+    {
+      "slot": "NM3",
+      "bannedBy": "a"
+    },
+    {
+      "slot": "NM4",
+      "bannedBy": "d"
+    }
+  ],
+  "picks": [
+    {
+      "seriesMap": 1,
+      "slot": "HR4",
+      "pickedBy": "a"
+    },
+    {
+      "seriesMap": 2,
+      "slot": "HR2",
+      "pickedBy": "d"
+    },
+    {
+      "seriesMap": 3,
+      "slot": "DT3",
+      "pickedBy": "a"
+    },
+    {
+      "seriesMap": 4,
+      "slot": "HR1",
+      "pickedBy": "d"
+    },
+    {
+      "seriesMap": 5,
+      "slot": "NM5",
+      "pickedBy": "a"
+    }
+  ],
+  "pickOrder": {
+    "bans": [
+      "a:NM3",
+      "d:NM4"
+    ],
+    "picks": [
+      "a",
+      "d",
+      "a",
+      "d",
+      "a"
+    ],
+    "note": "Two bans, then alternating picks with red (A) first; the play order is the pick order. HR1 being a blue pick matches the organizer note that [-Agony-]'s team picked it."
+  },
+  "games": [
+    {
+      "index": 1,
+      "kind": "warmup",
+      "seriesMap": null,
+      "room": 52841992,
+      "gameId": 275694996,
+      "slot": null,
+      "startTime": "2019-06-23T16:41:45+08:00",
+      "endTime": "2019-06-23T16:46:46+08:00",
+      "beatmapId": 837694,
+      "artist": "Camellia feat. Nanahira",
+      "title": "Tsukitourou",
+      "difficulty": "Countless",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "d",
+      "totals": {
+        "blue": 68974577,
+        "red": 45558416
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "osuId": 2534639,
+          "pageName": "X i",
+          "currentName": "[-Agony-]",
+          "team": "d",
+          "color": "blue",
+          "role": "教练",
+          "mods": [],
+          "score": 27442820,
+          "combo": 1072,
+          "accuracy": 0.9173,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 1265,
+            "ok": 156,
+            "meh": 7,
+            "miss": 9
+          },
+          "participated": true
+        },
+        {
+          "osuId": 10462385,
+          "pageName": "1611",
+          "currentName": "Archer9",
+          "team": "d",
+          "color": "blue",
+          "role": "ASSITANT",
+          "mods": [],
+          "score": 13502450,
+          "combo": 541,
+          "accuracy": 0.9499,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 1340,
+            "ok": 74,
+            "meh": 2,
+            "miss": 21
+          },
+          "participated": true
+        },
+        {
+          "osuId": 9569188,
+          "pageName": "-JRC-",
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "color": "blue",
+          "role": "Captain",
+          "mods": [],
+          "score": 11285250,
+          "combo": 464,
+          "accuracy": 0.9486,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 1332,
+            "ok": 92,
+            "meh": 3,
+            "miss": 10
+          },
+          "participated": true
+        },
+        {
+          "osuId": 7210268,
+          "pageName": "Tomoe",
+          "currentName": "tomoe",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 2",
+          "mods": [],
+          "score": 9609100,
+          "combo": 536,
+          "accuracy": 0.9122,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 1286,
+            "ok": 71,
+            "meh": 7,
+            "miss": 73
+          },
+          "participated": true
+        },
+        {
+          "osuId": 4733339,
+          "pageName": "Hikawa Rina",
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 1",
+          "mods": [
+            "HD"
+          ],
+          "score": 5664717,
+          "combo": 324,
+          "accuracy": 0.8783,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 1193,
+            "ok": 202,
+            "meh": 11,
+            "miss": 31
+          },
+          "participated": true
+        },
+        {
+          "osuId": 4464845,
+          "pageName": "Aimseky",
+          "currentName": null,
+          "team": "d",
+          "color": "blue",
+          "role": "referee",
+          "mods": [],
+          "score": 4539890,
+          "combo": 374,
+          "accuracy": 0.3925,
+          "rank": "F",
+          "passed": false,
+          "hitCounts": {
+            "great": 559,
+            "ok": 7,
+            "meh": 0,
+            "miss": 864
+          },
+          "participated": true
+        },
+        {
+          "osuId": 10577496,
+          "pageName": "flush",
+          "currentName": "-YakumoYukari-",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 3",
+          "mods": [],
+          "score": 1470240,
+          "combo": 140,
+          "accuracy": 0.5868,
+          "rank": "D",
+          "passed": true,
+          "hitCounts": {
+            "great": 741,
+            "ok": 297,
+            "meh": 19,
+            "miss": 380
+          },
+          "participated": true
+        },
+        {
+          "osuId": 3635214,
+          "pageName": "VRainbow",
+          "currentName": "VRainbow",
+          "team": "a",
+          "color": "red",
+          "role": "教练",
+          "mods": [
+            "HD"
+          ],
+          "score": 13728137,
+          "combo": 488,
+          "accuracy": 0.9535,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 1352,
+            "ok": 52,
+            "meh": 5,
+            "miss": 28
+          },
+          "participated": true
+        },
+        {
+          "osuId": 1967621,
+          "pageName": "924233086",
+          "currentName": "924233086",
+          "team": "a",
+          "color": "red",
+          "role": "Tier 4",
+          "mods": [],
+          "score": 10449660,
+          "combo": 513,
+          "accuracy": 0.9505,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 1339,
+            "ok": 79,
+            "meh": 3,
+            "miss": 16
+          },
+          "participated": true
+        },
+        {
+          "osuId": 3665920,
+          "pageName": "Hellcat",
+          "currentName": "MyAngelJackWang",
+          "team": "a",
+          "color": "red",
+          "role": "Captain",
+          "mods": [
+            "HD"
+          ],
+          "score": 9355558,
+          "combo": 395,
+          "accuracy": 0.9548,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 1351,
+            "ok": 63,
+            "meh": 0,
+            "miss": 23
+          },
+          "participated": true
+        },
+        {
+          "osuId": 983616,
+          "pageName": "zhangjiangzhu",
+          "currentName": "[ Gujiu ]",
+          "team": "a",
+          "color": "red",
+          "role": "Tier 3",
+          "mods": [],
+          "score": 8754810,
+          "combo": 400,
+          "accuracy": 0.9507,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 1344,
+            "ok": 61,
+            "meh": 11,
+            "miss": 21
+          },
+          "participated": true
+        },
+        {
+          "osuId": 11362159,
+          "pageName": "D_D",
+          "currentName": "D_D",
+          "team": "a",
+          "color": "red",
+          "role": "ASSITANT",
+          "mods": [
+            "HR"
+          ],
+          "score": 3270251,
+          "combo": 164,
+          "accuracy": 0.8614,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 1175,
+            "ok": 181,
+            "meh": 15,
+            "miss": 66
+          },
+          "participated": true
+        }
+      ],
+      "totalsNote": "The displayed team totals exclude failed players, so the score sum is higher: {\"blue\": 73514467, \"red\": 45558416}"
+    },
+    {
+      "index": 2,
+      "kind": "warmup",
+      "seriesMap": null,
+      "room": 52841992,
+      "gameId": 275695616,
+      "slot": null,
+      "startTime": "2019-06-23T16:50:19+08:00",
+      "endTime": "2019-06-23T16:54:12+08:00",
+      "beatmapId": 1578322,
+      "artist": "USAO",
+      "title": "FREEDOM (Extended Mix)",
+      "difficulty": "Amongst The Skies",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "d",
+      "totals": {
+        "blue": 20499640,
+        "red": 18925036
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "osuId": 10462385,
+          "pageName": "1611",
+          "currentName": "Archer9",
+          "team": "d",
+          "color": "blue",
+          "role": "ASSITANT",
+          "mods": [],
+          "score": 6600278,
+          "combo": 557,
+          "accuracy": 0.8757,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 1001,
+            "ok": 176,
+            "meh": 5,
+            "miss": 29
+          },
+          "participated": true
+        },
+        {
+          "osuId": 2534639,
+          "pageName": "X i",
+          "currentName": "[-Agony-]",
+          "team": "d",
+          "color": "blue",
+          "role": "教练",
+          "mods": [],
+          "score": 5079968,
+          "combo": 347,
+          "accuracy": 0.8582,
+          "rank": "C",
+          "passed": true,
+          "hitCounts": {
+            "great": 965,
+            "ok": 213,
+            "meh": 20,
+            "miss": 13
+          },
+          "participated": true
+        },
+        {
+          "osuId": 9569188,
+          "pageName": "-JRC-",
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "color": "blue",
+          "role": "Captain",
+          "mods": [],
+          "score": 3438910,
+          "combo": 237,
+          "accuracy": 0.8892,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 1029,
+            "ok": 142,
+            "meh": 3,
+            "miss": 37
+          },
+          "participated": true
+        },
+        {
+          "osuId": 7210268,
+          "pageName": "Tomoe",
+          "currentName": "tomoe",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 2",
+          "mods": [],
+          "score": 3296650,
+          "combo": 244,
+          "accuracy": 0.8921,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 1042,
+            "ok": 111,
+            "meh": 8,
+            "miss": 50
+          },
+          "participated": true
+        },
+        {
+          "osuId": 4464845,
+          "pageName": "Aimseky",
+          "currentName": null,
+          "team": "d",
+          "color": "blue",
+          "role": "referee",
+          "mods": [],
+          "score": 2894692,
+          "combo": 214,
+          "accuracy": 0.7952,
+          "rank": "F",
+          "passed": false,
+          "hitCounts": {
+            "great": 928,
+            "ok": 101,
+            "meh": 8,
+            "miss": 174
+          },
+          "participated": true
+        },
+        {
+          "osuId": 4733339,
+          "pageName": "Hikawa Rina",
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 1",
+          "mods": [
+            "HD"
+          ],
+          "score": 2083834,
+          "combo": 148,
+          "accuracy": 0.7686,
+          "rank": "C",
+          "passed": true,
+          "hitCounts": {
+            "great": 819,
+            "ok": 321,
+            "meh": 29,
+            "miss": 42
+          },
+          "participated": true
+        },
+        {
+          "osuId": 3635214,
+          "pageName": "VRainbow",
+          "currentName": "VRainbow",
+          "team": "a",
+          "color": "red",
+          "role": "教练",
+          "mods": [
+            "HD"
+          ],
+          "score": 11572562,
+          "combo": 505,
+          "accuracy": 0.9718,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 1166,
+            "ok": 32,
+            "meh": 1,
+            "miss": 12
+          },
+          "participated": true
+        },
+        {
+          "osuId": 983616,
+          "pageName": "zhangjiangzhu",
+          "currentName": "[ Gujiu ]",
+          "team": "a",
+          "color": "red",
+          "role": "Tier 3",
+          "mods": [],
+          "score": 2818054,
+          "combo": 175,
+          "accuracy": 0.8593,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 978,
+            "ok": 179,
+            "meh": 18,
+            "miss": 36
+          },
+          "participated": true
+        },
+        {
+          "osuId": 3665920,
+          "pageName": "Hellcat",
+          "currentName": "MyAngelJackWang",
+          "team": "a",
+          "color": "red",
+          "role": "Captain",
+          "mods": [
+            "HD"
+          ],
+          "score": 2796622,
+          "combo": 173,
+          "accuracy": 0.8532,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 989,
+            "ok": 130,
+            "meh": 5,
+            "miss": 87
+          },
+          "participated": true
+        },
+        {
+          "osuId": 1967621,
+          "pageName": "924233086",
+          "currentName": "924233086",
+          "team": "a",
+          "color": "red",
+          "role": "Tier 4",
+          "mods": [],
+          "score": 1737798,
+          "combo": 134,
+          "accuracy": 0.792,
+          "rank": "C",
+          "passed": true,
+          "hitCounts": {
+            "great": 874,
+            "ok": 236,
+            "meh": 39,
+            "miss": 62
+          },
+          "participated": true
+        },
+        {
+          "osuId": 11362159,
+          "pageName": "D_D",
+          "currentName": "D_D",
+          "team": "a",
+          "color": "red",
+          "role": "ASSITANT",
+          "mods": [
+            "HR"
+          ],
+          "score": 1456350,
+          "combo": 133,
+          "accuracy": 0.7268,
+          "rank": "F",
+          "passed": false,
+          "hitCounts": {
+            "great": 773,
+            "ok": 302,
+            "meh": 39,
+            "miss": 97
+          },
+          "participated": true
+        }
+      ],
+      "totalsNote": "The displayed team totals exclude failed players, so the score sum is higher: {\"blue\": 23394332, \"red\": 20381386}"
+    },
+    {
+      "index": 3,
+      "kind": "match",
+      "seriesMap": 1,
+      "room": 52841992,
+      "gameId": 275696265,
+      "slot": "HR4",
+      "startTime": "2019-06-23T16:59:19+08:00",
+      "endTime": "2019-06-23T17:02:40+08:00",
+      "beatmapId": 1935975,
+      "artist": "Yunomi & nicamoq",
+      "title": "Indoor Kei Nara Trackmaker (curryrice Remix)",
+      "difficulty": "jounzan's another",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "d",
+      "totals": {
+        "blue": 11005009,
+        "red": 6562137
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "osuId": 10577496,
+          "pageName": "flush",
+          "currentName": "-YakumoYukari-",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 3",
+          "mods": [],
+          "score": 5342417,
+          "combo": 405,
+          "accuracy": 0.8601,
+          "rank": "C",
+          "passed": true,
+          "hitCounts": {
+            "great": 484,
+            "ok": 124,
+            "meh": 1,
+            "miss": 2
+          },
+          "participated": true
+        },
+        {
+          "osuId": 9569188,
+          "pageName": "-JRC-",
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "color": "blue",
+          "role": "Captain",
+          "mods": [],
+          "score": 4244454,
+          "combo": 332,
+          "accuracy": 0.9403,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 558,
+            "ok": 49,
+            "meh": 1,
+            "miss": 3
+          },
+          "participated": true
+        },
+        {
+          "osuId": 7210268,
+          "pageName": "Tomoe",
+          "currentName": "tomoe",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 2",
+          "mods": [],
+          "score": 1418138,
+          "combo": 157,
+          "accuracy": 0.8745,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 504,
+            "ok": 91,
+            "meh": 0,
+            "miss": 16
+          },
+          "participated": true
+        },
+        {
+          "osuId": 10462385,
+          "pageName": "1611",
+          "currentName": "Archer9",
+          "team": "d",
+          "color": "blue",
+          "role": "ASSITANT",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 611
+          },
+          "participated": false
+        },
+        {
+          "osuId": 4733339,
+          "pageName": "Hikawa Rina",
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 1",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 611
+          },
+          "participated": false
+        },
+        {
+          "osuId": 2534639,
+          "pageName": "X i",
+          "currentName": "[-Agony-]",
+          "team": "d",
+          "color": "blue",
+          "role": "教练",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 611
+          },
+          "participated": false
+        },
+        {
+          "osuId": 4464845,
+          "pageName": "Aimseky",
+          "currentName": null,
+          "team": "d",
+          "color": "blue",
+          "role": "referee",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 603
+          },
+          "participated": false
+        },
+        {
+          "osuId": 3665920,
+          "pageName": "Hellcat",
+          "currentName": "MyAngelJackWang",
+          "team": "a",
+          "color": "red",
+          "role": "Captain",
+          "mods": [],
+          "score": 2797522,
+          "combo": 317,
+          "accuracy": 0.9329,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 554,
+            "ok": 48,
+            "meh": 0,
+            "miss": 9
+          },
+          "participated": true
+        },
+        {
+          "osuId": 11362159,
+          "pageName": "D_D",
+          "currentName": "D_D",
+          "team": "a",
+          "color": "red",
+          "role": "ASSITANT",
+          "mods": [],
+          "score": 2272808,
+          "combo": 251,
+          "accuracy": 0.8838,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 509,
+            "ok": 93,
+            "meh": 0,
+            "miss": 9
+          },
+          "participated": true
+        },
+        {
+          "osuId": 1967621,
+          "pageName": "924233086",
+          "currentName": "924233086",
+          "team": "a",
+          "color": "red",
+          "role": "Tier 4",
+          "mods": [],
+          "score": 1491807,
+          "combo": 173,
+          "accuracy": 0.8546,
+          "rank": "C",
+          "passed": true,
+          "hitCounts": {
+            "great": 482,
+            "ok": 119,
+            "meh": 3,
+            "miss": 7
+          },
+          "participated": true
+        },
+        {
+          "osuId": 3635214,
+          "pageName": "VRainbow",
+          "currentName": "VRainbow",
+          "team": "a",
+          "color": "red",
+          "role": "教练",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 610
+          },
+          "participated": false
+        }
+      ],
+      "pickedBy": "a"
+    },
+    {
+      "index": 4,
+      "kind": "match",
+      "seriesMap": 2,
+      "room": 52841992,
+      "gameId": 275697002,
+      "slot": "HR2",
+      "startTime": "2019-06-23T17:09:07+08:00",
+      "endTime": "2019-06-23T17:12:37+08:00",
+      "beatmapId": 136033,
+      "artist": "paraoka",
+      "title": "Manima ni (Short Ver.)",
+      "difficulty": "Rin",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "d",
+      "totals": {
+        "blue": 12898769,
+        "red": 8041825
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "osuId": 10577496,
+          "pageName": "flush",
+          "currentName": "-YakumoYukari-",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 3",
+          "mods": [],
+          "score": 6134537,
+          "combo": 535,
+          "accuracy": 0.8753,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 470,
+            "ok": 101,
+            "meh": 3,
+            "miss": 2
+          },
+          "participated": true
+        },
+        {
+          "osuId": 7210268,
+          "pageName": "Tomoe",
+          "currentName": "tomoe",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 2",
+          "mods": [],
+          "score": 3395428,
+          "combo": 262,
+          "accuracy": 0.9705,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 552,
+            "ok": 21,
+            "meh": 0,
+            "miss": 3
+          },
+          "participated": true
+        },
+        {
+          "osuId": 4733339,
+          "pageName": "Hikawa Rina",
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "color": "blue",
+          "role": "Tier 1",
+          "mods": [],
+          "score": 3368804,
+          "combo": 323,
+          "accuracy": 0.8851,
+          "rank": "B",
+          "passed": true,
+          "hitCounts": {
+            "great": 479,
+            "ok": 92,
+            "meh": 1,
+            "miss": 4
+          },
+          "participated": true
+        },
+        {
+          "osuId": 10462385,
+          "pageName": "1611",
+          "currentName": "Archer9",
+          "team": "d",
+          "color": "blue",
+          "role": "ASSITANT",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 576
+          },
+          "participated": false
+        },
+        {
+          "osuId": 2534639,
+          "pageName": "X i",
+          "currentName": "[-Agony-]",
+          "team": "d",
+          "color": "blue",
+          "role": "教练",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 576
+          },
+          "participated": false
+        },
+        {
+          "osuId": 4464845,
+          "pageName": "Aimseky",
+          "currentName": null,
+          "team": "d",
+          "color": "blue",
+          "role": "referee",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 571
+          },
+          "participated": false
+        },
+        {
+          "osuId": 1967621,
+          "pageName": "924233086",
+          "currentName": "924233086",
+          "team": "a",
+          "color": "red",
+          "role": "Tier 4",
+          "mods": [],
+          "score": 3525694,
+          "combo": 266,
+          "accuracy": 0.9433,
+          "rank": "A",
+          "passed": true,
+          "hitCounts": {
+            "great": 529,
+            "ok": 43,
+            "meh": 0,
+            "miss": 4
+          },
+          "participated": true
+        },
+        {
+          "osuId": 10472558,
+          "pageName": "Yuans",
+          "currentName": "Yuans",
+          "team": "a",
+          "color": "red",
+          "role": "Tier 2",
+          "mods": [],
+          "score": 3119480,
+          "combo": 266,
+          "accuracy": 0.8484,
+          "rank": "C",
+          "passed": true,
+          "hitCounts": {
+            "great": 446,
+            "ok": 127,
+            "meh": 2,
+            "miss": 1
+          },
+          "participated": true
+        },
+        {
+          "osuId": 8844222,
+          "pageName": "[SHK]l2883119",
+          "currentName": "l2883119",
+          "team": "a",
+          "color": "red",
+          "role": "Tier 1",
+          "mods": [],
+          "score": 1396651,
+          "combo": 165,
+          "accuracy": 0.8154,
+          "rank": "C",
+          "passed": true,
+          "hitCounts": {
+            "great": 423,
+            "ok": 138,
+            "meh": 4,
+            "miss": 11
+          },
+          "participated": true
+        },
+        {
+          "osuId": 3665920,
+          "pageName": "Hellcat",
+          "currentName": "MyAngelJackWang",
+          "team": "a",
+          "color": "red",
+          "role": "Captain",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 576
+          },
+          "participated": false
+        },
+        {
+          "osuId": 3635214,
+          "pageName": "VRainbow",
+          "currentName": "VRainbow",
+          "team": "a",
+          "color": "red",
+          "role": "教练",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0.0,
+          "rank": "F",
+          "passed": null,
+          "hitCounts": {
+            "great": 0,
+            "ok": 0,
+            "meh": 0,
+            "miss": 576
+          },
+          "participated": false
+        }
+      ],
+      "pickedBy": "d"
+    },
+    {
+      "index": 5,
+      "kind": "match",
+      "seriesMap": 3,
+      "room": 52842604,
+      "gameId": null,
+      "slot": "DT3",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1936870,
+      "artist": "Muse",
+      "title": "Pressure",
+      "difficulty": "Insane",
+      "mods": [
+        "DT"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": null,
+      "winningTeam": "d",
+      "totals": null,
+      "dataStatus": "winner-only",
+      "scores": [],
+      "note": "No score data. The organizer confirms the left side (D) won; the map is pool slot DT3, so the mod is DT.",
+      "pickedBy": "a"
+    },
+    {
+      "index": 6,
+      "kind": "match",
+      "seriesMap": 4,
+      "room": 52842604,
+      "gameId": null,
+      "slot": "HR1",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1986962,
+      "artist": "Yamamoto Mineko",
+      "title": "Rinne",
+      "difficulty": "Insane",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": null,
+      "winningTeam": "d",
+      "totals": {
+        "d": 9948062,
+        "a": 8083515
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Tomoe",
+          "osuId": 7210268,
+          "team": "d",
+          "mods": [
+            "HR"
+          ],
+          "score": 2667615,
+          "combo": 304,
+          "accuracy": 0.9891,
+          "rank": "S"
+        },
+        {
+          "player": "-YakumoYukari-",
+          "osuId": 10577496,
+          "team": "d",
+          "mods": [
+            "HR"
+          ],
+          "score": 4664551,
+          "combo": 534,
+          "accuracy": 0.8793,
+          "rank": "B"
+        },
+        {
+          "player": "SakurajimaMai",
+          "osuId": 4733339,
+          "team": "d",
+          "mods": [
+            "HR"
+          ],
+          "score": 2615896,
+          "combo": 393,
+          "accuracy": 0.8693,
+          "rank": "B"
+        },
+        {
+          "player": "924233086",
+          "osuId": 1967621,
+          "team": "a",
+          "mods": [
+            "HR"
+          ],
+          "score": 3254907,
+          "combo": 426,
+          "accuracy": 0.9217,
+          "rank": "B"
+        },
+        {
+          "player": "Yuans",
+          "osuId": 10472558,
+          "team": "a",
+          "mods": [
+            "HR"
+          ],
+          "score": 2524164,
+          "combo": 367,
+          "accuracy": 0.9167,
+          "rank": "B"
+        },
+        {
+          "player": "[ Gujiu ]",
+          "osuId": 983616,
+          "team": "a",
+          "mods": [
+            "HR"
+          ],
+          "score": 2304444,
+          "combo": 308,
+          "accuracy": 0.8925,
+          "rank": "B"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks were read from the organizer result-screen montage; 300/100 counts were not transcribed. Picked by team D ([-Agony-]'s team).",
+      "pickedBy": "d"
+    },
+    {
+      "index": 7,
+      "kind": "match",
+      "seriesMap": 5,
+      "room": 52842604,
+      "gameId": null,
+      "slot": "NM5",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1841188,
+      "artist": "cYsmix",
+      "title": "Peer Gynt",
+      "difficulty": "Ex",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": null,
+      "winningTeam": "d",
+      "totals": {
+        "d": 11970830,
+        "a": 8884609
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Tomoe",
+          "osuId": 7210268,
+          "team": "d",
+          "mods": [],
+          "score": 3769678,
+          "combo": 397,
+          "accuracy": 0.956,
+          "rank": "A"
+        },
+        {
+          "player": "Archer9",
+          "osuId": 10462385,
+          "team": "d",
+          "mods": [],
+          "score": 4931498,
+          "combo": 462,
+          "accuracy": 0.9176,
+          "rank": "B"
+        },
+        {
+          "player": "na-gi",
+          "osuId": 11355787,
+          "team": "d",
+          "mods": [],
+          "score": 3269654,
+          "combo": 285,
+          "accuracy": 0.9125,
+          "rank": "A"
+        },
+        {
+          "player": "MyAngelJackWang",
+          "osuId": 3665920,
+          "team": "a",
+          "mods": [],
+          "score": 4198831,
+          "combo": 406,
+          "accuracy": 0.927,
+          "rank": "B"
+        },
+        {
+          "player": "D_D",
+          "osuId": 11362159,
+          "team": "a",
+          "mods": [],
+          "score": 1735444,
+          "combo": 193,
+          "accuracy": 0.9317,
+          "rank": "A"
+        },
+        {
+          "player": "l2883119",
+          "osuId": 8844222,
+          "team": "a",
+          "mods": [],
+          "score": 2950334,
+          "combo": 307,
+          "accuracy": 0.93,
+          "rank": "B"
+        }
+      ],
+      "note": "Final map. Scores, combos, accuracies and ranks read from the organizer stream montage; the chat shows Aimseky announcing 蓝队 5-0 红队 at 17:35 and 比赛结束 at 17:36.",
+      "pickedBy": "a"
+    }
+  ],
+  "pending": [
+    "hit counts for maps 4-5",
+    "provider game ids and events for maps 3-5"
+  ]
+}

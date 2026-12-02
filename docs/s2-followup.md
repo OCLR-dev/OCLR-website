@@ -200,3 +200,38 @@ recorded separately from local synthetic verification.
 - No real substitute has been appended by this code change, and it has not been
   deployed. Organizer review of the new Chinese labels, PR/CI and deployment
   remain required before the four held live fixtures can be completed.
+
+## Missing MP links — 2026-12-02
+
+Seven of the eleven S2 fixtures without a working MP link now have an identified
+room recorded in [the S2 MP link supplement](imports/s2-mp-link-supplement.json):
+gs-a1, gs-a10, es-a2, es-a3, es-a7, es-a9 and es-a10. Each entry keeps the
+fixture, teams, score, lobby name and creation time.
+
+gs-a10 carries two linked rooms. 52841992 is valid but private: only GMT and
+participating players can read it, so an anonymous read returns 401. A captured
+match page archives its two warm-up maps and scoring maps 1-2 (Indoor, Manima)
+with full scoreboards. 52842604 is the new match created after that room
+disbanded and currently returns 404; it holds maps 3-5, where Pressure (DT3) is
+winner-only and HR1 (Rinne) and NM5 (Peer Gynt) keep scores, combos, accuracies
+and ranks from result-screen montages. Red banned NM3 and blue banned NM4, then
+picks alternated starting with red; the play order is the pick order, and the
+HR1 pick by team D ([-Agony-]'s team) fits the fourth slot. The referee's chat
+records blue (D) 5-0 red at 17:35 and match end at 17:36.
+
+es-a2, es-a3, es-a7, es-a9 and es-a10 now carry full scoreboards pulled through
+the server-side osu! API. gs-a1's candidate room, 52633893, is an empty lobby and
+its original room 52633792 is deleted, so its seven maps are recorded from a
+stream montage in [the gs-a1 record](imports/s2-match-gs-a1-record.json).
+
+Four fixtures still have no room: gs-b3, gs-b5, es-a1 and es-a6. The supplement
+lists their recorded but unavailable MP IDs and the expected search window.
+gs-b3's eight maps are recorded from stream montages in
+[the gs-b3 record](imports/s2-match-gs-b3-record.json), and gs-b5's maps are in
+[the gs-b5 record](imports/s2-match-gs-b5-record.json) (five with scores, the
+sixth winner-only); es-a1 and es-a6 have no game record yet.
+
+Apply the new links through the normal edition Admin match edit and re-check
+each recorded score; gs-a10 already points at the correct private room. gs-a1
+replaces the deleted 52633792; es-a9 was created on 7/19 although the inferred
+schedule places it on 7/20.

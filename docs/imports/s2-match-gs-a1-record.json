@@ -1,0 +1,785 @@
+{
+  "format": "oclr-match-record",
+  "version": 2,
+  "edition": "s2",
+  "fixtureId": "gs-a1",
+  "match": {
+    "id": null,
+    "url": null,
+    "title": "OCLR S2 小组赛 | E 婴儿呼吸 VS D kazami",
+    "access": "unknown",
+    "note": "The original room 52633792 is deleted; the candidate room 52633893 is empty. This record comes from the organizer stream montage."
+  },
+  "rooms": [],
+  "source": {
+    "kind": "organizer stream montage",
+    "title": "OCLR S2 小组赛 | E 婴儿呼吸 VS D kazami",
+    "capturedOn": "2026-12-03"
+  },
+  "teams": {
+    "blue": "e",
+    "red": "d"
+  },
+  "teamNames": {
+    "e": "Baby's breath",
+    "d": "D"
+  },
+  "series": {
+    "score": {
+      "e": 5,
+      "d": 2
+    },
+    "mapsKnown": 7,
+    "mapsPending": 0,
+    "note": "Group BO8, E 5:2 D. All seven scoring maps are recorded from the stream; 300/100 counts were not transcribed."
+  },
+  "bans": [
+    {
+      "slot": "HD2",
+      "bannedBy": "d"
+    },
+    {
+      "slot": "HR3",
+      "bannedBy": "e"
+    },
+    {
+      "slot": "HD1",
+      "bannedBy": "d"
+    },
+    {
+      "slot": "DT4",
+      "bannedBy": "e"
+    }
+  ],
+  "picks": [],
+  "pickOrder": {
+    "bans": [
+      "d:HD2",
+      "e:HR3",
+      "d:HD1",
+      "e:DT4"
+    ],
+    "note": "Red banned HD2 and blue banned HR3, then red took the first pick; after the second ban phase (red HD1, blue DT4) red picked first again (organizer). The chat also shows \"red pick\" after map 4 and \"blue pick\" after map 5, so the per-map picker order is not reconciled yet."
+  },
+  "games": [
+    {
+      "index": 1,
+      "kind": "match",
+      "seriesMap": 1,
+      "room": null,
+      "gameId": null,
+      "slot": "DT1",
+      "beatmapId": 1069773,
+      "artist": "Owl City",
+      "title": "Umbrella Beach",
+      "difficulty": "Insane",
+      "mods": [
+        "DT"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "d",
+      "totals": {
+        "e": 19644553,
+        "d": 24339714
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Stella rium",
+          "osuId": 6840200,
+          "currentName": "Stella rium",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 5838324,
+          "combo": 505,
+          "accuracy": 0.8879,
+          "rank": "B"
+        },
+        {
+          "player": "[Ryuzu]",
+          "osuId": 10933499,
+          "currentName": "[Ryuzu]",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 5248201,
+          "combo": 501,
+          "accuracy": 0.8825,
+          "rank": "B"
+        },
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "currentName": "[1552828]",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 8558028,
+          "combo": 653,
+          "accuracy": 0.8944,
+          "rank": "B"
+        },
+        {
+          "player": "Kazami-Menhera",
+          "osuId": 9569188,
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 10023499,
+          "combo": 687,
+          "accuracy": 0.9476,
+          "rank": "A"
+        },
+        {
+          "player": "Archer9",
+          "osuId": 10462385,
+          "currentName": "Archer9",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 10856334,
+          "combo": 729,
+          "accuracy": 0.931,
+          "rank": "A"
+        },
+        {
+          "player": "SakurajimaMai",
+          "osuId": 4733339,
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 3459881,
+          "combo": 337,
+          "accuracy": 0.8509,
+          "rank": "C"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "kind": "match",
+      "seriesMap": 2,
+      "room": null,
+      "gameId": null,
+      "slot": "HD3",
+      "beatmapId": 1806961,
+      "artist": "Festa",
+      "title": "Lemuria",
+      "difficulty": "Nayarabbit's Expert",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "e": 24548694,
+        "d": 13744160
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "currentName": "Nagaiyume",
+          "team": "e",
+          "mods": [
+            "HD"
+          ],
+          "score": 2569199,
+          "combo": 243,
+          "accuracy": 0.8926,
+          "rank": "B"
+        },
+        {
+          "player": "Fushimi Rio",
+          "osuId": 1205412,
+          "currentName": "Fushimi Rio",
+          "team": "e",
+          "mods": [
+            "HD"
+          ],
+          "score": 12167132,
+          "combo": 887,
+          "accuracy": 0.9091,
+          "rank": "A"
+        },
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "currentName": "[1552828]",
+          "team": "e",
+          "mods": [
+            "HD"
+          ],
+          "score": 9812363,
+          "combo": 742,
+          "accuracy": 0.9506,
+          "rank": "A"
+        },
+        {
+          "player": "Kazami-Menhera",
+          "osuId": 9569188,
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "mods": [
+            "HD"
+          ],
+          "score": 6572298,
+          "combo": 455,
+          "accuracy": 0.9441,
+          "rank": "A"
+        },
+        {
+          "player": "Archer9",
+          "osuId": 10462385,
+          "currentName": "Archer9",
+          "team": "d",
+          "mods": [
+            "HD"
+          ],
+          "score": 3340277,
+          "combo": 267,
+          "accuracy": 0.9279,
+          "rank": "B"
+        },
+        {
+          "player": "SakurajimaMai",
+          "osuId": 4733339,
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "mods": [
+            "HD"
+          ],
+          "score": 3831585,
+          "combo": 449,
+          "accuracy": 0.8273,
+          "rank": "B"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "kind": "match",
+      "seriesMap": 3,
+      "room": null,
+      "gameId": null,
+      "slot": "NM5",
+      "beatmapId": 1841188,
+      "artist": "cYsmix",
+      "title": "Peer Gynt",
+      "difficulty": "Ex",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "e": 11930025,
+        "d": 9605876
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Stella rium",
+          "osuId": 6840200,
+          "currentName": "Stella rium",
+          "team": "e",
+          "mods": [],
+          "score": 3162646,
+          "combo": 390,
+          "accuracy": 0.8895,
+          "rank": "B"
+        },
+        {
+          "player": "Fushimi Rio",
+          "osuId": 1205412,
+          "currentName": "Fushimi Rio",
+          "team": "e",
+          "mods": [],
+          "score": 6086905,
+          "combo": 538,
+          "accuracy": 0.9577,
+          "rank": "A"
+        },
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "currentName": "[1552828]",
+          "team": "e",
+          "mods": [],
+          "score": 2680474,
+          "combo": 280,
+          "accuracy": 0.9332,
+          "rank": "A"
+        },
+        {
+          "player": "Kazami-Menhera",
+          "osuId": 9569188,
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "mods": [],
+          "score": 2581286,
+          "combo": 266,
+          "accuracy": 0.914,
+          "rank": "B"
+        },
+        {
+          "player": "Archer9",
+          "osuId": 10462385,
+          "currentName": "Archer9",
+          "team": "d",
+          "mods": [],
+          "score": 2627942,
+          "combo": 348,
+          "accuracy": 0.9016,
+          "rank": "B"
+        },
+        {
+          "player": "na-gi",
+          "osuId": 11355787,
+          "currentName": "na-gi",
+          "team": "d",
+          "mods": [],
+          "score": 4396648,
+          "combo": 488,
+          "accuracy": 0.8691,
+          "rank": "B"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "kind": "match",
+      "seriesMap": 4,
+      "room": null,
+      "gameId": null,
+      "slot": "HD4",
+      "beatmapId": 1626314,
+      "artist": "jioyi",
+      "title": "Platinum",
+      "difficulty": "Theaceae's Another",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "e": 23443637,
+        "d": 8165848
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Fushimi Rio",
+          "osuId": 1205412,
+          "currentName": "Fushimi Rio",
+          "team": "e",
+          "mods": [
+            "HD"
+          ],
+          "score": 9756700,
+          "combo": 719,
+          "accuracy": 0.967,
+          "rank": "A"
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "currentName": "Nagaiyume",
+          "team": "e",
+          "mods": [
+            "HD"
+          ],
+          "score": 3404602,
+          "combo": 513,
+          "accuracy": 0.8834,
+          "rank": "B"
+        },
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "currentName": "[1552828]",
+          "team": "e",
+          "mods": [
+            "HD"
+          ],
+          "score": 10282335,
+          "combo": 739,
+          "accuracy": 0.9764,
+          "rank": "A"
+        },
+        {
+          "player": "Tomoe",
+          "osuId": 7210268,
+          "currentName": "tomoe",
+          "team": "d",
+          "mods": [
+            "HD"
+          ],
+          "score": 2875669,
+          "combo": 255,
+          "accuracy": 0.9676,
+          "rank": "A"
+        },
+        {
+          "player": "Kazami-Menhera",
+          "osuId": 9569188,
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "mods": [
+            "HD"
+          ],
+          "score": 3764907,
+          "combo": 325,
+          "accuracy": 0.933,
+          "rank": "A"
+        },
+        {
+          "player": "SakurajimaMai",
+          "osuId": 4733339,
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "mods": [
+            "HD"
+          ],
+          "score": 1525272,
+          "combo": 195,
+          "accuracy": 0.851,
+          "rank": "C"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "kind": "match",
+      "seriesMap": 5,
+      "room": null,
+      "gameId": null,
+      "slot": "DT2",
+      "beatmapId": 1536555,
+      "artist": "FUJIN CLUB",
+      "title": "Tabi to Ferry",
+      "difficulty": "\"Collab\" Insane",
+      "mods": [
+        "DT"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "d",
+      "totals": {
+        "e": 10206656,
+        "d": 12860530
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Stella rium",
+          "osuId": 6840200,
+          "currentName": "Stella rium",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 5339583,
+          "combo": 484,
+          "accuracy": 0.9596,
+          "rank": "A"
+        },
+        {
+          "player": "[Ryuzu]",
+          "osuId": 10933499,
+          "currentName": "[Ryuzu]",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 1801627,
+          "combo": 227,
+          "accuracy": 0.9254,
+          "rank": "B"
+        },
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "currentName": "[1552828]",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 3065446,
+          "combo": 283,
+          "accuracy": 0.9569,
+          "rank": "A"
+        },
+        {
+          "player": "Archer9",
+          "osuId": 10462385,
+          "currentName": "Archer9",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 4522581,
+          "combo": 364,
+          "accuracy": 0.9646,
+          "rank": "A"
+        },
+        {
+          "player": "Kazami-Menhera",
+          "osuId": 9569188,
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 6689340,
+          "combo": 558,
+          "accuracy": 0.9717,
+          "rank": "A"
+        },
+        {
+          "player": "SakurajimaMai",
+          "osuId": 4733339,
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 1648609,
+          "combo": 196,
+          "accuracy": 0.9365,
+          "rank": "A"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "kind": "match",
+      "seriesMap": 6,
+      "room": null,
+      "gameId": null,
+      "slot": "HR2",
+      "beatmapId": 136033,
+      "artist": "paraoka",
+      "title": "Manima ni (Short Ver.)",
+      "difficulty": "Rin",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "e": 17621401,
+        "d": 9652480
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "currentName": "Nagaiyume",
+          "team": "e",
+          "mods": [
+            "HR"
+          ],
+          "score": 1717521,
+          "combo": 144,
+          "accuracy": 0.8406,
+          "rank": "C"
+        },
+        {
+          "player": "Ryuzu",
+          "osuId": null,
+          "currentName": "[Ryuzu]",
+          "team": "e",
+          "mods": [
+            "HR"
+          ],
+          "score": 3386145,
+          "combo": 257,
+          "accuracy": 0.9557,
+          "rank": "A"
+        },
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "currentName": "[1552828]",
+          "team": "e",
+          "mods": [
+            "HR"
+          ],
+          "score": 12517735,
+          "combo": 797,
+          "accuracy": 0.9251,
+          "rank": "B"
+        },
+        {
+          "player": "Tomoe",
+          "osuId": 7210268,
+          "currentName": "tomoe",
+          "team": "d",
+          "mods": [
+            "HR"
+          ],
+          "score": 3100041,
+          "combo": 285,
+          "accuracy": 0.9641,
+          "rank": "A"
+        },
+        {
+          "player": "-YakumoYukari-",
+          "osuId": 10577496,
+          "currentName": "-YakumoYukari-",
+          "team": "d",
+          "mods": [
+            "HR"
+          ],
+          "score": 4622686,
+          "combo": 412,
+          "accuracy": 0.8464,
+          "rank": "B"
+        },
+        {
+          "player": "SakurajimaMai",
+          "osuId": 4733339,
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "mods": [
+            "HR"
+          ],
+          "score": 1929753,
+          "combo": 213,
+          "accuracy": 0.8762,
+          "rank": "B"
+        }
+      ],
+      "note": "Ryuzu's panel was hidden; combo 257 and rank A are from the organizer, the score is the team total minus the other two scores, and the accuracy is from the visible fragment."
+    },
+    {
+      "index": 7,
+      "kind": "match",
+      "seriesMap": 7,
+      "room": null,
+      "gameId": null,
+      "slot": "DT3",
+      "beatmapId": 1936870,
+      "artist": "Muse",
+      "title": "Pressure",
+      "difficulty": "Insane",
+      "mods": [
+        "DT"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "e": 38361528,
+        "d": 29105671
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Stella rium",
+          "osuId": 6840200,
+          "currentName": "Stella rium",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 4263641,
+          "combo": 287,
+          "accuracy": 0.8726,
+          "rank": "B"
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "currentName": "Nagaiyume",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 10838195,
+          "combo": 485,
+          "accuracy": 0.9277,
+          "rank": "B"
+        },
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "currentName": "[1552828]",
+          "team": "e",
+          "mods": [
+            "DT"
+          ],
+          "score": 23259692,
+          "combo": 964,
+          "accuracy": 0.9565,
+          "rank": "S"
+        },
+        {
+          "player": "Archer9",
+          "osuId": 10462385,
+          "currentName": "Archer9",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 12916599,
+          "combo": 627,
+          "accuracy": 0.961,
+          "rank": "A"
+        },
+        {
+          "player": "Kazami-Menhera",
+          "osuId": 9569188,
+          "currentName": "kazami-menhera",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 10762154,
+          "combo": 517,
+          "accuracy": 0.9391,
+          "rank": "A"
+        },
+        {
+          "player": "SakurajimaMai",
+          "osuId": 4733339,
+          "currentName": "SakurajimaMai",
+          "team": "d",
+          "mods": [
+            "DT"
+          ],
+          "score": 5426918,
+          "combo": 332,
+          "accuracy": 0.8704,
+          "rank": "B"
+        }
+      ]
+    }
+  ],
+  "pending": [
+    "room match id (52633792 deleted)",
+    "personal ranks/300-100 counts"
+  ]
+}

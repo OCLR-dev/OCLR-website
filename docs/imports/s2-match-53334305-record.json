@@ -1,0 +1,2454 @@
+{
+  "format": "oclr-match-record",
+  "version": 2,
+  "edition": "s2",
+  "fixtureId": "es-a7",
+  "match": {
+    "id": 53334305,
+    "url": "https://osu.ppy.sh/community/matches/53334305",
+    "title": "OCLR S2: (E Baby's Breath) vs (G 全员呆瓜)",
+    "startTime": "2019-07-14T13:54:26Z",
+    "endTime": "2019-07-14T15:28:25Z"
+  },
+  "source": {
+    "kind": "osu! API v2 match record",
+    "fetchedOn": "2026-12-03",
+    "via": "OCLR server-side osu! client credentials"
+  },
+  "teams": {
+    "blue": "e",
+    "red": "g"
+  },
+  "teamNames": {
+    "e": "Baby's breath",
+    "g": "全员呆瓜"
+  },
+  "series": {
+    "score": {
+      "e": 6,
+      "g": 1
+    },
+    "mapsKnown": 7,
+    "mapsPending": 0,
+    "note": "Full scoreboards from the osu! API; warm-ups, aborted attempts and any post-series map are marked by kind."
+  },
+  "games": [
+    {
+      "index": 1,
+      "kind": "warmup",
+      "seriesMap": null,
+      "gameId": 278261502,
+      "startTime": "2019-07-14T14:04:52Z",
+      "endTime": "2019-07-14T14:08:13Z",
+      "beatmapId": 762631,
+      "artist": "maras k",
+      "title": "Play Time!!",
+      "difficulty": "Let's Play",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "blue": 18819623,
+        "red": 12595760
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [],
+          "score": 2336230,
+          "combo": 178,
+          "accuracy": 0.7736,
+          "passed": false,
+          "hitCounts": {
+            "great": 692,
+            "ok": 95,
+            "meh": 7,
+            "miss": 143
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "NF"
+          ],
+          "score": 3046530,
+          "combo": 397,
+          "accuracy": 0.9031,
+          "passed": true,
+          "hitCounts": {
+            "great": 823,
+            "ok": 67,
+            "meh": 5,
+            "miss": 42
+          }
+        },
+        {
+          "player": "RABBIT2",
+          "osuId": 10260284,
+          "team": "e",
+          "color": "blue",
+          "mods": [],
+          "score": 2292930,
+          "combo": 178,
+          "accuracy": 0.8479,
+          "passed": true,
+          "hitCounts": {
+            "great": 735,
+            "ok": 174,
+            "meh": 9,
+            "miss": 19
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [],
+          "score": 5000070,
+          "combo": 264,
+          "accuracy": 0.9632,
+          "passed": true,
+          "hitCounts": {
+            "great": 892,
+            "ok": 31,
+            "meh": 1,
+            "miss": 13
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [],
+          "score": 2186730,
+          "combo": 123,
+          "accuracy": 0.9079,
+          "passed": true,
+          "hitCounts": {
+            "great": 820,
+            "ok": 91,
+            "meh": 2,
+            "miss": 24
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "NF"
+          ],
+          "score": 1285690,
+          "combo": 143,
+          "accuracy": 0.9475,
+          "passed": true,
+          "hitCounts": {
+            "great": 872,
+            "ok": 45,
+            "meh": 5,
+            "miss": 15
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 6716870,
+          "combo": 367,
+          "accuracy": 0.9331,
+          "passed": true,
+          "hitCounts": {
+            "great": 850,
+            "ok": 71,
+            "meh": 4,
+            "miss": 12
+          }
+        },
+        {
+          "player": "Fish Rose",
+          "osuId": 10630389,
+          "team": "g",
+          "color": "red",
+          "mods": [],
+          "score": 4123270,
+          "combo": 293,
+          "accuracy": 0.9289,
+          "passed": true,
+          "hitCounts": {
+            "great": 843,
+            "ok": 81,
+            "meh": 2,
+            "miss": 11
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 4427063,
+          "combo": 233,
+          "accuracy": 0.9061,
+          "passed": true,
+          "hitCounts": {
+            "great": 812,
+            "ok": 108,
+            "meh": 6,
+            "miss": 11
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 937
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 937
+          }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "kind": "warmup",
+      "seriesMap": null,
+      "gameId": 278262292,
+      "startTime": "2019-07-14T14:12:20Z",
+      "endTime": "2019-07-14T14:15:46Z",
+      "beatmapId": 1509693,
+      "artist": "Kondo Koji",
+      "title": "Slider",
+      "difficulty": "64 DIMENSIONS",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "g",
+      "totals": {
+        "blue": 5712464,
+        "red": 6244724
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [],
+          "score": 1136588,
+          "combo": 114,
+          "accuracy": 0.6095,
+          "passed": false,
+          "hitCounts": {
+            "great": 680,
+            "ok": 150,
+            "meh": 16,
+            "miss": 356
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "NF"
+          ],
+          "score": 1950880,
+          "combo": 292,
+          "accuracy": 0.845,
+          "passed": true,
+          "hitCounts": {
+            "great": 988,
+            "ok": 78,
+            "meh": 10,
+            "miss": 126
+          }
+        },
+        {
+          "player": "RABBIT2",
+          "osuId": 10260284,
+          "team": "e",
+          "color": "blue",
+          "mods": [],
+          "score": 1181110,
+          "combo": 110,
+          "accuracy": 0.6681,
+          "passed": false,
+          "hitCounts": {
+            "great": 738,
+            "ok": 183,
+            "meh": 24,
+            "miss": 257
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [],
+          "score": 4888208,
+          "combo": 316,
+          "accuracy": 0.8674,
+          "passed": true,
+          "hitCounts": {
+            "great": 1014,
+            "ok": 86,
+            "meh": null,
+            "miss": 102
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "RX"
+          ],
+          "score": 379270,
+          "combo": 385,
+          "accuracy": 0.9845,
+          "passed": true,
+          "hitCounts": {
+            "great": 1181,
+            "ok": 7,
+            "meh": null,
+            "miss": 14
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "NF"
+          ],
+          "score": 977246,
+          "combo": 135,
+          "accuracy": 0.6973,
+          "passed": true,
+          "hitCounts": {
+            "great": 803,
+            "ok": 95,
+            "meh": 21,
+            "miss": 283
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 1443886,
+          "combo": 134,
+          "accuracy": 0.6632,
+          "passed": false,
+          "hitCounts": {
+            "great": 692,
+            "ok": 291,
+            "meh": 49,
+            "miss": 170
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 1202
+          }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "kind": "match",
+      "seriesMap": 1,
+      "gameId": 278263432,
+      "startTime": "2019-07-14T14:23:10Z",
+      "endTime": "2019-07-14T14:26:01Z",
+      "beatmapId": 136033,
+      "artist": "paraoka",
+      "title": "Manima ni (Short Ver.)",
+      "difficulty": "Rin",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "blue": 15387775,
+        "red": 12437162
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 7990610,
+          "combo": 581,
+          "accuracy": 0.8953,
+          "passed": true,
+          "hitCounts": {
+            "great": 486,
+            "ok": 89,
+            "meh": null,
+            "miss": 1
+          }
+        },
+        {
+          "player": "[RyuZu]",
+          "osuId": 10933499,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 3959567,
+          "combo": 392,
+          "accuracy": 0.9543,
+          "passed": true,
+          "hitCounts": {
+            "great": 539,
+            "ok": 31,
+            "meh": 2,
+            "miss": 4
+          }
+        },
+        {
+          "player": "RABBIT2",
+          "osuId": 10260284,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 3437598,
+          "combo": 331,
+          "accuracy": 0.923,
+          "passed": true,
+          "hitCounts": {
+            "great": 510,
+            "ok": 65,
+            "meh": null,
+            "miss": 1
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 6291731,
+          "combo": 469,
+          "accuracy": 0.978,
+          "passed": true,
+          "hitCounts": {
+            "great": 558,
+            "ok": 16,
+            "meh": null,
+            "miss": 2
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 4066103,
+          "combo": 295,
+          "accuracy": 0.9549,
+          "passed": true,
+          "hitCounts": {
+            "great": 539,
+            "ok": 33,
+            "meh": null,
+            "miss": 4
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 2079328,
+          "combo": 149,
+          "accuracy": 0.963,
+          "passed": true,
+          "hitCounts": {
+            "great": 545,
+            "ok": 29,
+            "meh": null,
+            "miss": 2
+          }
+        },
+        {
+          "player": "Fish Rose",
+          "osuId": 10630389,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 576
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 576
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 576
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 576
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 576
+          }
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "kind": "warmup",
+      "seriesMap": null,
+      "gameId": 278264157,
+      "startTime": "2019-07-14T14:29:41Z",
+      "endTime": "2019-07-14T14:32:04Z",
+      "beatmapId": 1987945,
+      "artist": "seiya-murai feat. ALT",
+      "title": "Sumidagawa Karenka",
+      "difficulty": "AF's Another",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "blue": 9286762,
+        "red": 7391082
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 2257330,
+          "combo": 326,
+          "accuracy": 0.9119,
+          "passed": true,
+          "hitCounts": {
+            "great": 291,
+            "ok": 43,
+            "meh": 1,
+            "miss": null
+          }
+        },
+        {
+          "player": "[RyuZu]",
+          "osuId": 10933499,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 2896664,
+          "combo": 392,
+          "accuracy": 0.9602,
+          "passed": true,
+          "hitCounts": {
+            "great": 316,
+            "ok": 17,
+            "meh": null,
+            "miss": 2
+          }
+        },
+        {
+          "player": "RABBIT2",
+          "osuId": 10260284,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 4132768,
+          "combo": 494,
+          "accuracy": 0.9463,
+          "passed": true,
+          "hitCounts": {
+            "great": 308,
+            "ok": 27,
+            "meh": null,
+            "miss": null
+          }
+        },
+        {
+          "player": "azisa",
+          "osuId": 1924528,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 1893909,
+          "combo": 300,
+          "accuracy": 0.9602,
+          "passed": true,
+          "hitCounts": {
+            "great": 316,
+            "ok": 17,
+            "meh": null,
+            "miss": 2
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 3079039,
+          "combo": 419,
+          "accuracy": 0.9612,
+          "passed": true,
+          "hitCounts": {
+            "great": 317,
+            "ok": 15,
+            "meh": null,
+            "miss": 3
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 2418134,
+          "combo": 353,
+          "accuracy": 0.9552,
+          "passed": true,
+          "hitCounts": {
+            "great": 314,
+            "ok": 18,
+            "meh": null,
+            "miss": 3
+          }
+        },
+        {
+          "player": "Fish Rose",
+          "osuId": 10630389,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 335
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 335
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 334
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 335
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 335
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 335
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 335
+          }
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "kind": "match",
+      "seriesMap": 2,
+      "gameId": 278264978,
+      "startTime": "2019-07-14T14:37:01Z",
+      "endTime": "2019-07-14T14:39:27Z",
+      "beatmapId": 1987964,
+      "artist": "seiya-murai feat. ALT",
+      "title": "Sumidagawa Karenka",
+      "difficulty": "GreenHue's Insane",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "blue": 14249696,
+        "red": 9790644
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 3763684,
+          "combo": 439,
+          "accuracy": 0.9011,
+          "passed": true,
+          "hitCounts": {
+            "great": 417,
+            "ok": 63,
+            "meh": 5,
+            "miss": 2
+          }
+        },
+        {
+          "player": "[RyuZu]",
+          "osuId": 10933499,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 2744437,
+          "combo": 322,
+          "accuracy": 0.9288,
+          "passed": true,
+          "hitCounts": {
+            "great": 437,
+            "ok": 46,
+            "meh": null,
+            "miss": 4
+          }
+        },
+        {
+          "player": "RABBIT2",
+          "osuId": 10260284,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 7741575,
+          "combo": 660,
+          "accuracy": 0.924,
+          "passed": true,
+          "hitCounts": {
+            "great": 432,
+            "ok": 54,
+            "meh": null,
+            "miss": 1
+          }
+        },
+        {
+          "player": "azisa",
+          "osuId": 1924528,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 3095292,
+          "combo": 356,
+          "accuracy": 0.9552,
+          "passed": true,
+          "hitCounts": {
+            "great": 458,
+            "ok": 21,
+            "meh": 1,
+            "miss": 7
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 2370524,
+          "combo": 239,
+          "accuracy": 0.9617,
+          "passed": true,
+          "hitCounts": {
+            "great": 461,
+            "ok": 22,
+            "meh": null,
+            "miss": 4
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 4324828,
+          "combo": 419,
+          "accuracy": 0.9569,
+          "passed": true,
+          "hitCounts": {
+            "great": 458,
+            "ok": 23,
+            "meh": 2,
+            "miss": 4
+          }
+        },
+        {
+          "player": "Fish Rose",
+          "osuId": 10630389,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 487
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 487
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 487
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 487
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 487
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 487
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 487
+          }
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "kind": "match",
+      "seriesMap": 3,
+      "gameId": 278265768,
+      "startTime": "2019-07-14T14:44:11Z",
+      "endTime": "2019-07-14T14:46:54Z",
+      "beatmapId": 137303,
+      "artist": "Manasora Akiha, Tokika",
+      "title": "Toukasa Funtouki!~ Rakutoferin no Hate e ~",
+      "difficulty": "Lunatic",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "blue": 14445814,
+        "red": 11598340
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 4637525,
+          "combo": 386,
+          "accuracy": 0.8258,
+          "passed": true,
+          "hitCounts": {
+            "great": 443,
+            "ok": 143,
+            "meh": 9,
+            "miss": 1
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 6672355,
+          "combo": 550,
+          "accuracy": 0.9094,
+          "passed": true,
+          "hitCounts": {
+            "great": 517,
+            "ok": 73,
+            "meh": 4,
+            "miss": 2
+          }
+        },
+        {
+          "player": "RABBIT2",
+          "osuId": 10260284,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 3135934,
+          "combo": 326,
+          "accuracy": 0.8786,
+          "passed": true,
+          "hitCounts": {
+            "great": 491,
+            "ok": 97,
+            "meh": 2,
+            "miss": 6
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 4090116,
+          "combo": 302,
+          "accuracy": 0.9346,
+          "passed": true,
+          "hitCounts": {
+            "great": 540,
+            "ok": 47,
+            "meh": 8,
+            "miss": 1
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 3170461,
+          "combo": 288,
+          "accuracy": 0.8865,
+          "passed": true,
+          "hitCounts": {
+            "great": 503,
+            "ok": 71,
+            "meh": 10,
+            "miss": 12
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 4337763,
+          "combo": 414,
+          "accuracy": 0.901,
+          "passed": true,
+          "hitCounts": {
+            "great": 513,
+            "ok": 72,
+            "meh": null,
+            "miss": 11
+          }
+        },
+        {
+          "player": "Fish Rose",
+          "osuId": 10630389,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 596
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 596
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 596
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 596
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 596
+          }
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "kind": "aborted",
+      "seriesMap": null,
+      "gameId": 278266328,
+      "startTime": "2019-07-14T14:49:30Z",
+      "endTime": null,
+      "beatmapId": 1344191,
+      "artist": "F-777",
+      "title": "Airborne Robots",
+      "difficulty": "Hytex's Another",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": null,
+      "winningTeam": null,
+      "totals": {
+        "blue": 0,
+        "red": 0
+      },
+      "dataStatus": "complete",
+      "scores": [],
+      "note": "Incomplete attempt: fewer than six scoring players."
+    },
+    {
+      "index": 8,
+      "kind": "match",
+      "seriesMap": 4,
+      "gameId": 278266715,
+      "startTime": "2019-07-14T14:53:15Z",
+      "endTime": "2019-07-14T14:56:02Z",
+      "beatmapId": 1344191,
+      "artist": "F-777",
+      "title": "Airborne Robots",
+      "difficulty": "Hytex's Another",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "blue": 14427952,
+        "red": 9106574
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 3600166,
+          "combo": 458,
+          "accuracy": 0.9574,
+          "passed": true,
+          "hitCounts": {
+            "great": 391,
+            "ok": 15,
+            "meh": 8,
+            "miss": 1
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 2704388,
+          "combo": 338,
+          "accuracy": 0.9743,
+          "passed": true,
+          "hitCounts": {
+            "great": 399,
+            "ok": 16,
+            "meh": null,
+            "miss": null
+          }
+        },
+        {
+          "player": "Fushimi Rio",
+          "osuId": 1205412,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 8123398,
+          "combo": 740,
+          "accuracy": 0.9936,
+          "passed": true,
+          "hitCounts": {
+            "great": 411,
+            "ok": 4,
+            "meh": null,
+            "miss": null
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 1921126,
+          "combo": 252,
+          "accuracy": 0.9494,
+          "passed": true,
+          "hitCounts": {
+            "great": 386,
+            "ok": 24,
+            "meh": null,
+            "miss": 5
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 4161980,
+          "combo": 420,
+          "accuracy": 0.9888,
+          "passed": true,
+          "hitCounts": {
+            "great": 408,
+            "ok": 7,
+            "meh": null,
+            "miss": null
+          }
+        },
+        {
+          "player": "Fish Rose",
+          "osuId": 10630389,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 3023468,
+          "combo": 341,
+          "accuracy": 0.9333,
+          "passed": true,
+          "hitCounts": {
+            "great": 374,
+            "ok": 40,
+            "meh": null,
+            "miss": 1
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 415
+          }
+        },
+        {
+          "player": "azisa",
+          "osuId": 1924528,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 415
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 415
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 415
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 415
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 415
+          }
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "kind": "match",
+      "seriesMap": 5,
+      "gameId": 278267486,
+      "startTime": "2019-07-14T15:00:38Z",
+      "endTime": "2019-07-14T15:04:36Z",
+      "beatmapId": 1935975,
+      "artist": "Yunomi & nicamoq",
+      "title": "Indoor Kei Nara Trackmaker (curryrice Remix)",
+      "difficulty": "jounzan's another",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "g",
+      "totals": {
+        "blue": 9145088,
+        "red": 10100151
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 2341218,
+          "combo": 275,
+          "accuracy": 0.8914,
+          "passed": true,
+          "hitCounts": {
+            "great": 517,
+            "ok": 81,
+            "meh": 4,
+            "miss": 9
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 3109637,
+          "combo": 332,
+          "accuracy": 0.9138,
+          "passed": true,
+          "hitCounts": {
+            "great": 539,
+            "ok": 57,
+            "meh": 2,
+            "miss": 13
+          }
+        },
+        {
+          "player": "RABBIT2",
+          "osuId": 10260284,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 3694233,
+          "combo": 387,
+          "accuracy": 0.9026,
+          "passed": true,
+          "hitCounts": {
+            "great": 526,
+            "ok": 75,
+            "meh": 3,
+            "miss": 7
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 5242634,
+          "combo": 433,
+          "accuracy": 0.9596,
+          "passed": true,
+          "hitCounts": {
+            "great": 575,
+            "ok": 34,
+            "meh": null,
+            "miss": 2
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 2628838,
+          "combo": 317,
+          "accuracy": 0.9411,
+          "passed": true,
+          "hitCounts": {
+            "great": 561,
+            "ok": 42,
+            "meh": null,
+            "miss": 8
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 2228679,
+          "combo": 217,
+          "accuracy": 0.9228,
+          "passed": true,
+          "hitCounts": {
+            "great": 543,
+            "ok": 62,
+            "meh": 1,
+            "miss": 5
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 611
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 611
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HR"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 611
+          }
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "kind": "aborted",
+      "seriesMap": null,
+      "gameId": 278268408,
+      "startTime": "2019-07-14T15:08:41Z",
+      "endTime": null,
+      "beatmapId": 1626314,
+      "artist": "jioyi",
+      "title": "Platinum",
+      "difficulty": "Theaceae's Another",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": null,
+      "winningTeam": null,
+      "totals": {
+        "blue": 0,
+        "red": 0
+      },
+      "dataStatus": "complete",
+      "scores": [],
+      "note": "Incomplete attempt: fewer than six scoring players."
+    },
+    {
+      "index": 11,
+      "kind": "match",
+      "seriesMap": 6,
+      "gameId": 278268787,
+      "startTime": "2019-07-14T15:11:54Z",
+      "endTime": "2019-07-14T15:14:55Z",
+      "beatmapId": 1626314,
+      "artist": "jioyi",
+      "title": "Platinum",
+      "difficulty": "Theaceae's Another",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "blue": 14625696,
+        "red": 13208922
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 5432784,
+          "combo": 477,
+          "accuracy": 0.9745,
+          "passed": true,
+          "hitCounts": {
+            "great": 599,
+            "ok": 21,
+            "meh": 1,
+            "miss": 1
+          }
+        },
+        {
+          "player": "Fushimi Rio",
+          "osuId": 1205412,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 3017078,
+          "combo": 268,
+          "accuracy": 0.9547,
+          "passed": true,
+          "hitCounts": {
+            "great": 586,
+            "ok": 23,
+            "meh": 1,
+            "miss": 12
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 6175834,
+          "combo": 557,
+          "accuracy": 0.899,
+          "passed": true,
+          "hitCounts": {
+            "great": 530,
+            "ok": 87,
+            "meh": 1,
+            "miss": 4
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 2312077,
+          "combo": 218,
+          "accuracy": 0.9196,
+          "passed": true,
+          "hitCounts": {
+            "great": 552,
+            "ok": 56,
+            "meh": 8,
+            "miss": 6
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 6898943,
+          "combo": 610,
+          "accuracy": 0.9001,
+          "passed": true,
+          "hitCounts": {
+            "great": 530,
+            "ok": 89,
+            "meh": 1,
+            "miss": 2
+          }
+        },
+        {
+          "player": "Fish Rose",
+          "osuId": 10630389,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 3997902,
+          "combo": 369,
+          "accuracy": 0.9469,
+          "passed": true,
+          "hitCounts": {
+            "great": 576,
+            "ok": 39,
+            "meh": null,
+            "miss": 7
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 620
+          }
+        },
+        {
+          "player": "azisa",
+          "osuId": 1924528,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 622
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 622
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 622
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 622
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "HD"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 622
+          }
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "kind": "match",
+      "seriesMap": 7,
+      "gameId": 278269757,
+      "startTime": "2019-07-14T15:20:27Z",
+      "endTime": "2019-07-14T15:23:34Z",
+      "beatmapId": 1413791,
+      "artist": "Mitchie M feat. Hatsune Miku with KAITO",
+      "title": "Ohedo Julia-Night",
+      "difficulty": "Insane",
+      "mods": [
+        "DT"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "e",
+      "totals": {
+        "blue": 18995022,
+        "red": 12990084
+      },
+      "dataStatus": "complete",
+      "scores": [
+        {
+          "player": "[1552828]",
+          "osuId": 8208288,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "DT"
+          ],
+          "score": 7266482,
+          "combo": 564,
+          "accuracy": 0.8967,
+          "passed": true,
+          "hitCounts": {
+            "great": 730,
+            "ok": 108,
+            "meh": 4,
+            "miss": 13
+          }
+        },
+        {
+          "player": "-Pek0",
+          "osuId": 6840200,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "DT"
+          ],
+          "score": 8391944,
+          "combo": 609,
+          "accuracy": 0.9039,
+          "passed": true,
+          "hitCounts": {
+            "great": 738,
+            "ok": 101,
+            "meh": 7,
+            "miss": 9
+          }
+        },
+        {
+          "player": "RABBIT2",
+          "osuId": 10260284,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "DT"
+          ],
+          "score": 3336596,
+          "combo": 213,
+          "accuracy": 0.8891,
+          "passed": true,
+          "hitCounts": {
+            "great": 722,
+            "ok": 110,
+            "meh": 9,
+            "miss": 14
+          }
+        },
+        {
+          "player": "ziku",
+          "osuId": 9229702,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "DT"
+          ],
+          "score": 7232927,
+          "combo": 595,
+          "accuracy": 0.9189,
+          "passed": true,
+          "hitCounts": {
+            "great": 759,
+            "ok": 77,
+            "meh": 6,
+            "miss": 13
+          }
+        },
+        {
+          "player": "Tii",
+          "osuId": 9469773,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "DT"
+          ],
+          "score": 2396810,
+          "combo": 241,
+          "accuracy": 0.8407,
+          "passed": true,
+          "hitCounts": {
+            "great": 662,
+            "ok": 164,
+            "meh": 13,
+            "miss": 16
+          }
+        },
+        {
+          "player": "Fish Rose",
+          "osuId": 10630389,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "DT"
+          ],
+          "score": 3360347,
+          "combo": 250,
+          "accuracy": 0.9166,
+          "passed": true,
+          "hitCounts": {
+            "great": 756,
+            "ok": 78,
+            "meh": 10,
+            "miss": 11
+          }
+        },
+        {
+          "player": "Nagaiyume",
+          "osuId": 1489075,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "DT"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 855
+          }
+        },
+        {
+          "player": "Yuuri_old_2",
+          "osuId": 2759457,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "DT"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 855
+          }
+        },
+        {
+          "player": "akziyou",
+          "osuId": 427033,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "DT"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 855
+          }
+        },
+        {
+          "player": "Fushimi Rio",
+          "osuId": 1205412,
+          "team": "e",
+          "color": "blue",
+          "mods": [
+            "DT"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 855
+          }
+        },
+        {
+          "player": "hx073269",
+          "osuId": 3924736,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "DT"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 855
+          }
+        },
+        {
+          "player": "Hellcat",
+          "osuId": 3665920,
+          "team": "g",
+          "color": "red",
+          "mods": [
+            "DT"
+          ],
+          "score": 0,
+          "combo": 0,
+          "accuracy": 0,
+          "passed": false,
+          "hitCounts": {
+            "great": null,
+            "ok": null,
+            "meh": null,
+            "miss": 855
+          }
+        }
+      ]
+    }
+  ],
+  "pending": [
+    "pick/ban order"
+  ]
+}
