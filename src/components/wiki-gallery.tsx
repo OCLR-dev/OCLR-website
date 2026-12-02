@@ -7,11 +7,13 @@ import { EmojiReactions } from "./player-reactions";
 import { WikiGalleryPreview } from "./wiki-gallery-preview";
 
 export function WikiGallery({
+  id,
   title,
   figures,
   initialIndex,
   showAnotherLabel,
 }: {
+  id?: string;
   title: string;
   figures: WikiGalleryFigure[];
   initialIndex: number;
@@ -31,9 +33,21 @@ export function WikiGallery({
 
   return (
     <LiruGalleryPanel
+      id={id}
       className="wiki-gallery"
       title={title}
       headingId={headingId}
+      headerContent={
+        <div className="wiki-gallery-meta" aria-hidden="true">
+          <span className="wiki-gallery-rarity" data-rarity={figure.rarity}>
+            {figure.rarity}
+          </span>
+          <span className="wiki-gallery-caption-text">{figure.caption}</span>
+          <span className="wiki-gallery-counter">
+            #{index + 1} / {figures.length}
+          </span>
+        </div>
+      }
     >
       <figure className="wiki-gallery-layout">
         <WikiGalleryPreview

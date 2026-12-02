@@ -1,0 +1,125 @@
+.countMeta {
+  font-size: var(--text-support);
+  color: var(--gallery-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  min-inline-size: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+}
+
+:global(.themed-site) .filters .filterBtn,
+.filterBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--gallery-trim);
+  background: #140c24b8;
+  color: var(--gallery-muted);
+  font-size: var(--text-support);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+:global(.themed-site) .filters .filterBtn:hover,
+.filterBtn:hover {
+  border-color: var(--gallery-gilt);
+  color: var(--gallery-ink);
+  background: #f6d7f324;
+}
+
+:global(.themed-site) .filters .filterBtn[aria-pressed="true"],
+.filterBtn[aria-pressed="true"] {
+  background: linear-gradient(115deg, #ffe5a7, #efb985);
+  border-color: #ffedc7;
+  color: #2c142e;
+}
+
+.searchWrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 15rem;
+  justify-content: flex-end;
+  min-inline-size: 0;
+}
+
+:global(.themed-site) .searchWrap .searchInput,
+.searchInput {
+  flex: 1 1 13rem;
+  max-inline-size: 20rem;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.65rem;
+  border: 1px solid #9c7cb3;
+  background: #160e26;
+  color: var(--gallery-ink);
+  font-size: var(--text-support);
+}
+
+.searchInput::placeholder {
+  color: var(--gallery-muted);
+  opacity: 0.8;
+}
+
+.empty {
+  margin: 0;
+  padding: 1.75rem 1rem;
+  text-align: center;
+  color: var(--gallery-muted);
+  border: 1px dashed var(--gallery-trim);
+  border-radius: 0.85rem;
+  background: #160e2680;
+}
+
+.rarityTag {
+  flex: 0 0 auto;
+  font-size: var(--text-label);
+  font-weight: 750;
+  color: var(--card-accent);
+  letter-spacing: 0.03em;
+}
+
+@media (max-width: 640px) {
+  .searchWrap {
+    justify-content: stretch;
+  }
+  :global(.themed-site) .searchWrap .searchInput,
+  .searchInput {
+    max-inline-size: none;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filterBtn {
+    transition: none;
+  }
+}

@@ -247,6 +247,28 @@
   border-color: var(--gallery-gilt);
 }
 
+.resultsHint {
+  font-size: var(--text-label);
+  color: var(--gallery-muted);
+  font-weight: 600;
+}
+
+.guaranteedBadge {
+  position: absolute;
+  inset-block-start: 0.55rem;
+  inset-inline-end: 0.55rem;
+  z-index: 2;
+  padding: 0.12rem 0.46rem;
+  border-radius: 999px;
+  background: linear-gradient(115deg, #ffe5a7, #efb985);
+  color: #2d142b;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 2px 8px #0d091d80;
+}
+
 .surface {
   display: grid;
   place-items: center;
