@@ -203,6 +203,7 @@ test.describe("Developer API local browser access", () => {
       await page
         .getByRole("button", { name: "Revoke token", exact: true })
         .click();
+      await page.getByText("API access history", { exact: true }).click();
       await expect(page.getByText("Revoked", { exact: true })).toBeVisible();
       expect((await localRead(localPage, issued.token)).status).toBe(401);
       const extra = await context.request.post("/api/developer/tokens", {

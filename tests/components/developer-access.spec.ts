@@ -113,6 +113,10 @@ test("fixed expiry advances and a foreground refresh reconciles external revocat
   await expect(page.getByText("Expired", { exact: true })).toHaveCount(0);
   status = 200;
   await page.clock.fastForward(11000);
+  const history = page.getByText("API access history", { exact: true });
+  await expect(history).toBeVisible();
+  await expect(page.getByText("Expired", { exact: true })).toBeHidden();
+  await history.click();
   await expect(page.getByText("Expired", { exact: true })).toBeVisible();
   revokedAt = start.toISOString();
   const foreground = () =>
@@ -176,6 +180,10 @@ test("streaming confirms successive lease deadlines, retries after failure and h
   await expect(page.getByText(/Could not refresh token status/)).toBeVisible();
   status = 200;
   await page.clock.fastForward(30000);
+  const history = page.getByText("API access history", { exact: true });
+  await expect(history).toBeVisible();
+  await expect(page.getByText("Expired", { exact: true })).toBeHidden();
+  await history.press("Enter");
   await expect(page.getByText("Expired", { exact: true })).toBeVisible();
   status = 401;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -227,6 +235,7 @@ test("late metadata cannot undo mutations or restore a hidden one-time secret", 
   await page.getByRole("button", { name: "Hide token" }).click();
   release();
   await page.getByRole("button", { name: "Revoke token" }).click();
+  await page.getByText("API access history", { exact: true }).click();
   await expect(page.getByText("Revoked", { exact: true })).toBeVisible();
   await expect(secret).toHaveCount(0);
 });

@@ -2,6 +2,7 @@
   "m00ccf459a588": "Developer API access was not found.",
   "m027032225de7": "Developer API access is read-only.",
   "m081d06cb4f84": "Choose a supported profile ruleset.",
+  "m0b600fce9ed3": "API access history",
   "m0bad7fe51966": "This token can only read data, even if your account has other roles.",
   "m0ceac64be58b": "Read scopes",
   "m1231a487da63": "Too many developer API requests. Try again in a minute.",
