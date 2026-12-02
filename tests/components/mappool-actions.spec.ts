@@ -57,6 +57,47 @@ test("keeps the current Mod identifiable and the map actions within their row", 
   await expect(add).toBeFocused();
 });
 
+test("opens a pool and Mod permalink across stages and restores it through history", async ({
+  page,
+}) => {
+  await page.goto("/mappool-actions?anchors#pool-knockout/HR");
+  const pool = page.getByRole("region", { name: "Selected mappool" });
+  const mods = page.getByRole("tablist", { name: "Mod categories" });
+  await expect(pool).toHaveAttribute("id", "pool-knockout");
+  await expect(
+    page.getByRole("tab", { name: "Knockout Stage" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(mods.getByRole("tab", { name: "HR (0)" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(mods).toBeInViewport();
+  await expect(
+    page.getByRole("link", { name: "HR permalink" }),
+  ).toHaveAttribute("href", "#pool-knockout/HR");
+
+  await pool.getByRole("link", { name: "Mappool permalink" }).click();
+  await expect(page).toHaveURL(/#pool-knockout$/);
+  await expect(mods.getByRole("tab", { name: "NM (0)" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  await page.getByRole("tab", { name: "Group Stage" }).click();
+  await expect(page).toHaveURL(/#pool-pool$/);
+  await expect(pool).toHaveAttribute("id", "pool-pool");
+  await mods.getByRole("tab", { name: "DT (0)" }).click();
+  await expect(page).toHaveURL(/#pool-pool\/DT$/);
+  await page.goBack();
+  await page.goBack();
+  await page.goBack();
+  await expect(pool).toHaveAttribute("id", "pool-knockout");
+  await expect(mods.getByRole("tab", { name: "HR (0)" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
 test("Mod row actions follow the selected category and restore its draft order", async ({
   page,
   isMobile,

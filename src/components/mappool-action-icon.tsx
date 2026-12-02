@@ -2,6 +2,7 @@ export function MappoolActionIcon({
   kind,
 }: {
   kind:
+    | "link"
     | "edit"
     | "refresh"
     | "remove"
@@ -25,6 +26,9 @@ export function MappoolActionIcon({
       aria-hidden="true"
       focusable="false"
     >
+      {kind === "link" && (
+        <path d="M10 13.5a4 4 0 0 0 6 .5l3.5-3.5a4 4 0 0 0-5.7-5.7l-2 2M14 10.5a4 4 0 0 0-6-.5L4.5 13.5a4 4 0 0 0 5.7 5.7l2-2" />
+      )}
       {kind === "edit" && (
         <path d="m15 5 4 4M3 21l5-1L20 8a2.8 2.8 0 0 0-4-4L4 16Z" />
       )}

@@ -96,6 +96,20 @@ const data: MappoolWorkspace = {
     },
   })),
 };
+if (params.has("anchors")) {
+  data.rounds.push({
+    ...data.rounds[0],
+    id: "knockout-round",
+    name: "Synthetic knockout round",
+    stage: "knockout",
+  });
+  data.pools.push({
+    ...data.pools[0],
+    id: "knockout",
+    name: "Synthetic knockout pool",
+    roundId: "knockout-round",
+  });
+}
 function Fixture() {
   const [workspace, setWorkspace] = useState(data);
   const savedPublication = useRef<{ published: boolean } | null>(null);
