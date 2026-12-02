@@ -6,7 +6,7 @@
   margin-bottom: 1rem;
 }
 
-.ribbonCard {
+.statusRibbon > button.ribbonCard {
   display: grid;
   gap: 0.16rem;
   align-content: start;
@@ -23,7 +23,7 @@
     background-color 140ms ease;
 }
 
-.ribbonCard:is(:hover, :focus-visible) {
+.statusRibbon > button.ribbonCard:is(:hover, :focus-visible) {
   border-color: var(--site-accent);
   background: var(--site-raised);
 }
@@ -459,7 +459,7 @@
   color: var(--site-danger, #b91c1c);
 }
 
-:global([data-appearance="retro-arcade"]) .ribbonCard,
+:global([data-appearance="retro-arcade"]) .statusRibbon > button.ribbonCard,
 :global([data-appearance="retro-arcade"]) .toggleBox,
 :global([data-appearance="retro-arcade"]) .artworkTile,
 :global([data-appearance="retro-arcade"]) .itemCard,
@@ -484,19 +484,19 @@
   .statusRibbon {
     gap: 0.5rem;
   }
-  .ribbonCard {
+  .statusRibbon > button.ribbonCard {
     padding: 0.52rem 0.68rem;
   }
 }
 
 @media (forced-colors: active) {
-  .ribbonCard,
+  .statusRibbon > button.ribbonCard,
   .toggleBox,
   .itemCard,
   .dangerZone {
     border: 1px solid CanvasText;
   }
-  .ribbonCard:is(:hover, :focus-visible) {
+  .statusRibbon > button.ribbonCard:is(:hover, :focus-visible) {
     border-color: Highlight;
   }
 }
