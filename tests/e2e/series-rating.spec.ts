@@ -56,7 +56,7 @@ test.describe("round ratings and MRA awards", () => {
     await expect(
       page.getByRole("status").filter({ hasText: "Saved." }),
     ).toBeVisible();
-    await page.goto("/tournaments/test-cup/results/awards");
+    await page.goto("/tournaments/test-cup/awards");
     await expect(page.getByRole("table")).toBeVisible();
     await expect(page.getByRole("table")).not.toContainText("%");
   });

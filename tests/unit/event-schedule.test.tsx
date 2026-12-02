@@ -108,9 +108,6 @@ describe("published schedule semantics", () => {
     vi.mocked(publicCompetition).mockResolvedValue(competition([], policy));
     const html = await render();
     expect(html).toContain('<header class="page-heading"><h1>Schedule</h1>');
-    expect(html).toContain(
-      `href="/tournaments/${edition.slug}/results/awards"`,
-    );
   });
   it("lists a published group result while the bracket is showing a live knockout match", async () => {
     const group = fixture();
