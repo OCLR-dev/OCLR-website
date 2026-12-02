@@ -118,13 +118,11 @@ export function PlayerRelationships({
   record,
   edition,
   unavailable = false,
-  dominanceEnabled = false,
 }: {
   osuId: string;
   record: Relationships;
   edition: string | null;
   unavailable?: boolean;
-  dominanceEnabled?: boolean;
 }) {
   const tr = useAppTranslations();
   return (
@@ -139,14 +137,12 @@ export function PlayerRelationships({
             "Relationships count shared map appearances in published or approved results. Wins and losses follow the team map result. Only opponents with at least twice as many wins as losses, or losses as wins, enter the dominance lists. Each list shows up to five players.",
           )}
         </InfoHint>
-        {dominanceEnabled && (
-          <Link
-            prefetch={false}
-            href={`/dominance?id=${encodeURIComponent(osuId)}${edition ? `&edition=${encodeURIComponent(edition)}` : ""}`}
-          >
-            {tr("Dominance graph")} →
-          </Link>
-        )}
+        <Link
+          prefetch={false}
+          href={`/dominance?id=${encodeURIComponent(osuId)}${edition ? `&edition=${encodeURIComponent(edition)}` : ""}`}
+        >
+          {tr("Dominance graph")} →
+        </Link>
       </div>
       <div className={styles.cards}>
         <div className={`panel ${appearanceStyles.card}`}>

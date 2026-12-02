@@ -440,7 +440,7 @@ describe("organic static dominance layout", () => {
     expectNoStraightCrossings(result, links);
   });
 
-  it("treats singleton groups as isolates even with secondary links or stale root flags", () => {
+  it("keeps singleton groups unlayered even with secondary links or stale root flags", () => {
     const nodes = [
       node(1, 1, true),
       node(2),
@@ -973,12 +973,55 @@ describe("organic static dominance layout", () => {
     }
     expect(Math.min(...sides)).toBeLessThan(-0.5);
     expect(Math.max(...sides)).toBeGreaterThan(0.5);
+    let previous = result[2];
     for (const [index, entry] of result.slice(fanCount + 2).entries()) {
       expect(entry.tierLabel).toBe(`${index + 4}A`);
       expect(Number.isFinite(entry.x) && Number.isFinite(entry.y)).toBe(true);
+      expect(distance(previous, entry)).toBeLessThan(DOMINANCE_EDGE_LENGTH * 7);
+      previous = entry;
     }
     expectSeparated(result);
   });
+
+  it.each([1, 2])(
+    "keeps small forks and chains near their parents inside a wide fork at layer %s",
+    (parentId) => {
+      const count = 64;
+      const nodes = Array.from({ length: parentId + count * 4 }, (_, index) =>
+        node(index + 1),
+      );
+      const fanLinks = Array.from({ length: count }, (_, index) =>
+        edge(parentId, parentId + index + 1),
+      );
+      const smallLinks = Array.from({ length: count }, (_, index) => {
+        const parent = parentId + index + 1;
+        const first = parentId + count + index * 3 + 1;
+        return [
+          edge(parent, first),
+          edge(parent, first + 1),
+          edge(first, first + 2),
+        ];
+      }).flat();
+      const links = [
+        ...(parentId === 2 ? [edge(1, 2)] : []),
+        ...fanLinks,
+        ...smallLinks,
+      ];
+      const result = layoutDominanceGraph(nodes, links);
+      const index = positions(result);
+      // Dense spokes may cross, but must not push a tiny descendant branch all
+      // the way past the occupied bounds of the entire, growing component.
+      for (const link of smallLinks) {
+        expect(
+          distance(index.get(link.source)!, index.get(link.target)!),
+        ).toBeLessThan(DOMINANCE_EDGE_LENGTH * 7);
+      }
+      expectSeparated(result);
+      expect(
+        byId(layoutDominanceGraph([...nodes].reverse(), [...links].reverse())),
+      ).toEqual(byId(result));
+    },
+  );
 
   it("handles a 20,000-player chain with iterative traversal and finite, near-equal steps", () => {
     const count = 20_000;

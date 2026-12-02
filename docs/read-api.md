@@ -509,6 +509,16 @@ other statistics views. See [YumuRating](yumu-rating.md).
 
 Contract 1.55.0 accepts `contacts=1` on public and self OCLR profile reads. It returns the player’s published QQ and Discord identity, or `null` when both are absent. Omit the parameter for the previous response shape.
 
+Contract 1.56.0 adds public `GET /statistics/dominance` with an optional
+`edition` slug query. It returns the saved dominance graph (`nodes`, `links`,
+`factions` and `unavailableEditions`) for published editions. The API reads the
+matching saved snapshot only; missing, invalid or stale snapshots return an empty
+graph with the affected published edition slugs in `unavailableEditions`. These
+reads never start a calculation or refresh. Remote pages use this resource on
+1.56.0+ backends. Older backends retain the page with an unavailable graph and
+never rebuild it from downloaded statistics. See
+[background player analytics](background-player-analytics.md).
+
 Contract 1.54.0 replaces the player-evaluation code vocabulary with the
 [current upstream names](yumu-rating.md#player-evaluation-194). The 11 base
 categories are now `BC`, `CA`, `MF`, `SP`, `WR`, `OR`, `CO`, `SU`, `LI`, `NO`

@@ -122,6 +122,7 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const CELL = 100;
 const QUERY_LIMIT = 128;
 const CLEARANCE = 6;
+const DENSE_FAN_THRESHOLD = 12;
 
 function labelRect(point: Point, padding = CLEARANCE): Rect {
   return {
@@ -473,13 +474,14 @@ type Component = {
 function* compactFan(
   spread: number,
   remaining: number,
+  pitch = DOMINANCE_EDGE_LENGTH + 16,
 ): Generator<Point, never, unknown> {
-  const pitch = DOMINANCE_EDGE_LENGTH + 16;
   const fullCircle = spread === TAU;
   for (let ring = 1; ; ring++) {
     const radius = ring * pitch;
-    // A 272-unit chord exceeds the padded label diagonal (about 257 units).
+    // The default 272-unit chord exceeds the padded label diagonal (about 257).
     // Equal radial spacing also separates labels belonging to adjacent rings.
+    // Smaller search pitches need explicit collision checks for every candidate.
     const step = 2 * Math.asin(pitch / (2 * radius));
     const capacity = Math.max(1, Math.floor(spread / step));
     const count = remaining > 0 ? Math.min(capacity, remaining) : capacity;
@@ -510,6 +512,9 @@ function grow(
   // Dense forks prioritize compact, non-overlapping labels over edge clearance.
   // Keep this index free of edges so crossing spokes cannot inflate the fan.
   const nodeSpace = new Space();
+  const hasDenseFan = component.order.some(
+    (id) => (children.get(id)?.length ?? 0) >= DENSE_FAN_THRESHOLD,
+  );
   const bearings = new Map<number, number>();
   const top = component.top;
   const rng = random(component.id);
@@ -547,7 +552,7 @@ function grow(
     const spread = isSingleTop
       ? TAU
       : Math.min(2.2, 0.9 + siblings.length * 0.25);
-    const dense = siblings.length >= 12;
+    const dense = siblings.length >= DENSE_FAN_THRESHOLD;
     const fan = dense ? compactFan(spread, siblings.length) : null;
     const openStar = isSingleTop && siblings.length >= 6 && !dense;
     // A large unobstructed top fan can reserve disjoint radial spokes directly.
@@ -617,6 +622,31 @@ function grow(
         chosen = point;
         chosenAngle = angle;
         break;
+      }
+      if (!chosen && !dense && hasDenseFan) {
+        // A dense ancestor's spokes can block every edge-clear candidate, even
+        // where labels still fit nearby. Search local rings without reserving
+        // edge clearance before escaping past the entire component's bounds.
+        // Sample more finely than a new fan: its default 272-unit pitch can
+        // miss gaps between existing labels. Collision checks still enforce
+        // label separation. These 512 candidates stay within 13 half-length
+        // rings, keeping this local search closer than seven edge lengths.
+        const nearby = compactFan(TAU, 0, DOMINANCE_EDGE_LENGTH / 2);
+        const cos = Math.cos(bearing);
+        const sin = Math.sin(bearing);
+        for (let attempt = 0; !chosen && attempt < 512; attempt++) {
+          const candidate = nearby.next().value;
+          const point = {
+            x: parentPoint.x + candidate.x * cos - candidate.y * sin,
+            y: parentPoint.y + candidate.x * sin + candidate.y * cos,
+          };
+          if (!nodeSpace.nodeClear(point)) continue;
+          chosen = point;
+          chosenAngle = Math.atan2(
+            point.y - parentPoint.y,
+            point.x - parentPoint.x,
+          );
+        }
       }
       if (!chosen) {
         // Preserve this branch's bearing even when the bounded search overflows.

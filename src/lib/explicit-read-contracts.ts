@@ -6,6 +6,7 @@ import {
 } from "./player-message-model";
 import { siteRegistrationReadContracts } from "./site-registration-read-contracts";
 import { playerLeaderboardReadContract } from "./player-leaderboard-model";
+import { dominanceSnapshot } from "./player-dominance-snapshot";
 import { publicBracketReadContract } from "./bracket-read-contract";
 import { ratingReadContracts } from "./rating-read-contracts";
 import { publicPlayerParticipationReadContract } from "./player-participation-contract";
@@ -221,6 +222,7 @@ export const explicitReadContracts = {
   playerLeaderboard: playerLeaderboardReadContract,
   careerLeaderboard: careerLeaderboardReadContract,
   beatmapLeaderboard: beatmapLeaderboardReadContract,
+  playerDominanceGraph: dominanceSnapshot,
   publicBracket: publicBracketReadContract,
   publicCompetition: publicCompetitionReadContract,
   candidateComments,

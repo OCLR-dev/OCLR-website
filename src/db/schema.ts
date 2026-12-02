@@ -86,6 +86,7 @@ export const siteSettings = pgTable(
       .$type<import("@/lib/preferences").Appearance>()
       .notNull()
       .default("default"),
+    // Retired switch: retained for migration compatibility, never gates Dominance.
     dominanceEnabled: boolean("dominance_enabled").notNull().default(false),
     revision: integer("revision").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -3203,6 +3204,27 @@ export const rankingSnapshots = pgTable(
       "ranking_snapshots_result",
       sql`jsonb_typeof(${t.result}) = 'object'`,
     ),
+  ],
+);
+
+// One immutable graph per selection; requests never project map statistics.
+export const dominanceSnapshots = pgTable(
+  "dominance_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scope: text("scope").notNull(), // empty string means all public seasons
+    sourceHash: text("source_hash").notNull(),
+    calculatedAt: timestamp("calculated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    result: jsonb("result")
+      .$type<import("../lib/player-dominance-model").DominanceGraph>()
+      .notNull(),
+  },
+  (t) => [
+    index("dominance_snapshots_source_idx").on(t.scope, t.sourceHash, t.calculatedAt),
+    check("dominance_snapshots_hash", sql`${t.sourceHash} ~ '^[a-f0-9]{64}$'`),
+    check("dominance_snapshots_result", sql`jsonb_typeof(${t.result}) = 'object'`),
   ],
 );
 

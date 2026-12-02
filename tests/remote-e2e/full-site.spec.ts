@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { closeDb, db } from "../../src/db";
-import { siteSettings } from "../../src/db/schema";
+import { closeDb } from "../../src/db";
 import { createSession } from "../../src/lib/auth/sessions";
 import { waitForRemoteRateWindow } from "../fixtures/remote-rate-window";
 import {
@@ -61,8 +60,6 @@ test("renders the complete saved-read page and GET matrix without a frontend dat
       })
     ).status(),
   ).toBe(201);
-  expect((await context.request.get("/dominance")).status()).toBe(404);
-  await db().insert(siteSettings).values({ id: 1, dominanceEnabled: true });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await context.route("https://a.ppy.sh/**", (r) => r.abort());

@@ -16,6 +16,7 @@ import {
 import { useAppTranslations } from "@/i18n/shared";
 import {
   countDominanceConnections,
+  dominanceStandalonePlayers,
   type DominanceGraph,
   type DominanceLink,
 } from "@/lib/player-dominance-model";
@@ -38,9 +39,77 @@ import styles from "./player-dominance-graph.module.css";
 type View = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
 
-function factionColor(id: number) {
-  return `hsl(${(id * 137.508) % 360}, 62%, 57%)`;
-}
+// Assign in full-graph faction order (A, B, …), never by player UID or filter.
+// Cycle the 26-colour palette for larger graphs.
+const FACTION_COLORS = [
+  "#E3002B",
+  "#009A44",
+  "#0072CE",
+  "#FFD100",
+  "#8B2FC9",
+  "#FF6B00",
+  "#009B9E",
+  "#00A3E0",
+  "#FF4F5E",
+  "#78BE20",
+  "#E6007E",
+  "#FCE300",
+  "#6C3FA0",
+  "#FF8C42",
+  "#00529B",
+  "#8C583A",
+  "#00A878",
+  "#6A1B6B",
+  "#F58220",
+  "#2E3192",
+  "#D91E48",
+  "#6E7B8B",
+  "#E5A910",
+  "#9E2A6F",
+  "#1D428A",
+  "#7A6A53",
+];
+
+// Start avatar requests after hydration, outside the SVG. Only populate each
+// node once its image is available; slow or failed requests keep the initial.
+const DominanceAvatar = memo(function DominanceAvatar({
+  id,
+  radius,
+  prefix,
+}: {
+  id: number;
+  radius: number;
+  prefix: string;
+}) {
+  const src = cachedImageUrl(`https://a.ppy.sh/${id}`);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [visibleSrc, setVisibleSrc] = useState<string | null>(null);
+  useEffect(() => {
+    const image = new Image();
+    image.onload = () => setLoadedSrc(src);
+    image.src = src;
+    return () => {
+      image.onload = null;
+    };
+  }, [src]);
+  return (
+    <image
+      className={styles.avatar}
+      data-loaded={visibleSrc === src}
+      href={loadedSrc === src ? src : undefined}
+      x={-radius}
+      y={-radius}
+      width={radius * 2}
+      height={radius * 2}
+      preserveAspectRatio="xMidYMid slice"
+      clipPath={`url(#${prefix}-avatar-${id})`}
+      onLoad={() => setVisibleSrc(src)}
+      onError={(event) => {
+        event.currentTarget.style.display = "none";
+      }}
+    />
+  );
+});
 
 // Camera changes update the SVG viewBox and label visibility, not every node.
 const DominanceDrawing = memo(function DominanceDrawing({
@@ -53,7 +122,11 @@ const DominanceDrawing = memo(function DominanceDrawing({
 }: {
   graph: {
     nodes: Array<
-      ReturnType<typeof layoutDominanceGraph>[number] & { factionCode: string }
+      ReturnType<typeof layoutDominanceGraph>[number] & {
+        factionCode: string;
+        factionColor: string;
+        concealed: boolean;
+      }
     >;
     links: Array<DominanceLink & { dimmed: boolean }>;
     highlightedIds: Set<number> | null;
@@ -150,6 +223,10 @@ const DominanceDrawing = memo(function DominanceDrawing({
             key={dominanceLinkKey(link)}
             d={d}
             className={link.primary ? styles.primaryLink : styles.topLevelLink}
+            style={
+              { "--dominance-link-color": source.factionColor } as CSSProperties
+            }
+            data-cross-faction={source.factionId !== target.factionId}
             data-dimmed={link.dimmed}
             markerEnd={`url(#${prefix}-arrow)`}
           >
@@ -160,7 +237,7 @@ const DominanceDrawing = memo(function DominanceDrawing({
       {graph.nodes.map((node) => {
         const radius = dominanceNodeRadius(node);
         const tier = dominanceTierDescription(node, tr);
-        const label = `${node.username} · ${node.id} · ${tier} · ${isolated.has(node.id) ? tr("Isolated player") : node.root ? tr("Root player") : node.cyclic ? tr("Cycle member") : tr("Faction member")}`;
+        const label = `${node.username} · ${node.id} · ${tier} · ${isolated.has(node.id) ? tr("Isolated player") : node.concealed ? tr("Concealed player") : node.root ? tr("Root player") : node.cyclic ? tr("Cycle member") : tr("Faction member")}`;
         return (
           <g
             key={node.id}
@@ -185,14 +262,7 @@ const DominanceDrawing = memo(function DominanceDrawing({
             }}
           >
             <title>{label}</title>
-            <circle
-              r={radius}
-              fill={
-                isolated.has(node.id)
-                  ? "var(--site-muted, var(--color-muted))"
-                  : factionColor(node.factionId)
-              }
-            />
+            <circle r={radius} fill={node.factionColor} />
             <text
               textAnchor="middle"
               dominantBaseline="central"
@@ -202,18 +272,7 @@ const DominanceDrawing = memo(function DominanceDrawing({
             >
               {Array.from(node.username)[0]}
             </text>
-            <image
-              href={cachedImageUrl(`https://a.ppy.sh/${node.id}`)}
-              x={-radius}
-              y={-radius}
-              width={radius * 2}
-              height={radius * 2}
-              preserveAspectRatio="xMidYMid slice"
-              clipPath={`url(#${prefix}-avatar-${node.id})`}
-              onError={(event) => {
-                event.currentTarget.style.display = "none";
-              }}
-            />
+            <DominanceAvatar id={node.id} radius={radius} prefix={prefix} />
             <circle
               r={radius + 2}
               fill="none"
@@ -235,7 +294,7 @@ const DominanceDrawing = memo(function DominanceDrawing({
               textAnchor="middle"
               aria-hidden="true"
             >
-              {node.tierLabel ?? tr("Isolated player")}
+              {node.tierLabel ?? tier}
             </text>
           </g>
         );
@@ -262,6 +321,7 @@ export function PlayerDominanceGraph({
   const prefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [factionId, setFactionId] = useState("");
   const [query, setQuery] = useState("");
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(() =>
     data.nodes.some((node) => node.id === initialOsuId) ? initialOsuId : null,
   );
@@ -278,17 +338,19 @@ export function PlayerDominanceGraph({
     }
   }, []);
   useEffect(() => cancelFocusAnimation, [data, cancelFocusAnimation]);
-  const isolated = useMemo(() => {
-    const factions = new Set(data.factions.map((faction) => faction.id));
-    return new Set(
-      data.nodes
-        .filter((node) => !factions.has(node.factionId))
-        .map((node) => node.id),
-    );
-  }, [data]);
+  const { isolated, concealed } = useMemo(
+    () => dominanceStandalonePlayers(data),
+    [data],
+  );
   const positioned = useMemo(() => {
     const codes = new Map(
       data.factions.map((faction) => [faction.id, faction.code]),
+    );
+    const colors = new Map(
+      data.factions.map((faction, index) => [
+        faction.id,
+        FACTION_COLORS[index % FACTION_COLORS.length],
+      ]),
     );
     return layoutDominanceGraph(
       data.nodes,
@@ -296,23 +358,30 @@ export function PlayerDominanceGraph({
       DOMINANCE_SPACING_SCALE,
     ).map((node) => ({
       ...node,
+      concealed: concealed.has(node.id),
       factionCode: codes.get(node.factionId) ?? "",
+      factionColor:
+        colors.get(node.factionId) ?? "var(--site-muted, var(--color-muted))",
       tierLabel:
         node.tierLabel === null
           ? null
           : `${codes.get(node.factionId) ?? ""}${node.tierLabel}`,
     }));
-  }, [data]);
+  }, [data, concealed]);
   const visible = useMemo(() => {
     const nodes = positioned.filter(
       (node) =>
         !factionId ||
         (factionId === "isolated"
           ? isolated.has(node.id)
-          : !isolated.has(node.id) && node.factionId === Number(factionId)),
+          : factionId === "concealed"
+            ? concealed.has(node.id)
+            : !isolated.has(node.id) &&
+              !concealed.has(node.id) &&
+              node.factionId === Number(factionId)),
     );
     return { nodes, ids: new Set(nodes.map((node) => node.id)) };
-  }, [positioned, factionId, isolated]);
+  }, [positioned, factionId, isolated, concealed]);
   const drawing = useMemo(
     () =>
       dominanceDrawingGraph(positioned, data.links, visible.ids, selectedId),
@@ -577,7 +646,7 @@ export function PlayerDominanceGraph({
 
   return (
     <section className={styles.explorer} aria-label={tr("Dominance graph")}>
-      <div className={styles.layout}>
+      <div className={styles.layout} data-sidebar-expanded={sidebarExpanded}>
         <div className={styles.stage}>
           <svg
             ref={svg}
@@ -622,300 +691,317 @@ export function PlayerDominanceGraph({
             />
           </svg>
         </div>
-        <aside className={styles.sidebar}>
-          <header className={styles.sidebarHeader}>
-            <h1>{tr("Dominance graph")}</h1>
-            <p>
-              {tr(
-                "Explore player dominance through published team map results.",
-              )}
-            </p>
-            <p className={styles.summary}>
-              {tr(
-                "{players} players · {links} connections · {factions} factions",
-                {
-                  players: data.nodes.length,
-                  links: data.links.length,
-                  factions: data.factions.length,
-                },
-              )}
-              {" · "}
-              {tr("Isolated players")}: {isolated.size}
-            </p>
-          </header>
-          <form
-            action="/dominance"
-            method="get"
-            className={styles.seasonPicker}
+        <div className={styles.sidebarPanel}>
+          <button
+            type="button"
+            className={styles.sidebarToggle}
+            aria-label={tr("Dominance graph")}
+            aria-expanded={sidebarExpanded}
+            aria-controls={`${prefix}-sidebar`}
+            onClick={() => setSidebarExpanded((expanded) => !expanded)}
           >
-            {selectedId !== null && (
-              <input type="hidden" name="id" value={selectedId} />
-            )}
-            <label htmlFor="dominance-edition">{tr("Season")}</label>
-            <select
-              id="dominance-edition"
-              name="edition"
-              defaultValue={edition ?? ""}
-              onChange={(event) => event.currentTarget.form?.requestSubmit()}
+            <svg
+              className={styles.sidebarToggleIcon}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
             >
-              <option value="">{tr("All seasons")}</option>
-              {seasons.map((item) => (
-                <option key={item.slug} value={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </form>
-          {data.unavailableEditions.length > 0 && (
-            <p className="notice" role="status">
-              {tr("Some tournament records are temporarily unavailable.")}{" "}
-              {tr(
-                "Missing records can change connections, roots and factions.",
-              )}{" "}
-              {data.unavailableEditions
-                .map(
-                  (slug) =>
-                    seasons.find((item) => item.slug === slug)?.name ?? slug,
-                )
-                .join(" · ")}
-            </p>
-          )}
-          {!visible.nodes.length && (
-            <div className={styles.emptyState} role="status">
-              <p>{tr("No matching relationship records yet.")}</p>
-              {!data.nodes.length && (
-                <p>
-                  {tr(
-                    "Public player directories and reviewed map appearances are needed to build this graph.",
-                  )}
-                </p>
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+          <aside
+            id={`${prefix}-sidebar`}
+            className={styles.sidebar}
+            aria-hidden={!sidebarExpanded}
+            inert={!sidebarExpanded}
+          >
+            <header className={styles.sidebarHeader}>
+              <h1>{tr("Dominance graph")}</h1>
+              <p>
+                {tr(
+                  "Explore player dominance through published team map results.",
+                )}
+              </p>
+              <p className={styles.summary}>
+                {tr(
+                  "{players} players · {links} connections · {factions} factions",
+                  {
+                    players: data.nodes.length,
+                    links: data.links.length,
+                    factions: data.factions.length,
+                  },
+                )}
+                {" · "}
+                {tr("Isolated players")}: {isolated.size}
+                {" · "}
+                {tr("Concealed players")}: {concealed.size}
+              </p>
+            </header>
+            <form
+              action="/dominance"
+              method="get"
+              className={styles.seasonPicker}
+            >
+              {selectedId !== null && (
+                <input type="hidden" name="id" value={selectedId} />
               )}
-            </div>
-          )}
-
-          <div className={styles.controls}>
-            <label>
-              {tr("Faction")}
+              <label htmlFor="dominance-edition">{tr("Season")}</label>
               <select
-                value={factionId}
-                onChange={(event) => {
-                  cancelFocusAnimation();
-                  setFactionId(event.target.value);
-                  setSelectedId(null);
-                  setView(null);
-                }}
+                id="dominance-edition"
+                name="edition"
+                defaultValue={edition ?? ""}
+                onChange={(event) => event.currentTarget.form?.requestSubmit()}
               >
-                <option value="">{tr("All factions")}</option>
-                <option value="isolated">{tr("Isolated players")}</option>
-                {data.factions.map((faction) => (
-                  <option key={faction.id} value={faction.id}>
-                    {faction.code} · {faction.username} · {faction.size}
-                    {faction.cyclic
-                      ? ` · ${tr("Rootless cycle")}`
-                      : faction.rootId === null
-                        ? ` · ${tr("No root")}`
-                        : ""}
+                <option value="">{tr("All seasons")}</option>
+                {seasons.map((item) => (
+                  <option key={item.slug} value={item.slug}>
+                    {item.name}
                   </option>
                 ))}
               </select>
-            </label>
-            <label>
-              {tr("Search players")}
-              <input
-                type="search"
-                value={query}
-                placeholder={tr("Username or osu! ID")}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
-            {query.trim() && (
-              <div className={styles.searchResults}>
-                <p className={styles.controlHint} role="status">
-                  {matches.length
-                    ? tr("{shown} of {total} matching players", {
-                        shown: Math.min(20, matches.length),
-                        total: matches.length,
-                      })
-                    : tr("No matching players.")}
-                </p>
-                <ul>
-                  {matches.slice(0, 20).map((node) => (
-                    <li key={node.id}>
-                      <button
-                        type="button"
-                        onClick={() => focusPlayer(node.id)}
-                      >
-                        {node.username} ·{" "}
-                        {node.tierLabel ?? tr("Isolated player")} · {node.id}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+            </form>
+            {!visible.nodes.length && (
+              <div className={styles.emptyState} role="status">
+                <p>{tr("No matching relationship records yet.")}</p>
+                {!data.nodes.length && (
+                  <p>
+                    {tr(
+                      "Public player directories and reviewed map appearances are needed to build this graph.",
+                    )}
+                  </p>
+                )}
               </div>
             )}
-            <div>
-              {viewerOsuId === null ? (
-                <>
-                  <Link className="button secondary" href="/login">
-                    {tr("View myself")}
-                  </Link>
-                  <p className={styles.controlHint}>
-                    {tr("Sign in with osu! to continue.")}
+
+            <div className={styles.controls}>
+              <label>
+                {tr("Faction")}
+                <select
+                  value={factionId}
+                  onChange={(event) => {
+                    cancelFocusAnimation();
+                    setFactionId(event.target.value);
+                    setSelectedId(null);
+                    setView(null);
+                  }}
+                >
+                  <option value="">{tr("All factions")}</option>
+                  <option value="isolated">{tr("Isolated players")}</option>
+                  <option value="concealed">{tr("Concealed players")}</option>
+                  {data.factions.map((faction) => (
+                    <option key={faction.id} value={faction.id}>
+                      {faction.code} · {faction.username} · {faction.size}
+                      {faction.cyclic
+                        ? ` · ${tr("Rootless cycle")}`
+                        : faction.rootId === null
+                          ? ` · ${tr("No root")}`
+                          : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {tr("Search players")}
+                <input
+                  type="search"
+                  value={query}
+                  placeholder={tr("Username or osu! ID")}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </label>
+              {query.trim() && (
+                <div className={styles.searchResults}>
+                  <p className={styles.controlHint} role="status">
+                    {matches.length
+                      ? tr("{shown} of {total} matching players", {
+                          shown: Math.min(20, matches.length),
+                          total: matches.length,
+                        })
+                      : tr("No matching players.")}
                   </p>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={!self}
-                    onClick={() => {
-                      if (!self) return;
-                      setFactionId("");
-                      setQuery("");
-                      focusPlayer(self.id);
-                    }}
-                  >
-                    {tr("View myself")}
-                  </button>
-                  {!self && (
-                    <p className={styles.controlHint}>
-                      {tr("Your player record is not in the current graph.")}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
-            <div className={styles.actions}>
-              <button
-                type="button"
-                onClick={() => zoom(0.75)}
-                aria-label={tr("Zoom in")}
-              >
-                +
-              </button>
-              <button
-                type="button"
-                onClick={() => zoom(1.25)}
-                aria-label={tr("Zoom out")}
-              >
-                −
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  cancelFocusAnimation();
-                  setView(null);
-                }}
-              >
-                {tr("Reset view")}
-              </button>
-            </div>
-          </div>
-          <div className={styles.details} aria-live="polite">
-            {selected ? (
-              <>
-                <h2>
-                  <span
-                    className={styles.swatch}
-                    style={{
-                      backgroundColor: isolated.has(selected.id)
-                        ? "var(--site-muted, var(--color-muted))"
-                        : factionColor(selected.factionId),
-                    }}
-                    aria-hidden="true"
-                  />
-                  {selected.username}
-                </h2>
-                <p>
-                  {isolated.has(selected.id)
-                    ? tr("Isolated player")
-                    : selected.root
-                      ? tr("Root player")
-                      : selected.cyclic
-                        ? tr("Cycle member")
-                        : tr("Faction member")}
-                  {selectedFaction
-                    ? ` · ${selectedFaction.code} · ${selectedFaction.username}`
-                    : ""}
-                </p>
-                {selected.tierLabel !== null && (
-                  <p>{dominanceTierDescription(selected, tr)}</p>
-                )}
-                <Link prefetch={false} href={profileHref(selected.id)}>
-                  {tr("Player profile")} →
-                </Link>
-                <dl className={styles.relationshipCounts}>
-                  <div>
-                    <dt>{tr("Dominate opponent")}</dt>
-                    <dd>{relationshipCounts.dominate}</dd>
-                  </div>
-                  <div>
-                    <dt>{tr("Dominated by opponent")}</dt>
-                    <dd>{relationshipCounts.dominatedBy}</dd>
-                  </div>
-                </dl>
-                <h3>{tr("Connections")}</h3>
-                {connections.length ? (
-                  <ul className={styles.connections}>
-                    {connections.map((link) => (
-                      <li key={`${link.source}-${link.target}`}>
-                        <Link
-                          prefetch={false}
-                          href={profileHref(
-                            link.source === selected.id
-                              ? link.target
-                              : link.source,
-                          )}
+                  <ul>
+                    {matches.slice(0, 20).map((node) => (
+                      <li key={node.id}>
+                        <button
+                          type="button"
+                          onClick={() => focusPlayer(node.id)}
                         >
-                          {names.get(link.source)} → {names.get(link.target)}
-                        </Link>
-                        <span>
-                          {link.wins} {tr("W")} / {link.losses} {tr("L")}
-                          {link.primary ? ` · ${tr("Primary parent")}` : ""}
-                        </span>
+                          {node.username} ·{" "}
+                          {node.tierLabel ?? dominanceTierDescription(node, tr)} ·{" "}
+                          {node.id}
+                        </button>
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+              <div>
+                {viewerOsuId === null ? (
+                  <>
+                    <Link className="button secondary" href="/login">
+                      {tr("View myself")}
+                    </Link>
+                    <p className={styles.controlHint}>
+                      {tr("Sign in with osu! to continue.")}
+                    </p>
+                  </>
                 ) : (
-                  <p>{tr("No matching relationship records yet.")}</p>
+                  <>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={!self}
+                      onClick={() => {
+                        if (!self) return;
+                        setFactionId("");
+                        setQuery("");
+                        focusPlayer(self.id);
+                      }}
+                    >
+                      {tr("View myself")}
+                    </button>
+                    {!self && (
+                      <p className={styles.controlHint}>
+                        {tr("Your player record is not in the current graph.")}
+                      </p>
+                    )}
+                  </>
                 )}
-              </>
-            ) : (
+              </div>
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  onClick={() => zoom(0.75)}
+                  aria-label={tr("Zoom in")}
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  onClick={() => zoom(1.25)}
+                  aria-label={tr("Zoom out")}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cancelFocusAnimation();
+                    setView(null);
+                  }}
+                >
+                  {tr("Reset view")}
+                </button>
+              </div>
+            </div>
+            <div className={styles.details} aria-live="polite">
+              {selected ? (
+                <>
+                  <h2>
+                    <span
+                      className={styles.swatch}
+                      style={{ backgroundColor: selected.factionColor }}
+                      aria-hidden="true"
+                    />
+                    {selected.username}
+                  </h2>
+                  <p>
+                    {isolated.has(selected.id)
+                      ? tr("Isolated player")
+                      : selected.concealed
+                        ? tr("Concealed player")
+                        : selected.root
+                          ? tr("Root player")
+                          : selected.cyclic
+                            ? tr("Cycle member")
+                            : tr("Faction member")}
+                    {selectedFaction
+                      ? ` · ${selectedFaction.code} · ${selectedFaction.username}`
+                      : ""}
+                  </p>
+                  {selected.tierLabel !== null && (
+                    <p>{dominanceTierDescription(selected, tr)}</p>
+                  )}
+                  <Link prefetch={false} href={profileHref(selected.id)}>
+                    {tr("Player profile")} →
+                  </Link>
+                  <dl className={styles.relationshipCounts}>
+                    <div>
+                      <dt>{tr("Dominate opponent")}</dt>
+                      <dd>{relationshipCounts.dominate}</dd>
+                    </div>
+                    <div>
+                      <dt>{tr("Dominated by opponent")}</dt>
+                      <dd>{relationshipCounts.dominatedBy}</dd>
+                    </div>
+                  </dl>
+                  <h3>{tr("Connections")}</h3>
+                  {connections.length ? (
+                    <ul className={styles.connections}>
+                      {connections.map((link) => (
+                        <li key={`${link.source}-${link.target}`}>
+                          <Link
+                            prefetch={false}
+                            href={profileHref(
+                              link.source === selected.id
+                                ? link.target
+                                : link.source,
+                            )}
+                          >
+                            {names.get(link.source)} → {names.get(link.target)}
+                          </Link>
+                          <span>
+                            {link.wins} {tr("W")} / {link.losses} {tr("L")}
+                            {link.primary ? ` · ${tr("Primary parent")}` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>{tr("No matching relationship records yet.")}</p>
+                  )}
+                </>
+              ) : (
+                <p>
+                  {tr(
+                    "Select a node or search for a player to inspect connections.",
+                  )}
+                </p>
+              )}
+            </div>
+            <p className={styles.caption}>
+              {tr("Drag to pan · Scroll or pinch to zoom")}
+            </p>
+            <details className={styles.rules}>
+              <summary>{tr("How this graph works")}</summary>
               <p>
                 {tr(
-                  "Select a node or search for a player to inspect connections.",
+                  "Arrows point from the dominating player to the dominated player. Both relationship lists contribute their first player and their second only when the win–loss margin matches first place. Repeated connections are merged.",
                 )}
               </p>
-            )}
-          </div>
-          <p className={styles.caption}>
-            {tr("Drag to pan · Scroll or pinch to zoom")}
-          </p>
-          <details className={styles.rules}>
-            <summary>{tr("How this graph works")}</summary>
-            <p>
-              {tr(
-                "Arrows point from the dominating player to the dominated player. Both relationship lists contribute their first player and their second only when the win–loss margin matches first place. Repeated connections are merged.",
-              )}
-            </p>
-            <p>
-              {tr(
-                "Factions follow each player's first dominated-by opponent. Extra connections do not change factions. Groups with only one player are isolated players, do not count as factions, and are scattered through the spaces between factions.",
-              )}
-            </p>
-            <p>
-              {tr(
-                "Each faction spreads outward from its top player or central cycle, with primary connections kept close in length. Only secondary connections pointing to layer 1 are shown, using brighter dashes.",
-              )}
-            </p>
-            <p>
-              {tr(
-                "Labels show the player name and layer. Branch letters are inherited and extended at each split, for example 3A → 4A → 5AA / 5AB. Faction filters show internal connections; player details retain all connections.",
-              )}
-            </p>
-          </details>
-        </aside>
+              <p>
+                {tr(
+                  "Factions follow each player's first dominated-by opponent. Extra connections do not change factions. Only players with no connections in the complete graph are isolated players. Players outside factions with secondary connections are concealed players. Both are scattered through the spaces between factions and do not count as factions.",
+                )}
+              </p>
+              <p>
+                {tr(
+                  "Each faction spreads outward from its top player or central cycle, with primary connections kept close in length. By default, secondary connections pointing to layer 1 are shown, along with outgoing connections from concealed players who dominate at least 3 different players in the complete graph. Secondary connections use brighter dashes.",
+                )}
+              </p>
+              <p>
+                {tr(
+                  "Labels show the player name and layer. Branch letters are inherited and extended at each split, for example 3A → 4A → 5AA / 5AB. Faction filters show internal connections; player details retain all connections.",
+                )}
+              </p>
+            </details>
+          </aside>
+        </div>
       </div>
     </section>
   );

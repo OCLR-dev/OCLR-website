@@ -136,17 +136,11 @@ export const updateSiteAppearanceWrite = {
   method: "PATCH",
   access: "browser",
   maxBodyBytes: defaultJsonBodyLimit,
-  request: z.union([
-    z.strictObject({
-      defaultAppearance: z.enum(publicAppearances),
-      expectedRevision: z.number().int().min(0).max(2147483646),
-    }),
-    z.strictObject({
-      dominanceEnabled: z.boolean(),
-      expectedRevision: z.number().int().min(0).max(2147483646),
-    }),
-  ]),
-  summary: "Update the global website appearance or Dominance visibility",
+  request: z.strictObject({
+    defaultAppearance: z.enum(publicAppearances),
+    expectedRevision: z.number().int().min(0).max(2147483646),
+  }),
+  summary: "Update the global website appearance",
   description:
     "Requires global configure_tournament. Only public appearances can be saved. The current revision is required even for unchanged values. Unchanged settings at the current revision do not create an audit event.",
   successStatus: 200,
@@ -155,13 +149,12 @@ export const updateSiteAppearanceWrite = {
   response: z.strictObject({
     id: z.literal(1),
     defaultAppearance: z.enum(appearances),
-    dominanceEnabled: z.boolean(),
     revision: z.number().int().nonnegative(),
     updatedAt: z.iso.datetime(),
   }),
   errors: {
     ...errors,
-    400: "Invalid appearance, feature setting, or revision.",
+    400: "Invalid appearance or revision.",
     409: "The current revision differs from the supplied revision.",
   },
   consumers: ["src/components/site-appearance-form.tsx"],

@@ -1,6 +1,7 @@
 import env from "@next/env";
 import { closeDb } from "../src/db";
 import { refreshPlayerLeaderboard } from "../src/lib/player-leaderboard-worker";
+import { refreshPlayerDominance } from "../src/lib/player-dominance-worker";
 import {
   assertArchiveOperatorEnvironment,
   archiveOperatorDiagnostic,
@@ -20,12 +21,17 @@ try {
   assertArchiveOperatorEnvironment();
   phase = args.includes("--apply") ? "apply" : "preview";
   console.log(
-    JSON.stringify(
-      await refreshPlayerLeaderboard(
+    JSON.stringify({
+      ...(await refreshPlayerLeaderboard(
+        args.includes("--apply"),
+        args.includes("--rebuild"),
+      )),
+      // Keep population-sized projections serial, including across processes.
+      dominance: await refreshPlayerDominance(
         args.includes("--apply"),
         args.includes("--rebuild"),
       ),
-    ),
+    }),
   );
 } catch (error) {
   // Never print driver messages, SQL/parameters, URLs or raw source data.

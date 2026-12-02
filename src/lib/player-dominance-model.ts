@@ -57,6 +57,32 @@ export type DominanceGraph = {
   unavailableEditions: string[];
 };
 
+/** Classify against the complete graph, before drawing or faction filters hide links. */
+export function dominanceStandalonePlayers(
+  graph: Pick<DominanceGraph, "nodes" | "links" | "factions">,
+) {
+  const ids = new Set(graph.nodes.map((node) => node.id));
+  const connected = new Set<number>();
+  for (const link of graph.links) {
+    if (
+      link.source === link.target ||
+      !ids.has(link.source) ||
+      !ids.has(link.target)
+    )
+      continue;
+    connected.add(link.source);
+    connected.add(link.target);
+  }
+  const factions = new Set(graph.factions.map((faction) => faction.id));
+  const isolated = new Set<number>();
+  const concealed = new Set<number>();
+  for (const node of graph.nodes) {
+    if (!connected.has(node.id)) isolated.add(node.id);
+    else if (!factions.has(node.factionId)) concealed.add(node.id);
+  }
+  return { isolated, concealed };
+}
+
 /** Identities remain edition-scoped so pair counts never cross directory boundaries. */
 export type DominanceEdition = {
   editionSlug: string;

@@ -2073,12 +2073,12 @@
       "file": "src/app/dominance/page.tsx",
       "kind": "page",
       "authority": "saved-read",
-      "operations": ["listPublicTournaments", "publicSiteFeatures"],
+      "operations": ["listPublicTournaments", "playerDominanceGraph"],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
         "src/lib/public-read-models.ts / frontend-data.ts (listPublicTournaments)",
-        "src/lib/site-settings.ts#publicSiteFeatures"
+        "src/lib/player-dominance.ts#playerDominanceGraph"
       ],
       "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
       "authorization": "Existing publication/subject boundaries",
@@ -2210,13 +2210,11 @@
         "getOclrProfile",
         "listPublicTournaments",
         "publicPlayerMra",
-        "publicRoundRatings",
-        "publicSiteFeatures"
+        "publicRoundRatings"
       ],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
-        "src/lib/site-settings.ts#publicSiteFeatures",
         "src/lib/player-leaderboard.ts#publicPlayerMra",
         "src/lib/public-read-models.ts / frontend-data.ts (listPublicTournaments)",
         "src/lib/public-read-models.ts / frontend-data.ts (getOclrProfile)",

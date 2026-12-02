@@ -17,6 +17,96 @@ const keys = (links: readonly DominanceLink[]) =>
   links.map((link) => `${link.source}:${link.target}`);
 
 describe("dominance drawing selection", () => {
+  it.each([2, 3, 4])(
+    "shows outgoing concealed-player links by default at the three-player threshold (%i opponents)",
+    (count) => {
+      const nodes = [
+        { ...node(1, null), concealed: true },
+        node(2),
+        node(3),
+        node(4),
+        node(5),
+        node(6),
+        node(7),
+      ];
+      const outgoing = [2, 3, 4, 5]
+        .slice(0, count)
+        .map((target) => edge(1, target, false));
+      const links = [
+        ...outgoing,
+        edge(6, 1, false),
+        edge(2, 3, false),
+        edge(2, 4, false),
+        edge(2, 5, false),
+      ];
+      const visible = new Set(nodes.map((entry) => entry.id));
+      const result = dominanceDrawingGraph(nodes, links, visible, null);
+      expect(keys(result.links)).toEqual(count >= 3 ? keys(outgoing) : []);
+      expect(result.links.every((link) => !link.dimmed)).toBe(true);
+      expect(result.highlightedIds).toBeNull();
+
+      const selected = dominanceDrawingGraph(nodes, links, visible, 7);
+      expect(keys(selected.links)).toEqual(keys(result.links));
+      expect(selected.links.every((link) => link.dimmed)).toBe(true);
+      expect(selected.highlightedIds).toEqual(new Set([7]));
+    },
+  );
+
+  it("does not count duplicate, self, dangling or incoming connections toward the threshold", () => {
+    const nodes = [
+      { ...node(1, null), concealed: true },
+      node(2),
+      node(3),
+      node(4),
+      node(5),
+    ];
+    const links = [
+      edge(1, 2, false),
+      edge(1, 2, false),
+      edge(1, 3, false),
+      edge(1, 1, false),
+      edge(1, 99, false),
+      edge(4, 1, false),
+      edge(5, 1, false),
+    ];
+    const result = dominanceDrawingGraph(
+      nodes,
+      links,
+      new Set(nodes.map((entry) => entry.id)),
+      null,
+    );
+    expect(result.links).toEqual([]);
+  });
+
+  it("counts concealed-player opponents before filtering while retaining filter and selection behavior", () => {
+    const nodes = [
+      { ...node(1, null), concealed: true },
+      node(2),
+      node(3),
+      node(4),
+      node(5),
+    ];
+    const links = [
+      edge(1, 2, false),
+      edge(1, 3, false),
+      edge(1, 4, false),
+      edge(3, 5, false),
+    ];
+    const visible = new Set([1, 2]);
+    const filtered = dominanceDrawingGraph(nodes, links, visible, null);
+    expect(filtered.nodes).toEqual(nodes.slice(0, 2));
+    expect(keys(filtered.links)).toEqual(["1:2"]);
+    expect(
+      dominanceDrawingGraph(nodes, links, new Set([2, 3, 4]), null).links,
+    ).toEqual([]);
+
+    const selected = dominanceDrawingGraph(nodes, links, visible, 1);
+    expect(selected.nodes).toEqual(nodes.slice(0, 4));
+    expect(keys(selected.links)).toEqual(["1:2", "1:3", "1:4"]);
+    expect(selected.links.every((link) => !link.dimmed)).toBe(true);
+    expect(selected.highlightedIds).toEqual(new Set([1, 2, 3, 4]));
+  });
+
   it("hides ordinary secondary links except layer-one targets and excludes dangling endpoints", () => {
     const nodes = Object.freeze(
       [node(1, 1), node(2), node(3, 3), node(4, 1), node(5, null), node(6)].map(

@@ -3,7 +3,6 @@ import { ContactCopyButton } from "@/components/contact-copy-button";
 import contactStyles from "@/components/player-contacts.module.css";
 import { QqIcon } from "@/components/qq-icon";
 import { PlayerEditionView } from "@/components/player-edition-view";
-import { publicSiteFeatures } from "@/lib/site-settings";
 import { LiruProfileCollection } from "@/components/liru-profile-collection";
 import { readLiruCollection } from "@/lib/liru-collection";
 import { Avatar } from "@/components/avatar";
@@ -353,7 +352,6 @@ async function ProfileContent({
       mapPerformance={mapPerformance}
       mapByEdition={mapByEdition}
       relationships={relationships}
-      dominanceEnabled={(await publicSiteFeatures()).dominanceEnabled}
       mra={mra}
       timelines={timelines}
       allTimeline={allTimeline}

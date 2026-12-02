@@ -29,6 +29,7 @@ describe("localized interface catalogs", () => {
           "Faction a · Layer 1",
           "Faction A · Layer 1 · Cycle member α",
           "Isolated player",
+          "Concealed player",
         ],
       ],
       [
@@ -40,6 +41,7 @@ describe("localized interface catalogs", () => {
           "第a派系·第1层",
           "第A派系·第1层·环内α",
           "孤点",
+          "隐点",
         ],
       ],
       [
@@ -51,6 +53,7 @@ describe("localized interface catalogs", () => {
           "第a派系·第1層",
           "第A派系·第1層·環內α",
           "孤點",
+          "隱點",
         ],
       ],
     ] as const) {
@@ -66,6 +69,7 @@ describe("localized interface catalogs", () => {
           { factionCode: "a", level: 1, branch: "" },
           { factionCode: "A", level: 1, branch: "", cycleLabel: "α" },
           { factionCode: "", level: null, branch: "" },
+          { factionCode: "", level: null, branch: "", concealed: true },
         ].map((node) => dominanceTierDescription(node, tr)),
       ).toEqual(expected);
     }
