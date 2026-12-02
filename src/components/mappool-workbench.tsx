@@ -1,6 +1,6 @@
 "use client";
 import { competitionStageLabel } from "@/lib/competition-stage";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type {
   CandidateComments,
@@ -11,6 +11,7 @@ import type { BeatmapMetadata } from "@/lib/mappool-model";
 import {
   formatBeatmapDuration,
   formatBeatmapNumber,
+  slotLabel,
 } from "@/lib/mappool-model";
 import {
   candidateCategories,
@@ -19,6 +20,7 @@ import {
   commentLength,
   commentLimit,
 } from "@/lib/mappool-workbench-model";
+import { hasCommentBidRef } from "@/lib/comment-bid-refs";
 import { skillsetLabels, type SkillsetTag } from "@/lib/mappool-skillsets";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
 import { EntryForm } from "./mappool-editor";
@@ -28,10 +30,16 @@ import { MappoolActionIcon } from "./mappool-action-icon";
 import { CandidateHistory } from "./candidate-history";
 import { ConfirmMutation } from "./confirm-mutation";
 import { CandidateSkillsets } from "./candidate-skillsets";
-import { MapCardBand } from "./map-card-band";
 import { BeatmapCover } from "./beatmap-cover";
 import { BeatmapActions } from "./beatmap-actions";
+import {
+  BidPreviewPopover,
+  CommentBodyWithBids,
+  type BidPreviewData,
+  type BidPreviewState,
+} from "./comment-bid-preview";
 import styles from "./mappool-workbench.module.css";
+
 async function request<T>(url: string, data?: unknown): Promise<T> {
   const response = await fetch(
     url,
@@ -54,6 +62,7 @@ async function request<T>(url: string, data?: unknown): Promise<T> {
     );
   return result as T;
 }
+
 function Stamp({ value }: { value: string | Date }) {
   const tr = useAppTranslations();
   const date = new Date(value);
@@ -64,10 +73,11 @@ function Stamp({ value }: { value: string | Date }) {
         timeStyle: "short",
         timeZone: "UTC",
       }).format(date)}{" "}
-      UTC
+      {"UTC"}
     </time>
   );
 }
+
 function MapIdentity({
   id,
   metadata: m,
@@ -107,6 +117,7 @@ function MapIdentity({
     </div>
   );
 }
+
 function Parameters({ m }: { m: BeatmapMetadata }) {
   const tr = useAppTranslations();
   return (
@@ -137,18 +148,45 @@ function Parameters({ m }: { m: BeatmapMetadata }) {
     </div>
   );
 }
+
+function BidCopyButton({ beatmapId }: { beatmapId: number }) {
+  const tr = useAppTranslations();
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className={styles.bidCopyBtn}
+      aria-label={tr("Copy beatmap ID: {id}", { id: beatmapId })}
+      title={tr("Copy beatmap ID: {id}", { id: beatmapId })}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(String(beatmapId));
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1100);
+        } catch {
+          // Clipboard unavailable
+        }
+      }}
+    >
+      {copied ? "✓" : beatmapId}
+    </button>
+  );
+}
+
 function CommentItem({
   comment: c,
   canManage,
   base,
   candidateId,
   onChange,
+  onSelectBid,
 }: {
   comment: CandidateComments[number];
   canManage: boolean;
   base: string;
   candidateId: string;
   onChange: (deleted: boolean) => Promise<void>;
+  onSelectBid: (beatmapId: number, anchor: HTMLButtonElement) => void;
 }) {
   const tr = useAppTranslations();
   const [mode, setMode] = useState<"edit" | "delete" | null>(null);
@@ -274,7 +312,7 @@ function CommentItem({
           </div>
         </form>
       ) : (
-        <p className={styles.commentBody}>{c.body}</p>
+        <CommentBodyWithBids body={c.body} onSelectBid={onSelectBid} />
       )}
       {mode === "delete" && (
         <div role="group" aria-label={tr("Delete this comment?")}>
@@ -311,45 +349,77 @@ function CommentItem({
     </li>
   );
 }
-function Comments({
+
+function DiscussionDrawer({
   slug,
-  id,
-  count,
+  candidate,
   writable,
   viewerId,
+  draft,
+  onDraftChange,
   onChange,
+  onStep,
+  canStep,
+  onClose,
+  onSelectBid,
 }: {
   slug: string;
-  id: string;
-  count: number;
+  candidate: SelectionWorkspace["candidates"][number];
   writable: boolean;
   viewerId: number;
+  draft: string;
+  onDraftChange: (value: string) => void;
   onChange: () => Promise<void>;
+  onStep: (delta: -1 | 1) => void;
+  canStep: boolean;
+  onClose: () => void;
+  onSelectBid: (beatmapId: number, anchor: HTMLButtonElement) => void;
 }) {
   const tr = useAppTranslations();
   const hintId = useId();
   const composer = useRef<HTMLTextAreaElement>(null);
+  const refreshTrigger = useRef<HTMLButtonElement>(null);
   const [comments, setComments] = useState<CandidateComments | null>(null);
-  const [body, setBody] = useState("");
+  const [commentQuery, setCommentQuery] = useState("");
+  const [onlyBids, setOnlyBids] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const region = useRef<HTMLElement>(null);
-  const refreshTrigger = useRef<HTMLButtonElement>(null);
   const readGeneration = useRef(0);
   const pending = useRef(false);
   const submission = useRef<{ body: string; id: string } | null>(null);
+  const base = `/api/admin/tournaments/${slug}/mappool-workbench`;
+
   useEffect(() => {
     const input = composer.current;
     if (!input) return;
     input.style.height = "auto";
     input.style.height = `${input.scrollHeight + 2}px`;
-  }, [body]);
-  const base = `/api/admin/tournaments/${slug}/mappool-workbench`;
-  const load = async () => {
+  }, [draft]);
+
+  const load = useCallback(async () => {
     const generation = ++readGeneration.current;
-    const rows = await request<CandidateComments>(`${base}/${id}/comments`);
+    const rows = await request<CandidateComments>(
+      `${base}/${candidate.id}/comments`,
+    );
     if (generation === readGeneration.current) setComments(rows);
-  };
+  }, [base, candidate.id]);
+
+  useEffect(() => {
+    let active = true;
+    const generation = ++readGeneration.current;
+    request<CandidateComments>(`${base}/${candidate.id}/comments`)
+      .then((rows) => {
+        if (active && generation === readGeneration.current) setComments(rows);
+      })
+      .catch((e: Error) => {
+        if (active && generation === readGeneration.current)
+          setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [base, candidate.id]);
+
   async function refresh() {
     if (pending.current) return;
     pending.current = true;
@@ -364,78 +434,143 @@ function Comments({
       setBusy(false);
     }
   }
-  useEffect(() => {
-    const node = region.current;
-    if (!node) return;
-    let active = true;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        const generation = ++readGeneration.current;
-        request<CandidateComments>(`${base}/${id}/comments`)
-          .then((rows) => {
-            if (active && generation === readGeneration.current)
-              setComments(rows);
-          })
-          .catch((e: Error) => {
-            if (active && generation === readGeneration.current)
-              setError(e.message);
-          });
-      },
-      { rootMargin: "200px" },
-    );
-    observer.observe(node);
-    return () => {
-      active = false;
-      observer.disconnect();
-    };
-  }, [base, id]);
+
+  const normalizedQuery = commentQuery.trim().toLowerCase();
+  const filteredComments = (comments ?? []).filter((c) => {
+    if (onlyBids && !hasCommentBidRef(c.body)) return false;
+    if (
+      normalizedQuery &&
+      !`${c.authorName} ${c.body}`.toLowerCase().includes(normalizedQuery)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const totalCount = comments?.length ?? candidate.commentCount;
+
   return (
-    <section
-      ref={region}
-      className={styles.discussion}
-      aria-label={tr("Comments ({count})", {
-        count: comments?.length ?? count,
-      })}
+    <aside
+      className={styles.discussionDrawer}
+      aria-label={tr("Comments ({count})", { count: totalCount })}
     >
-      <div className={styles.discussionHeading}>
-        <h3>
-          {tr("Comments ({count})", { count: comments?.length ?? count })}
-        </h3>
+      <div className={styles.drawerHeader}>
+        <div className={styles.drawerTopRow}>
+          <h3>{tr("Comments ({count})", { count: totalCount })}</h3>
+          <div className={styles.drawerNav}>
+            {canStep && (
+              <>
+                <button
+                  type="button"
+                  className={`secondary ${styles.drawerNavBtn}`}
+                  aria-label={tr("Previous candidate")}
+                  title={tr("Previous candidate")}
+                  onClick={() => onStep(-1)}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className={`secondary ${styles.drawerNavBtn}`}
+                  aria-label={tr("Next candidate")}
+                  title={tr("Next candidate")}
+                  onClick={() => onStep(1)}
+                >
+                  ↓
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="secondary mappool-icon-action"
+              aria-label={tr("Refresh comments")}
+              title={tr("Refresh comments")}
+              disabled={busy}
+              ref={refreshTrigger}
+              onClick={() => void refresh()}
+            >
+              <MappoolActionIcon kind="refresh" />
+            </button>
+            <button
+              type="button"
+              className={`secondary ${styles.drawerNavBtn}`}
+              aria-label={tr("Hide comments")}
+              title={tr("Hide comments")}
+              onClick={onClose}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+        <div className={styles.drawerMapSummary}>
+          <div className={styles.drawerMapCover}>
+            <BeatmapCover setId={candidate.metadata.setId} compact />
+          </div>
+          <div className={styles.drawerMapMeta}>
+            <a
+              className={styles.drawerMapTitle}
+              href={`https://osu.ppy.sh/beatmaps/${candidate.beatmapId}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {candidate.metadata.title} [{candidate.metadata.difficulty}]
+            </a>
+            <p className={styles.drawerMapStats}>
+              {tr("BID")} {candidate.beatmapId} ·{" "}
+              {formatBeatmapNumber(candidate.metadata.stars, 2)} ★ ·{" "}
+              {formatBeatmapNumber(candidate.metadata.bpm)} {tr("BPM")} ·{" "}
+              {formatBeatmapDuration(candidate.metadata.duration)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.drawerTools}>
+        <input
+          type="search"
+          className={styles.drawerSearch}
+          aria-label={tr("Search comments")}
+          placeholder={tr("Search comments")}
+          value={commentQuery}
+          onChange={(event) => setCommentQuery(event.target.value)}
+        />
         <button
           type="button"
-          className="secondary mappool-icon-action"
-          aria-label={tr("Refresh comments")}
-          title={tr("Refresh comments")}
-          disabled={busy}
-          ref={refreshTrigger}
-          onClick={() => void refresh()}
+          className={`secondary ${styles.bidFilterBtn}`}
+          aria-pressed={onlyBids}
+          onClick={() => setOnlyBids((value) => !value)}
         >
-          <MappoolActionIcon kind="refresh" />
+          {tr("#BID only")}
         </button>
       </div>
-      <div className={styles.thread}>
+
+      <div className={styles.drawerThread}>
         {comments === null && !error && (
           <p className="muted small">{tr("Loading…")}</p>
         )}
         {comments?.length === 0 && (
           <p className="muted small">{tr("No comments yet.")}</p>
         )}
+        {comments !== null &&
+          comments.length > 0 &&
+          filteredComments.length === 0 && (
+            <p className="muted small">
+              {tr("No comments match the current filter.")}
+            </p>
+          )}
         <ol
           className={styles.comments}
           tabIndex={0}
-          aria-label={tr("Comments ({count})", {
-            count: comments?.length ?? count,
-          })}
+          aria-label={tr("Comments ({count})", { count: totalCount })}
         >
-          {comments?.map((c) => (
+          {filteredComments.map((c) => (
             <CommentItem
               key={c.id}
               comment={c}
               canManage={writable && viewerId === c.authorId}
               base={base}
-              candidateId={id}
+              candidateId={candidate.id}
+              onSelectBid={onSelectBid}
               onChange={async (deleted) => {
                 await load();
                 await onChange();
@@ -444,7 +579,16 @@ function Comments({
             />
           ))}
         </ol>
-        {writable && (
+        {busy && <p role="status">{tr("Working…")}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {tr(error)}
+          </p>
+        )}
+      </div>
+
+      {writable && (
+        <div className={styles.drawerComposerWrap}>
           <form
             className={styles.composer}
             onSubmit={async (event) => {
@@ -455,20 +599,20 @@ function Comments({
               setError("");
               if (
                 !submission.current ||
-                submission.current.body !== body.trim()
+                submission.current.body !== draft.trim()
               )
                 submission.current = {
-                  body: body.trim(),
+                  body: draft.trim(),
                   id: crypto.randomUUID(),
                 };
               try {
                 await request(base, {
                   action: "comment",
-                  candidateId: id,
+                  candidateId: candidate.id,
                   requestId: submission.current.id,
                   body: submission.current.body,
                 });
-                setBody("");
+                onDraftChange("");
                 submission.current = null;
                 await load();
                 await onChange();
@@ -486,35 +630,30 @@ function Comments({
                 ref={composer}
                 placeholder={tr("Your comment")}
                 aria-describedby={hintId}
-                value={body}
+                value={draft}
                 disabled={busy}
-                onChange={(event) => setBody(event.target.value)}
+                onChange={(event) => onDraftChange(event.target.value)}
                 required
                 maxLength={commentLength}
-                rows={1}
+                rows={2}
               />
             </label>
-            <button disabled={busy || !body.trim()}>
+            <button disabled={busy || !draft.trim()}>
               {busy ? tr("Working…") : tr("Post comment")}
             </button>
             <p id={hintId} className={`small muted ${styles.composerHint}`}>
               {tr(
-                "Up to {count} characters per comment; {limit} comments per map.",
+                "Use #BID (e.g. #4512389) for clickable beatmap previews. Up to {count} characters per comment; {limit} comments per map.",
                 { count: commentLength, limit: commentLimit },
               )}
             </p>
           </form>
-        )}
-        {busy && <p role="status">{tr("Working…")}</p>}
-        {error && (
-          <p className="error" role="alert">
-            {tr(error)}
-          </p>
-        )}
-      </div>
-    </section>
+        </div>
+      )}
+    </aside>
   );
 }
+
 function RoundChoices({
   rounds,
   value,
@@ -570,6 +709,7 @@ function RoundChoices({
     </fieldset>
   );
 }
+
 function CandidateRounds({
   candidate,
   rounds,
@@ -752,6 +892,7 @@ function CandidateRounds({
     </div>
   );
 }
+
 type WorkbenchSort = "recent" | "sr_desc" | "sr_asc" | "comments_desc";
 
 export function SelectionWorkbench({
@@ -781,6 +922,21 @@ export function SelectionWorkbench({
   const [selected, setSelected] = useState<number[]>([]);
   const [importRoundIds, setImportRoundIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [activeCandidateId, setActiveCandidateId] = useState<string | null>(
+    null,
+  );
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [draftsByCandidate, setDraftsByCandidate] = useState<
+    Record<string, string>
+  >({});
+  const [bidPopoverAnchor, setBidPopoverAnchor] = useState<HTMLElement | null>(
+    null,
+  );
+  const [bidPopoverState, setBidPopoverState] =
+    useState<BidPreviewState | null>(null);
+  const bidLookupCache = useRef(new Map<number, BidPreviewData>());
+  const bidLookupGeneration = useRef(0);
   const pending = useRef(false);
   const listRefresh = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState("");
@@ -885,13 +1041,173 @@ export function SelectionWorkbench({
     return b.commentCount - a.commentCount;
   });
 
-  const visibleCount = categoryCandidates.filter(matchesFilters).length;
+  const visibleCandidates = orderedCandidates.filter(matchesFilters);
+  const visibleCount = visibleCandidates.length;
+
+  const activeCandidate =
+    visibleCandidates.find((c) => c.id === activeCandidateId) ??
+    visibleCandidates[0] ??
+    null;
+  const showDrawer = drawerOpen && Boolean(activeCandidate);
 
   function clearFilters() {
     setSearchQuery("");
     setRoundFilter("");
     setSkillsetFilter("");
     setAuthorFilter("");
+  }
+
+  const closeBidPopover = useCallback(() => {
+    setBidPopoverAnchor(null);
+    setBidPopoverState(null);
+  }, []);
+
+  const handleSelectBid = useCallback(
+    async (beatmapId: number, anchor: HTMLButtonElement) => {
+      setBidPopoverAnchor(anchor);
+
+      const localCandidate = data.candidates.find(
+        (c) => c.beatmapId === beatmapId,
+      );
+      if (localCandidate) {
+        const roundNames = data.rounds
+          .filter((r) => localCandidate.roundIds.includes(r.id))
+          .map((r) => r.name);
+        setBidPopoverState({
+          status: "ready",
+          data: {
+            beatmapId,
+            metadata: localCandidate.metadata,
+            context: {
+              kind: "workbench",
+              candidateId: localCandidate.id,
+              category: localCandidate.category,
+              roundNames,
+            },
+          },
+        });
+        return;
+      }
+
+      const officialEntry = officialPools?.entries.find(
+        (entry) => entry.beatmapId === beatmapId,
+      );
+      if (officialEntry) {
+        setBidPopoverState({
+          status: "ready",
+          data: {
+            beatmapId,
+            metadata: officialEntry.metadata,
+            context: {
+              kind: "official",
+              slotLabel: slotLabel(
+                officialEntry.category,
+                officialEntry.position,
+              ),
+            },
+          },
+        });
+        return;
+      }
+
+      const cached = bidLookupCache.current.get(beatmapId);
+      if (cached) {
+        setBidPopoverState({ status: "ready", data: cached });
+        return;
+      }
+
+      if (!writable) {
+        setBidPopoverState({
+          status: "error",
+          beatmapId,
+          message: tr(
+            "This beatmap is not in the workbench, and live lookup is unavailable in read-only mode.",
+          ),
+        });
+        return;
+      }
+
+      const generation = ++bidLookupGeneration.current;
+      setBidPopoverState({ status: "loading", beatmapId });
+      try {
+        const result = await request<CandidatePreview>(base, {
+          action: "preview",
+          category,
+          text: String(beatmapId),
+        });
+        if (generation !== bidLookupGeneration.current) return;
+        const row = result.rows[0];
+        if (row?.snapshot) {
+          const resolved: BidPreviewData = {
+            beatmapId: row.snapshot.beatmapId,
+            metadata: row.snapshot.metadata,
+            context: { kind: "external" },
+          };
+          bidLookupCache.current.set(beatmapId, resolved);
+          setBidPopoverState({ status: "ready", data: resolved });
+        } else {
+          setBidPopoverState({
+            status: "error",
+            beatmapId,
+            message: row?.error
+              ? tr(row.error)
+              : tr("Could not load beatmap metadata from osu! at this time."),
+          });
+        }
+      } catch (e) {
+        if (generation !== bidLookupGeneration.current) return;
+        setBidPopoverState({
+          status: "error",
+          beatmapId,
+          message:
+            e instanceof Error
+              ? tr(e.message)
+              : tr("Could not load beatmap metadata from osu! at this time."),
+        });
+      }
+    },
+    [base, category, data.candidates, data.rounds, officialPools, tr, writable],
+  );
+
+  function jumpToCandidate(candidateId: string) {
+    const target = data.candidates.find((c) => c.id === candidateId);
+    if (!target) return;
+    closeBidPopover();
+    setCategory(target.category);
+    clearFilters();
+    setActiveCandidateId(target.id);
+    setDrawerOpen(true);
+    setHighlightedId(target.id);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`candidate-row-${target.id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    window.setTimeout(() => {
+      setHighlightedId((current) => (current === target.id ? null : current));
+    }, 1800);
+  }
+
+  function fillImporterWithBid(beatmapId: number) {
+    closeBidPopover();
+    setImportOverride(true);
+    setPreview(null);
+    setText((current) => {
+      const trimmed = current.trim();
+      return trimmed ? `${trimmed}\n${beatmapId}` : String(beatmapId);
+    });
+  }
+
+  function stepActiveCandidate(delta: -1 | 1) {
+    if (!visibleCandidates.length || !activeCandidate) return;
+    const index = visibleCandidates.findIndex(
+      (c) => c.id === activeCandidate.id,
+    );
+    const next =
+      visibleCandidates[
+        (index + delta + visibleCandidates.length) % visibleCandidates.length
+      ];
+    if (next) setActiveCandidateId(next.id);
   }
 
   const categoryLabel = category === "unassigned" ? tr("Unassigned") : category;
@@ -1161,403 +1477,505 @@ export function SelectionWorkbench({
         </p>
       )}
 
-      <section className={styles.workspaceFrame}>
-        <div className={styles.modStrip}>
-          <WorkspaceTabs
-            id="candidate-mods"
-            label="Mod category"
-            appearance="line"
-            items={candidateCategories.map((value) => {
-              const count = data.candidates.filter(
-                (c) => c.category === value,
-              ).length;
-              return {
-                value,
-                label: `${value === "unassigned" ? tr("Unassigned") : value} (${count})`,
-                literal: true,
-                empty: count === 0,
-              };
-            })}
-            value={category}
-            onChange={(next) => {
-              if (busy) return;
-              setCategory(next);
-              setImportOverride(null);
-              setPreview(null);
-              setSelected([]);
-              setNotice("");
-            }}
-          />
-          <div className={styles.listHeading}>
-            <h2 id="candidate-list-heading">
-              {tr("Candidate maps ({count})", {
-                count: categoryCandidates.length,
+      <div className={styles.workbenchSplit} data-drawer-open={showDrawer}>
+        <section className={styles.workspaceFrame}>
+          <div className={styles.modStrip}>
+            <WorkspaceTabs
+              id="candidate-mods"
+              label="Mod category"
+              appearance="line"
+              items={candidateCategories.map((value) => {
+                const count = data.candidates.filter(
+                  (c) => c.category === value,
+                ).length;
+                return {
+                  value,
+                  label: `${value === "unassigned" ? tr("Unassigned") : value} (${count})`,
+                  literal: true,
+                  empty: count === 0,
+                };
               })}
-            </h2>
-            <button
-              ref={listRefresh}
-              type="button"
-              className="secondary mappool-icon-action"
-              aria-label={tr("Refresh list")}
-              title={tr("Refresh list")}
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError("");
-                try {
-                  await reload();
-                } catch (e) {
-                  setError((e as Error).message);
-                } finally {
-                  setBusy(false);
-                }
+              value={category}
+              onChange={(next) => {
+                if (busy) return;
+                setCategory(next);
+                setImportOverride(null);
+                setPreview(null);
+                setSelected([]);
+                setNotice("");
               }}
-            >
-              <MappoolActionIcon kind="refresh" />
-            </button>
+            />
+            <div className={styles.listHeading}>
+              <h2 id="candidate-list-heading">
+                {tr("Candidate maps ({count})", {
+                  count: categoryCandidates.length,
+                })}
+              </h2>
+              {visibleCount > 0 && (
+                <button
+                  type="button"
+                  className={`secondary ${styles.drawerToggleBtn}`}
+                  aria-pressed={showDrawer}
+                  onClick={() => setDrawerOpen((open) => !open)}
+                >
+                  {showDrawer ? tr("Hide comments") : tr("Show comments")}
+                </button>
+              )}
+              <button
+                ref={listRefresh}
+                type="button"
+                className="secondary mappool-icon-action"
+                aria-label={tr("Refresh list")}
+                title={tr("Refresh list")}
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await reload();
+                  } catch (e) {
+                    setError((e as Error).message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <MappoolActionIcon kind="refresh" />
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div
-          role="tabpanel"
-          id="candidate-mods-panel"
-          aria-labelledby={`candidate-mods-${category}`}
-          className={styles.panelBody}
-        >
-          {categoryCandidates.length > 0 && (
-            <div
-              className={styles.filterBar}
-              role="region"
-              aria-label={tr("Filter and sort")}
+          <div
+            role="tabpanel"
+            id="candidate-mods-panel"
+            aria-labelledby={`candidate-mods-${category}`}
+            className={styles.panelBody}
+          >
+            {categoryCandidates.length > 0 && (
+              <div
+                className={styles.filterBar}
+                role="region"
+                aria-label={tr("Filter and sort")}
+              >
+                <input
+                  type="search"
+                  className={styles.filterSearch}
+                  aria-label={tr("Search title, artist, mapper, BID…")}
+                  placeholder={tr("Search title, artist, mapper, BID…")}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <select
+                  className={styles.filterSelect}
+                  aria-label={tr("Filter by round")}
+                  value={activeRoundFilter}
+                  onChange={(e) => setRoundFilter(e.target.value)}
+                >
+                  <option value="">{tr("All rounds")}</option>
+                  <option value="__unassigned__">{tr("Unassigned")}</option>
+                  {data.rounds.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className={styles.filterSelect}
+                  aria-label={tr("Filter by skillset")}
+                  value={activeSkillsetFilter}
+                  disabled={availableSkillsets.length === 0}
+                  onChange={(e) => setSkillsetFilter(e.target.value)}
+                >
+                  <option value="">{tr("All skillset tags")}</option>
+                  {availableSkillsets.map(([tag, count]) => (
+                    <option key={tag} value={tag}>
+                      {skillsetLabels[tag]} ({count})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className={styles.filterSelect}
+                  aria-label={tr("Filter by contributor")}
+                  value={activeAuthorFilter}
+                  disabled={availableAuthors.length === 0}
+                  onChange={(e) => setAuthorFilter(e.target.value)}
+                >
+                  <option value="">{tr("All contributors")}</option>
+                  {availableAuthors.map(([authorId, info]) => (
+                    <option key={authorId} value={String(authorId)}>
+                      {info.name} ({info.count})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className={styles.filterSelect}
+                  aria-label={tr("Sort candidates")}
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as WorkbenchSort)}
+                >
+                  <option value="recent">{tr("Newest first")}</option>
+                  <option value="sr_desc">{tr("Stars: high to low")}</option>
+                  <option value="sr_asc">{tr("Stars: low to high")}</option>
+                  <option value="comments_desc">{tr("Most comments")}</option>
+                </select>
+                {hasActiveFilters && (
+                  <div className={styles.filterMeta}>
+                    <span className="small muted">
+                      {tr("Showing {shown} of {total}", {
+                        shown: visibleCount,
+                        total: categoryCandidates.length,
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      className={`secondary ${styles.filterClearBtn}`}
+                      onClick={clearFilters}
+                    >
+                      {tr("Clear filters")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <section
+              aria-labelledby="candidate-list-heading"
+              className={styles.listCanvas}
             >
-              <input
-                type="search"
-                className={styles.filterSearch}
-                aria-label={tr("Search title, artist, mapper, BID…")}
-                placeholder={tr("Search title, artist, mapper, BID…")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <select
-                className={styles.filterSelect}
-                aria-label={tr("Filter by round")}
-                value={activeRoundFilter}
-                onChange={(e) => setRoundFilter(e.target.value)}
-              >
-                <option value="">{tr("All rounds")}</option>
-                <option value="__unassigned__">{tr("Unassigned")}</option>
-                {data.rounds.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                className={styles.filterSelect}
-                aria-label={tr("Filter by skillset")}
-                value={activeSkillsetFilter}
-                disabled={availableSkillsets.length === 0}
-                onChange={(e) => setSkillsetFilter(e.target.value)}
-              >
-                <option value="">{tr("All skillset tags")}</option>
-                {availableSkillsets.map(([tag, count]) => (
-                  <option key={tag} value={tag}>
-                    {skillsetLabels[tag]} ({count})
-                  </option>
-                ))}
-              </select>
-              <select
-                className={styles.filterSelect}
-                aria-label={tr("Filter by contributor")}
-                value={activeAuthorFilter}
-                disabled={availableAuthors.length === 0}
-                onChange={(e) => setAuthorFilter(e.target.value)}
-              >
-                <option value="">{tr("All contributors")}</option>
-                {availableAuthors.map(([authorId, info]) => (
-                  <option key={authorId} value={String(authorId)}>
-                    {info.name} ({info.count})
-                  </option>
-                ))}
-              </select>
-              <select
-                className={styles.filterSelect}
-                aria-label={tr("Sort candidates")}
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as WorkbenchSort)}
-              >
-                <option value="recent">{tr("Newest first")}</option>
-                <option value="sr_desc">{tr("Stars: high to low")}</option>
-                <option value="sr_asc">{tr("Stars: low to high")}</option>
-                <option value="comments_desc">{tr("Most comments")}</option>
-              </select>
-              {hasActiveFilters && (
-                <div className={styles.filterMeta}>
-                  <span className="small muted">
-                    {tr("Showing {shown} of {total}", {
-                      shown: visibleCount,
-                      total: categoryCandidates.length,
-                    })}
+              <div className={styles.listSubbar}>
+                <p className={`small muted ${styles.limitNote}`}>
+                  {tr(
+                    "Up to {count} candidates per edition. Adding candidates does not change or publish an official pool.",
+                    { count: candidateLimit },
+                  )}
+                </p>
+              </div>
+
+              {visibleCount > 0 && (
+                <div className={styles.colHeader} aria-hidden="true">
+                  <span>{tr("Beatmap · Rounds · Skillset")}</span>
+                  <span className={styles.colRight}>
+                    {tr("Stats · CS / AR / OD / HP")}
                   </span>
+                  <span className={styles.colRight}>
+                    {tr("Comments & actions")}
+                  </span>
+                </div>
+              )}
+
+              {categoryCandidates.length === 0 && (
+                <p className={`empty ${styles.emptyState}`}>
+                  {tr("No candidate maps yet.")}
+                </p>
+              )}
+              {categoryCandidates.length > 0 && visibleCount === 0 && (
+                <div className={styles.emptyState}>
+                  <p className="muted">
+                    {tr("No candidate maps match the current filters.")}
+                  </p>
                   <button
                     type="button"
-                    className={`secondary ${styles.filterClearBtn}`}
+                    className="secondary"
                     onClick={clearFilters}
                   >
                     {tr("Clear filters")}
                   </button>
                 </div>
               )}
-            </div>
-          )}
 
-          <section
-            aria-labelledby="candidate-list-heading"
-            className={styles.listCanvas}
-          >
-            <p className={`small muted ${styles.limitNote}`}>
-              {tr(
-                "Up to {count} candidates per edition. Adding candidates does not change or publish an official pool.",
-                { count: candidateLimit },
-              )}
-            </p>
-            {categoryCandidates.length === 0 && (
-              <p className={`empty ${styles.emptyState}`}>
-                {tr("No candidate maps yet.")}
-              </p>
-            )}
-            {categoryCandidates.length > 0 && visibleCount === 0 && (
-              <div className={styles.emptyState}>
-                <p className="muted">
-                  {tr("No candidate maps match the current filters.")}
-                </p>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={clearFilters}
-                >
-                  {tr("Clear filters")}
-                </button>
-              </div>
-            )}
-            <ul className={styles.candidates}>
-              {orderedCandidates.map((c) => (
-                <li key={c.id} hidden={!matchesFilters(c)}>
-                  <article
-                    className={styles.candidateRow}
-                    aria-label={`BID ${c.beatmapId}`}
-                  >
-                    <MapCardBand
-                      className={styles.workbenchCard}
-                      id={`candidate-map-${c.id}`}
-                      dataCategory={c.category}
-                      slot={
-                        c.category === "unassigned"
-                          ? tr("Unassigned")
-                          : c.category
-                      }
-                      title={c.metadata.title ?? `BID ${c.beatmapId}`}
-                      artist={c.metadata.artist}
-                      difficulty={c.metadata.difficulty}
-                      mapper={c.metadata.mapper}
-                      beatmapId={c.beatmapId}
-                      setId={c.metadata.setId}
-                      stars={c.metadata.stars}
-                      bpm={c.metadata.bpm}
-                      durationSeconds={c.metadata.duration}
-                      cs={c.metadata.cs}
-                      ar={c.metadata.ar}
-                      od={c.metadata.od}
-                      showMode={false}
-                      variant="workbench"
-                      openHref={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
-                      openLabel={`${c.metadata.artist} — ${c.metadata.title}`}
-                      note={tr("★ base")}
-                      actionContext={
-                        <div
-                          className={styles.assignedRounds}
-                          role="group"
-                          aria-label={tr("Intended rounds")}
-                        >
-                          <span>{tr("Intended rounds")}:</span>
-                          {c.roundIds.length ? (
-                            data.rounds
-                              .filter((round) => c.roundIds.includes(round.id))
-                              .map((round) => (
-                                <span
-                                  key={round.id}
-                                  className={styles.assignedRound}
-                                >
-                                  {round.name}
+              <ul className={styles.candidates}>
+                {orderedCandidates.map((c) => {
+                  const isVisible = matchesFilters(c);
+                  const isSelected = showDrawer && activeCandidate?.id === c.id;
+                  const assignedRounds = data.rounds.filter((round) =>
+                    c.roundIds.includes(round.id),
+                  );
+                  return (
+                    <li key={c.id} hidden={!isVisible}>
+                      <article
+                        id={`candidate-row-${c.id}`}
+                        className={styles.denseRow}
+                        data-category={c.category}
+                        data-selected={isSelected || undefined}
+                        data-highlighted={highlightedId === c.id || undefined}
+                        aria-label={`BID ${c.beatmapId}`}
+                      >
+                        <div className={styles.denseMain}>
+                          <div className={styles.denseCover}>
+                            <BeatmapCover setId={c.metadata.setId} compact />
+                          </div>
+                          <div className={styles.denseInfo}>
+                            <div className={styles.denseLine1}>
+                              {writable ? (
+                                <span className={styles.modSelectWrap}>
+                                  <select
+                                    aria-label={tr("Mod category")}
+                                    className={styles.modSelector}
+                                    data-select-compact=""
+                                    value={c.category}
+                                    disabled={busy}
+                                    onChange={async (event) => {
+                                      setBusy(true);
+                                      setError("");
+                                      try {
+                                        await request(base, {
+                                          action: "classify",
+                                          candidateId: c.id,
+                                          category: event.target.value,
+                                          expectedCategory: c.category,
+                                        });
+                                        await reload();
+                                      } catch (e) {
+                                        setError((e as Error).message);
+                                      } finally {
+                                        setBusy(false);
+                                      }
+                                    }}
+                                  >
+                                    {candidateCategories.map((value) => (
+                                      <option key={value} value={value}>
+                                        {value === "unassigned"
+                                          ? tr("Unassigned")
+                                          : value}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <svg
+                                    className={styles.modCaret}
+                                    viewBox="0 0 12 12"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                  >
+                                    <path
+                                      d="m3 4.5 3 3 3-3"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="1.5"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    />
+                                  </svg>
                                 </span>
-                              ))
-                          ) : (
-                            <span>{tr("Unassigned")}</span>
-                          )}
-                        </div>
-                      }
-                      footer={
-                        <div className={styles.createdAt}>
-                          {tr("Added at")}: <Stamp value={c.createdAt} />
-                        </div>
-                      }
-                      actions={
-                        <>
-                          <CandidateHistory slug={slug} candidate={c} />
-                          {writable && (
-                            <CandidateRounds
-                              candidate={c}
-                              rounds={data.rounds}
-                              writable={writable}
-                              base={base}
-                              onChange={reload}
-                            />
-                          )}
-                          {officialPools && (
-                            <PromoteCandidate
-                              slug={slug}
-                              candidate={c}
-                              initialPools={officialPools}
-                            />
-                          )}
-                          {writable &&
-                            (c.authorId === viewerId || officialPools) && (
-                              <ConfirmMutation
-                                label={tr("Delete candidate")}
-                                title={tr("Delete candidate")}
-                                description={tr(
-                                  "This will remove the candidate and its comments from the workbench.",
-                                )}
-                                className={`secondary ${styles.iconButton} ${styles.deleteButton}`}
-                                icon={<MappoolActionIcon kind="remove" />}
-                                disabled={busy}
-                                url={base}
-                                payload={{
-                                  action: "delete",
-                                  confirmed: true,
-                                  candidateId: c.id,
-                                  expectedCategory: c.category,
-                                  expectedCommentCount: c.commentCount,
-                                }}
-                                onSuccess={() => {
-                                  setData((current) => ({
-                                    ...current,
-                                    candidates: current.candidates.filter(
-                                      (candidate) => candidate.id !== c.id,
-                                    ),
-                                  }));
-                                  setNotice(tr("Candidate deleted."));
-                                  requestAnimationFrame(() =>
-                                    listRefresh.current?.focus(),
-                                  );
-                                }}
-                              >
-                                <p>
-                                  {c.metadata.title} · {tr("BID")} {c.beatmapId}
-                                </p>
-                              </ConfirmMutation>
-                            )}
-                        </>
-                      }
-                      chips={
-                        <span>
-                          {tr("HP")} {formatBeatmapNumber(c.metadata.hp)}
-                        </span>
-                      }
-                      slotControl={
-                        writable ? (
-                          <>
-                            <select
-                              aria-label={tr("Mod category")}
-                              className={styles.modSelector}
-                              data-select-compact=""
-                              value={c.category}
-                              disabled={busy}
-                              onChange={async (event) => {
-                                setBusy(true);
-                                setError("");
-                                try {
-                                  await request(base, {
-                                    action: "classify",
-                                    candidateId: c.id,
-                                    category: event.target.value,
-                                    expectedCategory: c.category,
-                                  });
-                                  await reload();
-                                } catch (e) {
-                                  setError((e as Error).message);
-                                } finally {
-                                  setBusy(false);
-                                }
-                              }}
-                            >
-                              {candidateCategories.map((value) => (
-                                <option key={value} value={value}>
-                                  {value === "unassigned"
+                              ) : (
+                                <span className={styles.modStaticPill}>
+                                  {c.category === "unassigned"
                                     ? tr("Unassigned")
-                                    : value}
-                                </option>
-                              ))}
-                            </select>
-                            <svg
-                              className={styles.modCaret}
-                              viewBox="0 0 12 12"
-                              aria-hidden="true"
-                              focusable="false"
-                            >
-                              <path
-                                d="m3 4.5 3 3 3-3"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
+                                    : c.category}
+                                </span>
+                              )}
+                              <BidCopyButton beatmapId={c.beatmapId} />
+                              <a
+                                className={styles.denseTitleLink}
+                                href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={`${c.metadata.artist} — ${c.metadata.title}`}
+                              >
+                                {c.metadata.title ?? `BID ${c.beatmapId}`}
+                              </a>
+                              {c.metadata.difficulty && (
+                                <span className={styles.denseDiff}>
+                                  [{c.metadata.difficulty}]
+                                </span>
+                              )}
+                            </div>
+
+                            <div className={styles.denseLine2}>
+                              <span className={styles.denseArtist}>
+                                {c.metadata.artist} ·{" "}
+                                <strong>{c.metadata.mapper}</strong>
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <div className={styles.assignedRounds}>
+                                {assignedRounds.length > 0 ? (
+                                  assignedRounds.map((round) => (
+                                    <span
+                                      key={round.id}
+                                      className={styles.assignedRound}
+                                    >
+                                      {round.name}
+                                    </span>
+                                  ))
+                                ) : (
+                                  <span>{tr("Unassigned")}</span>
+                                )}
+                              </div>
+                              <CandidateSkillsets
+                                key={`${c.id}:${writable}`}
+                                candidateId={c.id}
+                                title={c.metadata.title ?? `BID ${c.beatmapId}`}
+                                tags={c.skillsetTags ?? []}
+                                version={c.skillsetVersion}
+                                url={base}
+                                writable={writable}
+                                inline
+                                onChange={reload}
                               />
-                            </svg>
-                          </>
-                        ) : undefined
-                      }
-                      sidePlacement="artist"
-                      side={
-                        <>
-                          <span className={`small muted ${styles.attribution}`}>
-                            {tr("Added by")}{" "}
-                            <a
-                              className="text-link"
-                              href={`https://osu.ppy.sh/users/${c.authorId}`}
-                              title={c.authorName}
-                            >
-                              <strong>{c.authorName}</strong>
-                            </a>
-                          </span>
-                        </>
-                      }
-                    />
-                    <CandidateSkillsets
-                      key={`${c.id}:${writable}`}
-                      candidateId={c.id}
-                      title={c.metadata.title ?? `BID ${c.beatmapId}`}
-                      tags={c.skillsetTags ?? []}
-                      version={c.skillsetVersion}
-                      url={base}
-                      writable={writable}
-                      onChange={reload}
-                    />
-                    <Comments
-                      slug={slug}
-                      id={c.id}
-                      count={c.commentCount}
-                      writable={writable}
-                      viewerId={viewerId}
-                      onChange={reload}
-                    />
-                  </article>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </section>
+                            </div>
+
+                            <div className={styles.denseMetaLine}>
+                              <span>
+                                {tr("Added by")}{" "}
+                                <a
+                                  className="text-link"
+                                  href={`https://osu.ppy.sh/users/${c.authorId}`}
+                                >
+                                  <strong>{c.authorName}</strong>
+                                </a>
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <Stamp value={c.createdAt} />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className={styles.denseStats}>
+                          <div className={styles.denseStatTop}>
+                            <span className={styles.denseSr}>
+                              {formatBeatmapNumber(c.metadata.stars, 2)} ★
+                            </span>
+                            <span>
+                              {formatBeatmapNumber(c.metadata.bpm)} {tr("BPM")}
+                            </span>
+                            <span>
+                              {formatBeatmapDuration(c.metadata.duration)}
+                            </span>
+                          </div>
+                          <div className={styles.denseStatQuad}>
+                            <span>
+                              {tr("CS")} {formatBeatmapNumber(c.metadata.cs)}
+                            </span>
+                            <span>
+                              {tr("AR")} {formatBeatmapNumber(c.metadata.ar)}
+                            </span>
+                            <span>
+                              {tr("OD")} {formatBeatmapNumber(c.metadata.od)}
+                            </span>
+                            <span>
+                              {tr("HP")} {formatBeatmapNumber(c.metadata.hp)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className={styles.denseActions}>
+                          <button
+                            type="button"
+                            className={styles.commentTrigger}
+                            aria-pressed={isSelected}
+                            onClick={() => {
+                              setActiveCandidateId(c.id);
+                              setDrawerOpen(true);
+                            }}
+                          >
+                            {tr("Comments ({count})", {
+                              count: c.commentCount,
+                            })}
+                          </button>
+
+                          <div className={styles.denseActionIcons}>
+                            <BeatmapActions
+                              beatmapId={c.beatmapId}
+                              setId={c.metadata.setId}
+                              searchTitle={c.metadata.title}
+                              showWeb={false}
+                            />
+                            <CandidateHistory slug={slug} candidate={c} />
+                            {writable && (
+                              <CandidateRounds
+                                candidate={c}
+                                rounds={data.rounds}
+                                writable={writable}
+                                base={base}
+                                onChange={reload}
+                              />
+                            )}
+                            {officialPools && (
+                              <PromoteCandidate
+                                slug={slug}
+                                candidate={c}
+                                initialPools={officialPools}
+                              />
+                            )}
+                            {writable &&
+                              (c.authorId === viewerId || officialPools) && (
+                                <ConfirmMutation
+                                  label={tr("Delete candidate")}
+                                  title={tr("Delete candidate")}
+                                  description={tr(
+                                    "This will remove the candidate and its comments from the workbench.",
+                                  )}
+                                  className={`secondary ${styles.iconButton} ${styles.deleteButton}`}
+                                  icon={<MappoolActionIcon kind="remove" />}
+                                  disabled={busy}
+                                  url={base}
+                                  payload={{
+                                    action: "delete",
+                                    confirmed: true,
+                                    candidateId: c.id,
+                                    expectedCategory: c.category,
+                                    expectedCommentCount: c.commentCount,
+                                  }}
+                                  onSuccess={() => {
+                                    setData((current) => ({
+                                      ...current,
+                                      candidates: current.candidates.filter(
+                                        (candidate) => candidate.id !== c.id,
+                                      ),
+                                    }));
+                                    setNotice(tr("Candidate deleted."));
+                                    requestAnimationFrame(() =>
+                                      listRefresh.current?.focus(),
+                                    );
+                                  }}
+                                >
+                                  <p>
+                                    {c.metadata.title} · {tr("BID")}{" "}
+                                    {c.beatmapId}
+                                  </p>
+                                </ConfirmMutation>
+                              )}
+                          </div>
+                        </div>
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </div>
+        </section>
+
+        {showDrawer && activeCandidate && (
+          <DiscussionDrawer
+            key={activeCandidate.id}
+            slug={slug}
+            candidate={activeCandidate}
+            writable={writable}
+            viewerId={viewerId}
+            draft={draftsByCandidate[activeCandidate.id] ?? ""}
+            onDraftChange={(value) =>
+              setDraftsByCandidate((prev) => ({
+                ...prev,
+                [activeCandidate.id]: value,
+              }))
+            }
+            onChange={reload}
+            onStep={stepActiveCandidate}
+            canStep={visibleCandidates.length > 1}
+            onClose={() => setDrawerOpen(false)}
+            onSelectBid={handleSelectBid}
+          />
+        )}
+      </div>
+
+      <BidPreviewPopover
+        anchor={bidPopoverAnchor}
+        state={bidPopoverState}
+        writable={writable}
+        onClose={closeBidPopover}
+        onJumpToCandidate={jumpToCandidate}
+        onFillImporter={fillImporterWithBid}
+      />
     </div>
   );
 }
