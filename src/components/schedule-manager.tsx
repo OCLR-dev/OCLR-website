@@ -864,9 +864,7 @@ export function ScheduleManager({
       "",
   );
   const [status, setStatus] = useState(
-    initial.admin && (review || !initial.captain) && !linkedFixture
-      ? "pending"
-      : "all",
+    review && !linkedFixture ? "pending" : "all",
   );
   const [round, setRound] = useState("");
   const reloadSequence = useRef(0);

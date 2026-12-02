@@ -168,6 +168,19 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     expect(html).not.toContain("Enter both a date and a time.");
   });
 
+  it("shows staff all request statuses on the tournament page and pending requests in the review queue", () => {
+    const data = { ...baseWorkspace, admin: true, captain: false };
+    const page = renderToStaticMarkup(
+      <ScheduleManager slug="s11" data={data} />,
+    );
+    const queue = renderToStaticMarkup(
+      <ScheduleManager slug="s11" data={data} review />,
+    );
+
+    expect(page).toContain('value="all" selected=""');
+    expect(queue).toContain('value="pending" selected=""');
+  });
+
   it("opens the linked fixture in the authorized workspace, including for captains with staff access", () => {
     const first = baseWorkspace.fixtures[0];
     const data = {
