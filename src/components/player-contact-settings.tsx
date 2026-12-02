@@ -28,11 +28,13 @@ export function PlayerContactSettings({
     failed: tr("Discord linking failed. Please try again."),
     taken: tr("This Discord account is already linked to another player."),
   };
+  const hasCallback = Boolean(
+    discordStatus && Object.hasOwn(callbackMessages, discordStatus),
+  );
+  const [expanded, setExpanded] = useState(hasCallback);
   const status =
     notice ??
-    (discordStatus && Object.hasOwn(callbackMessages, discordStatus)
-      ? callbackMessages[discordStatus]
-      : "");
+    (discordStatus && hasCallback ? callbackMessages[discordStatus] : "");
   async function submit(action: "link" | "unlink" | "qq", qq?: string) {
     setBusy(true);
     setNotice("");
@@ -58,80 +60,89 @@ export function PlayerContactSettings({
     setBusy(false);
   }
   return (
-    <section
-      id="contacts"
-      className="panel stack"
-      aria-labelledby="contact-title"
-    >
-      <div>
-        <h2 id="contact-title">{tr("Public contact details")}</h2>
+    <>
+      <button
+        id="contacts"
+        type="button"
+        className="secondary identity-contact-toggle"
+        aria-expanded={expanded}
+        aria-controls="contact-settings"
+        onClick={() => setExpanded(!expanded)}
+      >
+        {tr("Public contact details")}
+      </button>
+      <div
+        id="contact-settings"
+        className="identity-contact-editor"
+        hidden={!expanded}
+      >
         <p className="small muted">
           {tr(
             "Your saved QQ number and linked Discord account appear beside the country flag on your OCLR profile.",
           )}
         </p>
-      </div>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit(
-            "qq",
-            String(new FormData(event.currentTarget).get("qq") ?? ""),
-          );
-        }}
-      >
-        <label htmlFor="public-qq">{tr("QQ number")}</label>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit(
+              "qq",
+              String(new FormData(event.currentTarget).get("qq") ?? ""),
+            );
+          }}
+        >
+          <label htmlFor="public-qq">{tr("QQ number")}</label>
+          <div className="actions">
+            <input
+              id="public-qq"
+              name="qq"
+              type="text"
+              inputMode="numeric"
+              pattern="[1-9][0-9]{4,11}"
+              maxLength={12}
+              defaultValue={contacts?.qq ?? ""}
+              aria-describedby="qq-help"
+              disabled={pending}
+            />
+            <button className="secondary" disabled={pending}>
+              {tr("Save QQ")}
+            </button>
+          </div>
+          <p id="qq-help" className="small muted">
+            {tr("Enter 5–12 digits, or clear the field and save to remove QQ.")}
+          </p>
+        </form>
         <div className="actions">
-          <input
-            id="public-qq"
-            name="qq"
-            type="text"
-            inputMode="numeric"
-            pattern="[1-9][0-9]{4,11}"
-            maxLength={12}
-            defaultValue={contacts?.qq ?? ""}
-            aria-describedby="qq-help"
-            disabled={pending}
-          />
-          <button className="secondary" disabled={pending}>
-            {tr("Save QQ")}
-          </button>
+          {contacts?.discordId && (
+            <span>
+              <DiscordIcon /> @{contacts.discordUsername}
+            </span>
+          )}
+          {contacts?.discordId ? (
+            <button
+              className="secondary"
+              disabled={pending}
+              onClick={() => void submit("unlink")}
+            >
+              {tr("Unlink Discord")}
+            </button>
+          ) : discordReady ? (
+            <button
+              className="secondary"
+              disabled={pending}
+              onClick={() => void submit("link")}
+            >
+              <DiscordIcon /> {tr("Link Discord")}
+            </button>
+          ) : (
+            <span className="small muted">
+              {tr("Discord linking is unavailable.")}
+            </span>
+          )}
         </div>
-        <p id="qq-help" className="small muted">
-          {tr("Enter 5–12 digits, or clear the field and save to remove QQ.")}
-        </p>
-      </form>
-      <div className="actions">
-        {contacts?.discordId && (
-          <span>
-            <DiscordIcon /> @{contacts.discordUsername}
-          </span>
-        )}
-        {contacts?.discordId ? (
-          <button
-            className="secondary"
-            disabled={pending}
-            onClick={() => void submit("unlink")}
-          >
-            {tr("Unlink Discord")}
-          </button>
-        ) : discordReady ? (
-          <button
-            className="secondary"
-            disabled={pending}
-            onClick={() => void submit("link")}
-          >
-            <DiscordIcon /> {tr("Link Discord")}
-          </button>
-        ) : (
-          <span className="small muted">
-            {tr("Discord linking is unavailable.")}
-          </span>
-        )}
+        <div role="status" aria-live="polite" hidden={!status}>
+          {status}
+        </div>
       </div>
-      <div role="status" aria-live="polite" hidden={!status}>
-        {status}
-      </div>
-    </section>
+    </>
   );
 }
