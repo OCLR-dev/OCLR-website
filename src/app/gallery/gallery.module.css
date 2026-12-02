@@ -91,7 +91,18 @@
   gap: 0.5rem;
 }
 
-.mastheadLink {
+.masthead :is(.mastheadLink, .quickNavLink) {
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.masthead :is(.mastheadLink, .quickNavLink):hover {
+  border-color: var(--gallery-gilt);
+  color: var(--gallery-gilt);
+  text-decoration: none;
+}
+
+.masthead .mastheadLink {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -104,18 +115,14 @@
   color: var(--gallery-gilt);
   font-size: var(--text-support);
   font-weight: 650;
-  text-decoration: none;
   white-space: nowrap;
   transition:
     background 160ms ease,
     border-color 160ms ease;
 }
 
-.mastheadLink:hover {
+.masthead .mastheadLink:hover {
   background: #f6d7f333;
-  border-color: var(--gallery-gilt);
-  color: var(--gallery-gilt);
-  text-decoration: none;
 }
 
 .masthead :is(a, button):focus-visible {
@@ -140,7 +147,7 @@
   gap: 0.45rem;
 }
 
-.quickNavLink {
+.masthead .quickNavLink {
   display: inline-flex;
   align-items: center;
   gap: 0.32rem;
@@ -149,21 +156,17 @@
   border-radius: 999px;
   border: 1px solid var(--gallery-trim);
   background: #140c24a6;
-  color: var(--gallery-ink);
+  color: var(--gallery-muted);
   font-size: var(--text-label);
   font-weight: 650;
-  text-decoration: none;
   transition:
     border-color 150ms ease,
     color 150ms ease,
     background 150ms ease;
 }
 
-.quickNavLink:hover {
-  border-color: var(--gallery-gilt);
-  color: var(--gallery-gilt);
+.masthead .quickNavLink:hover {
   background: #f6d7f31f;
-  text-decoration: none;
 }
 
 .rarityStats {
@@ -220,7 +223,7 @@
 }
 
 @media (pointer: coarse) {
-  .quickNavLink {
+  .masthead .quickNavLink {
     min-block-size: 2.75rem;
     padding-inline: 0.9rem;
   }
