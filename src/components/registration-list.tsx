@@ -61,9 +61,7 @@ export async function RegistrationList({
         <PageHeading
           eyebrow={tr("REGISTRATION REVIEW")}
           title={tr("Registrations")}
-        >
-          {tr("Acceptance does not appoint a captain or assign a team.")}
-        </PageHeading>
+        />
         <div className="section-title">
           <p className="muted small">
             {tr(
