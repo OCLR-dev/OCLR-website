@@ -13,7 +13,7 @@ describe("public edition navigation", () => {
     ["/mappools/pool-id", "mappools"],
     ["/teams/team-id", "teams"],
     ["/matches/match-id", "schedule"],
-    ["/results/awards", "schedule"],
+    ["/awards", "awards"],
     ["/register", ""],
     ["/rules", ""],
     ["/bracket", "bracket"],

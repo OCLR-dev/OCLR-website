@@ -2,7 +2,6 @@
 import "../app/tournaments/[edition]/event-pages.css";
 import { selectFragment, useUrlFragment } from "./url-fragment";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import type { BracketDisplay, BracketDisplayMatch } from "@/lib/bracket-model";
 import { progressionColumns } from "@/lib/bracket-routing";
@@ -307,20 +306,7 @@ export function EventSchedule({
       className={`event-schedule${liveBracket ? ` ${competitionStyles.competition}` : ""}`}
       data-match-tools={showMatchTools || undefined}
     >
-      {heading && (
-        <PageHeading title={tr("Schedule")}>
-          {showMatchTools ? (
-            <>
-              {timeZone && <span>{timeZone}</span>}
-              <Link href={`/tournaments/${edition}/results/awards`}>
-                {tr("Weekly awards")}
-              </Link>
-            </>
-          ) : (
-            timeZone
-          )}
-        </PageHeading>
-      )}
+      {heading && <PageHeading title={tr("Schedule")}>{timeZone}</PageHeading>}
       {reviewMode && (
         <label>
           {tr("Match status")}

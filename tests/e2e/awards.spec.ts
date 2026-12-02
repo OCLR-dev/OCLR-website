@@ -70,6 +70,7 @@ test.describe("weekly awards review", () => {
     ).toHaveText("Saved.");
     const anonymous = await browser.newContext({
       baseURL: "http://127.0.0.1:3100",
+      viewport: page.viewportSize(),
       storageState: {
         cookies: [
           {
@@ -87,9 +88,22 @@ test.describe("weekly awards review", () => {
       },
     });
     try {
-      await anonymous.route("**/api/osu-images/avatar/*", (route) => route.abort());
+      await anonymous.route("**/api/osu-images/avatar/*", (route) =>
+        route.abort(),
+      );
       const publicPage = await anonymous.newPage();
-      await publicPage.goto("/tournaments/test-cup/results/awards");
+      await publicPage.goto("/tournaments/test-cup/results/awards?week=1");
+      await expect(publicPage).toHaveURL(
+        /\/tournaments\/test-cup\/awards\?week=1$/,
+      );
+      const menu = publicPage.getByRole("button", { name: "Tournament menu" });
+      if (await menu.isVisible()) await menu.click();
+      await expect(
+        publicPage
+          .getByRole("navigation", { name: "Tournament navigation" })
+          .getByRole("link", { name: "Weekly awards", exact: true }),
+      ).toHaveAttribute("aria-current", "page");
+      if (await menu.isVisible()) await menu.click();
       await expect(publicPage.locator(".award-winners")).toBeVisible();
       await expect(
         publicPage.locator(".award-winner .avatar span").first(),

@@ -352,7 +352,7 @@ export async function seasonContent(
         for (const r of (await publicAwards(e.slug)) ?? [])
           if (!r.stale) {
             for (const p of r.candidates)
-              add("/results/awards?week=" + r.week, p.username, {
+              add("/awards?week=" + r.week, p.username, {
                 category: "weekly awards",
                 week: r.week,
                 performance: p.performance,

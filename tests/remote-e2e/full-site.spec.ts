@@ -176,7 +176,7 @@ test("renders the complete saved-read page and GET matrix without a frontend dat
     "schedule",
     "bracket",
     "results",
-    "results/awards",
+    "awards",
     "staff",
     "statistics",
     `teams/${historicalArchive.teams[0].id}`,

@@ -1122,7 +1122,7 @@ test.describe("historical archive browser workflow", () => {
     await page.keyboard.press("Escape");
     await page.getByRole("tab", { name: "All mods", exact: true }).click();
     await expectWorkflowFits(page);
-    for (const path of ["bracket", "draft", "rules", "results/awards"]) {
+    for (const path of ["bracket", "draft", "rules", "awards"]) {
       expect(
         (
           await page.goto(

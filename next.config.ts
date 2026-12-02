@@ -61,6 +61,11 @@ const config: NextConfig = {
         destination: "/tournaments/:edition/players",
         permanent: true,
       },
+      {
+        source: "/tournaments/:edition/results/awards",
+        destination: "/tournaments/:edition/awards",
+        permanent: true,
+      },
     ];
   },
   async rewrites() {

@@ -81,9 +81,11 @@ function Navigation({
         ...(archived ? [["staff", "Staff"]] : []),
       ]
     : legacyLinks;
-  const links = pickem
-    ? [...primaryLinks, ["pickem", "Match predictions"]]
-    : primaryLinks;
+  const links = [
+    ...primaryLinks,
+    ...(!archived ? [["awards", "Weekly awards"]] : []),
+    ...(pickem ? [["pickem", "Match predictions"]] : []),
+  ];
   const section = publicTournamentSection(pathname, base);
   const active = mobileMenu && section === "bracket" ? "schedule" : section;
   return (

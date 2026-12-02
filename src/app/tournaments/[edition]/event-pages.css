@@ -268,26 +268,11 @@
 .event-match-summary {
   margin-top: 3rem;
 }
-.event-schedule[data-match-tools] > .page-heading,
 .event-schedule[data-match-tools] .event-section-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 0.75rem 1rem;
-}
-.event-schedule[data-match-tools] > .page-heading {
-  justify-content: space-between;
-  align-items: center;
-}
-.event-schedule[data-match-tools] > .page-heading p {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.event-schedule[data-match-tools] > .page-heading a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 .event-schedule[data-match-tools] .event-section-heading h2 {
   margin-inline-end: auto;
