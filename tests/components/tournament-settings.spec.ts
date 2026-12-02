@@ -254,16 +254,31 @@ test("current S11 artwork loads through the existing branding choices", async ({
     [1, [3840, 1800]],
     [2, [1920, 1080]],
   ] as const) {
+    const image = images.nth(index);
     await expect
       .poll(() =>
-        images
-          .nth(index)
-          .evaluate((image: HTMLImageElement) => [
-            image.naturalWidth,
-            image.naturalHeight,
-          ]),
+        image.evaluate((element: HTMLImageElement) => [
+          element.naturalWidth,
+          element.naturalHeight,
+        ]),
       )
       .toEqual(dimensions);
+    await expect(image).toHaveCSS("object-fit", "contain");
+    expect(
+      await image.evaluate((element) => {
+        const frame = element.parentElement!;
+        const imageBox = element.getBoundingClientRect();
+        const frameBox = frame.getBoundingClientRect();
+        const left = frameBox.left + frame.clientLeft;
+        const top = frameBox.top + frame.clientTop;
+        return (
+          imageBox.left >= left - 1 &&
+          imageBox.top >= top - 1 &&
+          imageBox.right <= left + frame.clientWidth + 1 &&
+          imageBox.bottom <= top + frame.clientHeight + 1
+        );
+      }),
+    ).toBe(true);
   }
   await artwork.screenshot({
     path: info.outputPath("settings-artwork.png"),
