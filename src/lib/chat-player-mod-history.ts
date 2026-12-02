@@ -25,7 +25,10 @@ export function modHistoryFields(rows: readonly PlayerMapRow[]) {
   };
 }
 
-async function editionModHistory(edition: Edition, ids?: ReadonlySet<number>) {
+export async function editionModHistory(
+  edition: Edition,
+  ids?: ReadonlySet<number>,
+) {
   if (
     ids &&
     edition.archive &&

@@ -75,6 +75,7 @@ export async function POST(request: Request) {
       lastTurn?.answer ?? "",
       session.osuId,
       questions.slice(0, -1),
+      previousTurns,
     );
     if (evidence.blocked) {
       stage = "scope_filter";

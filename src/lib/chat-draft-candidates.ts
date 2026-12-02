@@ -97,6 +97,7 @@ export async function draftCandidateSources(
         const [label, rating] = entry;
         return [
           {
+            osuId: player.osuId,
             name: player.username,
             metric: label,
             value: rating.value,

@@ -104,10 +104,13 @@ export function chatAnswer({
             : "",
           "Only recommend selectable people when public draft candidate evidence is supplied. A player ranking or profile alone cannot establish draft eligibility.",
           evidence.draftRecommendation
-            ? "For a draft recommendation, name only supplied selectable candidates. The supplied candidates were checked against current draft eligibility in the database. Use the requestedMetric in the supplied evidence when the question is a short follow-up. If OCLR match history is supplied for the requested pool, lead with rankedCandidateIds when present unless the user expressly asks for SIP. Give the season and rated map count alongside the effective rating (score divided by that map’s mean). Keep thin samples and current SIP scores separate from the historical ranking. If the user expressly requests history, report missing history directly. Actual mod usage counts plays using that mod and differs from the mappool category, for example Hidden used on FM. Confirm a named player is selectable only if the supplied candidate evidence establishes that. With no candidate evidence, explain the missing public draft pool, season or metric as applicable. A paused or ready draft can provide planning options but does not authorize a pick now."
+            ? "For a draft recommendation, list each recommended player on a separate numbered Markdown line, using consecutive explicit ordinals (1., 2., 3., etc.) followed by **Exact username** (osu! ID 123), using their supplied name and ID. Omit the parenthetical if no ID was supplied. Name only supplied selectable candidates. The supplied candidates were checked against current draft eligibility in the database. Use the requestedMetric in the supplied evidence when the question is a short follow-up. If OCLR match history is supplied for the requested pool, lead with rankedCandidateIds when present unless the user expressly asks for SIP. Give the season and rated map count alongside the effective rating (score divided by that map’s mean). Keep thin samples and current SIP scores separate from the historical ranking. If the user expressly requests history, report missing history directly. Actual mod usage counts plays using that mod and differs from the mappool category, for example Hidden used on FM. Confirm a named player is selectable only if the supplied candidate evidence establishes that. With no candidate evidence, explain the missing public draft pool, season or metric as applicable. A paused or ready draft can provide planning options but does not authorize a pick now."
             : "",
           evidence.playerDirectory
             ? "For player directory questions, use the supplied published roster and metric summaries. Explain the metric and its coverage when comparing players. Lower numeric osu!standard rank is better. A missing metric is unknown, and equal metric values are ties. The sample and top entries are excerpts of the directory. Use the provided coverage counts and never infer values outside those excerpts. Unless the user specifies one metric, present metrics separately without declaring one overall strongest player."
+            : "",
+          evidence.draftFollowup
+            ? "The supplied players are resolved from the displayed draft list. Use only the supplied season and pool performance for this follow-up. An empty poolPerformance means there is no verified matching map result here. If there are no sources, ask for the player names. Never infer draft eligibility from these results."
             : "",
           evidence.mappoolDirectory
             ? "The mappool overview lists published pool and slot counts. The supplied beatmap entries are an excerpt, not a complete roster of slots."
@@ -131,7 +134,9 @@ export function chatAnswer({
           asOf: new Date().toISOString(),
           currentQuestion: question,
           previousTurns:
-            evidence.greeting || evidence.draftRecommendation
+            evidence.greeting ||
+            evidence.draftRecommendation ||
+            evidence.draftFollowup
               ? []
               : previousTurns,
           artworkSearch: evidence.artworkSearch,
