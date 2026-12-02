@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   source: vi.fn(),
   scopes: vi.fn(),
   project: vi.fn(),
+  latest: vi.fn(),
 }));
 vi.mock("@/db", () => ({
   db: mocks.database,
@@ -26,9 +27,13 @@ vi.mock("../../src/lib/read-channel", () => ({
 vi.mock("../../src/lib/frontend-data", () => ({
   frontendTournaments: mocks.tournaments,
 }));
+vi.mock("../../src/lib/public-read-models", () => ({
+  publicTournamentListModel: mocks.tournaments,
+}));
 vi.mock("../../src/lib/player-dominance-cache", () => ({
   dominanceSource: mocks.source,
   dominanceSnapshotScopes: mocks.scopes,
+  latestPopulatedDominanceSnapshot: mocks.latest,
 }));
 vi.mock("../../src/lib/player-dominance-projector", () => ({
   projectPlayerDominanceGraph: mocks.project,
@@ -133,6 +138,61 @@ describe("dominance background snapshot refresh", () => {
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 
+  it("rebuilds only the requested empty scope even when its generation already exists", async () => {
+    mocks.scopes.mockResolvedValue(allScopes);
+    mocks.latest.mockResolvedValue(null);
+    expect(
+      await refreshPlayerDominance(true, true, {
+        scope: "two",
+        onlyIfEmpty: true,
+      }),
+    ).toEqual({ status: "updated", created: true, selections: 1 });
+    expect(mocks.latest).toHaveBeenCalledWith(transaction, "two");
+    expect(mocks.project.mock.calls).toEqual([["two", true, true]]);
+    expect(mocks.values).toHaveBeenCalledExactlyOnceWith({
+      scope: "two",
+      sourceHash: "source",
+      result: graph,
+    });
+  });
+
+  it("rechecks after taking the lock so a concurrent completed request is not recalculated", async () => {
+    mocks.latest.mockResolvedValue(graph);
+    expect(
+      await refreshPlayerDominance(true, true, {
+        scope: "one",
+        onlyIfEmpty: true,
+      }),
+    ).toEqual({ status: "current", created: false });
+    expect(mocks.project).not.toHaveBeenCalled();
+    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.source).not.toHaveBeenCalled();
+  });
+
+  it("does not calculate a requested scope while another worker holds the lock", async () => {
+    mocks.execute.mockResolvedValue({ rows: [{ locked: false }] });
+    expect(
+      await refreshPlayerDominance(true, true, {
+        scope: "one",
+        onlyIfEmpty: true,
+      }),
+    ).toEqual({ status: "busy", created: false });
+    expect(mocks.latest).not.toHaveBeenCalled();
+    expect(mocks.project).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unpublished requested scope before projecting", async () => {
+    mocks.latest.mockResolvedValue(null);
+    await expect(
+      refreshPlayerDominance(true, true, {
+        scope: "private",
+        onlyIfEmpty: true,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(mocks.project).not.toHaveBeenCalled();
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
   it("projects unique missing scopes serially and saves only after every projection succeeds", async () => {
     mocks.tournaments.mockResolvedValue([
       { slug: "one" },
@@ -149,7 +209,7 @@ describe("dominance background snapshot refresh", () => {
     const refreshing = refreshPlayerDominance(true);
     await started.promise;
     try {
-      expect(mocks.project.mock.calls).toEqual([[undefined, true]]);
+      expect(mocks.project.mock.calls).toEqual([[undefined, true, false]]);
       expect(mocks.insert).not.toHaveBeenCalled();
     } finally {
       release.resolve();
@@ -160,9 +220,9 @@ describe("dominance background snapshot refresh", () => {
       selections: 3,
     });
     expect(mocks.project.mock.calls).toEqual([
-      [undefined, true],
-      ["one", true],
-      ["two", true],
+      [undefined, true, false],
+      ["one", true, false],
+      ["two", true, false],
     ]);
     expect(mocks.values.mock.calls.map(([value]) => value)).toEqual([
       { scope: "", sourceHash: "source", result: graph },
@@ -180,7 +240,7 @@ describe("dominance background snapshot refresh", () => {
       created: true,
       selections: 1,
     });
-    expect(mocks.project.mock.calls).toEqual([["two", true]]);
+    expect(mocks.project.mock.calls).toEqual([["two", true, false]]);
     expect(mocks.values).toHaveBeenCalledWith({
       scope: "two",
       sourceHash: "source",
@@ -196,9 +256,9 @@ describe("dominance background snapshot refresh", () => {
       selections: 3,
     });
     expect(mocks.project.mock.calls).toEqual([
-      [undefined, true],
-      ["one", true],
-      ["two", true],
+      [undefined, true, false],
+      ["one", true, false],
+      ["two", true, false],
     ]);
     expect(mocks.values).toHaveBeenCalledTimes(3);
   });
@@ -245,8 +305,8 @@ describe("dominance background snapshot refresh", () => {
       "projection failed",
     );
     expect(mocks.project.mock.calls).toEqual([
-      [undefined, true],
-      ["one", true],
+      [undefined, true, false],
+      ["one", true, false],
     ]);
     expect(mocks.insert).not.toHaveBeenCalled();
   });

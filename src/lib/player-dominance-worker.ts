@@ -8,13 +8,18 @@ import { inReadChannel } from "./read-channel";
 import {
   dominanceSource,
   dominanceSnapshotScopes,
+  latestPopulatedDominanceSnapshot,
 } from "./player-dominance-cache";
 import { projectPlayerDominanceGraph } from "./player-dominance-projector";
 import { dominanceSnapshot } from "./player-dominance-snapshot";
 
 /** Same operator/timer flow and advisory lock as the other saved rankings.
  * All selections commit together; failures and superseded work retain evidence. */
-export async function refreshPlayerDominance(apply = false, rebuild = false) {
+export async function refreshPlayerDominance(
+  apply = false,
+  rebuild = false,
+  selection?: { scope: string; onlyIfEmpty?: boolean },
+) {
   if (remoteMode() || (apply && inReadChannel()))
     throw new HttpError(
       403,
@@ -22,10 +27,16 @@ export async function refreshPlayerDominance(apply = false, rebuild = false) {
     );
   const inspect = async () => {
     const sourceHash = await dominanceSource(db());
-    const scopes = [
+    const editions = selection
+      ? await (await import("./public-read-models")).publicTournamentListModel()
+      : await frontendTournaments();
+    const publicScopes = [
       "",
-      ...new Set((await frontendTournaments()).map((edition) => edition.slug)),
+      ...new Set(editions.map((edition) => edition.slug)),
     ];
+    if (selection && !publicScopes.includes(selection.scope))
+      throw new HttpError(404, "Tournament not found.");
+    const scopes = selection ? [selection.scope] : publicScopes;
     const saved = sourceHash
       ? await dominanceSnapshotScopes(db(), sourceHash)
       : new Set<string>();
@@ -50,6 +61,12 @@ export async function refreshPlayerDominance(apply = false, rebuild = false) {
       sql`SELECT pg_try_advisory_xact_lock(1329810514, 916) AS locked`,
     );
     if (!lock.rows[0].locked) return { status: "busy", created: false };
+    // Another request may have populated this scope while we were reading it.
+    if (
+      selection?.onlyIfEmpty &&
+      (await latestPopulatedDominanceSnapshot(tx, selection.scope))
+    )
+      return { status: "current", created: false };
     const sourceHash = await dominanceSource(tx);
     if (!sourceHash)
       throw new HttpError(
@@ -65,7 +82,11 @@ export async function refreshPlayerDominance(apply = false, rebuild = false) {
       // starting the next. Never fan projections out with Promise.all.
       for (const scope of scopes) {
         const result = dominanceSnapshot.parse(
-          await projectPlayerDominanceGraph(scope || undefined, true),
+          await projectPlayerDominanceGraph(
+            scope || undefined,
+            true,
+            selection !== undefined,
+          ),
         );
         results.push({ scope, sourceHash, result });
       }

@@ -16,6 +16,7 @@ import {
 import { useAppTranslations } from "@/i18n/shared";
 import {
   countDominanceConnections,
+  dominanceStandalonePlayers,
   type DominanceGraph,
   type DominanceLink,
 } from "@/lib/player-dominance-model";
@@ -38,9 +39,36 @@ import styles from "./player-dominance-graph.module.css";
 type View = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
 
-function factionColor(id: number) {
-  return `hsl(${(id * 137.508) % 360}, 62%, 57%)`;
-}
+// Assign in full-graph faction order (A, B, …), never by player UID or filter.
+// Cycle the 26-colour palette for larger graphs.
+const FACTION_COLORS = [
+  "#E3002B",
+  "#009A44",
+  "#0072CE",
+  "#FFD100",
+  "#8B2FC9",
+  "#FF6B00",
+  "#009B9E",
+  "#00A3E0",
+  "#FF4F5E",
+  "#78BE20",
+  "#E6007E",
+  "#FCE300",
+  "#6C3FA0",
+  "#FF8C42",
+  "#00529B",
+  "#8C583A",
+  "#00A878",
+  "#6A1B6B",
+  "#F58220",
+  "#2E3192",
+  "#D91E48",
+  "#6E7B8B",
+  "#E5A910",
+  "#9E2A6F",
+  "#1D428A",
+  "#7A6A53",
+];
 
 // Start avatar requests after hydration, outside the SVG. Only populate each
 // node once its image is available; slow or failed requests keep the initial.
@@ -55,6 +83,7 @@ const DominanceAvatar = memo(function DominanceAvatar({
 }) {
   const src = cachedImageUrl(`https://a.ppy.sh/${id}`);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [visibleSrc, setVisibleSrc] = useState<string | null>(null);
   useEffect(() => {
     const image = new Image();
     image.onload = () => setLoadedSrc(src);
@@ -65,6 +94,8 @@ const DominanceAvatar = memo(function DominanceAvatar({
   }, [src]);
   return (
     <image
+      className={styles.avatar}
+      data-loaded={visibleSrc === src}
       href={loadedSrc === src ? src : undefined}
       x={-radius}
       y={-radius}
@@ -72,6 +103,7 @@ const DominanceAvatar = memo(function DominanceAvatar({
       height={radius * 2}
       preserveAspectRatio="xMidYMid slice"
       clipPath={`url(#${prefix}-avatar-${id})`}
+      onLoad={() => setVisibleSrc(src)}
       onError={(event) => {
         event.currentTarget.style.display = "none";
       }}
@@ -90,7 +122,11 @@ const DominanceDrawing = memo(function DominanceDrawing({
 }: {
   graph: {
     nodes: Array<
-      ReturnType<typeof layoutDominanceGraph>[number] & { factionCode: string }
+      ReturnType<typeof layoutDominanceGraph>[number] & {
+        factionCode: string;
+        factionColor: string;
+        concealed: boolean;
+      }
     >;
     links: Array<DominanceLink & { dimmed: boolean }>;
     highlightedIds: Set<number> | null;
@@ -187,6 +223,10 @@ const DominanceDrawing = memo(function DominanceDrawing({
             key={dominanceLinkKey(link)}
             d={d}
             className={link.primary ? styles.primaryLink : styles.topLevelLink}
+            style={
+              { "--dominance-link-color": source.factionColor } as CSSProperties
+            }
+            data-cross-faction={source.factionId !== target.factionId}
             data-dimmed={link.dimmed}
             markerEnd={`url(#${prefix}-arrow)`}
           >
@@ -197,7 +237,7 @@ const DominanceDrawing = memo(function DominanceDrawing({
       {graph.nodes.map((node) => {
         const radius = dominanceNodeRadius(node);
         const tier = dominanceTierDescription(node, tr);
-        const label = `${node.username} · ${node.id} · ${tier} · ${isolated.has(node.id) ? tr("Isolated player") : node.root ? tr("Root player") : node.cyclic ? tr("Cycle member") : tr("Faction member")}`;
+        const label = `${node.username} · ${node.id} · ${tier} · ${isolated.has(node.id) ? tr("Isolated player") : node.concealed ? tr("Concealed player") : node.root ? tr("Root player") : node.cyclic ? tr("Cycle member") : tr("Faction member")}`;
         return (
           <g
             key={node.id}
@@ -222,14 +262,7 @@ const DominanceDrawing = memo(function DominanceDrawing({
             }}
           >
             <title>{label}</title>
-            <circle
-              r={radius}
-              fill={
-                isolated.has(node.id)
-                  ? "var(--site-muted, var(--color-muted))"
-                  : factionColor(node.factionId)
-              }
-            />
+            <circle r={radius} fill={node.factionColor} />
             <text
               textAnchor="middle"
               dominantBaseline="central"
@@ -261,7 +294,7 @@ const DominanceDrawing = memo(function DominanceDrawing({
               textAnchor="middle"
               aria-hidden="true"
             >
-              {node.tierLabel ?? tr("Isolated player")}
+              {node.tierLabel ?? tier}
             </text>
           </g>
         );
@@ -305,17 +338,19 @@ export function PlayerDominanceGraph({
     }
   }, []);
   useEffect(() => cancelFocusAnimation, [data, cancelFocusAnimation]);
-  const isolated = useMemo(() => {
-    const factions = new Set(data.factions.map((faction) => faction.id));
-    return new Set(
-      data.nodes
-        .filter((node) => !factions.has(node.factionId))
-        .map((node) => node.id),
-    );
-  }, [data]);
+  const { isolated, concealed } = useMemo(
+    () => dominanceStandalonePlayers(data),
+    [data],
+  );
   const positioned = useMemo(() => {
     const codes = new Map(
       data.factions.map((faction) => [faction.id, faction.code]),
+    );
+    const colors = new Map(
+      data.factions.map((faction, index) => [
+        faction.id,
+        FACTION_COLORS[index % FACTION_COLORS.length],
+      ]),
     );
     return layoutDominanceGraph(
       data.nodes,
@@ -323,23 +358,30 @@ export function PlayerDominanceGraph({
       DOMINANCE_SPACING_SCALE,
     ).map((node) => ({
       ...node,
+      concealed: concealed.has(node.id),
       factionCode: codes.get(node.factionId) ?? "",
+      factionColor:
+        colors.get(node.factionId) ?? "var(--site-muted, var(--color-muted))",
       tierLabel:
         node.tierLabel === null
           ? null
           : `${codes.get(node.factionId) ?? ""}${node.tierLabel}`,
     }));
-  }, [data]);
+  }, [data, concealed]);
   const visible = useMemo(() => {
     const nodes = positioned.filter(
       (node) =>
         !factionId ||
         (factionId === "isolated"
           ? isolated.has(node.id)
-          : !isolated.has(node.id) && node.factionId === Number(factionId)),
+          : factionId === "concealed"
+            ? concealed.has(node.id)
+            : !isolated.has(node.id) &&
+              !concealed.has(node.id) &&
+              node.factionId === Number(factionId)),
     );
     return { nodes, ids: new Set(nodes.map((node) => node.id)) };
-  }, [positioned, factionId, isolated]);
+  }, [positioned, factionId, isolated, concealed]);
   const drawing = useMemo(
     () =>
       dominanceDrawingGraph(positioned, data.links, visible.ids, selectedId),
@@ -658,17 +700,25 @@ export function PlayerDominanceGraph({
             aria-controls={`${prefix}-sidebar`}
             onClick={() => setSidebarExpanded((expanded) => !expanded)}
           >
-            <span className={styles.wideToggleIcon} aria-hidden="true">
-              {sidebarExpanded ? ">" : "<"}
-            </span>
-            <span className={styles.narrowToggleIcon} aria-hidden="true">
-              {sidebarExpanded ? "v" : "^"}
-            </span>
+            <svg
+              className={styles.sidebarToggleIcon}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
           </button>
           <aside
             id={`${prefix}-sidebar`}
             className={styles.sidebar}
-            hidden={!sidebarExpanded}
+            aria-hidden={!sidebarExpanded}
+            inert={!sidebarExpanded}
           >
             <header className={styles.sidebarHeader}>
               <h1>{tr("Dominance graph")}</h1>
@@ -688,6 +738,8 @@ export function PlayerDominanceGraph({
                 )}
                 {" · "}
                 {tr("Isolated players")}: {isolated.size}
+                {" · "}
+                {tr("Concealed players")}: {concealed.size}
               </p>
             </header>
             <form
@@ -713,20 +765,6 @@ export function PlayerDominanceGraph({
                 ))}
               </select>
             </form>
-            {data.unavailableEditions.length > 0 && (
-              <p className="notice" role="status">
-                {tr("Some tournament records are temporarily unavailable.")}{" "}
-                {tr(
-                  "Missing records can change connections, roots and factions.",
-                )}{" "}
-                {data.unavailableEditions
-                  .map(
-                    (slug) =>
-                      seasons.find((item) => item.slug === slug)?.name ?? slug,
-                  )
-                  .join(" · ")}
-              </p>
-            )}
             {!visible.nodes.length && (
               <div className={styles.emptyState} role="status">
                 <p>{tr("No matching relationship records yet.")}</p>
@@ -754,6 +792,7 @@ export function PlayerDominanceGraph({
                 >
                   <option value="">{tr("All factions")}</option>
                   <option value="isolated">{tr("Isolated players")}</option>
+                  <option value="concealed">{tr("Concealed players")}</option>
                   {data.factions.map((faction) => (
                     <option key={faction.id} value={faction.id}>
                       {faction.code} · {faction.username} · {faction.size}
@@ -793,7 +832,8 @@ export function PlayerDominanceGraph({
                           onClick={() => focusPlayer(node.id)}
                         >
                           {node.username} ·{" "}
-                          {node.tierLabel ?? tr("Isolated player")} · {node.id}
+                          {node.tierLabel ?? dominanceTierDescription(node, tr)} ·{" "}
+                          {node.id}
                         </button>
                       </li>
                     ))}
@@ -865,11 +905,7 @@ export function PlayerDominanceGraph({
                   <h2>
                     <span
                       className={styles.swatch}
-                      style={{
-                        backgroundColor: isolated.has(selected.id)
-                          ? "var(--site-muted, var(--color-muted))"
-                          : factionColor(selected.factionId),
-                      }}
+                      style={{ backgroundColor: selected.factionColor }}
                       aria-hidden="true"
                     />
                     {selected.username}
@@ -877,11 +913,13 @@ export function PlayerDominanceGraph({
                   <p>
                     {isolated.has(selected.id)
                       ? tr("Isolated player")
-                      : selected.root
-                        ? tr("Root player")
-                        : selected.cyclic
-                          ? tr("Cycle member")
-                          : tr("Faction member")}
+                      : selected.concealed
+                        ? tr("Concealed player")
+                        : selected.root
+                          ? tr("Root player")
+                          : selected.cyclic
+                            ? tr("Cycle member")
+                            : tr("Faction member")}
                     {selectedFaction
                       ? ` · ${selectedFaction.code} · ${selectedFaction.username}`
                       : ""}
@@ -948,12 +986,12 @@ export function PlayerDominanceGraph({
               </p>
               <p>
                 {tr(
-                  "Factions follow each player's first dominated-by opponent. Extra connections do not change factions. Groups with only one player are isolated players, do not count as factions, and are scattered through the spaces between factions.",
+                  "Factions follow each player's first dominated-by opponent. Extra connections do not change factions. Only players with no connections in the complete graph are isolated players. Players outside factions with secondary connections are concealed players. Both are scattered through the spaces between factions and do not count as factions.",
                 )}
               </p>
               <p>
                 {tr(
-                  "Each faction spreads outward from its top player or central cycle, with primary connections kept close in length. Only secondary connections pointing to layer 1 are shown, using brighter dashes.",
+                  "Each faction spreads outward from its top player or central cycle, with primary connections kept close in length. By default, secondary connections pointing to layer 1 are shown, along with outgoing connections from concealed players who dominate at least 3 different players in the complete graph. Secondary connections use brighter dashes.",
                 )}
               </p>
               <p>

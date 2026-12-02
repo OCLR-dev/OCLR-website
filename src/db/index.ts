@@ -28,6 +28,9 @@ export function db() {
   return readScope.getStore() ?? drizzle(getPool());
 }
 
+/** Whether this call inherits an existing read-only transaction. */
+export const inReadOnlyDataScope = () => readScope.getStore() !== undefined;
+
 /** Reuse domain services on one read-only snapshot. Call nested services serially:
  * Drizzle nested transactions use savepoints on this same connection. */
 export async function readOnlyData<T>(read: () => Promise<T>) {

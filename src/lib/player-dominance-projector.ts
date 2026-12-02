@@ -1,3 +1,4 @@
+import { remoteMode } from "./data-source";
 import { frontendPlayers, frontendTournaments } from "./frontend-data";
 import { HttpError } from "./http-error";
 import {
@@ -12,12 +13,17 @@ import {
   type PlayerRelationshipIdentity,
 } from "./player-relationships-model";
 
-/** Background projection only. Never import this from the page read path. */
+/** Worker projection. Fresh local reads bypass the page's React request cache. */
 export async function projectPlayerDominanceGraph(
   edition?: string,
   strict = false,
+  fresh = false,
 ): Promise<DominanceGraph> {
-  const publicEditions = await frontendTournaments();
+  const freshReads =
+    fresh && !remoteMode() ? await import("./public-read-models") : null;
+  const publicEditions = await (freshReads
+    ? freshReads.publicTournamentListModel()
+    : frontendTournaments());
   const selected = publicEditions.filter(
     (entry) => edition === undefined || entry.slug === edition,
   );
@@ -38,7 +44,9 @@ export async function projectPlayerDominanceGraph(
       unavailable: false,
     };
     try {
-      const directory = await frontendPlayers(entry.slug);
+      const directory = await (freshReads
+        ? freshReads.publicPlayerDirectoryModel(entry.slug)
+        : frontendPlayers(entry.slug));
       season.players = directory.rows
         .filter(
           (player) =>
@@ -55,7 +63,9 @@ export async function projectPlayerDominanceGraph(
               : null,
           ppEstimated: false,
         }));
-      const plays = await publicSeasonMapPlays(entry.slug);
+      const plays = await (freshReads
+        ? publicSeasonMapPlays(entry.slug, true)
+        : publicSeasonMapPlays(entry.slug));
       if (plays === null) season.unavailable = true;
       else
         season.relationships = mapAllPlayerRelationships(plays, season.players);

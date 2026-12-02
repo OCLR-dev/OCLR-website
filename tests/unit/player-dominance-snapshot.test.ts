@@ -17,10 +17,21 @@ const mocks = vi.hoisted(() => ({
   leaderboardSource: vi.fn(),
   rankingSources: vi.fn(),
   hash: vi.fn(),
+  latest: vi.fn(),
+  refresh: vi.fn(),
+  inReadChannel: vi.fn(),
+  inReadOnlyScope: vi.fn(),
 }));
 vi.mock("@/db", () => ({
   db: mocks.database,
   readOnlyData: mocks.readOnly,
+  inReadOnlyDataScope: mocks.inReadOnlyScope,
+}));
+vi.mock("../../src/lib/read-channel", () => ({
+  inReadChannel: mocks.inReadChannel,
+}));
+vi.mock("../../src/lib/player-dominance-worker", () => ({
+  refreshPlayerDominance: mocks.refresh,
 }));
 vi.mock("../../src/lib/data-source", () => ({ remoteMode: mocks.remote }));
 vi.mock("../../src/lib/frontend-data", () => ({
@@ -30,6 +41,7 @@ vi.mock("../../src/lib/frontend-data", () => ({
 vi.mock("../../src/lib/player-dominance-cache", () => ({
   dominanceSource: mocks.source,
   matchingDominanceSnapshot: mocks.saved,
+  latestPopulatedDominanceSnapshot: mocks.latest,
 }));
 vi.mock("../../src/lib/player-leaderboard", () => ({
   supportsRankingReads: mocks.supports,
@@ -53,7 +65,10 @@ vi.mock("../../src/lib/archive-read-model", () => ({
   archiveContentHash: mocks.hash,
 }));
 
-import { playerDominanceGraph } from "../../src/lib/player-dominance";
+import {
+  databasePlayerDominanceGraph,
+  playerDominanceGraph,
+} from "../../src/lib/player-dominance";
 import { dominanceSnapshot } from "../../src/lib/player-dominance-snapshot";
 
 const graph: DominanceGraph = {
@@ -99,6 +114,10 @@ beforeEach(() => {
   );
   mocks.source.mockResolvedValue("current-source");
   mocks.saved.mockResolvedValue({ result: graph });
+  mocks.latest.mockResolvedValue(graph);
+  mocks.inReadChannel.mockReturnValue(false);
+  mocks.inReadOnlyScope.mockReturnValue(false);
+  mocks.refresh.mockResolvedValue({ status: "updated", created: true });
   mocks.supports.mockResolvedValue(true);
   mocks.resource.mockResolvedValue(graph);
   mocks.leaderboardSource.mockResolvedValue({ sourceHash: "performance" });
@@ -115,30 +134,70 @@ afterEach(() => {
 
 describe("saved dominance public reader", () => {
   it.each([undefined, "two"])(
-    "reads only the matching saved scope %s inside the read channel",
+    "serves the newest populated snapshot for scope %s without checking freshness",
     async (edition) => {
       expect(await playerDominanceGraph(edition)).toEqual(graph);
       expect(mocks.readOnly).toHaveBeenCalledTimes(1);
-      expect(mocks.source).toHaveBeenCalledWith(database);
-      expect(mocks.saved).toHaveBeenCalledWith(
-        database,
-        "current-source",
-        edition ?? "",
-      );
-      expect(mocks.resource).not.toHaveBeenCalled();
+      expect(mocks.latest).toHaveBeenCalledWith(database, edition ?? "");
+      expect(mocks.source).not.toHaveBeenCalled();
+      expect(mocks.refresh).not.toHaveBeenCalled();
     },
   );
 
-  it("returns pending scopes for a cold cache without calculating a graph", async () => {
-    mocks.saved.mockResolvedValue(undefined);
-    expect(await playerDominanceGraph()).toEqual(pending("one", "two"));
-    expect(await playerDominanceGraph("two")).toEqual(pending("two"));
+  it("serves stale data even with incomplete source metadata", async () => {
+    mocks.source.mockResolvedValue(null);
+    expect(await playerDominanceGraph()).toEqual(graph);
+    expect(mocks.source).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
-  it("does not look up a generation when source metadata is incomplete", async () => {
-    mocks.source.mockResolvedValue(null);
+  it("immediately rebuilds a cold scope once and returns the newly saved graph", async () => {
+    mocks.latest.mockResolvedValueOnce(null).mockResolvedValueOnce(graph);
+    expect(await playerDominanceGraph("two")).toEqual(graph);
+    expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith(true, true, {
+      scope: "two",
+      onlyIfEmpty: true,
+    });
+    expect(mocks.readOnly).toHaveBeenCalledTimes(2);
+    expect(mocks.readOnly.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.refresh.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("attempts the all-season scope only once if calculation still leaves it empty", async () => {
+    mocks.latest.mockResolvedValue(null);
     expect(await playerDominanceGraph()).toEqual(pending("one", "two"));
-    expect(mocks.saved).not.toHaveBeenCalled();
+    expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith(true, true, {
+      scope: "",
+      onlyIfEmpty: true,
+    });
+    expect(mocks.latest).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the pending page usable when population fails", async () => {
+    mocks.latest.mockResolvedValue(null);
+    mocks.refresh.mockRejectedValue(new Error("calculation unavailable"));
+    expect(await playerDominanceGraph("one")).toEqual(pending("one"));
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["Developer channel", "outer read-only transaction"])(
+    "never writes from a %s",
+    async (channel) => {
+      mocks.latest.mockResolvedValue(null);
+      mocks.inReadChannel.mockReturnValue(channel === "Developer channel");
+      mocks.inReadOnlyScope.mockReturnValue(
+        channel === "outer read-only transaction",
+      );
+      expect(await playerDominanceGraph("one")).toEqual(pending("one"));
+      expect(mocks.refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps the database API reader strictly read-only on a cold cache", async () => {
+    mocks.latest.mockResolvedValue(null);
+    expect(await databasePlayerDominanceGraph("two")).toEqual(pending("two"));
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
   it("returns pending without a database when no local database is configured", async () => {
@@ -146,27 +205,15 @@ describe("saved dominance public reader", () => {
     expect(await playerDominanceGraph("one")).toEqual(pending("one"));
     expect(mocks.database).not.toHaveBeenCalled();
     expect(mocks.readOnly).not.toHaveBeenCalled();
-    expect(mocks.source).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    { nodes: [], links: [], factions: [] },
-    { ...graph, nodes: [{ ...graph.nodes[0], id: -1 }] },
-    {
-      ...graph,
-      links: [{ source: 1, target: 2, wins: -1, losses: 0, primary: true }],
-    },
-  ])("does not serve a malformed saved payload", async (result) => {
-    mocks.saved.mockResolvedValue({ result });
-    expect(await playerDominanceGraph("one")).toEqual(pending("one"));
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
   it("checks edition publication before reading the cache", async () => {
     await expect(playerDominanceGraph("private")).rejects.toMatchObject({
       status: 404,
     });
-    expect(mocks.source).not.toHaveBeenCalled();
-    expect(mocks.saved).not.toHaveBeenCalled();
+    expect(mocks.latest).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
   it("propagates a failed publication-list read instead of presenting a successful empty graph", async () => {
@@ -174,13 +221,14 @@ describe("saved dominance public reader", () => {
     await expect(playerDominanceGraph()).rejects.toThrow(
       "publication unavailable",
     );
-    expect(mocks.source).not.toHaveBeenCalled();
+    expect(mocks.latest).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
-  it("uses the saved remote resource with the minor-55 capability gate", async () => {
+  it("uses the saved remote resource with the minor-56 capability gate", async () => {
     mocks.remote.mockReturnValue(true);
     expect(await playerDominanceGraph("two")).toEqual(graph);
-    expect(mocks.supports).toHaveBeenCalledWith(55);
+    expect(mocks.supports).toHaveBeenCalledWith(56);
     expect(mocks.resource).toHaveBeenCalledWith("playerDominanceGraph", {
       edition: "two",
     });
@@ -296,6 +344,45 @@ describe("dominance cache metadata", () => {
     expect(
       new PgDialect().sqlToQuery(scopeWhere.mock.calls[0][0]).params,
     ).toEqual(["hash"]);
+  });
+
+  it("finds an older populated valid graph after empty or malformed versions", async () => {
+    const { latestPopulatedDominanceSnapshot } = await actualCache();
+    const offset = vi
+      .fn()
+      .mockResolvedValueOnce([{ result: pending("one") }])
+      .mockResolvedValueOnce([{ result: { ...graph, nodes: [{ id: -1 }] } }])
+      .mockResolvedValueOnce([{ result: graph }]);
+    const limit = vi.fn().mockReturnValue({ offset });
+    const orderBy = vi.fn().mockReturnValue({ limit });
+    const where = vi.fn().mockReturnValue({ orderBy });
+    const select = vi.fn().mockReturnValue({ from: () => ({ where }) });
+    expect(
+      await latestPopulatedDominanceSnapshot({ select } as never, "two"),
+    ).toEqual(graph);
+    expect(offset.mock.calls).toEqual([[0], [1], [2]]);
+    expect(orderBy.mock.calls[0]).toHaveLength(2);
+    const query = new PgDialect().sqlToQuery(where.mock.calls[0][0]);
+    expect(query.params).toEqual(["two"]);
+    expect(query.sql).toContain("->'nodes'->0 IS NOT NULL");
+    expect(query.sql).not.toContain("source_hash");
+  });
+
+  it("reports no usable snapshot when all saved versions are malformed", async () => {
+    const { latestPopulatedDominanceSnapshot } = await actualCache();
+    const offset = vi
+      .fn()
+      .mockResolvedValueOnce([{ result: { nodes: [{}] } }])
+      .mockResolvedValueOnce([]);
+    const select = vi.fn().mockReturnValue({
+      from: () => ({
+        where: () => ({ orderBy: () => ({ limit: () => ({ offset }) }) }),
+      }),
+    });
+    expect(
+      await latestPopulatedDominanceSnapshot({ select } as never, ""),
+    ).toBeNull();
+    expect(offset.mock.calls).toEqual([[0], [1]]);
   });
 
   it("round-trips the compact saved graph with the same schema used by public reads and jobs", () => {

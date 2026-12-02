@@ -41,20 +41,26 @@ invalidated result stays pending. Web reads never fill the cache. Bump
 
 Migration `0149_dominance_snapshots.sql` adds `dominance_snapshots`. Each source
 version stores one graph for all public seasons (`scope = ''`) and one per public
-season slug. The web reader checks the current source and validates the saved
-shape; a missing, invalid or superseded graph returns empty arrays with the
-selected public seasons in `unavailableEditions`, using the existing unavailable
-notice. It never reads map plays, constructs relationships, fetches osu! data or
-writes snapshots. Invalid season selection remains a 404.
+season slug. The saved reader returns the newest schema-valid, nonempty graph for
+the selected scope, regardless of source freshness. Empty or malformed newer
+snapshots do not hide an older usable graph. Invalid season selection remains a
+404. If no usable snapshot exists, the ordinary local page immediately attempts
+one scoped rebuild and rereads the committed snapshot. It does not retry in a
+loop; failure, incomplete sources or a busy worker leave the pending empty graph.
+Developer/API reads, inherited read-only transactions and remote frontends never
+start this calculation or write snapshots.
 
 The source includes the existing performance/career manifests, accepted directory
 identities, coach/captain metadata, published current names, saved profiles and BP
 estimates. Approved live import IDs/fingerprints, normalized game data and result
 game claims are included too. Large saved payloads are hashed row by row inside
-PostgreSQL; only digests reach the web process. Withdrawals and publication changes
-invalidate old graphs immediately. PP/profile changes conservatively invalidate all
-scopes. There is no stale-result fallback or request-time population calculation.
-Bump `DOMINANCE_PROJECTOR` when graph, relationship or pp selection rules change.
+PostgreSQL; only digests reach the web process. These changes mark generations as
+outdated for the background worker, but no longer remove usable saved graphs from
+the page. As explicitly requested, stale snapshots may retain historical identities
+or relationships after withdrawal or publication changes, including in all-season
+graphs. They remain visible until a newer populated graph is saved; an empty new
+version does not suppress older populated versions. Bump `DOMINANCE_PROJECTOR`
+when graph, relationship or pp selection rules change.
 
 The existing refresh script/timer also refreshes dominance and reports a separate
 `dominance` status. Both workers use the same advisory transaction lock, preventing
@@ -64,10 +70,16 @@ atomically. A read/projection failure rolls back this worker; a source change
 returns `superseded`. The earlier leaderboard transaction can already have committed.
 Unchanged scopes are skipped. `--apply --rebuild` replaces invalid graphs with new
 versions; prior snapshots remain retained, as with the other saved rankings.
+Request-time population uses the same advisory lock and source recheck, rebuilds
+only the selected scope (including already-saved empty generations), and checks
+again under the lock whether another request has already populated it. It reads
+fresh local source models rather than reusing the page's React-cached directory
+or season list.
 
 After an approved migration, run the existing `db:refresh-player-leaderboard`
-command below once with `--apply` to warm the cache. Until then the dominance page
-shows unavailable data. Runtime permissions must include SELECT/INSERT on
+command below once with `--apply` to warm the cache. A cold local dominance page
+can also attempt to populate its selected scope on demand. Runtime permissions
+must include SELECT/INSERT on
 `dominance_snapshots`. The existing service's five-minute budget includes both
 workers; operators should check count-only status and job duration after activation.
 No production timing or memory measurement is implied by this implementation.

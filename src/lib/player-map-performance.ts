@@ -6,6 +6,7 @@ import { publicArchiveStatistics } from "./archive-statistics-reads";
 import { getPublicEdition } from "./content";
 import { remoteMode } from "./data-source";
 import { HttpError } from "./http-error";
+import { readTournament } from "./tournament-reads";
 import type { PublishedPlayer } from "./players";
 import type { RatingGame } from "./yumu-rating";
 
@@ -144,6 +145,7 @@ async function fixtureStages(slug: string) {
 /** Shared public score inputs for the profile and batched chat history. */
 export async function publicSeasonMapPlays(
   slug: string,
+  fresh = false,
 ): Promise<MapPlay[] | null> {
   try {
     return (await publicArchiveStatistics(slug)).plays;
@@ -151,7 +153,11 @@ export async function publicSeasonMapPlays(
     if (!(error instanceof HttpError) || error.status !== 404) throw error;
   }
   // Remote read resources have no edition-wide live map breakdown.
-  if (remoteMode() || !(await getPublicEdition(slug))) return null;
+  if (remoteMode()) return null;
+  const edition = fresh
+    ? await readTournament(slug, db(), true)
+    : await getPublicEdition(slug);
+  if (!edition) return null;
   const games = await approvedRatingGames(slug, db());
   return games.length ? liveMapPlays(games, await fixtureStages(slug)) : [];
 }

@@ -1,8 +1,8 @@
 import type { DominanceLink } from "./player-dominance-model";
 
-/** Expand a visible selection by one hop without changing the base graph filters. */
+/** Draw default connections and expand a visible selection by one hop. */
 export function dominanceDrawingGraph<
-  T extends { id: number; level: number | null },
+  T extends { id: number; level: number | null; concealed?: boolean },
 >(
   nodes: readonly T[],
   links: readonly DominanceLink[],
@@ -21,6 +21,18 @@ export function dominanceDrawingGraph<
   const validLinks = links.filter(
     (link) => byId.has(link.source) && byId.has(link.target),
   );
+  // Count distinct dominated players in the complete graph, before visibility filters.
+  const concealedOpponents = new Map<number, Set<number>>();
+  for (const link of validLinks) {
+    if (link.source === link.target || !byId.get(link.source)!.concealed)
+      continue;
+    let opponents = concealedOpponents.get(link.source);
+    if (!opponents) {
+      opponents = new Set<number>();
+      concealedOpponents.set(link.source, opponents);
+    }
+    opponents.add(link.target);
+  }
   const highlightedIds = selection === null ? null : new Set([selection]);
   if (highlightedIds) {
     for (const link of validLinks) {
@@ -34,7 +46,9 @@ export function dominanceDrawingGraph<
     const base =
       visibleIds.has(link.source) &&
       visibleIds.has(link.target) &&
-      (link.primary || byId.get(link.target)!.level === 1);
+      (link.primary ||
+        byId.get(link.target)!.level === 1 ||
+        (concealedOpponents.get(link.source)?.size ?? 0) >= 3);
     return base || incident
       ? [{ ...link, dimmed: selection !== null && !incident }]
       : [];

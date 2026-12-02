@@ -4,6 +4,7 @@ import { dominanceSnapshots } from "@/db/schema";
 import { archiveContentHash } from "./archive-read-model";
 import { leaderboardSource } from "./player-leaderboard-cache";
 import { rankingSnapshotSources } from "./ranking-snapshot-cache";
+import { dominanceSnapshot } from "./player-dominance-snapshot";
 
 // Bump when dominance/relationship/pp selection rules or the saved shape change.
 export const DOMINANCE_PROJECTOR = 1;
@@ -78,6 +79,34 @@ export async function matchingDominanceSnapshot(
     .orderBy(desc(dominanceSnapshots.calculatedAt), desc(dominanceSnapshots.id))
     .limit(1);
   return snapshot;
+}
+
+/** Newest usable graph for this scope, regardless of source freshness. Empty or
+ * malformed newer versions must not hide an older populated snapshot. */
+export async function latestPopulatedDominanceSnapshot(
+  reader: Reader,
+  scope: string,
+) {
+  for (let offset = 0; ; offset++) {
+    const [saved] = await reader
+      .select({ result: dominanceSnapshots.result })
+      .from(dominanceSnapshots)
+      .where(
+        and(
+          eq(dominanceSnapshots.scope, scope),
+          sql`${dominanceSnapshots.result}->'nodes'->0 IS NOT NULL`,
+        ),
+      )
+      .orderBy(
+        desc(dominanceSnapshots.calculatedAt),
+        desc(dominanceSnapshots.id),
+      )
+      .limit(1)
+      .offset(offset);
+    if (!saved) return null;
+    const parsed = dominanceSnapshot.safeParse(saved.result);
+    if (parsed.success && parsed.data.nodes.length) return parsed.data;
+  }
 }
 
 /** Check presence without transferring saved graphs to a worker. */

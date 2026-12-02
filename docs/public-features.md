@@ -188,14 +188,16 @@ connections never merge factions. Roots have outgoing connections but no incomin
 connection in the final union graph. Primary-parent cycles form explicitly rootless
 factions, represented by the lowest UID in the cycle; tails entering a cycle share
 its faction without being marked as cycle members. A primary-chain endpoint that
-still has another incoming connection is also rootless. Groups containing only one
-player are isolated players, even when they have secondary connections to other
-groups. They are never roots and do not count as factions or receive faction
-codes. Each isolated player is placed near their most frequent valid teammate
+still has another incoming connection is also rootless. A player is isolated only
+when they have no connections to any other player in the complete graph. Singleton
+groups with secondary connections are concealed players, including when those edges
+are hidden in the default drawing. Both kinds are never roots and do not count as
+factions or receive faction codes. Each isolated or concealed player is placed near
+their most frequent valid teammate
 from the selected seasons, using the existing teammate ranking (shared reviewed
 map appearances, then saved pp and player ID for ties). Nearby positions expand
 outward until a clear slot is found, avoiding node labels and primary edges.
-Teammates that are themselves isolated are placed first when possible; mutual
+Teammates that are themselves isolated or concealed are placed first when possible; mutual
 preferences and longer cycles use a stable starting point. Players without a
 usable teammate fall back to the free gaps between factions. These placement
 hints add no relationship edges and do not affect factions or layers. Seeded
@@ -208,11 +210,17 @@ values are omitted from the average; cores with no available values rank last
 among equally sized factions. Remaining ties use the faction's stable UID.
 Codes are assigned in order `A`–`Z`, then `a`–`z`, continuing with `AA`, `AB`, …
 after the first 52 factions. Filters retain these codes from the complete graph.
+Avatar backgrounds and the selected player's colour swatch share a 26-colour
+palette assigned in this faction order, repeating after 26 factions. Internal
+edges use a faint tint of their faction colour; cross-faction edges retain the
+original neutral stroke (white in dark mode). Secondary edges retain brighter
+dashes. Filtering and selection do not reassign colours. Isolated players retain
+the neutral muted colour.
 
 Circular SVG nodes contain each player's cached osu! avatar, with an initial as a
 fallback. Circle diameters follow primary-parent layers, with five fixed increases
 above the 24-unit base: layers 1–5 use 2×, 1.8×, 1.6×, 1.4× and 1.2× respectively;
-layer 6 onward and isolated players use 1×. The maximum diameter is 48 units.
+layer 6 onward and isolated or concealed players use 1×. The maximum diameter is 48 units.
 Win–loss margins and subtree scores do not affect circle size. Layers are computed
 from the complete graph before filtering; primary-cycle members share layer 1.
 At 1:1 zoom graph units equal CSS pixels; zoom scales all nodes uniformly.
@@ -229,8 +237,12 @@ branches still prefer clear, similarly sized connections. Pathologically crowded
 trees use a bounded fallback along each branch's existing direction. It keeps
 node labels apart before display spacing is applied but can introduce long
 primary edges, crossings or edges through other nodes.
-By default, only secondary edges pointing to layer 1 (a top player or central
-cycle) are drawn, using brighter, higher-contrast dashes. Selecting a player also
+By default, secondary edges pointing to layer 1 (a top player or central
+cycle) are drawn, along with outgoing edges from concealed players who dominate
+at least three distinct other players in the complete graph. This count ignores
+incoming, duplicate, self and dangling connections and does not change with
+filtering or selection. These default edges still require both endpoints to pass
+the current filter. Secondary edges use brighter, higher-contrast dashes. Selecting a player also
 reveals every incoming and outgoing connection for that player, including hidden
 secondary edges and direct neighbours outside the current faction filter. The
 selected player and all directly connected players stay bright; players two or
@@ -265,8 +277,8 @@ the best-connected member of the faction `A` top cycle is `A1α`. Filtering or
 selection does not change these ranks. Greek suffixes identify cycle members and
 are not inherited by descendants. Localized details and hover text separate the
 faction, layer and cycle suffix, for example `第A派系·第1层·环内α` or
-`Faction A · Layer 1 · Cycle member α`. Isolates show
-the isolated-player label instead of a numbered layer. These labels are derived
+`Faction A · Layer 1 · Cycle member α`. Isolated and concealed players show
+their respective label instead of a numbered layer. These labels are derived
 for display only and do not change the saved-read schema.
 
 Pan, wheel/pinch zoom, zoom buttons, reset, faction filtering and searchable
@@ -285,7 +297,8 @@ current season graph see an explanation and a disabled control. Remote Developer
 credentials are not used as the browser viewer's identity. Nodes remain fixed as
 the view moves. Faction filtering normally shows internal edges; selecting a
 player temporarily adds their direct cross-faction connections. Player details
-retain all cross-faction connections; isolated players have their own filter.
+retain all cross-faction connections; isolated and concealed players have separate
+filters and counts.
 The selected player's details show distinct directly dominated opponents and
 directly dominating opponents. Counts include secondary and cross-faction
 connections from the complete graph, even when those edges are hidden, and do not

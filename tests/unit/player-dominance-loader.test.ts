@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   remote: vi.fn(),
   tournaments: vi.fn(),
   directory: vi.fn(),
+  freshTournaments: vi.fn(),
+  freshDirectory: vi.fn(),
   plays: vi.fn(),
   statistics: vi.fn(),
   derived: vi.fn(),
@@ -16,6 +18,10 @@ vi.mock("../../src/lib/data-source", () => ({ remoteMode: mocks.remote }));
 vi.mock("../../src/lib/frontend-data", () => ({
   frontendTournaments: mocks.tournaments,
   frontendPlayers: mocks.directory,
+}));
+vi.mock("../../src/lib/public-read-models", () => ({
+  publicTournamentListModel: mocks.freshTournaments,
+  publicPlayerDirectoryModel: mocks.freshDirectory,
 }));
 vi.mock("../../src/lib/player-map-performance", () => ({
   publicSeasonMapPlays: mocks.plays,
@@ -72,6 +78,12 @@ beforeEach(() => {
   mocks.directory.mockResolvedValue({
     rows: [person(1), person(2), person(3)],
   });
+  mocks.freshTournaments.mockResolvedValue([
+    { slug: "season", name: "Season" },
+  ]);
+  mocks.freshDirectory.mockResolvedValue({
+    rows: [person(1), person(2), person(3)],
+  });
   mocks.plays.mockResolvedValue(duel(1, 1, 2));
   mocks.statistics.mockResolvedValue({ statistics: new Map() });
   mocks.derived.mockResolvedValue(new Map());
@@ -82,6 +94,67 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("public whole-population dominance loader", () => {
+  it("uses fresh local publication and directory reads instead of the page's cached inputs", async () => {
+    mocks.tournaments.mockResolvedValue([{ slug: "withdrawn", name: "Old" }]);
+    mocks.directory.mockResolvedValue({ rows: [person(99)] });
+    mocks.freshTournaments.mockResolvedValue([
+      { slug: "current", name: "Current" },
+    ]);
+    mocks.freshDirectory.mockResolvedValue({ rows: [person(4), person(5)] });
+    mocks.plays.mockResolvedValue(duel(1, 4, 5));
+
+    const result = await playerDominanceGraph(undefined, true, true);
+
+    expect(mocks.tournaments).not.toHaveBeenCalled();
+    expect(mocks.directory).not.toHaveBeenCalled();
+    expect(mocks.freshTournaments).toHaveBeenCalledTimes(1);
+    expect(mocks.freshDirectory.mock.calls).toEqual([["current"]]);
+    expect(mocks.plays.mock.calls).toEqual([["current", true]]);
+    expect(result.nodes.map((node) => node.id)).toEqual([4, 5]);
+    expect(result.links).toEqual([
+      { source: 4, target: 5, wins: 1, losses: 0, primary: true },
+    ]);
+  });
+
+  it("validates a fresh selected season against current saved publication", async () => {
+    mocks.tournaments.mockResolvedValue([{ slug: "withdrawn", name: "Old" }]);
+
+    await expect(
+      playerDominanceGraph("withdrawn", true, true),
+    ).rejects.toMatchObject({ status: 404 });
+
+    expect(mocks.tournaments).not.toHaveBeenCalled();
+    expect(mocks.freshTournaments).toHaveBeenCalledTimes(1);
+    expect(mocks.freshDirectory).not.toHaveBeenCalled();
+    expect(mocks.directory).not.toHaveBeenCalled();
+    expect(mocks.plays).not.toHaveBeenCalled();
+  });
+
+  it("propagates failed fresh directory reads in strict projection mode", async () => {
+    mocks.freshDirectory.mockRejectedValue(new Error("fresh read failed"));
+
+    await expect(playerDominanceGraph("season", true, true)).rejects.toThrow(
+      "fresh read failed",
+    );
+
+    expect(mocks.directory).not.toHaveBeenCalled();
+    expect(mocks.plays).not.toHaveBeenCalled();
+  });
+
+  it("keeps fresh requests on remote resources when the database channel is remote", async () => {
+    mocks.remote.mockReturnValue(true);
+
+    const result = await playerDominanceGraph(undefined, true, true);
+
+    expect(mocks.tournaments).toHaveBeenCalledTimes(1);
+    expect(mocks.directory.mock.calls).toEqual([["season"]]);
+    expect(mocks.plays.mock.calls).toEqual([["season"]]);
+    expect(mocks.freshTournaments).not.toHaveBeenCalled();
+    expect(mocks.freshDirectory).not.toHaveBeenCalled();
+    expect(mocks.db).not.toHaveBeenCalled();
+    expect(result.nodes.map((node) => node.id)).toEqual([1, 2, 3]);
+  });
+
   it("loads public resources once per season and never accesses local DB or BP data in remote mode", async () => {
     mocks.remote.mockReturnValue(true);
     mocks.tournaments.mockResolvedValue([

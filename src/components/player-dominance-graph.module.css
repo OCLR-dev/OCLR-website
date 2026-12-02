@@ -71,6 +71,7 @@
 }
 
 .layout {
+  --dominance-sidebar-duration: 240ms;
   display: grid;
   height: 100%;
   min-height: 0;
@@ -80,6 +81,7 @@
   border-radius: 0;
   overflow: hidden;
   background: var(--site-surface, var(--color-surface));
+  transition: grid-template-columns var(--dominance-sidebar-duration) ease;
 }
 
 .layout[data-sidebar-expanded="false"] {
@@ -109,23 +111,36 @@
 
 .primaryLink,
 .topLevelLink {
+  --dominance-link-color: var(--site-muted, var(--color-muted));
   fill: none;
-  stroke: var(--site-muted, var(--color-muted));
+  /* Follow the source avatar's faction hue; a little foreground keeps both
+     deep colours on dark surfaces and yellow on light surfaces visible. */
+  stroke: color-mix(
+    in srgb,
+    var(--dominance-link-color) 80%,
+    var(--site-foreground, var(--color-foreground))
+  );
   stroke-width: 1.5;
 }
 
 .primaryLink {
-  opacity: 0.85;
+  opacity: 0.6;
 }
 
 .topLevelLink {
+  stroke-width: 1.75;
+  stroke-dasharray: 4 4;
+  opacity: 0.8;
+}
+
+/* Cross-faction edges retain the original neutral, high-contrast stroke. */
+.primaryLink[data-cross-faction="true"],
+.topLevelLink[data-cross-faction="true"] {
   stroke: color-mix(
     in srgb,
     var(--site-foreground, var(--color-foreground)) 80%,
     var(--site-surface, var(--color-surface))
   );
-  stroke-width: 1.75;
-  stroke-dasharray: 4 4;
   opacity: 1;
 }
 
@@ -180,6 +195,24 @@
   pointer-events: none;
 }
 
+.avatar {
+  opacity: 0;
+}
+
+.avatar[data-loaded="true"] {
+  opacity: 1;
+  animation: avatar-fade-in 240ms ease;
+}
+
+@keyframes avatar-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .focusRing {
   stroke: transparent;
   stroke-width: 2;
@@ -199,15 +232,22 @@
   position: relative;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  /* Let the toggle straddle the boundary between the graph and sidebar. */
+  overflow: visible;
   border-inline-start: 1px solid var(--site-border, var(--color-border));
 }
 
 .sidebarToggle {
   position: absolute;
   z-index: 1;
-  top: 0.5rem;
-  left: 0.5rem;
+  top: 1.25rem;
+  left: 0;
+  translate: -50% 0;
+  /* Theme button effects must not move this boundary control. */
+  transform: none !important;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -215,11 +255,9 @@
   padding: 0;
   border: 1px solid
     var(--site-control-border, var(--site-border, var(--color-border)));
-  border-radius: 0.5rem;
+  border-radius: 50%;
   background: var(--site-surface, var(--color-surface));
   color: var(--site-foreground, var(--color-foreground));
-  font: inherit;
-  font-size: 1.25rem;
   cursor: pointer;
 }
 
@@ -227,14 +265,33 @@
   background: var(--site-background, var(--color-background));
 }
 
-.narrowToggleIcon {
-  display: none;
+.sidebarToggleIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+  pointer-events: none;
+}
+
+.sidebarToggle[aria-expanded="false"] .sidebarToggleIcon {
+  transform: rotate(180deg);
 }
 
 .sidebar {
+  /* Keep the content stable while its grid track slides off screen. */
+  min-width: calc(18rem - 1px);
   height: 100%;
   overflow: auto;
-  padding: 4rem 1.25rem 1.25rem;
+  padding: 1.25rem 1.25rem 1.25rem 2rem;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--dominance-sidebar-duration) ease,
+    visibility 0s;
+}
+
+.layout[data-sidebar-expanded="false"] .sidebar {
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s, var(--dominance-sidebar-duration);
 }
 
 .controls,
@@ -407,12 +464,13 @@
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 50%);
+    transition-property: grid-template-rows;
   }
 
   .layout[data-sidebar-expanded="false"] {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 3.75rem;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 3.75rem);
   }
 
   .sidebarPanel {
@@ -421,15 +479,36 @@
   }
 
   .sidebarToggle {
-    right: 0.5rem;
+    top: 0;
+    right: 1.25rem;
     left: auto;
+    translate: 0 -50%;
   }
 
-  .wideToggleIcon {
-    display: none;
+  .sidebarToggleIcon {
+    transform: rotate(90deg);
   }
 
-  .narrowToggleIcon {
-    display: inline;
+  .sidebarToggle[aria-expanded="false"] .sidebarToggleIcon {
+    transform: rotate(-90deg);
+  }
+
+  .sidebar {
+    min-width: 0;
+    padding: 1.25rem;
+  }
+
+  .sidebarHeader {
+    padding-right: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout {
+    --dominance-sidebar-duration: 0s;
+  }
+
+  .avatar[data-loaded="true"] {
+    animation: none;
   }
 }
