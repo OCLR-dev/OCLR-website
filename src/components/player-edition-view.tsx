@@ -54,6 +54,7 @@ export function PlayerEditionView({
   mapPerformance,
   mapByEdition,
   relationships,
+  dominanceEnabled,
   mra,
   derivedPp = null,
   timelines,
@@ -75,6 +76,7 @@ export function PlayerEditionView({
   mapPerformance: PlayerMapPerformance | null;
   mapByEdition: Record<string, PlayerMapPerformance>;
   relationships?: PlayerRelationshipEdition[];
+  dominanceEnabled?: boolean;
   mra: number | null;
   derivedPp?: number | null;
   timelines: Record<string, PlayerTimeline>;
@@ -132,8 +134,9 @@ export function PlayerEditionView({
       record: summarizePlayerRelationships(editions),
       edition: selected,
       unavailable: editions.some((entry) => entry.unavailable),
+      dominanceEnabled,
     };
-  }, [osuId, relationships, selected]);
+  }, [osuId, relationships, selected, dominanceEnabled]);
   const selectedMapPerformance = selected
     ? (mapByEdition[selected] ?? null)
     : mapPerformance;

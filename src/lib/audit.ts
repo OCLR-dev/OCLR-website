@@ -121,9 +121,15 @@ const projection = sql`
     COALESCE(details->>'imageId', kind), details->'before', details->'after',
     details - 'before' - 'after', created_at FROM osu_image_events
   UNION ALL
-  SELECT 'site', id, NULL::text, actor_id, 'site_appearance_changed', 'site', 'site settings', '1',
-    jsonb_build_object('defaultAppearance', before_appearance, 'revision', revision - 1),
-    jsonb_build_object('defaultAppearance', after_appearance, 'revision', revision),
+  SELECT 'site', id, NULL::text, actor_id,
+    CASE WHEN before_dominance_enabled <> after_dominance_enabled THEN 'site_dominance_changed' ELSE 'site_appearance_changed' END,
+    'site', 'site settings', '1',
+    CASE WHEN before_dominance_enabled <> after_dominance_enabled
+      THEN jsonb_build_object('dominanceEnabled', before_dominance_enabled, 'revision', revision - 1)
+      ELSE jsonb_build_object('defaultAppearance', before_appearance, 'revision', revision - 1) END,
+    CASE WHEN before_dominance_enabled <> after_dominance_enabled
+      THEN jsonb_build_object('dominanceEnabled', after_dominance_enabled, 'revision', revision)
+      ELSE jsonb_build_object('defaultAppearance', after_appearance, 'revision', revision) END,
     '{}'::jsonb, created_at FROM site_setting_events
   UNION ALL
   SELECT 'chat_prompt', id, NULL::text, actor_id, 'chat_prompt_updated', 'site', 'site settings', 'chat',

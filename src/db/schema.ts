@@ -73,6 +73,7 @@ export const siteSettings = pgTable(
       .$type<import("@/lib/preferences").Appearance>()
       .notNull()
       .default("default"),
+    dominanceEnabled: boolean("dominance_enabled").notNull().default(false),
     revision: integer("revision").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -97,6 +98,12 @@ export const siteSettingEvents = pgTable(
     ),
     before: text("before_appearance").notNull(),
     after: text("after_appearance").notNull(),
+    beforeDominanceEnabled: boolean("before_dominance_enabled")
+      .notNull()
+      .default(false),
+    afterDominanceEnabled: boolean("after_dominance_enabled")
+      .notNull()
+      .default(false),
     revision: integer("revision").notNull().unique(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -106,7 +113,7 @@ export const siteSettingEvents = pgTable(
     check("site_setting_events_revision", sql`${t.revision} > 0`),
     check(
       "site_setting_events_appearances",
-      sql`${t.before} IN ('default', 'cute-pastel', 'swiss-minimal', 'claymorphism', 'manga-halftone', 'glassmorphism', 'esports-broadcast', 'retro-arcade', 'frutiger-aero', 'skyline-pop', 'glacier-blue', 'sakura-circuit', 'graphite-arena', 'orbital-pulse', 'prism-overture', 'azure-brush', 'verdant-prelude', 'chromatic-origins', 'frost-waltz') AND ${t.after} IN ('default', 'cute-pastel', 'swiss-minimal', 'claymorphism', 'manga-halftone', 'glassmorphism', 'esports-broadcast', 'retro-arcade', 'frutiger-aero', 'skyline-pop', 'glacier-blue', 'sakura-circuit', 'graphite-arena', 'orbital-pulse', 'prism-overture', 'azure-brush', 'verdant-prelude', 'chromatic-origins', 'frost-waltz') AND ${t.before} <> ${t.after}`,
+      sql`${t.before} IN ('default', 'cute-pastel', 'swiss-minimal', 'claymorphism', 'manga-halftone', 'glassmorphism', 'esports-broadcast', 'retro-arcade', 'frutiger-aero', 'skyline-pop', 'glacier-blue', 'sakura-circuit', 'graphite-arena', 'orbital-pulse', 'prism-overture', 'azure-brush', 'verdant-prelude', 'chromatic-origins', 'frost-waltz') AND ${t.after} IN ('default', 'cute-pastel', 'swiss-minimal', 'claymorphism', 'manga-halftone', 'glassmorphism', 'esports-broadcast', 'retro-arcade', 'frutiger-aero', 'skyline-pop', 'glacier-blue', 'sakura-circuit', 'graphite-arena', 'orbital-pulse', 'prism-overture', 'azure-brush', 'verdant-prelude', 'chromatic-origins', 'frost-waltz') AND (${t.before} <> ${t.after} OR ${t.beforeDominanceEnabled} <> ${t.afterDominanceEnabled})`,
     ),
   ],
 );

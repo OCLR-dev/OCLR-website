@@ -8309,6 +8309,12 @@
                 { "type": "string", "const": "chromatic-origins" }
               ]
             },
+            "dominanceEnabled": {
+              "anyOf": [
+                { "type": "null", "x-oclr-undefined": true },
+                { "type": "boolean" }
+              ]
+            },
             "revision": { "type": "number" },
             "updatedAt": {
               "type": "string",
@@ -8324,6 +8330,12 @@
           "properties": {
             "id": { "type": "number" },
             "defaultAppearance": { "type": "string", "const": "default" },
+            "dominanceEnabled": {
+              "anyOf": [
+                { "type": "null", "x-oclr-undefined": true },
+                { "type": "boolean" }
+              ]
+            },
             "revision": { "type": "number" },
             "updatedAt": { "type": "null" }
           },
@@ -9141,6 +9153,12 @@
         { "$ref": "#/$defs/Read9c2188951a50" },
         { "$ref": "#/$defs/Read1b80af68e444" }
       ]
+    },
+    "publicSiteFeatures": {
+      "type": "object",
+      "properties": { "dominanceEnabled": { "type": "boolean" } },
+      "required": ["dominanceEnabled"],
+      "additionalProperties": false
     },
     "publicContributors": {
       "type": "array",

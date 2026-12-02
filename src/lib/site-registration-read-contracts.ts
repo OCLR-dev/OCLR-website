@@ -31,6 +31,7 @@ const settingSchema = <Appearance extends z.ZodType, Updated extends z.ZodType>(
   z.strictObject({
     id: z.number(),
     defaultAppearance: appearance,
+    dominanceEnabled: z.boolean().optional(),
     revision: z.number(),
     updatedAt,
   });
@@ -63,6 +64,7 @@ const grant = {
 const nullableScope = z.union([z.null(), z.array(z.string())]);
 
 export const siteRegistrationReadContracts = {
+  publicSiteFeatures: z.strictObject({ dominanceEnabled: z.boolean() }),
   ownEligibility: z.union([
     z.null(),
     z.strictObject({
