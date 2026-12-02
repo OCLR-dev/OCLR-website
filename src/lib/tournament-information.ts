@@ -109,7 +109,7 @@ export function informationPreview(slug: string): TournamentInformation | null {
       },
       { label: "选秀直播间", href: `${base}/draft` },
       { label: "赛事对阵", href: `${base}/bracket` },
-      { label: "比赛结果", href: `${base}/results` },
+      { label: "比赛结果", href: `${base}/schedule?status=recorded` },
     ],
     teams: [
       {

@@ -1,4 +1,5 @@
 import { EventStatistics } from "@/components/event-statistics";
+import { RoundRatings } from "@/components/round-ratings";
 import { archiveMatchLabel } from "@/lib/archive-match-label";
 import {
   publicArchiveStatistics,
@@ -9,7 +10,7 @@ import { previewScores, type EventScore } from "@/lib/event-statistics";
 import { HttpError } from "@/lib/http";
 import { remotePage } from "@/lib/remote-page";
 import { remoteMode } from "@/lib/data-source";
-import { publicSeasonSeries } from "@/lib/ratings";
+import { publicRoundRatings, publicSeasonSeries } from "@/lib/ratings";
 import { archiveSeasonSeries } from "@/lib/season-series-source";
 import { notFound } from "next/navigation";
 
@@ -65,15 +66,16 @@ async function Issue271Page({
   }
   // Use one archive release for both projections. A missing archive selects the live reader;
   // an empty or partial release is not supplemented with games from another authority.
-  const series = coverage
-    ? archiveSeasonSeries(coverage)
-    : await publicSeasonSeries(slug);
+  const [series, rounds] = coverage
+    ? ([archiveSeasonSeries(coverage), null] as const)
+    : await Promise.all([publicSeasonSeries(slug), publicRoundRatings(slug)]);
   return (
     <EventStatistics
       edition={slug}
       scores={coverage ? scores : (preview ?? [])}
       coverage={coverage}
       series={series}
+      roundRatings={rounds && <RoundRatings slug={slug} data={rounds} />}
     />
   );
 }

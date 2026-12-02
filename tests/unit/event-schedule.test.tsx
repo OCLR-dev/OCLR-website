@@ -91,10 +91,10 @@ function competition(fixtures: PublicFixture[], rules: StandingsRules | null) {
     databaseAuthority: true,
   };
 }
-async function render() {
+async function render(status?: string) {
   const element = await Schedule({
     params: Promise.resolve({ edition: edition.slug }),
-    searchParams: Promise.resolve({}),
+    searchParams: Promise.resolve({ status }),
   });
   return new Response(await renderToReadableStream(element)).text();
 }
@@ -106,9 +106,27 @@ describe("published schedule semantics", () => {
   });
   it("uses the shared themed page heading for the live schedule", async () => {
     vi.mocked(publicCompetition).mockResolvedValue(competition([], policy));
-    expect(await render()).toContain(
-      '<header class="page-heading"><h1>Schedule</h1></header>',
+    const html = await render();
+    expect(html).toContain('<header class="page-heading"><h1>Schedule</h1>');
+    expect(html).toContain(
+      `href="/tournaments/${edition.slug}/results/awards"`,
     );
+  });
+  it("lists a published group result while the bracket is showing a live knockout match", async () => {
+    const group = fixture();
+    const knockout = {
+      ...fixture(teams[1], teams[2]),
+      stage: "knockout" as const,
+      status: "in_progress" as const,
+      result: null,
+    };
+    vi.mocked(publicCompetition).mockResolvedValue(
+      competition([group, knockout], policy),
+    );
+    const html = await render("recorded");
+    expect(html).toContain(`data-match-id="${knockout.id}"`);
+    expect(html).toContain(`id="row-${group.id}"`);
+    expect(html).not.toContain(`id="row-${knockout.id}"`);
   });
   it.each([
     ["in_progress", "GROUP STAGE"],
@@ -155,7 +173,10 @@ describe("published schedule semantics", () => {
         competition([match], policy),
       );
       const html = await render();
-      expect(html.match(new RegExp(label, "g"))).toHaveLength(2);
+      expect(html).toContain(
+        `data-status-tone="${status === "ended" ? "completed" : "cancelled"}">${label}</`,
+      );
+      expect(html).toContain(`<small>${label}</small>`);
       expect(html).toContain(`data-status="${status}"`);
       expect(html).toContain(
         `/tournaments/${edition.slug}/matches/${match.id}`,

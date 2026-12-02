@@ -39,6 +39,7 @@ export type EventMatch = {
   redBan?: string;
   blueBan?: string;
   mp?: string;
+  mpId?: number | null;
   vod?: string;
   referee?: string;
   streamer?: string;
@@ -127,6 +128,7 @@ export function eventPreview(slug: string) {
         red: red.name,
         blue: blue.name,
         score,
+        recorded: true,
         first: m % 2 ? "red" : "blue",
         redBan: "HR2 · HD1",
         blueBan: "NM2 · DT2",

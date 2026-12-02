@@ -16,6 +16,7 @@
 }
 .event-tools input,
 .event-tools select,
+.event-match-summary input,
 .event-section-heading select {
   min-width: 160px;
   max-width: 100%;
@@ -266,6 +267,46 @@
 }
 .event-match-summary {
   margin-top: 3rem;
+}
+.event-schedule[data-match-tools] > .page-heading,
+.event-schedule[data-match-tools] .event-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+.event-schedule[data-match-tools] > .page-heading {
+  justify-content: space-between;
+  align-items: center;
+}
+.event-schedule[data-match-tools] > .page-heading p {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.event-schedule[data-match-tools] > .page-heading a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.event-schedule[data-match-tools] .event-section-heading h2 {
+  margin-inline-end: auto;
+}
+.event-schedule[data-match-tools] .event-section-heading label {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .event-schedule[data-match-tools] .event-section-heading h2 {
+    flex-basis: 100%;
+  }
+  .event-schedule[data-match-tools] .event-section-heading label {
+    flex: 1 1 10rem;
+  }
+  .event-schedule[data-match-tools] .event-section-heading :is(select, input) {
+    width: 100%;
+    min-width: 0;
+  }
 }
 .event-table {
   width: 100%;

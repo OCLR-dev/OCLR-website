@@ -31,7 +31,7 @@ export function publicTournamentSection(path: string, base: string) {
         : null;
   if (suffix === null) return null;
   if (suffix === "participants") return "players";
-  if (suffix === "matches") return "schedule";
+  if (suffix === "matches" || suffix === "results") return "schedule";
   if (["register", "rules"].includes(suffix)) return "";
   return suffix;
 }

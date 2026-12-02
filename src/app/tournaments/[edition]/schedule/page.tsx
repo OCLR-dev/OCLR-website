@@ -62,9 +62,12 @@ async function Issue271Page({
   if (preview)
     return (
       <EventSchedule
+        key={statusFilter}
         edition={slug}
         matches={preview.matches}
         timeZone="UTC+8"
+        initialStatus={statusFilter}
+        showMatchTools
       />
     );
   const [competition, tr, pools] = await Promise.all([
@@ -102,6 +105,7 @@ async function Issue271Page({
     red: f.home.team?.name ?? f.home.label,
     blue: f.away.team?.name ?? f.away.label,
     score: f.result ? [f.result.homeWins, f.result.awayWins] : null,
+    recorded: Boolean(f.result),
     winner: f.result?.winnerTeamId
       ? f.result.winnerTeamId === f.home.team?.id
         ? 0
@@ -111,6 +115,7 @@ async function Issue271Page({
       : null,
     status: f.status,
     mp: f.result?.mpUrl ?? undefined,
+    mpId: f.result?.mpId ?? undefined,
     vod: f.result?.vodUrl ?? undefined,
     sourceRed: f.home.sourceId ?? undefined,
     sourceBlue: f.away.sourceId ?? undefined,
@@ -118,10 +123,12 @@ async function Issue271Page({
   }));
   return (
     <EventSchedule
+      key={statusFilter}
       edition={slug}
       matches={matches}
       groups={competition?.groups}
       defaultPhase={openingStage(fixtures)}
+      initialStatus={statusFilter}
       stageArtwork={stageArtwork}
       liveBracket
     />

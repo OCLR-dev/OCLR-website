@@ -94,7 +94,6 @@ test.describe("anonymous tournament competition center", () => {
         "/tournaments/test-cup/players",
         "/tournaments/test-cup/mappools",
         "/tournaments/test-cup/schedule",
-        "/tournaments/test-cup/results",
         "/tournaments/test-cup/bracket",
         "/tournaments/test-cup/participants",
         "/tournaments/test-cup/teams",
@@ -160,39 +159,23 @@ test.describe("anonymous tournament competition center", () => {
         }),
       ).toBeVisible();
       await page.goto("/tournaments/test-cup/results");
-      await expect(
-        page.getByRole("heading", {
-          level: 2,
-          name: "Knockout Stage · Synthetic Review Round",
-          exact: true,
-        }),
-      ).toBeVisible();
-      await page
-        .getByRole("searchbox", { name: "Search matches" })
-        .fill("NO_MATCHING_TEAM");
-      await expect(
-        page.getByText("No published fixtures match these filters.", {
-          exact: false,
-        }),
-      ).toBeVisible();
-      await page.getByRole("searchbox", { name: "Search matches" }).fill("");
-      await page
-        .getByRole("button", { name: "Knockout Stage", exact: true })
-        .click();
-      await expect(
-        page.getByRole("link", {
-          name: "Synthetic Reviewed Fixture",
-          exact: true,
-        }),
-      ).toBeVisible();
+      await expect(page).toHaveURL(/\/schedule\?status=recorded(?:#.*)?$/);
+      const summary = page.getByRole("region", { name: "Match information" });
+      const match = summary.getByRole("link", {
+        name: "Synthetic Reviewed Fixture",
+        exact: true,
+      });
+      const search = page.getByRole("searchbox", { name: "Search matches" });
+      await search.fill("NO_MATCHING_TEAM");
+      await expect(summary.getByText("No matches in this view.")).toBeVisible();
+      await search.fill("999001");
+      await expect(match).toBeVisible();
       await command({ action: "unpublish" });
       expect(
         (await (await context.request.get(publicEndpoint)).json()).result,
       ).toBeNull();
       await page.reload();
-      await expect(
-        page.getByText("Published result", { exact: true }),
-      ).toHaveCount(0);
+      await expect(match).toHaveCount(0);
       expect((await context.request.get(privateEndpoint)).status()).toBe(401);
       expect(
         (

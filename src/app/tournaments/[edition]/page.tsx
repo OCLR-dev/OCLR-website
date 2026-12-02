@@ -121,10 +121,7 @@ async function OverviewContent({
       { label: tr("Players"), href: `${base}/players` },
       ...(draft ? [{ label: tr("Live draft"), href: `${base}/draft` }] : []),
       ...(hasFixtures
-        ? [
-            { label: tr("Bracket"), href: `${base}/bracket` },
-            { label: tr("Results"), href: `${base}/results` },
-          ]
+        ? [{ label: tr("Bracket"), href: `${base}/bracket` }]
         : []),
     ],
     teams: teams.map((team) => ({
