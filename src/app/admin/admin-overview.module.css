@@ -4,29 +4,8 @@
   min-width: 0;
 }
 
-.heroBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.85rem 1.25rem;
-}
-
-.heroHeading {
-  min-width: 0;
-  flex: 1 1 18rem;
-}
-
-.heroHeading > :global(*) {
+.overviewStack > :global(.page-heading) {
   margin-bottom: 0;
-}
-
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0;
 }
 
 /* 1. KPI Summary Strip */
@@ -281,60 +260,8 @@
   flex: none;
 }
 
-/* 2C. Global Operations Quick Strip */
-.globalStrip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.85rem;
-  border: 1px solid var(--site-border);
-  background: var(--site-surface);
-  min-width: 0;
-}
-
-.globalStripTitle {
-  margin: 0;
-  font-size: var(--text-label);
-  font-weight: 750;
-  color: var(--site-muted);
-  white-space: nowrap;
-}
-
-.globalLinks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.globalLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  border: 1px solid var(--site-border);
-  background: var(--site-raised);
-  color: var(--site-foreground);
-  font-size: var(--text-support);
-  font-weight: 650;
-  text-decoration: none;
-  transition:
-    border-color 140ms ease,
-    background-color 140ms ease;
-}
-
-.globalLink:is(:hover, :focus-visible) {
-  border-color: var(--site-accent);
-  background: var(--site-tint);
-}
-
 :global([data-appearance="retro-arcade"]) .kpiCard,
-:global([data-appearance="retro-arcade"]) .shortcutLink,
-:global([data-appearance="retro-arcade"]) .globalStrip {
+:global([data-appearance="retro-arcade"]) .shortcutLink {
   border-radius: 2px;
 }
 
@@ -348,12 +275,6 @@
 }
 
 @media (max-width: 600px) {
-  .heroBar {
-    align-items: stretch;
-  }
-  .heroActions {
-    width: 100%;
-  }
   .queueAction,
   .spotlightCta {
     width: 100%;
@@ -362,8 +283,7 @@
 
 @media (forced-colors: active) {
   .kpiCard,
-  .shortcutLink,
-  .globalLink {
+  .shortcutLink {
     border: 1px solid CanvasText;
   }
 }
