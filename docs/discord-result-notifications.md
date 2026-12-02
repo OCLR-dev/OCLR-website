@@ -90,6 +90,27 @@ once per update, even if multiple matches use the pool. Changes further in
 advance still appear in the channel. The worker rechecks eligibility before
 sending and skips matches that have already started.
 
+## Next knockout match
+
+When both opponents become confirmed on a published knockout fixture, the
+captains’ channel gets a **Next knockout match** card. The title opens the match;
+the card names both teams and the round, shows the start in each reader’s time
+zone (or **Not yet scheduled**) and links to the mappool once public. The webhook
+mentions both linked captains once per fixture and pairing. Publishing a result
+can determine the next opponents. A time edit or worker restart does not create
+a second opponent announcement.
+
+## Pending reschedule response
+
+A proposal that still needs the other captain’s response gets one reminder in
+the hour before the earlier of the official start and the earliest proposed
+start that can still be accepted. If the initial notice or a manual resend
+goes out during that hour, the worker waits until half the remaining time
+has elapsed before reminding the captain. The card mentions the captain who needs to
+respond. **Respond to the reschedule request** opens the captain’s page with the
+match selected. A counterproposal has its own response window. Answered,
+withdrawn and expired proposals stop qualifying.
+
 ## Match reminders
 
 The same captains’ channel receives a reminder 15 minutes before a published

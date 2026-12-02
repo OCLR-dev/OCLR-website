@@ -14,12 +14,14 @@ import {
 import { eq, sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import {
+  discordNextMatches,
   editionState,
   fixtureReferees,
   fixtures,
   matchGames,
   matchImports,
   matchResults,
+  mappools,
   resultAuditEvents,
   resultRevisions,
   staffRoles,
@@ -29,6 +31,8 @@ import {
   users,
 } from "../../src/db/schema";
 import { assignFixtureReferees, fixtureCommand } from "../../src/lib/fixtures";
+import { drainDiscordNextMatches } from "../../src/lib/discord-next-matches";
+import { saveDiscordResultSettings } from "../../src/lib/discord-result-settings";
 import { previewGroupSchedule } from "../../src/lib/group-schedule";
 import { previewKnockout } from "../../src/lib/knockout-schedule";
 import { doubleBracketMatches } from "../../src/lib/double-bracket-adapter";
@@ -156,6 +160,90 @@ describe.skipIf(!url)(
         ...(edit ? {} : { refereeIds: [referee.osuId] }),
       };
     }
+    it("suppresses stale knockout opponents on retry and posts the current public pairing with its start and pool", async () => {
+      const slug = "test-cup";
+      vi.stubEnv("OCLR_DISCORD_RESULT_KEY", "12".repeat(32));
+      await saveDiscordResultSettings(admin, slug, {
+        expectedRevision: 0,
+        enabled: false,
+        proposalsEnabled: true,
+        locale: "en",
+        proposalWebhookUrl:
+          "https://discord.com/api/webhooks/123456789012345677/synthetic",
+      });
+      const pools = await mappoolCommand(admin, slug, {
+        ...confirm,
+        action: "round_create",
+        stage: "knockout",
+        name: "Final",
+        position: 1,
+      });
+      const knockoutRound = pools.rounds.find((r) => r.stage === "knockout")!;
+      // A public pool in this round is optional for confirming opponents.
+      const [pool] = await db()
+        .insert(mappools)
+        .values({
+          editionSlug: slug,
+          roundId: knockoutRound.id,
+          name: "Final maps",
+          publishedAt: new Date(),
+        })
+        .returning();
+      const start = new Date(Date.now() + 3 * 3_600_000);
+      const fields = {
+        ...body(true),
+        roundId: knockoutRound.id,
+        mappoolId: pool.id,
+        scheduledAt: start.toISOString(),
+      };
+      const fixtures = (
+        await fixtureCommand(admin, slug, { ...fields, refereeIds: [] })
+      ).fixtures;
+      const match = fixtures.find((f) => f.roundId === knockoutRound.id)!;
+      await fixtureCommand(admin, slug, {
+        ...confirm,
+        action: "publish",
+        fixtureId: match.id,
+        expectedVersion: 0,
+        published: true,
+      });
+      const send = vi.fn<typeof fetch>(async () =>
+        Response.json({ id: "123456789012345678" }),
+      );
+      send.mockResolvedValueOnce(
+        new Response(null, { status: 429, headers: { "retry-after": "60" } }),
+      );
+      await drainDiscordNextMatches(send);
+      expect(send).toHaveBeenCalledTimes(1);
+      const third = await seedPublicDirectory(296001);
+      await fixtureCommand(admin, slug, {
+        ...fields,
+        action: "edit",
+        fixtureId: match.id,
+        expectedVersion: 1,
+        awayTeamId: third.teamId,
+      });
+      await db()
+        .update(discordNextMatches)
+        .set({ nextAttemptAt: new Date(0) });
+      await drainDiscordNextMatches(send);
+      expect(send).toHaveBeenCalledTimes(2);
+      const final = JSON.parse(String(send.mock.calls[1][1]?.body));
+      expect(final.allowed_mentions).toEqual({ parse: [] });
+      expect(final.embeds[0].description).toContain(
+        "Synthetic Directory Team 296001",
+      );
+      expect(JSON.stringify(final.embeds)).toContain(
+        `<t:${Math.floor(start.getTime() / 1000)}:`,
+      );
+      expect(JSON.stringify(final.embeds)).toContain(
+        `/tournaments/${slug}/mappools/${pool.id}`,
+      );
+      const states = await db()
+        .select({ status: discordNextMatches.status })
+        .from(discordNextMatches);
+      expect(states.map((r) => r.status).sort()).toEqual(["cancelled", "sent"]);
+    });
     it("saves unpublished team choices privately and retains publication and result gates", async () => {
       await db()
         .update(teams)

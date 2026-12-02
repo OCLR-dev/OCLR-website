@@ -65,6 +65,7 @@ export async function scheduleWorkspace(actor: User, slug: string) {
                 and(
                   eq(scheduleRequests.editionSlug, slug),
                   eq(scheduleRequests.status, "waiting"),
+                  eq(deliveries.responseReminder, false),
                 ),
               )
           : [];

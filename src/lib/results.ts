@@ -1,3 +1,4 @@
+import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
   editionState,
@@ -224,6 +225,11 @@ export async function resultCommand(
           409,
           "Fixture or result changed. Refresh and review the authoritative state.",
         );
+      const queueNextMatches =
+        (c.action === "publish" || c.action === "approve_publish") &&
+        context.round?.stage === "knockout"
+          ? await prepareNextMatchNotices(tx, slug)
+          : undefined;
       const before = { ...state };
       let detail: Record<string, unknown> = {};
       if (c.action === "submit" || c.action === "submit_referee") {
@@ -550,6 +556,7 @@ export async function resultCommand(
         .select()
         .from(matchResults)
         .where(eq(matchResults.fixtureId, fixtureId));
+      await queueNextMatches?.();
       if (publicChanged) {
         await queueDiscordResult(
           tx,

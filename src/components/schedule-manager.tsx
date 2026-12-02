@@ -841,22 +841,30 @@ function FixtureEditor({
 export function ScheduleManager({
   slug,
   data: initial,
+  initialFixtureId,
   review = false,
 }: {
   slug: string;
   data: ScheduleWorkspace;
+  initialFixtureId?: string;
   review?: boolean;
 }) {
   const tr = useAppTranslations();
   const [workspace, setWorkspace] = useState(() => receiveSchedule(initial));
   const { data } = workspace;
   const [error, setError] = useState("");
+  const linkedFixture = initial.fixtures.find(
+    (fixture) => fixture.id === initialFixtureId,
+  );
   const [selected, setSelected] = useState(
+    linkedFixture?.id ??
     initial.fixtures.find((fixture) => fixture.eligible)?.id ??
       initial.fixtures[0]?.id ??
       "",
   );
-  const [status, setStatus] = useState(initial.admin ? "pending" : "all");
+  const [status, setStatus] = useState(
+    initial.admin && !linkedFixture ? "pending" : "all",
+  );
   const [round, setRound] = useState("");
   const reloadSequence = useRef(0);
   useEffect(

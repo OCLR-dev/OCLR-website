@@ -4,6 +4,7 @@ import {
   discordResultSettings as settings,
   discordScheduleDeliveries as deliveries,
   scheduleRequests,
+  users,
 } from "@/db/schema";
 import { and, asc, eq, gt, inArray, lte } from "drizzle-orm";
 import { fetch as discordFetch } from "undici";
@@ -23,15 +24,24 @@ import {
   type WebhookOutcome,
 } from "./discord-webhook-delivery";
 import { publicFixture } from "./public-competition";
-import { scheduleProposalTimes } from "./schedule-model";
+import { HttpError } from "./http-error";
+import { readScheduleContext } from "./schedule-data";
+import {
+  scheduleProposalTimes,
+  scheduleResponseReminderAt,
+  scheduleStatus,
+} from "./schedule-model";
 
 type Delivery = typeof deliveries.$inferSelect;
 type Outcome =
-  WebhookOutcome | { status: "cancelled"; failure: Delivery["failure"] };
+  | WebhookOutcome
+  | { status: "cancelled"; failure: Delivery["failure"] }
+  | { status: "deferred"; until: Date };
 const jobKey = (job: Delivery) =>
   and(
     eq(deliveries.requestId, job.requestId),
     eq(deliveries.version, job.version),
+    eq(deliveries.responseReminder, job.responseReminder),
   );
 
 async function claimProposal(now: Date) {
@@ -68,6 +78,101 @@ async function claimProposal(now: Date) {
   });
 }
 
+async function reminderTarget(
+  proposal: typeof scheduleRequests.$inferSelect,
+  respondingCaptain: number,
+) {
+  return db().transaction(
+    async (tx) => {
+      const [recipient] = await tx
+        .select({ osuId: users.osuId, username: users.username })
+        .from(users)
+        .where(eq(users.osuId, respondingCaptain));
+      if (!recipient) return null;
+      // Use the captain workspace's current eligibility, including appointments,
+      // active memberships, referee activity, result drafts and the saved basis.
+      let context;
+      try {
+        context = await readScheduleContext(
+          tx,
+          recipient,
+          proposal.editionSlug,
+        );
+      } catch (error) {
+        if (
+          error instanceof HttpError &&
+          (error.status === 403 || error.status === 404)
+        )
+          return null;
+        throw error;
+      }
+      const fixture = context.matches.find(
+        ({ fixture }) => fixture.id === proposal.fixtureId,
+      )?.fixture;
+      if (!fixture) return null;
+      const live = context.match(fixture);
+      if (
+        scheduleStatus(
+          proposal.status,
+          live.eligible,
+          proposal.basis,
+          live.basis,
+          proposal.proposedAt.toISOString(),
+          context.now,
+          proposal.proposedTimes,
+        ) !== "waiting"
+      )
+        return null;
+      return {
+        edition: context.state.configuration,
+        fixture: context.publicFixtures.find(
+          (match) => match.id === fixture.id,
+        ),
+      };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+}
+
+async function checkReminderTime(
+  job: Delivery,
+  proposal: typeof scheduleRequests.$inferSelect,
+  deadline: number,
+): Promise<Outcome | null> {
+  const [original] = await db()
+    .select({
+      status: deliveries.status,
+      nextAttemptAt: deliveries.nextAttemptAt,
+      updatedAt: deliveries.updatedAt,
+    })
+    .from(deliveries)
+    .where(
+      and(
+        eq(deliveries.requestId, job.requestId),
+        eq(deliveries.version, job.version),
+        eq(deliveries.responseReminder, false),
+      ),
+    );
+  const now = Date.now();
+  if (original?.status === "pending" || original?.status === "sending") {
+    // Give the original (including a manual re-send) time to finish its POST.
+    const afterOriginal = Math.max(
+      now + 10_000,
+      original.nextAttemptAt.getTime(),
+    );
+    return {
+      status: "deferred",
+      until: new Date(Math.min(afterOriginal, deadline)),
+    };
+  }
+  const notifiedAt = Math.max(
+    proposal.updatedAt.getTime(),
+    original?.updatedAt.getTime() ?? 0,
+  );
+  const due = scheduleResponseReminderAt(notifiedAt, deadline);
+  return due.getTime() > now ? { status: "deferred", until: due } : null;
+}
+
 async function sendProposal(
   job: Delivery,
   runtime: NonNullable<ReturnType<typeof discordResultRuntime>>,
@@ -90,14 +195,35 @@ async function sendProposal(
   const approved =
     proposal.status === "approved" && proposal.version === job.version;
   const slug = proposal.editionSlug;
-  const edition = await getPublicEdition(slug);
-  const fixture = edition && (await publicFixture(slug, proposal.fixtureId));
   const times = job.agreedStart
     ? [job.agreedStart.toISOString()]
     : scheduleProposalTimes(
         proposal.proposedAt.toISOString(),
         proposal.proposedTimes,
       ).filter((time) => Date.parse(time) > Date.now());
+  const proposedByHome = proposal.proposerId === proposal.basis.homeCaptainId;
+  const respondingCaptain = proposedByHome
+    ? proposal.basis.awayCaptainId
+    : proposal.basis.homeCaptainId;
+  const deadline = Math.min(
+    Date.parse(proposal.basis.scheduledAt),
+    ...times.map(Date.parse),
+  );
+  if (job.responseReminder) {
+    if (!times.length || deadline <= Date.now())
+      return { status: "cancelled", failure: null };
+    const delay = await checkReminderTime(job, proposal, deadline);
+    if (delay) return delay;
+  }
+  const target = job.responseReminder
+    ? await reminderTarget(proposal, respondingCaptain)
+    : null;
+  const edition = job.responseReminder
+    ? target?.edition
+    : await getPublicEdition(slug);
+  const fixture = job.responseReminder
+    ? target?.fixture
+    : edition && (await publicFixture(slug, proposal.fixtureId));
   if (
     !edition ||
     !fixture?.confirmed ||
@@ -114,10 +240,6 @@ async function sendProposal(
   )
     return { status: "cancelled", failure: null };
 
-  const proposedByHome = proposal.proposerId === proposal.basis.homeCaptainId;
-  const respondingCaptain = proposedByHome
-    ? proposal.basis.awayCaptainId
-    : proposal.basis.homeCaptainId;
   const recipients =
     job.decision?.captainIds ??
     (approved
@@ -199,14 +321,28 @@ async function sendProposal(
       send,
     );
   }
-  const actorIsHome = job.agreedStart ? !proposedByHome : proposedByHome;
+  if (job.responseReminder && Date.now() >= deadline)
+    return { status: "cancelled", failure: null };
+  const actorIsHome =
+    job.agreedStart || job.responseReminder ? !proposedByHome : proposedByHome;
+  const actingTeam = actorIsHome ? fixture.home.team : fixture.away.team;
   return deliverDiscordWebhook(
     url,
     discordScheduleMessage({
       ...context,
       editionName: edition.name,
-      actingTeam: actorIsHome ? context.home : context.away,
-      kind: approved ? "approval" : job.agreedStart ? "agreement" : "proposal",
+      actingTeam: actingTeam.name,
+      ...(job.responseReminder && {
+        fixtureId: fixture.id,
+        artworkTeamId: actingTeam.avatarKey ? actingTeam.id : undefined,
+      }),
+      kind: job.responseReminder
+        ? "response_reminder"
+        : approved
+          ? "approval"
+          : job.agreedStart
+            ? "agreement"
+            : "proposal",
       official: proposal.basis.scheduledAt,
       times,
     }),
@@ -224,21 +360,29 @@ export async function drainDiscordProposals(send: WebhookFetch = discordFetch) {
     const outcome = await sendProposal(job, runtime, send);
     const now = new Date();
     const status =
-      outcome.status === "retry"
-        ? job.attempts < 8
-          ? "pending"
-          : "attention"
-        : outcome.status;
+      outcome.status === "deferred"
+        ? "pending"
+        : outcome.status === "retry"
+          ? job.attempts < 8
+            ? "pending"
+            : "attention"
+          : outcome.status;
     await db()
       .update(deliveries)
       .set({
         status,
-        failure: outcome.status === "sent" ? null : outcome.failure,
+        failure:
+          outcome.status === "sent" || outcome.status === "deferred"
+            ? null
+            : outcome.failure,
+        ...(outcome.status === "deferred" && { attempts: job.attempts - 1 }),
         updatedAt: now,
         nextAttemptAt:
-          outcome.status === "retry"
-            ? new Date(now.getTime() + outcome.delay)
-            : now,
+          outcome.status === "deferred"
+            ? outcome.until
+            : outcome.status === "retry"
+              ? new Date(now.getTime() + outcome.delay)
+              : now,
       })
       .where(
         and(

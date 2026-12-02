@@ -19,6 +19,8 @@ import {
 import { eq, sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import {
+  captainDiscordBindings,
+  discordNextMatches,
   discordResultDeliveries,
   discordResultSettings,
   editionEvents,
@@ -59,6 +61,7 @@ import {
   discordResultSettingsForAdmin,
   saveDiscordResultSettings,
 } from "../../src/lib/discord-result-settings";
+import { drainDiscordNextMatches } from "../../src/lib/discord-next-matches";
 import { drainDiscordResults } from "../../src/lib/discord-result-delivery";
 import { sendDiscordResultTest } from "../../src/lib/discord-result-test";
 import { publicConfigurationModel } from "../../src/lib/frontend-read-models";
@@ -1334,6 +1337,144 @@ describe.skipIf(!url)(
         .groupConfiguration!;
       expect((await publicCompetition("test-cup"))?.groups).toEqual([]);
       expect(await publicFixture("private-test-cup", fixtureId)).toBeNull();
+    });
+    it("announces the published knockout pairing once when its source winner is approved and released", async () => {
+      const slug = "test-cup";
+      const maps = await mappoolCommand(admin, slug, {
+        ...confirm,
+        action: "round_create",
+        stage: "knockout",
+        name: "Synthetic playoff",
+        position: 1,
+      });
+      const roundId = maps.rounds.find((r) => r.stage === "knockout")!.id;
+      await fixtureCommand(admin, slug, {
+        ...confirm,
+        action: "round_rules",
+        roundId,
+        expectedVersion: 0,
+        scoringRules: syntheticScoringRules,
+        standingsRules: null,
+      });
+      fixtureBody = { ...fixtureBody, roundId, mappoolId: null };
+      const edit = Object.fromEntries(
+        Object.entries(fixtureBody).filter(([key]) => key !== "refereeIds"),
+      );
+      await fixtureCommand(admin, slug, {
+        ...edit,
+        action: "edit",
+        fixtureId,
+        expectedVersion: 0,
+      });
+      await fixtureCommand(admin, slug, {
+        ...confirm,
+        action: "publish",
+        fixtureId,
+        expectedVersion: 1,
+        published: true,
+      });
+
+      const third = await seedPublicDirectory(293001);
+      await saveDiscordResultSettings(admin, slug, {
+        ...enable,
+        enabled: false,
+        webhookUrl: undefined,
+        proposalsEnabled: true,
+        proposalWebhookUrl: secondWebhook,
+      });
+      const uids = ["123456789012345670", "123456789012345672"];
+      await db()
+        .insert(captainDiscordBindings)
+        .values([
+          { editionSlug: slug, captainId: 291001, discordUserId: uids[0] },
+          { editionSlug: slug, captainId: 293001, discordUserId: uids[1] },
+        ]);
+      const child = (
+        await fixtureCommand(admin, slug, {
+          ...fixtureBody,
+          label: "Synthetic semifinal",
+          position: 2,
+          awayTeamId: third.teamId,
+          homeSourceId: fixtureId,
+          homeSourceOutcome: "winner",
+        })
+      ).fixtures.find((f) => f.position === 2)!;
+      await fixtureCommand(admin, slug, {
+        ...confirm,
+        action: "publish",
+        fixtureId: child.id,
+        expectedVersion: child.version,
+        published: true,
+      });
+      const send = vi.fn<typeof fetch>(async () =>
+        Response.json({ id: messageId }),
+      );
+      let root = await imported();
+      root = await approved(
+        (await resultCommand(referee, slug, fixtureId, submission(root)))
+          .review,
+      );
+      await drainDiscordNextMatches(send);
+      expect(send).not.toHaveBeenCalled();
+
+      await published(root);
+      await Promise.all([
+        drainDiscordNextMatches(send),
+        drainDiscordNextMatches(send),
+      ]);
+      expect(send).toHaveBeenCalledTimes(1);
+      const [url, init] = send.mock.calls[0];
+      expect(url).toBe(
+        "https://discord.com/api/v10/webhooks/123456789012345679/other-fixture-token?wait=true",
+      );
+      const card = JSON.parse(String(init?.body));
+      expect(card).toMatchObject({
+        allowed_mentions: { parse: [], users: uids },
+        content: uids.map((uid) => `<@${uid}>`).join(" "),
+        embeds: [
+          {
+            url: `${origin}/tournaments/test-cup/matches/${child.id}`,
+            fields: [
+              { value: "Not yet scheduled" },
+              { value: "To be announced" },
+            ],
+          },
+        ],
+      });
+      expect(card).not.toHaveProperty("username");
+      expect(
+        await db()
+          .select({
+            fixture: discordNextMatches.fixtureId,
+            status: discordNextMatches.status,
+          })
+          .from(discordNextMatches),
+      ).toEqual([{ fixture: child.id, status: "sent" }]);
+      expect(
+        (await discordResultSettingsForAdmin(admin, slug))?.recent,
+      ).toContainEqual(
+        expect.objectContaining({
+          kind: "next_match",
+          fixtureId: child.id,
+          status: "sent",
+        }),
+      );
+      await fixtureCommand(admin, slug, {
+        ...confirm,
+        action: "publish",
+        fixtureId: child.id,
+        expectedVersion: 1,
+        published: false,
+      });
+      await fixtureCommand(admin, slug, {
+        ...confirm,
+        action: "publish",
+        fixtureId: child.id,
+        expectedVersion: 2,
+        published: true,
+      });
+      await drainDiscordNextMatches(send);
+      expect(send).toHaveBeenCalledTimes(1);
     });
     it("holds downstream results after a corrected knockout winner and disables legacy score authority", async () => {
       const maps = await mappoolCommand(admin, "test-cup", {

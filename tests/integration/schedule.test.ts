@@ -226,6 +226,154 @@ describe.skipIf(!url)("private schedule negotiation #591", () => {
       Response.json({ id: "123456789012345679" }),
     );
 
+  it("reminds the responding captain once, an hour before the earliest future candidate", async () => {
+    await enableCaptainsChannel();
+    const send = captureDiscord();
+    const first = Date.parse(official) - 3 * 60 * 60_000;
+    const earlier = new Date(first).toISOString();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(first - 2 * 60 * 60_000);
+      await scheduleCommand(
+        a,
+        slug,
+        command("propose", {
+          expectedVersion: 0,
+          requestId: null,
+          proposedTimes: [proposed, earlier],
+        }),
+      );
+      await drainDiscordProposals(send);
+      expect(send).toHaveBeenCalledTimes(1);
+      send.mockClear();
+      vi.setSystemTime(first - 60 * 60_000 - 1);
+      await drainDiscordProposals(send);
+      expect(send).not.toHaveBeenCalled();
+      vi.setSystemTime(first - 60 * 60_000);
+      await Promise.all([
+        drainDiscordProposals(send),
+        drainDiscordProposals(send),
+      ]);
+      await drainDiscordProposals(send);
+      expect(send).toHaveBeenCalledTimes(1);
+      const [hook, init] = send.mock.calls[0];
+      expect(hook).toBe(sentUrl);
+      const reminder = JSON.parse(String(init?.body));
+      expect(reminder).toMatchObject({
+        content: `<@${uidB}>`,
+        allowed_mentions: { parse: [], users: [uidB] },
+        embeds: [
+          {
+            title: "Reschedule response reminder",
+            url: `${origin}/tournaments/${slug}/schedule/requests?fixture=${id}`,
+            description: expect.stringContaining(b.username),
+          },
+        ],
+      });
+      expect(reminder.embeds[0].description).toContain(
+        "Respond to the reschedule request",
+      );
+      expect(reminder.embeds[0].fields[0].value).toContain(
+        `<t:${Date.parse(official) / 1000}:F>`,
+      );
+      expect(reminder.embeds[0].fields[1].value).toContain(
+        `<t:${first / 1000}:F>`,
+      );
+      expect(reminder).not.toHaveProperty("username");
+      expect(
+        (await scheduleWorkspace(admin, slug)).requests[0].discordDelivery,
+      ).toMatchObject({ status: "sent" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reminds only the new respondent halfway to kickoff after a late counterproposal and stops on acceptance", async () => {
+    await enableCaptainsChannel();
+    const send = captureDiscord();
+    const start = Date.parse(official);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(start - 90 * 60_000);
+      const request = await propose();
+      await drainDiscordProposals(send);
+      vi.setSystemTime(start - 10 * 60_000);
+      await scheduleCommand(
+        b,
+        slug,
+        command("propose", {
+          requestId: request.id,
+          expectedVersion: 1,
+          proposedAt: proposed,
+        }),
+      );
+      await drainDiscordProposals(send);
+      expect(send).toHaveBeenCalledTimes(2);
+      send.mockClear();
+      vi.setSystemTime(start - 5 * 60_000 - 1);
+      await drainDiscordProposals(send);
+      expect(send).not.toHaveBeenCalled();
+      vi.setSystemTime(start - 5 * 60_000);
+      send.mockResolvedValueOnce(
+        new Response(null, { status: 429, headers: { "retry-after": "30" } }),
+      );
+      await drainDiscordProposals(send);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({
+        allowed_mentions: { parse: [], users: [uidA] },
+        embeds: [{ title: "Reschedule response reminder" }],
+      });
+      // A counter or an answered proposal must not retry its obsolete reminder.
+      await scheduleCommand(
+        a,
+        slug,
+        command("accept", { requestId: request.id, expectedVersion: 2 }),
+      );
+      vi.setSystemTime(start - 3 * 60_000);
+      await drainDiscordProposals(send);
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(
+        JSON.parse(String(send.mock.calls[1][1]?.body)).embeds[0].title,
+      ).toBe("Captains agreed on a match time");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not remind a captain who lost eligibility or send after the official start", async () => {
+    await enableCaptainsChannel();
+    const send = captureDiscord();
+    const start = Date.parse(official);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(start - 2 * 60 * 60_000);
+      await propose();
+      await drainDiscordProposals(send);
+      await db()
+        .update(memberships)
+        .set({ leftAt: new Date() })
+        .where(eq(memberships.userId, b.osuId));
+      vi.setSystemTime(start - 60 * 60_000);
+      await drainDiscordProposals(send);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(
+        (await discordResultSettingsForAdmin(admin, slug))?.recent,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            kind: "pending_reminder",
+            status: "cancelled",
+          }),
+        ]),
+      );
+      vi.setSystemTime(start);
+      await drainDiscordProposals(send);
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("changes private captain IDs through the team editor and preserves omitted values", async () => {
     const uid = "18446744073709551614";
     expect(

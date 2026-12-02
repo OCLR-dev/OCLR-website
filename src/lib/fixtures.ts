@@ -1,3 +1,4 @@
+import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
   editionEvents,
@@ -243,7 +244,9 @@ export async function fixtureCommand(
         return;
       }
       if (c.action === "resolve_knockout_seeds") {
+        const queueNextMatches = await prepareNextMatchNotices(tx, slug);
         await resolveKnockoutSeeds(tx, actor, slug, c.knockoutStageId);
+        await queueNextMatches?.();
         return;
       }
       if (c.action === "stage_groups") {
@@ -696,6 +699,10 @@ export async function fixtureCommand(
             409,
             "Publish finalized teams and rosters before publishing a fixture.",
           );
+        const queueNextMatches =
+          c.published && !before!.publishedAt
+            ? await prepareNextMatchNotices(tx, slug, before!.roundId)
+            : undefined;
         const [after] = await tx
           .update(fixtures)
           .set({
@@ -705,6 +712,7 @@ export async function fixtureCommand(
           })
           .where(eq(fixtures.id, before!.id))
           .returning();
+        await queueNextMatches?.();
         await tx.insert(resultAuditEvents).values({
           fixtureId: after.id,
           actorId: actor.osuId,
@@ -918,6 +926,18 @@ export async function fixtureCommand(
         ],
         new Map(kindsBefore.map((r) => [r.id, r.kind])),
       );
+      const pairingChanged =
+        before?.publishedAt &&
+        (before.homeTeamId !== c.homeTeamId ||
+          before.awayTeamId !== c.awayTeamId ||
+          before.roundId !== c.roundId ||
+          before.homeSourceId !== c.homeSourceId ||
+          before.homeSourceOutcome !== c.homeSourceOutcome ||
+          before.awaySourceId !== c.awaySourceId ||
+          before.awaySourceOutcome !== c.awaySourceOutcome);
+      const queueNextMatches = pairingChanged
+        ? await prepareNextMatchNotices(tx, slug, c.roundId)
+        : undefined;
       const notification = before
         ? await prepareFixtureChange(tx, before, values)
         : null;
@@ -932,6 +952,7 @@ export async function fixtureCommand(
             .values({ ...values, id: candidateId, editionSlug: slug })
             .returning();
       if (notification) await queueFixtureChange(tx, after, notification);
+      await queueNextMatches?.();
       if (c.action === "create" && c.refereeIds.length)
         await tx.insert(fixtureReferees).values(
           c.refereeIds.map((userId) => ({
