@@ -52,7 +52,7 @@ it("distinguishes incoming and outgoing hidden connections from truly isolated p
   });
 });
 
-it("uses concealed-player labels in nodes, search results, details, counts and filter options", () => {
+it("uses concealed-player labels in nodes, selected details, counts and filter options", () => {
   const html = renderToStaticMarkup(
     <PlayerDominanceGraph
       data={standaloneGraph}
@@ -68,8 +68,14 @@ it("uses concealed-player labels in nodes, search results, details, counts and f
   expect(html).toContain("Player 103 · 103 · Concealed player · Concealed player");
   expect(html).toContain("Player 104 · 104 · Concealed player · Concealed player");
   expect(html).toContain("Player 105 · 105 · Isolated player · Isolated player");
-  expect(html).toContain("Concealed player · 103");
-  expect(html).toContain('<p>Concealed player</p>');
+  // Search results only mount after typing; static markup covers the selected
+  // player's details instead. Scope these checks so SVG labels cannot satisfy them.
+  const details = html.match(
+    /<div[^>]*aria-live="polite"[^>]*>([\s\S]*?)<\/dl>/,
+  )?.[1];
+  expect(details).toMatch(/<h2>[\s\S]*?Player 103<\/h2>/);
+  expect(details).toContain('<p>Concealed player</p>');
+  expect(details).toContain('href="/players/103"');
 });
 
 it("renders graph placeholders without starting SVG avatar requests before hydration", () => {
