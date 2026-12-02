@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   discordResultSettings,
@@ -23,6 +23,7 @@ import {
 import {
   activeSchedule,
   scheduleProposalTimes,
+  scheduleResponseReminderAt,
   scheduleStatus,
 } from "./schedule-model";
 import {
@@ -34,10 +35,23 @@ type ScheduleDecision =
   (typeof discordScheduleDeliveries.$inferSelect)["decision"];
 
 async function queueScheduleNotice(
-  tx: Pick<ReturnType<typeof db>, "select" | "insert">,
+  tx: Pick<ReturnType<typeof db>, "select" | "insert" | "update">,
   request: typeof scheduleRequests.$inferSelect,
   decision: ScheduleDecision = null,
 ) {
+  if (request.version > 1) {
+    await tx
+      .update(discordScheduleDeliveries)
+      .set({ status: "cancelled", failure: null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(discordScheduleDeliveries.requestId, request.id),
+          lt(discordScheduleDeliveries.version, request.version),
+          eq(discordScheduleDeliveries.responseReminder, true),
+          eq(discordScheduleDeliveries.status, "pending"),
+        ),
+      );
+  }
   const [destination] = await tx
     .select({ id: discordResultSettings.proposalDestinationId })
     .from(discordResultSettings)
@@ -48,16 +62,37 @@ async function queueScheduleNotice(
       ),
     );
   if (destination?.id) {
-    await tx.insert(discordScheduleDeliveries).values({
+    const notice = {
       requestId: request.id,
       version: request.version,
       destinationId: destination.id,
+    };
+    await tx.insert(discordScheduleDeliveries).values({
+      ...notice,
       agreedStart:
         request.status === "pending" || request.status === "approved"
           ? request.proposedAt
           : null,
       decision,
     });
+    if (request.status === "waiting") {
+      const candidates = scheduleProposalTimes(
+        request.proposedAt.toISOString(),
+        request.proposedTimes,
+      );
+      const deadline = Math.min(
+        Date.parse(request.basis.scheduledAt),
+        ...candidates.map(Date.parse),
+      );
+      await tx.insert(discordScheduleDeliveries).values({
+        ...notice,
+        responseReminder: true,
+        nextAttemptAt: scheduleResponseReminderAt(
+          request.updatedAt.getTime(),
+          deadline,
+        ),
+      });
+    }
   }
 }
 
@@ -260,6 +295,7 @@ export async function scheduleCommand(
         const deliveryKey = and(
           eq(discordScheduleDeliveries.requestId, before.id),
           eq(discordScheduleDeliveries.version, before.version),
+          eq(discordScheduleDeliveries.responseReminder, false),
         );
         const [job] = await tx
           .select()

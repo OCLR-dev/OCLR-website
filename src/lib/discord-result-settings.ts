@@ -2,6 +2,7 @@ import { db } from "@/db";
 import {
   discordFixtureChanges,
   discordMatchReminders,
+  discordNextMatches,
   discordMappoolDeliveries,
   mappools,
   discordResultDeliveries,
@@ -80,7 +81,7 @@ async function settingsSummary(
         .select({
           entityId: scheduleRequests.fixtureSnapshotId,
           label: scheduleRequests.label,
-          kind: sql<DeliveryKind>`'proposal'`.as("kind"),
+          kind: sql<DeliveryKind>`CASE WHEN ${discordScheduleDeliveries.responseReminder} THEN 'pending_reminder' ELSE 'proposal' END`.as("kind"),
           status: discordScheduleDeliveries.status,
           failure: discordScheduleDeliveries.failure,
           updatedAt: discordScheduleDeliveries.updatedAt,
@@ -118,6 +119,20 @@ async function settingsSummary(
         })
         .from(discordFixtureChanges)
         .innerJoin(fixtures, eq(fixtures.id, discordFixtureChanges.fixtureId))
+        .where(eq(fixtures.editionSlug, slug)),
+    )
+    .unionAll(
+      reader
+        .select({
+          entityId: discordNextMatches.fixtureId,
+          label: fixtures.label,
+          kind: sql<DeliveryKind>`'next_match'`.as("kind"),
+          status: discordNextMatches.status,
+          failure: discordNextMatches.failure,
+          updatedAt: discordNextMatches.updatedAt,
+        })
+        .from(discordNextMatches)
+        .innerJoin(fixtures, eq(fixtures.id, discordNextMatches.fixtureId))
         .where(eq(fixtures.editionSlug, slug)),
     )
     .unionAll(
@@ -350,35 +365,25 @@ export async function saveDiscordResultSettings(
       (!proposalsEnabled ||
         proposalDestinationId !== before.proposalDestinationId)
     ) {
-      await tx
-        .update(discordMappoolDeliveries)
-        .set({
-          status: sql`CASE WHEN ${discordMappoolDeliveries.status} = 'sending' THEN 'attention' ELSE 'cancelled' END`,
-          failure: "destination_changed",
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(discordMappoolDeliveries.destinationId, before.proposalDestinationId),
-            inArray(discordMappoolDeliveries.status, ["pending", "sending"]),
-          ),
-        );
-      await tx
-        .update(discordFixtureChanges)
-        .set({
-          status: sql`CASE WHEN ${discordFixtureChanges.status} = 'sending' THEN 'attention' ELSE 'cancelled' END`,
-          failure: "destination_changed",
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(
-              discordFixtureChanges.destinationId,
-              before.proposalDestinationId,
+      for (const delivery of [
+        discordMappoolDeliveries,
+        discordFixtureChanges,
+        discordNextMatches,
+      ]) {
+        await tx
+          .update(delivery)
+          .set({
+            status: sql`CASE WHEN ${delivery.status} = 'sending' THEN 'attention' ELSE 'cancelled' END`,
+            failure: "destination_changed",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(delivery.destinationId, before.proposalDestinationId),
+              inArray(delivery.status, ["pending", "sending"]),
             ),
-            inArray(discordFixtureChanges.status, ["pending", "sending"]),
-          ),
-        );
+          );
+      }
       await tx
         .update(discordScheduleDeliveries)
         .set({

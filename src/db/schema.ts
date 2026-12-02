@@ -3510,6 +3510,41 @@ export const discordMatchReminders = pgTable(
   ],
 );
 
+// The two team IDs are sorted so swapping home and away keeps the same notice.
+export const discordNextMatches = pgTable(
+  "discord_next_matches",
+  {
+    fixtureId: uuid("fixture_id")
+      .notNull()
+      .references(() => fixtures.id, { onDelete: "cascade" }),
+    teamOneId: uuid("team_one_id").notNull(),
+    teamTwoId: uuid("team_two_id").notNull(),
+    destinationId: uuid("destination_id").notNull(),
+    status: text("status", { enum: discordDeliveryStatuses })
+      .notNull()
+      .default("pending"),
+    failure: text("failure", { enum: discordDeliveryFailures }),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.fixtureId, t.teamOneId, t.teamTwoId] }),
+    check("discord_next_matches_team_order", sql`${t.teamOneId} < ${t.teamTwoId}`),
+    index("discord_next_matches_ready_idx")
+      .on(t.nextAttemptAt)
+      .where(sql`${t.status} = 'pending'`),
+    index("discord_next_matches_sending_idx")
+      .on(t.updatedAt)
+      .where(sql`${t.status} = 'sending'`),
+    index("discord_next_matches_destination_idx").on(t.destinationId),
+  ],
+);
+
 export const discordFixtureChanges = pgTable(
   "discord_fixture_changes",
   {
@@ -3601,6 +3636,7 @@ export const discordScheduleDeliveries = pgTable(
       .notNull()
       .references(() => scheduleRequests.id, { onDelete: "cascade" }),
     version: integer("version").notNull(),
+    responseReminder: boolean("response_reminder").notNull().default(false),
     manual: boolean("manual").notNull().default(false),
     agreedStart: timestamp("agreed_start", { withTimezone: true }),
     decision: jsonb("decision").$type<{
@@ -3621,7 +3657,10 @@ export const discordScheduleDeliveries = pgTable(
       .defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.requestId, t.version] }),
+    primaryKey({
+      name: "discord_schedule_deliveries_pkey",
+      columns: [t.requestId, t.version, t.responseReminder],
+    }),
     index("discord_schedule_deliveries_ready_idx")
       .on(t.nextAttemptAt)
       .where(sql`${t.status} = 'pending'`),

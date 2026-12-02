@@ -22,6 +22,19 @@ export function scheduleProposalTimes(
 ): readonly string[] {
   return proposedTimes.length ? proposedTimes : [proposedAt];
 }
+/** Delay a proposal made inside the last hour until halfway to the first relevant start. */
+export function scheduleResponseReminderAt(
+  notifiedAt: number,
+  deadline: number,
+) {
+  const lead = 60 * 60_000;
+  return new Date(
+    notifiedAt < deadline - lead
+      ? deadline - lead
+      : Math.ceil((notifiedAt + deadline) / 2),
+  );
+}
+
 export type ScheduleBasis = {
   scheduledAt: string;
   timeZone: string;

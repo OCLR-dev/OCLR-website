@@ -13,6 +13,7 @@ import {
 } from "./discord-webhook-delivery";
 import { drainDiscordFixtureChanges } from "./discord-fixture-changes";
 import { drainMatchReminders } from "./discord-match-reminders";
+import { drainDiscordNextMatches } from "./discord-next-matches";
 import { drainDiscordMappools } from "./discord-mappool-delivery";
 import { drainDiscordProposals } from "./discord-schedule-delivery";
 import { getPublicEdition } from "./content";
@@ -247,6 +248,7 @@ export function startDiscordResultDelivery() {
         drainMatchReminders(),
         drainDiscordFixtureChanges(),
         drainDiscordMappools(),
+        drainDiscordNextMatches(),
       ]);
       if (outcomes.some((result) => result.status === "rejected"))
         console.error(

@@ -152,6 +152,7 @@ export async function readScheduleContext(
     currentCaptain,
     matches,
     confirmedIds,
+    publicFixtures: published?.fixtures ?? [],
     match,
     now,
   };

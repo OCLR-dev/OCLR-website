@@ -333,14 +333,16 @@ export function DiscordResultSettingsForm({
                   href={
                     delivery.kind === "mappool"
                       ? `/tournaments/${edition}/mappools/${delivery.poolId}`
-                      : delivery.kind === "proposal"
-                      ? `/admin/tournaments/${edition}/matches/schedule-requests`
-                      : `/admin/tournaments/${edition}/matches/${delivery.fixtureId}`
+                      : delivery.kind === "proposal" || delivery.kind === "pending_reminder"
+                        ? `/admin/tournaments/${edition}/matches/schedule-requests`
+                        : `/admin/tournaments/${edition}/matches/${delivery.fixtureId}`
                   }
                 >
                   {delivery.kind === "mappool" ? delivery.poolName : delivery.fixtureLabel}
                   {delivery.kind === "fixture_change" && ` · ${tr("Schedule change")}`}
                   {delivery.kind === "reminder" && ` · ${tr("Match starting soon")}`}
+                  {delivery.kind === "next_match" && ` · ${tr("Next knockout match")}`}
+                  {delivery.kind === "pending_reminder" && ` · ${tr("Reschedule response reminder")}`}
                   {delivery.kind === "proposal" &&
                     ` · ${tr("Schedule requests")}`}
                 </Link>

@@ -1,3 +1,4 @@
+import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
   draftSessions,
@@ -477,6 +478,13 @@ export async function tournamentCommand(
       Boolean(registrationPausedAt) === Boolean(state.registrationPausedAt)
     )
       return;
+    const queueNextMatches =
+      !e.published &&
+      next.published &&
+      !next.archive &&
+      next.status !== "completed"
+        ? await prepareNextMatchNotices(tx, slug)
+        : undefined;
     const revision = current.revision + 1;
     await tx
       .insert(editionRevisions)
@@ -525,6 +533,7 @@ export async function tournamentCommand(
       false,
       configuration.archive ?? undefined,
     );
+    await queueNextMatches?.();
   });
   return tournamentForAdmin(actor, slug);
 }

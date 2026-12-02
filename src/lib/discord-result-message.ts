@@ -3,6 +3,7 @@ import en from "../../messages/en";
 import hans from "../../messages/zh-Hans";
 import hant from "../../messages/zh-Hant";
 import type { DiscordMappoolSlotChange } from "@/db/schema";
+import { brandImage } from "../discord-bot/presentation";
 import type { Locale } from "../i18n/config";
 import { appTranslator } from "../i18n/translate";
 import { beatmapListCoverUrl } from "./beatmap-artwork";
@@ -50,7 +51,8 @@ const plain = (text: string, max: number) =>
     .join("")
     .replace(/[\\`*_~|[\]<>()]/g, "\\$&");
 
-type ScheduleNoticeKind = "proposal" | "agreement" | "approval";
+type ScheduleNoticeKind =
+  "proposal" | "agreement" | "approval" | "response_reminder";
 
 function scheduleNoticeCopy(
   kind: ScheduleNoticeKind,
@@ -63,6 +65,15 @@ function scheduleNoticeCopy(
         title: tr("Match reschedule proposed"),
         description: tr(
           "{team} proposed new match times. The official start still applies.",
+          { team: plain(actingTeam, 70) },
+        ),
+        startLabel: tr("Proposed start times"),
+      };
+    case "response_reminder":
+      return {
+        title: tr("Reschedule response reminder"),
+        description: tr(
+          "{team}, please respond to the proposed times. The official start still applies.",
           { team: plain(actingTeam, 70) },
         ),
         startLabel: tr("Proposed start times"),
@@ -203,6 +214,68 @@ export function discordMappoolMessage(input: {
           input.origin,
         ).href,
         description: description.join("\n\n"),
+      },
+    ],
+  };
+}
+
+function matchThumbnail(origin: string, teamId?: string) {
+  return teamId
+    ? {
+        url: new URL(`/api/teams/${encodeURIComponent(teamId)}/avatar`, origin)
+          .href,
+      }
+    : brandImage(origin);
+}
+
+export function discordKnockoutMessage(input: {
+  locale: Locale;
+  origin: string;
+  slug: string;
+  fixtureId: string;
+  roundName: string;
+  fixtureLabel: string;
+  home: string;
+  away: string;
+  scheduledAt: string | null;
+  pool: { id: string; name: string } | null;
+  artworkTeamId?: string;
+  recipientUids: string[];
+}) {
+  const tr = discordTranslator(input.locale);
+  const base = new URL(
+    `/tournaments/${encodeURIComponent(input.slug)}/`,
+    input.origin,
+  );
+  const start =
+    input.scheduledAt && Math.floor(Date.parse(input.scheduledAt) / 1000);
+  return {
+    ...captainMentions(input.recipientUids),
+    embeds: [
+      {
+        title: tr("Next knockout match"),
+        url: new URL(`matches/${encodeURIComponent(input.fixtureId)}`, base)
+          .href,
+        color: proposalColor,
+        thumbnail: matchThumbnail(input.origin, input.artworkTeamId),
+        description: [
+          `${plain(input.roundName, 60)} · ${plain(input.fixtureLabel, 45)}`,
+          `**${plain(input.home, 70)} vs ${plain(input.away, 70)}**`,
+        ].join("\n"),
+        fields: [
+          {
+            name: tr("Official start"),
+            value: start
+              ? `<t:${start}:F> · <t:${start}:R>`
+              : tr("Not yet scheduled"),
+          },
+          {
+            name: tr("Mappool"),
+            value: input.pool
+              ? `[${plain(input.pool.name, 80)}](${new URL(`mappools/${encodeURIComponent(input.pool.id)}`, base).href})`
+              : tr("To be announced"),
+          },
+        ],
       },
     ],
   };
@@ -349,6 +422,8 @@ export function discordScheduleMessage(input: {
   away: string;
   actingTeam: string;
   kind: ScheduleNoticeKind;
+  fixtureId?: string;
+  artworkTeamId?: string;
   recipientUids: string[];
   official: string;
   times: string[];
@@ -370,6 +445,13 @@ export function discordScheduleMessage(input: {
   } = input;
   const tr = discordTranslator(locale);
   const copy = scheduleNoticeCopy(kind, actingTeam, tr);
+  const reminder = kind === "response_reminder";
+  const requestsUrl = new URL(
+    `/tournaments/${encodeURIComponent(slug)}/schedule/requests`,
+    origin,
+  );
+  if (reminder && input.fixtureId)
+    requestsUrl.searchParams.set("fixture", input.fixtureId);
   const timestamp = (iso: string) =>
     `<t:${Math.floor(Date.parse(iso) / 1000)}:F>`;
   return {
@@ -377,21 +459,28 @@ export function discordScheduleMessage(input: {
     embeds: [
       {
         title: copy.title,
-        url: new URL(
-          `/tournaments/${encodeURIComponent(slug)}/schedule/requests`,
-          origin,
-        ).href,
-        color: kind === "proposal" ? proposalColor : 0x287969,
+        url: requestsUrl.href,
+        ...(reminder && {
+          thumbnail: matchThumbnail(origin, input.artworkTeamId),
+        }),
+        color: kind === "proposal" || reminder ? proposalColor : 0x287969,
         author: { name: plain(editionName, 80) },
         description: [
           [plain(roundName, 60), plain(fixtureLabel, 45)].join(" · "),
           `**${plain(home, 70)} vs ${plain(away, 70)}**`,
           copy.description,
+          ...(reminder
+            ? [
+                `[${tr("Respond to the reschedule request")}](${requestsUrl.href})`,
+              ]
+            : []),
         ].join("\n"),
         fields: [
           {
             name:
-              kind === "proposal" ? tr("Official start") : tr("Original start"),
+              kind === "proposal" || reminder
+                ? tr("Official start")
+                : tr("Original start"),
             value: timestamp(official),
           },
           {

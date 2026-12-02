@@ -13,18 +13,26 @@ export async function generateMetadata() {
 }
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ edition: string }>;
+  searchParams: Promise<{ fixture?: string | string[] }>;
 }) {
   return authorizedPage(async () => {
     const actor = await requireUser();
     const { edition } = await params;
+    const { fixture } = await searchParams;
     const tr = await getAppTranslations();
     const data = await scheduleWorkspace(actor, edition);
     return (
       <>
         <PageHeading title={tr("Schedule requests")} />
-        <ScheduleManager slug={edition} data={data} />
+        <ScheduleManager
+          key={typeof fixture === "string" ? fixture : edition}
+          slug={edition}
+          data={data}
+          initialFixtureId={typeof fixture === "string" ? fixture : undefined}
+        />
       </>
     );
   });

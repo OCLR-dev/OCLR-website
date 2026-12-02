@@ -168,6 +168,20 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     expect(html).not.toContain("Enter both a date and a time.");
   });
 
+  it("opens the linked fixture in the authorized workspace, including for captains with staff access", () => {
+    const first = baseWorkspace.fixtures[0];
+    const data = {
+      ...baseWorkspace,
+      admin: true,
+      fixtures: [first, { ...first, id: "fixture-2", home: "Next opponent" }],
+    };
+    const html = renderToStaticMarkup(
+      <ScheduleManager slug="s11" data={data} initialFixtureId="fixture-2" />,
+    );
+    expect(html).toContain('value="fixture-2" selected=""');
+    expect(html).toContain("schedule-editor panel");
+  });
+
   it("renders multi-choice proposal cards with team availability badges for opposing captains", () => {
     const html = renderToStaticMarkup(
       <ScheduleManager

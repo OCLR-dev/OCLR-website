@@ -1,3 +1,4 @@
+import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
   captains,
@@ -317,6 +318,10 @@ export async function updateCaptains(
         })
         .where(eq(editionState.slug, slug));
     } else if (command.action === "publish") {
+      const queueNextMatches =
+        command.published && before.some((captain) => !captain.published)
+          ? await prepareNextMatchNotices(tx, slug)
+          : undefined;
       await tx
         .update(captains)
         .set({ published: command.published })
@@ -325,6 +330,7 @@ export async function updateCaptains(
         .update(editionState)
         .set({ poolPublished: command.poolPublished })
         .where(eq(editionState.slug, slug));
+      await queueNextMatches?.();
     }
     const [setupAfter] = await tx
       .update(editionState)

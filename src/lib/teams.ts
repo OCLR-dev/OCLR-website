@@ -1,3 +1,4 @@
+import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
   captains,
@@ -290,6 +291,10 @@ export async function updateTeams(
           409,
           "Publish the captain first. Rosters require finalized teams and published identity.",
         );
+      const queueNextMatches =
+        command.rosterPublished && !team.rosterPublished
+          ? await prepareNextMatchNotices(tx, slug)
+          : undefined;
       await tx
         .update(teams)
         .set({
@@ -297,6 +302,7 @@ export async function updateTeams(
           rosterPublished: command.rosterPublished,
         })
         .where(eq(teams.id, team.id));
+      await queueNextMatches?.();
     }
     await tx
       .update(editionState)
