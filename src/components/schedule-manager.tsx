@@ -753,11 +753,11 @@ function FixtureEditor({
           <dl>
             <div>
               <dt>{tr("Referees")}</dt>
-              <dd>{f.referees.join(", ") || "—"}</dd>
+              <dd>{f.refereeNames.join(", ") || "—"}</dd>
             </div>
             <div>
               <dt>{tr("Streamer")}</dt>
-              <dd>{f.streamer ?? "—"}</dd>
+              <dd>{f.streamerName ?? "—"}</dd>
             </div>
           </dl>
           <p className="muted small">

@@ -67,9 +67,11 @@ const baseWorkspace: ScheduleWorkspace = {
       summary: [],
       unreported: 1,
       sameStart: [],
-      referees: [9001],
+      referees: [9001, 9003],
+      refereeNames: ["Ref A", "Ref B"],
       commentators: [],
       streamer: 9002,
+      streamerName: "Stream A",
     },
   ],
 };
@@ -361,6 +363,8 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     );
 
     expect(html).toContain("schedule-review-times");
+    expect(html).toContain("<dd>Ref A, Ref B</dd>");
+    expect(html).toContain("<dd>Stream A</dd>");
     expect(html).toContain("schedule-review-arrow");
     expect(html).toContain("Approve schedule change");
     expect(html).toContain("Reject schedule change");

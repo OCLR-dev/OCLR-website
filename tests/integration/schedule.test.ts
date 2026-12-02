@@ -1116,6 +1116,11 @@ describe.skipIf(!url)("private schedule negotiation #591", () => {
     ).toBe(proposed);
   });
   it("only changes the official time after two captains and independent staff approval; retry is idempotent", async () => {
+    await db().insert(fixtureReferees).values({
+      fixtureId: id,
+      userId: admin.osuId,
+      assignedBy: admin.osuId,
+    });
     await db()
       .insert(fixtureStreams)
       .values({
@@ -1167,7 +1172,17 @@ describe.skipIf(!url)("private schedule negotiation #591", () => {
       expect(saved.status).toBe(200);
       expect(saved.headers.get("cache-control")).toBe("private, no-store");
       expect(await saved.json()).toMatchObject({
-        fixtures: [{ id, scheduledAt: official, version: 0 }],
+        fixtures: [
+          {
+            id,
+            scheduledAt: official,
+            version: 0,
+            referees: [admin.osuId],
+            refereeNames: [admin.username],
+            streamer: other.osuId,
+            streamerName: other.username,
+          },
+        ],
         requests: [{ id: r.id, status: "pending", version: 2 }],
       });
       expect((await publicFixture(slug, id))?.scheduledAt).toBe(official);
@@ -1210,8 +1225,12 @@ describe.skipIf(!url)("private schedule negotiation #591", () => {
         await db().select().from(fixtureStreams)
       )[0].confirmedScheduledAt?.toISOString(),
     ).toBe(official);
-    const businessHistory = (await scheduleWorkspace(a, slug)).requests[0]
-      .history;
+    const captainWorkspace = await scheduleWorkspace(a, slug);
+    expect(captainWorkspace.fixtures[0]).toMatchObject({
+      refereeNames: [],
+      streamerName: null,
+    });
+    const businessHistory = captainWorkspace.requests[0].history;
     expect(
       businessHistory.find((e) => e.action === "approve")?.actor,
     ).toBeNull();

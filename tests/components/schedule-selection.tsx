@@ -135,8 +135,10 @@ const schedule: ScheduleWorkspace = {
       unreported: 0,
       sameStart: [],
       referees: [],
+      refereeNames: [],
       commentators: [],
       streamer: null,
+      streamerName: null,
     },
   ],
 };
