@@ -13,6 +13,65 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("shows mixed categories together and puts the BID beside the beatmap identity", async ({
+  page,
+}) => {
+  await page.goto("/workbench-compact?locale=en&mixedMods");
+  const first = page.getByRole("article", { name: "BID 5722291" });
+  const second = page.getByRole("article", { name: "BID 5722292" });
+  await expect(first).toBeVisible();
+  await expect(second).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "All mods (2)", exact: true }).click();
+  await expect(first).toBeVisible();
+  await expect(
+    second.getByRole("combobox", { name: "Mod category" }),
+  ).toHaveValue("HD");
+  const title = second.getByRole("link", {
+    name: /^Crywolf – Decensus Ad Nihilum/,
+  });
+  const bid = second.getByRole("button", { name: "Copy beatmap ID: 5722292" });
+  await expect(title).toBeVisible();
+  await expect(bid).toBeVisible();
+  expect(
+    await title.evaluate(
+      (element) => element.parentElement!.parentElement!.textContent,
+    ),
+  ).toContain(
+    `Crywolf – Decensus Ad Nihilum (feat. kahoca from Empty old City) [Crystal's "Ex Nihilo Ad Nihilum"] · Super Creek`,
+  );
+  expect(
+    await bid.evaluate((element) =>
+      element.parentElement!.contains(
+        element.parentElement!.querySelector("a"),
+      ),
+    ),
+  ).toBe(true);
+
+  await page.getByRole("tab", { name: "HD (1)", exact: true }).click();
+  await expect(first).toHaveCount(0);
+  await expect(second).toBeVisible();
+});
+
+test("shows separate FM variants and deterministic DT stats while official SR is missing", async ({
+  page,
+}) => {
+  await page.goto("/workbench-compact?locale=en&adjusted");
+  await page.getByRole("tab", { name: "All mods (2)", exact: true }).click();
+  const fm = page.getByRole("article", { name: "BID 5722291" });
+  await expect(fm.locator('[data-mod="HD"]')).toContainText(
+    /7\.10 ★.*155 BPM.*3:22.*CS 4\.4.*AR 9\.6/,
+  );
+  await expect(fm.locator('[data-mod="HR"]')).toContainText(
+    /7\.60 ★.*155 BPM.*3:22.*CS 5\.72.*AR 10.*OD 10.*HP 8\.4/,
+  );
+  const dt = page
+    .getByRole("article", { name: "BID 5722292" })
+    .locator('[data-mod="DT"]');
+  await expect(dt).toContainText(/— ★.*232\.5 BPM.*2:14.*AR 10\.73.*OD 10\.64/);
+  await expect(dt.getByTitle("Not calculated")).toBeVisible();
+});
+
 test("restores newest-first order after refreshing and switching sort", async ({
   page,
 }) => {

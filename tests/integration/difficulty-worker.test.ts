@@ -12,6 +12,7 @@ import { closeDb, db, getPool } from "../../src/db";
 import {
   beatmapDifficultySnapshots,
   editionState,
+  mappoolCandidates,
   mappoolEntries,
   mappools,
   tournamentRounds,
@@ -96,6 +97,55 @@ describe.skipIf(!url)("background official mappool difficulty", () => {
   afterAll(async () => {
     await closeDb();
     vi.unstubAllEnvs();
+  });
+
+  it("stores both FM variants on the private candidate only", async () => {
+    await seedEditions([edition]);
+    const [candidate] = await db()
+      .insert(mappoolCandidates)
+      .values({
+        editionSlug: edition.slug,
+        beatmapId: 51007,
+        category: "FM",
+        authorId: 1,
+        authorName: "Synthetic",
+        metadataFetchedAt: new Date(),
+        metadata: {
+          setId: 1,
+          title: "Synthetic",
+          artist: "Synthetic",
+          difficulty: "Synthetic",
+          mapper: "Synthetic",
+          mode: "osu",
+          checksum,
+          ...values,
+        },
+      })
+      .returning();
+    api.mockImplementation(async (path, request) =>
+      request
+        ? {
+            attributes: {
+              star_rating: request.mods.includes("HR") ? 6.75 : 5.25,
+            },
+          }
+        : officialBeatmap(path),
+    );
+
+    expect(await refreshBeatmapDifficulties(true)).toMatchObject({
+      tracked: 1,
+      saved: 1,
+      failed: 0,
+    });
+    const [row] = await db()
+      .select()
+      .from(mappoolCandidates)
+      .where(eq(mappoolCandidates.id, candidate.id));
+    expect(row.metadata.difficultySnapshot?.variants).toMatchObject({
+      HD: { stars: 5.25 },
+      HR: { stars: 6.75 },
+    });
+    expect(await db().select().from(beatmapDifficultySnapshots)).toEqual([]);
   });
 
   it("deduplicates published maps, saves provider results and serves both public read paths", async () => {
