@@ -805,6 +805,7 @@
         "access": "browser",
         "actions": [
           "import",
+          "importOffline",
           "review",
           "publish",
           "withdraw"

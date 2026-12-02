@@ -40,6 +40,7 @@ import {
   type HistoricalArchive,
 } from "./historical-archive";
 import { HttpError } from "./http-error";
+import { buildOfflineMatchSource } from "./offline-match-record";
 import { fetchMatchSource, parseMatchId } from "./osu-matches";
 import { changeHistoricalStatisticsWrite } from "./results-publication-write-contracts";
 import {
@@ -231,6 +232,7 @@ async function preserveStatisticsForRosterChange(
                 s.allowUnlistedMaps,
                 s.excludedScores,
                 s.rosterTeamGames?.includes(id),
+                s.source.provenance?.kind === "offline",
               ).length,
           )
         );
@@ -324,9 +326,11 @@ export async function statisticsCommand(
   const archive = await readStatisticsArchive(slug);
   const key = statisticsArchiveKey(archive);
   const fixture = statisticsFixtures(archive).find((m) =>
-    "mpId" in c
-      ? m.mpUrls.some((u) => archiveMpId(u) === c.mpId)
-      : m.id === c.fixtureId,
+    c.action === "importOffline"
+      ? m.id === c.fixtureId
+      : "mpId" in c
+        ? m.mpUrls.some((u) => archiveMpId(u) === c.mpId)
+        : m.id === c.fixtureId,
   );
   if (!fixture)
     throw new HttpError(
@@ -335,7 +339,9 @@ export async function statisticsCommand(
     );
   let imported: StatisticsSnapshot | undefined;
   if (c.action === "import") {
-    const existing = (await readStatisticsSources(slug)).find((r) => r.mpId === c.mpId);
+    const existing = (await readStatisticsSources(slug)).find(
+      (r) => r.mpId === c.mpId,
+    );
     if ((existing?.version ?? 0) !== c.expectedVersion)
       throw new HttpError(409, "Statistics changed. Reload before retrying.");
     if (
@@ -352,6 +358,55 @@ export async function statisticsCommand(
       throw new HttpError(413, "MP statistics exceed the import limit.");
     const poolId = suggestStatisticsPool(archive, source);
     imported = { archiveKey: key, source, poolId, included: [] };
+  } else if (c.action === "importOffline") {
+    if (!fixture.mpUrls.some((u) => archiveMpId(u) === c.mpId))
+      throw new HttpError(
+        400,
+        "Use an MP link already recorded for this match.",
+      );
+    const coveredMpIds = c.coveredMpIds?.length ? c.coveredMpIds : [c.mpId];
+    if (
+      new Set(coveredMpIds).size !== coveredMpIds.length ||
+      !coveredMpIds.includes(c.mpId) ||
+      coveredMpIds.some(
+        (id) => !fixture.mpUrls.some((u) => archiveMpId(u) === id),
+      )
+    )
+      throw new HttpError(
+        400,
+        "Offline coverage must identify recorded MP links for this match.",
+      );
+    const existing = (await readStatisticsSources(slug)).find(
+      (r) => r.mpId === c.mpId,
+    );
+    if ((existing?.version ?? 0) !== c.expectedVersion)
+      throw new HttpError(409, "Statistics changed. Reload before retrying.");
+    if (existing && !existing.draft.source.provenance)
+      throw new HttpError(
+        409,
+        "A provider MP source is already imported for this link. Review or withdraw it before using offline evidence.",
+      );
+    const built = buildOfflineMatchSource({
+      record: c.record,
+      editionSlug: slug,
+      fixtureId: fixture.id,
+      mpId: c.mpId,
+      coveredMpIds,
+      fixtureStartTime: fixture.scheduledAt,
+      evidenceUrl: c.evidenceUrl ?? undefined,
+      note: c.note,
+    });
+    if (
+      built.source.games.length > 500 ||
+      Buffer.byteLength(JSON.stringify(built.source)) > 2_000_000
+    )
+      throw new HttpError(413, "MP statistics exceed the import limit.");
+    imported = {
+      archiveKey: key,
+      source: built.source,
+      poolId: suggestStatisticsPool(archive, built.source),
+      included: [],
+    };
   }
   await db().transaction(async (tx) => {
     await tx
@@ -392,7 +447,45 @@ export async function statisticsCommand(
     )
       throw new HttpError(409, "Archive changed. Reload before retrying.");
     let reviewedSnapshot: StatisticsSnapshot | undefined;
-    if (c.action === "import") {
+    if (c.action === "import" || c.action === "importOffline") {
+      const covering = rows.find(
+        (r) =>
+          r.mpId !== c.mpId &&
+          r.draft.source.provenance?.coveredMpIds.includes(c.mpId),
+      );
+      if (covering)
+        throw new HttpError(
+          409,
+          "This MP link is already covered by another offline source. Withdraw or replace that source first.",
+        );
+      if (c.action === "importOffline") {
+        const coveredIds = imported!.source.provenance?.coveredMpIds ?? [
+          c.mpId,
+        ];
+        if (
+          rows.some(
+            (r) =>
+              r.mpId !== c.mpId &&
+              (coveredIds.includes(r.mpId) ||
+                r.draft.source.provenance?.coveredMpIds.some((id) =>
+                  coveredIds.includes(id),
+                )),
+          )
+        )
+          throw new HttpError(
+            409,
+            "A covered MP link already has another imported source. Review or withdraw it first.",
+          );
+      }
+      if (
+        c.action === "importOffline" &&
+        selected &&
+        !selected.draft.source.provenance
+      )
+        throw new HttpError(
+          409,
+          "A provider MP source is already imported for this link. Review or withdraw it before using offline evidence.",
+        );
       if (
         selected &&
         selected.draft.archiveKey === key &&
@@ -474,6 +567,7 @@ export async function statisticsCommand(
               c.allowUnlistedMaps,
               c.excludedScores,
               c.rosterTeamGames.includes(id),
+              draft.source.provenance?.kind === "offline",
             ).length > 0
           );
         })
@@ -529,13 +623,25 @@ export async function statisticsCommand(
     await tx.insert(editionEvents).values({
       editionSlug: slug,
       actorId: actor.osuId,
-      kind: "statistics_" + c.action,
+      kind:
+        c.action === "importOffline"
+          ? "statistics_offline_import"
+          : "statistics_" + c.action,
       detail: {
         fixtureId: fixture.id,
         ...("mpId" in c
           ? {
               mpId: c.mpId,
               fromVersion: c.expectedVersion,
+              ...(c.action === "importOffline"
+                ? {
+                    coveredMpIds: imported?.source.provenance?.coveredMpIds ?? [
+                      c.mpId,
+                    ],
+                    provenance: imported?.source.provenance,
+                    recordHash: imported?.source.provenance?.recordHash,
+                  }
+                : {}),
               ...(c.action === "review"
                 ? {
                     allowUnlistedMaps: c.allowUnlistedMaps,

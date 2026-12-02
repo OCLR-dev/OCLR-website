@@ -410,6 +410,7 @@ export function buildArchiveReadData(
               "rawScore",
               "scoreMultiplier",
               "hits",
+              "offline",
             ].filter((k) => play[k as keyof StatisticsPlay] !== undefined),
             payload: { ...play },
           });

@@ -1,8 +1,10 @@
 # S2 historical follow-up (#365)
 
 This follow-up preserves #285's accepted archive and separates source review,
-identity confirmation, statistics review and publication. No new migration is
-required. Deploying or publishing is a separate organizer action.
+identity confirmation, statistics review and publication. The original
+follow-up required no new migration; the later offline-source path adds
+migration `0150_offline_match_provenance.sql`. Deploying or publishing is a
+separate organizer action.
 
 ## Confirmed role labels (#926)
 
@@ -235,3 +237,27 @@ Apply the new links through the normal edition Admin match edit and re-check
 each recorded score; gs-a10 already points at the correct private room. gs-a1
 replaces the deleted 52633792; es-a9 was created on 7/19 although the inferred
 schedule places it on 7/20.
+
+## Offline source import — 2026-12-03
+
+The four recorded fixtures with no usable room now have a reviewed offline path:
+gs-a1, gs-a10, gs-b3 and gs-b5. Their `oclr-match-record` files are in
+`docs/imports`, and the statistics manager's **Import offline source** form
+validates one against the selected fixture before saving a private draft.
+
+For each fixture, choose its recorded MP link, paste/upload the record, add an
+evidence URL or note, import, review the scoring games, and publish normally.
+gs-a1, gs-b3 and gs-b5 each cover one recorded link. gs-a10 spans rooms
+52841992 and 52842604: select the link that currently appears in the archive
+and mark every one of those two rooms that the archive records as covered.
+gs-b5 and gs-a10 include one winner-only scoring map, so the reviewer must also
+confirm technical adjudication to preserve the recorded 5:1 and 5:0 series
+scores. gs-a1 and gs-b3 reconcile without adjudication.
+
+The imported source is marked `apiVersion: "offline"` with organizer-evidence
+provenance and a record hash. It is not a provider response, is never linked as
+an osu! MP page, and cannot replace an already imported provider source. Only
+reviewed and published snapshots enter public statistics, YumuRating or o!TR
+inputs. This adds migration `0150_offline_match_provenance.sql` for the typed
+archive-stats provenance columns; no historical archive is edited and no
+statistics are published by the development change.

@@ -157,13 +157,20 @@ function MapResultSummary({
           <div>
             <dt>{tr("Source")}</dt>
             <dd>
-              <a
-                className="text-link"
-                href={`https://osu.ppy.sh/community/matches/${game.mpId}`}
-                rel="noreferrer"
-              >
-                MP #{game.mpId}
-              </a>{" "}
+              {game.offline ? (
+                <>
+                  {tr("Offline source")}
+                  {game.sourceLabel ? <> · {game.sourceLabel}</> : null}
+                </>
+              ) : (
+                <a
+                  className="text-link"
+                  href={`https://osu.ppy.sh/community/matches/${game.mpId}`}
+                  rel="noreferrer"
+                >
+                  MP #{game.mpId}
+                </a>
+              )}{" "}
               · {tr("Game {value0}", { value0: game.gameId })}
             </dd>
           </div>
@@ -229,13 +236,20 @@ export function MatchDetailsView({
         <ul>
           {details.sources.map((s) => (
             <li key={s.mpId}>
-              <a
-                className="text-link"
-                href={`https://osu.ppy.sh/community/matches/${s.mpId}`}
-                rel="noreferrer"
-              >
-                MP #{s.mpId}
-              </a>
+              {s.offline ? (
+                <>
+                  {tr("Offline source")}
+                  {s.label ? <> · {s.label}</> : null}
+                </>
+              ) : (
+                <a
+                  className="text-link"
+                  href={`https://osu.ppy.sh/community/matches/${s.mpId}`}
+                  rel="noreferrer"
+                >
+                  MP #{s.mpId}
+                </a>
+              )}
               {!s.complete && <> · {tr("Partial source")}</>}
             </li>
           ))}

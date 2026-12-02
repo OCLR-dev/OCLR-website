@@ -63,10 +63,35 @@ export function SourceReview({
   return (
     <ReadOnlyFields>
       <section className="statistics-review stack">
-        <h3>MP {review.mpId}</h3>
-        <a href={"https://osu.ppy.sh/community/matches/" + review.mpId}>
-          {tr("Open MP history")}
-        </a>
+        <h3>
+          {review.offline
+            ? tr("Offline source") + " · " + review.mpId
+            : "MP " + review.mpId}
+        </h3>
+        {review.offline ? (
+          <>
+            <p className="muted">
+              {tr(
+                "This source was reconstructed from organizer evidence. It is not an osu! MP response.",
+              )}
+            </p>
+            {review.sourceEvidence && (
+              <p>
+                {tr("Offline evidence")}: {review.sourceEvidence}
+                {review.sourceLabel ? " · " + review.sourceLabel : ""}
+                {review.sourceCapturedOn ? " · " + review.sourceCapturedOn : ""}
+              </p>
+            )}
+            <p>
+              {tr("Covered MP links")}: {review.coveredMpIds.join(", ")}
+            </p>
+            {review.sourceNote && <p className="muted">{review.sourceNote}</p>}
+          </>
+        ) : (
+          <a href={"https://osu.ppy.sh/community/matches/" + review.mpId}>
+            {tr("Open MP history")}
+          </a>
+        )}
         {!review.complete && (
           <p className="notice">
             {tr("Complete, closed MP history is required.")}
@@ -520,15 +545,38 @@ export function StatisticsManager({
       setErrors(failures);
     }
   }
+  async function importOffline(body: Record<string, unknown>) {
+    if (busy) return;
+    setActiveAction("offline-import");
+    setBusy(true);
+    setErrors([]);
+    setMessage("");
+    try {
+      await post(body);
+      setMessage(
+        tr(
+          "Offline source imported. Review its games before publishing statistics.",
+        ),
+      );
+      await load(fixtureId);
+    } catch (e) {
+      setErrors([(e as Error).message]);
+    } finally {
+      setBusy(false);
+    }
+  }
   const fixture = data.fixtures.find((f) => f.id === fixtureId);
   const versions = Object.fromEntries(
     data.summaries
       .filter((s) => s.fixtureId === fixtureId)
       .map((s) => [String(s.mpId), s.version]),
   );
+  const covered = new Set(
+    data.summaries.filter((s) => !s.stale).flatMap((s) => s.coveredMpIds),
+  );
   const missing = data.fixtures
     .flatMap((f) => f.mpIds)
-    .filter((id) => !data.summaries.some((s) => s.mpId === id && !s.stale));
+    .filter((id) => !covered.has(id));
   return (
     <div className="stack statistics-workspace">
       {busy &&
@@ -617,6 +665,11 @@ export function StatisticsManager({
             {data.fixtures.flatMap((f) =>
               f.mpIds.map((mpId) => {
                 const s = data.summaries.find((s) => s.mpId === mpId);
+                const covering = data.summaries.find(
+                  (candidate) =>
+                    candidate.mpId !== mpId &&
+                    candidate.coveredMpIds.includes(mpId),
+                );
                 return (
                   <tr key={mpId}>
                     <td>{f.stage}</td>
@@ -630,8 +683,15 @@ export function StatisticsManager({
                       {s
                         ? s.stale
                           ? tr("Archive changed")
-                          : tr("Imported")
-                        : tr("Not imported")}
+                          : s.offline
+                            ? tr("Offline source") +
+                              (s.sourceLabel ? " · " + s.sourceLabel : "")
+                            : tr("Imported")
+                        : covering
+                          ? tr("Covered by offline source") +
+                            " · MP " +
+                            covering.mpId
+                          : tr("Not imported")}
                     </td>
                     <td>
                       {s?.publishedAt ? tr("Published") : tr("Unpublished")}
@@ -643,7 +703,7 @@ export function StatisticsManager({
                       <MutationButton
                         className="secondary"
                         type="button"
-                        disabled={busy}
+                        disabled={busy || Boolean(covering)}
                         onClick={() => void importSources([mpId])}
                       >
                         {s ? tr("Refresh MP") : tr("Import MP")}
@@ -662,6 +722,13 @@ export function StatisticsManager({
             {fixture.label} · {fixture.teams.join(" / ")} ·{" "}
             {fixture.score?.join(" : ")}
           </h2>
+          <OfflineImport
+            key={fixture.id}
+            fixture={fixture}
+            versions={versions}
+            busy={busy}
+            importOffline={importOffline}
+          />
           {data.reviews.map((review) => (
             <SourceReview
               key={review.mpId + ":" + review.version}
@@ -748,5 +815,141 @@ export function StatisticsManager({
         </section>
       )}
     </div>
+  );
+}
+
+function OfflineImport({
+  fixture,
+  versions,
+  busy,
+  importOffline,
+}: {
+  fixture: StatisticsWorkspace["fixtures"][number];
+  versions: Record<string, number>;
+  busy: boolean;
+  importOffline: (body: Record<string, unknown>) => Promise<void>;
+}) {
+  const tr = useAppTranslations();
+  const [mpId, setMpId] = useState(String(fixture.mpIds[0] ?? ""));
+  const [covered, setCovered] = useState<number[]>(fixture.mpIds.slice(0, 1));
+  const [record, setRecord] = useState("");
+  const [evidenceUrl, setEvidenceUrl] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const selected = Number(mpId);
+  return (
+    <details className="statistics-review stack">
+      <summary>{tr("Import offline source")}</summary>
+      <p className="muted">
+        {tr(
+          "Use a reviewed organizer record when the recorded MP room is unavailable. The source stays marked as offline evidence and is never presented as an osu! response.",
+        )}
+      </p>
+      <label className="field">
+        <span>{tr("MP link")}</span>
+        <select
+          aria-label={tr("MP link")}
+          value={mpId}
+          disabled={busy}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            setMpId(event.target.value);
+            setCovered((current) =>
+              current.includes(next) ? current : [...current, next],
+            );
+          }}
+        >
+          {fixture.mpIds.map((id) => (
+            <option key={id} value={id}>
+              {id}
+            </option>
+          ))}
+        </select>
+      </label>
+      <fieldset className="field">
+        <legend>{tr("Covered MP links")}</legend>
+        {fixture.mpIds.map((id) => (
+          <label className="checkbox-field" key={id}>
+            <input
+              type="checkbox"
+              checked={covered.includes(id)}
+              disabled={busy || id === selected}
+              onChange={(event) =>
+                setCovered(
+                  event.target.checked
+                    ? [...covered, id]
+                    : covered.filter((value) => value !== id),
+                )
+              }
+            />
+            {id}
+          </label>
+        ))}
+      </fieldset>
+      <label className="field">
+        <span>{tr("Offline match record (JSON)")}</span>
+        <input
+          type="file"
+          accept="application/json,.json"
+          disabled={busy}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            void file.text().then(setRecord);
+          }}
+        />
+        <textarea
+          value={record}
+          disabled={busy}
+          placeholder={tr("Paste the organizer match record here.")}
+          onChange={(event) => setRecord(event.target.value)}
+        />
+      </label>
+      <label className="field">
+        <span>{tr("Evidence URL")}</span>
+        <input
+          type="url"
+          value={evidenceUrl}
+          disabled={busy}
+          onChange={(event) => setEvidenceUrl(event.target.value)}
+        />
+      </label>
+      <label className="field">
+        <span>{tr("Offline source note")}</span>
+        <textarea
+          value={note}
+          disabled={busy}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </label>
+      {error && <p role="alert">{tr(error)}</p>}
+      <MutationButton
+        type="button"
+        disabled={busy || !record.trim() || !selected}
+        onClick={() => {
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(record);
+          } catch {
+            setError("The offline record is not valid JSON.");
+            return;
+          }
+          setError("");
+          void importOffline({
+            action: "importOffline",
+            fixtureId: fixture.id,
+            mpId: selected,
+            coveredMpIds: covered,
+            expectedVersion: versions[String(selected)] ?? 0,
+            record: parsed,
+            evidenceUrl: evidenceUrl.trim() || null,
+            ...(note.trim() ? { note: note.trim() } : {}),
+            confirmed: true,
+          });
+        }}
+      >
+        {tr("Import offline source")}
+      </MutationButton>
+    </details>
   );
 }

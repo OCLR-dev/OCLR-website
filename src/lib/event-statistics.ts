@@ -15,6 +15,7 @@ export type EventScore = {
   combo: number | null;
   mods: string;
   mp: number | null;
+  offline?: boolean;
   game: string;
   mc?: number;
   fixture: string;

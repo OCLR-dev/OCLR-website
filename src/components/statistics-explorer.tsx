@@ -54,7 +54,7 @@ export function StatisticsExplorer({
       <StatisticsNotice>
         <p className="muted">
           {tr(
-            "Only reviewed and published MP games are counted. Missing data is not zero.",
+            "Only reviewed and published match sources are counted. Missing data is not zero.",
           )}
         </p>
         {fixtures.some((f) => f.technicalAdjudication) && (
@@ -327,13 +327,17 @@ export function StatisticsExplorer({
                           }
                         </Link>
                         <br />
-                        <a
-                          href={
-                            "https://osu.ppy.sh/community/matches/" + p.mpId
-                          }
-                        >
-                          {tr("MP link")}
-                        </a>
+                        {p.offline ? (
+                          <span>{tr("Offline source")}</span>
+                        ) : (
+                          <a
+                            href={
+                              "https://osu.ppy.sh/community/matches/" + p.mpId
+                            }
+                          >
+                            {tr("MP link")}
+                          </a>
+                        )}
                       </td>
                       <td>
                         <a href={"https://osu.ppy.sh/beatmaps/" + p.beatmapId}>
