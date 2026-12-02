@@ -35,6 +35,12 @@ test.describe("tournament-centered administration", () => {
     await expect(
       page.getByRole("heading", { name: "Administration overview" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /^(Manage|Create) tournament(s)?$/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Global administration tools" }),
+    ).toHaveCount(0);
     await expect(page.getByLabel("Search player or osu! ID")).toHaveCount(0);
     await menu(page);
     const global = page.getByRole("navigation", {

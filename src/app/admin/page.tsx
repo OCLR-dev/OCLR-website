@@ -1,10 +1,9 @@
-import { Action, PageHeading } from "@/components/ui";
+import { PageHeading } from "@/components/ui";
 import { AdminOverviewTournaments } from "@/components/admin-overview-tournaments";
 import { registrationStateLabel } from "@/i18n/registration-state";
 import { getAppTranslations } from "@/i18n/server";
-import { globalNavigation } from "@/lib/admin-navigation";
 import { authorizedPage } from "@/lib/auth/page";
-import { canRead, isDeveloper, staffAccess } from "@/lib/auth/staff";
+import { isDeveloper, staffAccess } from "@/lib/auth/staff";
 import { requireStaff } from "@/lib/auth/staff-request";
 import { remotePage } from "@/lib/remote-page";
 import { listApplications, parseFilters } from "@/lib/staff-registration-reads";
@@ -100,21 +99,6 @@ async function Issue271Page({
       ? spotlightShortcuts(spotlight.slug, spotlight.links)
       : [];
 
-    const globalQuickLinks = globalNavigation.filter(
-      (link) =>
-        link.href !== "/admin" &&
-        (!link.capability ||
-          (link.globalOnly
-            ? canRead(access, link.capability)
-            : access.some((grant) =>
-                canRead(
-                  [grant],
-                  link.capability!,
-                  grant.editionSlug ?? undefined,
-                ),
-              ))),
-    );
-
     const reviewQueueTotal =
       pending && deferred ? pending.total + deferred.total : null;
     const roleSummaryLabel = developerReadOnly
@@ -132,24 +116,10 @@ async function Issue271Page({
 
     return (
       <div className={styles.overviewStack}>
-        <div className={styles.heroBar}>
-          <div className={styles.heroHeading}>
-            <PageHeading
-              eyebrow={tr("OCLR OPERATIONS")}
-              title={tr("Administration overview")}
-            />
-          </div>
-          <div className={`actions ${styles.heroActions}`}>
-            <Action href="/admin/tournaments">
-              {isAdmin ? tr("Manage tournaments") : tr("Assigned tournaments")}
-            </Action>
-            {data.canCreate && (
-              <Action href="/admin/tournaments/new" secondary>
-                {tr("Create tournament")}
-              </Action>
-            )}
-          </div>
-        </div>
+        <PageHeading
+          eyebrow={tr("OCLR OPERATIONS")}
+          title={tr("Administration overview")}
+        />
 
         {/* 1. Operations KPI Strip */}
         <section
@@ -339,29 +309,6 @@ async function Issue271Page({
                 </div>
               </div>
             )}
-          </section>
-        )}
-
-        {/* 2C. Global Operations Quick Strip */}
-        {globalQuickLinks.length > 1 && (
-          <section
-            className={styles.globalStrip}
-            aria-labelledby="global-tools-heading"
-          >
-            <h2 id="global-tools-heading" className={styles.globalStripTitle}>
-              {tr("Global administration tools")}
-            </h2>
-            <div className={styles.globalLinks}>
-              {globalQuickLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  className={styles.globalLink}
-                  href={link.href}
-                >
-                  {tr(link.label)}
-                </Link>
-              ))}
-            </div>
           </section>
         )}
 

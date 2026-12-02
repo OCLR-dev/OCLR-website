@@ -7,8 +7,13 @@ export async function openTournamentTool(
   mobile: boolean,
 ) {
   await page.goto("/admin");
+  if (mobile)
+    await page
+      .getByRole("button", { name: "Open administration menu", exact: true })
+      .click();
   await page
-    .getByRole("link", { name: /^(Manage tournaments|Assigned tournaments)$/ })
+    .getByRole("navigation", { name: "Administration navigation", exact: true })
+    .getByRole("link", { name: "Tournaments", exact: true })
     .click();
   await page.locator(`a[href="/admin/tournaments/${slug}"]`).click();
   if (mobile)
