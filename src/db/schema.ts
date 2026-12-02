@@ -32,6 +32,19 @@ export const users = pgTable("users", {
     .notNull()
     .defaultNow(),
 });
+export const playerContacts = pgTable("player_contacts", {
+  osuId: bigint("osu_id", { mode: "number" })
+    .primaryKey()
+    .references(() => users.osuId, { onDelete: "cascade" }),
+  qq: text("qq"),
+  discordId: text("discord_id").unique(),
+  discordUsername: text("discord_username"),
+  discordStateHash: text("discord_state_hash"),
+  discordStateExpiresAt: timestamp("discord_state_expires_at", {
+    withTimezone: true,
+  }),
+});
+
 // Evidence belongs to a confirmed osu! UID, independently of an OAuth account.
 export const playerNames = pgTable(
   "player_names",

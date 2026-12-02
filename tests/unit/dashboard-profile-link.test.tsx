@@ -8,6 +8,13 @@ import { RemoteDataError } from "../../src/lib/remote-errors";
 import { playerApplications } from "../../src/lib/dashboard";
 import { remoteMode } from "../../src/lib/data-source";
 import { frontendDashboardRatings } from "../../src/lib/frontend-data";
+vi.mock("../../src/lib/player-contacts", () => ({
+  publicPlayerContacts: async () => null,
+  discordLinkReady: () => false,
+}));
+vi.mock("../../src/components/use-pending-refresh", () => ({
+  usePendingRefresh: () => ({ refreshing: false, refresh: vi.fn() }),
+}));
 vi.mock("../../src/lib/frontend-data", async (original) => ({
   ...(await original<typeof import("../../src/lib/frontend-data")>()),
   frontendDashboardRatings: vi.fn(),

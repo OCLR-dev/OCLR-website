@@ -92,6 +92,7 @@ export function readQuerySchema(id: string, keys: readonly string[]) {
     return z
       .object({
         edition: editionSchema.shape.slug.optional(),
+        contacts: z.literal("1").optional(),
         ratings: z.enum(["1", "2"]).optional(),
       })
       .strict();

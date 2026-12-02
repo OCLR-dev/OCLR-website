@@ -1944,6 +1944,20 @@
       "requiredVerification": "Desktop/mobile direct load, reload/navigation; authorized denial where applicable"
     },
     {
+      "file": "src/app/auth/discord/callback/route.ts",
+      "kind": "read-route",
+      "authority": "denied",
+      "operations": [],
+      "commands": "Denied in remote mode; connection management and preference cookies remain separate",
+      "metadata": "Inherited or static",
+      "services": [],
+      "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
+      "authorization": "Denied in remote mode",
+      "adapter": "proxy rejection",
+      "media": "Existing public assets",
+      "requiredVerification": "403 without database/provider access"
+    },
+    {
       "file": "src/app/auth/osu/callback/route.ts",
       "kind": "read-route",
       "authority": "denied",

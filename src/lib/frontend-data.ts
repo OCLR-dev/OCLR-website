@@ -229,7 +229,11 @@ export async function frontendDashboardRatings(
 export async function frontendProfile(
   input: string,
   edition?: string,
-  options: { selfId?: number; scheduleRefresh?: ProfileRefreshScheduler } = {},
+  options: {
+    selfId?: number;
+    scheduleRefresh?: ProfileRefreshScheduler;
+    includeContacts?: boolean;
+  } = {},
 ): Promise<OclrProfile> {
   if (!remoteMode())
     return (await import("./player-profiles")).publishedPlayerProfile(
@@ -241,6 +245,7 @@ export async function frontendProfile(
       undefined,
       options.scheduleRefresh,
       true,
+      options.includeContacts,
     );
   const viewer = await frontendViewer();
   const { parseOsuProfile } = await import("./osu-profile-model");
@@ -264,6 +269,11 @@ export async function frontendProfile(
   const { profileRatingsParameter } = await import("./read-api-version");
   const ratings = profileRatingsParameter(version);
   if (ratings) query.set("ratings", ratings);
+  if (
+    options.includeContacts &&
+    Number(/^1\.(\d+)\./.exec(version ?? "")?.[1] ?? 0) >= 55
+  )
+    query.set("contacts", "1");
   if (Number(/^1\.(\d+)\./.exec(version ?? "")?.[1] ?? 0) >= 3) {
     try {
       return oclrProfileSchema.parse(

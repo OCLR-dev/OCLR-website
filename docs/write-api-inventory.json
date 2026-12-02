@@ -1048,6 +1048,25 @@
     }
   },
   {
+    "route": "/api/me/player-contacts",
+    "source": "src/app/api/me/player-contacts/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "updatePlayerContacts",
+        "access": "browser",
+        "actions": [
+          "qq",
+          "link",
+          "unlink"
+        ],
+        "consumers": [
+          "src/components/player-contact-settings.tsx"
+        ]
+      }
+    }
+  },
+  {
     "route": "/api/referee/v1/fixtures/{fixtureId}/relay",
     "source": "src/app/api/referee/v1/fixtures/[fixtureId]/relay/route.ts",
     "methods": {

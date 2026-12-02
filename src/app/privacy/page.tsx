@@ -32,6 +32,11 @@ async function Issue271Page() {
       </p>
       <p>
         {tr(
+          "You can publish a QQ number and link your Discord account from the dashboard. Anyone who can view your OCLR profile can see these contacts. Clear QQ or unlink Discord in the dashboard to remove them. Contact details from applications stay private.",
+        )}
+      </p>
+      <p>
+        {tr(
           "Public profiles may show cached osu! statistics with their update time. Released mappools and approved, published results are public. Staff review imports and game scores privately; administrative changes are audited.",
         )}
       </p>
