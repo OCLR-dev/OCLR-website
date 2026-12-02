@@ -265,7 +265,7 @@ export function ContributorManager({
                 [
                   ["all", tr("All"), stats.total],
                   ["public", tr("Public"), stats.published],
-                  ["hidden", tr("Hidden"), stats.hidden],
+                  ["hidden", tr("Unpublished"), stats.hidden],
                 ] as const
               ).map(([key, label, count]) => (
                 <button
@@ -397,7 +397,7 @@ export function ContributorManager({
                         className={styles.statusPill}
                         data-tone={entry.published ? "accent" : "muted"}
                       >
-                        {entry.published ? tr("Public") : tr("Hidden")}
+                        {entry.published ? tr("Public") : tr("Unpublished")}
                       </span>
                     </div>
                   </div>
