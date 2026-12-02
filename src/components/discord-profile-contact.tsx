@@ -30,7 +30,7 @@ export function DiscordProfileContact({
     }
   }
   return (
-    <span className={styles.group}>
+    <span className={`${styles.group} ${styles.discord}`}>
       <a
         className={styles.control}
         href={`https://discord.com/users/${discordId}`}

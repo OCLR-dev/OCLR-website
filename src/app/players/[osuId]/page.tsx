@@ -142,19 +142,22 @@ async function ProfileContent({
         </div>
         <p className={`muted ${styles.contactRow}`}>
           {country && (
-            <span>
+            <span className={styles.contactItem}>
               <CountryFlag
                 code={profile?.countryCode}
+                size="small"
                 decorative={Boolean(country)}
-              />{" "}
-              {country}
-              {profile?.countryName && profile.countryCode
-                ? ` (${profile.countryCode})`
-                : ""}
+              />
+              <span>
+                {country}
+                {profile?.countryName && profile.countryCode
+                  ? ` (${profile.countryCode})`
+                  : ""}
+              </span>
             </span>
           )}
           {data.contacts?.qq && (
-            <span className={styles.qqContact}>
+            <span className={styles.contactItem}>
               <QqIcon />
               <span className="sr-only">QQ </span>
               {data.contacts.qq}
