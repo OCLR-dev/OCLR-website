@@ -1,4 +1,5 @@
 {
+  "m016cc861c8bc": "Published {value0}",
   "m0201f8c60c40": "Source changed; review required.",
   "m02e44715889a": "Rookie pool (T4+)",
   "m0587a81f8dae": "Award status overview",
@@ -28,6 +29,7 @@
   "m46465220de26": "Source results changed since the last publication. Review the preview before republishing.",
   "m47756ae93afb": "{value0} weeks",
   "m4a682ee25eb0": "Award publication changed. Refresh before saving.",
+  "m4abf09ee18fc": "Latest release",
   "m4c8e7c92bea5": "Review week",
   "m4e4832b24d14": "Configure award weeks before reviewing results.",
   "m4ee598e6e975": "This calculation already matches the currently published public release.",
@@ -43,8 +45,10 @@
   "m6eb00a5c7d68": "MIP: {value0}/5 current, {value1}/5 previous; positive gain required",
   "m701971d67f72": "Improvement",
   "m729390fad483": "Public readers currently see a stale notice until you review and republish this week.",
+  "m7395d40e8da5": "Sorted by weekly performance",
   "m7f0e5aabfae7": "Legacy relative-score mean",
   "m801cbf7ce325": "Active rating policy",
+  "m8730d3c2022a": "Latest",
   "m96ed94a7e3ac": "All clear",
   "m999840c1cbca": "Rookie: at least 5 appearances and draft-derived Tier of T4, T5 or below.",
   "m9c0bba026dea": "{value0} stale · {value1} with issues",
@@ -60,10 +64,12 @@
   "mb7d610eb51a9": "{value0} percentage points",
   "mba7af0b7046d": "Fingerprint",
   "mc0ea6d3a0aad": "Review the winner preview and candidate standings before publishing to the public results page.",
+  "mc601ecefffdb": "Weekly standings",
   "mc6e40991e4f2": "Captains display as Captain (internal Tier 0). Other players receive Tiers from valid draft rounds.",
   "mc80d5b4ec90a": "Rating policy and week boundaries are up to date.",
   "mc824796984d6": "Add week",
   "mc8ddeb5ae28c": "{value0} appearances",
+  "mcaa4a8fccfc8": "Once a week's reviewed match results are approved and published, MVP, MIP, and Best Rookie standings will appear here.",
   "md4b162397571": "Invalid award configuration or command.",
   "md8f47d44f358": "You have unsaved changes to the rating policy or week schedule.",
   "mdef5b03d7ffb": "Week {value0}",
@@ -77,5 +83,8 @@
   "mecc0b5cdb7fa": "Release draft Tier sources before publishing awards.",
   "mf1fa900d0379": "Weeks and player Tiers",
   "mf2a62c813d3a": "5+ appearances · Tier T4+",
-  "mfb86f76b6847": "MRA is rounded to 9 decimal places. MIP uses the absolute MRA gain between adjacent weeks. Different comparison groups can affect relative ratings. Only reviewed and published awards are public."
+  "mf5f32365177c": "Reviewed match results or week boundaries changed after publication. Standings are hidden until staff republish this week.",
+  "mf7493e896776": "Published weekly honors recognizing top performance (MVP), biggest gain (MIP), and Best Rookie (Tier T4+).",
+  "mfb86f76b6847": "MRA is rounded to 9 decimal places. MIP uses the absolute MRA gain between adjacent weeks. Different comparison groups can affect relative ratings. Only reviewed and published awards are public.",
+  "mfdc9c0f69d6a": "Candidates"
 }
