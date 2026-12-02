@@ -267,7 +267,7 @@ export function MappoolView({
             aria-labelledby={`${groupId}-title`}
           >
             <Heading id={`${groupId}-title`} className="sr-only">
-              {category} {tr(name)}
+              {category} {name}
             </Heading>
             {category === "FM" && (
               <p className="mappool-fm-note muted small">
@@ -287,7 +287,7 @@ export function MappoolView({
             >
               <table className="mappool-sheet">
                 <caption id={`${groupId}-caption`} className="sr-only">
-                  {pool.name}: {category} / {tr(name)} {tr(" beatmaps")}
+                  {pool.name}: {category} / {name} {tr(" beatmaps")}
                 </caption>
                 <colgroup>
                   <col className="mappool-col-slot" />
