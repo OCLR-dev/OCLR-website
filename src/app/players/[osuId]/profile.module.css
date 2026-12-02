@@ -114,7 +114,8 @@
   align-items: baseline;
   gap: 0.25rem 0.75rem;
 }
-.contactRow a {
-  color: inherit;
-  text-decoration: underline;
+.qqContact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }

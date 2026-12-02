@@ -1,0 +1,103 @@
+.group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  max-width: 100%;
+  scroll-margin-top: 7rem;
+}
+.caption,
+.feedback {
+  font-size: var(--text-support);
+}
+.caption {
+  margin-inline-end: 0.2rem;
+  color: var(--site-muted);
+}
+.group :is(button, a).control,
+.group button.unlink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  max-width: 100%;
+  padding: 0.125rem 0.25rem;
+  border: 0;
+  border-radius: 0.4rem;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.group .control svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex-shrink: 0;
+}
+.group .control:has(svg) {
+  min-width: 2rem;
+}
+.group button.unlink {
+  color: var(--site-muted);
+  font-size: var(--text-label);
+}
+.group :is(.control, .unlink):is(:hover, :focus-visible):not(:disabled) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  transform: none;
+}
+.feedback:empty {
+  display: none;
+}
+.feedback {
+  overflow-wrap: anywhere;
+}
+.editor {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(19rem, calc(100vw - 1.5rem));
+  height: fit-content;
+  padding: 1rem;
+  border: 1px solid var(--site-control-border);
+  border-radius: 0.75rem;
+  color: var(--site-foreground);
+  background: var(--site-surface);
+  box-shadow: 0 0.4rem 1.5rem var(--site-soft-shadow);
+}
+.editor:popover-open {
+  display: grid;
+  gap: 0.5rem;
+}
+@supports (position-area: block-end span-inline-end) {
+  .editor {
+    inset: auto;
+    margin: 0.25rem 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-inline,
+      flip-block,
+      flip-inline flip-block;
+  }
+  @media (max-width: 40rem) {
+    .editor {
+      position-area: block-end span-all;
+      justify-self: center;
+      position-try-fallbacks: flip-block;
+    }
+  }
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.entry input {
+  min-width: 0;
+  flex: 1;
+}
+.editor p {
+  margin: 0;
+}

@@ -917,49 +917,11 @@ textarea {
 .identity-panel p {
   margin-bottom: 0.4rem;
 }
-.identity-panel:has(.identity-contact-toggle[aria-expanded="true"]) {
-  align-items: start;
-}
 .identity-contact-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-.identity-contact-row .identity-contact-toggle {
-  min-height: 1.75rem;
-  padding: 0.2rem 0.65rem;
-  font-size: var(--text-support);
-  scroll-margin-top: 110px;
-}
-.identity-contact-toggle::after {
-  content: "";
-  display: inline-block;
-  width: 0.4em;
-  height: 0.4em;
-  margin-inline-start: 0.45em;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-0.15em) rotate(45deg);
-}
-.identity-contact-toggle[aria-expanded="true"]::after {
-  transform: translateY(0.1em) rotate(225deg);
-}
-.identity-contact-editor:not([hidden]) {
-  display: grid;
-  flex: 0 0 100%;
-  min-width: 0;
-  gap: 0.75rem;
-  overflow-wrap: anywhere;
-}
-.identity-contact-editor .actions {
-  align-items: center;
-  gap: 0.5rem;
-}
-.identity-contact-editor input {
-  flex: 0 1 16ch;
-  min-width: 0;
-  max-width: 100%;
+  gap: 0.25rem 0.65rem;
 }
 .player-statistics {
   min-width: 0;

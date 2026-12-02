@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { OclrProfile } from "@/lib/read-api-contract";
 import { playerContactWrite } from "@/lib/player-contact-contract";
 import { jsonMutationRequest } from "./json-mutation-request";
 import { usePendingRefresh } from "./use-pending-refresh";
 import { DiscordIcon } from "./discord-icon";
+import { QqIcon } from "./qq-icon";
+import { DiscordProfileContact } from "./discord-profile-contact";
+import styles from "./player-contacts.module.css";
 
 export function PlayerContactSettings({
   contacts,
@@ -18,9 +21,12 @@ export function PlayerContactSettings({
   discordStatus?: string;
 }) {
   const tr = useAppTranslations();
-  const { refreshing, refresh } = usePendingRefresh();
+  const editor = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [savedQq, setSavedQq] = useState(contacts?.qq ?? "");
+  const [qqError, setQqError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { refreshing, refresh } = usePendingRefresh();
   const pending = busy || refreshing;
   const callbackMessages: Record<string, string> = {
     linked: tr("Discord account linked."),
@@ -28,16 +34,19 @@ export function PlayerContactSettings({
     failed: tr("Discord linking failed. Please try again."),
     taken: tr("This Discord account is already linked to another player."),
   };
-  const hasCallback = Boolean(
-    discordStatus && Object.hasOwn(callbackMessages, discordStatus),
+  const [notice, setNotice] = useState(
+    discordStatus && Object.hasOwn(callbackMessages, discordStatus)
+      ? callbackMessages[discordStatus]
+      : "",
   );
-  const [expanded, setExpanded] = useState(hasCallback);
-  const status =
-    notice ??
-    (discordStatus && hasCallback ? callbackMessages[discordStatus] : "");
+  const discordLabel = discordReady
+    ? tr("Link Discord")
+    : tr("Discord linking is unavailable.");
+
   async function submit(action: "link" | "unlink" | "qq", qq?: string) {
     setBusy(true);
     setNotice("");
+    setQqError("");
     try {
       const response = await jsonMutationRequest(playerContactWrite.path, {
         action,
@@ -48,101 +57,112 @@ export function PlayerContactSettings({
         window.location.assign((await response.json()).url);
         return;
       }
-      setNotice(
-        action === "qq"
-          ? tr("QQ contact updated.")
-          : tr("Discord account unlinked."),
-      );
+      if (action === "qq") {
+        setSavedQq(qq ?? "");
+        editor.current?.hidePopover();
+        setNotice(tr("QQ contact updated."));
+      } else {
+        setNotice(tr("Discord account unlinked."));
+      }
       refresh();
     } catch {
-      setNotice(tr("Could not update your contact details. Please try again."));
+      const error = tr(
+        "Could not update your contact details. Please try again.",
+      );
+      if (action === "qq") setQqError(error);
+      else setNotice(error);
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
   return (
     <>
-      <button
-        id="contacts"
-        type="button"
-        className="secondary identity-contact-toggle"
-        aria-expanded={expanded}
-        aria-controls="contact-settings"
-        onClick={() => setExpanded(!expanded)}
-      >
-        {tr("Public contact details")}
-      </button>
       <div
-        id="contact-settings"
-        className="identity-contact-editor"
-        hidden={!expanded}
+        id="contacts"
+        className={styles.group}
+        role="group"
+        aria-label={tr("Public contact details")}
       >
-        <p className="small muted">
-          {tr(
-            "Your saved QQ number and linked Discord account appear beside the country flag on your OCLR profile.",
-          )}
-        </p>
+        <span className={styles.caption}>{tr("Public contact details")}</span>
+        <button
+          type="button"
+          popoverTarget="qq-editor"
+          className={styles.control}
+          title={tr("QQ number")}
+          aria-label={`${tr("QQ number")} ${savedQq}`.trim()}
+        >
+          <QqIcon />
+          {savedQq}
+        </button>
         <form
+          id="qq-editor"
+          ref={editor}
+          popover="auto"
+          className={styles.editor}
+          aria-label={tr("QQ number")}
+          onToggle={(event) => {
+            if (event.newState === "open" && input.current) {
+              input.current.value = savedQq;
+              input.current.focus();
+              setQqError("");
+            }
+          }}
           onSubmit={(event) => {
             event.preventDefault();
-            void submit(
-              "qq",
-              String(new FormData(event.currentTarget).get("qq") ?? ""),
-            );
+            if (!pending) void submit("qq", input.current?.value.trim() ?? "");
           }}
         >
           <label htmlFor="public-qq">{tr("QQ number")}</label>
-          <div className="actions">
+          <div className={styles.entry}>
             <input
               id="public-qq"
-              name="qq"
+              ref={input}
               type="text"
               inputMode="numeric"
               pattern="[1-9][0-9]{4,11}"
               maxLength={12}
-              defaultValue={contacts?.qq ?? ""}
+              defaultValue={savedQq}
               aria-describedby="qq-help"
               disabled={pending}
             />
-            <button className="secondary" disabled={pending}>
-              {tr("Save QQ")}
-            </button>
+            <button disabled={pending}>{tr("Confirm")}</button>
           </div>
           <p id="qq-help" className="small muted">
             {tr("Enter 5–12 digits, or clear the field and save to remove QQ.")}
           </p>
+          {qqError && <p role="alert">{qqError}</p>}
         </form>
-        <div className="actions">
-          {contacts?.discordId && (
-            <span>
-              <DiscordIcon /> @{contacts.discordUsername}
-            </span>
-          )}
-          {contacts?.discordId ? (
+        {contacts?.discordId ? (
+          <>
+            <DiscordProfileContact
+              discordId={contacts.discordId}
+              username={contacts.discordUsername}
+            />
             <button
-              className="secondary"
+              type="button"
+              className={styles.unlink}
               disabled={pending}
               onClick={() => void submit("unlink")}
             >
               {tr("Unlink Discord")}
             </button>
-          ) : discordReady ? (
-            <button
-              className="secondary"
-              disabled={pending}
-              onClick={() => void submit("link")}
-            >
-              <DiscordIcon /> {tr("Link Discord")}
-            </button>
-          ) : (
-            <span className="small muted">
-              {tr("Discord linking is unavailable.")}
-            </span>
-          )}
-        </div>
-        <div role="status" aria-live="polite" hidden={!status}>
-          {status}
-        </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            className={styles.control}
+            disabled={pending || !discordReady}
+            aria-label={discordLabel}
+            title={discordLabel}
+            onClick={() => void submit("link")}
+          >
+            <DiscordIcon />
+          </button>
+        )}
       </div>
+      <span role="status" className={styles.feedback}>
+        {notice}
+      </span>
     </>
   );
 }
