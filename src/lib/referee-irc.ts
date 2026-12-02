@@ -130,8 +130,15 @@ export async function refereeIrcBrowserCommand(
       const plan: { step: "notice" | "map" | "mods"; text: string }[] = [
         { step: "notice", text: source.text },
       ];
-      if (!source.withdrawn && source.selection.kind !== "ban") {
+      // A late Ban sync can announce history, but must not switch the room
+      // back after the referee has moved on to another map.
+      const isBan = source.selection.kind === "ban";
+      if (
+        !source.withdrawn &&
+        (!isBan || w.projection.lastSelectionId === source.selectionId)
+      ) {
         for (const step of ["map", "mods"] as const) {
+          if (step === "mods" && isBan) continue;
           const text = generated.find((c) => c.kind === step)?.text;
           if (!text || !allowedIrcCommand(text))
             throw new HttpError(

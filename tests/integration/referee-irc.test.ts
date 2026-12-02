@@ -514,24 +514,57 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
     ]);
     expect(state.workspace.events).toEqual(picked.workspace.events);
   });
-  it("announces a Ban without switching maps; accepts the next plan while an announcement is in flight", async () => {
+  it("delivers the banned map once before a Pick queued while the Ban notice is in flight", async () => {
     bpSync = true;
     await sync();
     const ban = await saveSelection();
-    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {
+    const request = {
       action: "sync_selection",
       eventId: ban.receipt.eventId,
-    });
+    };
+    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, request);
     const notice = (await sync()).command!;
     expect(notice.text).toMatch(/ BAN NM1 /);
+    const replay = await refereeIrcBrowserCommand(
+      referee,
+      "test-cup",
+      fixtureId,
+      request,
+    );
+    expect(replay.commands.map((c) => c.text)).toEqual([
+      notice.text,
+      "!mp map 10001 0",
+    ]);
     const picked = await saveSelection();
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {
       action: "sync_selection",
       eventId: picked.receipt.eventId,
     });
-    expect(
-      (await refereeIrcView(referee, "test-cup", fixtureId)).commands,
-    ).toHaveLength(4);
+    const map = (await sync([{ commandId: notice.id, status: "notified" }]))
+      .command!;
+    expect(map).toMatchObject({ target: "#mp_123", text: "!mp map 10001 0" });
+    const reply = "Beatmap changed to https://osu.ppy.sh/b/10001";
+    const next = await sync(
+      [
+        {
+          commandId: map.id,
+          status: "confirmed",
+          evidence: { sender: "BanchoBot", target: "#mp_123", text: reply },
+        },
+      ],
+      [
+        {
+          id: "ban-map",
+          sender: "BanchoBot",
+          text: reply,
+          at: new Date().toISOString(),
+        },
+      ],
+    );
+    expect(next.command?.text).toMatch(/ PICK NM2 /);
+    const state = await refereeIrcView(referee, "test-cup", fixtureId);
+    expect(state.commands[1].status).toBe("confirmed");
+    expect(state.workspace.events).toEqual(picked.workspace.events);
   });
   it("stops Mods after failed map execution and does not roll back BP", async () => {
     await autoPick();

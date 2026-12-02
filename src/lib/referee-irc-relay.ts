@@ -405,7 +405,10 @@ export async function refereeIrcRelay(
               !w.canRecord ||
               source.selection.voided !== a.withdrawn ||
               selectionSyncSuperseded(w, source.event, source.selectionId) ||
+              // Ban maps were checked when queued. Deliver them in room order
+              // even if the referee has already saved the next selection.
               (a.step !== "notice" &&
+                source.selection.kind !== "ban" &&
                 w.projection.lastSelectionId !== a.selectionId) ||
               (w.session &&
                 w.session.dependencyFingerprint !== w.dependencyFingerprint) ||
