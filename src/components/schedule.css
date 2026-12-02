@@ -50,6 +50,29 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   color: var(--site-muted);
 }
 
+.schedule-match-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+}
+
+.schedule-match-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--site-danger);
+  font-weight: 600;
+}
+
+.schedule-match-hint::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .schedule-filters select {
   min-height: 2.35rem;
   border-radius: 0.5rem;
