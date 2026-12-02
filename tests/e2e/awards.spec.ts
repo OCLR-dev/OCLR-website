@@ -104,6 +104,25 @@ test.describe("weekly awards review", () => {
           .getByRole("link", { name: "Weekly awards", exact: true }),
       ).toHaveAttribute("aria-current", "page");
       if (await menu.isVisible()) await menu.click();
+      await expect(publicPage.locator('a[href="#award-policy"]')).toHaveCount(
+        0,
+      );
+      const masthead = publicPage.locator("header.page-heading").filter({
+        has: publicPage.getByRole("heading", {
+          name: "Weekly awards",
+          exact: true,
+        }),
+      });
+      expect(
+        await masthead.evaluate((header) => {
+          const bounds = header.getBoundingClientRect();
+          const page = header.parentElement!.getBoundingClientRect();
+          return (
+            Math.abs(bounds.left - page.left) +
+            Math.abs(bounds.right - page.right)
+          );
+        }),
+      ).toBeLessThan(1);
       await expect(publicPage.locator(".award-winners")).toBeVisible();
       await expect(
         publicPage.locator(".award-winner .avatar span").first(),

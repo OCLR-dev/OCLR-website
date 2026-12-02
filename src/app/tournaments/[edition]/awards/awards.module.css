@@ -1,51 +1,11 @@
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
-/* 1. Masthead */
-.masthead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-}
-
-.masthead :global(.page-heading) {
+.page > :global(.page-heading) {
   margin: 0;
-}
-
-.policyJump {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.42rem 0.85rem;
-  border-radius: 999px;
-  border: 1px solid var(--site-border);
-  background: var(--site-surface);
-  color: var(--site-foreground);
-  font-size: var(--text-label);
-  font-weight: 650;
-  text-decoration: none;
-  transition:
-    border-color 140ms ease,
-    color 140ms ease,
-    background-color 140ms ease;
-}
-
-.policyJump:is(:hover, :focus-visible) {
-  border-color: var(--site-accent);
-  color: var(--site-accent-strong, var(--site-accent));
-  background: var(--site-raised);
-}
-
-.policyCode {
-  padding: 0.1rem 0.42rem;
-  border-radius: 0.35rem;
-  background: var(--site-raised);
-  color: var(--site-muted);
-  font-size: 0.72rem;
 }
 
 /* 2. Week Switcher Bar */
@@ -573,8 +533,7 @@
 }
 
 @media (pointer: coarse) {
-  .weekTab,
-  .policyJump {
+  .weekTab {
     min-height: 44px;
   }
 }
