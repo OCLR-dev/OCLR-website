@@ -1763,7 +1763,6 @@ export function SelectionWorkbench({
                                     : c.category}
                                 </span>
                               )}
-                              <BidCopyButton beatmapId={c.beatmapId} />
                               <a
                                 className={styles.denseTitleLink}
                                 href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
@@ -1781,6 +1780,7 @@ export function SelectionWorkbench({
                             </div>
 
                             <div className={styles.denseLine2}>
+                              <BidCopyButton beatmapId={c.beatmapId} />
                               <span className={styles.denseArtist}>
                                 {c.metadata.artist} ·{" "}
                                 <strong>{c.metadata.mapper}</strong>
