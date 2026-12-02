@@ -312,6 +312,25 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   font-weight: 800;
 }
 
+.mappool-active[id],
+.mappool-mod-bar[id] {
+  scroll-margin-block-start: 6rem;
+}
+
+.mappool-anchor-link {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 0.4rem;
+  color: var(--site-accent);
+}
+
+.mappool-anchor-link:hover {
+  background: var(--site-tint);
+}
+
 .mappool-pool-submeta {
   display: flex;
   flex-wrap: wrap;
@@ -1224,6 +1243,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     .mappool-mod-bar
     .workspace-tabs[data-appearance="line"]
     > button[role="tab"],
+  .mappool-active .mappool-anchor-link,
   .mappool-active .mappool-order-actions button,
   .mappool-active .mappool-tool-nav > .mappool-add-button,
   .mappool-active .mappool-pool-actions :is(button, .button, label) {

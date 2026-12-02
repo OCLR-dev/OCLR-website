@@ -14,6 +14,7 @@ import {
 import { useAppTranslations } from "@/i18n/shared";
 
 import { WorkspaceTabs } from "./workspace-tabs";
+import { selectFragment, useUrlFragment } from "./url-fragment";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
 import type { MappoolSuggesterEditorData } from "@/lib/mappool-suggesters";
@@ -21,6 +22,7 @@ import {
   mappoolSlotOrder,
   difficultyConfigurations,
   type DifficultyConfiguration,
+  type MappoolCategory,
   categoryNames,
   fmModeNames,
   slotLabel,
@@ -41,6 +43,11 @@ import "./mappool-editor.css";
 type Pool = MappoolWorkspace["pools"][number];
 type Entry = MappoolWorkspace["entries"][number];
 type Change = { url: string };
+
+function poolAnchor(poolId: string, category?: MappoolCategory) {
+  return `pool-${poolId}${category ? `/${category}` : ""}`;
+}
+
 function Save({
   change,
   label,
@@ -611,11 +618,12 @@ function MappoolEditorContent({
   const tr = useAppTranslations();
 
   const id = useId();
-  const [stage, setStage] = useState(data.rounds[0]?.stage ?? "group");
-  const [roundId, setRoundId] = useState("");
-  const [poolId, setPoolId] = useState("");
-  const [category, setCategory] =
-    useState<(typeof mappoolSlotOrder)[number]>("NM");
+  const fragment = useUrlFragment();
+  const [fallbackStage, setFallbackStage] = useState(
+    data.rounds[0]?.stage ?? "group",
+  );
+  const [fallbackRound, setFallbackRound] = useState("");
+  const scrollSuppressed = useRef<string | null>(null);
   const [orderActionsHost, setOrderActionsHost] =
     useState<HTMLDivElement | null>(null);
   const [task, setTask] = useState<Task>("maps");
@@ -634,10 +642,40 @@ function MappoolEditorContent({
     updateFeedback(message);
     setFeedbackFailed(failed);
   }
+  const [poolTarget, modTarget] = fragment.slice(1).split("/");
+  const linkedPool = data.pools.find((p) => poolAnchor(p.id) === poolTarget);
+  const linkedRound = data.rounds.find((r) => r.id === linkedPool?.roundId);
+  const linkedMod = mappoolSlotOrder.find((mod) => mod === modTarget);
+  const stage = linkedRound?.stage ?? fallbackStage;
   const rounds = data.rounds.filter((r) => r.stage === stage);
-  const round = rounds.find((r) => r.id === roundId) ?? rounds[0];
+  const round =
+    linkedRound ?? rounds.find((r) => r.id === fallbackRound) ?? rounds[0];
   const pools = data.pools.filter((p) => p.roundId === round?.id);
-  const pool = pools.find((p) => p.id === poolId) ?? pools[0];
+  const pool = pools.find((p) => p.id === linkedPool?.id) ?? pools[0];
+  const category = linkedRound ? (linkedMod ?? "NM") : "NM";
+  const target =
+    linkedRound && linkedPool ? poolAnchor(linkedPool.id, linkedMod) : null;
+  const [previousLocation, setPreviousLocation] = useState({
+    fragment,
+    poolId: pool?.id,
+  });
+  if (
+    previousLocation.fragment !== fragment ||
+    previousLocation.poolId !== pool?.id
+  ) {
+    setPreviousLocation({ fragment, poolId: pool?.id });
+    if (previousLocation.poolId !== pool?.id) resetContext();
+    else if (target) {
+      setTask("maps");
+      setReplayTarget(null);
+    }
+  }
+
+  useEffect(() => {
+    const skip = scrollSuppressed.current === fragment;
+    scrollSuppressed.current = null;
+    if (target && !skip) document.getElementById(target)?.scrollIntoView();
+  }, [fragment, target]);
   const poolEntries = data.entries.filter((e) => e.poolId === pool?.id);
   const change = { url: `/api/admin/tournaments/${slug}/mappools` };
   const editable = Boolean(pool && !pool.lockedAt && !pool.selectionLockedAt);
@@ -684,11 +722,27 @@ function MappoolEditorContent({
   function resetContext() {
     setReplayTarget(null);
     setTask("maps");
-    setCategory("NM");
     setCreatingPool(false);
     setEditingEntry(null);
     setFeedback("");
   }
+  function navigate(anchor: string) {
+    const next = anchor ? `#${anchor}` : "";
+    if (next === fragment) return;
+    scrollSuppressed.current = next;
+    selectFragment(next);
+  }
+  function selectRound(nextStage: typeof stage, nextRound = "") {
+    const nextPool = data.pools.find((p) => p.roundId === nextRound);
+    if (nextPool) navigate(poolAnchor(nextPool.id));
+    else {
+      setFallbackStage(nextStage);
+      setFallbackRound(nextRound);
+      navigate("");
+    }
+    resetContext();
+  }
+
   return (
     <div className="mappool-workbench">
       <div className="mappool-context">
@@ -702,12 +756,9 @@ function MappoolEditorContent({
               value,
               label: competitionStageLabel(value),
             }))}
-            onChange={(value) => {
-              setStage(value);
-              setRoundId("");
-              setPoolId("");
-              resetContext();
-            }}
+            onChange={(value) =>
+              selectRound(value, data.rounds.find((r) => r.stage === value)?.id)
+            }
           />
           <span className="mappool-context-divider" aria-hidden="true" />
           <div
@@ -730,11 +781,7 @@ function MappoolEditorContent({
                       key={r.id}
                       className="secondary"
                       aria-pressed={round?.id === r.id}
-                      onClick={() => {
-                        setRoundId(r.id);
-                        setPoolId("");
-                        resetContext();
-                      }}
+                      onClick={() => selectRound(stage, r.id)}
                     >
                       {r.name}
                     </button>
@@ -780,7 +827,7 @@ function MappoolEditorContent({
                   className="secondary"
                   aria-pressed={pool?.id === p.id}
                   onClick={() => {
-                    setPoolId(p.id);
+                    navigate(poolAnchor(p.id));
                     resetContext();
                   }}
                 >
@@ -837,7 +884,11 @@ function MappoolEditorContent({
         </div>
       )}
       {pool ? (
-        <section className="mappool-active" aria-label={tr("Selected mappool")}>
+        <section
+          id={poolAnchor(pool.id)}
+          className="mappool-active"
+          aria-label={tr("Selected mappool")}
+        >
           <div className="mappool-toolbar mappool-pool-heading">
             <div className="mappool-pool-identity">
               <h2>
@@ -845,6 +896,14 @@ function MappoolEditorContent({
                   <span className="muted small">{round?.name} / </span>
                 )}
                 {pool.name}{" "}
+                <a
+                  href={`#${poolAnchor(pool.id)}`}
+                  className="mappool-anchor-link"
+                  aria-label={tr("Mappool permalink")}
+                  title={tr("Mappool permalink")}
+                >
+                  <MappoolActionIcon kind="link" />
+                </a>
                 <span
                   className="badge mappool-status-badge"
                   data-state={pool.publishedAt ? "published" : "draft"}
@@ -1086,16 +1145,16 @@ function MappoolEditorContent({
                     }}
                   />
                 )}
-              <div className="mappool-mod-bar">
+              <div
+                id={poolAnchor(pool.id, category)}
+                className="mappool-mod-bar"
+              >
                 <WorkspaceTabs
                   id={`${id}-mods`}
                   label={tr("Mod categories")}
                   appearance="line"
                   value={category}
-                  onChange={(value) => {
-                    setCategory(value);
-                    setReplayTarget(null);
-                  }}
+                  onChange={(value) => navigate(poolAnchor(pool.id, value))}
                   items={mappoolSlotOrder.map((c) => {
                     const count = poolEntries.filter(
                       (e) => e.category === c,
@@ -1108,6 +1167,14 @@ function MappoolEditorContent({
                     };
                   })}
                 />
+                <a
+                  href={`#${poolAnchor(pool.id, category)}`}
+                  className="mappool-anchor-link"
+                  aria-label={tr("{category} permalink", { category })}
+                  title={tr("{category} permalink", { category })}
+                >
+                  <MappoolActionIcon kind="link" />
+                </a>
                 {category === "FM" && pool.fmMode && (
                   <span className="muted small">
                     {fmModeNames[pool.fmMode]}
