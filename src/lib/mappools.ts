@@ -51,8 +51,8 @@ import {
 function validateImport(
   command: {
     text: string;
-    category: (typeof categories)[number];
-    rows: z.infer<typeof mappoolBatchRow>[];
+    category: (typeof categories)[number] | null;
+    rows?: z.infer<typeof mappoolBatchRow>[];
   },
   entries: NonNullable<Parameters<typeof parseMappoolRows>[2]>,
 ) {
@@ -75,20 +75,26 @@ function validateImport(
       `Row ${invalid.line}: ${invalid.error}`,
     );
   }
+  const preview = command.rows;
   if (
-    resolved.length !== command.rows.length ||
-    resolved.some(
-      (row, i) =>
-        row.category !== command.rows[i].category ||
-        row.position !== command.rows[i].position ||
-        row.beatmapId !== parseBeatmapId(command.rows[i].beatmap),
-    )
+    preview &&
+    (resolved.length !== preview.length ||
+      resolved.some(
+        (row, i) =>
+          row.category !== preview[i].category ||
+          row.position !== preview[i].position ||
+          row.beatmapId !== parseBeatmapId(preview[i].beatmap),
+      ))
   )
     throw new HttpError(
       409,
       "Resolved slots changed. Preview the batch again before saving.",
     );
-  return resolved;
+  return resolved.map(({ category, position, beatmapId }) => ({
+    category: category!,
+    position: position!,
+    beatmapId: beatmapId!,
+  }));
 }
 export async function mappoolCommand(
   actor: User,
@@ -105,7 +111,10 @@ export async function mappoolCommand(
   let beatmapId: number | undefined;
   let metadataFetchedAt: Date | undefined;
   const batchMetadata = new Map<number, BeatmapSnapshot>();
-  const importedEntries: BeatmapSnapshot[] = [];
+  const importedEntries: Array<{
+    slot: ReturnType<typeof validateImport>[number];
+    snapshot: BeatmapSnapshot;
+  }> = [];
   const refreshedEntries = new Map<string, BeatmapSnapshot>();
   if (c.action === "history_import") {
     const [target] = await db()
@@ -156,16 +165,17 @@ export async function mappoolCommand(
         "Refresh the pool. Stale or completed-fixture pools cannot be edited.",
       );
     let ids: number[];
+    let importSlots: ReturnType<typeof validateImport> = [];
     let refreshEntries: (typeof mappoolEntries.$inferSelect)[] = [];
     if (c.action === "batch_import") {
       const existing = await db()
         .select()
         .from(mappoolEntries)
         .where(eq(mappoolEntries.poolId, pool.id));
-      const rows = validateImport(c, existing);
-      if (rows.some((r) => r.category === "FM") && !pool.fmMode)
+      importSlots = validateImport(c, existing);
+      if (importSlots.some((slot) => slot.category === "FM") && !pool.fmMode)
         throw new HttpError(409, "Configure FM before importing FM slots.");
-      ids = rows.map((r) => r.beatmapId!);
+      ids = importSlots.map((slot) => slot.beatmapId);
     } else {
       const entries = await db()
         .select()
@@ -200,17 +210,22 @@ export async function mappoolCommand(
         ),
       );
     if (c.action === "batch_import") {
-      for (const row of c.rows) {
+      for (const [index, slot] of importSlots.entries()) {
+        const preview = c.rows?.[index];
         const snapshot = await withBatchImportAttributes(
-          batchMetadata.get(parseBeatmapId(row.beatmap)!)!,
-          row.category,
+          batchMetadata.get(slot.beatmapId)!,
+          slot.category,
+          !preview,
         );
-        if (snapshot.fingerprint !== row.expectedMetadataFingerprint)
+        if (
+          preview &&
+          snapshot.fingerprint !== preview.expectedMetadataFingerprint
+        )
           throw new HttpError(
             409,
             "Official metadata changed. Preview the batch again.",
           );
-        importedEntries.push(snapshot);
+        importedEntries.push({ slot, snapshot });
       }
     }
   }
@@ -834,32 +849,31 @@ export async function mappoolCommand(
           });
         }
       } else if (c.action === "batch_import") {
-        validateImport(c, entries);
-        for (const [index, row] of c.rows.entries()) {
-          const snapshot = importedEntries[index];
-          if (
-            entries.some(
-              (e) =>
-                e.category === row.category &&
-                (e.position === row.position ||
-                  e.beatmapId === snapshot.beatmapId),
-            )
-          )
-            throw new HttpError(
-              409,
-              "A batch slot or beatmap already exists in this category. No maps were saved.",
+        const slots = validateImport(c, entries);
+        if (
+          slots.some(({ category, position, beatmapId }, index) => {
+            const prepared = importedEntries[index].slot;
+            return (
+              category !== prepared.category ||
+              position !== prepared.position ||
+              beatmapId !== prepared.beatmapId
             );
-          if (row.category === "FM" && !pool.fmMode)
-            throw new HttpError(409, "Configure FM before importing FM slots.");
-          await tx.insert(mappoolEntries).values({
+          })
+        )
+          throw new HttpError(
+            409,
+            "The pool changed. Refresh and try importing again.",
+          );
+        if (slots.some((slot) => slot.category === "FM") && !pool.fmMode)
+          throw new HttpError(409, "Configure FM before importing FM slots.");
+        await tx.insert(mappoolEntries).values(
+          importedEntries.map(({ slot, snapshot }) => ({
+            ...slot,
             poolId: pool.id,
-            category: row.category,
-            position: row.position,
-            beatmapId: snapshot.beatmapId,
             metadata: snapshot.metadata,
             metadataFetchedAt: new Date(snapshot.fetchedAt),
-          });
-        }
+          })),
+        );
       } else if (
         c.action === "batch_remove" ||
         c.action === "batch_move" ||

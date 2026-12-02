@@ -136,6 +136,26 @@ describe("explicit official difficulty attributes", () => {
     expect(first.metadata.attributes?.stars).toBe(6.75);
     expect(api).toHaveBeenCalledTimes(3);
   });
+  it("prepares the selected mod and FM presets during direct batch import", async () => {
+    const { fetchBeatmap, withBatchImportAttributes, api } = await setup();
+    const base = await fetchBeatmap(123);
+    const hr = await withBatchImportAttributes(base, "HR", true);
+    expect(hr.metadata.difficultySnapshot?.variants.HR).toEqual(
+      hr.metadata.attributes,
+    );
+    const fm = await withBatchImportAttributes(base, "FM", true);
+    expect(fm.metadata.attributes).toBeUndefined();
+    expect(fm.metadata.difficultySnapshot?.variants).toMatchObject({
+      HD: { configuration: "HD" },
+      HR: { configuration: "HR" },
+      EZ: { configuration: "EZ" },
+    });
+    expect(
+      api.mock.calls
+        .filter(([path]) => path.endsWith("/attributes"))
+        .map(([, body]) => body?.mods),
+    ).toEqual([["HR"], ["HD"], ["EZ"]]);
+  });
   it("prepares independent FM variants only during explicit refresh and preserves input on failure", async () => {
     const { fetchBeatmap, refreshDifficultyPreviews, api } = await setup();
     const original = await fetchBeatmap(123);

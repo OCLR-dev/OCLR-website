@@ -1,13 +1,73 @@
 import type { HistoricalMapSource } from "@/lib/exhibition-pools";
 import { InfoNote } from "@/components/info-note";
 import { useAppTranslations } from "@/i18n/shared";
-import type { BeatmapMetadata, MappoolCategory } from "@/lib/mappool-model";
+import {
+  baseDifficulty,
+  effectiveDifficulty,
+  previewConfigurations,
+} from "@/lib/difficulty-display";
+import type {
+  BeatmapAttributes,
+  BeatmapMetadata,
+  MappoolCategory,
+} from "@/lib/mappool-model";
 import { mappoolDisplayName } from "@/lib/mappool-label";
 import {
   formatBeatmapDuration,
   formatBeatmapNumber,
 } from "@/lib/mappool-model";
 import { BeatmapCover } from "./beatmap-cover";
+function AdjustedBeatmapDetails({
+  metadata,
+  attributes,
+}: {
+  metadata: BeatmapMetadata;
+  attributes: BeatmapAttributes;
+}) {
+  const tr = useAppTranslations();
+  const values = effectiveDifficulty(baseDifficulty(metadata), attributes);
+  const official = Object.entries(attributes.values);
+
+  return (
+    <div className="small beatmap-adjusted">
+      <p>
+        {attributes.configuration} · {formatBeatmapNumber(attributes.stars, 2)}{" "}
+        {tr(" ★ official adjusted ·")} {attributes.ruleset}
+        {attributes.maxCombo !== null
+          ? tr(" · {value0} max combo", { value0: attributes.maxCombo })
+          : ""}
+      </p>
+      <p>
+        {formatBeatmapNumber(values.bpm)} {tr(" BPM")} ·{" "}
+        {formatBeatmapDuration(values.duration)}
+        {attributes.ruleset === "osu" && (
+          <>
+            {" · "}
+            {tr("AR")} {formatBeatmapNumber(values.ar)}
+            {" · "}
+            {tr("OD")} {formatBeatmapNumber(values.od)}
+            {" · "}
+            {tr("CS")} {formatBeatmapNumber(values.cs)}
+            {" · "}
+            {tr("HP")} {formatBeatmapNumber(values.hp)}
+          </>
+        )}
+      </p>
+      {official.length > 0 && (
+        <p className="muted">
+          {tr("Official ruleset attributes")}
+          {official.map(([key, value]) => (
+            <span className="ml-1 inline-block" key={key}>
+              {" · "}
+              {key.replaceAll("_", " ")} {Number(value.toFixed(3))}
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function BeatmapDetails({
   beatmapId,
   metadata: m,
@@ -26,7 +86,18 @@ export function BeatmapDetails({
   showBeatmapId?: boolean;
 }) {
   const tr = useAppTranslations();
-  const attributes = Object.entries(m.attributes?.values ?? {});
+  const fmVariants =
+    category === "FM"
+      ? previewConfigurations(category).flatMap((configuration) => {
+          const variant = m.difficultySnapshot?.variants[configuration];
+          return variant ? [variant] : [];
+        })
+      : [];
+  const adjusted = fmVariants.length
+    ? fmVariants
+    : m.attributes
+      ? [m.attributes]
+      : [];
 
   return (
     <div className="beatmap-row">
@@ -83,40 +154,24 @@ export function BeatmapDetails({
             {formatBeatmapNumber(m.hp)}
           </p>
         )}
-        {m.attributes ? (
-          <div className="small beatmap-adjusted">
-            <p>
-              {m.attributes.configuration} ·{" "}
-              {formatBeatmapNumber(m.attributes.stars, 2)}{" "}
-              {tr(" ★ official adjusted ·")} {m.attributes.ruleset}
-              {m.attributes.maxCombo !== null
-                ? tr(" · {value0} max combo", { value0: m.attributes.maxCombo })
-                : ""}
-            </p>
-            {attributes.length > 0 && (
-              <p className="muted">
-                {tr("Official ruleset attributes")}
-                {attributes.map(([key, value]) => (
-                  <span className="ml-1 inline-block" key={key}>
-                    {" · "}
-                    {key.replaceAll("_", " ")} {Number(value.toFixed(3))}
-                  </span>
-                ))}
+        {adjusted.length
+          ? adjusted.map((attributes) => (
+              <AdjustedBeatmapDetails
+                key={attributes.configuration}
+                metadata={m}
+                attributes={attributes}
+              />
+            ))
+          : category &&
+            category !== "NM" && (
+              <p className="muted small beatmap-adjusted">
+                {tr("Mod-adjusted difficulty:")}{" "}
+                {category === "FM" || category === "TB"
+                  ? tr("Variable")
+                  : tr("Not calculated")}
+                .
               </p>
             )}
-          </div>
-        ) : (
-          category &&
-          category !== "NM" && (
-            <p className="muted small beatmap-adjusted">
-              {tr("Mod-adjusted difficulty:")}{" "}
-              {category === "FM" || category === "TB"
-                ? tr("Variable")
-                : tr("Not calculated")}
-              .
-            </p>
-          )
-        )}
         {fetchedAt && (
           <InfoNote>
             <p className="muted small">

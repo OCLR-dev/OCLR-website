@@ -7,7 +7,7 @@ import { seedSession } from "./session";
 test.describe("bulk mappool operations", () => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires isolated PostgreSQL");
   test.afterAll(closeDb);
-  test("previews mixed URLs, rejects errors and imports, renumbers, publishes and deletes a batch", async ({
+  test("imports explicit slots in one step, rejects errors, then renumbers, publishes and deletes the maps", async ({
     page,
     context,
     browser,
@@ -40,33 +40,27 @@ test.describe("bulk mappool operations", () => {
     const pool = data.pools[0].id;
     await page.goto("/admin/tournaments/test-cup/mappools");
     await page.getByRole("tab", { name: "Bulk import", exact: true }).click();
-    await page
-      .getByLabel("Map rows", { exact: true })
-      .fill("NM1 123\nNM1 456\nHD1 https://osu.ppy.sh/beatmapsets/42");
-    await page
-      .getByRole("button", { name: "Preview batch", exact: true })
-      .click();
+    await page.getByLabel("Import category", { exact: true }).selectOption("");
+    const rows = page.getByLabel("Map rows", { exact: true });
+    const importBeatmaps = page.getByRole("button", {
+      name: "Import beatmaps",
+      exact: true,
+    });
+    await rows.fill("NM1 123\nNM1 456\nHD1 https://osu.ppy.sh/beatmapsets/42");
+    await importBeatmaps.click();
+    await expect(page.getByRole("alert")).toContainText("Duplicate slot");
+    await expect(rows).toHaveValue(
+      "NM1 123\nNM1 456\nHD1 https://osu.ppy.sh/beatmapsets/42",
+    );
+
+    await rows.fill(
+      "NM6\nNM1 123\nHD1 https://osu.ppy.sh/beatmapsets/42#osu/456",
+    );
+    await importBeatmaps.click();
+    await expect(rows).toHaveValue("");
     await expect(
-      page.getByRole("table", { name: /Batch preview/ }),
-    ).toContainText("Duplicate slot");
-    await expect(
-      page.getByRole("button", { name: "Import verified batch", exact: true }),
-    ).toBeDisabled();
-    await page
-      .getByLabel("Map rows", { exact: true })
-      .fill("NM1 123\nHD1 https://osu.ppy.sh/beatmapsets/42#osu/456");
-    await expect(
-      page.getByRole("table", { name: /Batch preview/ }),
-    ).toHaveCount(0);
-    await page
-      .getByRole("button", { name: "Preview batch", exact: true })
-      .click();
-    await expect(
-      page.getByRole("table", { name: /Batch preview/ }),
-    ).toContainText("Synthetic Replacement Song");
-    await page
-      .getByRole("button", { name: "Import verified batch", exact: true })
-      .click();
+      page.getByRole("status").filter({ hasText: "Beatmap batch imported." }),
+    ).toBeVisible();
     await expect(
       page.getByRole("tab", { name: "Batch edit", exact: true }),
     ).toBeVisible();

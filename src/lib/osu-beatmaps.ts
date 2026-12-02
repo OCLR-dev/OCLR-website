@@ -112,13 +112,15 @@ export async function refreshDifficultyPreviews(
 export function withBatchImportAttributes(
   snapshot: BeatmapSnapshot,
   category: MappoolCategory,
+  includeDifficultyPreviews = false,
 ): Promise<BeatmapSnapshot> {
-  return withBeatmapAttributes(
-    snapshot,
+  const configuration =
     category === "HD" || category === "HR" || category === "DT"
       ? category
-      : null,
-  );
+      : null;
+  return includeDifficultyPreviews
+    ? refreshDifficultyPreviews(snapshot, category, configuration)
+    : withBeatmapAttributes(snapshot, configuration);
 }
 
 function normalizeBeatmap(value: unknown, id: number): BeatmapSnapshot {
