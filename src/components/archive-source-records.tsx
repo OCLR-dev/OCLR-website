@@ -77,8 +77,7 @@ export async function ArchiveSourceRecords({
   )
     return null;
   return (
-    <section className="stack">
-      <h2>{tr("Historical source appendix")}</h2>
+    <>
       {(a.sourceFacts ?? []).map((f, i) => (
         <details key={i}>
           <summary>{f.label}</summary>
@@ -169,6 +168,6 @@ export async function ArchiveSourceRecords({
           </div>
         </details>
       ))}
-    </section>
+    </>
   );
 }
