@@ -30,6 +30,7 @@ import {
 } from "../fixtures/archive-statistics";
 import { extendedRead } from "../../src/lib/extended-read";
 import { fetchMatchSource } from "../../src/lib/osu-matches";
+import { statisticsArchiveKey } from "../../src/lib/archive-statistics-key";
 import { statisticsCommand } from "../../src/lib/archive-statistics";
 import {
   statisticsWorkspace,
@@ -46,7 +47,10 @@ vi.mock("../../src/lib/auth/user", async (original) => ({
   ...(await original<typeof import("../../src/lib/auth/user")>()),
   requireUser: async () => admin,
 }));
-vi.mock("../../src/lib/osu-matches", () => ({ fetchMatchSource: vi.fn() }));
+vi.mock("../../src/lib/osu-matches", async (original) => ({
+  ...(await original<typeof import("../../src/lib/osu-matches")>()),
+  fetchMatchSource: vi.fn(),
+}));
 const url = process.env.TEST_DATABASE_URL;
 const admin = { osuId: 391001, username: "Statistics Admin" };
 const referee = { osuId: 391002, username: "Statistics Referee" };
@@ -139,6 +143,135 @@ describe.skipIf(!url)("historical statistics transactions", () => {
     await closeDb();
     vi.unstubAllEnvs();
   });
+  it("appends an MP on a public archive and retains other releases until the new fixture is reviewed", async () => {
+    const archive = structuredClone(statisticsArchive);
+    archive.matches.push({ ...archive.matches[0], id: "two", mpUrls: [] });
+    await seedEditions([
+      {
+        ...edition,
+        slug: "s7",
+        status: "completed",
+        registration: null,
+        published: true,
+        archive,
+      },
+    ]);
+    for (const command of [imported, reviewed, publish])
+      await statisticsCommand(admin, "s7", command);
+    const before = await publicArchiveStatistics("s7", "one");
+    const [saved] = await db().select().from(historicalStatistics);
+    const append = {
+      action: "append-archive-mp",
+      expectedRevision: 0,
+      confirmed: true,
+      fixtureId: "two",
+      match: "https://osu.ppy.sh/mp/999178",
+    };
+    for (const actor of [other, referee])
+      await expect(
+        tournamentCommand(actor, "s7", append),
+      ).rejects.toMatchObject({ status: 403 });
+    for (const override of [
+      { fixtureId: "one" },
+      { fixtureId: "missing" },
+      { match: "https://osu.ppy.sh/mp/999177" },
+      { expectedRevision: 1 },
+    ])
+      await expect(
+        tournamentCommand(admin, "s7", { ...append, ...override }),
+      ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      tournamentCommand(admin, "s7", {
+        ...append,
+        match: "https://example.com/mp/999178",
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    await tournamentCommand(admin, "s7", append);
+    await tournamentCommand(admin, "s7", {
+      ...append,
+      expectedRevision: 1,
+      match: "999178",
+    });
+    const config = (await readTournament("s7"))!;
+    expect(config.revision).toBe(1);
+    expect(config.edition.published).toBe(true);
+    expect(config.edition.archive?.matches[1]).toEqual({
+      ...archive.matches[1],
+      mpUrls: ["https://osu.ppy.sh/community/matches/999178"],
+    });
+    const after = await publicArchiveStatistics("s7", "one");
+    expect(after.plays).toEqual(before.plays);
+    expect(after.archiveKey).not.toBe(before.archiveKey);
+    const [changed] = await db().select().from(historicalStatistics);
+    expect(changed).toMatchObject({
+      draft: { ...saved.draft, archiveKey: after.archiveKey },
+      published: { ...saved.published, archiveKey: after.archiveKey },
+      publishedAt: saved.publishedAt,
+      version: saved.version + 1,
+    });
+    expect((await publicArchiveStatistics("s7", "two")).plays).toEqual([]);
+    expect(fetchMatchSource).toHaveBeenCalledTimes(1);
+    const source = statisticsSource();
+    source.match.id = 999178;
+    source.games.forEach((game) => {
+      game.id += 10;
+    });
+    vi.mocked(fetchMatchSource).mockResolvedValue(source);
+    await statisticsCommand(referee, "s7", { ...imported, mpId: 999178 });
+    await statisticsCommand(referee, "s7", {
+      ...reviewed,
+      mpId: 999178,
+      included: [11, 12],
+    });
+    expect((await publicArchiveStatistics("s7", "two")).plays).toEqual([]);
+    await statisticsCommand(admin, "s7", {
+      ...publish,
+      fixtureId: "two",
+      expectedVersions: { "999178": 2 },
+    });
+    expect((await publicArchiveStatistics("s7", "two")).plays.length).toBe(
+      before.plays.length,
+    );
+    expect((await publicArchiveStatistics("s7", "one")).plays).toEqual(
+      before.plays,
+    );
+  });
+
+  it("never revives a stale snapshot when an old MP link is restored", async () => {
+    for (const command of [imported, reviewed, publish])
+      await statisticsCommand(admin, "s7", command);
+    const [saved] = await db().select().from(historicalStatistics);
+    const archive = structuredClone(statisticsArchive);
+    archive.matches[0].mpUrls.push(
+      "https://osu.ppy.sh/community/matches/999178",
+    );
+    const historicalKey = statisticsArchiveKey(archive);
+    await db()
+      .update(historicalStatistics)
+      .set({
+        draft: { ...saved.draft, archiveKey: historicalKey },
+        published: { ...saved.published!, archiveKey: historicalKey },
+      });
+    const append = {
+      action: "append-archive-mp",
+      fixtureId: "one",
+      match: "999178",
+      expectedRevision: 0,
+      confirmed: true,
+    };
+    await expect(tournamentCommand(admin, "s7", append)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect((await readTournament("s7"))?.revision).toBe(0);
+    await tournamentCommand(admin, "s7", { ...append, match: "999179" });
+    const [unchanged] = await db().select().from(historicalStatistics);
+    expect(unchanged.version).toBe(saved.version);
+    expect(unchanged.draft.archiveKey).toBe(historicalKey);
+    expect(unchanged.published?.archiveKey).toBe(historicalKey);
+    expect((await publicArchiveStatistics("s7")).plays).toEqual([]);
+  });
+
   it("rates the same published S8 release from the database and the public statistics endpoint", async () => {
     await seedEditions([
       {

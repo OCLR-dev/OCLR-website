@@ -12,12 +12,14 @@ import {
   readStatisticsArchive,
   readStatisticsSources,
 } from "./archive-statistics-data";
+import { readHistoricalStatistics } from "./archive-relations";
 import { statisticsArchiveKey } from "./archive-statistics-key";
 import {
   archiveMpId,
   fixtureStatisticsIssues,
   projectStatistics,
   statisticsFixtures,
+  supportsArchiveStatistics,
   statisticsGameIssues,
   suggestStatisticsPool,
   validStatisticsExclusions,
@@ -38,12 +40,92 @@ import {
   type HistoricalArchive,
 } from "./historical-archive";
 import { HttpError } from "./http-error";
-import { fetchMatchSource } from "./osu-matches";
+import { fetchMatchSource, parseMatchId } from "./osu-matches";
 import { changeHistoricalStatisticsWrite } from "./results-publication-write-contracts";
 import {
   hasStatisticsAdjudication,
   statisticsSnapshotSchema,
 } from "./statistics-snapshot";
+
+/** Append under the edition lock. Only the target's source list can change. */
+export async function appendArchiveMp(
+  tx: Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0],
+  archive: HistoricalArchive,
+  fixtureId: string,
+  match: string,
+): Promise<HistoricalArchive> {
+  const slug = archive.editionSlug;
+  const mpId = parseMatchId(match);
+  const fixture = statisticsFixtures(archive).find((m) => m.id === fixtureId);
+  if (!supportsArchiveStatistics(slug) || !fixture)
+    throw new HttpError(
+      409,
+      "Select a played historical match with an approved score.",
+    );
+  const owner = archive.matches.find((m) =>
+    m.mpUrls.some((url) => archiveMpId(url) === mpId),
+  );
+  if (owner?.id === fixtureId) return archive;
+  if (owner)
+    throw new HttpError(409, "This MP is already linked to another match.");
+  if (fixture.mpUrls.length >= 10)
+    throw new HttpError(409, "This match already has ten MP links.");
+
+  const after = {
+    ...archive,
+    matches: archive.matches.map((m) =>
+      m.id === fixtureId
+        ? {
+            ...m,
+            mpUrls: [
+              ...m.mpUrls,
+              `https://osu.ppy.sh/community/matches/${mpId}`,
+            ],
+          }
+        : m,
+    ),
+  };
+  const oldKey = statisticsArchiveKey(archive);
+  const newKey = statisticsArchiveKey(after);
+  await lockHistoricalStatistics(tx, slug);
+  const rows = await readHistoricalStatistics(slug, tx);
+  for (const row of rows) {
+    if (row.fixtureId === fixtureId && row.published?.archiveKey === oldKey)
+      throw new HttpError(
+        409,
+        "Withdraw this match’s published statistics before adding an MP link.",
+      );
+    if (row.mpId === mpId && row.fixtureId !== fixtureId)
+      throw new HttpError(409, "This MP is already linked to another match.");
+    // A previous archive revision may already have had this exact link.
+    // Never let an old snapshot become current solely by restoring that revision.
+    if (
+      row.draft.archiveKey === newKey ||
+      row.published?.archiveKey === newKey ||
+      (row.mpId === mpId &&
+        (row.draft.archiveKey === oldKey ||
+          row.published?.archiveKey === oldKey))
+    )
+      throw new HttpError(
+        409,
+        "This link conflicts with saved statistics from an earlier archive revision.",
+      );
+  }
+  for (const row of rows) {
+    const draftCurrent = row.draft.archiveKey === oldKey;
+    const publishedCurrent = row.published?.archiveKey === oldKey;
+    if (!draftCurrent && !publishedCurrent) continue;
+    await persistHistoricalStatistics(tx, slug, row.mpId, row, {
+      ...(draftCurrent && { draft: { ...row.draft, archiveKey: newKey } }),
+      ...(publishedCurrent && {
+        published: { ...row.published!, archiveKey: newKey },
+      }),
+      version: row.version + 1,
+      updatedAt: new Date(),
+    });
+  }
+  return after;
+}
 
 /** Called only by explicit Admin roster confirmation under the edition lock. */
 export async function preserveStatisticsForRosterAddition(

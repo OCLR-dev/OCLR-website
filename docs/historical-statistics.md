@@ -18,6 +18,8 @@ S1–S6 use the existing import/review/release workflow and database/remote read
 
 ## Import and review
 
+An edition Admin can add a recovered osu! lobby to a played fixture in the archive manager, including while the season is public. Select the fixture and confirm the lobby ID or official link. Other fixtures keep their reviewed statistics, and existing drafts retain their review choices. If the selected fixture already has published statistics, withdraw that fixture first. Import the added MP in the statistics manager, review the scoring games and approve the fixture as usual.
+
 The server follows only MP IDs already present in that edition's authoritative historical archive. It reuses `fetchMatchSource` and the credential-isolated official osu! API client, including ascending pagination, event bounds, duplicate/change detection, size/time budgets, rate limiting and failure preservation. Arbitrary URLs and client-supplied scores cannot be imported.
 
 Import missing histories sequentially; stop after the current MP or resume later. A failed/deleted/rate-limited source leaves saved draft and published data intact. One source is bounded to 500 games / 2 MB. No visitor request fetches provider data.

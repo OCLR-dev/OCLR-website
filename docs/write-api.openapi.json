@@ -34206,6 +34206,42 @@
                       },
                       "action": {
                         "type": "string",
+                        "const": "append-archive-mp"
+                      },
+                      "fixtureId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "match": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "expectedRevision",
+                      "confirmed",
+                      "action",
+                      "fixtureId",
+                      "match"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "expectedRevision": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "action": {
+                        "type": "string",
                         "const": "confirm-s1-tier-four-roster"
                       }
                     },
