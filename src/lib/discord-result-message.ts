@@ -67,7 +67,7 @@ function scheduleNoticeCopy(
           "{team} proposed new match times. The official start still applies.",
           { team: plain(actingTeam, 70) },
         ),
-        startLabel: tr("Proposed start times"),
+        startLabel: tr("Proposed new start times"),
       };
     case "response_reminder":
       return {
@@ -76,7 +76,7 @@ function scheduleNoticeCopy(
           "{team}, please respond to the proposed times. The official start still applies.",
           { team: plain(actingTeam, 70) },
         ),
-        startLabel: tr("Proposed start times"),
+        startLabel: tr("Proposed new start times"),
       };
     case "agreement":
       return {
@@ -479,7 +479,7 @@ export function discordScheduleMessage(input: {
           {
             name:
               kind === "proposal" || reminder
-                ? tr("Official start")
+                ? tr("Current start time")
                 : tr("Original start"),
             value: timestamp(official),
           },
