@@ -1,0 +1,234 @@
+.masthead {
+  --gallery-ink: #fff6ff;
+  --gallery-muted: #dfcce9;
+  --gallery-gilt: #ffdcaa;
+  --gallery-trim: #dcb2f240;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 1rem;
+  margin-block: 0 clamp(1.25rem, 3vw, 2rem);
+  padding: clamp(1.15rem, 3vw, 2rem);
+  color: var(--gallery-ink);
+  border: 1px solid #b584d3;
+  border-radius: 1.125rem;
+  background:
+    radial-gradient(ellipse at 86% 14%, #eb9eff38, transparent 50%),
+    radial-gradient(ellipse at 8% 100%, #ffd69126, transparent 48%),
+    linear-gradient(145deg, #281942, #171029 68%, #211537);
+  box-shadow:
+    0 14px 36px #10071f38,
+    inset 0 1px #fff2ff28;
+}
+
+.masthead::before {
+  content: "";
+  position: absolute;
+  inset: 0.375rem;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid var(--gallery-trim);
+  border-radius: 0.75rem;
+  background: radial-gradient(circle, #f2d5ff28 0.65px, transparent 1px) 50% 0 /
+    22px 22px;
+  mask-image: linear-gradient(#000, #0003 45%, #000);
+}
+
+.mastheadTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  min-inline-size: 0;
+}
+
+.mastheadCopy {
+  display: grid;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  flex: 1 1 22rem;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--text-label);
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--gallery-gilt);
+}
+
+:global(.themed-site .wiki-page .information-document) .mastheadTitle {
+  --document-font-size: clamp(1.85rem, 4.2vw, 2.75rem);
+  --document-line-height: 1.15;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: Georgia, var(--font-sans, system-ui), serif;
+  font-size: var(--document-font-size);
+  line-height: var(--document-line-height);
+  font-weight: 700;
+  color: var(--gallery-ink);
+  text-shadow: 0 2px 0 #180b2a;
+}
+
+:global(.themed-site .wiki-page .information-document) .mastheadSubtitle {
+  margin: 0;
+  color: var(--gallery-muted);
+  font-size: var(--text-support);
+  line-height: 1.55;
+  max-inline-size: 46rem;
+}
+
+.mastheadActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mastheadLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid #efd0ae8c;
+  border-radius: 0.7rem;
+  background: #f6d7f319;
+  color: var(--gallery-gilt);
+  font-size: var(--text-support);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.mastheadLink:hover {
+  background: #f6d7f333;
+  border-color: var(--gallery-gilt);
+  color: var(--gallery-gilt);
+  text-decoration: none;
+}
+
+.masthead :is(a, button):focus-visible {
+  outline: 2px solid var(--gallery-gilt);
+  outline-offset: 3px;
+}
+
+.mastheadBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--gallery-trim);
+}
+
+.quickNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.quickNavLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-block-size: 2.35rem;
+  padding: 0.3rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--gallery-trim);
+  background: #140c24a6;
+  color: var(--gallery-ink);
+  font-size: var(--text-label);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease,
+    background 150ms ease;
+}
+
+.quickNavLink:hover {
+  border-color: var(--gallery-gilt);
+  color: var(--gallery-gilt);
+  background: #f6d7f31f;
+  text-decoration: none;
+}
+
+.rarityStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+:global(.themed-site .wiki-page article.document-typeset) .rarityStats {
+  padding: 0;
+  margin: 0;
+}
+
+:global(.themed-site .wiki-page article.document-typeset) .rarityStats > li {
+  margin: 0;
+  padding: 0.22rem 0.6rem;
+}
+
+.rarityChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--chip-accent) 48%, transparent);
+  background: #140d22b8;
+  color: var(--chip-accent);
+  font-size: var(--text-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rarityChip strong {
+  color: var(--gallery-ink);
+}
+
+.rarityChip[data-rarity="UR"] {
+  --chip-accent: #deb2ff;
+}
+
+.rarityChip[data-rarity="SSR"] {
+  --chip-accent: #ffdb91;
+}
+
+.rarityChip[data-rarity="SR"] {
+  --chip-accent: #b7dbfa;
+}
+
+.rarityChip[data-rarity="R"] {
+  --chip-accent: #c7e0cb;
+}
+
+@media (pointer: coarse) {
+  .quickNavLink {
+    min-block-size: 2.75rem;
+    padding-inline: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mastheadLink,
+  .quickNavLink {
+    transition: none;
+  }
+}
