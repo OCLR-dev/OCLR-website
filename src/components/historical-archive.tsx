@@ -67,6 +67,13 @@ import { RulesHandbook } from "./rules-handbook";
 import { RulesSection } from "./rules-section";
 import { PageHeading } from "./ui";
 
+// Archive team IDs are the organizer's draft letters (team-a, team-b, ...).
+function archiveTeamsInOrder(archive: HistoricalArchive) {
+  return archive.teams.toSorted((a, b) =>
+    a.id.localeCompare(b.id, "en", { numeric: true }),
+  );
+}
+
 export type ArchiveSection =
   | "overview"
   | "teams"
@@ -678,12 +685,7 @@ async function HistoricalArchiveContent({
     const teams =
       section === "team"
         ? a.teams.filter((t) => t.id === id)
-        : // Archive team identifiers are the organizer's draft letters (team-a,
-          // team-b, ...); list them by identifier rather than the imported
-          // team-table order.
-          [...a.teams].sort((x, y) =>
-            x.id.localeCompare(y.id, "en", { numeric: true }),
-          );
+        : archiveTeamsInOrder(a);
     if (!teams.length) notFound();
     title = section === "team" ? teams[0].name : tr("Teams");
     content = (
@@ -737,6 +739,7 @@ async function HistoricalArchiveContent({
       <>
         {section === "players" ? (
           <ArchivePlayerSearch
+            teamOrder={archiveTeamsInOrder(a).map((team) => team.id)}
             players={players.map((p) => ({
               ...publicDirectoryPlayer(
                 p,

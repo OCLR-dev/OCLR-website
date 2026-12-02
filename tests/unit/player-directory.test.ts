@@ -48,8 +48,8 @@ const players: DirectoryPlayer[] = [
   },
 ];
 const state = (query = "") => directoryState(new URLSearchParams(query));
-const ids = (query: string, source = players) =>
-  selectDirectoryPlayers(source, state(query)).map((p) => p.id);
+const ids = (query: string, source = players, teamOrder?: string[]) =>
+  selectDirectoryPlayers(source, state(query), teamOrder).map((p) => p.id);
 
 describe("complete public player directory selection", () => {
   it("retains default source order and never paginates", () => {
@@ -150,12 +150,22 @@ describe("complete public player directory selection", () => {
     expect(ids("role=captain&team=beta&q=Historical", source)).toEqual([3]);
     expect(ids("", source)).toHaveLength(5);
   });
-  it("keeps groups together and sorts within each group", () => {
-    expect(ids("group=team&sort=pp-asc")).toEqual([4, 2, 3, 1, 5]);
+  it("uses published team order and places teamless players last while sorting within groups", () => {
+    const [bravo, alphaPlayer, alphaCaptain, zulu, freeAgent] = players;
+    const source = [freeAgent, bravo, zulu, alphaPlayer, alphaCaptain];
+    const teamOrder = [alpha.id, beta.id];
+    expect(ids("group=team&sort=rank-desc", source, teamOrder)).toEqual([
+      2, 3, 4, 1, 5,
+    ]);
+    expect(ids("group=team&role=player", source, teamOrder)).toEqual([3, 4, 1]);
+    expect(ids("group=team", source)).toEqual([4, 3, 2, 5, 1]);
     expect(directoryState(new URLSearchParams(), true).group).toBe("team");
   });
   it("only offers facts found in the complete public source", () => {
     expect(directoryOptions(players).teams).toEqual([beta, alpha]);
+    expect(
+      directoryOptions(players, ["absent", alpha.id, beta.id]).teams,
+    ).toEqual([alpha, beta]);
     expect(directoryOptions([players[0]])).toMatchObject({
       rank: false,
       pp: false,

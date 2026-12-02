@@ -163,38 +163,64 @@ export async function ownTeam(userId: number, slug: string): Promise<OwnTeam> {
   return readOnlyData(() => databaseOwnTeam(userId, slug));
 }
 
+async function orderedPublishedTeamIdentities(slug: string) {
+  const rows = await db()
+    .select({
+      id: teams.id,
+      name: teams.name,
+      avatarKey: teams.avatarKey,
+      captainId: teams.captainId,
+      captainName: users.username,
+      finalizedAt: teams.finalizedAt,
+      rosterPublished: teams.rosterPublished,
+    })
+    .from(teams)
+    .innerJoin(
+      captains,
+      and(
+        eq(captains.editionSlug, teams.editionSlug),
+        eq(captains.userId, teams.captainId),
+      ),
+    )
+    .innerJoin(users, eq(users.osuId, teams.captainId))
+    .where(
+      and(
+        eq(teams.editionSlug, slug),
+        eq(teams.identityPublished, true),
+        eq(captains.published, true),
+        isNull(teams.archivedAt),
+      ),
+    )
+    .orderBy(captains.position);
+  if (rows.length < 2) return rows;
+  const draft = await releasedDraftData(slug, true);
+  if (!draft) return rows;
+  // Older snapshots stored rosters in captain order. If a newer revision
+  // is held back, only the released picks, current turn and rosters apply.
+  const order = draft.turnSequence.length
+    ? draft.turnSequence
+    : [
+        ...draft.snapshot.picks.map((pick) => pick.team.id),
+        ...(draft.snapshot.activeTeam ? [draft.snapshot.activeTeam.id] : []),
+        ...draft.snapshot.rosters.map((roster) => roster.team.id),
+      ];
+  return teamsInPickOrder(rows, order, (team) => team.id);
+}
+
+export async function databasePublishedTeamOrder(
+  slug: string,
+): Promise<string[]> {
+  if (!(await getPublicEdition(slug)) || !process.env.DATABASE_URL) return [];
+  return readOnlyData(async () =>
+    (await orderedPublishedTeamIdentities(slug)).map((team) => team.id),
+  );
+}
+
 async function databasePublishedTeams(slug: string): Promise<PublishedTeams> {
   if (!(await getPublicEdition(slug)) || !process.env.DATABASE_URL) return [];
   return readOnlyData(async () => {
     const tx = db();
-    const rows = await tx
-      .select({
-        id: teams.id,
-        name: teams.name,
-        avatarKey: teams.avatarKey,
-        captainId: teams.captainId,
-        captainName: users.username,
-        finalizedAt: teams.finalizedAt,
-        rosterPublished: teams.rosterPublished,
-      })
-      .from(teams)
-      .innerJoin(
-        captains,
-        and(
-          eq(captains.editionSlug, teams.editionSlug),
-          eq(captains.userId, teams.captainId),
-        ),
-      )
-      .innerJoin(users, eq(users.osuId, teams.captainId))
-      .where(
-        and(
-          eq(teams.editionSlug, slug),
-          eq(teams.identityPublished, true),
-          eq(captains.published, true),
-          isNull(teams.archivedAt),
-        ),
-      )
-      .orderBy(captains.position);
+    const rows = await orderedPublishedTeamIdentities(slug);
     const published: PublishedTeams = [];
     for (const team of rows) {
       const members =
@@ -248,19 +274,7 @@ async function databasePublishedTeams(slug: string): Promise<PublishedTeams> {
         members,
       });
     }
-    if (published.length < 2) return published;
-    const draft = await releasedDraftData(slug, true);
-    if (!draft) return published;
-    // Older snapshots stored rosters in captain order. If a newer revision
-    // is held back, only the released picks, current turn and rosters apply.
-    const order = draft.turnSequence.length
-      ? draft.turnSequence
-      : [
-          ...draft.snapshot.picks.map((pick) => pick.team.id),
-          ...(draft.snapshot.activeTeam ? [draft.snapshot.activeTeam.id] : []),
-          ...draft.snapshot.rosters.map((roster) => roster.team.id),
-        ];
-    return teamsInPickOrder(published, order, (team) => team.id);
+    return published;
   });
 }
 export async function publishedTeams(slug: string): Promise<PublishedTeams> {

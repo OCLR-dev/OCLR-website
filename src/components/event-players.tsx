@@ -21,6 +21,7 @@ export function EventPlayers({
   edition,
   remote = false,
   grouped = false,
+  teamOrder,
   preview = false,
   signedIn = false,
   viewerId,
@@ -38,6 +39,7 @@ export function EventPlayers({
     })[];
   edition: string;
   grouped?: boolean;
+  teamOrder?: string[];
   preview?: boolean;
   signedIn?: boolean;
   viewerId?: number;
@@ -81,7 +83,11 @@ export function EventPlayers({
     teams: p.teams ?? (p.team ? [{ id: p.team, name: p.team }] : []),
     roles: p.roles ?? ["player", ...(p.captain ? ["captain"] : [])],
   }));
-  const directory = usePlayerDirectory(directoryPlayers, grouped, otrLoading);
+  const directory = usePlayerDirectory(directoryPlayers, {
+    grouped,
+    otrLoading,
+    teamOrder,
+  });
   const { rows } = directory;
   const byTeam = directory.state.group === "team";
   // Keep the first paint bounded for large directories; filters reset the window.
