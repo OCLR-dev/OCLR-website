@@ -14,7 +14,7 @@ The original #177 S7–S10 MP inventory contains 111 played matches / 111 links:
 
 Public: `/tournaments/s1/statistics` through `s10` (including OCLR β as `s5`). Admin: `/admin/tournaments/{edition}/statistics`. Navigation, archive match details and saved statistics reads share the same exact season allowlist. An edition still needs its own saved historical archive and publication; adding support does not import, approve or publish any MP statistics.
 
-S1–S6 use the existing import/review/release workflow and database/remote read contracts without a new table or migration. Public reads show only reviewed, released snapshots. Empty drafts have no player rows; matches without MP evidence remain uncovered rather than receiving fabricated appearances or zero scores. Edition-scoped staff access, optimistic versions and transactional audit remain enforced. Source/result/ranking uncertainties stay in the archive; this compatibility change does not resolve them. #365 separately tracks S2 evidence and statistical review.
+S1–S6 use the existing import/review/release workflow and database/remote read contracts without a new table; the later offline-source path adds only nullable provenance columns. Public reads show only reviewed, released snapshots. Empty drafts have no player rows; matches without MP evidence remain uncovered rather than receiving fabricated appearances or zero scores. Edition-scoped staff access, optimistic versions and transactional audit remain enforced. Source/result/ranking uncertainties stay in the archive; this compatibility change does not resolve them. #365 separately tracks S2 evidence and statistical review.
 
 ## Import and review
 
@@ -32,6 +32,16 @@ Official histories may contain referee/coach lobby occupants with zero score, ze
 
 An edition Admin explicitly **Approve & publish statistics** for a whole fixture. Every recorded MP source must be imported; selected map totals and team wins must exactly reconcile with the already accepted historical series score. This detects most extra warmup/replay mistakes but does not replace human review. Withdraw hides only that fixture's statistical release. The archive result is never edited by statistics operations, and the edition need not go offline.
 
+## Offline organizer sources
+
+When a recorded MP room is deleted, private, or otherwise unavailable, an edition Admin can attach a reviewed organizer record to that fixture instead of pretending that a provider response exists. The statistics manager offers **Import offline source**: choose one recorded MP link, optionally mark other recorded links covered by the same record, paste or upload the `oclr-match-record` JSON, and add an evidence URL/note. The server validates the record against the selected edition and fixture, stores it as a private draft, and never contacts osu!.
+
+Offline records are marked twice: `source.apiVersion` is literally `offline`, and `source.provenance` carries the evidence kind/title, capture date, record hash and covered MP links. No provider event list, API response, first/latest event IDs or game IDs are invented. Missing game IDs receive deterministic synthetic IDs scoped to the record; missing UIDs are resolved only through an exact, unambiguous name already present in the same record, otherwise the record stays incomplete and cannot be selected. Scores explicitly marked as non-participating are omitted; warmups and winner-only maps remain visible but are not selectable.
+
+Review follows the existing scoring-game rules. A record that omits an awarded point requires explicit Admin technical adjudication, exactly as a provider source does. Publishing still requires every recorded MP link to be covered, an explicit series-score reconciliation and `approve_results`; the public workspace labels the coverage as an offline source and never links it to an osu! MP page. Public statistics, YumuRating and o!TR inputs use only reviewed and published snapshots.
+
+The four S2 records in `docs/imports` are the first intended use: gs-a1, gs-b3 and gs-b5 have no usable room, while gs-a10 spans a private room and a deleted second room. gs-b5 and gs-a10 need technical adjudication because one scoring map has no complete scoreboard.
+
 ## Storage and permissions
 
 Migration `0029_historical_statistics.sql` adds `historical_statistics`, keyed by edition + MP ID, with independent draft, published snapshot and optimistic version. Writes lock the authoritative edition row, recheck permission and archive fingerprint, and append an automatic `edition_events` record transactionally. Concurrent stale operations fail 409. An unchanged source refresh preserves review choices and adds no duplicate release/audit.
@@ -40,9 +50,11 @@ Referees may import/review only their edition; Admin approval is required for pu
 
 The archive fingerprint covers competition identities, matches and pool evidence. Competition changes invalidate dependent statistics; staff-only/provenance edits do not. Duplicate game claims across published fixtures are rejected. No accounts, registrations, roles or live result records are created.
 
+Migration `0150_offline_match_provenance.sql` adds nullable provenance columns to the generated archive relational statistics layout. It stores the source marker and evidence already present in the JSON snapshots; it does not assign a provider identity to an offline record.
+
 ## Deployment handoff
 
-1. Organizer deploys the reviewed commit using the existing backed-up migration/release workflow. This feature requires migration 0029; do not roll back to a build that lacks this table while serving these routes.
+1. Organizer deploys the reviewed commit using the existing backed-up migration/release workflow. This feature requires migration 0029; offline sources also need the nullable provenance columns from migration 0150. Do not roll back to a build that lacks these tables while serving these routes.
 2. Through computer use, open the intended S1–S10 statistics manager and import missing MP histories. Existing edition visibility stays unchanged.
 3. Review official games against pool/roster/series score. Leave unavailable sources uncovered; retain original series results.
 4. Approve and publish each reviewed fixture separately. Verify anonymous coverage, stage/team/player filters, score details, desktop/mobile and both themes.

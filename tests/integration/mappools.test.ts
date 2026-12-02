@@ -2024,7 +2024,8 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       poolId: pool.id,
       expectedVersion: 0,
       category: "DT",
-      text: "789",
+      // Avoid maps enriched earlier in this file so the mocked failure runs.
+      text: "790",
     });
     expect(preview.rows[0]).toMatchObject({
       category: "DT",

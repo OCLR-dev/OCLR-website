@@ -57,7 +57,8 @@ async function Issue271Page({
       accuracy: p.accuracy,
       combo: p.combo,
       mods: p.mods.join(" "),
-      mp: p.mpId,
+      mp: p.offline ? null : p.mpId,
+      ...(p.offline ? { offline: true } : {}),
       game: String(p.gameId),
       fixture: p.fixtureId,
     }));

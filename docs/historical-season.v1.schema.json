@@ -2532,8 +2532,69 @@
           "const": 1
         },
         "apiVersion": {
-          "type": "string",
-          "const": "20220705"
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "20220705"
+            },
+            {
+              "type": "string",
+              "const": "offline"
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "offline"
+            },
+            "evidence": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "capturedOn": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "evidenceUrl": {
+              "$ref": "#/$defs/__schema52"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 6000
+            },
+            "recordHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "coveredMpIds": {
+              "minItems": 1,
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema90"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "evidence",
+            "title",
+            "capturedOn",
+            "recordHash",
+            "coveredMpIds"
+          ],
+          "additionalProperties": false
         },
         "fetchedAt": {
           "type": "string",
@@ -2548,14 +2609,14 @@
           "maxItems": 10000,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema90"
+            "$ref": "#/$defs/__schema91"
           }
         },
         "match": {
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "#/$defs/__schema91"
+              "$ref": "#/$defs/__schema90"
             },
             "title": {
               "type": "string",
@@ -2585,7 +2646,7 @@
         "currentGameId": {
           "anyOf": [
             {
-              "$ref": "#/$defs/__schema91"
+              "$ref": "#/$defs/__schema90"
             },
             {
               "type": "null"
@@ -2640,10 +2701,15 @@
       "additionalProperties": false
     },
     "__schema90": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema91": {
       "type": "object",
       "properties": {
         "osuId": {
-          "$ref": "#/$defs/__schema91"
+          "$ref": "#/$defs/__schema90"
         },
         "username": {
           "type": "string",
@@ -2656,11 +2722,6 @@
         "username"
       ],
       "additionalProperties": false
-    },
-    "__schema91": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 9007199254740991
     },
     "__schema92": {
       "anyOf": [
@@ -2687,7 +2748,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/__schema91"
+          "$ref": "#/$defs/__schema90"
         },
         "at": {
           "$ref": "#/$defs/__schema92"
@@ -2699,7 +2760,7 @@
         "actorOsuId": {
           "anyOf": [
             {
-              "$ref": "#/$defs/__schema91"
+              "$ref": "#/$defs/__schema90"
             },
             {
               "type": "null"
@@ -2709,7 +2770,7 @@
         "gameId": {
           "anyOf": [
             {
-              "$ref": "#/$defs/__schema91"
+              "$ref": "#/$defs/__schema90"
             },
             {
               "type": "null"
@@ -2730,12 +2791,12 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/__schema91"
+          "$ref": "#/$defs/__schema90"
         },
         "beatmapId": {
           "anyOf": [
             {
-              "$ref": "#/$defs/__schema91"
+              "$ref": "#/$defs/__schema90"
             },
             {
               "type": "null"
@@ -2810,7 +2871,7 @@
                 "setId": {
                   "anyOf": [
                     {
-                      "$ref": "#/$defs/__schema91"
+                      "$ref": "#/$defs/__schema90"
                     },
                     {
                       "type": "null"
@@ -2890,7 +2951,7 @@
         "osuId": {
           "anyOf": [
             {
-              "$ref": "#/$defs/__schema91"
+              "$ref": "#/$defs/__schema90"
             },
             {
               "type": "null"

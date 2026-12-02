@@ -187,6 +187,7 @@ export function statisticsGameIssues(
   allowUnlistedMaps = false,
   excludedScores: StatisticsSnapshot["excludedScores"] = [],
   useRosterTeams = false,
+  offline = false,
 ) {
   const issues: string[] = [];
   const fixture = archive.matches.find((m) => m.id === fixtureId);
@@ -199,7 +200,7 @@ export function statisticsGameIssues(
   )
     issues.push("Beatmap is outside the selected mappool.");
   if (
-    !game.endTime ||
+    (!offline && !game.endTime) ||
     game.mode !== "osu" ||
     game.teamType !== "team-vs" ||
     !["score", "scorev2"].includes(game.scoringType ?? "")
@@ -267,13 +268,30 @@ export function fixtureStatisticsIssues(
   const fixture = archive.matches.find((m) => m.id === fixtureId);
   if (!fixture?.score || fixture.forfeitWinner !== undefined)
     return ["Only played matches have player statistics."];
-  const ids = snapshots.map((s) => s.source.match.id);
   if (
-    new Set(ids).size !== ids.length ||
-    fixture.mpUrls.some((url) => !ids.includes(archiveMpId(url))) ||
-    ids.some((id) => !fixture.mpUrls.some((url) => archiveMpId(url) === id))
+    new Set(snapshots.map((s) => s.source.match.id)).size !== snapshots.length
   )
     return ["Import every recorded MP link before publishing this match."];
+  const recorded = new Set(fixture.mpUrls.map(archiveMpId));
+  const covered = new Map<number, number>();
+  for (const s of snapshots) {
+    const provenance = s.source.provenance;
+    const ids =
+      provenance?.kind === "offline"
+        ? provenance.coveredMpIds
+        : [s.source.match.id];
+    if (!ids.includes(s.source.match.id))
+      return ["Invalid offline source coverage."];
+    for (const id of ids) {
+      if (!recorded.has(id) || covered.has(id))
+        return ["Import every recorded MP link before publishing this match."];
+      covered.set(id, s.source.match.id);
+    }
+  }
+  if (recorded.size && [...recorded].some((id) => !covered.has(id)))
+    return ["Import every recorded MP link before publishing this match."];
+  if (!recorded.size && snapshots.length)
+    return ["No recorded MP link covers this offline source."];
   const seen = new Set<number>();
   const wins = [0, 0];
   const issues: string[] = [];
@@ -293,9 +311,10 @@ export function fixtureStatisticsIssues(
       s.included.some((id) => !s.source.games.some((g) => g.id === id))
     )
       issues.push("Only eligible recorded games can be selected.");
+    const offline = s.source.provenance?.kind === "offline";
     if (
       !s.source.complete ||
-      !s.source.match.endTime ||
+      (!offline && !s.source.match.endTime) ||
       s.source.currentGameId !== null
     )
       issues.push("Complete, closed MP history is required.");
@@ -309,6 +328,7 @@ export function fixtureStatisticsIssues(
           s.allowUnlistedMaps,
           s.excludedScores,
           s.rosterTeamGames?.includes(g.id),
+          offline,
         ),
       );
       // Review selects game identities, not unique beatmaps: a map may be played
@@ -367,6 +387,8 @@ export type StatisticsPlay = {
   mods: string[];
   hits: MatchScore["hitCounts"];
   relative: number | null;
+  /** Present only when the play came from reviewed offline evidence. */
+  offline?: true;
 };
 export function projectStatistics(
   archive: HistoricalArchive,
@@ -376,6 +398,7 @@ export function projectStatistics(
 ): StatisticsPlay[] {
   const fixture = archive.matches.find((m) => m.id === fixtureId)!;
   const pool = archive.pools.find((p) => p.id === snapshot.poolId);
+  const provenance = snapshot.source.provenance;
   return selectedStatisticsGames(snapshot).flatMap((g) => {
     const map = pool?.maps.find((m) => m.beatmapId === g.beatmapId);
     const scores = statisticsScores(g, snapshot.excludedScores);
@@ -413,7 +436,10 @@ export function projectStatistics(
           .join(" - ") ||
           "#" + g.beatmapId),
       slot: map?.slot ?? "—",
-      at: g.startTime!,
+      at:
+        g.startTime ??
+        snapshot.source.match.startTime ??
+        snapshot.source.fetchedAt,
       osuId: s.osuId!,
       teamId: archive.players.find((p) => p.osuId === s.osuId)!.teamId!,
       ...(winnerTeamId ? { winnerTeamId } : {}),
@@ -425,6 +451,7 @@ export function projectStatistics(
       mods: [...new Set([...g.mods, ...s.mods])].sort(),
       hits: s.hitCounts,
       relative: maximum > 0 ? adjusted[index].score / maximum : null,
+      ...(provenance?.kind === "offline" ? { offline: true as const } : {}),
     }));
   });
 }

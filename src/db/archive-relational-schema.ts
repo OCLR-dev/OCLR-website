@@ -1093,6 +1093,23 @@ export const archiveRelStatistics = pgTable(
     value_archive_key: text("value_archive_key"),
     value_source_schema_version: doublePrecision("value_source_schema_version"),
     value_source_api_version: text("value_source_api_version"),
+    value_source_provenance_kind: text("value_source_provenance_kind"),
+    value_source_provenance_evidence: text("value_source_provenance_evidence"),
+    value_source_provenance_title: text("value_source_provenance_title"),
+    value_source_provenance_captured_on: text(
+      "value_source_provenance_captured_on",
+    ),
+    value_source_provenance_evidence_url: text(
+      "value_source_provenance_evidence_url",
+    ),
+    value_source_provenance_note: text("value_source_provenance_note"),
+    value_source_provenance_record_hash: text(
+      "value_source_provenance_record_hash",
+    ),
+    value_source_provenance_covered_mp_ids: bigint(
+      "value_source_provenance_covered_mp_ids",
+      { mode: "number" },
+    ).array(),
     value_source_fetched_at: text("value_source_fetched_at"),
     value_source_fingerprint: text("value_source_fingerprint"),
     value_source_match_id: bigint("value_source_match_id", { mode: "number" }),

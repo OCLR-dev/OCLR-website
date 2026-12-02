@@ -60,6 +60,9 @@ async function databaseStatisticsWorkspace(
     fixtureId: r.fixtureId,
     version: r.version,
     importedAt: r.draft.source.fetchedAt,
+    offline: r.draft.source.provenance?.kind === "offline",
+    sourceLabel: r.draft.source.provenance?.title ?? null,
+    coveredMpIds: r.draft.source.provenance?.coveredMpIds ?? [r.mpId],
     publishedAt:
       r.published?.archiveKey === key
         ? (r.publishedAt?.toISOString() ?? null)
@@ -102,6 +105,12 @@ async function databaseStatisticsWorkspace(
       .map((r) => ({
         mpId: r.mpId,
         version: r.version,
+        offline: r.draft.source.provenance?.kind === "offline",
+        sourceLabel: r.draft.source.provenance?.title ?? null,
+        sourceEvidence: r.draft.source.provenance?.evidence ?? null,
+        sourceCapturedOn: r.draft.source.provenance?.capturedOn ?? null,
+        sourceNote: r.draft.source.provenance?.note ?? null,
+        coveredMpIds: r.draft.source.provenance?.coveredMpIds ?? [r.mpId],
         poolId: r.draft.poolId,
         allowUnlistedMaps: r.draft.allowUnlistedMaps ?? false,
         excludedScores: r.draft.excludedScores ?? [],
@@ -143,6 +152,7 @@ async function databaseStatisticsWorkspace(
             r.draft.allowUnlistedMaps,
             r.draft.excludedScores,
             r.draft.rosterTeamGames?.includes(game.id),
+            r.draft.source.provenance?.kind === "offline",
           ),
         })),
       })),

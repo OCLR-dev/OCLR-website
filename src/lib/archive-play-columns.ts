@@ -43,5 +43,6 @@ export function archivePlayFromColumns(row: PlayRow): StatisticsPlay {
         }
       : undefined,
     relative: row.relative,
+    ...(has("offline") ? { offline: true as const } : {}),
   };
 }

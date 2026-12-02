@@ -1,8 +1,10 @@
 # S2 historical follow-up (#365)
 
 This follow-up preserves #285's accepted archive and separates source review,
-identity confirmation, statistics review and publication. No new migration is
-required. Deploying or publishing is a separate organizer action.
+identity confirmation, statistics review and publication. The original
+follow-up required no new migration; the later offline-source path adds
+migration `0150_offline_match_provenance.sql`. Deploying or publishing is a
+separate organizer action.
 
 ## Confirmed role labels (#926)
 
@@ -200,3 +202,62 @@ recorded separately from local synthetic verification.
 - No real substitute has been appended by this code change, and it has not been
   deployed. Organizer review of the new Chinese labels, PR/CI and deployment
   remain required before the four held live fixtures can be completed.
+
+## Missing MP links — 2026-12-02
+
+Seven of the eleven S2 fixtures without a working MP link now have an identified
+room recorded in [the S2 MP link supplement](imports/s2-mp-link-supplement.json):
+gs-a1, gs-a10, es-a2, es-a3, es-a7, es-a9 and es-a10. Each entry keeps the
+fixture, teams, score, lobby name and creation time.
+
+gs-a10 carries two linked rooms. 52841992 is valid but private: only GMT and
+participating players can read it, so an anonymous read returns 401. A captured
+match page archives its two warm-up maps and scoring maps 1-2 (Indoor, Manima)
+with full scoreboards. 52842604 is the new match created after that room
+disbanded and currently returns 404; it holds maps 3-5, where Pressure (DT3) is
+winner-only and HR1 (Rinne) and NM5 (Peer Gynt) keep scores, combos, accuracies
+and ranks from result-screen montages. Red banned NM3 and blue banned NM4, then
+picks alternated starting with red; the play order is the pick order, and the
+HR1 pick by team D ([-Agony-]'s team) fits the fourth slot. The referee's chat
+records blue (D) 5-0 red at 17:35 and match end at 17:36.
+
+es-a2, es-a3, es-a7, es-a9 and es-a10 now carry full scoreboards pulled through
+the server-side osu! API. gs-a1's candidate room, 52633893, is an empty lobby and
+its original room 52633792 is deleted, so its seven maps are recorded from a
+stream montage in [the gs-a1 record](imports/s2-match-gs-a1-record.json).
+
+Four fixtures still have no room: gs-b3, gs-b5, es-a1 and es-a6. The supplement
+lists their recorded but unavailable MP IDs and the expected search window.
+gs-b3's eight maps are recorded from stream montages in
+[the gs-b3 record](imports/s2-match-gs-b3-record.json), and gs-b5's maps are in
+[the gs-b5 record](imports/s2-match-gs-b5-record.json) (five with scores, the
+sixth winner-only); es-a1 and es-a6 have no game record yet.
+
+Apply the new links through the normal edition Admin match edit and re-check
+each recorded score; gs-a10 already points at the correct private room. gs-a1
+replaces the deleted 52633792; es-a9 was created on 7/19 although the inferred
+schedule places it on 7/20.
+
+## Offline source import — 2026-12-03
+
+The four recorded fixtures with no usable room now have a reviewed offline path:
+gs-a1, gs-a10, gs-b3 and gs-b5. Their `oclr-match-record` files are in
+`docs/imports`, and the statistics manager's **Import offline source** form
+validates one against the selected fixture before saving a private draft.
+
+For each fixture, choose its recorded MP link, paste/upload the record, add an
+evidence URL or note, import, review the scoring games, and publish normally.
+gs-a1, gs-b3 and gs-b5 each cover one recorded link. gs-a10 spans rooms
+52841992 and 52842604: select the link that currently appears in the archive
+and mark every one of those two rooms that the archive records as covered.
+gs-b5 and gs-a10 include one winner-only scoring map, so the reviewer must also
+confirm technical adjudication to preserve the recorded 5:1 and 5:0 series
+scores. gs-a1 and gs-b3 reconcile without adjudication.
+
+The imported source is marked `apiVersion: "offline"` with organizer-evidence
+provenance and a record hash. It is not a provider response, is never linked as
+an osu! MP page, and cannot replace an already imported provider source. Only
+reviewed and published snapshots enter public statistics, YumuRating or o!TR
+inputs. This adds migration `0150_offline_match_provenance.sql` for the typed
+archive-stats provenance columns; no historical archive is edited and no
+statistics are published by the development change.

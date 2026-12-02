@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { archiveEvidenceUrl } from "./archive-metadata";
-import { matchSourceSchema } from "./match-model";
+import { matchSourceSchema, type MatchSourceProvenance } from "./match-model";
 
 const id = z.number().int().positive();
 export const statisticsExcludedGameSchema = z
@@ -59,6 +59,11 @@ export const statisticsSnapshotSchema = z
       ctx.addIssue({ code: "custom", message });
     if ((s.reviewedBy === undefined) !== (s.reviewedAt === undefined))
       issue("Reviewer and review time must be recorded together.");
+    const provenance = s.source.provenance;
+    if (Boolean(provenance) !== (s.source.apiVersion === "offline"))
+      issue("Offline provenance must match the source kind.");
+    if (provenance && !provenance.coveredMpIds.includes(s.source.match.id))
+      issue("Offline coverage must include the source match.");
     if (
       s.adjudication !== undefined &&
       s.technicalAdjudication !== undefined &&
@@ -87,6 +92,17 @@ export type StatisticsAdjudication = z.infer<
   typeof statisticsAdjudicationSchema
 >;
 
+/** Offline evidence is distinct from a fetched provider MP response. */
+export function statisticsSourceProvenance(
+  snapshot: Pick<StatisticsSnapshot, "source">,
+): MatchSourceProvenance | null {
+  return snapshot.source.provenance ?? null;
+}
+export function isOfflineStatisticsSnapshot(
+  snapshot: Pick<StatisticsSnapshot, "source">,
+) {
+  return snapshot.source.provenance?.kind === "offline";
+}
 export function hasStatisticsAdjudication(
   s: Pick<StatisticsSnapshot, "adjudication" | "technicalAdjudication">,
 ) {

@@ -1,6 +1,7 @@
 export const OPEN_MATCH_WARNING =
   "The lobby is still open. Review incomplete and extra games explicitly.";
 import { z } from "zod";
+import { archiveEvidenceUrl } from "./archive-metadata";
 import { scoringRulesSchema } from "./competition-model";
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const integer = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -59,10 +60,29 @@ export const matchGameSchema = z
       .nullable(),
   })
   .strict();
+/**
+ * Offline evidence is never presented as a provider response. `source` keeps
+ * the provider shape so statistics can use one projection, while this marker
+ * records exactly what was reconstructed and from which organizer evidence.
+ */
+export const matchSourceProvenanceSchema = z
+  .object({
+    kind: z.literal("offline"),
+    evidence: z.string().trim().min(1).max(160),
+    title: z.string().trim().min(1).max(500),
+    capturedOn: z.iso.date(),
+    evidenceUrl: archiveEvidenceUrl.optional(),
+    note: z.string().trim().min(1).max(6000).optional(),
+    recordHash: z.string().regex(/^[a-f0-9]{64}$/),
+    coveredMpIds: z.array(id).min(1).max(10),
+  })
+  .strict();
+export type MatchSourceProvenance = z.infer<typeof matchSourceProvenanceSchema>;
 export const matchSourceSchema = z
   .object({
     schemaVersion: z.literal(1),
-    apiVersion: z.literal("20220705"),
+    apiVersion: z.union([z.literal("20220705"), z.literal("offline")]),
+    provenance: matchSourceProvenanceSchema.optional(),
     fetchedAt: z.iso.datetime(),
     fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
     players: z

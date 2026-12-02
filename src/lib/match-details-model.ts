@@ -35,6 +35,8 @@ export type MatchDetailScore = {
 };
 export type MatchDetailGame = {
   exMode?: boolean;
+  offline?: true;
+  sourceLabel?: string;
   mpId: number;
   gameId: number;
   revision: string;
@@ -68,7 +70,13 @@ export function uniqueBeatmap<T extends { beatmapId: number | null }>(
   return matches.length === 1 ? matches[0] : undefined;
 }
 export type MatchDetails = {
-  sources: { mpId: number; revision: string; complete: boolean }[];
+  sources: {
+    mpId: number;
+    revision: string;
+    complete: boolean;
+    offline?: true;
+    label?: string;
+  }[];
   games: MatchDetailGame[];
   teamIds: [string, string];
   failedScorePolicy: "include" | "zero" | null;
@@ -324,6 +332,7 @@ export function archiveMatchDetails(
         ];
       });
       const map = pool && uniqueBeatmap(pool.maps, g.beatmapId);
+      const provenance = s.source.provenance;
       return {
         ...detailGame(
           g,
@@ -334,6 +343,9 @@ export function archiveMatchDetails(
           teamIds,
           s.rosterTeamGames?.includes(g.id),
         ),
+        ...(provenance
+          ? { offline: true as const, sourceLabel: provenance.title }
+          : {}),
         ...(pool && map
           ? {
               poolSlot: {
@@ -359,6 +371,12 @@ export function archiveMatchDetails(
       mpId: s.source.match.id,
       revision,
       complete: s.source.complete,
+      ...(s.source.provenance
+        ? {
+            offline: true as const,
+            label: s.source.provenance.title,
+          }
+        : {}),
     })),
     games: sortDetailGames(games),
     teamIds,

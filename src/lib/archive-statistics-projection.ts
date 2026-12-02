@@ -89,6 +89,10 @@ export function archiveStatisticsSummary(
         .sort()
         .at(-1) ?? null,
     mpTotal: fixtures.reduce((n, m) => n + m.mpUrls.length, 0),
-    mpCovered: published.length,
+    mpCovered: new Set(
+      published.flatMap(
+        (r) => r.published!.source.provenance?.coveredMpIds ?? [r.mpId],
+      ),
+    ).size,
   };
 }

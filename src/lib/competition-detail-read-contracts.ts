@@ -109,12 +109,21 @@ export type CompetitionDetailReadContracts = {
       publishedAt: string | null;
       changes: boolean;
       stale: boolean;
+      offline: boolean;
+      sourceLabel: string | null;
+      coveredMpIds: number[];
     }[];
     canPublish: boolean;
     pools: LabelledId[];
     reviews: {
       mpId: number;
       version: number;
+      offline: boolean;
+      sourceLabel: string | null;
+      sourceEvidence: string | null;
+      sourceCapturedOn: string | null;
+      sourceNote: string | null;
+      coveredMpIds: number[];
       poolId: string;
       allowUnlistedMaps: boolean;
       excludedScores: NonNullable<StatisticsSnapshot["excludedScores"]>;

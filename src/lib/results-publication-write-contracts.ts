@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { archiveEvidenceUrl } from "./archive-metadata";
 import { awardConfigurationSchema, awardPolicySchema } from "./award-model";
-import { defaultJsonBodyLimit } from "./request-body-limits";
 import {
   statisticsAdjudicationSchema,
   statisticsExcludedGameSchema,
@@ -47,6 +46,19 @@ const statisticsRequest = z.discriminatedUnion("action", [
       action: z.literal("import"),
       mpId: integer.positive(),
       expectedVersion: integer,
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("importOffline"),
+      fixtureId: z.string().max(80),
+      mpId: integer.positive(),
+      coveredMpIds: z.array(integer.positive()).max(10).optional(),
+      expectedVersion: integer,
+      record: z.unknown(),
+      evidenceUrl: archiveEvidenceUrl.nullable().optional(),
+      note: z.string().trim().min(1).max(2000).optional(),
+      confirmed: z.literal(true),
     })
     .strict(),
   z
@@ -111,11 +123,11 @@ export const changeHistoricalStatisticsWrite = {
   ...browserPost,
   id: "changeHistoricalStatistics",
   path: "/api/admin/tournaments/{edition}/statistics",
-  maxBodyBytes: defaultJsonBodyLimit,
+  maxBodyBytes: 2 * 1024 * 1024,
   request: statisticsRequest,
   summary: "Import, review, publish, or withdraw historical match statistics",
   description:
-    "Uses MP links already recorded in the edition archive. Import and review require record_results. Publishing, withdrawal and reviews with special adjudication require approve_results. Version checks protect each saved source or the full fixture release. Imported and reviewed records stay private until publication. The legacy technicalAdjudication flag is still accepted.",
+    "Uses MP links already recorded in the edition archive. Provider imports and reviews require record_results; offline record imports also require record_results and stay explicitly marked as organizer evidence, never as an osu! response. Publishing, withdrawal and reviews with special adjudication require approve_results. Version checks protect each saved source or the full fixture release. Imported and reviewed records stay private until publication. The legacy technicalAdjudication flag is still accepted.",
   successDescription:
     "The current staff statistics workspace for the affected fixture.",
   response: { readResource: "statisticsWorkspace" },

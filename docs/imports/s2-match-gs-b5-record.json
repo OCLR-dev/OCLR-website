@@ -1,0 +1,623 @@
+{
+  "format": "oclr-match-record",
+  "version": 1,
+  "edition": "s2",
+  "fixtureId": "gs-b5",
+  "match": {
+    "id": null,
+    "url": null,
+    "title": "OCLR S2 小组赛 B vs H",
+    "access": "unknown",
+    "note": "The recorded fixture link 52665967 returns 404; this record comes from the organizer stream montage."
+  },
+  "rooms": [],
+  "source": {
+    "kind": "organizer stream montage",
+    "title": "OCLR S2 小组赛 B vs H",
+    "capturedOn": "2026-12-03"
+  },
+  "teams": {
+    "blue": "b",
+    "red": "h"
+  },
+  "teamNames": {
+    "b": "PyCharm",
+    "h": "我打你们队"
+  },
+  "series": {
+    "score": {
+      "b": 5,
+      "h": 1
+    },
+    "mapsKnown": 6,
+    "mapsPending": 0,
+    "note": "The fixture result is B 5:1 H (BO8). Maps 1-5 are recorded from stream montages; map 6 (Manima ni) has no score record and is included from the series result."
+  },
+  "bans": [
+    {
+      "slot": "DT4",
+      "bannedBy": "b"
+    },
+    {
+      "slot": "HD1",
+      "bannedBy": "h"
+    }
+  ],
+  "picks": [
+    {
+      "seriesMap": 1,
+      "slot": "HD2",
+      "pickedBy": "b",
+      "pickedByPlayer": "cplayer"
+    }
+  ],
+  "pickOrder": {
+    "bans": [
+      "b:DT4",
+      "h:HD1"
+    ],
+    "picks": [
+      "b"
+    ],
+    "note": "Only map 1 is confirmed as a blue pick (cplayer chose HD2). The referee chat shows \"red pick\" after maps 1 and 2, but the full pick order is not confirmed."
+  },
+  "games": [
+    {
+      "index": 1,
+      "kind": "match",
+      "seriesMap": 1,
+      "room": null,
+      "gameId": null,
+      "slot": "HD2",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1839599,
+      "artist": "Magnetude",
+      "title": "Signals",
+      "difficulty": "XenjeS' 10 MHz",
+      "mapper": "Firebool",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 25915283,
+        "red": 17702426
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "cptlayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 8298864,
+          "combo": 526,
+          "accuracy": 0.9374,
+          "rank": "A"
+        },
+        {
+          "player": "Pata-Mon",
+          "osuId": 6149313,
+          "currentName": "Pata-Mon",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 11686810,
+          "combo": 802,
+          "accuracy": 0.9447,
+          "rank": "S"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 5929609,
+          "combo": 491,
+          "accuracy": 0.9527,
+          "rank": "A"
+        },
+        {
+          "player": "luffyty",
+          "osuId": 888521,
+          "currentName": "luffyty",
+          "team": "h",
+          "mods": [
+            "HD"
+          ],
+          "score": 5148090,
+          "combo": 455,
+          "accuracy": 0.9309,
+          "rank": "A"
+        },
+        {
+          "player": "qi_e",
+          "osuId": 6963321,
+          "currentName": "qi_e",
+          "team": "h",
+          "mods": [
+            "HD"
+          ],
+          "score": 10200424,
+          "combo": 742,
+          "accuracy": 0.9525,
+          "rank": "A"
+        },
+        {
+          "player": "Nyanodesu",
+          "osuId": 3995056,
+          "currentName": "Nyanodesu",
+          "team": "h",
+          "mods": [
+            "HD"
+          ],
+          "score": 2353912,
+          "combo": 245,
+          "accuracy": 0.9034,
+          "rank": "B"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks read from the stream montage; 300/100 counts were not transcribed. The stream chat records B 1-0 H at 20:56."
+    },
+    {
+      "index": 2,
+      "kind": "match",
+      "seriesMap": 2,
+      "room": null,
+      "gameId": null,
+      "slot": "HR3",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1232328,
+      "artist": "Sota Fujimori",
+      "title": "polygon",
+      "difficulty": "fanzhen's Another",
+      "mapper": "Kaifin",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 12474796,
+        "red": 10740212
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "cplayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [
+            "HR"
+          ],
+          "score": 6788317,
+          "combo": 631,
+          "accuracy": 0.9063,
+          "rank": "B"
+        },
+        {
+          "player": "Yuuki Yuuna",
+          "osuId": 311610,
+          "currentName": "Yuuki Yuuna",
+          "team": "b",
+          "mods": [
+            "HR"
+          ],
+          "score": 1781818,
+          "combo": 168,
+          "accuracy": 0.8571,
+          "rank": "C"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "HR"
+          ],
+          "score": 3904661,
+          "combo": 351,
+          "accuracy": 0.9131,
+          "rank": "B"
+        },
+        {
+          "player": "luffyty",
+          "osuId": 888521,
+          "currentName": "luffyty",
+          "team": "h",
+          "mods": [
+            "HR"
+          ],
+          "score": 3795307,
+          "combo": 355,
+          "accuracy": 0.9106,
+          "rank": "B"
+        },
+        {
+          "player": "Asaotome",
+          "osuId": 6909701,
+          "currentName": "Asaotome",
+          "team": "h",
+          "mods": [
+            "HR"
+          ],
+          "score": 2626623,
+          "combo": 368,
+          "accuracy": 0.736,
+          "rank": "C"
+        },
+        {
+          "player": "Nyanodesu",
+          "osuId": 3995056,
+          "currentName": "Nyanodesu",
+          "team": "h",
+          "mods": [
+            "HR"
+          ],
+          "score": 4318282,
+          "combo": 375,
+          "accuracy": 0.9032,
+          "rank": "B"
+        }
+      ],
+      "note": "Stream montage; no team total is shown on this frame, the totals are the sum of the three scores. Blue (B) won."
+    },
+    {
+      "index": 3,
+      "kind": "match",
+      "seriesMap": 3,
+      "room": null,
+      "gameId": null,
+      "slot": "HD3",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1806961,
+      "artist": "Festa",
+      "title": "Lemuria",
+      "difficulty": "Nayarabbit's Expert",
+      "mapper": "QuiescentRabbit",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "h",
+      "totals": {
+        "blue": 12293319,
+        "red": 15703535
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "cplayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 4668168,
+          "combo": 449,
+          "accuracy": 0.9444,
+          "rank": "A"
+        },
+        {
+          "player": "Pata-Mon",
+          "osuId": 6149313,
+          "currentName": "Pata-Mon",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 5150345,
+          "combo": 448,
+          "accuracy": 0.9331,
+          "rank": "A"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 2474806,
+          "combo": 218,
+          "accuracy": 0.9488,
+          "rank": "A"
+        },
+        {
+          "player": "luffyty",
+          "osuId": 888521,
+          "currentName": "luffyty",
+          "team": "h",
+          "mods": [
+            "HD"
+          ],
+          "score": 3444477,
+          "combo": 277,
+          "accuracy": 0.9164,
+          "rank": "B"
+        },
+        {
+          "player": "qi_e",
+          "osuId": 6963321,
+          "currentName": "qi_e",
+          "team": "h",
+          "mods": [
+            "HD"
+          ],
+          "score": 4364795,
+          "combo": 444,
+          "accuracy": 0.8981,
+          "rank": "B"
+        },
+        {
+          "player": "Nyanodesu",
+          "osuId": 3995056,
+          "currentName": "Nyanodesu",
+          "team": "h",
+          "mods": [
+            "HD"
+          ],
+          "score": 7894263,
+          "combo": 597,
+          "accuracy": 0.9282,
+          "rank": "B"
+        }
+      ],
+      "note": "Stream montage. Red (H) won the only map of the series that H took."
+    },
+    {
+      "index": 4,
+      "kind": "match",
+      "seriesMap": 4,
+      "room": null,
+      "gameId": null,
+      "slot": "DT1",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1069773,
+      "artist": "Owl City",
+      "title": "Umbrella Beach",
+      "difficulty": "Insane",
+      "mapper": "Kyshiro",
+      "mods": [
+        "DT"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 25858553,
+        "red": 17155355
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "cplayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 11004107,
+          "combo": 728,
+          "accuracy": 0.9425,
+          "rank": "S"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 10305060,
+          "combo": 704,
+          "accuracy": 0.9307,
+          "rank": "A"
+        },
+        {
+          "player": "Re_CYCLC",
+          "osuId": 9043058,
+          "currentName": "Re_CYCLC",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 4549386,
+          "combo": 337,
+          "accuracy": 0.9124,
+          "rank": "B"
+        },
+        {
+          "player": "luffyty",
+          "osuId": 888521,
+          "currentName": "luffyty",
+          "team": "h",
+          "mods": [
+            "DT"
+          ],
+          "score": 3436023,
+          "combo": 342,
+          "accuracy": 0.9235,
+          "rank": "B"
+        },
+        {
+          "player": "Asaotome",
+          "osuId": 6909701,
+          "currentName": "Asaotome",
+          "team": "h",
+          "mods": [
+            "DT"
+          ],
+          "score": 3899741,
+          "combo": 409,
+          "accuracy": 0.842,
+          "rank": "B"
+        },
+        {
+          "player": "Nyanodesu",
+          "osuId": 3995056,
+          "currentName": "Nyanodesu",
+          "team": "h",
+          "mods": [
+            "DT"
+          ],
+          "score": 9819591,
+          "combo": 687,
+          "accuracy": 0.9271,
+          "rank": "B"
+        }
+      ],
+      "note": "Stream montage. Blue (B) won."
+    },
+    {
+      "index": 5,
+      "kind": "match",
+      "seriesMap": 5,
+      "room": null,
+      "gameId": null,
+      "slot": "NM5",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1841188,
+      "artist": "cYsmix",
+      "title": "Peer Gynt",
+      "difficulty": "Ex",
+      "mapper": "Left",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 16880374,
+        "red": 14277206
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "cplayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [],
+          "score": 6726874,
+          "combo": 630,
+          "accuracy": 0.8907,
+          "rank": "B"
+        },
+        {
+          "player": "Pata-Mon",
+          "osuId": 6149313,
+          "currentName": "Pata-Mon",
+          "team": "b",
+          "mods": [],
+          "score": 5809072,
+          "combo": 547,
+          "accuracy": 0.9099,
+          "rank": "B"
+        },
+        {
+          "player": "Re_CYCLC",
+          "osuId": 9043058,
+          "currentName": "Re_CYCLC",
+          "team": "b",
+          "mods": [],
+          "score": 4344428,
+          "combo": 483,
+          "accuracy": 0.8723,
+          "rank": "B"
+        },
+        {
+          "player": "luffyty",
+          "osuId": 888521,
+          "currentName": "luffyty",
+          "team": "h",
+          "mods": [],
+          "score": 5147808,
+          "combo": 519,
+          "accuracy": 0.9161,
+          "rank": "A"
+        },
+        {
+          "player": "Nyanodesu",
+          "osuId": 3995056,
+          "currentName": "Nyanodesu",
+          "team": "h",
+          "mods": [],
+          "score": 5502688,
+          "combo": 534,
+          "accuracy": 0.9261,
+          "rank": "B"
+        },
+        {
+          "player": "qi_e",
+          "osuId": 6963321,
+          "currentName": "qi_e",
+          "team": "h",
+          "mods": [],
+          "score": 3626710,
+          "combo": 429,
+          "accuracy": 0.8913,
+          "rank": "B"
+        }
+      ],
+      "note": "Stream montage. Blue (B) won."
+    },
+    {
+      "index": 6,
+      "kind": "match",
+      "seriesMap": 6,
+      "room": null,
+      "gameId": null,
+      "slot": "HR2",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 136033,
+      "artist": "paraoka",
+      "title": "Manima ni (Short Ver.)",
+      "difficulty": "Rin",
+      "mapper": "NatsumeRin",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": null,
+      "winningTeam": "b",
+      "totals": null,
+      "dataStatus": "winner-only",
+      "scores": [],
+      "note": "No record for this map. The fixture result is B 5:1 H, so B won the remaining map."
+    }
+  ],
+  "pending": [
+    "room match id for the fixture (52665967 returns 404)",
+    "scores for map 6 (Manima ni)",
+    "hit counts for maps 1-5"
+  ]
+}

@@ -1897,6 +1897,46 @@
             "array": false
           },
           {
+            "column": "value_source_provenance_kind",
+            "type": "string",
+            "array": false
+          },
+          {
+            "column": "value_source_provenance_evidence",
+            "type": "string",
+            "array": false
+          },
+          {
+            "column": "value_source_provenance_title",
+            "type": "string",
+            "array": false
+          },
+          {
+            "column": "value_source_provenance_captured_on",
+            "type": "string",
+            "array": false
+          },
+          {
+            "column": "value_source_provenance_evidence_url",
+            "type": "string",
+            "array": false
+          },
+          {
+            "column": "value_source_provenance_note",
+            "type": "string",
+            "array": false
+          },
+          {
+            "column": "value_source_provenance_record_hash",
+            "type": "string",
+            "array": false
+          },
+          {
+            "column": "value_source_provenance_covered_mp_ids",
+            "type": "integer",
+            "array": true
+          },
+          {
             "column": "value_source_fetched_at",
             "type": "string",
             "array": false
@@ -2011,6 +2051,59 @@
                   "column": "value_source_api_version",
                   "scalar": "string",
                   "array": false
+                },
+                "provenance": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "scalar",
+                      "column": "value_source_provenance_kind",
+                      "scalar": "string",
+                      "array": false
+                    },
+                    "evidence": {
+                      "type": "scalar",
+                      "column": "value_source_provenance_evidence",
+                      "scalar": "string",
+                      "array": false
+                    },
+                    "title": {
+                      "type": "scalar",
+                      "column": "value_source_provenance_title",
+                      "scalar": "string",
+                      "array": false
+                    },
+                    "capturedOn": {
+                      "type": "scalar",
+                      "column": "value_source_provenance_captured_on",
+                      "scalar": "string",
+                      "array": false
+                    },
+                    "evidenceUrl": {
+                      "type": "scalar",
+                      "column": "value_source_provenance_evidence_url",
+                      "scalar": "string",
+                      "array": false
+                    },
+                    "note": {
+                      "type": "scalar",
+                      "column": "value_source_provenance_note",
+                      "scalar": "string",
+                      "array": false
+                    },
+                    "recordHash": {
+                      "type": "scalar",
+                      "column": "value_source_provenance_record_hash",
+                      "scalar": "string",
+                      "array": false
+                    },
+                    "coveredMpIds": {
+                      "type": "scalar",
+                      "column": "value_source_provenance_covered_mp_ids",
+                      "scalar": "integer",
+                      "array": true
+                    }
+                  }
                 },
                 "fetchedAt": {
                   "type": "scalar",

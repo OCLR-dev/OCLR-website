@@ -1,0 +1,956 @@
+{
+  "format": "oclr-match-record",
+  "version": 1,
+  "edition": "s2",
+  "fixtureId": "gs-b3",
+  "match": {
+    "id": null,
+    "url": null,
+    "title": "OCLR S2 小组赛 | 让我康康你的发育 VS PyCharm",
+    "access": "unknown",
+    "note": "The recorded fixture link 52637948 returns 404; this record comes from the organizer stream montage."
+  },
+  "rooms": [],
+  "source": {
+    "kind": "organizer stream montage",
+    "title": "OCLR S2 小组赛 | 让我康康你的发育 VS PyCharm",
+    "capturedOn": "2026-12-02"
+  },
+  "teams": {
+    "blue": "f",
+    "red": "b"
+  },
+  "teamNames": {
+    "f": "让我康康你发育",
+    "b": "PyCharm"
+  },
+  "series": {
+    "score": {
+      "f": 3,
+      "b": 5
+    },
+    "mapsKnown": 8,
+    "mapsPending": 0,
+    "note": "The fixture result is F 3:5 B (BO8). All eight maps are recorded from stream montages; winners and score/combo/accuracy/rank are present, hit counts are not."
+  },
+  "bans": [
+    {
+      "slot": "NM3",
+      "bannedBy": "f"
+    },
+    {
+      "slot": "DT4",
+      "bannedBy": "b"
+    }
+  ],
+  "picks": [
+    {
+      "seriesMap": 1,
+      "slot": "HD1",
+      "pickedBy": "b"
+    },
+    {
+      "seriesMap": 2,
+      "slot": "HD2",
+      "pickedBy": "f"
+    },
+    {
+      "seriesMap": 3,
+      "slot": "HD3",
+      "pickedBy": "b"
+    },
+    {
+      "seriesMap": 4,
+      "slot": "DT2",
+      "pickedBy": "f"
+    },
+    {
+      "seriesMap": 5,
+      "slot": "NM6",
+      "pickedBy": "b"
+    },
+    {
+      "seriesMap": 6,
+      "slot": "DT1",
+      "pickedBy": "f"
+    },
+    {
+      "seriesMap": 7,
+      "slot": "NM2",
+      "pickedBy": "b"
+    },
+    {
+      "seriesMap": 8,
+      "slot": "HR4",
+      "pickedBy": "f"
+    }
+  ],
+  "pickOrder": {
+    "bans": [
+      "f:NM3",
+      "b:DT4"
+    ],
+    "picks": [
+      "b",
+      "f",
+      "b",
+      "f",
+      "b",
+      "f",
+      "b",
+      "f"
+    ],
+    "note": "Blue (F) banned NM3 and red (B) banned DT4; red took HD1 with its first pick, then picks alternate (map 2 to blue)."
+  },
+  "games": [
+    {
+      "index": 1,
+      "kind": "match",
+      "seriesMap": 1,
+      "room": null,
+      "gameId": null,
+      "slot": "HD1",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1355393,
+      "artist": "Mediks",
+      "title": "Come Back Down",
+      "difficulty": "Extra",
+      "mapper": "[Kamiya]",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 10028038,
+        "red": 13580518
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Lobelia",
+          "osuId": 4030114,
+          "currentName": "lobelia",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 1449029,
+          "combo": 147,
+          "accuracy": 0.9214,
+          "rank": "B"
+        },
+        {
+          "player": "Apor1a",
+          "osuId": 8535398,
+          "currentName": "APOR1A",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 3224971,
+          "combo": 320,
+          "accuracy": 0.9573,
+          "rank": "A"
+        },
+        {
+          "player": "yuiko122",
+          "osuId": 9314367,
+          "currentName": "yuiko122",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 5354038,
+          "combo": 518,
+          "accuracy": 0.9786,
+          "rank": "A"
+        },
+        {
+          "player": "cptlayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 7288678,
+          "combo": 608,
+          "accuracy": 0.9846,
+          "rank": "S"
+        },
+        {
+          "player": "Pata-Mon",
+          "osuId": 6149313,
+          "currentName": "Pata-Mon",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 4708093,
+          "combo": 456,
+          "accuracy": 0.9923,
+          "rank": "A"
+        },
+        {
+          "player": "Re_CYCLC",
+          "osuId": 9043058,
+          "currentName": "Re_CYCLC",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 1583747,
+          "combo": 210,
+          "accuracy": 0.9526,
+          "rank": "A"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks read from the stream montage; 300/100 counts were not transcribed. The stream name cptlayer is recorded against cplayer (377473), the saved PyCharm captain.",
+      "pickedBy": "b"
+    },
+    {
+      "index": 2,
+      "kind": "match",
+      "seriesMap": 2,
+      "room": null,
+      "gameId": null,
+      "slot": "HD2",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1839599,
+      "artist": "Magnetude",
+      "title": "Signals",
+      "difficulty": "XenjeS' 10 MHz",
+      "mapper": "Firebool",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "f",
+      "totals": {
+        "blue": 30064131,
+        "red": 9454007
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Lobelia",
+          "osuId": 4030114,
+          "currentName": "lobelia",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 10108016,
+          "combo": 728,
+          "accuracy": 0.9175,
+          "rank": "B"
+        },
+        {
+          "player": "Apor1a",
+          "osuId": 8535398,
+          "currentName": "APOR1A",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 17390391,
+          "combo": 984,
+          "accuracy": 0.9767,
+          "rank": "S"
+        },
+        {
+          "player": "Duraaa",
+          "osuId": 5185609,
+          "currentName": "Duraaa",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 2565724,
+          "combo": 244,
+          "accuracy": 0.9301,
+          "rank": "A"
+        },
+        {
+          "player": "Yuuki Yuuna",
+          "osuId": 311610,
+          "currentName": "Yuuki Yuuna",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 1725684,
+          "combo": 160,
+          "accuracy": 0.8933,
+          "rank": "B"
+        },
+        {
+          "player": "Re_CYCLC",
+          "osuId": 9043058,
+          "currentName": "Re_CYCLC",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 3680051,
+          "combo": 348,
+          "accuracy": 0.9367,
+          "rank": "A"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 4048272,
+          "combo": 350,
+          "accuracy": 0.9372,
+          "rank": "A"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks read from the stream montage; 300/100 counts were not transcribed. Blue (F) won; the stream chat shows \"blue win\" at 21:48.",
+      "pickedBy": "f"
+    },
+    {
+      "index": 3,
+      "kind": "match",
+      "seriesMap": 3,
+      "room": null,
+      "gameId": null,
+      "slot": "HD3",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1806961,
+      "artist": "Festa",
+      "title": "Lemuria",
+      "difficulty": "Nayarabbit's Expert",
+      "mapper": "QuiescentRabbit",
+      "mods": [
+        "HD"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 13983070,
+        "red": 24245312
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Lobelia",
+          "osuId": 4030114,
+          "currentName": "lobelia",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 4999845,
+          "combo": 415,
+          "accuracy": 0.9117,
+          "rank": "B"
+        },
+        {
+          "player": "Apor1a",
+          "osuId": 8535398,
+          "currentName": "APOR1A",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 3772296,
+          "combo": 272,
+          "accuracy": 0.9483,
+          "rank": "A"
+        },
+        {
+          "player": "yuiko122",
+          "osuId": 9314367,
+          "currentName": "yuiko122",
+          "team": "f",
+          "mods": [
+            "HD"
+          ],
+          "score": 5210929,
+          "combo": 396,
+          "accuracy": 0.9464,
+          "rank": "A"
+        },
+        {
+          "player": "cptlayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 11484034,
+          "combo": 853,
+          "accuracy": 0.9423,
+          "rank": "A"
+        },
+        {
+          "player": "Pata-Mon",
+          "osuId": 6149313,
+          "currentName": "Pata-Mon",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 3250971,
+          "combo": 305,
+          "accuracy": 0.8918,
+          "rank": "B"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "HD"
+          ],
+          "score": 9510307,
+          "combo": 699,
+          "accuracy": 0.9734,
+          "rank": "A"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks read from the stream montage; 300/100 counts were not transcribed. Red (B) won; the in-game line reads \"Played by cplayer\", confirming cptlayer = cplayer.",
+      "pickedBy": "b"
+    },
+    {
+      "index": 4,
+      "kind": "match",
+      "seriesMap": 4,
+      "room": null,
+      "gameId": null,
+      "slot": "DT2",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1536555,
+      "artist": "FUJIN CLUB",
+      "title": "Tabi to Ferry",
+      "difficulty": "\"Collab\" Insane",
+      "mapper": "dsco",
+      "mods": [
+        "DT"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "f",
+      "totals": {
+        "blue": 19672338,
+        "red": 12579919
+      },
+      "totalsNote": "The stream overlay displayed 17,434,745 for blue because Duraaa's panel was hidden by the osu! logo; adding his 2,237,593 gives 19,672,338.",
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Lobelia",
+          "osuId": 4030114,
+          "currentName": "lobelia",
+          "team": "f",
+          "mods": [
+            "DT"
+          ],
+          "score": 5165816,
+          "combo": 506,
+          "accuracy": 0.9698,
+          "rank": "A"
+        },
+        {
+          "player": "Apor1a",
+          "osuId": 8535398,
+          "currentName": "APOR1A",
+          "team": "f",
+          "mods": [
+            "DT"
+          ],
+          "score": 12268929,
+          "combo": 873,
+          "accuracy": 0.9556,
+          "rank": "S"
+        },
+        {
+          "player": "Duraaa",
+          "osuId": 5185609,
+          "currentName": "Duraaa",
+          "team": "f",
+          "mods": [
+            "DT"
+          ],
+          "score": 2237593,
+          "combo": 272,
+          "accuracy": 0.9618,
+          "rank": "A"
+        },
+        {
+          "player": "pyj123mxd",
+          "osuId": 4330975,
+          "currentName": "pyj123mxd",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 3160801,
+          "combo": 322,
+          "accuracy": 0.9399,
+          "rank": "A"
+        },
+        {
+          "player": "Yuuki Yuuna",
+          "osuId": 311610,
+          "currentName": "Yuuki Yuuna",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 3414256,
+          "combo": 292,
+          "accuracy": 0.9248,
+          "rank": "B"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 6004862,
+          "combo": 448,
+          "accuracy": 0.9498,
+          "rank": "A"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks read from the stream montage; Duraaa's row was hidden by the osu! logo and supplied by the organizer. 300/100 counts were not transcribed.",
+      "pickedBy": "f"
+    },
+    {
+      "index": 5,
+      "kind": "match",
+      "seriesMap": 5,
+      "room": null,
+      "gameId": null,
+      "slot": "NM6",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1704329,
+      "artist": "ak+q",
+      "title": "Axium Crisis",
+      "difficulty": "Collapse",
+      "mapper": "MrSergio",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "blue",
+      "winningTeam": "f",
+      "totals": {
+        "blue": 28125170,
+        "red": 15162756
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Lobelia",
+          "osuId": 4030114,
+          "currentName": "lobelia",
+          "team": "f",
+          "mods": [],
+          "score": 7163750,
+          "combo": 434,
+          "accuracy": 0.9257,
+          "rank": "B"
+        },
+        {
+          "player": "Apor1a",
+          "osuId": 8535398,
+          "currentName": "APOR1A",
+          "team": "f",
+          "mods": [],
+          "score": 16236520,
+          "combo": 867,
+          "accuracy": 0.9781,
+          "rank": "S"
+        },
+        {
+          "player": "yuiko122",
+          "osuId": 9314367,
+          "currentName": "yuiko122",
+          "team": "f",
+          "mods": [],
+          "score": 4724900,
+          "combo": 328,
+          "accuracy": 0.9611,
+          "rank": "A"
+        },
+        {
+          "player": "cptlayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [],
+          "score": 7164300,
+          "combo": 534,
+          "accuracy": 0.9025,
+          "rank": "B"
+        },
+        {
+          "player": "Pata-Mon",
+          "osuId": 6149313,
+          "currentName": "Pata-Mon",
+          "team": "b",
+          "mods": [],
+          "score": 4422666,
+          "combo": 350,
+          "accuracy": 0.9191,
+          "rank": "B"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [],
+          "score": 3575790,
+          "combo": 251,
+          "accuracy": 0.9596,
+          "rank": "A"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks read from the stream montage; 300/100 counts were not transcribed. Blue (F) won; the stream chat shows \"blue win\" at 22:13.",
+      "pickedBy": "b"
+    },
+    {
+      "index": 6,
+      "kind": "match",
+      "seriesMap": 6,
+      "room": null,
+      "gameId": null,
+      "slot": "DT1",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1069773,
+      "artist": "Owl City",
+      "title": "Umbrella Beach",
+      "difficulty": "Insane",
+      "mapper": "Kyshiro",
+      "mods": [
+        "DT"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 22192633,
+        "red": 23744287
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Lobelia",
+          "osuId": 4030114,
+          "currentName": "lobelia",
+          "team": "f",
+          "mods": [
+            "DT"
+          ],
+          "score": 6090324,
+          "combo": 507,
+          "accuracy": 0.9224,
+          "rank": "A"
+        },
+        {
+          "player": "MinakamiYuki",
+          "osuId": 2481197,
+          "currentName": "MinakamiYuki",
+          "team": "f",
+          "mods": [
+            "DT"
+          ],
+          "score": 7660254,
+          "combo": 621,
+          "accuracy": 0.8667,
+          "rank": "B"
+        },
+        {
+          "player": "Duraaa",
+          "osuId": 5185609,
+          "currentName": "Duraaa",
+          "team": "f",
+          "mods": [
+            "DT"
+          ],
+          "score": 8442055,
+          "combo": 631,
+          "accuracy": 0.9494,
+          "rank": "A"
+        },
+        {
+          "player": "cptlayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 10869712,
+          "combo": 728,
+          "accuracy": 0.9353,
+          "rank": "S"
+        },
+        {
+          "player": "Re_CYCLC",
+          "osuId": 9043058,
+          "currentName": "Re_CYCLC",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 9059323,
+          "combo": 665,
+          "accuracy": 0.9052,
+          "rank": "B"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "DT"
+          ],
+          "score": 3815252,
+          "combo": 329,
+          "accuracy": 0.9476,
+          "rank": "A"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks read from the stream montage; 300/100 counts were not transcribed. Red (B) won by 1,551,654.",
+      "pickedBy": "f"
+    },
+    {
+      "index": 7,
+      "kind": "match",
+      "seriesMap": 7,
+      "room": null,
+      "gameId": null,
+      "slot": "NM2",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1755526,
+      "artist": "sasakure.UK",
+      "title": "Atropos",
+      "difficulty": "Another",
+      "mapper": "Cellina",
+      "mods": [],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 15604354,
+        "red": 19558037
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Lobelia",
+          "osuId": 4030114,
+          "currentName": "lobelia",
+          "team": "f",
+          "mods": [],
+          "score": 6223602,
+          "combo": 656,
+          "accuracy": 0.96,
+          "rank": "A"
+        },
+        {
+          "player": "Apor1a",
+          "osuId": 8535398,
+          "currentName": "APOR1A",
+          "team": "f",
+          "mods": [],
+          "score": 4530824,
+          "combo": 505,
+          "accuracy": 0.9662,
+          "rank": "A"
+        },
+        {
+          "player": "yuiko122",
+          "osuId": 9314367,
+          "currentName": "yuiko122",
+          "team": "f",
+          "mods": [],
+          "score": 4849928,
+          "combo": 482,
+          "accuracy": 0.991,
+          "rank": "A"
+        },
+        {
+          "player": "cptlayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [],
+          "score": 6350886,
+          "combo": 649,
+          "accuracy": 0.9738,
+          "rank": "S"
+        },
+        {
+          "player": "Pata-Mon",
+          "osuId": 6149313,
+          "currentName": "Pata-Mon",
+          "team": "b",
+          "mods": [],
+          "score": 6434229,
+          "combo": 655,
+          "accuracy": 0.9444,
+          "rank": "S"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [],
+          "score": 6772922,
+          "combo": 670,
+          "accuracy": 0.9827,
+          "rank": "A"
+        }
+      ],
+      "note": "Scores, combos, accuracies and ranks read from the stream montage; 300/100 counts were not transcribed. Red (B) won.",
+      "pickedBy": "b"
+    },
+    {
+      "index": 8,
+      "kind": "match",
+      "seriesMap": 8,
+      "room": null,
+      "gameId": null,
+      "slot": "HR4",
+      "startTime": null,
+      "endTime": null,
+      "beatmapId": 1935975,
+      "artist": "Yunomi & nicamoq",
+      "title": "Indoor Kei Nara Trackmaker (curryrice Remix)",
+      "difficulty": "jounzan's another",
+      "mapper": "toybot",
+      "mods": [
+        "HR"
+      ],
+      "teamType": "team-vs",
+      "scoringType": "score",
+      "winner": "red",
+      "winningTeam": "b",
+      "totals": {
+        "blue": 7258260,
+        "red": 7638425
+      },
+      "dataStatus": "partial",
+      "scores": [
+        {
+          "player": "Lobelia",
+          "osuId": 4030114,
+          "currentName": "lobelia",
+          "team": "f",
+          "mods": [
+            "HR"
+          ],
+          "score": 2615243,
+          "combo": 281,
+          "accuracy": 0.9195,
+          "rank": "B"
+        },
+        {
+          "player": "Duraaa",
+          "osuId": 5185609,
+          "currentName": "Duraaa",
+          "team": "f",
+          "mods": [
+            "HR"
+          ],
+          "score": 1522543,
+          "combo": 200,
+          "accuracy": 0.9389,
+          "rank": "A"
+        },
+        {
+          "player": "MinakamiYuki",
+          "osuId": 2481197,
+          "currentName": "MinakamiYuki",
+          "team": "f",
+          "mods": [
+            "HR"
+          ],
+          "score": 3120474,
+          "combo": 328,
+          "accuracy": 0.9026,
+          "rank": "B"
+        },
+        {
+          "player": "cptlayer",
+          "osuId": 377473,
+          "currentName": "cplayer",
+          "team": "b",
+          "mods": [
+            "HR"
+          ],
+          "score": 3399683,
+          "combo": 319,
+          "accuracy": 0.9373,
+          "rank": "A"
+        },
+        {
+          "player": "Yuuki Yuuna",
+          "osuId": 311610,
+          "currentName": "Yuuki Yuuna",
+          "team": "b",
+          "mods": [
+            "HR"
+          ],
+          "score": 1211829,
+          "combo": 117,
+          "accuracy": 0.9127,
+          "rank": "B"
+        },
+        {
+          "player": "Michka",
+          "osuId": 10636530,
+          "currentName": "Michka",
+          "team": "b",
+          "mods": [
+            "HR"
+          ],
+          "score": 3026913,
+          "combo": 355,
+          "accuracy": 0.9193,
+          "rank": "B"
+        }
+      ],
+      "note": "Final map. Scores, combos, accuracies and ranks read from the stream montage; 300/100 counts were not transcribed. Red (B) won by 380,165 and closed the series 5:3.",
+      "pickedBy": "f"
+    }
+  ],
+  "pending": [
+    "room match id for the fixture (52637948 returns 404)",
+    "hit counts for all maps"
+  ]
+}
