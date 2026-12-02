@@ -9,6 +9,7 @@ import {
   updateDiscordResultSettingsWrite,
   type DiscordResultSettings,
 } from "@/lib/discord-result-contract";
+import styles from "./tournament-editor.module.css";
 
 type ChannelKind = "result" | "proposal";
 type ChannelInput = { url: string; enabled: boolean; remove: boolean };
@@ -35,75 +36,95 @@ function ChannelFields({
   const tr = useAppTranslations();
   const help = useId();
   const proposal = kind === "proposal";
+  const title = proposal ? tr("Captains’ channel") : tr("Match result channel");
   return (
-    <fieldset className="settings-card form-stack">
-      <legend>
-        {proposal ? tr("Captains’ channel") : tr("Match result channel")}
-      </legend>
-      <label className="field">
-        <span>
-          {proposal
-            ? tr("Captain notification webhook")
-            : tr("Match result webhook URL")}
-        </span>
-        <input
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={512}
-          disabled={!available || value.remove}
-          value={value.url}
-          onChange={(event) => onChange({ ...value, url: event.target.value })}
-          aria-describedby={help}
-        />
-      </label>
-      <small className="muted" id={help}>
-        {configured
-          ? tr("A webhook is configured. Leave the field blank to keep it.")
-          : tr("Paste the webhook URL from the Discord channel settings.")}
-      </small>
-      <label className="actions">
-        <input
-          type="checkbox"
-          checked={value.enabled}
-          disabled={value.remove || (!available && !value.enabled)}
-          onChange={(event) =>
-            onChange({ ...value, enabled: event.target.checked })
-          }
-        />
-        {proposal
-          ? tr("Notify captains about schedules, reschedule requests and mappools")
-          : tr("Enable Discord result notifications")}
-      </label>
-      {configured && (
-        <label className="actions">
-          <input
-            type="checkbox"
-            checked={value.remove}
-            onChange={(event) =>
-              onChange(
-                event.target.checked
-                  ? { url: "", enabled: false, remove: true }
-                  : { ...value, remove: false },
-              )
-            }
-          />
-          {tr("Remove the saved webhook")}
-        </label>
-      )}
-      <div className="actions">
-        <button
-          type="button"
-          className="secondary"
-          disabled={!canTest || !configured}
-          onClick={onTest}
+    <fieldset className={styles.itemCard}>
+      <legend className={styles.visuallyHiddenLegend}>{title}</legend>
+      <div className={styles.itemCardHead}>
+        <span className={styles.itemCardTitle}>{title}</span>
+        <span
+          className={styles.metaPill}
+          data-tone={configured && value.enabled ? "ok" : undefined}
         >
-          {testing
-            ? tr("Sending test notification…")
-            : proposal
-              ? tr("Test captains’ channel")
-              : tr("Test result channel")}
-        </button>
+          {configured
+            ? value.enabled
+              ? tr("Enabled")
+              : tr("Configured")
+            : tr("Not configured")}
+        </span>
+      </div>
+      <div className={styles.itemCardBody}>
+        <label className="field">
+          <span>
+            {proposal
+              ? tr("Captain notification webhook")
+              : tr("Match result webhook URL")}
+          </span>
+          <input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={512}
+            disabled={!available || value.remove}
+            value={value.url}
+            onChange={(event) =>
+              onChange({ ...value, url: event.target.value })
+            }
+            aria-describedby={help}
+          />
+        </label>
+        <small className="muted" id={help}>
+          {configured
+            ? tr("A webhook is configured. Leave the field blank to keep it.")
+            : tr("Paste the webhook URL from the Discord channel settings.")}
+        </small>
+        <div className={styles.toggleBox}>
+          <label className="actions">
+            <input
+              type="checkbox"
+              checked={value.enabled}
+              disabled={value.remove || (!available && !value.enabled)}
+              onChange={(event) =>
+                onChange({ ...value, enabled: event.target.checked })
+              }
+            />
+            {proposal
+              ? tr(
+                  "Notify captains about schedules, reschedule requests and mappools",
+                )
+              : tr("Enable Discord result notifications")}
+          </label>
+        </div>
+        {configured && (
+          <label className="actions">
+            <input
+              type="checkbox"
+              checked={value.remove}
+              onChange={(event) =>
+                onChange(
+                  event.target.checked
+                    ? { url: "", enabled: false, remove: true }
+                    : { ...value, remove: false },
+                )
+              }
+            />
+            {tr("Remove the saved webhook")}
+          </label>
+        )}
+        <div className="actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={!canTest || !configured}
+            onClick={onTest}
+          >
+            {testing
+              ? tr("Sending test notification…")
+              : proposal
+                ? tr("Test captains’ channel")
+                : tr("Test result channel")}
+          </button>
+        </div>
       </div>
     </fieldset>
   );
@@ -237,12 +258,27 @@ export function DiscordResultSettingsForm({
   }
 
   return (
-    <form className="form-stack" onSubmit={save} aria-busy={busy !== null}>
+    <form
+      className={`form-stack ${styles.sectionStack}`}
+      onSubmit={save}
+      aria-busy={busy !== null}
+    >
       <fieldset
-        className="settings-card form-stack"
+        className={`settings-card form-stack ${styles.discordControls}`}
         disabled={busy !== null || stale}
       >
-        <legend>{tr("Discord notifications")}</legend>
+        <legend className={styles.visuallyHiddenLegend}>
+          {tr("Discord notifications")}
+        </legend>
+        <div className={styles.cardHeader}>
+          <h2 className={styles.cardTitle}>{tr("Discord notifications")}</h2>
+          <span
+            className={styles.metaPill}
+            data-tone={saved.available ? "ok" : "warn"}
+          >
+            {saved.available ? tr("Available") : tr("Unavailable")}
+          </span>
+        </div>
         {!saved.available && (
           <p className="notice">
             {tr(
@@ -250,7 +286,7 @@ export function DiscordResultSettingsForm({
             )}
           </p>
         )}
-        <label className="field">
+        <label className={`field ${styles.localeField}`}>
           <span>{tr("Discord message language")}</span>
           <select
             value={locale}
@@ -261,27 +297,36 @@ export function DiscordResultSettingsForm({
             <option value="en">{tr("English")}</option>
           </select>
         </label>
-        <ChannelFields
-          kind="result"
-          value={result}
-          onChange={setResult}
-          configured={saved.configured}
-          available={saved.available}
-          canTest={canTest}
-          testing={busy === "result"}
-          onTest={() => sendTest("result")}
-        />
-        <ChannelFields
-          kind="proposal"
-          value={proposal}
-          onChange={setProposal}
-          configured={saved.proposalConfigured}
-          available={saved.available}
-          canTest={canTest}
-          testing={busy === "proposal"}
-          onTest={() => sendTest("proposal")}
-        />
-        <div className="actions">
+        <div className={styles.grid2}>
+          <ChannelFields
+            kind="result"
+            value={result}
+            onChange={setResult}
+            configured={saved.configured}
+            available={saved.available}
+            canTest={canTest}
+            testing={busy === "result"}
+            onTest={() => sendTest("result")}
+          />
+          <ChannelFields
+            kind="proposal"
+            value={proposal}
+            onChange={setProposal}
+            configured={saved.proposalConfigured}
+            available={saved.available}
+            canTest={canTest}
+            testing={busy === "proposal"}
+            onTest={() => sendTest("proposal")}
+          />
+        </div>
+        <div className="settings-save">
+          <p
+            className={`small muted ${styles.saveStatus}`}
+            data-dirty={changed || undefined}
+            aria-live="polite"
+          >
+            {changed ? tr("Unsaved changes") : tr("Saved settings")}
+          </p>
           <button type="submit" disabled={!canSave}>
             {busy === "save" ? tr("Saving…") : tr("Save")}
           </button>
@@ -317,39 +362,65 @@ export function DiscordResultSettingsForm({
         </div>
       )}
       {saved.recent.length > 0 && (
-        <section className="notice form-stack">
-          <h3>{tr("Recent Discord deliveries")}</h3>
-          {saved.attentionCount > 0 && (
-            <p>
-              {tr("{count} Discord deliveries need review", {
-                count: saved.attentionCount,
-              })}
-            </p>
-          )}
-          <ul>
+        <section className="settings-card form-stack">
+          <div className={styles.cardHeader}>
+            <h3 className={styles.cardTitle}>
+              {tr("Recent Discord deliveries")}
+            </h3>
+            {saved.attentionCount > 0 && (
+              <span className={styles.metaPill} data-tone="warn">
+                {tr("{count} Discord deliveries need review", {
+                  count: saved.attentionCount,
+                })}
+              </span>
+            )}
+          </div>
+          <ul className={styles.deliveryList}>
             {saved.recent.map((delivery, index) => (
-              <li key={`${delivery.kind === "mappool" ? delivery.poolId : delivery.fixtureId}-${index}`}>
+              <li
+                className={styles.deliveryItem}
+                key={`${delivery.kind === "mappool" ? delivery.poolId : delivery.fixtureId}-${index}`}
+              >
                 <Link
                   href={
                     delivery.kind === "mappool"
                       ? `/tournaments/${edition}/mappools/${delivery.poolId}`
-                      : delivery.kind === "proposal" || delivery.kind === "pending_reminder"
+                      : delivery.kind === "proposal" ||
+                          delivery.kind === "pending_reminder"
                         ? `/admin/tournaments/${edition}/matches/schedule-requests`
                         : `/admin/tournaments/${edition}/matches/${delivery.fixtureId}`
                   }
                 >
-                  {delivery.kind === "mappool" ? delivery.poolName : delivery.fixtureLabel}
-                  {delivery.kind === "fixture_change" && ` · ${tr("Schedule change")}`}
-                  {delivery.kind === "reminder" && ` · ${tr("Match starting soon")}`}
-                  {delivery.kind === "next_match" && ` · ${tr("Next knockout match")}`}
-                  {delivery.kind === "pending_reminder" && ` · ${tr("Reschedule response reminder")}`}
+                  {delivery.kind === "mappool"
+                    ? delivery.poolName
+                    : delivery.fixtureLabel}
+                  {delivery.kind === "fixture_change" &&
+                    ` · ${tr("Schedule change")}`}
+                  {delivery.kind === "reminder" &&
+                    ` · ${tr("Match starting soon")}`}
+                  {delivery.kind === "next_match" &&
+                    ` · ${tr("Next knockout match")}`}
+                  {delivery.kind === "pending_reminder" &&
+                    ` · ${tr("Reschedule response reminder")}`}
                   {delivery.kind === "proposal" &&
                     ` · ${tr("Schedule requests")}`}
                 </Link>
-                {" · "}
-                {tr(`discord_delivery_${delivery.status}`)}
+                <span
+                  className={styles.metaPill}
+                  data-tone={
+                    delivery.status === "sent"
+                      ? "ok"
+                      : delivery.failure
+                        ? "warn"
+                        : undefined
+                  }
+                >
+                  {tr(`discord_delivery_${delivery.status}`)}
+                </span>
                 {delivery.failure && (
-                  <p>{tr(`discord_failure_${delivery.failure}`)}</p>
+                  <p className={styles.deliveryFailure}>
+                    {tr(`discord_failure_${delivery.failure}`)}
+                  </p>
                 )}
               </li>
             ))}

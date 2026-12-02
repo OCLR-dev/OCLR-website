@@ -1,0 +1,502 @@
+/* Top compact status overview ribbon */
+.statusRibbon {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.ribbonCard {
+  display: grid;
+  gap: 0.16rem;
+  align-content: start;
+  padding: 0.62rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.ribbonCard:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-raised);
+}
+
+.ribbonLabel {
+  font-size: var(--text-label);
+  font-weight: 700;
+  color: var(--site-muted);
+  letter-spacing: 0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ribbonValue {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: var(--text-small);
+  font-weight: 750;
+  color: var(--site-foreground);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ribbonSub {
+  font-size: var(--text-label);
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--site-muted);
+}
+
+.dot[data-tone="ok"] {
+  background: var(--site-success, #0f9d58);
+}
+
+.dot[data-tone="warn"] {
+  background: var(--site-warning, #d97706);
+}
+
+/* Section and card grids */
+.sectionStack {
+  display: grid;
+  gap: 1rem;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--site-border);
+}
+
+.cardTitleGroup {
+  display: grid;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.cardSubtitle {
+  margin: 0;
+  font-size: var(--text-label);
+  color: var(--site-muted);
+}
+
+.metaPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metaPill[data-tone="ok"] {
+  background: color-mix(in srgb, var(--site-success) 14%, var(--site-surface));
+  border-color: color-mix(in srgb, var(--site-success) 38%, var(--site-border));
+  color: var(--site-success);
+}
+
+.metaPill[data-tone="warn"] {
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 15%,
+    var(--site-surface)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 40%,
+    var(--site-border)
+  );
+  color: var(--site-warning, #b45309);
+}
+
+.metaPill[data-tone="accent"] {
+  background: var(--site-tint);
+  border-color: var(--site-control-border, var(--site-border));
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.fieldLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.charCount {
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Styled toggle wrapper (keeps checkbox <label> accessible name exact) */
+.toggleBox {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.78rem 0.92rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+}
+
+.toggleBox > p {
+  margin: 0;
+  padding-inline-start: 1.6rem;
+}
+
+/* Artwork preview tiles */
+.artworkTile {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  min-width: 0;
+}
+
+.artworkFrame {
+  display: grid;
+  place-items: center;
+  height: 112px;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-border);
+  background:
+    repeating-conic-gradient(
+        color-mix(in srgb, var(--site-border) 42%, transparent) 0% 25%,
+        transparent 0% 50%
+      )
+      50% / 14px 14px,
+    var(--site-raised);
+  overflow: hidden;
+}
+
+.artworkFrame :global(.settings-artwork-preview) {
+  margin-top: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  background: transparent;
+  border-radius: 0;
+}
+
+.artworkEmpty {
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--site-muted);
+}
+
+/* Paused banner & callouts */
+.pausedBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 14%,
+    var(--site-surface)
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 38%, var(--site-border));
+}
+
+.pausedBanner p {
+  margin: 0;
+  font-weight: 650;
+  color: var(--site-foreground);
+}
+
+/* Numbered repeater cards (Questions, Rules sections, Milestones) */
+.itemCard {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--site-border);
+  border-radius: 0.75rem;
+  background: var(--site-surface);
+  overflow: hidden;
+}
+
+.itemCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--site-raised);
+  border-bottom: 1px solid var(--site-border);
+}
+
+.itemCardTitle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.48rem;
+  font-size: var(--text-small);
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.stepNum {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding-inline: 0.38rem;
+  border-radius: 0.4rem;
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: var(--text-label);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.itemCardBody {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.9rem;
+}
+
+.itemActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.visuallyHiddenLegend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Save status dot via ::before so <p> text stays exact for tests */
+.saveStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 650;
+}
+
+.saveStatus::before {
+  content: "";
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--site-success, #0f9d58);
+}
+
+.saveStatus[data-dirty="true"] {
+  color: var(--site-warning, #b45309);
+}
+
+.saveStatus[data-dirty="true"]::before {
+  background: var(--site-warning, #d97706);
+}
+
+/* Publication readiness list & danger zone */
+.readinessGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.readinessItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.56rem 0.8rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: var(--text-small);
+}
+
+.publicationFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--site-border);
+}
+
+.dangerZone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: var(--radius-panel, 1rem);
+  border: 1px dashed
+    color-mix(in srgb, var(--site-danger, #c62828) 45%, var(--site-border));
+  background: color-mix(
+    in srgb,
+    var(--site-danger, #c62828) 8%,
+    var(--site-surface)
+  );
+}
+
+.dangerZone h3 {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--site-danger, #b91c1c);
+}
+
+.dangerZone p {
+  margin: 0.2rem 0 0;
+  font-size: var(--text-small);
+  color: var(--site-muted);
+}
+
+/* Discord delivery list */
+.discordControls {
+  display: grid;
+  gap: 1rem;
+}
+
+.localeField {
+  max-width: 20rem;
+}
+
+.deliveryList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--site-border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--site-surface);
+}
+
+.deliveryItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  padding: 0.65rem 0.9rem;
+  font-size: var(--text-small);
+}
+
+.deliveryItem + .deliveryItem {
+  border-top: 1px solid var(--site-border);
+}
+
+.deliveryFailure {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-label);
+  color: var(--site-danger, #b91c1c);
+}
+
+:global([data-appearance="retro-arcade"]) .ribbonCard,
+:global([data-appearance="retro-arcade"]) .toggleBox,
+:global([data-appearance="retro-arcade"]) .artworkTile,
+:global([data-appearance="retro-arcade"]) .itemCard,
+:global([data-appearance="retro-arcade"]) .readinessItem,
+:global([data-appearance="retro-arcade"]) .dangerZone,
+:global([data-appearance="retro-arcade"]) .deliveryList {
+  border-radius: 2px;
+}
+
+@media (max-width: 860px) {
+  .statusRibbon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid2,
+  .grid3,
+  .readinessGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .statusRibbon {
+    gap: 0.5rem;
+  }
+  .ribbonCard {
+    padding: 0.52rem 0.68rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .ribbonCard,
+  .toggleBox,
+  .itemCard,
+  .dangerZone {
+    border: 1px solid CanvasText;
+  }
+  .ribbonCard:is(:hover, :focus-visible) {
+    border-color: Highlight;
+  }
+}
