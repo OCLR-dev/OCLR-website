@@ -1,11 +1,13 @@
 import { ArchiveImporter } from "@/components/archive-importer";
 import { ArchiveSourceRecords } from "@/components/archive-source-records";
+import { SheetIcon } from "@/components/sheet-icon";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
 import { requireStaff } from "@/lib/auth/staff-request";
 import { remotePage } from "@/lib/remote-page";
 import { tournamentForAdmin } from "@/lib/tournament-reads";
+import styles from "./archive-appendix.module.css";
 async function Issue271Page({
   params,
 }: {
@@ -30,15 +32,27 @@ async function Issue271Page({
           archive={data.edition.archive}
         />
         {data.edition.archive && (
-          <details data-archive-appendix>
-            <summary>{tr("Historical source appendix")}</summary>
-            <ArchiveSourceRecords archive={data.edition.archive} />
-            <details>
-              <summary>{tr("All import fields")}</summary>
-              <pre className="archive-json">
-                {JSON.stringify(data.edition.archive, null, 2)}
-              </pre>
-            </details>
+          <details data-archive-appendix className={styles.appendix}>
+            <summary className={styles.heading}>
+              <h2>
+                {tr("Historical source appendix")}
+                <SheetIcon kind="expand" />
+              </h2>
+            </summary>
+            <div className={styles.records}>
+              <ArchiveSourceRecords archive={data.edition.archive} />
+              <details>
+                <summary>{tr("All import fields")}</summary>
+                <pre
+                  className={styles.json}
+                  role="region"
+                  aria-label={tr("All import fields")}
+                  tabIndex={0}
+                >
+                  {JSON.stringify(data.edition.archive, null, 2)}
+                </pre>
+              </details>
+            </div>
           </details>
         )}
       </>

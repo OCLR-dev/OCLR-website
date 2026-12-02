@@ -1,0 +1,105 @@
+.appendix {
+  min-inline-size: 0;
+  margin-block-start: 1rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+}
+
+.heading {
+  padding: 1rem 1.25rem;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+
+.heading::-webkit-details-marker {
+  display: none;
+}
+
+.heading h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-size: var(--text-heading);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.heading svg {
+  flex: none;
+  color: var(--site-muted);
+}
+
+.appendix[open] > .heading svg {
+  transform: rotate(180deg);
+}
+
+.appendix summary:hover {
+  color: var(--site-accent);
+}
+
+.appendix :is(summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--site-focus);
+  outline-offset: -2px;
+}
+
+.records {
+  min-inline-size: 0;
+  padding-inline: 1.25rem;
+}
+
+.records > details {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--site-border);
+  overflow-wrap: anywhere;
+}
+
+.records summary {
+  padding: 0.75rem 0.25rem;
+  color: var(--site-secondary-text);
+  font-size: var(--text-support);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.records summary::marker {
+  color: var(--site-muted);
+}
+
+.records p {
+  margin: 0 0 0.75rem;
+  max-inline-size: 70ch;
+}
+
+.records :global(.table-scroll),
+.json {
+  margin: 0 0 1rem;
+}
+
+.records table {
+  min-width: 36rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.records :is(td, th) {
+  padding: 0.5rem 0.75rem;
+  overflow-wrap: normal;
+}
+
+.records th {
+  white-space: nowrap;
+}
+
+.json {
+  max-block-size: min(28rem, 60vh);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.5rem;
+  font-size: var(--text-support);
+  line-height: 1.6;
+  white-space: pre;
+}

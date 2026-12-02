@@ -1,9 +1,10 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
+import { ArchiveOverview, ArchiveRecordCounts } from "./archive-overview";
+import { SheetIcon } from "./sheet-icon";
+import styles from "./archive-importer.module.css";
 
 import { ReadOnlyFields, useStaffReadOnly } from "./staff-read-only";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import {
@@ -42,7 +43,7 @@ function ArchiveIdentityResolver({
     !!username.trim() &&
     !!source.trim();
   return (
-    <section className="panel form-stack">
+    <section className={`panel form-stack ${styles.identityForm}`}>
       <h2>{tr("Resolve archive identity")}</h2>
       <p>
         {person.username} · {person.teamId} · {person.source}
@@ -172,7 +173,7 @@ export function ArchiveImporter({
       const parsed = historicalArchiveSchema.safeParse(input);
       if (!parsed.success) {
         setError(
-          `${tr("Invalid archive data.")} ${parsed.error.issues[0].path.join(".")}: `,
+          `${tr("Invalid archive data.")} ${parsed.error.issues[0].path.join(".")}`,
         );
         return;
       }
@@ -191,8 +192,7 @@ export function ArchiveImporter({
     }
   }
   const counts =
-    currentTransfer?.preview.counts ??
-    (review ? archiveCounts(review) : archive ? archiveCounts(archive) : null);
+    currentTransfer?.preview.counts ?? (review ? archiveCounts(review) : null);
   function archiveSaved() {
     setSaved(true);
     setReview(null);
@@ -200,8 +200,198 @@ export function ArchiveImporter({
     setText("");
   }
   return (
-    <ReadOnlyFields>
-      <div className="stack">
+    <div className={styles.workspace}>
+      <ArchiveOverview
+        slug={slug}
+        archive={archive}
+        eligible={eligible}
+        published={published}
+        readOnly={readOnly}
+      />
+      {saved && (
+        <p className={styles.saved} role="status">
+          <SheetIcon kind="check" />
+          {tr(
+            "Archive draft saved. Review the saved preview before publishing.",
+          )}
+        </p>
+      )}
+      <details
+        className={styles.importPanel}
+        open={eligible && !published && !readOnly}
+      >
+        <summary className={styles.importHeading}>
+          <SheetIcon kind="upload" />
+          <span>{tr("Import archive data")}</span>
+          <span className={styles.chevron}>
+            <SheetIcon kind="expand" />
+          </span>
+        </summary>
+        <ReadOnlyFields>
+          <div className={styles.editor}>
+            <p className={styles.help}>
+              {tr(
+                "Choose a JSON file or paste its contents to preview the import.",
+              )}
+            </p>
+            <div className={styles.sources}>
+              <label className={`field ${styles.field}`}>
+                <span>{tr("Archive JSON file")}</span>
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    const generation = ++fileReadGeneration.current;
+                    setText("");
+                    setReview(null);
+                    setTransfer(null);
+                    setChecking(false);
+                    setSaved(false);
+                    setError("");
+                    if (!file) return;
+                    if (file.size > historicalSeasonJsonLimit) {
+                      setText("");
+                      setError(tr("Archive file exceeds the size limit."));
+                      return;
+                    }
+                    try {
+                      const contents = await file.text();
+                      if (generation === fileReadGeneration.current)
+                        setText(contents);
+                    } catch {
+                      if (generation === fileReadGeneration.current)
+                        setError(tr("Could not read the archive file."));
+                    }
+                  }}
+                />
+              </label>
+              <label className={`field ${styles.field}`}>
+                <span>{tr("Archive JSON")}</span>
+                <textarea
+                  rows={6}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  value={text}
+                  onChange={(e) => {
+                    // Manual edits supersede any file that is still being read.
+                    fileReadGeneration.current++;
+                    setText(e.target.value);
+                    setReview(null);
+                    setTransfer(null);
+                    setChecking(false);
+                    setSaved(false);
+                    setError("");
+                  }}
+                />
+              </label>
+            </div>
+            <div className={styles.validateRow}>
+              <p>
+                {tr(
+                  "Archive identities do not create accounts, registrations or staff permissions.",
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={validate}
+                disabled={!text || checking}
+                aria-busy={checking}
+              >
+                <SheetIcon kind="check" />
+                {tr("Validate and review archive")}
+              </button>
+            </div>
+            {error && (
+              <p role="alert" className="notice error-text">
+                {error}
+              </p>
+            )}
+            {counts && (
+              <section className={styles.review}>
+                <h2>{tr("Review source records")}</h2>
+                <ArchiveRecordCounts
+                  counts={counts}
+                  extra={
+                    currentTransfer
+                      ? [
+                          [tr("Staff"), currentTransfer.preview.staff],
+                          [
+                            tr("Bracket matches"),
+                            currentTransfer.preview.bracketMatches,
+                          ],
+                          [tr("MP rooms"), currentTransfer.preview.statistics],
+                          [
+                            tr("Previous releases"),
+                            currentTransfer.preview.releaseEvidence,
+                          ],
+                        ]
+                      : undefined
+                  }
+                />
+                {currentTransfer && (
+                  <ConfirmMutation
+                    label={tr("Save archive draft")}
+                    title={tr("Save archive draft")}
+                    description={tr(
+                      "Save the historical season privately. Previous releases are preserved as evidence for review.",
+                    )}
+                    url={transferUrl}
+                    payload={{
+                      action: "import",
+                      package: currentTransfer.input,
+                      expectedRevision: currentTransfer.revision,
+                      previewToken: currentTransfer.preview.previewToken,
+                      confirmed: true,
+                    }}
+                    compressJson
+                    disabled={!eligible || published}
+                    onSuccess={archiveSaved}
+                  />
+                )}
+                {review && (
+                  <div className={styles.sourceReview}>
+                    <a href={review.sourceUrl} rel="noreferrer">
+                      {tr("Original archive spreadsheet")}
+                    </a>
+                    {review.notes.length > 0 && (
+                      <ul>
+                        {review.notes.map((note, i) => (
+                          <li key={i}>{note}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <details>
+                      <summary>{tr("All import fields")}</summary>
+                      <pre className="archive-json">
+                        {JSON.stringify(review, null, 2)}
+                      </pre>
+                    </details>
+                    <ConfirmMutation
+                      label={tr("Save archive draft")}
+                      title={tr("Save archive draft")}
+                      description={tr(
+                        "Save these historical source records privately. This replaces any previous archive draft and does not publish results.",
+                      )}
+                      url={`/api/admin/tournaments/${slug}`}
+                      payload={{
+                        action: "archive",
+                        archive: review,
+                        expectedRevision: revision,
+                        confirmed: true,
+                      }}
+                      disabled={!eligible || published || saved}
+                      onSuccess={archiveSaved}
+                    />
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+        </ReadOnlyFields>
+      </details>
+      <ReadOnlyFields>
         {eligible && archive && (
           <ArchiveStaffResolver
             key={revision}
@@ -286,196 +476,7 @@ export function ArchiveImporter({
             />
           </section>
         )}
-        <p>
-          {tr(
-            "Import source records into an unpublished, completed edition. Review the saved preview, then publish the tournament separately.",
-          )}
-        </p>
-        <InfoNote>
-          <p className="muted">
-            {tr(
-              "Archive identities do not create accounts, registrations or staff permissions.",
-            )}
-          </p>
-        </InfoNote>
-        <Link href={`/admin/tournaments/${slug}/settings`}>
-          {tr("Tournament settings")}
-        </Link>
-        {archive && (
-          <Link href={`/admin/tournaments/${slug}/archive/preview`}>
-            {tr("Open saved archive preview")}
-          </Link>
-        )}
-        {archive && !readOnly && (
-          <a href={transferUrl} download>
-            {tr("Download historical season JSON")}
-          </a>
-        )}
-        {(!eligible || published) && (
-          <p className="notice">
-            {tr(
-              "Import archives into an unpublished, completed tournament without registration.",
-            )}
-          </p>
-        )}
-        <label className="field">
-          <span>{tr("Archive JSON file")}</span>
-          <input
-            type="file"
-            accept=".json,application/json"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              const generation = ++fileReadGeneration.current;
-              setText("");
-              setReview(null);
-              setTransfer(null);
-              setChecking(false);
-              setSaved(false);
-              setError("");
-              if (!file) return;
-              if (file.size > historicalSeasonJsonLimit) {
-                setText("");
-                setError(tr("Archive file exceeds the size limit."));
-                return;
-              }
-              try {
-                const contents = await file.text();
-                if (generation === fileReadGeneration.current)
-                  setText(contents);
-              } catch {
-                if (generation === fileReadGeneration.current)
-                  setError(tr("Could not read the archive file."));
-              }
-            }}
-          />
-        </label>
-        <label className="field">
-          <span>{tr("Archive JSON")}</span>
-          <textarea
-            rows={10}
-            value={text}
-            onChange={(e) => {
-              // Manual edits supersede any file that is still being read.
-              fileReadGeneration.current++;
-              setText(e.target.value);
-              setReview(null);
-              setTransfer(null);
-              setChecking(false);
-              setSaved(false);
-              setError("");
-            }}
-          />
-        </label>
-        <div className="actions">
-          <button
-            type="button"
-            onClick={validate}
-            disabled={!text || checking}
-            aria-busy={checking}
-          >
-            {tr("Validate and review archive")}
-          </button>
-        </div>
-        {error && (
-          <p role="alert" className="notice error-text">
-            {error}
-          </p>
-        )}
-        {counts && (
-          <dl className="archive-counts">
-            {[
-              [tr("Teams"), counts.teams],
-              [tr("Players & coaches"), counts.players],
-              [tr("Draft picks"), counts.picks],
-              [tr("Recorded results"), counts.results],
-              [tr("Unconfirmed records"), counts.incomplete],
-              [tr("Mappools"), counts.pools],
-              [tr("Maps"), counts.maps],
-              ...(currentTransfer
-                ? ([
-                    [tr("Staff"), currentTransfer.preview.staff],
-                    [
-                      tr("Bracket matches"),
-                      currentTransfer.preview.bracketMatches,
-                    ],
-                    [tr("MP rooms"), currentTransfer.preview.statistics],
-                    [
-                      tr("Previous releases"),
-                      currentTransfer.preview.releaseEvidence,
-                    ],
-                  ] as const)
-                : []),
-            ].map(([label, n]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{n}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {currentTransfer && (
-          <ConfirmMutation
-            label={tr("Save archive draft")}
-            title={tr("Save archive draft")}
-            description={tr(
-              "Save the historical season privately. Previous releases are preserved as evidence for review.",
-            )}
-            url={transferUrl}
-            payload={{
-              action: "import",
-              package: currentTransfer.input,
-              expectedRevision: currentTransfer.revision,
-              previewToken: currentTransfer.preview.previewToken,
-              confirmed: true,
-            }}
-            compressJson
-            disabled={!eligible || published}
-            onSuccess={archiveSaved}
-          />
-        )}
-        {review && (
-          <section className="stack">
-            <h2>{tr("Review source records")}</h2>
-            <a href={review.sourceUrl} rel="noreferrer">
-              {tr("Original archive spreadsheet")}
-            </a>
-            <ul>
-              {review.notes.map((note, i) => (
-                <li key={i}>{note}</li>
-              ))}
-            </ul>
-            <details>
-              <summary>{tr("All import fields")}</summary>
-              <pre className="archive-json">
-                {JSON.stringify(review, null, 2)}
-              </pre>
-            </details>
-            <ConfirmMutation
-              label={tr("Save archive draft")}
-              title={tr("Save archive draft")}
-              description={tr(
-                "Save these historical source records privately. This replaces any previous archive draft and does not publish results.",
-              )}
-              url={`/api/admin/tournaments/${slug}`}
-              payload={{
-                action: "archive",
-                archive: review,
-                expectedRevision: revision,
-                confirmed: true,
-              }}
-              disabled={!eligible || published || saved}
-              onSuccess={archiveSaved}
-            />
-          </section>
-        )}
-        {saved && (
-          <p role="status">
-            {tr(
-              "Archive draft saved. Review the saved preview before publishing.",
-            )}
-          </p>
-        )}
-      </div>
-    </ReadOnlyFields>
+      </ReadOnlyFields>
+    </div>
   );
 }
