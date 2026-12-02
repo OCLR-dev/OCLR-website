@@ -1037,6 +1037,13 @@
       "when": 1796185228490,
       "tag": "0147_dominance_site_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796188725487,
+      "tag": "0148_player_contacts",
+      "breakpoints": true
     }
   ]
 }

@@ -522,6 +522,20 @@ export const oclrIdentitySchema = z
 export const oclrProfileSchema = z
   .object({
     identity: oclrIdentitySchema,
+    contacts: z
+      .strictObject({
+        qq: z
+          .string()
+          .regex(/^[1-9]\d{4,11}$/)
+          .nullable(),
+        discordId: z
+          .string()
+          .regex(/^[1-9]\d{0,19}$/)
+          .nullable(),
+        discordUsername: z.string().min(1).max(32).nullable(),
+      })
+      .nullable()
+      .optional(),
     participation: z.array(oclrParticipationSchema),
     ratings: profileRatingsSchema.optional(),
     snapshot: z

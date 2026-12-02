@@ -1,3 +1,5 @@
+import { PlayerContactSettings } from "@/components/player-contact-settings";
+import { discordLinkReady, publicPlayerContacts } from "@/lib/player-contacts";
 import { Avatar } from "@/components/avatar";
 import { CountryFlag } from "@/components/country-flag";
 import { ConfirmMutation } from "@/components/confirm-mutation";
@@ -32,7 +34,7 @@ export async function generateMetadata() {
 async function Issue271Page({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string }>;
+  searchParams: Promise<{ submitted?: string; discord?: string }>;
 }) {
   const tr = await getAppTranslations();
 
@@ -47,7 +49,7 @@ async function Issue271Page({
       throw error;
     return null;
   };
-  const [applications, snapshot, history, staffHistory, ratings] =
+  const [applications, snapshot, history, staffHistory, ratings, contacts] =
     await Promise.all([
       playerApplications(user.osuId),
       getOsuUserProfile(user.osuId, "osu").catch(() => null),
@@ -56,6 +58,7 @@ async function Issue271Page({
         .then((editions) => historicalStaffHistory(user.osuId, editions))
         .catch(unavailableHistory),
       frontendDashboardRatings(user.osuId).catch(unavailableHistory),
+      remoteMode() ? null : publicPlayerContacts(user.osuId),
     ]);
   const profile = snapshot?.profile;
   const country = profile?.countryCode;
@@ -171,6 +174,13 @@ async function Issue271Page({
             </p>
           </div>
         </section>
+        {!remoteMode() && (
+          <PlayerContactSettings
+            contacts={contacts}
+            discordReady={discordLinkReady()}
+            discordStatus={params.discord}
+          />
+        )}
         <PlayerHistory history={history} />
         <HistoricalStaffHistory history={staffHistory} personal />
         <section className="section-space" id="registrations">

@@ -231,6 +231,7 @@ export function readApiRoute(request: Request) {
               undefined,
               undefined,
               includeRatings,
+              query.get("contacts") === "1",
             ),
           };
         }

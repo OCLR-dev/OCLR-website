@@ -507,6 +507,8 @@ published fixtures, public identities and eligible game scores together.
 Historical Series use the same published archive statistics release as the
 other statistics views. See [YumuRating](yumu-rating.md).
 
+Contract 1.55.0 accepts `contacts=1` on public and self OCLR profile reads. It returns the player’s published QQ and Discord identity, or `null` when both are absent. Omit the parameter for the previous response shape.
+
 Contract 1.54.0 replaces the player-evaluation code vocabulary with the
 [current upstream names](yumu-rating.md#player-evaluation-194). The 11 base
 categories are now `BC`, `CA`, `MF`, `SP`, `WR`, `OR`, `CO`, `SU`, `LI`, `NO`

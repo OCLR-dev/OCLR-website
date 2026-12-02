@@ -1,3 +1,4 @@
+import { playerContactWrite } from "../src/lib/player-contact-contract";
 import readContracts from "../src/lib/extended-read-contracts.json" with { type: "json" };
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
@@ -153,6 +154,7 @@ import {
 
 const writeMethods = ["POST", "PUT", "PATCH", "DELETE"];
 const operations: readonly WriteApiOperation[] = [
+  playerContactWrite,
   beatmapCacheWrite,
   uploadReplayWrite,
   deleteReplayWrite,

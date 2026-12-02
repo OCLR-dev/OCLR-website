@@ -44,6 +44,7 @@ export async function publishedPlayerProfile(
   authorizedEdition?: string,
   scheduleRefresh?: ProfileRefreshScheduler,
   includeRatings: boolean | "legacy" = false,
+  includeContacts = false,
 ) {
   const identity = parseOsuProfile(input, mode);
   if (
@@ -113,6 +114,11 @@ export async function publishedPlayerProfile(
     identity: { ...identity, ...player },
     participation,
     ...(ratings && { ratings }),
+    ...(includeContacts && {
+      contacts: await (
+        await import("./player-contacts")
+      ).publicPlayerContacts(identity.osuId),
+    }),
     snapshot,
     error,
     bws,

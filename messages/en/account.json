@@ -49,6 +49,7 @@
   "m7b1c67183226": "Remote development does not grant browser write roles.",
   "m8062dbb50d10": "Team member",
   "m809084912653": "Your osu! IRC password stays on your computer. This authorization does not publish match results.",
+  "m84390e5c0bd7": "You can publish a QQ number and link your Discord account from the dashboard. Anyone who can view your OCLR profile can see these contacts. Clear QQ or unlink Discord in the dashboard to remove them. Contact details from applications stay private.",
   "m853ca586446c": "osu! sign-in is awaiting secure configuration. Please return later.",
   "m896e127255f9": "osu! sign-in is not configured yet. Please return later.",
   "m8a3b4eae3599": "Desktop sessions could not be updated. Try again.",

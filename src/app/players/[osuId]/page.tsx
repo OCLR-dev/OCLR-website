@@ -84,6 +84,7 @@ async function ProfileContent({
       frontendProfile(osuId, undefined, {
         selfId: viewer?.osuId,
         scheduleRefresh: after,
+        includeContacts: true,
       }),
       getPublicEditions(),
     ]);
@@ -137,15 +138,32 @@ async function ProfileContent({
             />
           )}
         </div>
-        <p className="muted">
-          <CountryFlag
-            code={profile?.countryCode}
-            decorative={Boolean(country)}
-          />{" "}
-          {country}
-          {profile?.countryName && profile.countryCode
-            ? ` (${profile.countryCode})`
-            : ""}
+        <p className={`muted ${styles.contactRow}`}>
+          {country && (
+            <span>
+              <CountryFlag
+                code={profile?.countryCode}
+                decorative={Boolean(country)}
+              />{" "}
+              {country}
+              {profile?.countryName && profile.countryCode
+                ? ` (${profile.countryCode})`
+                : ""}
+            </span>
+          )}
+          {data.contacts?.qq && <span>QQ {data.contacts.qq}</span>}
+          {data.contacts?.discordId && (
+            <a
+              href={`https://discord.com/users/${data.contacts.discordId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {tr("Discord @{username}", {
+                username:
+                  data.contacts.discordUsername ?? data.contacts.discordId,
+              })}
+            </a>
+          )}
         </p>
       </div>
     </header>

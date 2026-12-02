@@ -79,6 +79,8 @@ If a cached 308 causes `ERR_TOO_MANY_REDIRECTS`, try a private browser window or
 
 Set `APP_URL`, `DATABASE_URL`, `OSU_CLIENT_ID`, `OSU_CLIENT_SECRET`, the verified bootstrap `ADMIN_OSU_IDS`, and one approved Admin's numeric ID as `PRIVACY_CONTACT_OSU_ID`. Register exactly `APP_URL/auth/osu/callback` with the [osu! OAuth application](https://osu.ppy.sh/docs/index.html#authentication). The app requests `identify` and uses database-backed sessions. Sign-in and enrollment require a valid privacy contact. See the [privacy contact cutover](deployment.md#privacy-contact-setup) and [production proxy guidance](deployment.md#existing-separate-nginx-example-configuration).
 
+Players can publish or remove QQ and link or unlink Discord from their dashboard. To enable linking, register the exact `APP_URL/auth/discord/callback` redirect in the Discord application and set `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` in the website runtime. The site requests the `identify` scope and saves the verified Discord ID and username. QQ works independently. Public contacts come from these settings.
+
 Drizzle loads Next.js environment files through `drizzle.config.ts`. An exported `DATABASE_URL` takes precedence. After schema changes, use `npm run db:generate`, review the SQL and snapshots, and commit them together. Run `npm run db:migrate` before starting code that depends on the new schema.
 
 ## Checks and hosting
