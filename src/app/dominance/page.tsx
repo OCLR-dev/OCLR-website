@@ -6,6 +6,7 @@ import { playerDominanceGraph } from "@/lib/player-dominance";
 import { remotePage } from "@/lib/remote-page";
 import { localBrowserUser } from "@/lib/auth/user";
 import { remoteMode } from "@/lib/data-source";
+import { publicSiteFeatures } from "@/lib/site-settings";
 
 export async function generateMetadata() {
   const tr = await getAppTranslations();
@@ -17,6 +18,7 @@ async function DominanceContent({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (!(await publicSiteFeatures()).dominanceEnabled) notFound();
   const query = await searchParams;
   if (query.edition === "") {
     const params = new URLSearchParams();

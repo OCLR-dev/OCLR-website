@@ -19,6 +19,7 @@ import {
   siteSettingsForAdmin,
   updateSiteSettings,
   defaultSiteAppearance,
+  publicSiteFeatures,
 } from "../../src/lib/site-settings";
 import { auditLog } from "../../src/lib/audit";
 import { assertTestDatabase } from "../database";
@@ -82,6 +83,40 @@ describe.skipIf(!url)("global site appearance settings", () => {
     );
     await closeDb();
     vi.unstubAllEnvs();
+  });
+  it("defaults Dominance off and separately audits authorized changes to its visibility", async () => {
+    const patch = (dominanceEnabled: unknown, expectedRevision: number) =>
+      PATCH(
+        new Request(origin + updateSiteAppearanceWrite.path, {
+          method: "PATCH",
+          headers: { origin, "content-type": "application/json" },
+          body: JSON.stringify({ dominanceEnabled, expectedRevision }),
+        }),
+      );
+    expect(await publicSiteFeatures()).toEqual({ dominanceEnabled: false });
+    vi.mocked(requireUser).mockResolvedValue(operator);
+    expect((await patch(true, 0)).status).toBe(403);
+    vi.mocked(requireUser).mockResolvedValue(admin);
+    expect((await patch("true", 0)).status).toBe(400);
+    await updateSiteSettings(admin, save("cute-pastel"));
+    const enabled = await patch(true, 1);
+    expect(enabled.status).toBe(200);
+    expect(await enabled.json()).toMatchObject({
+      defaultAppearance: "cute-pastel",
+      dominanceEnabled: true,
+      revision: 2,
+    });
+    expect(await publicSiteFeatures()).toEqual({ dominanceEnabled: true });
+    expect((await patch(false, 1)).status).toBe(409);
+    expect((await patch(true, 2)).status).toBe(200);
+    expect(await db().select().from(siteSettingEvents)).toHaveLength(2);
+    expect((await auditLog(admin, { module: "site" })).rows[0]).toMatchObject({
+      action: "site_dominance_changed",
+      before: { dominanceEnabled: false, revision: 1 },
+      after: { dominanceEnabled: true, revision: 2 },
+    });
+    expect((await patch(false, 2)).status).toBe(200);
+    expect(await publicSiteFeatures()).toEqual({ dominanceEnabled: false });
   });
   it("saves and clears a prompt with global authorization, revisions and redacted audit history", async () => {
     const savePrompt = (

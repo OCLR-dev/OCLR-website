@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/user";
 import { siteSettingsForAdmin, updateSiteSettings } from "@/lib/site-settings";
 import { apiError, readJson, requireSameOrigin } from "@/lib/http";
+import { revalidateCommittedPath } from "@/lib/next-revalidation";
 
 async function readGET() {
   try {
@@ -17,15 +18,19 @@ async function readGET() {
 export async function PATCH(request: Request) {
   try {
     requireSameOrigin(request);
-    return NextResponse.json(
-      await updateSiteSettings(
-        await requireUser(),
-        await readJson(request, updateSiteAppearanceWrite.maxBodyBytes),
-      ),
-      {
-        headers: { "Cache-Control": "no-store" },
-      },
+    const actor = await requireUser();
+    const input = await readJson(
+      request,
+      updateSiteAppearanceWrite.maxBodyBytes,
     );
+    const settings = await updateSiteSettings(actor, input);
+    if (input && typeof input === "object" && "dominanceEnabled" in input) {
+      revalidateCommittedPath("/dominance");
+      revalidateCommittedPath("/players/[osuId]", "page");
+    }
+    return NextResponse.json(settings, {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     return apiError(error);
   }
