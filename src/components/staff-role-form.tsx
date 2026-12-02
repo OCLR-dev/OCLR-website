@@ -237,13 +237,6 @@ function StaffRoleFields({
             ))}
           </div>
         </fieldset>
-        {selectedRoles.includes("developer") && (
-          <p className="notice">
-            {tr(
-              "Developer can read private applications and unpublished editions. Other roles retain their existing write permissions and export access within scope.",
-            )}
-          </p>
-        )}
       </div>
       <div className="staff-role-submit">
         <p
