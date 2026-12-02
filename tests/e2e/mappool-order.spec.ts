@@ -53,15 +53,13 @@ test.describe("quick paste and mappool ordering", () => {
     await rows.fill(
       "123\nhttps://osu.ppy.sh/beatmaps/456\nhttps://osu.ppy.sh/beatmapsets/42#osu/789",
     );
-    await page
-      .getByRole("button", { name: "Preview batch", exact: true })
-      .click();
-    const table = page.getByRole("table", { name: /Batch preview/ });
-    await expect(table.getByRole("rowheader")).toHaveText([
-      "1 · NM1",
-      "2 · NM2",
-      "3 · NM3",
-    ]);
+    const importBeatmaps = page.getByRole("button", {
+      name: "Import beatmaps",
+      exact: true,
+    });
+    await importBeatmaps.click();
+    await expect(rows).toHaveValue("");
+
     await expect(page).toHaveTitle("Manage mappools");
     expect(
       (
@@ -70,30 +68,11 @@ test.describe("quick paste and mappool ordering", () => {
           .analyze()
       ).violations,
     ).toEqual([]);
-    await page.evaluate(() => {
-      window.scrollTo(0, 0);
-      if (document.activeElement instanceof HTMLElement)
-        document.activeElement.blur();
-    });
-    await page
-      .getByRole("button", { name: "Import verified batch", exact: true })
-      .click();
-    await expect(
-      page.getByRole("status").filter({ hasText: "Beatmap batch imported." }),
-    ).toBeVisible();
-    await expect(rows).toHaveValue("");
+
     await rows.fill("101\n102\nHD1 123");
-    await page
-      .getByRole("button", { name: "Preview batch", exact: true })
-      .click();
-    await expect(table.getByRole("rowheader")).toHaveText([
-      "1 · NM4",
-      "2 · NM5",
-      "3 · HD1",
-    ]);
-    // An intervening editor invalidates the resolved preview; retain the user's pasted text.
     let data = await (await page.request.get(api)).json();
     const pool = data.pools[0];
+    // An intervening edit changes the version before the bulk import.
     const changed = await page.request.post(api, {
       data: {
         action: "pool_settings",
@@ -106,28 +85,10 @@ test.describe("quick paste and mappool ordering", () => {
       },
     });
     expect(changed.status()).toBe(200);
-    await page
-      .getByRole("button", { name: "Import verified batch", exact: true })
-      .click();
-    await expect(page.locator(".mappool-feedback")).toContainText(
-      "Batch was not saved",
-    );
-    await expect(
-      page.getByRole("alert").filter({ hasText: "Batch was not saved" }),
-    ).toHaveClass(/is-error/);
+    await importBeatmaps.click();
+    await expect(page.getByRole("alert")).toContainText("Refresh the pool.");
     await expect(rows).toHaveValue("101\n102\nHD1 123");
-    await expect(table).toHaveCount(0);
-    await page
-      .getByRole("button", { name: "Preview batch", exact: true })
-      .click();
-    await expect(table.getByRole("rowheader")).toHaveText([
-      "1 · NM4",
-      "2 · NM5",
-      "3 · HD1",
-    ]);
-    await page
-      .getByRole("button", { name: "Import verified batch", exact: true })
-      .click();
+    await importBeatmaps.click();
     await expect(rows).toHaveValue("");
     data = await (await page.request.get(api)).json();
     expect(
@@ -135,34 +96,34 @@ test.describe("quick paste and mappool ordering", () => {
         .filter((e: { category: string }) => e.category === "NM")
         .map((e: { beatmapId: number }) => e.beatmapId),
     ).toEqual([123, 456, 789, 101, 102]);
+
     await page
       .getByLabel("Import category", { exact: true })
       .selectOption("TB");
     await rows.fill("456");
-    await page
-      .getByRole("button", { name: "Preview batch", exact: true })
-      .click();
-    await expect(table.getByRole("rowheader")).toHaveText(["1 · TB"]);
-    await rows.fill(
-      "https://osu.ppy.sh/beatmapsets/42\nNM0 123\n123\nhttps://osu.ppy.sh/beatmaps/123",
+    await importBeatmaps.click();
+    await expect(rows).toHaveValue("");
+    data = await (await page.request.get(api)).json();
+    expect(data.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          category: "TB",
+          position: 1,
+          beatmapId: 456,
+        }),
+      ]),
     );
-    await page
-      .getByRole("button", { name: "Preview batch", exact: true })
-      .click();
-    await expect(table).toContainText("Invalid beatmap");
-    await expect(table).toContainText("Invalid slot");
-    await expect(table).toContainText("Duplicate beatmap");
-    await expect(
-      page.getByRole("button", { name: "Import verified batch", exact: true }),
-    ).toBeDisabled();
-    await rows.fill("999");
-    await page
-      .getByRole("button", { name: "Preview batch", exact: true })
-      .click();
-    await expect(table).toContainText("Saved records were preserved");
-    await expect(
-      page.getByRole("button", { name: "Import verified batch", exact: true }),
-    ).toBeDisabled();
+    for (const [text, error] of [
+      ["https://osu.ppy.sh/beatmapsets/42", "Invalid beatmap"],
+      ["NM0 123", "Invalid slot"],
+      ["123\nhttps://osu.ppy.sh/beatmaps/123", "Duplicate beatmap"],
+      ["999", "Saved records were preserved"],
+    ]) {
+      await rows.fill(text);
+      await importBeatmaps.click();
+      await expect(page.getByRole("alert")).toContainText(error);
+      await expect(rows).toHaveValue(text);
+    }
   });
   test("drags occupied slots with mouse/touch, supports keyboard and positions, rejects concurrent saves and publishes the final order", async ({
     page,

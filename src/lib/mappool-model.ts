@@ -122,16 +122,18 @@ type SavedSlot = {
   position: number;
   beatmapId: number;
 };
+const emptySlotRow = /^(?:(?:NM|HD|DT|HR|FM|TB)[1-9]\d{0,2}|TB)$/;
+
 /** Resolve slots before any provider requests. Plain rows append, skipping reserved explicit slots. */
 export function parseMappoolRows(
   text: string,
-  category?: MappoolCategory,
+  category?: MappoolCategory | null,
   existing: SavedSlot[] = [],
 ): BulkRow[] {
   const lines = text
     .split(/\r?\n/)
     .map((value, index) => ({ value: value.trim(), line: index + 1 }))
-    .filter((row) => row.value);
+    .filter(({ value }) => value && !emptySlotRow.test(value));
   if (!lines.length || lines.length > 50 || text.length > 16000)
     throw new Error("Enter between 1 and 50 map rows.");
   const parsed = lines.map(({ value, line }): BulkRow => {

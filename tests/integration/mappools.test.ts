@@ -1626,13 +1626,56 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
     const latest = JSON.parse(String(send.mock.calls[1][1]?.body));
     expect(JSON.stringify(latest.embeds)).toContain("789");
   });
+  it("imports directly from explicit slots and saves official mod snapshots", async () => {
+    const pool = await create();
+    const payload = {
+      ...confirm,
+      action: "batch_import",
+      poolId: pool.id,
+      expectedVersion: 0,
+      category: null,
+      text: "NM6\nFM1\nHR1 456\nDT1 789",
+    };
+    await expect(
+      mappoolCommand(mapper, edition.slug, { ...payload, text: "456" }),
+    ).rejects.toThrow("Choose a destination category");
+    expect(fetchBeatmaps).not.toHaveBeenCalled();
+    const { entries, pools } = await mappoolCommand(
+      mapper,
+      edition.slug,
+      payload,
+    );
+    expect(pools[0].version).toBe(1);
+    expect(entries).toHaveLength(2);
+    expect(fetchBeatmaps).toHaveBeenCalledWith([456, 789]);
+    for (const entry of entries) {
+      expect(entry.metadata.attributes).toMatchObject({
+        configuration: entry.category,
+        stars: 6.75,
+        maxCombo: 1234,
+      });
+      expect(entry.metadata.difficultySnapshot).toMatchObject({
+        beatmapId: entry.beatmapId,
+        base: { stars: 4.5 },
+        variants: { [entry.category]: { stars: 6.75 } },
+      });
+    }
+    expect(
+      (await auditEvents()).filter((event) => event.action === "batch_import"),
+    ).toHaveLength(1);
+  });
   it("saves one atomic batch revision and audit, rejects stale/colliding/forged requests", async () => {
     const pool = await create();
     const payload = await batch(
       pool.id,
       0,
-      "123\nHD1 123\nHR1 123\nDT1 123\nTB 123",
+      "NM1\nFM1\n123\nHD1 123\nHR1 123\nDT1 123\nTB 123",
     );
+    expect(payload.rows[0]).toMatchObject({
+      category: "NM",
+      position: 1,
+      beatmap: "123",
+    });
     expect(
       new Set(payload.rows.map((row) => row.expectedMetadataFingerprint)).size,
     ).toBe(4);

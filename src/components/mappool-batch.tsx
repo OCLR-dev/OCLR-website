@@ -5,16 +5,13 @@ import { InfoNote } from "@/components/info-note";
 import { ReadOnlyFields } from "./staff-read-only";
 import { useAppTranslations } from "@/i18n/shared";
 
-import { useEffect, useRef, useState } from "react";
-import type { MappoolBatchPreview } from "@/lib/mappool-write-contracts";
+import { useState } from "react";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
 import {
   mappoolBatchSelectionLimit,
   mappoolSlotOrder,
   compareMappoolSlots,
   slotLabel,
-  formatBeatmapDuration,
-  formatBeatmapNumber,
   moveMappoolEntries,
   type MappoolCategory,
 } from "@/lib/mappool-model";
@@ -36,60 +33,22 @@ export function MappoolBatch({
   const tr = useAppTranslations();
 
   const [text, setText] = useState("");
-  const [preview, setPreview] = useState<MappoolBatchPreview | null>(null);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+  const [importCategory, setImportCategory] = useState<MappoolCategory | null>(
+    "NM",
+  );
   const [selected, setSelected] = useState<string[]>([]);
   const [category, setCategory] = useState<MappoolCategory>("NM"),
     [position, setPosition] = useState("1");
-  const request = useRef<AbortController | null>(null);
   const [version, setVersion] = useState(pool.version);
   if (version !== pool.version) {
     setVersion(pool.version);
-    setPreview(null);
     setSelected([]);
-    setBusy(false);
-  }
-  useEffect(() => () => request.current?.abort(), [pool.version]);
-  async function lookup() {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setBusy(true);
-    setError("");
-    setPreview(null);
-    try {
-      const response = await fetch(`${url}/preview`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          poolId: pool.id,
-          expectedVersion: pool.version,
-          text,
-          category,
-        }),
-        signal: controller.signal,
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Batch preview failed.");
-      if (!controller.signal.aborted) setPreview(data);
-    } catch (e) {
-      if (!controller.signal.aborted)
-        setError(e instanceof Error ? e.message : "Batch preview failed.");
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-    }
   }
   const base = {
     poolId: pool.id,
     expectedVersion: pool.version,
     confirmed: true,
   };
-  const ready =
-    preview &&
-    preview.version === pool.version &&
-    preview.rows.length > 0 &&
-    preview.rows.every((r) => !r.error && r.snapshot);
   const orderedEntries =
     mode === "batch" ? entries.toSorted(compareMappoolSlots) : [];
   const selectedEntryIds = orderedEntries
@@ -121,24 +80,22 @@ export function MappoolBatch({
               <InfoNote>
                 <p className="muted small">
                   {tr(
-                    "Paste up to 50 IDs or difficulty URLs. Slots append automatically; existing maps stay unchanged.",
+                    "Paste up to 50 beatmap IDs or difficulty URLs. Rows with only a slot are skipped.",
                   )}
                 </p>
               </InfoNote>
               <div className="mappool-form-grid">
-                <label className="field">
+                <label className="field mappool-import-category">
                   <span>{tr("Import category")}</span>
                   <select
-                    aria-label={tr("Import category")}
-                    value={category}
-                    onChange={(event) => {
-                      request.current?.abort();
-                      setBusy(false);
-                      setPreview(null);
-                      setError("");
-                      setCategory(event.target.value as MappoolCategory);
-                    }}
+                    value={importCategory ?? ""}
+                    onChange={(event) =>
+                      setImportCategory(
+                        (event.target.value as MappoolCategory) || null,
+                      )
+                    }
                   >
+                    <option value="">{tr("No category specified")}</option>
                     {mappoolSlotOrder.map((c) => (
                       <option key={c}>{c}</option>
                     ))}
@@ -146,13 +103,15 @@ export function MappoolBatch({
                 </label>
                 <details className="mappool-format-help">
                   <summary>{tr("Import format help")}</summary>
-                  <InfoNote>
-                    <p className="muted small">
-                      {tr(
-                        "Optional: prefix a row with NM1, HD1 or another explicit slot. Plain rows skip reserved slots.",
-                      )}
-                    </p>
-                  </InfoNote>
+                  <p className="muted small">
+                    {importCategory === null
+                      ? tr(
+                          "Include a slot on every beatmap row, for example NM1 4184799 or HD1 followed by a difficulty URL.",
+                        )
+                      : tr(
+                          "Optional: prefix a row with NM1, HD1 or another explicit slot. Plain rows skip reserved slots.",
+                        )}
+                  </p>
                 </details>
               </div>
               <label className="field">
@@ -163,185 +122,36 @@ export function MappoolBatch({
                   rows={6}
                   maxLength={16000}
                   value={text}
-                  placeholder={tr(
-                    "4184799\nhttps://osu.ppy.sh/beatmaps/123\nhttps://osu.ppy.sh/beatmapsets/2010589#osu/4184800",
-                  )}
-                  onChange={(e) => {
-                    request.current?.abort();
-                    setBusy(false);
-                    setPreview(null);
-                    setError("");
-                    setText(e.target.value);
-                  }}
+                  placeholder={
+                    importCategory === null
+                      ? "NM1 4184799\nHD1 https://osu.ppy.sh/beatmaps/123\nHR1 https://osu.ppy.sh/beatmapsets/2010589#osu/4184800"
+                      : "4184799\nhttps://osu.ppy.sh/beatmaps/123\nhttps://osu.ppy.sh/beatmapsets/2010589#osu/4184800"
+                  }
+                  onChange={(event) => setText(event.target.value)}
                 />
               </label>
-              <div className="actions mappool-batch-bar">
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="muted small mappool-batch-status"
-                >
-                  {busy
-                    ? tr("Retrieving official metadata…")
-                    : preview
-                      ? tr("{value0} of {value1} rows ready.", {
-                          value0: preview.rows.filter((r) => !r.error).length,
-                          value1: preview.rows.length,
-                        })
-                      : ""}
-                </div>
-                <button
-                  type="button"
+              <div className="mappool-batch-bar">
+                <ConfirmMutation
                   className="primary"
-                  disabled={busy || !text.trim()}
-                  onClick={lookup}
-                >
-                  {busy ? tr("Looking up beatmaps…") : tr("Preview batch")}
-                </button>
+                  requireConfirmation={false}
+                  loadingFeedback="button"
+                  label={tr("Import beatmaps")}
+                  title={tr("Import beatmaps")}
+                  url={url}
+                  disabled={!text.trim()}
+                  onSuccess={() => {
+                    setText((current) => (current === text ? "" : current));
+                    onFeedback("Beatmap batch imported.");
+                  }}
+                  payload={{
+                    ...base,
+                    action: "batch_import",
+                    text,
+                    category: importCategory,
+                  }}
+                />
               </div>
-              {error && (
-                <p role="alert" className="notice error-text">
-                  {error}
-                </p>
-              )}
             </div>
-            {preview && (
-              <>
-                <div
-                  className="table-scroll"
-                  role="region"
-                  aria-label={tr("Batch preview")}
-                  tabIndex={0}
-                >
-                  <table>
-                    <caption>
-                      {tr("Batch preview — ")}
-                      {pool.name}
-                    </caption>
-                    <thead>
-                      <tr>
-                        {[
-                          "Row / slot",
-                          "BID",
-                          "Artist / title",
-                          "Difficulty / mapper",
-                          "Base SR",
-                          tr("Official Mod SR"),
-                          "BPM / duration",
-                          "Validation",
-                        ].map((h) => (
-                          <th key={h} scope="col">
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {preview.rows.map((r) => (
-                        <tr key={r.line}>
-                          <th scope="row">
-                            <span className="mappool-batch-row-slot">
-                              <span className="muted small">{r.line} ·</span>{" "}
-                              {r.category && r.position ? (
-                                <strong
-                                  className="mappool-slot-badge"
-                                  data-category={r.category}
-                                >
-                                  {slotLabel(r.category, r.position)}
-                                </strong>
-                              ) : (
-                                "—"
-                              )}
-                            </span>
-                          </th>
-                          <td className="mappool-num-cell">
-                            {r.beatmapId ?? "—"}
-                          </td>
-                          <td>
-                            {r.snapshot
-                              ? `${r.snapshot.metadata.artist} — ${r.snapshot.metadata.title}`
-                              : "—"}
-                          </td>
-                          <td>
-                            {r.snapshot
-                              ? `${r.snapshot.metadata.difficulty} · ${r.snapshot.metadata.mapper}`
-                              : "—"}
-                          </td>
-                          <td className="mappool-num-cell">
-                            {formatBeatmapNumber(r.snapshot?.metadata.stars, 2)}
-                          </td>
-                          <td className="mappool-num-cell">
-                            {r.snapshot?.metadata.attributes
-                              ? `${r.snapshot.metadata.attributes.configuration} · ${formatBeatmapNumber(r.snapshot.metadata.attributes.stars, 2)}`
-                              : "—"}
-                          </td>
-                          <td className="mappool-num-cell">
-                            {r.snapshot
-                              ? tr("{value0} BPM · {value1}", {
-                                  value0: formatBeatmapNumber(
-                                    r.snapshot.metadata.bpm,
-                                  ),
-                                  value1: formatBeatmapDuration(
-                                    r.snapshot.metadata.duration,
-                                  ),
-                                })
-                              : "—"}
-                          </td>
-                          <td className={r.error ? "error-text" : ""}>
-                            <span
-                              className="mappool-validation-pill"
-                              data-state={
-                                r.error ? "error" : r.warning ? "warn" : "ready"
-                              }
-                            >
-                              {r.error
-                                ? tr(r.error)
-                                : r.warning
-                                  ? tr(r.warning)
-                                  : tr("Ready")}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="mappool-form-footer">
-                  <ConfirmMutation
-                    className="primary"
-                    requireConfirmation={false}
-                    label={tr("Import verified batch")}
-                    title={tr("Import beatmaps")}
-                    description={tr("Save the verified rows atomically.")}
-                    url={url}
-                    disabled={!ready}
-                    onSuccess={() => {
-                      setText("");
-                      setPreview(null);
-                      onFeedback("Beatmap batch imported.");
-                    }}
-                    onError={(message) =>
-                      onFeedback(
-                        `Batch was not saved. ${message} Preview the batch again.`,
-                        true,
-                      )
-                    }
-                    payload={{
-                      ...base,
-                      action: "batch_import",
-                      text,
-                      category,
-                      rows: preview.rows.map((r) => ({
-                        category: r.category,
-                        position: r.position,
-                        beatmap: String(r.beatmapId),
-                        expectedMetadataFingerprint: r.snapshot?.fingerprint,
-                      })),
-                    }}
-                  />
-                </div>
-              </>
-            )}
           </div>
         )}
         {mode === "batch" &&

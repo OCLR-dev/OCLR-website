@@ -35,6 +35,29 @@ describe("mappool auto-slot parsing", () => {
       ["TB", 1, null],
     ]);
   });
+  it("skips slot placeholders without reserving positions or renumbering source lines", () => {
+    const rows = parseMappoolRows(
+      "NM1\t\r\n\r\n123\r\nHD2 456\r\nFM1\r\nTB\r\nHD2 invalid",
+      "NM",
+    );
+    expect(
+      rows.map((r) => [r.line, r.category, r.position, r.beatmapId]),
+    ).toEqual([
+      [3, "NM", 1, 123],
+      [4, "HD", 2, 456],
+      [7, "HD", 2, null],
+    ]);
+    expect(rows[0].error).toBeNull();
+    expect(rows[1].error).toBeNull();
+    expect(rows[2].error).toContain("Invalid beatmap");
+  });
+  it("counts only map rows towards the batch size limit", () => {
+    const placeholders = Array(51).fill("NM6").join("\n");
+    expect(parseMappoolRows(`${placeholders}\nNM6 123`)).toMatchObject([
+      { line: 52, category: "NM", position: 6, beatmapId: 123, error: null },
+    ]);
+    expect(() => parseMappoolRows(placeholders)).toThrow("1 and 50");
+  });
   it("retains original line numbers and distinguishes map errors from slot errors", () => {
     const rows = parseMappoolRows(
       "\nhttps://osu.ppy.sh/beatmapsets/42\nNM0 123\nNM1 123 extra\n456",
