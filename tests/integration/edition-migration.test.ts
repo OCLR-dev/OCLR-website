@@ -616,6 +616,19 @@ describe.skipIf(!base)("Developer API upgrade (#268)", () => {
     }));
 });
 
+async function expectAppearanceHistoryPreserved(
+  pool: Pool,
+  history: Record<string, unknown>,
+) {
+  expect((await pool.query("SELECT * FROM site_setting_events")).rows).toEqual([
+    {
+      ...history,
+      before_dominance_enabled: false,
+      after_dominance_enabled: false,
+    },
+  ]);
+}
+
 describe.skipIf(!base)("Swiss appearance constraint upgrade", () => {
   it("preserves existing defaults and audit history while accepting the new design", async () =>
     isolated(async (pool) => {
@@ -641,13 +654,17 @@ describe.skipIf(!base)("Swiss appearance constraint upgrade", () => {
         expect(
           (
             await pool.query(
-              "SELECT default_appearance,revision FROM site_settings",
+              "SELECT default_appearance, dominance_enabled, revision FROM site_settings",
             )
           ).rows,
-        ).toEqual([{ default_appearance: "cute-pastel", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        ).toEqual([
+          {
+            default_appearance: "cute-pastel",
+            dominance_enabled: false,
+            revision: 1,
+          },
+        ]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='swiss-minimal', revision=2 WHERE id=1",
         );
@@ -718,9 +735,7 @@ describe.skipIf(!base)("Claymorphism appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "swiss-minimal", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='claymorphism', revision=2 WHERE id=1",
         );
@@ -771,9 +786,7 @@ describe.skipIf(!base)("Manga halftone appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "claymorphism", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='manga-halftone', revision=2 WHERE id=1",
         );
@@ -824,9 +837,7 @@ describe.skipIf(!base)("Glassmorphism appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "manga-halftone", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='glassmorphism', revision=2 WHERE id=1",
         );
@@ -881,9 +892,7 @@ describe.skipIf(!base)(
               )
             ).rows,
           ).toEqual([{ default_appearance: "claymorphism", revision: 1 }]);
-          expect(
-            (await pool.query("SELECT * FROM site_setting_events")).rows,
-          ).toEqual([history]);
+          await expectAppearanceHistoryPreserved(pool, history);
           await pool.query(
             "UPDATE site_settings SET default_appearance='esports-broadcast', revision=2 WHERE id=1",
           );
@@ -935,9 +944,7 @@ describe.skipIf(!base)("Retro arcade appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "swiss-minimal", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='retro-arcade', revision=2 WHERE id=1",
         );
@@ -990,9 +997,7 @@ describe.skipIf(!base)("Frutiger Aero appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "retro-arcade", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='frutiger-aero', revision=2 WHERE id=1",
         );
@@ -1652,9 +1657,7 @@ describe.skipIf(!base)("S10 Skyline Pop appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "frutiger-aero", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='skyline-pop', revision=2 WHERE id=1",
         );
@@ -1708,9 +1711,7 @@ describe.skipIf(!base)("S9 Glacier Blue appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "skyline-pop", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='glacier-blue', revision=2 WHERE id=1",
         );
@@ -1766,9 +1767,7 @@ describe.skipIf(!base)(
               )
             ).rows,
           ).toEqual([{ default_appearance: "glacier-blue", revision: 1 }]);
-          expect(
-            (await pool.query("SELECT * FROM site_setting_events")).rows,
-          ).toEqual([history]);
+          await expectAppearanceHistoryPreserved(pool, history);
           await pool.query(
             "UPDATE site_settings SET default_appearance='sakura-circuit', revision=2 WHERE id=1",
           );
@@ -1825,9 +1824,7 @@ describe.skipIf(!base)(
               )
             ).rows,
           ).toEqual([{ default_appearance: "sakura-circuit", revision: 1 }]);
-          expect(
-            (await pool.query("SELECT * FROM site_setting_events")).rows,
-          ).toEqual([history]);
+          await expectAppearanceHistoryPreserved(pool, history);
           await pool.query(
             "UPDATE site_settings SET default_appearance='graphite-arena', revision=2 WHERE id=1",
           );
@@ -1882,9 +1879,7 @@ describe.skipIf(!base)("S6 Orbital Pulse appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "graphite-arena", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='orbital-pulse', revision=2 WHERE id=1",
         );
@@ -1940,9 +1935,7 @@ describe.skipIf(!base)(
               )
             ).rows,
           ).toEqual([{ default_appearance: "orbital-pulse", revision: 1 }]);
-          expect(
-            (await pool.query("SELECT * FROM site_setting_events")).rows,
-          ).toEqual([history]);
+          await expectAppearanceHistoryPreserved(pool, history);
           await pool.query(
             "UPDATE site_settings SET default_appearance='prism-overture', revision=2 WHERE id=1",
           );
@@ -1995,9 +1988,7 @@ describe.skipIf(!base)("S4 Azure Brush appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "prism-overture", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='azure-brush', revision=2 WHERE id=1",
         );
@@ -2053,9 +2044,7 @@ describe.skipIf(!base)(
               )
             ).rows,
           ).toEqual([{ default_appearance: "azure-brush", revision: 1 }]);
-          expect(
-            (await pool.query("SELECT * FROM site_setting_events")).rows,
-          ).toEqual([history]);
+          await expectAppearanceHistoryPreserved(pool, history);
           await pool.query(
             "UPDATE site_settings SET default_appearance='verdant-prelude', revision=2 WHERE id=1",
           );
@@ -2112,9 +2101,7 @@ describe.skipIf(!base)(
               )
             ).rows,
           ).toEqual([{ default_appearance: "prism-overture", revision: 1 }]);
-          expect(
-            (await pool.query("SELECT * FROM site_setting_events")).rows,
-          ).toEqual([history]);
+          await expectAppearanceHistoryPreserved(pool, history);
           await pool.query(
             "UPDATE site_settings SET default_appearance='chromatic-origins', revision=2 WHERE id=1",
           );
@@ -2166,9 +2153,7 @@ describe.skipIf(!base)("S3 Frost Waltz appearance constraint upgrade", () => {
             )
           ).rows,
         ).toEqual([{ default_appearance: "verdant-prelude", revision: 1 }]);
-        expect(
-          (await pool.query("SELECT * FROM site_setting_events")).rows,
-        ).toEqual([history]);
+        await expectAppearanceHistoryPreserved(pool, history);
         await pool.query(
           "UPDATE site_settings SET default_appearance='frost-waltz', revision=2 WHERE id=1",
         );
