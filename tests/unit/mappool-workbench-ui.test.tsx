@@ -202,8 +202,9 @@ describe("SelectionWorkbench redesigned UI", () => {
       </NextIntlClientProvider>,
     );
 
-    // No longer reuses public MapCardBand card style
+    // No longer reuses public MapCardBand card style; row BeatmapActions stays compact icon-only
     expect(html).not.toContain("map-browse-card--band");
+    expect(html).toContain("beatmap-actions-compact");
 
     // Dense stats + inline skillsets (+1 overflow for 4 tags)
     expect(html).toContain("6.04 ★");

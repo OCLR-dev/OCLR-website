@@ -155,7 +155,7 @@ function BidCopyButton({ beatmapId }: { beatmapId: number }) {
   return (
     <button
       type="button"
-      className={styles.bidCopyBtn}
+      className={`secondary ${styles.bidCopyBtn}`}
       aria-label={tr("Copy beatmap ID: {id}", { id: beatmapId })}
       title={tr("Copy beatmap ID: {id}", { id: beatmapId })}
       onClick={async () => {
@@ -1860,7 +1860,7 @@ export function SelectionWorkbench({
                         <div className={styles.denseActions}>
                           <button
                             type="button"
-                            className={styles.commentTrigger}
+                            className={`secondary ${styles.commentTrigger}`}
                             aria-pressed={isSelected}
                             onClick={() => {
                               setActiveCandidateId(c.id);
@@ -1877,6 +1877,7 @@ export function SelectionWorkbench({
                               beatmapId={c.beatmapId}
                               setId={c.metadata.setId}
                               searchTitle={c.metadata.title}
+                              compact
                               showWeb={false}
                             />
                             <CandidateHistory slug={slug} candidate={c} />

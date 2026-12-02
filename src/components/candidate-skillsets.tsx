@@ -244,7 +244,7 @@ export function CandidateSkillsets({
         {writable && (
           <button
             type="button"
-            className={styles.inlineSkillEdit}
+            className={`secondary ${styles.inlineSkillEdit}`}
             ref={trigger}
             aria-label={tr("Edit tags")}
             title={tr("Edit tags")}

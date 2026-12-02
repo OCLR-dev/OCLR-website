@@ -56,7 +56,7 @@ export function CommentBodyWithBids({
           <button
             key={`${segment.beatmapId}-${index}`}
             type="button"
-            className={styles.bidRef}
+            className={`secondary ${styles.bidRef}`}
             aria-haspopup="dialog"
             title={tr("Preview beatmap #{id}", { id: segment.beatmapId })}
             onClick={(event) => {

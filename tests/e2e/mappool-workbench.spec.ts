@@ -591,7 +591,7 @@ test.describe("private Pooler/Tester selection workbench", () => {
       const mapBox = await card.boundingBox();
       const drawerBox = await drawer.boundingBox();
       const viewportWidth = page.viewportSize()!.width;
-      if (viewportWidth > 1120) {
+      if (viewportWidth > 1220) {
         expect(drawerBox!.x).toBeGreaterThan(mapBox!.x + mapBox!.width - 1);
       } else {
         expect(drawerBox!.y).toBeGreaterThan(mapBox!.y + mapBox!.height - 1);
