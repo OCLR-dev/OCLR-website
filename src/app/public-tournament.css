@@ -703,7 +703,9 @@ html[data-theme="dark"] {
 .public-tournament .bracket-lane-final .match-card {
   border-color: var(--bracket-final-border);
 }
-.public-tournament .bracket-connectors path:not(.is-drop):not([data-active="true"]) {
+.public-tournament
+  .bracket-connectors
+  path:not(.is-drop):not([data-active="true"]) {
   stroke: var(--site-connector);
 }
 .public-tournament .bracket-tabs button {
@@ -1406,73 +1408,161 @@ html[data-appearance]
   background: var(--site-backdrop);
 }
 .map-review-dialog {
-  --review-inset: clamp(1rem, 4vw, 1.5rem);
-  --review-avatar-size: 2.25rem;
-  --review-avatar-gap: 0.75rem;
+  --review-inset: clamp(0.95rem, 3.5vw, 1.25rem);
+  --review-avatar-size: 2.15rem;
+  --review-avatar-gap: 0.68rem;
   width: min(38rem, calc(100% - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
   padding: 0;
   color: var(--site-foreground);
   background: var(--site-surface);
   border: 1px solid var(--site-border);
+  border-radius: 1.05rem;
   box-shadow: 0 24px 60px var(--site-dialog-shadow);
   text-align: start;
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
-.map-review-dialog > header {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
+.map-review-dialog[open] {
   display: flex;
-  align-items: start;
+  flex-direction: column;
+}
+.map-review-dialog > header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem var(--review-inset);
-  background: var(--site-surface);
+  gap: 0.75rem;
+  padding: 0.88rem var(--review-inset);
+  background: var(--site-raised);
   border-block-end: 1px solid var(--site-border);
+}
+.map-review-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.68rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.map-review-title-stack {
+  display: grid;
+  gap: 0.14rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.map-review-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6rem;
+  height: 1.7rem;
+  padding: 0 0.5rem;
+  margin-block-start: 0.12rem;
+  border-radius: 0.48rem;
+  background: var(--site-accent);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.map-review-slot-badge[data-category="NM"] {
+  background: #2563eb;
+}
+.map-review-slot-badge[data-category="HD"] {
+  background: #d97706;
+}
+.map-review-slot-badge[data-category="HR"] {
+  background: #dc2626;
+}
+.map-review-slot-badge[data-category="DT"] {
+  background: #7c3aed;
+}
+.map-review-slot-badge[data-category="FM"] {
+  background: #059669;
+}
+.map-review-slot-badge[data-category="TB"] {
+  background: #db2777;
 }
 .map-review-dialog > header :is(h2, p) {
   margin: 0;
 }
 .map-review-dialog > header h2 {
-  margin-block: 0.25rem;
-  font-size: clamp(1.25rem, 3vw, 1.5rem);
-  line-height: 1.2;
+  font-size: clamp(1rem, 2.5vw, 1.16rem);
+  font-weight: 850;
+  line-height: 1.28;
 }
 .map-review-kicker {
   color: var(--site-accent);
-  font-size: var(--text-support);
+  font-size: 0.72rem;
   font-weight: 750;
 }
-.map-review-dialog > header button {
+.map-review-dialog > header button.map-review-close {
   flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid var(--site-border);
+  border-radius: 0.5rem;
+  background: var(--site-surface);
+  color: var(--site-secondary-text, var(--site-foreground));
+  box-shadow: none;
+  transform: none;
+  font-size: 1rem;
+  line-height: 1;
+}
+.map-review-dialog > header button.map-review-close:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+@media (pointer: coarse) {
+  .map-review-dialog > header button.map-review-close {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
 }
 .map-review-content {
-  padding: 1rem var(--review-inset) var(--review-inset);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0.9rem var(--review-inset) var(--review-inset);
+  background: var(--site-background);
 }
 .map-review-summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.75rem;
-  margin-block-end: 1.25rem;
-  padding: 0.75rem 1rem;
+  margin-block-end: 0.95rem;
+  padding: 0.78rem 0.95rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.75rem;
-  background: var(--site-tint);
+  border-radius: 0.78rem;
+  background: var(--site-surface);
 }
 .map-review-average {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.42rem;
   color: var(--site-accent);
-  font-size: 2rem;
-  font-weight: 750;
+  font-size: 1.85rem;
+  font-weight: 850;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
 }
 .map-review-average-star {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
 }
 .map-review-average small {
   color: var(--site-muted);
@@ -1489,12 +1579,13 @@ html[data-appearance]
   font-weight: 400;
 }
 .map-review-comments-heading {
-  margin: 0;
+  margin: 0 0 0.5rem;
   font-size: var(--text-label);
 }
 .map-review-dialog .event-message-list {
   margin: 0;
-  gap: 0;
+  display: grid;
+  gap: 0.52rem;
   max-block-size: clamp(10rem, 34dvh, 22rem);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -1502,12 +1593,20 @@ html[data-appearance]
 }
 .map-review-dialog .event-message-list > p {
   margin: 0;
-  padding: 0.75rem 0;
+  padding: 0.85rem 0.9rem;
+  border: 1px dashed var(--site-border);
+  border-radius: 0.72rem;
+  background: var(--site-surface);
   color: var(--site-muted);
+  text-align: center;
+  font-size: 0.84rem;
 }
 .map-review-dialog .event-message-list > .event-message-entry {
   min-width: 0;
-  padding: 0.75rem 0.25rem;
+  padding: 0.72rem 0.82rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.72rem;
+  background: var(--site-surface);
 }
 .map-review-meta {
   display: grid;
@@ -1558,11 +1657,11 @@ html[data-appearance]
 }
 .map-review-dialog .player-message-form {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem;
+  gap: 0.55rem;
+  padding: 0.82rem 0.9rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.75rem;
-  background: var(--site-raised);
+  border-radius: 0.78rem;
+  background: var(--site-surface);
 }
 .map-review-dialog .player-message-form label,
 .map-review-stars legend {

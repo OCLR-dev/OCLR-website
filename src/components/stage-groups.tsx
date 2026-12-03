@@ -388,18 +388,49 @@ export function StageGroups({
         <dialog
           ref={randomizeDialog}
           className={dialogStyles.dialog}
+          data-tone="neutral"
           aria-labelledby={`${id}-randomize-title`}
           aria-describedby={`${id}-randomize-description`}
         >
           <header className={dialogStyles.heading}>
-            <h2 id={`${id}-randomize-title`}>
-              {tr("Randomize group assignments?")}
-            </h2>
-            <p id={`${id}-randomize-description`} className="muted">
-              {tr(
-                "This replaces the current draft assignments and distributes teams as evenly as possible.",
-              )}
-            </p>
+            <div className={dialogStyles.titleWrap}>
+              <span className={dialogStyles.iconBadge} aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M16 3h5v5" />
+                  <path d="M4 20 21 3" />
+                  <path d="M21 16v5h-5" />
+                  <path d="m15 15 6 6" />
+                  <path d="m4 4 5 5" />
+                </svg>
+              </span>
+              <div className={dialogStyles.titleStack}>
+                <h2 id={`${id}-randomize-title`}>
+                  {tr("Randomize group assignments?")}
+                </h2>
+                <p id={`${id}-randomize-description`} className="muted">
+                  {tr(
+                    "This replaces the current draft assignments and distributes teams as evenly as possible.",
+                  )}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`secondary ${dialogStyles.closeBtn}`}
+              aria-label={tr("Close")}
+              onClick={() => randomizeDialog.current?.close()}
+            >
+              {"×"}
+            </button>
           </header>
           <footer className={`actions ${dialogStyles.footer}`}>
             <button

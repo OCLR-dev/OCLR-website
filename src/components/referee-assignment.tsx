@@ -135,6 +135,7 @@ export function RefereeAssignment({
       </button>
       <dialog
         ref={dialog}
+        className="oclr-dialog oclr-dialog--md"
         aria-labelledby={`${id}-title`}
         onCancel={(e) => {
           if (pending) e.preventDefault();
@@ -144,125 +145,159 @@ export function RefereeAssignment({
           (refreshing && (activeAction === "reload" || !!error))) && (
           <LoadingRegion />
         )}
-        <h2 id={`${id}-title`}>
-          {tr("Referees · ")}
-          {fixture.label}
-        </h2>
-        <p className="muted small">
-          {fixture.scheduledAt
-            ? tr(formatDate(fixture.scheduledAt, fixture.timeZone, tr.locale))
-            : tr("Match time TBA")}
-        </p>
-        <p className="small">
-          {tr("Current:")}{" "}
-          {fixture.referees.map((r) => r.username).join(", ") ||
-            tr("Unassigned")}
-        </p>
-        <label className="field">
-          <span>{tr("Search referees")}</span>
-          <input
-            type="search"
-            value={query}
-            maxLength={100}
-            onChange={(e) => setQuery(e.target.value)}
-            disabled={pending}
-          />
-        </label>
-        <ul
-          className="referee-choices"
-          tabIndex={0}
-          aria-label={tr("Eligible referee choices")}
-        >
-          {names
-            .filter(
-              (u) =>
-                u.username.toLowerCase().includes(query.toLowerCase()) ||
-                String(u.osuId).includes(query.trim()),
-            )
-            .map((u) => {
-              const eligible = data.eligibleReferees.some(
-                (p) => p.osuId === u.osuId,
-              );
-              return (
-                <li key={u.osuId}>
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(u.osuId)}
-                      disabled={
-                        readOnly ||
-                        pending ||
-                        (!eligible && !selected.includes(u.osuId))
-                      }
-                      onChange={(e) =>
-                        setSelected(
-                          e.target.checked
-                            ? [...selected, u.osuId]
-                            : selected.filter((n) => n !== u.osuId),
-                        )
-                      }
-                    />
-                    <span>
-                      {u.username}{" "}
-                      <small className="muted">
-                        {tr("osu! ID ")}
-                        {u.osuId}
-                        {!eligible && tr(" · Role no longer active")}
-                      </small>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-        </ul>
-        {!names.length && (
-          <p className="muted small">
-            {tr(
-              "No eligible Referees. Grant an edition-scoped Referee role in Staff Management.",
-            )}
-          </p>
-        )}
-        <p className="muted small">
-          {selected.length} {tr(" selected")}
-        </p>
-        {conflicts.length > 0 && (
-          <p className="notice small">
-            {tr("Also assigned at this exact time:")}{" "}
-            {conflicts.map((f) => f.label).join(", ")}
-            {tr(". Match duration and availability have not been assumed.")}
-          </p>
-        )}
-        {error && (
-          <p className="notice error-text" role="alert">
-            {tr(error)}
-          </p>
-        )}
-        <div className="actions">
+        <header className="oclr-dialog-header">
+          <div className="oclr-dialog-title-stack">
+            <div className="oclr-dialog-title-row">
+              <h2 id={`${id}-title`}>
+                {tr("Referees · ")}
+                {fixture.label}
+              </h2>
+              <span className="oclr-dialog-pill">
+                {selected.length} {tr(" selected")}
+              </span>
+            </div>
+            <p>
+              {fixture.scheduledAt
+                ? tr(
+                    formatDate(
+                      fixture.scheduledAt,
+                      fixture.timeZone,
+                      tr.locale,
+                    ),
+                  )
+                : tr("Match time TBA")}
+            </p>
+          </div>
           <button
-            disabled={readOnly || pending}
-            aria-busy={pending && activeAction === "save"}
-            onClick={save}
-          >
-            {tr("Save assignments")}
-          </button>
-          <button
-            className="secondary"
+            type="button"
+            className="secondary oclr-dialog-close"
+            aria-label={tr("Close")}
             disabled={pending}
             onClick={() => dialog.current?.close()}
           >
-            {tr("Cancel")}
+            {"×"}
           </button>
-          {(error || (pending && activeAction === "reload")) && (
-            <button
-              className="secondary"
-              aria-busy={pending && activeAction === "reload"}
-              disabled={pending}
-              onClick={reload}
+        </header>
+        <div className="oclr-dialog-body">
+          <p className="oclr-referee-meta">
+            <span>
+              <strong>{tr("Current:")}</strong>{" "}
+              {fixture.referees.map((r) => r.username).join(", ") ||
+                tr("Unassigned")}
+            </span>
+          </p>
+          <div className="oclr-dialog-card">
+            <label className="field">
+              <span>{tr("Search referees")}</span>
+              <input
+                type="search"
+                value={query}
+                maxLength={100}
+                onChange={(e) => setQuery(e.target.value)}
+                disabled={pending}
+              />
+            </label>
+            <ul
+              className="referee-choices"
+              tabIndex={0}
+              aria-label={tr("Eligible referee choices")}
             >
-              {tr("Reload assignments")}
-            </button>
+              {names
+                .filter(
+                  (u) =>
+                    u.username.toLowerCase().includes(query.toLowerCase()) ||
+                    String(u.osuId).includes(query.trim()),
+                )
+                .map((u) => {
+                  const eligible = data.eligibleReferees.some(
+                    (p) => p.osuId === u.osuId,
+                  );
+                  return (
+                    <li key={u.osuId}>
+                      <label className="check-field oclr-referee-item">
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(u.osuId)}
+                          disabled={
+                            readOnly ||
+                            pending ||
+                            (!eligible && !selected.includes(u.osuId))
+                          }
+                          onChange={(e) =>
+                            setSelected(
+                              e.target.checked
+                                ? [...selected, u.osuId]
+                                : selected.filter((n) => n !== u.osuId),
+                            )
+                          }
+                        />
+                        <span>
+                          {u.username}{" "}
+                          <small className="muted">
+                            {tr("osu! ID ")}
+                            {u.osuId}
+                            {!eligible && tr(" · Role no longer active")}
+                          </small>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+            </ul>
+            {!names.length && (
+              <p className="muted small">
+                {tr(
+                  "No eligible Referees. Grant an edition-scoped Referee role in Staff Management.",
+                )}
+              </p>
+            )}
+          </div>
+          {conflicts.length > 0 && (
+            <p className="notice small">
+              {tr("Also assigned at this exact time:")}{" "}
+              {conflicts.map((f) => f.label).join(", ")}
+              {tr(". Match duration and availability have not been assumed.")}
+            </p>
+          )}
+          {error && (
+            <p className="notice error-text" role="alert">
+              {tr(error)}
+            </p>
           )}
         </div>
+        <footer className="actions oclr-dialog-footer oclr-dialog-footer--split">
+          <div className="oclr-dialog-footer-group">
+            {(error || (pending && activeAction === "reload")) && (
+              <button
+                type="button"
+                className="secondary"
+                aria-busy={pending && activeAction === "reload"}
+                disabled={pending}
+                onClick={reload}
+              >
+                {tr("Reload assignments")}
+              </button>
+            )}
+          </div>
+          <div className="oclr-dialog-footer-group">
+            <button
+              type="button"
+              className="secondary"
+              disabled={pending}
+              onClick={() => dialog.current?.close()}
+            >
+              {tr("Cancel")}
+            </button>
+            <button
+              type="button"
+              disabled={readOnly || pending}
+              aria-busy={pending && activeAction === "save"}
+              onClick={save}
+            >
+              {tr("Save assignments")}
+            </button>
+          </div>
+        </footer>
       </dialog>
     </>
   );

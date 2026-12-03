@@ -66,43 +66,65 @@ export function MappoolSuggester({
       </button>
       <dialog
         ref={dialog}
-        className="mappool-suggester-dialog"
+        className="mappool-suggester-dialog oclr-dialog oclr-dialog--sm"
         aria-labelledby={id}
         onClose={() => trigger.current?.focus()}
       >
-        <h3 id={id}>{title}</h3>
-        <label className="field">
-          <span>{tr("Suggester")}</span>
-          <select
-            value={selection}
-            onChange={(event) => setSelection(event.target.value)}
+        <header className="oclr-dialog-header">
+          <div className="oclr-dialog-title-stack">
+            <h3 id={id}>{title}</h3>
+          </div>
+          <button
+            type="button"
+            className="secondary oclr-dialog-close"
+            aria-label={tr("Close")}
+            onClick={() => dialog.current?.close()}
           >
-            <option value="">{tr("Unassigned")}</option>
-            {savedOptionMissing && (
-              <option value={savedValue}>{saved.username}</option>
-            )}
-            {mappoolers.length > 0 && (
-              <optgroup label={tr("Mappoolers")}>
-                {mappoolers.map(({ osuId, username }) => (
-                  <option key={osuId} value={`mappooler:${osuId}`}>
-                    {username}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {candidates.length > 0 && (
-              <optgroup label={tr("Inherit from selection workbench")}>
-                {candidates.map(({ candidateId, username, category }) => (
-                  <option key={candidateId} value={`workbench:${candidateId}`}>
-                    {username} ·{" "}
-                    {category === "unassigned" ? tr("Unassigned") : category}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-        </label>
-        <div className="actions">
+            {"×"}
+          </button>
+        </header>
+        <div className="oclr-dialog-body">
+          <div className="oclr-dialog-card">
+            <label className="field">
+              <span>{tr("Suggester")}</span>
+              <select
+                value={selection}
+                onChange={(event) => setSelection(event.target.value)}
+              >
+                <option value="">{tr("Unassigned")}</option>
+                {savedOptionMissing && (
+                  <option value={savedValue}>{saved.username}</option>
+                )}
+                {mappoolers.length > 0 && (
+                  <optgroup label={tr("Mappoolers")}>
+                    {mappoolers.map(({ osuId, username }) => (
+                      <option key={osuId} value={`mappooler:${osuId}`}>
+                        {username}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {candidates.length > 0 && (
+                  <optgroup label={tr("Inherit from selection workbench")}>
+                    {candidates.map(({ candidateId, username, category }) => (
+                      <option
+                        key={candidateId}
+                        value={`workbench:${candidateId}`}
+                      >
+                        {username}
+                        {" · "}
+                        {category === "unassigned"
+                          ? tr("Unassigned")
+                          : category}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </label>
+          </div>
+        </div>
+        <footer className="actions oclr-dialog-footer">
           <button
             type="button"
             className="secondary"
@@ -112,6 +134,7 @@ export function MappoolSuggester({
           </button>
           <ConfirmMutation
             label={tr("Save")}
+            className=""
             title={title}
             url={url}
             payload={{
@@ -127,7 +150,7 @@ export function MappoolSuggester({
             disabled={disabled || selection === savedValue}
             onSuccess={() => dialog.current?.close()}
           />
-        </div>
+        </footer>
       </dialog>
     </>
   );

@@ -84,73 +84,109 @@ export function PlayerRatingImport() {
       <dialog
         ref={dialog}
         id={id}
+        className="oclr-dialog oclr-dialog--md"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-help`}
         onCancel={(event) => {
           if (pending) event.preventDefault();
         }}
       >
-        <h2 id={`${id}-title`}>{title}</h2>
         <form
-          className="form-stack spaced"
+          className="oclr-dialog-form"
           onSubmit={submit}
           aria-busy={pending}
         >
-          <p id={`${id}-help`} className="small muted">
-            {tr("Import matches accepted S11 players by osu! ID.")}
-          </p>
-          <label className="field">
-            <span>{tr("CSV export")}</span>
-            <input
-              name="file"
-              type="file"
-              accept=".csv,text/csv"
-              required
+          <header className="oclr-dialog-header">
+            <div className="oclr-dialog-title-stack">
+              <h2 id={`${id}-title`}>{title}</h2>
+              <p id={`${id}-help`}>
+                {tr("Import matches accepted S11 players by osu! ID.")}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="secondary oclr-dialog-close"
+              aria-label={tr("Close")}
               disabled={pending}
-            />
-          </label>
-          <div className="actions">
-            <button type="submit" disabled={pending}>
-              <PendingButtonLabel pending={pending}>
-                {tr("Import ratings")}
-              </PendingButtonLabel>
+              onClick={() => dialog.current?.close()}
+            >
+              {"×"}
             </button>
+          </header>
+          <div className="oclr-dialog-body">
+            <div className="oclr-dialog-card">
+              <label className="field">
+                <span>{tr("CSV export")}</span>
+                <input
+                  name="file"
+                  type="file"
+                  accept=".csv,text/csv"
+                  required
+                  disabled={pending}
+                />
+              </label>
+            </div>
+            {error && (
+              <p className="notice error-text" role="alert">
+                {error}
+              </p>
+            )}
+            {result && (
+              <div role="status" className="oclr-dialog-card small">
+                <dl className="oclr-import-stats">
+                  <div className="oclr-import-stat">
+                    <dt>{tr("Matched")}</dt>
+                    <dd>{result.matched}</dd>
+                  </div>
+                  <div className="oclr-import-stat">
+                    <dt>{tr("Updated")}</dt>
+                    <dd>{result.updated}</dd>
+                  </div>
+                  <div className="oclr-import-stat">
+                    <dt>{tr("Unmatched")}</dt>
+                    <dd>{result.unmatched}</dd>
+                  </div>
+                  <div className="oclr-import-stat">
+                    <dt>{tr("Missing")}</dt>
+                    <dd>{result.missing}</dd>
+                  </div>
+                </dl>
+                <p className="muted">
+                  {tr(
+                    "Matched {matched} players, updated {updated} ratings, skipped {unmatched} unmatched rows and {missing} rows without a rating.",
+                    {
+                      matched: result.matched,
+                      updated: result.updated,
+                      unmatched: result.unmatched,
+                      missing: result.missing,
+                    },
+                  )}
+                </p>
+                {result.unmatchedRows.length > 0 && (
+                  <p>
+                    {tr("First unmatched CSV rows: {rows}", {
+                      rows: result.unmatchedRows.join(", "),
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+          <footer className="actions oclr-dialog-footer">
             <button
               type="button"
               className="secondary"
               disabled={pending}
               onClick={() => dialog.current?.close()}
             >
-              {tr("Close")}
+              {tr("Cancel")}
             </button>
-          </div>
-          {error && (
-            <p className="notice error-text" role="alert">
-              {error}
-            </p>
-          )}
-          {result && (
-            <div role="status" className="small">
-              <p>
-                {tr(
-                  "Matched {matched} players, updated {updated} ratings, skipped {unmatched} unmatched rows and {missing} rows without a rating.",
-                  {
-                    matched: result.matched,
-                    updated: result.updated,
-                    unmatched: result.unmatched,
-                    missing: result.missing,
-                  },
-                )}
-              </p>
-              {result.unmatchedRows.length > 0 && (
-                <p>
-                  {tr("First unmatched CSV rows: {rows}", {
-                    rows: result.unmatchedRows.join(", "),
-                  })}
-                </p>
-              )}
-            </div>
-          )}
+            <button type="submit" disabled={pending}>
+              <PendingButtonLabel pending={pending}>
+                {tr("Import ratings")}
+              </PendingButtonLabel>
+            </button>
+          </footer>
         </form>
       </dialog>
     </>

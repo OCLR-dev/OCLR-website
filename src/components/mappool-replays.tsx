@@ -867,7 +867,7 @@ export function MappoolReplays({
       </dialog>
       <dialog
         ref={dialog}
-        className="replay-delete-dialog"
+        className="replay-delete-dialog oclr-dialog oclr-dialog--sm oclr-dialog--danger"
         aria-labelledby={`${id}-delete-title`}
         onCancel={(event) => {
           if (pending) event.preventDefault();
@@ -876,19 +876,59 @@ export function MappoolReplays({
         onClose={() => reload.current?.focus()}
       >
         {pending && deleting && operation === "delete" && <LoadingRegion />}
-        <h3 id={`${id}-delete-title`}>{tr("Delete replay?")}</h3>
-        <p className="replay-filename">{deleting?.filename}</p>
-        <p>
-          {tr(
-            "This removes the staff attachment. It does not change the beatmap or any result.",
+        <header className="oclr-dialog-header">
+          <div className="oclr-dialog-title-wrap">
+            <span className="oclr-dialog-icon" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+              </svg>
+            </span>
+            <div className="oclr-dialog-title-stack">
+              <h3 id={`${id}-delete-title`}>{tr("Delete replay?")}</h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="secondary oclr-dialog-close"
+            aria-label={tr("Close")}
+            disabled={pending}
+            onClick={() => {
+              dialog.current?.close();
+              setDeleting(null);
+            }}
+          >
+            {"×"}
+          </button>
+        </header>
+        <div className="oclr-dialog-body">
+          {deleting?.filename && (
+            <p className="replay-filename oclr-dialog-file-pill">
+              {deleting.filename}
+            </p>
           )}
-        </p>
-        {deleting && error && (
-          <p role="alert" className="error-text">
-            {tr(error)}
+          <p className="small muted">
+            {tr(
+              "This removes the staff attachment. It does not change the beatmap or any result.",
+            )}
           </p>
-        )}
-        <div className="actions">
+          {deleting && error && (
+            <p role="alert" className="notice error-text">
+              {tr(error)}
+            </p>
+          )}
+        </div>
+        <footer className="actions oclr-dialog-footer">
           <button
             type="button"
             className="secondary"
@@ -902,13 +942,14 @@ export function MappoolReplays({
           </button>
           <button
             type="button"
+            className="oclr-dialog-btn--danger"
             disabled={pending || !writable}
             aria-busy={pending && operation === "delete"}
             onClick={() => void remove()}
           >
             {tr("Delete replay")}
           </button>
-        </div>
+        </footer>
       </dialog>
     </section>
   );
