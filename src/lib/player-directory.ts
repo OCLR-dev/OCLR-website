@@ -96,7 +96,10 @@ export type DirectoryState = Record<(typeof directoryKeys)[number], string>;
 
 export function directoryState(
   params: Pick<URLSearchParams, "get">,
-  { grouping = true }: { grouping?: boolean } = {},
+  {
+    grouping = true,
+    teamFilters = true,
+  }: { grouping?: boolean; teamFilters?: boolean } = {},
 ): DirectoryState {
   // Keep shared links from the former PP sorting options usable.
   const requestedSort = params.get("sort") ?? "default";
@@ -113,7 +116,9 @@ export function directoryState(
         ? sort
         : key === "group"
           ? ((grouping ? params.get(key) : null) ?? "list")
-          : (params.get(key) ?? ""),
+          : !teamFilters && (key === "team" || key === "role")
+            ? ""
+            : (params.get(key) ?? ""),
     ]),
   ) as DirectoryState;
 }
@@ -193,6 +198,7 @@ export function selectDirectoryPlayers<T extends DirectoryPlayer>(
   players: T[],
   state: DirectoryState,
   teamOrder: string[] = [],
+  { teamFilters = true }: { teamFilters?: boolean } = {},
 ): T[] {
   if (directoryErrors(state).length) return [];
   // Merge repeated public facts defensively; UID remains the sole identity.
@@ -224,8 +230,9 @@ export function selectDirectoryPlayers<T extends DirectoryPlayer>(
   }
   const q = state.q.trim().toLowerCase();
   const rows = [...unique.values()].filter((p) => {
+    const teamNames = teamFilters ? p.teams.map((team) => team.name) : [];
     if (
-      ![p.name, p.id, ...(p.aliases ?? []), ...p.teams.map((t) => t.name)]
+      ![p.name, p.id, ...(p.aliases ?? []), ...teamNames]
         .join(" ")
         .toLowerCase()
         .includes(q)

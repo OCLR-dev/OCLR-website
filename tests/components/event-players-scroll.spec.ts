@@ -41,32 +41,28 @@ test("clearing filters keeps a flat directory and its browser history", async ({
   }
 });
 
-test("honors team filters and global ordering on a legacy group link", async ({
+test("registration search ignores legacy team and role filters", async ({
   page,
 }) => {
   await page.goto(
-    "/event-players?group=team&team=Synthetic%20Team%20B&sort=rank-desc",
+    "/event-players?group=team&team=Synthetic%20Team%20B&role=captain&sort=rank-desc",
   );
-  const first = page.locator(".event-player-row").first();
-  await expect(first.locator("h3")).toHaveText("Other Player 105");
+  const search = page.getByRole("searchbox", { name: "Search players" });
+  const names = page.locator(".event-player-row h3");
+  const status = page.getByRole("status").filter({ hasText: /Players$/ });
+  await expect(search).toHaveAttribute("placeholder", "Username or osu! ID");
   await expect(
-    page.getByRole("heading", { name: "Synthetic Team B", exact: true }),
+    page.getByRole("combobox", { name: /^(Team|Role)$/ }),
   ).toHaveCount(0);
-  await expect(
-    page.getByText("40 / 105 Players", { exact: true }),
-  ).toBeVisible();
-  const filters = page.getByRole("button", { name: /^Filters/ });
-  if (await filters.isVisible()) await filters.click();
-  await expect(
-    page.getByRole("combobox", { name: "Team", exact: true }),
-  ).toHaveValue("Synthetic Team B");
-  await page
-    .getByRole("button", { name: "Clear filters", exact: true })
-    .click();
-  await expect(page).not.toHaveURL(/group=/);
-  await expect(
-    page.getByText("105 / 105 Players", { exact: true }),
-  ).toBeVisible();
+  await expect(status).toHaveText("105 / 105 Players");
+  await expect(names.first()).toHaveText("Other Player 105");
+  await search.fill("Synthetic Team B");
+  await expect(status).toHaveText("0 / 105 Players");
+  await search.fill("841002");
+  await expect(names).toHaveText(["Subset Player 002"]);
+  await search.fill("Subset Player 003");
+  await expect(names).toHaveText(["Subset Player 003"]);
+  await expect(page).not.toHaveURL(/[?&](team|role|group)=/);
 });
 
 test("a shared range stays editable when its last digit is erased", async ({
@@ -76,9 +72,13 @@ test("a shared range stays editable when its last digit is erased", async ({
   const minimum = page.getByRole("textbox", {
     name: "Global rank minimum (number)",
   });
-  const summary = page
-    .locator("summary")
-    .filter({ hasText: "Advanced filters" });
+  const advanced = page.getByRole("button", { name: "Advanced filters" });
+  await expect(advanced).toHaveAttribute("aria-expanded", "true");
+  const csv = page.getByRole("button", { name: "Export CSV" });
+  await expect(csv).toBeVisible();
+  await csv.focus();
+  await page.keyboard.press("Tab");
+  await expect(advanced).toBeFocused();
   await minimum.selectText();
   await minimum.press("Backspace");
   await expect(minimum).toBeFocused();
@@ -92,9 +92,9 @@ test("a shared range stays editable when its last digit is erased", async ({
   await expect(minimum).toHaveValue("4");
   await page.goForward();
   await expect(minimum).toHaveValue("42");
-  await summary.press("Enter");
+  await advanced.press("Enter");
   await expect(minimum).toBeHidden();
-  await summary.press("Enter");
+  await advanced.press("Enter");
   await expect(minimum).toBeVisible();
 });
 
@@ -140,39 +140,6 @@ test("a shared rank sort stays selected in a season without ranks", async ({
   await page.goBack();
   await expect(sort).toHaveValue("rank-asc");
   await expect(rows).toHaveText(["Subset Player 001", "Subset Player 002"]);
-});
-
-test("shared team and role filters stay selected when absent from the season", async ({
-  page,
-}) => {
-  await page.goto(
-    "/event-players?unranked=1&team=Former%20team&role=captain&q=002",
-  );
-  const rows = page.locator(".event-player-row h3");
-  await expect(page.getByText("No players match your search.")).toBeVisible();
-  const filters = page.getByRole("button", { name: /^Filters/ });
-  if (await filters.isVisible()) await filters.click();
-  const team = page.getByRole("combobox", { name: "Team", exact: true });
-  const role = page.getByRole("combobox", { name: "Role", exact: true });
-  await expect(team).toHaveValue("Former team");
-  await expect(team.locator("option:checked")).toHaveText("Former team");
-  await expect(role).toHaveValue("captain");
-  await expect(role.locator("option:checked")).toHaveText("Captain");
-  await team.selectOption("");
-  await expect(team.getByRole("option", { name: "Former team" })).toHaveCount(
-    0,
-  );
-  await expect(role).toHaveValue("captain");
-  await expect(rows).toHaveCount(0);
-  await role.selectOption("");
-  await expect(role).toHaveCount(0);
-  await expect(rows).toHaveText(["Subset Player 002"]);
-  await page.goBack();
-  await expect(role).toHaveValue("captain");
-  await expect(team).toHaveValue("");
-  await page.goBack();
-  await expect(team).toHaveValue("Former team");
-  await expect(rows).toHaveCount(0);
 });
 
 test("scrolling appends successive batches and retains the existing player rows", async ({
