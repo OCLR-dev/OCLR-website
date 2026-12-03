@@ -6,7 +6,6 @@ import {
   type DifficultyValues,
   categoryNames,
   fmModeNames,
-  fmPolicyName,
   slotLabel,
   formatBeatmapDuration,
   formatBeatmapNumber,
@@ -42,7 +41,6 @@ export type CompactMappoolEntry = {
   status?: ReactNode;
   openLabel?: string;
   note?: ReactNode;
-  fmPolicy?: string;
 };
 
 function MappoolRow({
@@ -68,12 +66,11 @@ function MappoolRow({
   const bid = actions.beatmapId;
   const url = bid ? `https://osu.ppy.sh/beatmaps/${bid}` : undefined;
   const isModdedSr = display?.status === "adjusted";
-  const status = display ? (
-    isModdedSr ? null : (
-      <DifficultyStatus display={display} />
-    )
-  ) : (
+  const status = !display ? (
     entry.status
+  ) : isModdedSr ||
+    (category === "FM" && display.status === "variable") ? null : (
+    <DifficultyStatus display={display} />
   );
   const fullTitle = `${artist ? `${artist} — ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
   const titleNode = (
@@ -120,11 +117,6 @@ function MappoolRow({
           )}
           {entry.note}
           <span className={styles.metaRight}>
-            {category === "FM" && (
-              <span className={styles.fmPill} title={entry.fmPolicy}>
-                {category}
-              </span>
-            )}
             {mapper && (
               <span className={styles.mapper} title={mapper}>
                 {mapper}
@@ -298,10 +290,6 @@ export function MappoolView({
           id: entry.id,
           slot: slotLabel(entry.category, entry.position),
           category: entry.category,
-          fmPolicy:
-            entry.category === "FM"
-              ? (fmPolicyName(pool.fmMode) ?? tr("FM policy not configured"))
-              : undefined,
           title: m.title,
           artist: m.artist,
           difficulty: m.difficulty,

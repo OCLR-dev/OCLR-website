@@ -1,4 +1,5 @@
 import { useAppTranslations } from "@/i18n/shared";
+import { MappoolActionIcon } from "./mappool-action-icon";
 
 export function PublicMappoolLinks({
   showcaseVodUrl,
@@ -17,7 +18,8 @@ export function PublicMappoolLinks({
           target="_blank"
           rel="noreferrer"
         >
-          {tr("Watch Showcase recording")}
+          <MappoolActionIcon kind="play" />
+          {tr("Showcase video")}
         </a>
       )}
       {mappackUrl && (
@@ -27,6 +29,7 @@ export function PublicMappoolLinks({
           target="_blank"
           rel="noreferrer"
         >
+          <MappoolActionIcon kind="download" />
           {tr("Download Mappack")}
         </a>
       )}

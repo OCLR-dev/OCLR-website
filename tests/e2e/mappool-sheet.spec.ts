@@ -188,17 +188,14 @@ test.describe("published mappool mainsheet", () => {
       ).toEqual([1, 2, 3, 4, 5].map((p) => slotLabel(c, p)));
     await expect(
       sheet.getByText("Free Mod: Synthetic published mod restrictions."),
-    ).toBeVisible();
-    for (const c of ["FM", "TB"]) {
-      await expect(
-        sheet.locator(`#pool-${poolId}-maps-${c} .mappool-mod-attributes`),
-      ).toHaveCount(0);
-      await expect(
-        sheet
-          .locator(`#pool-${poolId}-maps-${c} .mappool-extra`)
-          .filter({ hasText: "Variable" }),
-      ).toHaveCount(5);
-    }
+    ).toHaveCount(0);
+    const fm = sheet.locator(`#pool-${poolId}-maps-FM`);
+    const tb = sheet.locator(`#pool-${poolId}-maps-TB`);
+    await expect(fm.getByText("FM", { exact: true })).toHaveCount(0);
+    await expect(fm.getByText("Variable", { exact: false })).toHaveCount(0);
+    await expect(
+      tb.locator(".mappool-extra").filter({ hasText: "Variable" }),
+    ).toHaveCount(5);
     await expect(
       sheet.locator('.beatmap-cover [aria-label="Cover unavailable"]').first(),
     ).toBeVisible();
