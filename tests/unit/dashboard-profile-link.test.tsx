@@ -271,7 +271,7 @@ vi.mock("../../src/i18n/shared", () => ({
     Object.assign((message: string) => message, { locale: "en" }),
 }));
 import { EventPlayers } from "../../src/components/event-players";
-it("keeps the OCLR card link and team/Captain metadata without the standalone osu! label", () => {
+it("keeps the OCLR card link and compact registration layout without Captain/team badges", () => {
   const html = renderToStaticMarkup(
     <EventPlayers
       edition="test-cup"
@@ -291,7 +291,9 @@ it("keeps the OCLR card link and team/Captain metadata without the standalone os
     />,
   );
   expect(html).toContain('href="/players/277001?edition=test-cup"');
-  expect(html).toContain("Captain");
-  expect(html).toContain("Literal team");
-  expect(html).not.toContain(">osu!</span>");
+  expect(html).toContain("Cards");
+  expect(html).toContain("List");
+  const cardMarkup = html.slice(html.indexOf("<article"));
+  expect(cardMarkup).not.toContain("Literal team");
+  expect(cardMarkup).not.toContain(">osu!</span>");
 });

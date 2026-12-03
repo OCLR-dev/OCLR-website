@@ -19,7 +19,7 @@ import type {
   EditPlayerMessageInput,
 } from "@/lib/player-message-write-contract";
 
-type SignedMessage = Message & { rating?: number };
+export type SignedMessage = Message & { rating?: number };
 type MessageChange = (rows: SignedMessage[]) => SignedMessage[];
 
 const recentMessageLimit = 20;
@@ -28,18 +28,82 @@ function limitHistory(rows: SignedMessage[], showAll: boolean) {
   return showAll ? rows : rows.slice(0, recentMessageLimit);
 }
 
+export function PlayerMessageObserver({
+  edition,
+  playerId,
+  enabled,
+  alreadyLoaded,
+  onLoaded,
+  className,
+  children,
+}: {
+  edition: string;
+  playerId: number;
+  enabled: boolean;
+  alreadyLoaded: boolean;
+  onLoaded: (playerId: number, rows: SignedMessage[]) => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  }, [onLoaded]);
+
+  useEffect(() => {
+    if (!enabled || alreadyLoaded) return;
+    const node = hostRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const controller = new AbortController();
+    const endpoint = `/api/tournaments/${encodeURIComponent(edition)}/players/${playerId}/messages`;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        void fetch(endpoint, { signal: controller.signal })
+          .then((response) => (response.ok ? response.json() : null))
+          .then((rows: SignedMessage[] | null) => {
+            if (!controller.signal.aborted && Array.isArray(rows)) {
+              onLoadedRef.current(playerId, rows);
+            }
+          })
+          .catch(() => {});
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      controller.abort();
+    };
+  }, [edition, playerId, enabled, alreadyLoaded]);
+
+  return (
+    <div ref={hostRef} className={className}>
+      {children}
+    </div>
+  );
+}
+
 export function PlayerMessageBoard({
   edition,
   playerId,
   name,
   signedIn,
   viewerId,
+  showAll = false,
+  initialMessages,
+  onMessagesChange,
 }: {
   edition: string;
   playerId: number;
   name: string;
   signedIn: boolean;
   viewerId?: number;
+  showAll?: boolean;
+  initialMessages?: SignedMessage[];
+  onMessagesChange?: (rows: SignedMessage[]) => void;
 }) {
   return (
     <SignedMessageBoard
@@ -47,6 +111,10 @@ export function PlayerMessageBoard({
       name={name}
       signedIn={signedIn}
       viewerId={viewerId}
+      showAll={showAll}
+      allowReplies={false}
+      initialMessages={initialMessages}
+      onMessagesChange={onMessagesChange}
     />
   );
 }
@@ -58,8 +126,11 @@ export function SignedMessageBoard({
   viewerId,
   readOnly = false,
   showAll = false,
+  allowReplies = true,
   collectionAuthorIds,
   review = false,
+  initialMessages,
+  onMessagesChange,
   onChange,
 }: {
   endpoint: string;
@@ -68,15 +139,29 @@ export function SignedMessageBoard({
   viewerId?: number;
   readOnly?: boolean;
   showAll?: boolean;
+  allowReplies?: boolean;
   collectionAuthorIds?: number[];
   review?: boolean;
+  initialMessages?: SignedMessage[];
+  onMessagesChange?: (rows: SignedMessage[]) => void;
   onChange?: () => void;
 }) {
   const tr = useAppTranslations();
   const id = useId();
-  const [messages, setMessages] = useState<SignedMessage[]>([]);
-  const [currentId, setCurrentId] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [messages, setMessages] = useState<SignedMessage[]>(
+    initialMessages ?? [],
+  );
+  const [currentId, setCurrentId] = useState<string | null>(
+    initialMessages?.[0]?.id ?? null,
+  );
+  const [loaded, setLoaded] = useState(initialMessages !== undefined);
+  const onMessagesChangeRef = useRef(onMessagesChange);
+  useEffect(() => {
+    onMessagesChangeRef.current = onMessagesChange;
+  }, [onMessagesChange]);
+  useEffect(() => {
+    if (loaded) onMessagesChangeRef.current?.(messages);
+  }, [loaded, messages]);
   const [text, setText] = useState("");
   const [editText, setEditText] = useState("");
   const [replyText, setReplyText] = useState("");
@@ -714,7 +799,8 @@ export function SignedMessageBoard({
         {showAll && (
           <>
             <div className="player-message-controls">
-              {!review &&
+              {allowReplies &&
+                !review &&
                 signedIn &&
                 !message.parentId &&
                 !open &&

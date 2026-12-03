@@ -75,11 +75,6 @@ test.describe("player identity, introduction and signed messages", () => {
       }),
     );
     await page.goto(path);
-    await expect(
-      page.getByRole("link", {
-        name: "Sign in with osu! to leave a signed message",
-      }),
-    ).toBeVisible();
     await expect(page.locator(".event-player-bio")).toContainText(
       "Literal submitted introduction",
     );
@@ -90,69 +85,86 @@ test.describe("player identity, introduction and signed messages", () => {
       "src",
       `/api/osu-images/avatar/${base + 1}`,
     );
+    const openBoard = page.getByRole("button", {
+      name: "Message board · Synthetic Introduction Player",
+      exact: true,
+    });
+    await openBoard.click();
+    const drawer = page.getByRole("dialog");
+    await expect(
+      drawer.getByRole("link", {
+        name: "Sign in with osu! to leave a signed message",
+      }),
+    ).toBeVisible();
+    await drawer.getByRole("button", { name: "Close", exact: true }).click();
     await context.addCookies([cookie]);
     await page.reload();
+    await openBoard.click();
     const message = "Literal signed message <script>text</script>";
-    const compose = page.getByRole("button", {
+    const compose = drawer.getByRole("button", {
       name: "Leave a message",
       exact: true,
     });
-    await expect(page.locator(".player-message-form")).toHaveCount(0);
+    await expect(drawer.locator(".player-message-form")).toHaveCount(0);
     await compose.click();
-    await page
+    await drawer
       .getByLabel("Leave a signed message for Synthetic Introduction Player", {
         exact: true,
       })
       .fill(message);
-    await page
+    await drawer
       .getByRole("button", { name: "Post message", exact: true })
       .click();
-    await expect(page.locator(".event-message-scroll")).toContainText(message);
-    await expect(page.locator(".event-message-scroll")).toContainText(
+    await expect(drawer.locator(".event-message-list")).toContainText(message);
+    await expect(drawer.locator(".event-message-list")).toContainText(
       `Synthetic Player ${base}`,
     );
-    await expect(page.locator(".player-message-form")).toHaveCount(0);
+    await expect(page.locator(".event-message-scroll")).toContainText(message);
+    await expect(drawer.locator(".player-message-form")).toHaveCount(0);
     await compose.click();
-    await page
+    await drawer
       .getByRole("textbox", {
         name: "Leave a signed message for Synthetic Introduction Player",
         exact: true,
       })
       .fill("retained draft");
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await drawer.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(compose).toBeFocused();
     await compose.click();
     await expect(
-      page.getByRole("textbox", {
+      drawer.getByRole("textbox", {
         name: "Leave a signed message for Synthetic Introduction Player",
         exact: true,
       }),
     ).toHaveValue("retained draft");
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await drawer.getByRole("button", { name: "Cancel", exact: true }).click();
     const original = (await (await context.request.get(endpoint)).json())[0];
-    await page
+    await drawer
       .getByRole("button", { name: "Edit message", exact: true })
       .click();
     await expect(
-      page.getByRole("textbox", { name: "Edit message", exact: true }),
+      drawer.getByRole("textbox", { name: "Edit message", exact: true }),
     ).toHaveValue(message);
-    await page
+    await drawer
       .getByRole("textbox", { name: "Edit message", exact: true })
       .fill("Edited literal message");
     await page.route(`${endpoint}/*`, (route) => route.abort(), { times: 1 });
-    await page
+    await drawer
       .getByRole("button", { name: "Save message", exact: true })
       .click();
     await expect(
-      page.locator(".event-player-messages [role=alert]"),
+      drawer.locator(".event-player-messages [role=alert]"),
     ).toContainText("This request could not be completed");
     await expect(
-      page.getByRole("textbox", { name: "Edit message", exact: true }),
+      drawer.getByRole("textbox", { name: "Edit message", exact: true }),
     ).toHaveValue("Edited literal message");
-    await page
+    await drawer
       .getByRole("button", { name: "Save message", exact: true })
       .click();
-    await expect(page.locator(".player-message-form")).toHaveCount(0);
+    await expect(drawer.locator(".player-message-form")).toHaveCount(0);
+    await expect(drawer.locator(".event-message-list")).toContainText(
+      "Edited literal message",
+    );
     await expect(page.locator(".event-message-scroll")).toContainText(
       "Edited literal message",
     );
@@ -161,31 +173,33 @@ test.describe("player identity, introduction and signed messages", () => {
       data: { text: "stale", version: original.version },
     });
     expect(stale.status()).toBe(409);
-    await page
+    await drawer
       .getByRole("button", { name: "Delete message", exact: true })
       .click();
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
-    await expect(page.locator(".event-message-scroll")).toContainText(
+    await drawer.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(drawer.locator(".event-message-list")).toContainText(
       "Edited literal message",
     );
-    await page
+    await drawer
       .getByRole("button", { name: "Delete message", exact: true })
       .click();
-    await page
+    await drawer
       .getByRole("button", { name: "Confirm delete", exact: true })
       .click();
-    await expect(page.locator(".event-message-scroll")).toHaveText("—");
+    await expect(drawer.locator(".event-message-list")).toContainText(
+      "No comments yet.",
+    );
     await compose.click();
-    await page
+    await drawer
       .getByRole("textbox", {
         name: "Leave a signed message for Synthetic Introduction Player",
         exact: true,
       })
       .fill(message);
-    await page
+    await drawer
       .getByRole("button", { name: "Post message", exact: true })
       .click();
-    await expect(page.locator(".event-message-scroll")).toContainText(message);
+    await expect(drawer.locator(".event-message-list")).toContainText(message);
     const additional = [];
     for (const text of ["Second visible message", "Third visible message"]) {
       const response = await context.request.post(endpoint, {
@@ -196,22 +210,15 @@ test.describe("player identity, introduction and signed messages", () => {
       additional.push(await response.json());
     }
     await page.reload();
-    await expect(page.locator(".event-message-scroll > div")).toHaveCount(1);
-    const seen = new Set<string>();
-    for (let n = 0; n < 3; n++) {
-      seen.add(await page.locator(".event-message-scroll p").innerText());
-      await page
-        .getByRole("button", { name: "Next message", exact: true })
-        .click();
-    }
-    expect(seen.size).toBe(3);
-    const selected = await page.locator(".event-message-scroll p").innerText();
-    await compose.click();
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
-    await expect(page.locator(".event-message-scroll p")).toHaveText(selected);
-    await page
-      .getByRole("button", { name: "Previous message", exact: true })
-      .click();
+    await openBoard.click();
+    await expect(drawer.locator(".event-message-entry")).toHaveCount(3);
+    await expect(drawer.locator(".event-message-list")).toContainText(
+      "Second visible message",
+    );
+    await expect(drawer.locator(".event-message-list")).toContainText(
+      "Third visible message",
+    );
+    await drawer.getByRole("button", { name: "Close", exact: true }).click();
     for (const m of additional)
       expect(
         (
@@ -270,7 +277,7 @@ test.describe("player identity, introduction and signed messages", () => {
           ).toBe(true);
           const row = page.locator(".event-player-row");
           const bounds = await row.boundingBox();
-          expect(bounds!.height).toBeLessThan(isMobile ? 500 : 230);
+          expect(bounds!.height).toBeLessThan(isMobile ? 500 : 320);
           const add = page.getByRole("button", {
             name:
               locale === "en"

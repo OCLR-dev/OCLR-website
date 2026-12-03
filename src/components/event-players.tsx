@@ -6,16 +6,34 @@ import {
   type DirectoryPlayer,
 } from "@/lib/player-directory";
 import Link from "./pending-link";
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import {
   PlayerDirectoryTools,
   usePlayerDirectory,
 } from "./player-directory-tools";
 import { Avatar } from "./avatar";
-import { PlayerMessageBoard } from "./player-message-board";
+import {
+  PlayerMessageBoard,
+  PlayerMessageObserver,
+  type SignedMessage,
+} from "./player-message-board";
 import { EmojiReactions, PlayerReactions } from "./player-reactions";
 import type { PlayerReactionSummary } from "@/lib/player-reaction-write-contract";
+import styles from "./event-players.module.css";
+
 const PAGE_SIZE = 40;
+
+type MessagePreviewEntry = {
+  loaded: boolean;
+  rows: SignedMessage[];
+};
+
 export function EventPlayers({
   players,
   edition,
@@ -46,6 +64,7 @@ export function EventPlayers({
   reactionDirectory?: Record<number, PlayerReactionSummary>;
 }) {
   const tr = useAppTranslations();
+  const drawerHeadingId = useId();
   const [playerReactions, setPlayerReactions] = useState({
     source: reactionDirectory,
     saved: reactionDirectory,
@@ -75,6 +94,26 @@ export function EventPlayers({
       active = false;
     };
   }, [otrRatings]);
+
+  const [expandedBios, setExpandedBios] = useState<Record<number, boolean>>({});
+  const [messageCache, setMessageCache] = useState<
+    Record<number, MessagePreviewEntry>
+  >({});
+  const [drawerPlayerId, setDrawerPlayerId] = useState<number | null>(null);
+  const drawerReturnFocusRef = useRef<HTMLElement | null>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+
+  const handleMessagesLoaded = useCallback(
+    (playerId: number, rows: SignedMessage[]) => {
+      setMessageCache((current) => {
+        const existing = current[playerId];
+        if (existing?.loaded && existing.rows === rows) return current;
+        return { ...current, [playerId]: { loaded: true, rows } };
+      });
+    },
+    [],
+  );
+
   const directoryPlayers = players.map((p) => ({
     ...p,
     otr: ratingValues?.[p.id],
@@ -85,7 +124,7 @@ export function EventPlayers({
     otrLoading,
     teamOrder,
   });
-  const { rows } = directory;
+  const { rows, view, setView } = directory;
   // Keep the first paint bounded for large directories; filters reset the window.
   const pageSize = preview ? Number.MAX_SAFE_INTEGER : PAGE_SIZE;
   const [limit, setLimit] = useState(pageSize);
@@ -121,6 +160,43 @@ export function EventPlayers({
       observer.disconnect();
     };
   }, [filterKey, hasMore, limit, rows.length]);
+
+  const drawerPlayer =
+    drawerPlayerId !== null
+      ? directoryPlayers.find((p) => p.id === drawerPlayerId) ?? null
+      : null;
+
+  const closeDrawer = useCallback(() => {
+    setDrawerPlayerId(null);
+    requestAnimationFrame(() => {
+      drawerReturnFocusRef.current?.focus();
+      drawerReturnFocusRef.current = null;
+    });
+  }, []);
+
+  function openDrawer(playerId: number, triggerEl: HTMLElement | null) {
+    drawerReturnFocusRef.current = triggerEl;
+    setDrawerPlayerId(playerId);
+  }
+
+  useEffect(() => {
+    if (!drawerPlayer) return;
+    drawerCloseRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDrawer();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [drawerPlayer, closeDrawer]);
+
   function exportPlayers() {
     const file = new Blob([directoryPlayersCsv(directoryPlayers)], {
       type: "text/csv;charset=utf-8",
@@ -135,88 +211,230 @@ export function EventPlayers({
     // Let the browser read the URL before releasing it.
     window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   }
+
+  function toggleSort(asc: string, desc: string, preferDesc = true) {
+    const current = directory.state.sort;
+    if (preferDesc) {
+      directory.update({ sort: current === desc ? asc : desc });
+    } else {
+      directory.update({ sort: current === asc ? desc : asc });
+    }
+  }
+
+  function getMessagePreview(p: (typeof directoryPlayers)[number]) {
+    if (preview) {
+      const list = p.messages ?? [];
+      return {
+        loaded: true,
+        count: list.length,
+        latest: list[0],
+      };
+    }
+    const cached = messageCache[p.id];
+    if (!cached) {
+      return { loaded: false, count: 0, latest: undefined };
+    }
+    return {
+      loaded: cached.loaded,
+      count: cached.rows.length,
+      latest: cached.rows[0],
+    };
+  }
+
+  const hasRatings = Boolean(otrRatings || showImportedRatings);
+  const metricColCount =
+    2 + (otrRatings ? 1 : 0) + (showImportedRatings ? 2 : 0);
+
+  const renderEtxNote = (p: (typeof directoryPlayers)[number]) =>
+    (p.etxProvisional || p.etxOutdated) && (
+      <small className={styles.metricNote}>
+        {[
+          p.etxProvisional && tr("Provisional rating"),
+          p.etxOutdated && tr("Outdated rating"),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </small>
+    );
+
+  const renderReactions = (p: (typeof directoryPlayers)[number]) =>
+    preview ? (
+      <EmojiReactions
+        storageKey={`oclr-reactions:${edition}:${p.id}`}
+        name={p.name}
+      />
+    ) : (
+      !remote && (
+        <PlayerReactions
+          key={`${edition}:${viewerId ?? "guest"}`}
+          edition={edition}
+          playerId={p.id}
+          name={p.name}
+          signedIn={signedIn}
+          reactions={playerReactions.saved?.[p.id] ?? []}
+          onChange={(reactions) =>
+            setPlayerReactions((current) =>
+              current.source === reactionDirectory
+                ? {
+                    ...current,
+                    saved: {
+                      ...current.saved,
+                      [p.id]: reactions,
+                    },
+                  }
+                : current,
+            )
+          }
+        />
+      )
+    );
+
   return (
-    <section className="event-players">
+    <section className={`event-players ${styles.root}`}>
       <PlayerDirectoryTools
         directory={directory}
         actions={
-          showImportedRatings && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={otrLoading}
-              onClick={exportPlayers}
+          <>
+            <div
+              className={styles.viewSwitch}
+              role="group"
+              aria-label={tr("Display mode")}
             >
-              {tr("Export CSV")}
-            </button>
-          )
+              <button
+                type="button"
+                className={`secondary ${styles.viewBtn} ${view === "cards" ? styles.viewBtnActive : ""}`}
+                aria-pressed={view === "cards"}
+                onClick={() => setView("cards")}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+                {tr("Cards")}
+              </button>
+              <button
+                type="button"
+                className={`secondary ${styles.viewBtn} ${view === "list" ? styles.viewBtnActive : ""}`}
+                aria-pressed={view === "list"}
+                onClick={() => setView("list")}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                </svg>
+                {tr("List")}
+              </button>
+            </div>
+            {showImportedRatings && (
+              <button
+                type="button"
+                className={`secondary ${styles.exportBtn}`}
+                disabled={otrLoading}
+                onClick={exportPlayers}
+              >
+                {tr("Export CSV")}
+              </button>
+            )}
+          </>
         }
       />
-      <div className="event-player-group">
-        <h2 className="sr-only">{tr("Players")}</h2>
-        {visible.map((p) => (
-          <article className="event-player-row" key={p.id}>
-            <div className="event-player-basic">
-              <div className="event-player-identity">
-                {preview ? (
-                  <div className="event-player-monogram" aria-hidden="true">
-                    {p.name.slice(0, 2)}
-                  </div>
-                ) : (
-                  <Avatar key={p.id} osuId={p.id} username={p.name} />
-                )}
-                <div className="event-player-details">
-                  <h3>
-                    {p.href ? (
-                      <a href={`https://osu.ppy.sh/users/${p.id}`}>{p.name}</a>
+
+      {view === "cards" ? (
+        <div className={`event-player-group ${styles.grid}`}>
+          <h2 className="sr-only">{tr("Players")}</h2>
+          {visible.map((p) => {
+            const bioText = p.bio?.trim() ?? "";
+            const isLongBio = bioText.length > 72 || bioText.includes("\n");
+            const bioExpanded = Boolean(expandedBios[p.id]);
+            const msgPreview = getMessagePreview(p);
+            return (
+              <article
+                className={`event-player-row ${styles.card}`}
+                key={p.id}
+              >
+                <div className={styles.cardHeader}>
+                  <div className={`event-player-identity ${styles.identity}`}>
+                    {preview ? (
+                      <div className="event-player-monogram" aria-hidden="true">
+                        {p.name.slice(0, 2)}
+                      </div>
                     ) : (
-                      p.name
+                      <Avatar key={p.id} osuId={p.id} username={p.name} />
                     )}
-                  </h3>
-                  {(p.captain || p.teams.length > 0) && (
-                    <span className="muted">
-                      {p.captain ? "Captain" : ""}
-                      {p.captain && p.teams.length > 0 ? " · " : ""}
-                      {p.teams.map((team) => team.name).join(" · ")}
-                    </span>
-                  )}
-                  {p.fetchedAt && (
-                    <time className="sr-only" dateTime={p.fetchedAt}>
-                      {p.fetchedAt}
-                    </time>
-                  )}
-                  <div className="event-player-summary">
-                    <dl>
-                      <div>
-                        <dt>{tr("Global rank")}</dt>
-                        <dd>
-                          {p.rank
-                            ? `#${p.rank.toLocaleString(tr.locale)}`
-                            : "—"}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>PP</dt>
-                        <dd>{p.pp?.toLocaleString(tr.locale) ?? "—"}</dd>
-                      </div>
-                    </dl>
-                    {p.href && (
-                      <Link
-                        className="text-link small"
-                        href={p.href}
-                        prefetch={false}
-                        aria-label={tr("OCLR profile")}
-                      >
-                        {tr("OCLR profile")} ↗
-                      </Link>
-                    )}
+                    <div className={styles.identityText}>
+                      <h3>
+                        {p.href ? (
+                          <a href={`https://osu.ppy.sh/users/${p.id}`}>
+                            {p.name}
+                          </a>
+                        ) : (
+                          p.name
+                        )}
+                      </h3>
+                      <div className={styles.idMeta}>ID {p.id}</div>
+                      {p.fetchedAt && (
+                        <time className="sr-only" dateTime={p.fetchedAt}>
+                          {p.fetchedAt}
+                        </time>
+                      )}
+                    </div>
                   </div>
-                  {(otrRatings || showImportedRatings) && (
-                    <dl className="event-player-ratings">
+                  {p.href && (
+                    <Link
+                      className={styles.profileBtn}
+                      href={p.href}
+                      prefetch={false}
+                      aria-label={tr("OCLR profile")}
+                    >
+                      {tr("OCLR profile")} ↗
+                    </Link>
+                  )}
+                </div>
+
+                <div
+                  className={styles.metricsStrip}
+                  data-has-ratings={metricColCount === 5 ? "true" : undefined}
+                  data-rating-cols={
+                    metricColCount === 3 || metricColCount === 4
+                      ? String(metricColCount)
+                      : undefined
+                  }
+                >
+                  <dl className={styles.metricsList}>
+                    <div className={styles.metricCell}>
+                      <dt>{tr("Global rank")}</dt>
+                      <dd>
+                        {p.rank ? `#${p.rank.toLocaleString(tr.locale)}` : "—"}
+                      </dd>
+                    </div>
+                    <div className={styles.metricCell}>
+                      <dt>PP</dt>
+                      <dd>{p.pp?.toLocaleString(tr.locale) ?? "—"}</dd>
+                    </div>
+                  </dl>
+                  {hasRatings && (
+                    <dl className={styles.metricsList}>
                       {otrRatings && (
-                        <div>
+                        <div className={styles.metricCell}>
                           <dt>o!TR</dt>
-                          <dd>
+                          <dd className={p.otr ? styles.metricAccent : undefined}>
                             {p.otr?.toLocaleString(tr.locale, {
                               maximumFractionDigits: 2,
                             }) ?? (otrLoading ? "…" : "—")}
@@ -225,7 +443,7 @@ export function EventPlayers({
                       )}
                       {showImportedRatings && (
                         <>
-                          <div>
+                          <div className={styles.metricCell}>
                             <dt>{"SIP"}</dt>
                             <dd>
                               {p.sip?.toLocaleString(tr.locale, {
@@ -233,91 +451,365 @@ export function EventPlayers({
                               }) ?? "—"}
                             </dd>
                           </div>
-                          <div>
+                          <div className={styles.metricCell}>
                             <dt>{"ETX"}</dt>
                             <dd>
                               {p.etx?.toLocaleString(tr.locale, {
                                 maximumFractionDigits: 2,
                               }) ?? "—"}
-                              {(p.etxProvisional || p.etxOutdated) && (
-                                <small className="muted">
-                                  {[
-                                    p.etxProvisional &&
-                                      tr("Provisional rating"),
-                                    p.etxOutdated && tr("Outdated rating"),
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </small>
-                              )}
+                              {renderEtxNote(p)}
                             </dd>
                           </div>
                         </>
                       )}
                     </dl>
                   )}
-                  {preview ? (
-                    <EmojiReactions
-                      storageKey={`oclr-reactions:${edition}:${p.id}`}
-                      name={p.name}
-                    />
-                  ) : (
-                    !remote && (
-                      <PlayerReactions
-                        key={`${edition}:${viewerId ?? "guest"}`}
-                        edition={edition}
-                        playerId={p.id}
-                        name={p.name}
-                        signedIn={signedIn}
-                        reactions={playerReactions.saved?.[p.id] ?? []}
-                        onChange={(reactions) =>
-                          setPlayerReactions((current) =>
-                            current.source === reactionDirectory
-                              ? {
-                                  ...current,
-                                  saved: {
-                                    ...current.saved,
-                                    [p.id]: reactions,
-                                  },
-                                }
-                              : current,
-                          )
+                </div>
+
+                <div className={`event-player-bio ${styles.bioBlock}`}>
+                  <h4 className="sr-only">{tr("Self introduction")}</h4>
+                  {bioText ? (
+                    <>
+                      <p
+                        className={
+                          bioExpanded ? styles.bioExpanded : styles.bioClamped
                         }
-                      />
-                    )
+                      >
+                        {bioText}
+                      </p>
+                      {isLongBio && (
+                        <button
+                          type="button"
+                          className={`secondary ${styles.bioToggle}`}
+                          onClick={() =>
+                            setExpandedBios((current) => ({
+                              ...current,
+                              [p.id]: !current[p.id],
+                            }))
+                          }
+                        >
+                          {bioExpanded ? tr("Show less") : tr("Show more")}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <p className={styles.bioEmpty}>
+                      {tr("No self introduction yet.")}
+                    </p>
                   )}
                 </div>
-              </div>
-            </div>
-            <div className="event-player-bio">
-              <h4>{tr("Self introduction")}</h4>
-              <p tabIndex={0}>{p.bio ?? "—"}</p>
-            </div>
-            <div className="event-player-messages">
-              <h4>{tr("Message board")}</h4>
-              {preview ? (
-                <div className="event-message-scroll">
-                  {p.messages?.map((m, i) => (
-                    <div key={i}>
-                      <strong>{m.author}</strong>
-                      <p>{m.text}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <PlayerMessageBoard
-                  key={`${edition}:${p.id}`}
+
+                <PlayerMessageObserver
                   edition={edition}
                   playerId={p.id}
-                  name={p.name}
-                  signedIn={signedIn && !remote}
-                  viewerId={remote ? undefined : viewerId}
-                />
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
+                  enabled={!preview}
+                  alreadyLoaded={Boolean(messageCache[p.id]?.loaded)}
+                  onLoaded={handleMessagesLoaded}
+                  className={`event-player-messages ${styles.msgPreviewWrap}`}
+                >
+                  <h4 className="sr-only">{tr("Message board")}</h4>
+                  <button
+                    type="button"
+                    className={`secondary event-message-scroll ${styles.inlineMsgBar}`}
+                    aria-label={`${tr("Message board")} · ${p.name}`}
+                    onClick={(event) => openDrawer(p.id, event.currentTarget)}
+                  >
+                    {msgPreview.latest ? (
+                      <>
+                        <strong className={styles.inlineMsgAuthor}>
+                          {msgPreview.latest.author}:
+                        </strong>
+                        <span className={styles.inlineMsgText}>
+                          {msgPreview.latest.text}
+                        </span>
+                        <span className={styles.inlineMsgAction}>
+                          {msgPreview.count > 1
+                            ? `${msgPreview.count} ›`
+                            : `${tr("View")} ›`}
+                        </span>
+                      </>
+                    ) : msgPreview.loaded ? (
+                      <>
+                        <span className={styles.inlineMsgEmpty}>
+                          {tr("No comments yet.")}
+                        </span>
+                        <span className={styles.inlineMsgAction}>
+                          {signedIn && !remote
+                            ? `${tr("Leave a message")} ›`
+                            : `${tr("Message board")} ›`}
+                        </span>
+                      </>
+                    ) : (
+                      <span className={styles.inlineMsgEmpty}>
+                        {tr("Loading…")}
+                      </span>
+                    )}
+                  </button>
+                </PlayerMessageObserver>
+
+                <div className={styles.cardFooter}>
+                  <div className={styles.reactionsWrap}>
+                    {renderReactions(p)}
+                  </div>
+                  <button
+                    type="button"
+                    className={`secondary ${styles.msgTrigger}`}
+                    onClick={(event) => openDrawer(p.id, event.currentTarget)}
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    <span>{tr("Message board")}</span>
+                    {msgPreview.loaded && (
+                      <span className={styles.msgCount}>{msgPreview.count}</span>
+                    )}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className={`event-player-group ${styles.tableWrap}`}>
+          <h2 className="sr-only">{tr("Players")}</h2>
+          <table className={styles.rosterTable}>
+            <thead>
+              <tr>
+                <th>
+                  <button
+                    type="button"
+                    className={`secondary ${styles.sortHeaderBtn}`}
+                    onClick={() => toggleSort("name-asc", "name-desc", false)}
+                  >
+                    {tr("Players")}
+                    {directory.state.sort === "name-asc"
+                      ? " ↑"
+                      : directory.state.sort === "name-desc"
+                        ? " ↓"
+                        : ""}
+                  </button>
+                </th>
+                <th className={styles.numCol}>
+                  <button
+                    type="button"
+                    className={`secondary ${styles.sortHeaderBtn}`}
+                    onClick={() => toggleSort("rank-asc", "rank-desc", false)}
+                  >
+                    {tr("Global rank")}
+                    {directory.state.sort === "rank-asc"
+                      ? " ↑"
+                      : directory.state.sort === "rank-desc"
+                        ? " ↓"
+                        : ""}
+                  </button>
+                </th>
+                <th className={styles.numCol}>PP</th>
+                {otrRatings && (
+                  <th className={styles.numCol}>
+                    <button
+                      type="button"
+                      className={`secondary ${styles.sortHeaderBtn}`}
+                      onClick={() => toggleSort("otr-asc", "otr-desc", true)}
+                    >
+                      o!TR
+                      {directory.state.sort === "otr-desc"
+                        ? " ↓"
+                        : directory.state.sort === "otr-asc"
+                          ? " ↑"
+                          : ""}
+                    </button>
+                  </th>
+                )}
+                {showImportedRatings && (
+                  <>
+                    <th className={styles.numCol}>
+                      <button
+                        type="button"
+                        className={`secondary ${styles.sortHeaderBtn}`}
+                        onClick={() => toggleSort("sip-asc", "sip-desc", true)}
+                      >
+                        {"SIP"}
+                        {directory.state.sort === "sip-desc"
+                          ? " ↓"
+                          : directory.state.sort === "sip-asc"
+                            ? " ↑"
+                            : ""}
+                      </button>
+                    </th>
+                    <th className={styles.numCol}>
+                      <button
+                        type="button"
+                        className={`secondary ${styles.sortHeaderBtn}`}
+                        onClick={() => toggleSort("etx-asc", "etx-desc", true)}
+                      >
+                        {"ETX"}
+                        {directory.state.sort === "etx-desc"
+                          ? " ↓"
+                          : directory.state.sort === "etx-asc"
+                            ? " ↑"
+                            : ""}
+                      </button>
+                    </th>
+                  </>
+                )}
+                {!remote && <th>{tr("Reactions")}</th>}
+                <th className={styles.numCol}>{tr("Actions")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((p) => {
+                const bioText = p.bio?.trim() ?? "";
+                const msgPreview = getMessagePreview(p);
+                return (
+                  <tr className="event-player-row" key={p.id}>
+                    <td>
+                      <div
+                        className={`event-player-identity ${styles.listPlayerCell}`}
+                      >
+                        {preview ? (
+                          <div
+                            className={`event-player-monogram ${styles.listMonogram}`}
+                            aria-hidden="true"
+                          >
+                            {p.name.slice(0, 2)}
+                          </div>
+                        ) : (
+                          <Avatar key={p.id} osuId={p.id} username={p.name} />
+                        )}
+                        <div className={styles.listPlayerText}>
+                          <h3>
+                            {p.href ? (
+                              <a href={`https://osu.ppy.sh/users/${p.id}`}>
+                                {p.name}
+                              </a>
+                            ) : (
+                              p.name
+                            )}
+                          </h3>
+                          {bioText && (
+                            <div
+                              className={`event-player-bio ${styles.listBioSnippet}`}
+                              title={bioText}
+                            >
+                              {bioText}
+                            </div>
+                          )}
+                          {p.fetchedAt && (
+                            <time className="sr-only" dateTime={p.fetchedAt}>
+                              {p.fetchedAt}
+                            </time>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className={`${styles.numCol} ${styles.listStatStrong}`}>
+                      {p.rank ? `#${p.rank.toLocaleString(tr.locale)}` : "—"}
+                    </td>
+                    <td className={styles.numCol}>
+                      {p.pp?.toLocaleString(tr.locale) ?? "—"}
+                    </td>
+                    {otrRatings && (
+                      <td
+                        className={`${styles.numCol} ${p.otr ? styles.listStatAccent : styles.listStatMuted}`}
+                      >
+                        {p.otr?.toLocaleString(tr.locale, {
+                          maximumFractionDigits: 2,
+                        }) ?? (otrLoading ? "…" : "—")}
+                      </td>
+                    )}
+                    {showImportedRatings && (
+                      <>
+                        <td
+                          className={`${styles.numCol} ${p.sip ? styles.listStatStrong : styles.listStatMuted}`}
+                        >
+                          {p.sip?.toLocaleString(tr.locale, {
+                            maximumFractionDigits: 2,
+                          }) ?? "—"}
+                        </td>
+                        <td
+                          className={`${styles.numCol} ${p.etx ? styles.listStatStrong : styles.listStatMuted}`}
+                        >
+                          {p.etx?.toLocaleString(tr.locale, {
+                            maximumFractionDigits: 2,
+                          }) ?? "—"}
+                          {renderEtxNote(p)}
+                        </td>
+                      </>
+                    )}
+                    {!remote && (
+                      <td>
+                        <div className={styles.reactionsWrap}>
+                          {renderReactions(p)}
+                        </div>
+                      </td>
+                    )}
+                    <td className={styles.numCol}>
+                      <div className={styles.listActions}>
+                        <PlayerMessageObserver
+                          edition={edition}
+                          playerId={p.id}
+                          enabled={!preview}
+                          alreadyLoaded={Boolean(messageCache[p.id]?.loaded)}
+                          onLoaded={handleMessagesLoaded}
+                        >
+                          <button
+                            type="button"
+                            className={`secondary ${styles.msgTrigger}`}
+                            aria-label={`${tr("Message board")} · ${p.name}`}
+                            onClick={(event) =>
+                              openDrawer(p.id, event.currentTarget)
+                            }
+                          >
+                            <svg
+                              width="13"
+                              height="13"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                            {msgPreview.loaded && (
+                              <span className={styles.msgCount}>
+                                {msgPreview.count}
+                              </span>
+                            )}
+                          </button>
+                        </PlayerMessageObserver>
+                        {p.href && (
+                          <Link
+                            className={styles.profileBtn}
+                            href={p.href}
+                            prefetch={false}
+                            aria-label={tr("OCLR profile")}
+                          >
+                            {"OCLR ↗"}
+                          </Link>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {hasMore && (
         <div className="event-player-more" ref={more}>
           <button
@@ -329,6 +821,150 @@ export function EventPlayers({
             {tr("Show more players")}
           </button>
         </div>
+      )}
+
+      {drawerPlayer && (
+        <>
+          <div
+            className={styles.drawerBackdrop}
+            onClick={closeDrawer}
+            aria-hidden="true"
+          />
+          <aside
+            className={styles.drawer}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={drawerHeadingId}
+          >
+            <div className={styles.drawerHeader}>
+              <div className={styles.drawerIdentity}>
+                {preview ? (
+                  <div className="event-player-monogram" aria-hidden="true">
+                    {drawerPlayer.name.slice(0, 2)}
+                  </div>
+                ) : (
+                  <Avatar
+                    key={drawerPlayer.id}
+                    osuId={drawerPlayer.id}
+                    username={drawerPlayer.name}
+                  />
+                )}
+                <div>
+                  <h2 id={drawerHeadingId} className={styles.drawerTitle}>
+                    {drawerPlayer.href ? (
+                      <a href={`https://osu.ppy.sh/users/${drawerPlayer.id}`}>
+                        {drawerPlayer.name}
+                      </a>
+                    ) : (
+                      drawerPlayer.name
+                    )}
+                  </h2>
+                  <div className={styles.drawerMeta}>
+                    <span>
+                      {tr("Global rank")}{" "}
+                      {drawerPlayer.rank
+                        ? `#${drawerPlayer.rank.toLocaleString(tr.locale)}`
+                        : "—"}
+                    </span>
+                    <span>
+                      PP {drawerPlayer.pp?.toLocaleString(tr.locale) ?? "—"}
+                    </span>
+                    {otrRatings && (
+                      <span>
+                        o!TR{" "}
+                        {drawerPlayer.otr?.toLocaleString(tr.locale, {
+                          maximumFractionDigits: 2,
+                        }) ?? (otrLoading ? "…" : "—")}
+                      </span>
+                    )}
+                    {showImportedRatings && (
+                      <>
+                        <span>
+                          {"SIP"}{" "}
+                          {drawerPlayer.sip?.toLocaleString(tr.locale, {
+                            maximumFractionDigits: 2,
+                          }) ?? "—"}
+                        </span>
+                        <span>
+                          {"ETX"}{" "}
+                          {drawerPlayer.etx?.toLocaleString(tr.locale, {
+                            maximumFractionDigits: 2,
+                          }) ?? "—"}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className={styles.drawerHeaderActions}>
+                {drawerPlayer.href && (
+                  <Link
+                    className={styles.profileBtn}
+                    href={drawerPlayer.href}
+                    prefetch={false}
+                    aria-label={tr("OCLR profile")}
+                  >
+                    {"OCLR ↗"}
+                  </Link>
+                )}
+                <button
+                  ref={drawerCloseRef}
+                  type="button"
+                  className={`secondary ${styles.drawerClose}`}
+                  onClick={closeDrawer}
+                  aria-label={tr("Close")}
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            {drawerPlayer.bio?.trim() && (
+              <div className={styles.drawerBio}>
+                <h3 className={styles.drawerBioHeading}>
+                  {tr("Self introduction")}
+                </h3>
+                <p>{drawerPlayer.bio.trim()}</p>
+              </div>
+            )}
+
+            <div className={`event-player-messages ${styles.drawerBody}`}>
+              <h3 className={styles.drawerBioHeading}>
+                {tr("Message board")}
+              </h3>
+              {preview ? (
+                <div className="event-message-list">
+                  {drawerPlayer.messages?.length ? (
+                    drawerPlayer.messages.map((m, i) => (
+                      <div key={i} className="event-message-entry">
+                        <div className="event-message-meta">
+                          <strong>{m.author}</strong>
+                        </div>
+                        <p>{m.text}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="muted">{tr("No comments yet.")}</p>
+                  )}
+                </div>
+              ) : (
+                <PlayerMessageBoard
+                  key={`${edition}:${drawerPlayer.id}`}
+                  edition={edition}
+                  playerId={drawerPlayer.id}
+                  name={drawerPlayer.name}
+                  signedIn={signedIn && !remote}
+                  viewerId={remote ? undefined : viewerId}
+                  showAll
+                  initialMessages={messageCache[drawerPlayer.id]?.rows}
+                  onMessagesChange={(nextRows) =>
+                    handleMessagesLoaded(drawerPlayer.id, nextRows)
+                  }
+                />
+              )}
+            </div>
+          </aside>
+        </>
       )}
     </section>
   );

@@ -50,9 +50,6 @@ test("honors team filters and global ordering on a legacy group link", async ({
   const first = page.locator(".event-player-row").first();
   await expect(first.locator("h3")).toHaveText("Other Player 105");
   await expect(
-    first.getByText("Synthetic Team B", { exact: true }),
-  ).toBeVisible();
-  await expect(
     page.getByRole("heading", { name: "Synthetic Team B", exact: true }),
   ).toHaveCount(0);
   await expect(

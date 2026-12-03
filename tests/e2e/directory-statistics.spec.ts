@@ -112,15 +112,10 @@ test.describe("compact public player statistics", () => {
         await expect(
           captain.locator(`a[href="/players/${base}?edition=test-cup"]`),
         ).toBeVisible();
-        await expect(
-          captain.locator(".event-player-identity .muted"),
-        ).toHaveText("Captain · Sample Team");
+        await expect(captain).not.toContainText("Sample Team");
         const hidden = rows.filter({
           has: page.locator(`a[href="https://osu.ppy.sh/users/${base + 3}"]`),
         });
-        await expect(
-          hidden.locator(".event-player-identity .muted"),
-        ).toHaveCount(0);
         await expect(hidden.locator('a[href*="/teams/"]')).toHaveCount(0);
         expect(
           await page.evaluate(
