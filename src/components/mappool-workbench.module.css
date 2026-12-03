@@ -524,6 +524,10 @@
   border-bottom: 0;
 }
 
+.modStrip :global(.workspace-tabs > button) {
+  scroll-margin-block-start: 6rem;
+}
+
 .modStrip
   :global(
     .workspace-tabs[data-appearance="line"] > button[aria-selected="true"]
