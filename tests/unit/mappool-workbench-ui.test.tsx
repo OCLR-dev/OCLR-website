@@ -209,10 +209,8 @@ describe("SelectionWorkbench redesigned UI", () => {
 
     // Dense stats + inline skillsets (+1 overflow for 4 tags)
     expect(html).toContain("6.04 ★");
-    expect(html).toContain("CS 4.2");
-    expect(html).toContain("AR 9.4");
-    expect(html).toContain("OD 8.8");
-    expect(html).toContain("HP 5.8");
+    expect(html).toContain('aria-label="Beatmap stats"');
+    expect(html).toContain("<td>4.2</td><td>9.4</td><td>8.8</td><td>5.8</td>");
     expect(html).toMatch(
       /<button[^>]*aria-expanded="false"[^>]*aria-label="Expand skillset tags"[^>]*>\+1<\/button>/,
     );
