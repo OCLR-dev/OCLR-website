@@ -162,6 +162,10 @@ export function DraftMappoolDiscussion({
       <DiscussionDrawer
         id={id}
         map={{ ...entry, commentCount: access.counts[entry.beatmapId] ?? 0 }}
+        badge={{
+          label: slotLabel(entry.category, entry.position),
+          category: entry.category,
+        }}
         readUrl={url}
         writeUrl={url}
         writable={access.writable}

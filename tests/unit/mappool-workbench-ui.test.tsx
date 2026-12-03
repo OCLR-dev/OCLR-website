@@ -282,16 +282,48 @@ describe("SelectionWorkbench redesigned UI", () => {
     expect(html).toContain('aria-label="Add comment"');
     expect(html).not.toContain("<aside");
 
-    // Slide-over discussion drawer omits the comment search bar and keeps composer hint
+    // Slide-over discussion drawer omits the comment search bar, renders Mod-tinted map card & unified composer shell
     const drawerHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         <DiscussionDrawer
           id="candidate-discussion"
           map={richData.candidates[0]}
+          badge={{ label: "FM1", category: "FM" }}
           readUrl="/api/admin/tournaments/s11/mappool-workbench/c-1/comments"
           writeUrl="/api/admin/tournaments/s11/mappool-workbench"
           candidateId="c-1"
           writable
+          viewerId={1001}
+          draft="Test #4512389"
+          slideOver
+          onDraftChange={vi.fn()}
+          onClose={vi.fn()}
+          onSelectBid={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(drawerHtml).toContain("<aside");
+    expect(drawerHtml).toContain('aria-label="Comments (2)"');
+    expect(drawerHtml).toContain('data-category="FM"');
+    expect(drawerHtml).toContain(">FM1</span>");
+    expect(drawerHtml).toContain('data-stat-tone="FM"');
+    expect(drawerHtml).toContain('title="Base SR"');
+    expect(drawerHtml).toContain("BID 5722291");
+    expect(drawerHtml).not.toContain('aria-label="Search comments"');
+    expect(drawerHtml).not.toContain("#BID only");
+    expect(drawerHtml).toContain("Use #BID (e.g. #4512389)");
+    expect(drawerHtml).toContain("13 / 2000");
+
+    const readonlyDrawerHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <DiscussionDrawer
+          id="candidate-discussion-readonly"
+          map={richData.candidates[0]}
+          badge={{ label: "NM1", category: "NM" }}
+          readUrl="/api/admin/tournaments/s11/mappool-workbench/c-1/comments"
+          writeUrl="/api/admin/tournaments/s11/mappool-workbench"
+          candidateId="c-1"
+          writable={false}
           viewerId={1001}
           draft=""
           slideOver
@@ -301,10 +333,10 @@ describe("SelectionWorkbench redesigned UI", () => {
         />
       </NextIntlClientProvider>,
     );
-    expect(drawerHtml).toContain("<aside");
-    expect(drawerHtml).not.toContain('aria-label="Search comments"');
-    expect(drawerHtml).not.toContain("#BID only");
-    expect(drawerHtml).toContain("Use #BID (e.g. #4512389)");
+    expect(readonlyDrawerHtml).toContain(
+      "Read-only mode. Comments cannot be posted or edited.",
+    );
+    expect(readonlyDrawerHtml).not.toContain("<textarea");
   });
 
   it("parses #bid comment references on clean boundaries and renders clickable preview triggers safely", () => {

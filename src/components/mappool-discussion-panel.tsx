@@ -10,10 +10,22 @@ import {
   type ReactNode,
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { baseDifficulty, displayDifficulty } from "@/lib/difficulty-display";
 import { createUtcOffsetFormatter } from "@/lib/edition-time";
-import type { BeatmapMetadata } from "@/lib/mappool-model";
-import { commentLength, commentLimit } from "@/lib/mappool-workbench-model";
+import {
+  formatBeatmapDuration,
+  formatBeatmapNumber,
+  type BeatmapMetadata,
+} from "@/lib/mappool-model";
+import {
+  candidateDifficultyConfigurations,
+  candidateFreeMods,
+  commentLength,
+  commentLimit,
+  type CandidateCategory,
+} from "@/lib/mappool-workbench-model";
 import type { CandidateComments } from "@/lib/mappool-workbench-reads";
+import { Avatar } from "./avatar";
 import { BeatmapCover } from "./beatmap-cover";
 import { CommentBodyWithBids } from "./comment-bid-preview";
 import { MappoolActionIcon } from "./mappool-action-icon";
@@ -65,8 +77,156 @@ export function Stamp({ value }: { value: string | Date }) {
   );
 }
 
+function drawerMapDifficulties(
+  beatmapId: number,
+  category: CandidateCategory,
+  metadata: BeatmapMetadata,
+) {
+  const input = {
+    beatmapId,
+    category,
+    base: baseDifficulty(metadata),
+    ruleset: metadata.mode,
+    checksum: metadata.checksum,
+    attributes: metadata.attributes,
+    snapshot: metadata.difficultySnapshot,
+  };
+  const adjusted = candidateDifficultyConfigurations(category).length > 0;
+  const variants = (
+    category === "FM" ? candidateFreeMods : ([""] as const)
+  ).map((fm) => displayDifficulty(input, { adjusted, fm }));
+  const adjustedCombo = variants.find(
+    ({ attributes }) => attributes?.maxCombo != null,
+  )?.attributes?.maxCombo;
+  const baseCombo = metadata.maxCombo ?? null;
+  const sameCombo = variants[0].ruleset === "osu";
+  return {
+    variants,
+    maxCombo:
+      category === "FM"
+        ? (baseCombo ?? (sameCombo ? adjustedCombo : null))
+        : (adjustedCombo ?? (!adjusted || sameCombo ? baseCombo : null)),
+    freeModBase:
+      category === "FM"
+        ? displayDifficulty(input, { adjusted: false, fm: "" })
+        : undefined,
+  };
+}
+
+function DrawerMapStats({
+  beatmapId,
+  category,
+  metadata,
+}: {
+  beatmapId: number;
+  category: CandidateCategory;
+  metadata: BeatmapMetadata;
+}) {
+  const tr = useAppTranslations();
+  const { variants, freeModBase, maxCombo } = drawerMapDifficulties(
+    beatmapId,
+    category,
+    metadata,
+  );
+  const [first] = variants;
+  const timing = (freeModBase ?? first).values;
+
+  return (
+    <div
+      className={styles.drawerStatsStrip}
+      data-free-mod={freeModBase ? "" : undefined}
+    >
+      {freeModBase ? (
+        <>
+          <span className={styles.drawerStatPill} data-stat-tone="FM">
+            <span>FM</span>
+            <strong
+              title={
+                freeModBase.status === "missing"
+                  ? tr("Not calculated")
+                  : tr("Base SR")
+              }
+            >
+              {formatBeatmapNumber(freeModBase.values.stars, 2)} ★
+            </strong>
+          </span>
+          {variants.map((item) => (
+            <span
+              key={item.configuration}
+              className={styles.drawerStatPill}
+              data-stat-tone={item.configuration}
+            >
+              <span>{item.configuration}</span>
+              <strong
+                title={
+                  item.status === "missing" ? tr("Not calculated") : undefined
+                }
+              >
+                {formatBeatmapNumber(item.values.stars, 2)} ★
+              </strong>
+            </span>
+          ))}
+        </>
+      ) : (
+        <span className={styles.drawerStatPill} data-stat-tone={category}>
+          <span>
+            {first.status !== "base" ? first.configuration : tr("SR")}
+          </span>
+          <strong
+            title={
+              first.status === "missing" ? tr("Not calculated") : undefined
+            }
+          >
+            {formatBeatmapNumber(first.values.stars, 2)} ★
+          </strong>
+        </span>
+      )}
+      <span className={styles.drawerTimingChip}>
+        <span>
+          {formatBeatmapNumber(timing.bpm)} {tr("BPM")}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{formatBeatmapDuration(timing.duration)}</span>
+        {maxCombo != null && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span title={tr("Max combo")}>
+              <span className="sr-only">{tr("Max combo")} </span>
+              {`${formatBeatmapNumber(maxCombo)}×`}
+            </span>
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function DrawerBidButton({ beatmapId }: { beatmapId: number }) {
+  const tr = useAppTranslations();
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`secondary ${styles.drawerBidPill}`}
+      title={tr("Copy beatmap ID: {id}", { id: beatmapId })}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(String(beatmapId));
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1100);
+        } catch {
+          // Clipboard unavailable in restricted contexts
+        }
+      }}
+    >
+      {copied ? tr("Copied") : `${tr("BID")} ${beatmapId}`}
+    </button>
+  );
+}
+
 function CommentItem({
   comment: c,
+  isOwn,
   canManage,
   writeUrl,
   candidateId,
@@ -74,6 +234,7 @@ function CommentItem({
   onSelectBid,
 }: {
   comment: CandidateComments[number];
+  isOwn: boolean;
   canManage: boolean;
   writeUrl: string;
   candidateId?: string;
@@ -128,116 +289,153 @@ function CommentItem({
     setError("");
     setMode(next);
   }
+  const itemClasses = [
+    styles.commentCard,
+    isOwn ? styles.commentCardOwn : "",
+    mode === "edit" ? styles.commentCardEditing : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <li>
-      <div className={styles.commentHeading}>
-        <p className="small">
-          <a
-            className="text-link"
-            href={`https://osu.ppy.sh/users/${c.authorId}`}
+    <li className={itemClasses}>
+      <div className={styles.commentAvatar}>
+        <Avatar osuId={c.authorId} username={c.authorName} />
+      </div>
+      <div className={styles.commentContent}>
+        <div className={styles.commentHeading}>
+          <div className={styles.commentMetaLeft}>
+            <a
+              className={styles.commentAuthor}
+              href={`https://osu.ppy.sh/users/${c.authorId}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {c.authorName}
+            </a>
+            {isOwn && <span className={styles.commentYouTag}>{tr("You")}</span>}
+            <span className={styles.commentTime}>
+              <Stamp value={c.createdAt} />
+            </span>
+          </div>
+          {canManage && mode === null && (
+            <div className={styles.commentActions}>
+              <button
+                type="button"
+                className="secondary mappool-icon-action"
+                disabled={busy}
+                aria-label={tr("Edit")}
+                title={tr("Edit")}
+                ref={editTrigger}
+                onClick={() => begin("edit")}
+              >
+                <MappoolActionIcon kind="edit" />
+              </button>
+              <button
+                type="button"
+                className={`secondary mappool-icon-action ${styles.commentDeleteIconBtn}`}
+                disabled={busy}
+                aria-label={tr("Delete")}
+                title={tr("Delete")}
+                ref={deleteTrigger}
+                onClick={() => begin("delete")}
+              >
+                <MappoolActionIcon kind="remove" />
+              </button>
+            </div>
+          )}
+        </div>
+        {mode === "edit" ? (
+          <form
+            className={styles.commentEditForm}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save("comment_edit");
+            }}
           >
-            <strong>{c.authorName}</strong>
-          </a>{" "}
-          <span className="muted">
-            · <Stamp value={c.createdAt} />
-          </span>
-        </p>
-        {canManage && mode === null && (
-          <div className={styles.commentActions}>
-            <button
-              type="button"
-              className="secondary mappool-icon-action"
-              disabled={busy}
-              aria-label={tr("Edit")}
-              title={tr("Edit")}
-              ref={editTrigger}
-              onClick={() => begin("edit")}
-            >
-              <MappoolActionIcon kind="edit" />
-            </button>
-            <button
-              type="button"
-              className="secondary mappool-icon-action"
-              disabled={busy}
-              aria-label={tr("Delete")}
-              title={tr("Delete")}
-              ref={deleteTrigger}
-              onClick={() => begin("delete")}
-            >
-              <MappoolActionIcon kind="remove" />
-            </button>
+            <label className={`field ${styles.commentEditField}`}>
+              <span className="sr-only">{tr("Edit comment")}</span>
+              <textarea
+                ref={editor}
+                value={draft}
+                disabled={busy}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    (event.metaKey || event.ctrlKey) &&
+                    event.key === "Enter" &&
+                    !busy &&
+                    draft.trim()
+                  ) {
+                    event.preventDefault();
+                    void save("comment_edit");
+                  }
+                }}
+                required
+                maxLength={commentLength}
+                rows={3}
+              />
+            </label>
+            <div className={styles.commentEditActions}>
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setMode(null);
+                  setError("");
+                }}
+              >
+                {tr("Cancel")}
+              </button>
+              <button disabled={busy || !draft.trim()}>{tr("Save")}</button>
+            </div>
+          </form>
+        ) : (
+          <CommentBodyWithBids body={c.body} onSelectBid={onSelectBid} />
+        )}
+        {mode === "delete" && (
+          <div
+            className={styles.commentDeleteConfirm}
+            role="group"
+            aria-label={tr("Delete this comment?")}
+          >
+            <p>{tr("Delete this comment?")}</p>
+            <div className={styles.commentDeleteActions}>
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setMode(null);
+                  setError("");
+                }}
+              >
+                {tr("Cancel")}
+              </button>
+              <button
+                type="button"
+                className={styles.commentDeleteConfirmBtn}
+                disabled={busy}
+                ref={deleteConfirmation}
+                onClick={() => void save("comment_delete")}
+              >
+                {tr("Confirm delete")}
+              </button>
+            </div>
           </div>
         )}
+        {busy && (
+          <p className={styles.commentStatus} role="status">
+            {tr("Working…")}
+          </p>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {tr(error)}
+          </p>
+        )}
       </div>
-      {mode === "edit" ? (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save("comment_edit");
-          }}
-        >
-          <label className="field">
-            <span>{tr("Edit comment")}</span>
-            <textarea
-              ref={editor}
-              value={draft}
-              disabled={busy}
-              onChange={(event) => setDraft(event.target.value)}
-              required
-              maxLength={commentLength}
-              rows={3}
-            />
-          </label>
-          <div className={styles.commentActions}>
-            <button disabled={busy || !draft.trim()}>{tr("Save")}</button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => {
-                setMode(null);
-                setError("");
-              }}
-            >
-              {tr("Cancel")}
-            </button>
-          </div>
-        </form>
-      ) : (
-        <CommentBodyWithBids body={c.body} onSelectBid={onSelectBid} />
-      )}
-      {mode === "delete" && (
-        <div role="group" aria-label={tr("Delete this comment?")}>
-          <p>{tr("Delete this comment?")}</p>
-          <div className={styles.commentActions}>
-            <button
-              type="button"
-              disabled={busy}
-              ref={deleteConfirmation}
-              onClick={() => void save("comment_delete")}
-            >
-              {tr("Confirm delete")}
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => {
-                setMode(null);
-                setError("");
-              }}
-            >
-              {tr("Cancel")}
-            </button>
-          </div>
-        </div>
-      )}
-      {busy && <p role="status">{tr("Working…")}</p>}
-      {error && (
-        <p className="error" role="alert">
-          {tr(error)}
-        </p>
-      )}
     </li>
   );
 }
@@ -245,6 +443,7 @@ function CommentItem({
 export function DiscussionDrawer({
   id,
   map,
+  badge,
   readUrl,
   writeUrl,
   candidateId,
@@ -262,7 +461,13 @@ export function DiscussionDrawer({
   onSelectBid,
 }: {
   id: string;
-  map: { beatmapId: number; metadata: BeatmapMetadata; commentCount?: number };
+  map: {
+    beatmapId: number;
+    metadata: BeatmapMetadata;
+    commentCount?: number;
+    category?: CandidateCategory;
+  };
+  badge?: { label: string; category: CandidateCategory };
   readUrl: string;
   writeUrl: string;
   candidateId?: string;
@@ -294,7 +499,7 @@ export function DiscussionDrawer({
     const input = composer.current;
     if (!input) return;
     input.style.height = "auto";
-    input.style.height = `${input.scrollHeight + 2}px`;
+    input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
   }, [draft]);
 
   useEffect(() => {
@@ -365,6 +570,14 @@ export function DiscussionDrawer({
   const count = comments?.length ?? map.commentCount;
   const label =
     count == null ? tr("Comments") : tr("Comments ({count})", { count });
+  const effectiveCategory = badge?.category ?? map.category;
+  const fullHintText = tr(
+    "Use #BID (e.g. #4512389) for clickable beatmap previews. Up to {count} characters per comment; {limit} comments per map.",
+    { count: commentLength, limit: commentLimit },
+  );
+  const fullMapLabel = map.metadata.difficulty
+    ? `${map.metadata.title} [${map.metadata.difficulty}]`
+    : map.metadata.title;
 
   const aside = (
     <aside
@@ -379,10 +592,21 @@ export function DiscussionDrawer({
     >
       <div className={styles.drawerHeader}>
         <div className={styles.drawerTopRow}>
-          <h3>{label}</h3>
+          <div className={styles.drawerTitleWrap}>
+            <h3>{tr("Comments")}</h3>
+            {count != null && (
+              <span className={styles.drawerCountPill} aria-hidden="true">
+                {count}
+              </span>
+            )}
+          </div>
           <div className={styles.drawerNav}>
             {onStep && (
-              <>
+              <div
+                className={styles.drawerStepGroup}
+                role="group"
+                aria-label={tr("Switch map")}
+              >
                 <button
                   type="button"
                   className={`secondary ${styles.drawerNavBtn}`}
@@ -401,7 +625,7 @@ export function DiscussionDrawer({
                 >
                   ↓
                 </button>
-              </>
+              </div>
             )}
             <button
               type="button"
@@ -425,24 +649,50 @@ export function DiscussionDrawer({
             </button>
           </div>
         </div>
-        <div className={styles.drawerMapSummary}>
-          <div className={styles.drawerMapCover}>
-            <BeatmapCover setId={map.metadata.setId} compact />
+        <div className={styles.drawerMapCard}>
+          <div className={styles.drawerMapSummary}>
+            <div className={styles.drawerMapCover}>
+              <BeatmapCover setId={map.metadata.setId} compact />
+            </div>
+            <div className={styles.drawerMapMeta}>
+              <div className={styles.drawerMapBadges}>
+                {badge && (
+                  <span
+                    className={styles.drawerModPill}
+                    data-category={badge.category}
+                  >
+                    {badge.label}
+                  </span>
+                )}
+                <DrawerBidButton beatmapId={map.beatmapId} />
+              </div>
+              <a
+                className={styles.drawerMapTitle}
+                href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
+                target="_blank"
+                rel="noreferrer"
+                title={fullMapLabel}
+              >
+                {map.metadata.title}
+                {map.metadata.difficulty ? (
+                  <>
+                    {" "}
+                    <span className={styles.drawerMapDiff}>
+                      [{map.metadata.difficulty}]
+                    </span>
+                  </>
+                ) : null}
+              </a>
+            </div>
           </div>
-          <div className={styles.drawerMapMeta}>
-            <a
-              className={styles.drawerMapTitle}
-              href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {map.metadata.title} [{map.metadata.difficulty}]
-            </a>
-            <p className={styles.drawerMapStats}>
-              {tr("BID")} {map.beatmapId}
-            </p>
-            {summary}
-          </div>
+          {summary ??
+            (effectiveCategory ? (
+              <DrawerMapStats
+                beatmapId={map.beatmapId}
+                category={effectiveCategory}
+                metadata={map.metadata}
+              />
+            ) : null)}
         </div>
       </div>
 
@@ -451,26 +701,53 @@ export function DiscussionDrawer({
         aria-busy={comments === null && !error}
       >
         {comments?.length === 0 && (
-          <p className="muted small">{tr("No comments yet.")}</p>
+          <div className={styles.drawerEmpty}>
+            <div className={styles.drawerEmptyIcon} aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+                <path
+                  d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H10l-4.2 3.15A.5.5 0 0 1 5 18.75V6.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+            <strong>{tr("No comments yet.")}</strong>
+            {writable && (
+              <p>
+                {tr(
+                  "Share your notes below. Mention #BID (e.g. #4512389) for a clickable beatmap preview.",
+                )}
+              </p>
+            )}
+          </div>
         )}
         <ol className={styles.comments} tabIndex={0} aria-label={label}>
-          {displayedComments.map((c) => (
-            <CommentItem
-              key={c.id}
-              comment={c}
-              canManage={writable && viewerId === c.authorId}
-              writeUrl={writeUrl}
-              candidateId={candidateId}
-              onSelectBid={onSelectBid}
-              onChange={async (deleted) => {
-                await load();
-                await onChange?.();
-                if (deleted) refreshTrigger.current?.focus();
-              }}
-            />
-          ))}
+          {displayedComments.map((c) => {
+            const isOwn = viewerId === c.authorId;
+            return (
+              <CommentItem
+                key={c.id}
+                comment={c}
+                isOwn={isOwn}
+                canManage={writable && isOwn}
+                writeUrl={writeUrl}
+                candidateId={candidateId}
+                onSelectBid={onSelectBid}
+                onChange={async (deleted) => {
+                  await load();
+                  await onChange?.();
+                  if (deleted) refreshTrigger.current?.focus();
+                }}
+              />
+            );
+          })}
         </ol>
-        {busy && <p role="status">{tr("Working…")}</p>}
+        {busy && (
+          <p className={styles.drawerStatus} role="status">
+            {tr("Working…")}
+          </p>
+        )}
         {error && (
           <p className="error" role="alert">
             {tr(error)}
@@ -478,10 +755,10 @@ export function DiscussionDrawer({
         )}
       </div>
 
-      {writable && (
+      {writable ? (
         <div className={styles.drawerComposerWrap}>
           <form
-            className={styles.composer}
+            className={styles.composerForm}
             onSubmit={async (event) => {
               event.preventDefault();
               if (pending.current) return;
@@ -515,30 +792,60 @@ export function DiscussionDrawer({
               }
             }}
           >
-            <label className={`field ${styles.composerField}`}>
-              <span className="sr-only">{tr("Your comment")}</span>
-              <textarea
-                ref={composer}
-                placeholder={tr("Your comment")}
-                aria-describedby={hintId}
-                value={draft}
-                disabled={busy}
-                onChange={(event) => onDraftChange(event.target.value)}
-                required
-                maxLength={commentLength}
-                rows={2}
-              />
-            </label>
-            <button disabled={busy || !draft.trim()}>
-              {busy ? tr("Working…") : tr("Post comment")}
-            </button>
-            <p id={hintId} className={`small muted ${styles.composerHint}`}>
-              {tr(
-                "Use #BID (e.g. #4512389) for clickable beatmap previews. Up to {count} characters per comment; {limit} comments per map.",
-                { count: commentLength, limit: commentLimit },
-              )}
-            </p>
+            <div className={styles.composerShell}>
+              <label className={`field ${styles.composerField}`}>
+                <span className="sr-only">{tr("Your comment")}</span>
+                <textarea
+                  ref={composer}
+                  placeholder={tr("Your comment")}
+                  aria-describedby={hintId}
+                  value={draft}
+                  disabled={busy}
+                  onChange={(event) => onDraftChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      (event.metaKey || event.ctrlKey) &&
+                      event.key === "Enter" &&
+                      !busy &&
+                      draft.trim()
+                    ) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  required
+                  maxLength={commentLength}
+                  rows={2}
+                />
+              </label>
+              <div className={styles.composerFoot}>
+                <div className={styles.composerMeta}>
+                  <span className={styles.composerHintTag} title={fullHintText}>
+                    {"#BID"}
+                  </span>
+                  <span className={styles.composerCounter}>
+                    {`${draft.length} / ${commentLength} · ⌘/Ctrl + Enter`}
+                  </span>
+                  <span id={hintId} className="sr-only">
+                    {fullHintText}
+                  </span>
+                </div>
+                <button
+                  type="submit"
+                  className={styles.composerSubmit}
+                  disabled={busy || !draft.trim()}
+                >
+                  {busy ? tr("Working…") : tr("Post comment")}
+                </button>
+              </div>
+            </div>
           </form>
+        </div>
+      ) : (
+        <div className={styles.drawerComposerWrap}>
+          <p className={styles.drawerReadonlyBar}>
+            {tr("Read-only mode. Comments cannot be posted or edited.")}
+          </p>
         </div>
       )}
     </aside>
