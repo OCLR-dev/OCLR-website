@@ -1,0 +1,671 @@
+.root {
+  --rg-pending-bg: #fff6e5;
+  --rg-pending-bd: #f0c36d;
+  --rg-pending-fg: #8c5308;
+  --rg-deferred-bg: #eef4ff;
+  --rg-deferred-bd: #b7cef9;
+  --rg-deferred-fg: #1d4ed8;
+  --rg-accepted-bg: #ecf9f1;
+  --rg-accepted-bd: #9fd8b7;
+  --rg-accepted-fg: #146c3c;
+  --rg-rejected-bg: #fef0f1;
+  --rg-rejected-bd: #f1a7ae;
+  --rg-rejected-fg: #b42334;
+  --rg-withdrawn-bg: #f1f2f7;
+  --rg-withdrawn-bd: #d5d8e5;
+  --rg-withdrawn-fg: #5c6078;
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"])) .root {
+  --rg-pending-bg: #2c210e;
+  --rg-pending-bd: #7a5417;
+  --rg-pending-fg: #fcd37b;
+  --rg-deferred-bg: #15223e;
+  --rg-deferred-bd: #2e4f8f;
+  --rg-deferred-fg: #93c5fd;
+  --rg-accepted-bg: #112a1f;
+  --rg-accepted-bd: #246847;
+  --rg-accepted-fg: #6ee7a8;
+  --rg-rejected-bg: #2e151a;
+  --rg-rejected-bd: #7f2936;
+  --rg-rejected-fg: #fca5af;
+  --rg-withdrawn-bg: #222638;
+  --rg-withdrawn-bd: #3d435e;
+  --rg-withdrawn-fg: #a4abc6;
+}
+
+.root :global(.page-heading) {
+  margin-bottom: 0;
+}
+
+/* 1. Command Action Strip */
+.actionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.72rem 0.95rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.85rem;
+  background: var(--site-surface);
+  box-shadow: 0 8px 24px -18px var(--site-soft-shadow);
+  min-width: 0;
+}
+
+.actionSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.48rem;
+  min-width: 0;
+}
+
+.totalReadout {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--site-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.scopePill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.root.root.root.root :global(.registration-review-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin: 0;
+  max-width: 100%;
+}
+
+.root.root.root.root :global(.registration-review-actions) > button,
+.root.root.root.root :global(.registration-transfer-actions) > button,
+.root.root.root.root
+  :global(.registration-transfer-actions)
+  :global(.registration-export)
+  > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+
+.root.root.root.root :global(.registration-transfer-actions) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.actionDivider {
+  width: 1px;
+  height: 1.25rem;
+  background: var(--site-border);
+  flex-shrink: 0;
+}
+
+.root.root.root.root :global(.registration-export-options) {
+  min-width: 14rem;
+  padding: 0.32rem;
+  border-radius: 0.68rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  box-shadow: 0 12px 28px var(--site-dialog-shadow, rgba(0, 0, 0, 0.2));
+}
+
+.root.root.root.root :global(.registration-export-hint) {
+  padding: 0.3rem 0.55rem 0.4rem;
+  margin-bottom: 0.15rem;
+  border-bottom: 1px solid var(--site-border);
+  font-size: 0.69rem;
+  font-weight: 750;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.root.root.root.root :global(.registration-export-options) a {
+  min-height: 34px;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.42rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* 2. Unified Queue Frame */
+.queueFrame {
+  border: 1px solid var(--site-border);
+  border-radius: 0.9rem;
+  background: var(--site-surface);
+  box-shadow: 0 8px 24px -18px var(--site-soft-shadow);
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* 1-Click Status Tab Strip */
+.statusStrip {
+  display: flex;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0 0.7rem;
+  background: var(--site-raised);
+  border-bottom: 1px solid var(--site-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.statusStrip::-webkit-scrollbar {
+  display: none;
+}
+
+.statusTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.62rem 0.7rem;
+  border-bottom: 2.5px solid transparent;
+  color: var(--site-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.statusTab:is(:hover, :focus-visible) {
+  color: var(--site-foreground);
+}
+
+.statusTab[aria-current="page"] {
+  color: var(--site-accent-strong, var(--site-accent));
+  border-bottom-color: var(--site-accent);
+}
+
+.statusTabDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.statusTabDot[data-status="pending"] {
+  background: var(--rg-pending-fg);
+}
+
+.statusTabDot[data-status="deferred"] {
+  background: var(--rg-deferred-fg);
+}
+
+.statusTabDot[data-status="accepted"] {
+  background: var(--rg-accepted-fg);
+}
+
+.statusTabDot[data-status="rejected"] {
+  background: var(--rg-rejected-fg);
+}
+
+.statusTabDot[data-status="withdrawn"] {
+  background: var(--rg-withdrawn-fg);
+}
+
+.tabCount {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.04rem 0.42rem;
+  border-radius: 999px;
+  background: var(--site-tint);
+  border: 1px solid var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.69rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Search & Filter Toolbar */
+.searchToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--site-border);
+  background: var(--site-surface);
+}
+
+.root.root.root.root form.searchForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+  flex: 1 1 20rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.searchField {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.editionField {
+  flex: 0 1 13rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.root.root.root.root form.searchForm input.searchInput,
+.root.root.root.root form.searchForm select.editionSelect {
+  width: 100%;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 0.62rem;
+  border-radius: 0.46rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  font-size: 0.79rem;
+}
+
+.root.root.root.root form.searchForm input.searchInput:focus,
+.root.root.root.root form.searchForm select.editionSelect:focus {
+  background: var(--site-surface);
+}
+
+.root.root.root.root form.searchForm button.filterSubmit,
+.root.root.root.root form.searchForm a.clearLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 0.72rem;
+  border-radius: 0.46rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+
+.root.root.root.root form.searchForm a.clearLink {
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-secondary-text);
+}
+
+.root.root.root.root form.searchForm a.clearLink:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.rangeMeta {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* High-Density Table */
+.root.root.root.root :global(.table-scroll) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.root.root.root.root table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+
+.root.root.root.root thead th {
+  padding: 0.48rem 0.9rem;
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+  background: var(--site-raised);
+  border-bottom: 1px solid var(--site-border);
+  white-space: nowrap;
+}
+
+.root.root.root.root thead th.colRight,
+.root.root.root.root tbody td.colRight {
+  text-align: right;
+}
+
+.root.root.root.root tbody tr {
+  border-bottom: 1px solid var(--site-border);
+  transition: background-color 110ms ease;
+}
+
+.root.root.root.root tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.root.root.root.root tbody tr:hover {
+  background: color-mix(in srgb, var(--site-raised) 65%, var(--site-surface));
+}
+
+.root.root.root.root tbody td {
+  padding: 0.5rem 0.9rem;
+  vertical-align: middle;
+}
+
+.root.root.root.root :global(.registration-player) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.58rem;
+  font-weight: 750;
+  color: var(--site-foreground);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.root.root.root.root :global(.registration-player:is(:hover, :focus-visible)) {
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.root.root.root.root :global(.registration-player .avatar) {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 0.42rem;
+}
+
+.idChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.36rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.idChip:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+/* Semantic Status Badges */
+.root.root.root.root tbody :global(.badge) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.16rem 0.56rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  font-size: 0.73rem;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.root.root.root.root tbody :global(.badge)::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.root.root.root.root tbody :global(.badge.status-pending) {
+  background: var(--rg-pending-bg);
+  border-color: var(--rg-pending-bd);
+  color: var(--rg-pending-fg);
+}
+
+.root.root.root.root tbody :global(.badge.status-deferred) {
+  background: var(--rg-deferred-bg);
+  border-color: var(--rg-deferred-bd);
+  color: var(--rg-deferred-fg);
+}
+
+.root.root.root.root tbody :global(.badge.status-accepted) {
+  background: var(--rg-accepted-bg);
+  border-color: var(--rg-accepted-bd);
+  color: var(--rg-accepted-fg);
+}
+
+.root.root.root.root tbody :global(.badge.status-rejected) {
+  background: var(--rg-rejected-bg);
+  border-color: var(--rg-rejected-bd);
+  color: var(--rg-rejected-fg);
+}
+
+.root.root.root.root tbody :global(.badge.status-withdrawn) {
+  background: var(--rg-withdrawn-bg);
+  border-color: var(--rg-withdrawn-bd);
+  color: var(--rg-withdrawn-fg);
+}
+
+.timeCell {
+  font-size: 0.77rem;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.root.root.root.root tbody a.reviewLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 0.68rem;
+  border-radius: 0.44rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+  transition:
+    background-color 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease;
+}
+
+.root.root.root.root tbody tr:hover a.reviewLink,
+.root.root.root.root tbody a.reviewLink:is(:hover, :focus-visible) {
+  background: var(--site-primary);
+  border-color: var(--site-primary);
+  color: var(--site-on-primary, #ffffff);
+  transform: none;
+}
+
+.emptyState {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--site-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* Pagination Footer */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.56rem 0.9rem;
+  border-top: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: 0.75rem;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pagerInfo {
+  margin: 0;
+}
+
+.pagerBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.root.root.root.root .pagerBtns > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 0.42rem;
+  font-size: 0.74rem;
+  font-weight: 650;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Responsive Mobile Card Rows */
+@media (max-width: 720px) {
+  .actionDivider {
+    display: none;
+  }
+
+  .root.root.root.root :global(.registration-review-actions) {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .root.root.root.root thead {
+    display: none;
+  }
+
+  .root.root.root.root table,
+  .root.root.root.root tbody {
+    display: block;
+  }
+
+  .root.root.root.root tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.32rem 0.6rem;
+    padding: 0.68rem 0.85rem;
+    align-items: center;
+  }
+
+  .root.root.root.root tbody td {
+    padding: 0;
+  }
+
+  .root.root.root.root tbody td.tdPlayer {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .root.root.root.root tbody td.tdStatus {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .root.root.root.root tbody td.tdId {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .root.root.root.root tbody td.tdEdition {
+    grid-column: 1;
+    grid-row: 3;
+    font-size: 0.74rem;
+    color: var(--site-muted);
+  }
+
+  .root.root.root.root tbody td.tdTime {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .root.root.root.root tbody td.tdAction {
+    grid-column: 2;
+    grid-row: 2 / 5;
+    justify-self: end;
+    text-align: right;
+  }
+}
+
+@media (pointer: coarse) {
+  .root.root.root.root :global(.registration-review-actions) > button,
+  .root.root.root.root :global(.registration-transfer-actions) > button,
+  .root.root.root.root
+    :global(.registration-transfer-actions)
+    :global(.registration-export)
+    > summary,
+  .root.root.root.root form.searchForm button.filterSubmit,
+  .root.root.root.root form.searchForm a.clearLink,
+  .root.root.root.root tbody a.reviewLink,
+  .root.root.root.root .pagerBtns > a {
+    min-height: 44px;
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root.root.root.root tbody tr,
+  .root.root.root.root tbody a.reviewLink,
+  .statusTab {
+    transition: none;
+  }
+}

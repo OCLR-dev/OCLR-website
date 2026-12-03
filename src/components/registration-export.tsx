@@ -3,9 +3,11 @@
 export function RegistrationExport({
   label,
   links,
+  summaryHint,
 }: {
   label: string;
   links: { label: string; href: string }[];
+  summaryHint?: string;
 }) {
   return (
     <details
@@ -29,6 +31,11 @@ export function RegistrationExport({
         </svg>
       </summary>
       <ul className="registration-export-options">
+        {summaryHint && (
+          <li className="registration-export-hint" aria-hidden="true">
+            {summaryHint}
+          </li>
+        )}
         {links.map(({ label, href }) => (
           <li key={href}>
             <a href={href}>{label}</a>

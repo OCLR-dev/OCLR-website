@@ -13,6 +13,20 @@ import { RegistrationExport } from "./registration-export";
 import { PlayerRatingImport } from "./player-rating-import";
 import { importedRatingsEdition } from "@/lib/player-rating-import-contract";
 import { PageHeading } from "@/components/ui";
+import styles from "./registration-list.module.css";
+
+const PAGE_SIZE = 25;
+
+const statusTabs = [
+  { value: "active", label: "Active registrations", dot: null },
+  { value: "pending", label: "pending", dot: "pending" },
+  { value: "deferred", label: "deferred", dot: "deferred" },
+  { value: "accepted", label: "accepted", dot: "accepted" },
+  { value: "rejected", label: "rejected", dot: "rejected" },
+  { value: "withdrawn", label: "withdrawn", dot: "withdrawn" },
+  { value: "", label: "All statuses", dot: null },
+] as const;
+
 export async function RegistrationList({
   actor,
   editionSlug,
@@ -42,6 +56,14 @@ export async function RegistrationList({
     const editions = (await getEditionChoices()).filter((e) =>
       canRead(access, "manage_registrations", e.slug),
     );
+    const currentEdition = editionSlug
+      ? editions.find((e) => e.slug === editionSlug)
+      : undefined;
+    const canManualAdd = Boolean(
+      editionSlug &&
+      permits(access, "manage_registrations", editionSlug) &&
+      currentEdition,
+    );
     const canImportRatings =
       editionSlug === importedRatingsEdition &&
       permits(access, "manage_registrations", editionSlug);
@@ -54,218 +76,313 @@ export async function RegistrationList({
           grant.editionSlug ?? undefined,
         ),
       );
+    const activeTab =
+      statusTabs.find((tab) => tab.value === filters.status) ?? statusTabs[0];
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const rangeStart = total > 0 ? (filters.page - 1) * PAGE_SIZE + 1 : 0;
+    const rangeEnd = total > 0 ? rangeStart + rows.length - 1 : 0;
+    const hasSearchOrEdition = Boolean(
+      filters.q || (!editionSlug && filters.edition),
+    );
+
+    function statusHref(nextStatus: string) {
+      const next = new URLSearchParams();
+      if (filters.q) next.set("q", filters.q);
+      if (!editionSlug && filters.edition) next.set("edition", filters.edition);
+      next.set("status", nextStatus);
+      return `${basePath}?${next.toString()}`;
+    }
+
+    function clearHref() {
+      const next = new URLSearchParams();
+      if (filters.status && filters.status !== "active") {
+        next.set("status", filters.status);
+      }
+      const qs = next.toString();
+      return qs ? `${basePath}?${qs}` : basePath;
+    }
+
     return (
       <section
-        className={`registration-review${editionSlug ? " edition-registration-review" : ""}`}
+        className={`registration-review${editionSlug ? " edition-registration-review" : ""} ${styles.root}`}
       >
         <PageHeading
           eyebrow={tr("REGISTRATION REVIEW")}
           title={tr("Registrations")}
         />
-        <div className="section-title">
-          <p className="muted small">
-            {tr(
-              "{count, plural, one {# matching application} other {# matching applications}}",
-              { count: total },
-            )}
-          </p>
-          <div
-            className="actions registration-review-actions"
-            role="group"
-            aria-label={tr("Registration actions")}
-          >
-            {editionSlug &&
-              permits(access, "manage_registrations", editionSlug) &&
-              editions.find((e) => e.slug === editionSlug) && (
+
+        {/* 1. Grouped Action Command Bar */}
+        <div className={styles.actionBar}>
+          <div className={styles.actionSummary}>
+            <p className={styles.totalReadout}>
+              {tr(
+                "{count, plural, one {# matching application} other {# matching applications}}",
+                { count: total },
+              )}
+            </p>
+            <span className={styles.scopePill}>{tr(activeTab.label)}</span>
+          </div>
+          {(canManualAdd || canExport || canImportRatings) && (
+            <div
+              className="actions registration-review-actions"
+              role="group"
+              aria-label={tr("Registration actions")}
+            >
+              {canManualAdd && currentEdition && (
                 <>
-                  <ManualRegistration
-                    edition={editions.find((e) => e.slug === editionSlug)!}
-                  />
-                  <BulkManualRegistration
-                    edition={editions.find((e) => e.slug === editionSlug)!}
-                  />
+                  <ManualRegistration edition={currentEdition} />
+                  <BulkManualRegistration edition={currentEdition} />
                 </>
               )}
-            {(canExport || canImportRatings) && (
-              <div className="registration-transfer-actions">
-                {canExport && (
-                  <RegistrationExport
-                    label={tr("Export registrations")}
-                    links={[
-                      {
-                        label: tr("Export CSV"),
-                        href: `/api/admin/registrations/export?${query}`,
-                      },
-                      {
-                        label: tr("Export UID (ETX bot)"),
-                        href: `/api/admin/registrations/export?${query}&format=uid`,
-                      },
-                      {
-                        label: tr("Export username (SIP bot)"),
-                        href: `/api/admin/registrations/export?${query}&format=username`,
-                      },
-                    ]}
-                  />
-                )}
-                {canImportRatings && <PlayerRatingImport />}
-              </div>
-            )}
-          </div>
-        </div>
-        <form className="filters" action={basePath} method="get">
-          <label className="field">
-            <span>{tr("Search player or osu! ID")}</span>
-            <input
-              name="q"
-              defaultValue={filters.q}
-              maxLength={100}
-              placeholder={tr("Username or stable osu! ID")}
-            />
-          </label>
-          {!editionSlug && (
-            <label className="field">
-              <span>{tr("Edition")}</span>
-              <select name="edition" defaultValue={filters.edition}>
-                <option value="">{tr("All editions")}</option>
-                {editions.map((e) => (
-                  <option key={e.slug} value={e.slug}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="field">
-            <span>{tr("Status")}</span>
-            <select name="status" defaultValue={filters.status}>
-              <option value="active">{tr("Active registrations")}</option>
-              <option value="">{tr("All statuses")}</option>
-              {["pending", "deferred", "accepted", "rejected", "withdrawn"].map(
-                (status) => (
-                  <option key={status} value={status}>
-                    {tr(status)}
-                  </option>
-                ),
+              {canManualAdd && (canExport || canImportRatings) && (
+                <span className={styles.actionDivider} aria-hidden="true" />
               )}
-            </select>
-          </label>
-          <button type="submit">{tr("Filter")}</button>
-        </form>
-        {rows.length ? (
-          <div
-            className="table-scroll"
-            role="region"
-            tabIndex={0}
-            aria-label={tr(
-              "Registration table; scroll horizontally on small screens",
-            )}
+              {(canExport || canImportRatings) && (
+                <div className="registration-transfer-actions">
+                  {canExport && (
+                    <RegistrationExport
+                      label={tr("Export registrations")}
+                      summaryHint={tr(
+                        "Exports {count, plural, one {# matching application} other {# matching applications}}",
+                        { count: total },
+                      )}
+                      links={[
+                        {
+                          label: tr("Export CSV"),
+                          href: `/api/admin/registrations/export?${query}`,
+                        },
+                        {
+                          label: tr("Export UID (ETX bot)"),
+                          href: `/api/admin/registrations/export?${query}&format=uid`,
+                        },
+                        {
+                          label: tr("Export username (SIP bot)"),
+                          href: `/api/admin/registrations/export?${query}&format=username`,
+                        },
+                      ]}
+                    />
+                  )}
+                  {canImportRatings && <PlayerRatingImport />}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 2. Unified Registration Queue Frame */}
+        <div className={styles.queueFrame}>
+          {/* 1-Click Status Tabs */}
+          <nav
+            className={styles.statusStrip}
+            aria-label={tr("Filter by status")}
           >
-            <table>
-              <caption className="sr-only">
-                {tr("Private registration review, page ")}
-                {filters.page}
-              </caption>
-              <thead>
-                <tr>
-                  {[
-                    "Player",
-                    "osu! ID",
-                    ...(!editionSlug ? ["Edition"] : []),
-                    "Status",
-                    "Submitted",
-                    "Review",
-                  ].map((h) => (
-                    <th key={h} scope="col">
-                      {tr(h)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      {Number.isSafeInteger(r.userId) && r.userId > 0 ? (
-                        <a
-                          className="registration-player context-link"
-                          href={`https://osu.ppy.sh/users/${r.userId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={tr("opens osu! profile in a new tab")}
-                        >
-                          <Avatar osuId={r.userId} username={r.username} />
-                          <span>{r.username}</span>
-                        </a>
-                      ) : (
-                        <span>{r.username}</span>
-                      )}
-                    </td>
-                    <td>
-                      {Number.isSafeInteger(r.userId) && r.userId > 0 ? (
-                        <a
-                          className="context-link"
-                          href={`https://osu.ppy.sh/users/${r.userId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={tr("opens osu! profile in a new tab")}
-                        >
-                          {r.userId}
-                        </a>
-                      ) : (
-                        r.userId
-                      )}
-                    </td>
-                    {!editionSlug && (
-                      <td>
-                        {editions.find((e) => e.slug === r.editionSlug)?.name ??
-                          r.editionSlug}
-                      </td>
-                    )}
-                    <td>
-                      <span className={`badge status-${r.status}`}>
-                        {tr(r.status)}
-                      </span>
-                    </td>
-                    <td>{tr(formatDate(r.createdAt, "UTC", tr.locale))}</td>
-                    <td>
-                      <Link
-                        className="button secondary"
-                        href={`/admin/tournaments/${r.editionSlug}/registrations/${r.id}`}
-                      >
-                        {tr("Review")}
-                        <span className="sr-only"> {r.username}</span>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {statusTabs.map((tab) => {
+              const isCurrent = tab.value === filters.status;
+              return (
+                <Link
+                  key={tab.value || "all"}
+                  href={statusHref(tab.value)}
+                  className={styles.statusTab}
+                  aria-current={isCurrent ? "page" : undefined}
+                >
+                  {tab.dot && (
+                    <span
+                      className={styles.statusTabDot}
+                      data-status={tab.dot}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{tr(tab.label)}</span>
+                  {isCurrent && (
+                    <span className={styles.tabCount}>{total}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Compact Search Toolbar */}
+          <div className={styles.searchToolbar}>
+            <form className={styles.searchForm} action={basePath} method="get">
+              <input type="hidden" name="status" value={filters.status} />
+              <label className={styles.searchField}>
+                <span className="sr-only">
+                  {tr("Search player or osu! ID")}
+                </span>
+                <input
+                  className={styles.searchInput}
+                  name="q"
+                  defaultValue={filters.q}
+                  maxLength={100}
+                  placeholder={tr("Username or stable osu! ID")}
+                />
+              </label>
+              {!editionSlug && (
+                <label className={styles.editionField}>
+                  <span className="sr-only">{tr("Edition")}</span>
+                  <select
+                    className={styles.editionSelect}
+                    name="edition"
+                    defaultValue={filters.edition}
+                  >
+                    <option value="">{tr("All editions")}</option>
+                    {editions.map((e) => (
+                      <option key={e.slug} value={e.slug}>
+                        {e.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <button
+                type="submit"
+                className={`secondary ${styles.filterSubmit}`}
+              >
+                {tr("Filter")}
+              </button>
+              {hasSearchOrEdition && (
+                <Link className={styles.clearLink} href={clearHref()}>
+                  {tr("Clear")}
+                </Link>
+              )}
+            </form>
+            {total > 0 && (
+              <p className={styles.rangeMeta}>
+                {tr("Showing {from}–{to} of {total}", {
+                  from: rangeStart,
+                  to: rangeEnd,
+                  total,
+                })}
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="notice small">
-            {filters.q || filters.status
-              ? tr("No matching registrations.")
-              : tr("No registrations yet.")}
-          </p>
-        )}
-        <nav aria-label={tr("Application pages")} className="actions spaced">
-          {filters.page > 1 && (
-            <Link
-              className="button secondary"
-              href={`${basePath}?${query}&page=${filters.page - 1}`}
+
+          {rows.length ? (
+            <div
+              className="table-scroll"
+              role="region"
+              tabIndex={0}
+              aria-label={tr(
+                "Registration table; scroll horizontally on small screens",
+              )}
             >
-              {tr("← Previous")}
-            </Link>
+              <table>
+                <caption className="sr-only">
+                  {tr("Private registration review, page ")}
+                  {filters.page}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{tr("Player")}</th>
+                    <th scope="col">{tr("osu! ID")}</th>
+                    {!editionSlug && <th scope="col">{tr("Edition")}</th>}
+                    <th scope="col">{tr("Status")}</th>
+                    <th scope="col">{tr("Submitted")}</th>
+                    <th scope="col" className={styles.colRight}>
+                      {tr("Review")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.id}>
+                      <td className={styles.tdPlayer}>
+                        {Number.isSafeInteger(r.userId) && r.userId > 0 ? (
+                          <a
+                            className="registration-player context-link"
+                            href={`https://osu.ppy.sh/users/${r.userId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={tr("opens osu! profile in a new tab")}
+                          >
+                            <Avatar osuId={r.userId} username={r.username} />
+                            <span>{r.username}</span>
+                          </a>
+                        ) : (
+                          <span>{r.username}</span>
+                        )}
+                      </td>
+                      <td className={styles.tdId}>
+                        {Number.isSafeInteger(r.userId) && r.userId > 0 ? (
+                          <a
+                            className={`${styles.idChip} context-link`}
+                            href={`https://osu.ppy.sh/users/${r.userId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={tr("opens osu! profile in a new tab")}
+                          >
+                            {r.userId}
+                          </a>
+                        ) : (
+                          <span className={styles.idChip}>{r.userId}</span>
+                        )}
+                      </td>
+                      {!editionSlug && (
+                        <td className={styles.tdEdition}>
+                          {editions.find((e) => e.slug === r.editionSlug)
+                            ?.name ?? r.editionSlug}
+                        </td>
+                      )}
+                      <td className={styles.tdStatus}>
+                        <span className={`badge status-${r.status}`}>
+                          {tr(r.status)}
+                        </span>
+                      </td>
+                      <td className={`${styles.tdTime} ${styles.timeCell}`}>
+                        {tr(formatDate(r.createdAt, "UTC", tr.locale))}
+                      </td>
+                      <td className={`${styles.tdAction} ${styles.colRight}`}>
+                        <Link
+                          className={`button secondary ${styles.reviewLink}`}
+                          href={`/admin/tournaments/${r.editionSlug}/registrations/${r.id}`}
+                        >
+                          {tr("Review")}
+                          <span className="sr-only"> {r.username}</span>
+                          <span aria-hidden="true">→</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className={styles.emptyState}>
+              {filters.q || filters.status
+                ? tr("No matching registrations.")
+                : tr("No registrations yet.")}
+            </p>
           )}
-          {filters.page * 25 < total && (
-            <Link
-              className="button secondary"
-              href={`${basePath}?${query}&page=${filters.page + 1}`}
-            >
-              {tr("Next →")}
-            </Link>
+
+          {total > 0 && (
+            <nav aria-label={tr("Application pages")} className={styles.pager}>
+              <p className={styles.pagerInfo}>
+                {tr("Page {page} of {pages}", {
+                  page: filters.page,
+                  pages: totalPages,
+                })}
+              </p>
+              <div className={styles.pagerBtns}>
+                {filters.page > 1 && (
+                  <Link
+                    className="button secondary"
+                    href={`${basePath}?${query}&page=${filters.page - 1}`}
+                  >
+                    {tr("← Previous")}
+                  </Link>
+                )}
+                {filters.page * PAGE_SIZE < total && (
+                  <Link
+                    className="button secondary"
+                    href={`${basePath}?${query}&page=${filters.page + 1}`}
+                  >
+                    {tr("Next →")}
+                  </Link>
+                )}
+              </div>
+            </nav>
           )}
-        </nav>
+        </div>
       </section>
     );
   });
