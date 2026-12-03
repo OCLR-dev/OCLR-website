@@ -93,6 +93,21 @@ test("opens a shared beatmap discussion in a draft and hides its entry when publ
   await expect(updatedTrigger).toBeFocused();
   await updatedTrigger.press("Enter");
   await expect(panel).toBeVisible();
+  const mapUrl = "https://osu.ppy.sh/beatmaps/101";
+  await page
+    .context()
+    .route(mapUrl, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<title>Synthetic osu!</title>",
+      }),
+    );
+  const popupPromise = page.waitForEvent("popup");
+  await firstRow.getByRole("link", { name: /Synthetic map 1/ }).click();
+  const popup = await popupPromise;
+  await expect(popup).toHaveURL(mapUrl);
+  await popup.close();
+  await expect(panel).toBeVisible();
   await page.goto("/mappool-actions?discussion&published");
   await expect(page.getByRole("button", { name: /^Comments/ })).toHaveCount(0);
   await firstRow.locator(".beatmap-cover").dblclick();

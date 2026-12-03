@@ -115,6 +115,8 @@ export function BeatmapDetails({
           <a
             className="text-link"
             href={`https://osu.ppy.sh/beatmaps/${beatmapId}`}
+            target="_blank"
+            rel="noopener noreferrer"
           >
             <span className="beatmap-artist">{m.artist} — </span>
             {m.title} ↗
