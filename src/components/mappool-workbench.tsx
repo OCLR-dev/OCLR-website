@@ -1263,9 +1263,6 @@ export function SelectionWorkbench({
                 <div className={styles.colHeader} aria-hidden="true">
                   <span>{tr("Beatmap · Rounds · Skillset")}</span>
                   <span className={styles.colRight}>{tr("Beatmap stats")}</span>
-                  <span className={styles.colRight}>
-                    {tr("Comments & actions")}
-                  </span>
                 </div>
               )}
 
@@ -1420,35 +1417,41 @@ export function SelectionWorkbench({
                           </a>
                         </div>
 
-                        <div className={styles.denseInfo}>
-                          <div className={styles.denseLine2}>
-                            <div className={styles.assignedRounds}>
-                              {assignedRounds.length > 0 ? (
-                                assignedRounds.map((round) => (
-                                  <span
-                                    key={round.id}
-                                    className={styles.assignedRound}
-                                  >
-                                    {round.name}
-                                  </span>
-                                ))
-                              ) : (
-                                <span>{tr("Unassigned")}</span>
-                              )}
-                            </div>
-                            <CandidateSkillsets
-                              key={`${c.id}:${writable}`}
-                              candidateId={c.id}
-                              title={c.metadata.title ?? `BID ${c.beatmapId}`}
-                              tags={c.skillsetTags ?? []}
-                              version={c.skillsetVersion}
-                              url={base}
-                              writable={writable}
-                              inline
-                              onChange={reload}
-                            />
+                        <div className={styles.denseContext}>
+                          <div className={styles.assignedRounds}>
+                            {assignedRounds.length > 0 ? (
+                              assignedRounds.map((round) => (
+                                <span
+                                  key={round.id}
+                                  className={styles.assignedRound}
+                                >
+                                  {round.name}
+                                </span>
+                              ))
+                            ) : (
+                              <span>{tr("Unassigned")}</span>
+                            )}
                           </div>
+                          <CandidateSkillsets
+                            key={`${c.id}:${writable}`}
+                            candidateId={c.id}
+                            title={c.metadata.title ?? `BID ${c.beatmapId}`}
+                            tags={c.skillsetTags ?? []}
+                            version={c.skillsetVersion}
+                            url={base}
+                            writable={writable}
+                            inline
+                            onChange={reload}
+                          />
+                        </div>
 
+                        <div className={styles.denseStats}>
+                          <CandidateStats
+                            difficulty={stats.get(c.id)!.difficulty}
+                          />
+                        </div>
+
+                        <footer className={styles.denseFooter}>
                           <div className={styles.denseMetaLine}>
                             <span>
                               {tr("Added by")}{" "}
@@ -1461,95 +1464,89 @@ export function SelectionWorkbench({
                             </span>
                             <Stamp value={c.createdAt} />
                           </div>
-                        </div>
 
-                        <div className={styles.denseStats}>
-                          <CandidateStats
-                            difficulty={stats.get(c.id)!.difficulty}
-                          />
-                        </div>
+                          <div className={styles.denseActions}>
+                            <button
+                              type="button"
+                              className={`secondary ${styles.commentTrigger}`}
+                              aria-pressed={isSelected}
+                              onClick={() =>
+                                openCandidateDiscussion(c.id, {
+                                  revealDrawer: true,
+                                })
+                              }
+                            >
+                              {tr("Comments ({count})", {
+                                count: c.commentCount,
+                              })}
+                            </button>
 
-                        <div className={styles.denseActions}>
-                          <button
-                            type="button"
-                            className={`secondary ${styles.commentTrigger}`}
-                            aria-pressed={isSelected}
-                            onClick={() =>
-                              openCandidateDiscussion(c.id, {
-                                revealDrawer: true,
-                              })
-                            }
-                          >
-                            {tr("Comments ({count})", {
-                              count: c.commentCount,
-                            })}
-                          </button>
-
-                          <div className={styles.denseActionIcons}>
-                            <BeatmapActions
-                              beatmapId={c.beatmapId}
-                              setId={c.metadata.setId}
-                              searchTitle={c.metadata.title}
-                              compact
-                              showWeb={false}
-                            />
-                            <CandidateHistory slug={slug} candidate={c} />
-                            {writable && (
-                              <CandidateRounds
-                                candidate={c}
-                                rounds={data.rounds}
-                                writable={writable}
-                                base={base}
-                                onChange={reload}
+                            <div className={styles.denseActionIcons}>
+                              <BeatmapActions
+                                beatmapId={c.beatmapId}
+                                setId={c.metadata.setId}
+                                searchTitle={c.metadata.title}
+                                compact
+                                showWeb={false}
                               />
-                            )}
-                            {officialPools && (
-                              <PromoteCandidate
-                                slug={slug}
-                                candidate={c}
-                                initialPools={officialPools}
-                              />
-                            )}
-                            {writable &&
-                              (c.authorId === viewerId || officialPools) && (
-                                <ConfirmMutation
-                                  label={tr("Delete candidate")}
-                                  title={tr("Delete candidate")}
-                                  description={tr(
-                                    "This will remove the candidate from the workbench.",
-                                  )}
-                                  className={`secondary ${styles.iconButton} ${styles.deleteButton}`}
-                                  icon={<MappoolActionIcon kind="remove" />}
-                                  disabled={busy}
-                                  url={base}
-                                  payload={{
-                                    action: "delete",
-                                    confirmed: true,
-                                    candidateId: c.id,
-                                    expectedCategory: c.category,
-                                    expectedCommentCount: c.commentCount,
-                                  }}
-                                  onSuccess={() => {
-                                    setData((current) => ({
-                                      ...current,
-                                      candidates: current.candidates.filter(
-                                        (candidate) => candidate.id !== c.id,
-                                      ),
-                                    }));
-                                    setNotice(tr("Candidate deleted."));
-                                    requestAnimationFrame(() =>
-                                      listRefresh.current?.focus(),
-                                    );
-                                  }}
-                                >
-                                  <p>
-                                    {c.metadata.title} · {tr("BID")}{" "}
-                                    {c.beatmapId}
-                                  </p>
-                                </ConfirmMutation>
+                              <CandidateHistory slug={slug} candidate={c} />
+                              {writable && (
+                                <CandidateRounds
+                                  candidate={c}
+                                  rounds={data.rounds}
+                                  writable={writable}
+                                  base={base}
+                                  onChange={reload}
+                                />
                               )}
+                              {officialPools && (
+                                <PromoteCandidate
+                                  slug={slug}
+                                  candidate={c}
+                                  initialPools={officialPools}
+                                />
+                              )}
+                              {writable &&
+                                (c.authorId === viewerId || officialPools) && (
+                                  <ConfirmMutation
+                                    label={tr("Delete candidate")}
+                                    title={tr("Delete candidate")}
+                                    description={tr(
+                                      "This will remove the candidate from the workbench.",
+                                    )}
+                                    className={`secondary ${styles.iconButton} ${styles.deleteButton}`}
+                                    icon={<MappoolActionIcon kind="remove" />}
+                                    disabled={busy}
+                                    url={base}
+                                    payload={{
+                                      action: "delete",
+                                      confirmed: true,
+                                      candidateId: c.id,
+                                      expectedCategory: c.category,
+                                      expectedCommentCount: c.commentCount,
+                                    }}
+                                    onSuccess={() => {
+                                      setData((current) => ({
+                                        ...current,
+                                        candidates: current.candidates.filter(
+                                          (candidate) => candidate.id !== c.id,
+                                        ),
+                                      }));
+                                      setNotice(tr("Candidate deleted."));
+                                      requestAnimationFrame(() =>
+                                        listRefresh.current?.focus(),
+                                      );
+                                    }}
+                                  >
+                                    <p>
+                                      {c.metadata.title} · {tr("BID")}{" "}
+                                      {c.beatmapId}
+                                    </p>
+                                  </ConfirmMutation>
+                                )}
+                            </div>
                           </div>
-                        </div>
+                        </footer>
                       </article>
                     </li>
                   );
@@ -1559,7 +1556,11 @@ export function SelectionWorkbench({
                   )
                     return row;
                   return [
-                    <li key={c.category} className={styles.modHeading}>
+                    <li
+                      key={c.category}
+                      className={styles.modHeading}
+                      data-category={c.category}
+                    >
                       <h3 id={categoryAnchor(c.category)} tabIndex={-1}>
                         {categoryName(c.category)}
                       </h3>

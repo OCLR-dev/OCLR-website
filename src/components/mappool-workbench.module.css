@@ -555,7 +555,7 @@
 
 .colHeader {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) 10.75rem 11.75rem;
+  grid-template-columns: 60px minmax(0, 1fr) 10.75rem;
   column-gap: 0.65rem;
   padding: 0.38rem 0.9rem 0.38rem 1.05rem;
   background: var(--site-raised);
@@ -638,10 +638,12 @@
 
 .modHeading h3 {
   margin: 0;
-  padding: 0.24rem 0.9rem;
-  background: var(--site-raised);
-  color: var(--site-foreground);
-  font-size: 0.76rem;
+  padding: 0.27rem 0.9rem;
+  padding-inline-start: calc(0.9rem - 4px);
+  border-inline-start: 4px solid var(--wb-cat-bd, var(--site-border));
+  background: var(--wb-cat-bg, var(--site-raised));
+  color: var(--wb-cat-fg, var(--site-foreground));
+  font-size: 0.8rem;
   font-weight: 750;
   scroll-margin-block-start: 6rem;
 }
@@ -649,10 +651,13 @@
 .denseRow {
   position: relative;
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) 10.75rem 11.75rem;
-  grid-template-rows: auto auto;
+  grid-template-columns: 60px minmax(0, 1fr) 10.75rem;
+  grid-template-areas:
+    "cover title title"
+    "cover context stats"
+    "cover footer footer";
   column-gap: 0.65rem;
-  row-gap: 0.28rem;
+  row-gap: 0.32rem;
   align-items: center;
   padding: 0.52rem 0.9rem 0.52rem 1.05rem;
   background: var(--site-surface);
@@ -681,9 +686,8 @@
 }
 
 .denseCover {
-  grid-column: 1;
-  grid-row: 1 / -1;
-  align-self: center;
+  grid-area: cover;
+  align-self: start;
   width: 60px;
   height: 44px;
   border-radius: 0.42rem;
@@ -706,19 +710,10 @@
 }
 
 .denseLine1 {
-  grid-column: 2 / -1;
-  grid-row: 1;
+  grid-area: title;
   display: flex;
   align-items: center;
   gap: 0.16rem 0.42rem;
-  min-width: 0;
-}
-
-.denseInfo {
-  grid-column: 2;
-  grid-row: 2;
-  display: grid;
-  gap: 0.22rem;
   min-width: 0;
 }
 
@@ -820,7 +815,7 @@
   container-type: inline-size;
   white-space: nowrap;
   line-height: 1.3;
-  font-size: 0.88rem;
+  font-size: 0.96rem;
   color: var(--site-foreground);
   text-decoration: none;
 }
@@ -851,8 +846,14 @@
   }
 }
 
+.denseIdentity strong {
+  font-weight: 800;
+}
+
 .denseTitleArtist {
+  font-size: 0.8rem;
   font-weight: 550;
+  color: var(--site-secondary-text);
 }
 
 .denseDiff {
@@ -862,8 +863,8 @@
   overflow-wrap: anywhere;
 }
 
-/* Line 2: Intended rounds and skillsets */
-.denseLine2 {
+.denseContext {
+  grid-area: context;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -971,17 +972,35 @@
   transform: none;
 }
 
-.denseMetaLine {
-  display: grid;
-  gap: 0.1rem;
-  font-size: 0.71rem;
-  color: var(--site-muted);
+.denseFooter {
+  grid-area: footer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.65rem;
+  min-width: 0;
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--site-border);
 }
 
-/* Column 2: Tabular Dense Stats */
+.denseMetaLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.1rem;
+  min-width: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--site-muted);
+  overflow-wrap: anywhere;
+}
+
+.denseMetaLine :global(.text-link) {
+  color: inherit;
+}
+
 .denseStats {
-  grid-column: 3;
-  grid-row: 2;
+  grid-area: stats;
   display: grid;
   gap: 0.35rem;
   justify-items: end;
@@ -1049,15 +1068,14 @@
   background: transparent;
 }
 
-/* Column 3: Comment Trigger + Compact Action Icons */
 .denseActions {
-  grid-column: 4;
-  grid-row: 2;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.34rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.32rem;
   min-width: 0;
+  margin-inline-start: auto;
 }
 
 .workbench.workbench.workbench.workbench button.commentTrigger {
@@ -1097,7 +1115,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.22rem;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .workbench.workbench.workbench.workbench
@@ -2125,44 +2143,18 @@
   }
 
   .denseRow {
-    grid-template-columns: 56px minmax(0, 1fr);
-    grid-template-rows: auto;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "cover title title"
+      "context context stats"
+      "footer footer footer";
     column-gap: 0.6rem;
     row-gap: 0.35rem;
   }
 
   .denseCover {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: start;
     width: 56px;
     height: 42px;
-  }
-
-  .denseLine1 {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .denseInfo {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-
-  .denseStats {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-
-  .denseActions {
-    grid-column: 1 / -1;
-    grid-row: auto;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding-top: 0.35rem;
-    border-top: 1px dashed var(--site-border);
   }
 
   .importerForm {
@@ -2174,34 +2166,68 @@
   }
 }
 
-@media (min-width: 481px) and (max-width: 820px) {
+@media (max-width: 480px) {
   .denseRow {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
+    padding-block: 0.4rem;
+    row-gap: 0.24rem;
   }
 
   .denseLine1 {
-    grid-column: 2 / -1;
-  }
-
-  .denseInfo {
-    grid-column: 1 / 3;
-    grid-row: 2;
-  }
-
-  .denseStats {
-    grid-column: 3;
-    grid-row: 2;
-    justify-items: end;
-  }
-}
-
-@media (max-width: 480px) {
-  .denseStats .denseStatSet:not([data-free-mod]) {
-    display: flex;
-    flex-direction: row-reverse;
     flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0.65rem;
+  }
+
+  .denseIdentity {
+    flex: 1 0 100%;
+  }
+
+  .denseFooter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "uploader comments"
+      "time time"
+      "actions actions";
+  }
+
+  .denseMetaLine,
+  .denseActions {
+    display: contents;
+  }
+
+  .denseMetaLine > span {
+    grid-area: uploader;
+    display: flex;
+    align-items: baseline;
+    gap: 0.2rem;
+    white-space: nowrap;
+  }
+
+  .workbench .denseMetaLine > time {
+    grid-area: time;
+    white-space: normal;
+  }
+
+  .denseMetaLine :global(.text-link) {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .denseFooter .commentTrigger {
+    grid-area: comments;
+  }
+
+  .denseFooter .denseActionIcons {
+    grid-area: actions;
+    gap: 2px;
+    margin-inline: -0.7rem;
+    padding-inline-end: 2px;
+  }
+
+  .workbench.workbench.workbench.workbench
+    .denseActionIcons
+    > :global(.beatmap-actions) {
+    gap: inherit;
   }
 }
 
@@ -2223,10 +2249,6 @@
 }
 
 @media (pointer: coarse) {
-  .denseActionIcons {
-    flex-wrap: wrap;
-  }
-
   .workbench.workbench.workbench.workbench .denseActionIcons > button,
   .workbench.workbench.workbench.workbench
     .denseActionIcons
