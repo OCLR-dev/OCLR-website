@@ -35,7 +35,17 @@ export async function readDraftData(tx: Reader, slug: string) {
     .from(draftSessions)
     .where(eq(draftSessions.editionSlug, slug));
   const [edition] = await tx
-    .select()
+    .select({
+      slug: editionState.slug,
+      configuration: editionState.configuration,
+      configurationVersion: editionState.configurationVersion,
+      createdAt: editionState.createdAt,
+      configurationUpdatedAt: editionState.configurationUpdatedAt,
+      lockedAt: editionState.lockedAt,
+      registrationPausedAt: editionState.registrationPausedAt,
+      setupVersion: editionState.setupVersion,
+      poolPublished: editionState.poolPublished,
+    })
     .from(editionState)
     .where(eq(editionState.slug, slug));
   const teamRows = await tx
