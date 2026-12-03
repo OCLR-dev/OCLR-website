@@ -1,15 +1,15 @@
 .sheet {
-  --mp-nm: #3b82f6;
+  --mp-nm: #5e6470;
   --mp-nm-ink: #ffffff;
-  --mp-hd: #eab308;
-  --mp-hd-ink: #1f1702;
-  --mp-hr: #ef4444;
+  --mp-hd: #936900;
+  --mp-hd-ink: #ffffff;
+  --mp-hr: #b0171a;
   --mp-hr-ink: #ffffff;
-  --mp-dt: #a855f7;
+  --mp-dt: #5935a8;
   --mp-dt-ink: #ffffff;
-  --mp-fm: #10b981;
+  --mp-fm: #135d9e;
   --mp-fm-ink: #ffffff;
-  --mp-tb: #ec4899;
+  --mp-tb: #2e661b;
   --mp-tb-ink: #ffffff;
   display: grid;
   gap: 0.5rem;
@@ -187,6 +187,7 @@
   border-radius: 0.34rem;
   background: var(--row-mod, var(--site-accent));
   color: var(--row-mod-ink, #ffffff);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
   font-size: 0.72rem;
   font-weight: 900;
   letter-spacing: 0.02em;

@@ -29,6 +29,11 @@ describe("map card badge contrast", () => {
       expect(contrast(mod.bg, mod.color)).toBeGreaterThanOrEqual(4.5);
     }
     expect(slotModInfo("HD10")).toEqual(getModInfo("HD"));
+    for (const key of ["NM", "HD", "HR", "FM", "DT", "TB"] as const) {
+      const mod = getModInfo(key);
+      expect(mod.color).toBe("#ffffff");
+      expect(contrast(mod.bg, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    }
     for (const key of [undefined, "unknown"]) {
       const mod = getModInfo(key);
       expect(contrast(mod.bg, mod.color)).toBeGreaterThanOrEqual(4.5);

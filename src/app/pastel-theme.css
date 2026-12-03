@@ -33,12 +33,18 @@ html[data-appearance="cute-pastel"][data-theme="dark"]:not(
 }
 
 html[data-appearance="cute-pastel"] {
+  --site-mod-nm-background: #e5e7ec;
+  --site-mod-nm-foreground: #434955;
   --site-mod-hd-background: #ffe6a3;
   --site-mod-hd-foreground: #674b10;
   --site-mod-hr-background: #ffc6cc;
   --site-mod-hr-foreground: #812d3b;
+  --site-mod-fm-background: #d4e9ff;
+  --site-mod-fm-foreground: #104d86;
   --site-mod-dt-background: #e5d4ff;
   --site-mod-dt-foreground: #573583;
+  --site-mod-tb-background: #d8f0d0;
+  --site-mod-tb-foreground: #245214;
   --site-background: #fff4f8;
   --site-surface: #ffffff;
   --site-raised: #fff0f5;
@@ -770,6 +776,14 @@ html[data-appearance="cute-pastel"]
 
 html[data-appearance="cute-pastel"]
   .themed-site
+  .map-browse-card[data-category="NM"]
+  .map-slot-badge {
+  background: var(--site-mod-nm-background);
+  color: var(--site-mod-nm-foreground);
+}
+
+html[data-appearance="cute-pastel"]
+  .themed-site
   .map-browse-card[data-category="HD"]
   .map-slot-badge {
   background: var(--site-mod-hd-background);
@@ -786,10 +800,33 @@ html[data-appearance="cute-pastel"]
 
 html[data-appearance="cute-pastel"]
   .themed-site
+  .map-browse-card[data-category="FM"]
+  .map-slot-badge {
+  background: var(--site-mod-fm-background);
+  color: var(--site-mod-fm-foreground);
+}
+
+html[data-appearance="cute-pastel"]
+  .themed-site
   .map-browse-card[data-category="DT"]
   .map-slot-badge {
   background: var(--site-mod-dt-background);
   color: var(--site-mod-dt-foreground);
+}
+
+html[data-appearance="cute-pastel"]
+  .themed-site
+  .map-browse-card[data-category="TB"]
+  .map-slot-badge {
+  background: var(--site-mod-tb-background);
+  color: var(--site-mod-tb-foreground);
+}
+
+html[data-appearance="cute-pastel"]
+  .themed-site
+  .mappool-category[data-category="NM"] {
+  --mappool-category-background: var(--site-mod-nm-background);
+  --mappool-category-foreground: var(--site-mod-nm-foreground);
 }
 
 html[data-appearance="cute-pastel"]
@@ -808,6 +845,13 @@ html[data-appearance="cute-pastel"]
 
 html[data-appearance="cute-pastel"]
   .themed-site
+  .mappool-category[data-category="FM"] {
+  --mappool-category-background: var(--site-mod-fm-background);
+  --mappool-category-foreground: var(--site-mod-fm-foreground);
+}
+
+html[data-appearance="cute-pastel"]
+  .themed-site
   .mappool-category[data-category="DT"] {
   --mappool-category-background: var(--site-mod-dt-background);
   --mappool-category-foreground: var(--site-mod-dt-foreground);
@@ -815,10 +859,20 @@ html[data-appearance="cute-pastel"]
 
 html[data-appearance="cute-pastel"]
   .themed-site
+  .mappool-category[data-category="TB"] {
+  --mappool-category-background: var(--site-mod-tb-background);
+  --mappool-category-foreground: var(--site-mod-tb-foreground);
+}
+
+html[data-appearance="cute-pastel"]
+  .themed-site
   .mappool-category:is(
+    [data-category="NM"],
     [data-category="HD"],
     [data-category="HR"],
-    [data-category="DT"]
+    [data-category="FM"],
+    [data-category="DT"],
+    [data-category="TB"]
   )
   .mappool-category-heading {
   background: var(--mappool-category-background);
@@ -828,9 +882,12 @@ html[data-appearance="cute-pastel"]
 html[data-appearance="cute-pastel"]
   .themed-site
   .mappool-category:is(
+    [data-category="NM"],
     [data-category="HD"],
     [data-category="HR"],
-    [data-category="DT"]
+    [data-category="FM"],
+    [data-category="DT"],
+    [data-category="TB"]
   )
   .mappool-category-heading
   :is(h2, h4, h5, strong, span) {
@@ -840,9 +897,12 @@ html[data-appearance="cute-pastel"]
 html[data-appearance="cute-pastel"]
   .themed-site
   .mappool-category:is(
+    [data-category="NM"],
     [data-category="HD"],
     [data-category="HR"],
-    [data-category="DT"]
+    [data-category="FM"],
+    [data-category="DT"],
+    [data-category="TB"]
   )
   .mappool-slot {
   display: inline-block;
