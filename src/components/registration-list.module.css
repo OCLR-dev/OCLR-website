@@ -416,26 +416,19 @@
   border-radius: 0.42rem;
 }
 
-.idChip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.1rem 0.45rem;
-  border-radius: 0.36rem;
-  border: 1px solid var(--site-border);
-  background: var(--site-raised);
+.tdId {
   color: var(--site-secondary-text);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.75rem;
   font-weight: 600;
-  text-decoration: none;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.idChip:is(:hover, :focus-visible) {
-  border-color: var(--site-accent);
-  background: var(--site-tint);
+.tdId a:is(:hover, :focus-visible) {
   color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 /* Semantic Status Badges */
