@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { GROUP_TONE_COUNT } from "@/lib/group-tone";
 import type { publishedTeams } from "@/lib/team-reads";
+import type { TeamRosterProfiles } from "@/lib/team-roster-profiles";
 import Link from "./pending-link";
 import { PlayerCard } from "./player-card";
 import { TeamAvatar } from "./team-avatar";
@@ -14,6 +15,7 @@ type PublishedTiers = Partial<Record<number, number>>;
 function TeamSection({
   team,
   tiers,
+  profiles,
   slug,
   groupName,
   groupTone,
@@ -21,6 +23,7 @@ function TeamSection({
 }: {
   team: PublishedTeam;
   tiers: PublishedTiers;
+  profiles: TeamRosterProfiles;
   slug: string;
   groupName?: string;
   groupTone?: number;
@@ -62,6 +65,7 @@ function TeamSection({
               profileHref={`/players/${person.osuId}?edition=${slug}`}
               roleCode={isCaptain ? "captain" : isCoach ? "coach" : "player"}
               draftTier={isCaptain ? 0 : tiers[person.osuId]}
+              profile={profiles[person.osuId]}
               roleLabel={isCoach ? tr("Coach") : undefined}
             />
           );
@@ -101,11 +105,13 @@ function TeamSection({
 export function PublicTeams({
   teams,
   tiers,
+  profiles = {},
   groups,
   slug,
 }: {
   teams: PublishedTeam[];
   tiers: PublishedTiers;
+  profiles?: TeamRosterProfiles;
   groups: { key: string; name: string; teamIds: string[] }[];
   slug: string;
 }) {
@@ -204,6 +210,7 @@ export function PublicTeams({
               key={team.id}
               team={team}
               tiers={tiers}
+              profiles={profiles}
               position={position}
               slug={slug}
               groupName={teamGroup?.name}

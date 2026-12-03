@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
+import type { TeamRosterProfile } from "@/lib/team-roster-profiles";
 import { Avatar } from "./avatar";
+import { CountryFlag } from "./country-flag";
 import { DraftTierBadge } from "./draft-tier-badge";
 import { PlayerIdBadge } from "./player-id-badge";
 import { Badge } from "./ui";
@@ -14,6 +16,7 @@ export function PlayerCard({
   roleLabel,
   roleCode,
   draftTier,
+  profile,
   team,
   prefetch = false,
 }: {
@@ -23,6 +26,7 @@ export function PlayerCard({
   roleLabel?: string;
   roleCode?: string;
   draftTier?: number;
+  profile?: TeamRosterProfile;
   team?: ReactNode;
   prefetch?: false;
 }) {
@@ -53,12 +57,37 @@ export function PlayerCard({
       </div>
       <div className="archive-player-copy">
         <div className="archive-player-name">
-          <a href={`https://osu.ppy.sh/users/${osuId}/osu`} rel="noreferrer">
-            {username}
-          </a>
+          <span className="archive-player-name-label">
+            {profile?.countryCode && (
+              <CountryFlag code={profile.countryCode} size="small" />
+            )}
+            <a href={`https://osu.ppy.sh/users/${osuId}/osu`} rel="noreferrer">
+              {username}
+            </a>
+          </span>
           {draftTier !== undefined && <DraftTierBadge tier={draftTier} />}
           {roleLabel && <Badge>{roleLabel}</Badge>}
         </div>
+        {profile && (
+          <dl className="archive-player-metrics">
+            <div>
+              <dt>{tr("Global rank")}</dt>
+              <dd>
+                {profile.globalRank === null
+                  ? "—"
+                  : `#${profile.globalRank.toLocaleString(tr.locale)}`}
+              </dd>
+            </div>
+            <div>
+              <dt>PP</dt>
+              <dd>
+                {profile.pp?.toLocaleString(tr.locale, {
+                  maximumFractionDigits: 2,
+                }) ?? "—"}
+              </dd>
+            </div>
+          </dl>
+        )}
         {team && <span className="archive-player-team">{team}</span>}
       </div>
     </li>

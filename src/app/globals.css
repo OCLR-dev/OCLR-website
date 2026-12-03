@@ -6461,6 +6461,37 @@ body:has([data-broadcast]) .site-shell {
   gap: 0.4rem;
   font-weight: 700;
 }
+.archive-player-name-label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0.35rem;
+}
+.archive-player-name-label a {
+  min-width: 0;
+}
+.archive-player-copy:has(.archive-player-metrics) {
+  flex: 1 1 0;
+}
+.archive-player-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0.2rem 0 0;
+}
+.archive-player-metrics > div {
+  flex: 1 0 5rem;
+}
+.archive-player-metrics dt {
+  color: var(--site-muted, var(--color-muted));
+  font-size: var(--text-label);
+}
+.archive-player-metrics dd {
+  margin: 0;
+  font-size: var(--text-support);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .archive-player-team {
   font-size: var(--text-support);
   color: var(--color-muted);
