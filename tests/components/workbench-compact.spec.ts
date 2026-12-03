@@ -127,6 +127,11 @@ test("aligns timing to the right and compares FM base stats with HD and HR", asy
 test("selects a candidate without scrolling and reveals stacked comments on explicit activation", async ({
   page,
 }, info) => {
+  const secondThread = Promise.withResolvers<void>();
+  await page.route("**/candidate-2/comments", async (route) => {
+    await secondThread.promise;
+    await route.fulfill({ json: [] });
+  });
   await page.goto("/workbench-compact?locale=en");
   const first = page.getByRole("article", { name: "BID 5722291" });
   const second = page.getByRole("article", { name: "BID 5722292" });
@@ -146,6 +151,14 @@ test("selects a candidate without scrolling and reveals stacked comments on expl
   if (info.project.name === "mobile") await stamp.tap();
   else await stamp.click();
   await expect(drawer.getByText("BID 5722292", { exact: true })).toBeVisible();
+  try {
+    await expect(drawer.locator('[aria-busy="true"]')).toHaveCount(1);
+    await expect(drawer.getByText("Loading…", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("No comments yet.")).toHaveCount(0);
+  } finally {
+    secondThread.resolve();
+  }
+  await expect(drawer.getByText("No comments yet.")).toBeVisible();
   await expect(
     second.getByRole("button", { name: "Comments (0)" }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -176,6 +189,87 @@ test("selects a candidate without scrolling and reveals stacked comments on expl
     await expect(drawer).toBeInViewport();
     await expect(drawer).toBeFocused();
   }
+});
+
+test("adds candidates in one submit, keeps invalid rows and excludes exhibition from import", async ({
+  page,
+}) => {
+  const lookup = Promise.withResolvers<void>();
+  const writes: unknown[] = [];
+  await page.route(
+    "**/api/admin/tournaments/synthetic/mappool-workbench",
+    async (route) => {
+      const request = route.request();
+      if (request.method() === "GET") {
+        await route.fulfill({ json: { rounds: [], candidates: [] } });
+        return;
+      }
+      const input = request.postDataJSON();
+      writes.push(input);
+      if (input.action === "preview") {
+        await lookup.promise;
+        await route.fulfill({
+          json: {
+            rows: [
+              {
+                line: 1,
+                input: "75",
+                status: "ready",
+                snapshot: { beatmapId: 75, fingerprint: "saved" },
+              },
+              { line: 2, input: "invalid", status: "invalid" },
+              { line: 3, input: "5722291", status: "duplicate" },
+            ],
+          },
+        });
+      } else {
+        await route.fulfill({ json: { added: 1, skipped: 0 } });
+      }
+    },
+  );
+  await page.goto("/workbench-compact?locale=en&exhibitionRound");
+  await page
+    .getByRole("button", { name: "+ Add candidate maps", exact: true })
+    .click();
+  const importer = page.getByRole("region", { name: /Add candidate maps/ });
+  const rounds = importer.getByRole("group", {
+    name: "Intended rounds (multiple)",
+  });
+  await expect(
+    rounds.getByRole("checkbox", { name: /Exhibition/ }),
+  ).toHaveCount(0);
+  await rounds.getByRole("checkbox", { name: /Grand Final/ }).check();
+  const input = importer.getByRole("textbox", {
+    name: "Beatmap IDs or difficulty URLs",
+  });
+  const submit = importer.getByRole("button", {
+    name: "Add candidate maps",
+    exact: true,
+  });
+  await input.fill("75\ninvalid\n5722291");
+  await submit.click();
+  try {
+    await expect(submit).toBeDisabled();
+    await expect(
+      importer.getByText("Candidate preview", { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    lookup.resolve();
+  }
+  await expect(
+    page.getByText("Added 1 maps; skipped 1 existing maps."),
+  ).toBeVisible();
+  await expect(importer.getByText(/Row 2 · Invalid BID/)).toBeVisible();
+  await expect(input).toHaveValue("invalid");
+  expect(writes).toEqual([
+    { action: "preview", category: "unassigned", text: "75\ninvalid\n5722291" },
+    {
+      action: "add",
+      category: "unassigned",
+      roundIds: ["round"],
+      rows: [{ beatmapId: 75, fingerprint: "saved" }],
+    },
+  ]);
 });
 
 test("places search on its own row and groups the other filters to fit the pane", async ({

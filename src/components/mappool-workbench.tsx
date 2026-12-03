@@ -21,7 +21,6 @@ import {
   displayDifficulty,
   type DifficultyDisplay,
 } from "@/lib/difficulty-display";
-import type { BeatmapMetadata } from "@/lib/mappool-model";
 import {
   formatBeatmapDuration,
   formatBeatmapNumber,
@@ -243,77 +242,6 @@ function Stamp({ value }: { value: string | Date }) {
       }).format(date)}{" "}
       {createUtcOffsetFormatter(timeZone)(date)}
     </time>
-  );
-}
-
-function MapIdentity({
-  id,
-  metadata: m,
-}: {
-  id: number;
-  metadata: BeatmapMetadata;
-}) {
-  const tr = useAppTranslations();
-  return (
-    <div className={styles.identity}>
-      <BeatmapCover setId={m.setId} compact />
-      <div>
-        <a
-          className="text-link"
-          href={`https://osu.ppy.sh/beatmaps/${id}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <strong>
-            {m.artist} — {m.title}
-          </strong>{" "}
-          ↗
-        </a>
-        <p className="small muted">
-          {m.difficulty} · {m.mapper}
-        </p>
-        <span className="small muted">
-          {tr("BID")} {id}
-        </span>
-        <BeatmapActions
-          beatmapId={id}
-          setId={m.setId}
-          searchTitle={m.title}
-          showWeb={false}
-        />
-      </div>
-    </div>
-  );
-}
-
-function Parameters({ m }: { m: BeatmapMetadata }) {
-  const tr = useAppTranslations();
-  return (
-    <div className={styles.parameters}>
-      <p>
-        <strong>
-          {formatBeatmapNumber(m.stars, 2)} {tr("★ base")}
-        </strong>
-        <span>
-          {formatBeatmapNumber(m.bpm)} {tr("BPM")}
-        </span>
-        <span>{formatBeatmapDuration(m.duration)}</span>
-      </p>
-      <p className="muted small">
-        <span>
-          {tr("AR")} {formatBeatmapNumber(m.ar)}
-        </span>
-        <span>
-          {tr("OD")} {formatBeatmapNumber(m.od)}
-        </span>
-        <span>
-          {tr("CS")} {formatBeatmapNumber(m.cs)}
-        </span>
-        <span>
-          {tr("HP")} {formatBeatmapNumber(m.hp)}
-        </span>
-      </p>
-    </div>
   );
 }
 
@@ -716,10 +644,10 @@ function DiscussionDrawer({
         </button>
       </div>
 
-      <div className={styles.drawerThread}>
-        {comments === null && !error && (
-          <p className="muted small">{tr("Loading…")}</p>
-        )}
+      <div
+        className={styles.drawerThread}
+        aria-busy={comments === null && !error}
+      >
         {comments?.length === 0 && (
           <p className="muted small">{tr("No comments yet.")}</p>
         )}
@@ -1106,8 +1034,9 @@ export function SelectionWorkbench({
   const [authorFilter, setAuthorFilter] = useState("");
   const [sortBy, setSortBy] = useState<WorkbenchSort>("recent");
   const [text, setText] = useState("");
-  const [preview, setPreview] = useState<CandidatePreview | null>(null);
-  const [selected, setSelected] = useState<number[]>([]);
+  const [importIssues, setImportIssues] = useState<CandidatePreview["rows"]>(
+    [],
+  );
   const [importRoundIds, setImportRoundIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(true);
@@ -1132,25 +1061,20 @@ export function SelectionWorkbench({
   if (previousCategory !== category) {
     setPreviousCategory(category);
     setImportOverride(null);
-    setPreview(null);
-    setSelected([]);
+    setImportIssues([]);
     setNotice("");
   }
   const base = `/api/admin/tournaments/${slug}/mappool-workbench`;
   const reload = async () => setData(await request<SelectionWorkspace>(base));
-  const states: Record<string, string> = {
-    ready: tr("Ready"),
-    duplicate: tr("Duplicate"),
-    invalid: tr("Invalid BID"),
-    failed: tr("Lookup failed"),
-  };
+  const importRounds = data.rounds.filter(
+    ({ stage }) => stage !== "exhibition",
+  );
 
   const categoryCandidates = data.candidates.filter(
     (c) => category === "all" || c.category === category,
   );
   const importerOpen =
-    writable &&
-    (importOverride ?? (categoryCandidates.length === 0 || Boolean(preview)));
+    writable && (importOverride ?? categoryCandidates.length === 0);
   const capacityPct = Math.min(
     100,
     Math.round((data.candidates.length / Math.max(1, candidateLimit)) * 100),
@@ -1445,9 +1369,10 @@ export function SelectionWorkbench({
   }
 
   function fillImporterWithBid(beatmapId: number) {
+    if (pending.current) return;
     closeBidPopover();
     setImportOverride(true);
-    setPreview(null);
+    setImportIssues([]);
     setText((current) => {
       const trimmed = current.trim();
       return trimmed ? `${trimmed}\n${beatmapId}` : String(beatmapId);
@@ -1551,19 +1476,55 @@ export function SelectionWorkbench({
                 setBusy(true);
                 setError("");
                 setNotice("");
-                setPreview(null);
+                setImportIssues([]);
                 try {
-                  const result = await request<CandidatePreview>(base, {
+                  const prepared = await request<CandidatePreview>(base, {
                     action: "preview",
                     category: importCategory,
                     text,
                   });
-                  setPreview(result);
-                  setSelected(
-                    result.rows
-                      .filter((r) => r.status === "ready")
-                      .map((r) => r.line),
+                  const rows = prepared.rows.flatMap(({ status, snapshot }) =>
+                    status === "ready" && snapshot
+                      ? [
+                          {
+                            beatmapId: snapshot.beatmapId,
+                            fingerprint: snapshot.fingerprint,
+                          },
+                        ]
+                      : [],
                   );
+                  const duplicates = prepared.rows.filter(
+                    ({ status }) => status === "duplicate",
+                  ).length;
+                  const issues = prepared.rows.filter(
+                    ({ status }) =>
+                      status !== "ready" && status !== "duplicate",
+                  );
+                  const result = rows.length
+                    ? await request<{ added: number; skipped: number }>(base, {
+                        action: "add",
+                        roundIds: importRounds
+                          .filter(({ id }) => importRoundIds.includes(id))
+                          .map(({ id }) => id),
+                        category: importCategory,
+                        rows,
+                      })
+                    : { added: 0, skipped: 0 };
+                  setImportIssues(issues);
+                  setText(issues.map(({ input }) => input).join("\n"));
+                  setImportOverride(issues.length > 0);
+                  if (rows.length || duplicates) {
+                    setNotice(
+                      tr(
+                        "Added {count} maps; skipped {skipped} existing maps.",
+                        {
+                          count: result.added,
+                          skipped: result.skipped + duplicates,
+                        },
+                      ),
+                    );
+                    await reload();
+                  }
                 } catch (e) {
                   setError((e as Error).message);
                 } finally {
@@ -1583,10 +1544,14 @@ export function SelectionWorkbench({
                     disabled={busy}
                     onChange={(e) => {
                       setText(e.target.value);
-                      setPreview(null);
+                      setImportIssues([]);
                     }}
                     placeholder={"4184799\nhttps://osu.ppy.sh/beatmaps/75"}
-                    aria-describedby="candidate-input-help"
+                    aria-describedby={
+                      importIssues.length
+                        ? "candidate-input-help candidate-import-issues"
+                        : "candidate-input-help"
+                    }
                   />
                 </label>
                 <p className="small muted" id="candidate-input-help">
@@ -1597,127 +1562,40 @@ export function SelectionWorkbench({
               </div>
               <div className={styles.importerSideCol}>
                 <RoundChoices
-                  rounds={data.rounds}
+                  rounds={importRounds}
                   value={importRoundIds}
                   onChange={setImportRoundIds}
                   disabled={busy}
                 />
                 <div className={styles.importerSubmitRow}>
-                  <button className="primary" disabled={busy || !text.trim()}>
-                    {tr("Preview candidates")}
+                  <button
+                    type="submit"
+                    className="primary"
+                    disabled={busy || !text.trim()}
+                  >
+                    {tr("Add candidate maps")}
                   </button>
                 </div>
               </div>
-            </form>
-            {preview && (
-              <div className={styles.preview}>
-                <div className={styles.previewHeading}>
-                  <h3>{tr("Candidate preview")}</h3>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={busy || !selected.length}
-                    onClick={async () => {
-                      if (pending.current) return;
-                      pending.current = true;
-                      setBusy(true);
-                      setError("");
-                      const chosen = preview.rows.filter(
-                        (r) =>
-                          selected.includes(r.line) &&
-                          r.status === "ready" &&
-                          r.snapshot,
-                      );
-                      try {
-                        const result = await request<{
-                          added: number;
-                          skipped: number;
-                        }>(base, {
-                          action: "add",
-                          roundIds: importRoundIds,
-                          category: importCategory,
-                          rows: chosen.map((r) => ({
-                            beatmapId: r.beatmapId,
-                            fingerprint: r.snapshot!.fingerprint,
-                          })),
-                        });
-                        setNotice(
-                          tr(
-                            "Added {count} maps; skipped {skipped} existing maps.",
-                            { count: result.added, skipped: result.skipped },
-                          ),
-                        );
-                        const done = new Set(chosen.map((r) => r.line));
-                        const remainingText = preview.rows
-                          .filter(
-                            (r) =>
-                              !done.has(r.line) && r.status !== "duplicate",
-                          )
-                          .map((r) => r.input)
-                          .join("\n");
-                        setText(remainingText);
-                        setPreview(null);
-                        setSelected([]);
-                        setImportOverride(Boolean(remainingText.trim()));
-                        await reload();
-                      } catch (e) {
-                        setError((e as Error).message);
-                      } finally {
-                        pending.current = false;
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    {tr("Add selected candidates ({count})", {
-                      count: selected.length,
-                    })}
-                  </button>
-                </div>
-                <ul className={styles.previewList}>
-                  {preview.rows.map((r) => (
-                    <li key={r.line} data-status={r.status}>
-                      <label className={styles.choice}>
-                        <input
-                          type="checkbox"
-                          aria-label={tr("Include row {count}", {
-                            count: r.line,
-                          })}
-                          checked={selected.includes(r.line)}
-                          disabled={busy || r.status !== "ready"}
-                          onChange={(e) =>
-                            setSelected((old) =>
-                              e.target.checked
-                                ? [...old, r.line]
-                                : old.filter((n) => n !== r.line),
-                            )
-                          }
-                        />
-                        <span className="small">
-                          {tr("Row {count}", { count: r.line })} ·{" "}
-                          <span
-                            className={styles.statusPill}
-                            data-status={r.status}
-                          >
-                            {states[r.status]}
-                          </span>{" "}
-                          · {r.input}
-                        </span>
-                      </label>
-                      {r.snapshot && (
-                        <div className={styles.previewMap}>
-                          <MapIdentity
-                            id={r.snapshot.beatmapId}
-                            metadata={r.snapshot.metadata}
-                          />
-                          <Parameters m={r.snapshot.metadata} />
-                        </div>
-                      )}
-                      {r.error && <p className="small error">{tr(r.error)}</p>}
+              {importIssues.length > 0 && (
+                <ul
+                  className={styles.importIssues}
+                  id="candidate-import-issues"
+                  aria-live="polite"
+                >
+                  {importIssues.map(({ line, input, status, error }) => (
+                    <li key={line}>
+                      {tr("Row {count}", { count: line })} ·{" "}
+                      {status === "invalid"
+                        ? tr("Invalid BID")
+                        : tr("Lookup failed")}{" "}
+                      · {input}
+                      {error && <> · {tr(error)}</>}
                     </li>
                   ))}
                 </ul>
-              </div>
-            )}
+              )}
+            </form>
           </section>
         )}
       </section>

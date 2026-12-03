@@ -58,7 +58,7 @@ export async function selectionCommand(
         if (snapshot.fingerprint !== row.fingerprint)
           throw new HttpError(
             409,
-            "Official metadata changed. Preview the batch again.",
+            "Official metadata changed. Submit the batch again.",
           );
         snapshots.set(row.beatmapId, snapshot);
       }
