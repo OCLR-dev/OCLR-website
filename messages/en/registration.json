@@ -135,6 +135,7 @@
   "mc74c61ceacec": "Up to 20 non-empty lines and 8192 characters. Spaces stay within usernames. Use name: for usernames (including numeric names), id: for IDs, or a canonical HTTPS profile URL. Lookups run sequentially; wait before retrying a rate limit.",
   "mc87d79731896": "Players & teams",
   "mc888fd2fdc30": "Exports {count, plural, one {# matching application} other {# matching applications}}",
+  "mc88ea5e6466d": "Input format and examples",
   "mcc62daa5fb2f": "Explanation to player",
   "mcee1697d2418": "Already registered",
   "md05781133070": "Rules acknowledged",

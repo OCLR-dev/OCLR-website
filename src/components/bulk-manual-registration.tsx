@@ -1,7 +1,5 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
@@ -191,11 +189,15 @@ export function BulkManualRegistration({
           if (pending === "save") event.preventDefault();
         }}
       >
-        <h2 id={`${id}-title`}>{tr("Add multiple registrants")}</h2>
-        <p className="manual-edition">
-          <strong>{edition.name}</strong>
-        </p>
-        <form className="form-stack" onSubmit={submit} aria-busy={!!pending}>
+        <header className="manual-batch-heading">
+          <h2 id={`${id}-title`}>{tr("Add multiple registrants")}</h2>
+          <p className="small muted">{edition.name}</p>
+        </header>
+        <form
+          className="form-stack manual-batch-form"
+          onSubmit={submit}
+          aria-busy={!!pending}
+        >
           <label className="field">
             <span>{tr("Unprefixed lines contain")}</span>
             <select
@@ -215,7 +217,7 @@ export function BulkManualRegistration({
           <label className="field">
             <span>{tr("One player per line")}</span>
             <textarea
-              rows={5}
+              rows={4}
               maxLength={8192}
               value={text}
               disabled={!!pending}
@@ -226,44 +228,24 @@ export function BulkManualRegistration({
               }}
             />
           </label>
-          <InfoNote>
+          <details className="manual-batch-format">
+            <summary>{tr("Input format and examples")}</summary>
             <p id={`${id}-help`} className="small muted">
               {tr(
                 "Up to 20 non-empty lines and 8192 characters. Spaces stay within usernames. Use name: for usernames (including numeric names), id: for IDs, or a canonical HTTPS profile URL. Lookups run sequentially; wait before retrying a rate limit.",
               )}
-              <br />
-              <code>
-                {
-                  "name: Example Player\nid: 12345\nhttps://osu.ppy.sh/users/67890"
-                }
-              </code>
             </p>
-          </InfoNote>
-          <InfoNote>
+            <code>
+              {
+                "name: Example Player\nid: 12345\nhttps://osu.ppy.sh/users/67890"
+              }
+            </code>
             <p className="small muted">
               {tr(
                 "Use the current official username. Previous names are not accepted; use the numeric ID if the name changed.",
               )}
             </p>
-          </InfoNote>
-          <div className="actions">
-            <button
-              type="button"
-              className="secondary"
-              disabled={
-                !!pending ||
-                !text.trim() ||
-                (!!preview && preview.rows.every((r) => done.has(r.line)))
-              }
-              onClick={() => void run(false)}
-            >
-              {pending === "lookup"
-                ? tr("Looking up…")
-                : preview
-                  ? tr("Preview unfinished rows again")
-                  : tr("Preview players")}
-            </button>
-          </div>
+          </details>
           <p
             ref={feedback}
             tabIndex={-1}
@@ -474,13 +456,6 @@ export function BulkManualRegistration({
             </>
           )}
           <div className="actions">
-            {preview && (
-              <button disabled={!!pending || !allowed}>
-                {pending === "save"
-                  ? tr("Saving…")
-                  : tr("Confirm selected registrants")}
-              </button>
-            )}
             <button
               type="button"
               className="secondary"
@@ -489,6 +464,29 @@ export function BulkManualRegistration({
             >
               {tr("Close")}
             </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={
+                !!pending ||
+                !text.trim() ||
+                (!!preview && preview.rows.every((r) => done.has(r.line)))
+              }
+              onClick={() => void run(false)}
+            >
+              {pending === "lookup"
+                ? tr("Looking up…")
+                : preview
+                  ? tr("Preview unfinished rows again")
+                  : tr("Preview players")}
+            </button>
+            {preview && (
+              <button disabled={!!pending || !allowed}>
+                {pending === "save"
+                  ? tr("Saving…")
+                  : tr("Confirm selected registrants")}
+              </button>
+            )}
           </div>
         </form>
       </dialog>
