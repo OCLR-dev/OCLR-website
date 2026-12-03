@@ -19,6 +19,7 @@ import { BeatmapActions } from "./beatmap-actions";
 import { BeatmapCover } from "./beatmap-cover";
 import { MapCardBand } from "./map-card-band";
 import { MappoolView } from "./mappool-view";
+import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
 import {
   MappoolReviewButton,
   type MappoolReviewViewer,
@@ -124,11 +125,7 @@ function MapDetails({
         {entry.source && (
           <p className="muted small">
             {tr("Historical source")}: {entry.source.editionName} ·{" "}
-            {mappoolDisplayName(
-              tr,
-              entry.source.poolName,
-              entry.source.poolId,
-            )}{" "}
+            {mappoolDisplayName(tr, entry.source.poolName, entry.source.poolId)}{" "}
             · {entry.source.slot}
           </p>
         )}
@@ -224,7 +221,7 @@ export function MappoolBrowser({
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("slot");
-  const [view, setView] = useState("cards");
+  const view = useMappoolView(pool.id);
   const [selected, setSelected] = useState<string | null>(null);
   const [choice, setChoice] = useState<DifficultyChoice>({
     adjusted: false,
@@ -326,48 +323,12 @@ export function MappoolBrowser({
             <option value="stars">{tr("SR")}</option>
           </select>
         </label>
-        <div
-          className={`event-pills map-view-control ${styles.viewControl}`}
-          role="group"
-          aria-label={tr("{value0}: map view", { value0: pool.name })}
-        >
-          {["cards", "compact"].map((value) => (
-            <button
-              className="secondary"
-              key={value}
-              type="button"
-              aria-pressed={view === value}
-              onClick={() => {
-                setView(value);
-                setSelected(null);
-              }}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden="true"
-                focusable="false"
-              >
-                {value === "cards" ? (
-                  <>
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <path d="M3 12h18" />
-                  </>
-                ) : (
-                  <>
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <path d="M3 9h18M3 15h18M9 3v18" />
-                  </>
-                )}
-              </svg>
-              {value === "cards" ? tr("Map cards") : tr("Compact table")}
-            </button>
-          ))}
-        </div>
+        <MappoolViewToggle
+          poolId={pool.id}
+          name={pool.name}
+          view={view}
+          onChange={() => setSelected(null)}
+        />
       </div>
       <div className="map-browse-settings">
         <div className={styles.modTabs}>

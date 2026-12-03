@@ -9,7 +9,7 @@ test("early saved maps share enriched titles, difficulty and missing states in e
     height: 900,
   });
   await page.route("**/api/osu-images/{cover,list}/*", (route) =>
-    route.request().url().endsWith("/293275")
+    /\/(293275|743685)$/.test(route.request().url())
       ? route.fulfill({
           status: 404,
           contentType: "text/plain",
@@ -63,16 +63,24 @@ test("early saved maps share enriched titles, difficulty and missing states in e
   await expect(page.locator(".archive-map-item")).toHaveCount(1);
   await page.locator(".map-view-control button").nth(1).click();
   const repaired = snapshot.maps[950963].title;
-  await expect(page.locator("#map-NM1")).toContainText(repaired);
+  await expect(page.locator("#map-NM1 .map-open-button")).toHaveAccessibleName(
+    `View NM1: ${repaired}`,
+  );
   await page.locator("#map-NM1 .map-open-button").click();
   await expect(page.getByRole("dialog")).toContainText(repaired);
   await page.keyboard.press("Escape");
   await page.getByRole("searchbox").fill("");
   await page.locator(".map-sort select").selectOption("title");
-  const titles = await page.locator(".map-open-button").allTextContents();
+  const titles = await page
+    .locator(".map-open-button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) =>
+        (button.getAttribute("aria-label") ?? "").replace(/^View [^:]+: /, ""),
+      ),
+    );
   expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b)));
   const compactBounds = await page
-    .locator("#map-NM1 .archive-map-identity")
+    .locator("#map-NM1 .mappool-map")
     .boundingBox();
   expect(compactBounds!.width).toBeGreaterThan(100);
   expect(compactBounds!.height).toBeLessThan(1000);
@@ -86,8 +94,11 @@ test("early saved maps share enriched titles, difficulty and missing states in e
   await page.goto(
     "/public-mappools?archive&early-season=s2&pool=captain-qualifier",
   );
-  const unknown = page.locator("#map-NM2");
-  await expect(unknown).toContainText("Not recorded");
-  await expect(unknown).toContainText("1009329");
-  await expect(unknown).toContainText("Cover unavailable");
+  const recovered = page.locator("#map-NM2");
+  await expect(recovered).toContainText("Yakusoku no Ao");
+  await expect(recovered).toContainText("1009329");
+  await expect(recovered.locator(".beatmap-cover img")).toHaveAttribute(
+    "src",
+    /\/archive\/beatmaps\/1009329\/cover\.jpg$/,
+  );
 });

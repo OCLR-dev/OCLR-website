@@ -9,16 +9,13 @@ import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
 import { MappoolBrowser } from "./mappool-browser";
+import { mappoolFragment } from "./mappool-view-toggle";
 import type { MappoolReviewViewer } from "./mappool-review-button";
 import { PublicMappoolLinks } from "./public-mappool-links";
 import { WorkspaceTabs } from "./workspace-tabs";
 import styles from "./public-mappools.module.css";
 
 type Pool = Awaited<ReturnType<typeof publicMappools>>[number];
-
-function poolFragment(poolId: string) {
-  return `#pool-${encodeURIComponent(poolId)}`;
-}
 
 /** Only published snapshots cross this boundary; changing a tab is a local read. */
 export function PublicMappools({
@@ -39,9 +36,9 @@ export function PublicMappools({
   const pools = (["group", "knockout", "exhibition"] as const).flatMap(
     (stage) => published.filter((pool) => pool.stage === stage),
   );
-  const fragment = useUrlFragment();
+  const [poolHash] = useUrlFragment().split("/");
   const active =
-    pools.find((pool) => poolFragment(pool.id) === fragment) ?? pools[0];
+    pools.find((pool) => mappoolFragment(pool.id) === poolHash) ?? pools[0];
   if (!active) return null;
   const poolLabel = (pool: Pool) =>
     pools.filter((other) => other.name === pool.name).length > 1
@@ -110,7 +107,7 @@ export function PublicMappools({
           label={tr("Mappools")}
           appearance="line"
           value={active.id}
-          onChange={(poolId) => selectFragment(poolFragment(poolId))}
+          onChange={(poolId) => selectFragment(mappoolFragment(poolId))}
           items={pools.map((pool) => ({
             value: pool.id,
             label: `${poolLabel(pool)} · ${pool.entries.length}`,

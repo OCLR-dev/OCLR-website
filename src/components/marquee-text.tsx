@@ -1,14 +1,24 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import styles from "./marquee-text.module.css";
 
 export function MarqueeText({
   text,
   className,
+  children,
+  hoverOnly = false,
 }: {
   text: string;
   className?: string;
+  children?: ReactNode;
+  hoverOnly?: boolean;
 }) {
   const viewportRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -39,6 +49,7 @@ export function MarqueeText({
       ref={viewportRef}
       className={[styles.viewport, className].filter(Boolean).join(" ")}
       data-marquee={marquee ? "true" : undefined}
+      data-hover-only={hoverOnly || undefined}
       title={marquee ? text : undefined}
     >
       <span
@@ -55,7 +66,7 @@ export function MarqueeText({
             : undefined
         }
       >
-        {text}
+        {children ?? text}
       </span>
     </span>
   );

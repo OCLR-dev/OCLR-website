@@ -169,9 +169,7 @@ test.describe("published mappool mainsheet", () => {
     await expect(hdRow.locator(".mappool-base-sr").first()).toContainText(
       "4.25",
     );
-    await expect(hdRow.locator(".map-difficulty-status").first()).toHaveText(
-      "Official Mod SR · HD · 1×",
-    );
+    await expect(hdRow.getByText(/Official Mod SR/)).toHaveCount(0);
     await expect(
       sheet.locator(`#pool-${poolId}-maps-HD tr`).nth(1),
     ).toContainText("Not calculated");

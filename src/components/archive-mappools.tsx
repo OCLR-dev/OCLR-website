@@ -5,7 +5,6 @@ import { InfoNote } from "@/components/info-note";
 import { BeatmapActions } from "./beatmap-actions";
 import { BeatmapCover } from "./beatmap-cover";
 import { BwsCardNote } from "./bws-card-note";
-import { ArchiveMapTitle } from "./archive-map-title";
 import {
   ArchivePoolStage,
   useArchivePoolStageFrames,
@@ -20,6 +19,9 @@ import {
 } from "@/lib/archive-map-metadata";
 import { formatBeatmapDuration } from "@/lib/mappool-model";
 import { MapCardBand } from "./map-card-band";
+import { CompactMappoolTable } from "./mappool-view";
+import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
+import styles from "./public-mappools.module.css";
 import { WorkspaceTabs } from "./workspace-tabs";
 import {
   displayDifficulty,
@@ -182,10 +184,10 @@ export function ArchiveMappools({
     else if (item.right > bounds.right)
       strip.scrollLeft += item.right - bounds.right;
   }, [pool.id]);
+  const view = useMappoolView(pool.id);
   const [mod, setMod] = useState("all"),
     [search, setSearch] = useState(""),
     [sort, setSort] = useState("slot"),
-    [view, setView] = useState("cards"),
     [selected, setSelected] = useState<string | null>(null);
   const [choice, setChoice] = useState<DifficultyChoice>({
     adjusted: false,
@@ -231,7 +233,6 @@ export function ArchiveMappools({
           .toLocaleLowerCase()
           .includes(query)),
   );
-  const number = new Intl.NumberFormat(tr.locale, { maximumFractionDigits: 2 });
   if (sort === "title")
     maps.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
   if (sort === "stars")
@@ -313,47 +314,15 @@ export function ArchiveMappools({
       </>
     );
     return compact ? (
-      <BwsCardNote label={tr("Notes")}>{content}</BwsCardNote>
+      <div className="archive-map-credits">
+        <BwsCardNote label={tr("Notes")}>{content}</BwsCardNote>
+      </div>
     ) : (
       content
     );
   };
-  const stats = (original: MapEntry) => {
-    const d = difficulty(original),
-      m = { ...original, ...d.values, drainSeconds: d.values.duration };
-    return (
-      <dl className="archive-map-stats">
-        {[
-          [
-            tr("SR"),
-            m.stars,
-            m.stars === null ? null : `${number.format(m.stars)} ★`,
-          ],
-          [tr("BPM"), m.bpm, m.bpm === null ? null : number.format(m.bpm)],
-          [
-            tr("Length"),
-            m.drainSeconds,
-            m.drainSeconds === null
-              ? null
-              : formatBeatmapDuration(m.drainSeconds),
-          ],
-          [tr("CS"), m.cs, m.cs === null ? null : number.format(m.cs)],
-          [tr("AR"), m.ar, m.ar === null ? null : number.format(m.ar)],
-          [tr("OD"), m.od, m.od === null ? null : number.format(m.od)],
-          [tr("HP"), m.hp, m.hp === null ? null : number.format(m.hp)],
-        ].map(([label, raw, value]) => (
-          <div key={String(label)}>
-            <dt>{label}</dt>
-            <dd title={raw === null ? tr("Not recorded") : String(raw)}>
-              {value ?? <span aria-label={tr("Not recorded")}>—</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    );
-  };
   return (
-    <div className="archive-pools mappool-browse">
+    <div className={`archive-pools mappool-browse ${styles.browse}`}>
       <nav
         ref={nav}
         className={`archive-pool-stages ${stageCards.row}`}
@@ -370,27 +339,16 @@ export function ArchiveMappools({
           />
         ))}
       </nav>
-      <div className="map-browse-toolbar">
-        <div
-          className="event-pills map-view-control"
-          role="group"
-          aria-label={tr("{value0}: map view", { value0: pool.name })}
-        >
-          {["cards", "compact"].map((value) => (
-            <button
-              type="button"
-              className="secondary"
-              key={value}
-              aria-pressed={view === value}
-              onClick={() => {
-                setView(value);
-                setSelected(null);
-              }}
-            >
-              {value === "cards" ? tr("Map cards") : tr("Compact table")}
-            </button>
-          ))}
-        </div>
+      <div className={`map-browse-toolbar ${styles.toolbar}`}>
+        <label className={`field map-search ${styles.search}`}>
+          <span className="sr-only">{tr("Search maps")}</span>
+          <input
+            type="search"
+            placeholder={tr("Title, mapper, slot or beatmap ID")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
         <label className="field map-sort">
           <span className="sr-only">
             {tr("Sort ")}
@@ -409,15 +367,12 @@ export function ArchiveMappools({
             <option value="stars">{tr("SR")}</option>
           </select>
         </label>
-        <label className="field map-search">
-          <span className="sr-only">{tr("Search maps")}</span>
-          <input
-            type="search"
-            placeholder={tr("Title, mapper, slot or beatmap ID")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
+        <MappoolViewToggle
+          poolId={pool.id}
+          name={pool.name}
+          view={view}
+          onChange={() => setSelected(null)}
+        />
       </div>
       <div className="map-browse-settings">
         <WorkspaceTabs
@@ -444,135 +399,99 @@ export function ArchiveMappools({
         tabIndex={0}
       >
         <h2 className="sr-only">{pool.name}</h2>
-        {maps.length ? (
-          <ol
-            className={
-              view === "cards"
-                ? "archive-map-cards map-card-grid"
-                : "archive-map-list"
-            }
-          >
+        {maps.length === 0 ? (
+          <p className="notice">{tr("No maps match these filters.")}</p>
+        ) : view === "compact" ? (
+          <CompactMappoolTable
+            poolId={pool.id}
+            name={pool.name}
+            onSelect={setSelected}
+            entries={maps.map((m) => {
+              const { setId, originalSetId, beatmapMissing } = artwork(m);
+              const display = difficulty(m);
+              const parsed = parseArchiveTitle(m.title);
+              return {
+                id: m.slot,
+                slot: m.slot,
+                category: m.slot.replace(/\d+$/, ""),
+                title: parsed?.title ?? m.title ?? tr("Not recorded"),
+                artist: parsed?.artist ?? m.artist,
+                difficulty: parsed?.difficulty ?? m.difficulty,
+                mapper: parsed?.mapper ?? m.mapper,
+                cover: {
+                  setId,
+                  coverPath: m.coverPath,
+                  backgroundSetId: m.backgroundSetId,
+                  fallbackSetId: originalSetId,
+                },
+                actions: {
+                  beatmapId: m.beatmapId,
+                  downloadMirror: m.downloadMirror,
+                  setId,
+                  searchTitle: parsed?.title ?? m.title,
+                  originalBeatmapId: m.originalId,
+                  originalSetId,
+                  beatmapMissing,
+                  preferOriginal: m.preferOriginal,
+                },
+                values: display.values,
+                display,
+                openLabel: tr("View {value0}: {value1}", {
+                  value0: m.slot,
+                  value1: m.title ?? tr("Not recorded"),
+                }),
+                note: supplemented(m, true),
+              };
+            })}
+          />
+        ) : (
+          <ol className="archive-map-cards map-card-grid">
             {maps.map((m) => {
               const { setId, originalSetId, beatmapMissing } = artwork(m);
               const d = difficulty(m),
                 values = d.values;
-              if (view === "cards") {
-                const parsed = parseArchiveTitle(m.title);
-                return (
-                  <MapCardBand
-                    as="li"
-                    className="archive-map-item"
-                    key={m.slot}
-                    id={`map-${m.slot}`}
-                    dataCategory={m.slot.replace(/\d+$/, "")}
-                    slot={m.slot}
-                    title={parsed?.title ?? m.title ?? tr("Not recorded")}
-                    searchTitle={parsed?.title ?? m.title}
-                    artist={parsed?.artist ?? m.artist}
-                    difficulty={parsed?.difficulty ?? m.difficulty}
-                    mapper={parsed?.mapper ?? m.mapper}
-                    beatmapId={m.beatmapId}
-                    downloadMirror={m.downloadMirror}
-                    setId={setId}
-                    coverPath={m.coverPath}
-                    backgroundSetId={m.backgroundSetId}
-                    originalBeatmapId={m.originalId}
-                    originalSetId={originalSetId}
-                    beatmapMissing={beatmapMissing}
-                    preferOriginal={m.preferOriginal}
-                    stars={values.stars}
-                    bpm={values.bpm}
-                    durationSeconds={values.duration}
-                    cs={values.cs}
-                    ar={values.ar}
-                    od={values.od}
-                    hp={values.hp}
-                    chips={<DifficultyStatus display={d} />}
-                    headingLevel={3}
-                    openLabel={tr("View {value0}: {value1}", {
-                      value0: m.slot,
-                      value1: m.title ?? tr("Not recorded"),
-                    })}
-                    onOpen={() => setSelected(m.slot)}
-                    note={supplemented(m)}
-                  />
-                );
-              }
+              const parsed = parseArchiveTitle(m.title);
               return (
-                <li
+                <MapCardBand
+                  as="li"
                   className="archive-map-item"
                   key={m.slot}
                   id={`map-${m.slot}`}
-                  data-category={m.slot.replace(/\d+$/, "")}
-                >
-                  <div className="archive-map-thumbnail">
-                    <BeatmapCover
-                      setId={setId}
-                      coverPath={m.coverPath}
-                      backgroundSetId={m.backgroundSetId}
-                      fallbackSetId={originalSetId}
-                      compact
-                    />
-                    <span className="archive-map-slot">{m.slot}</span>
-                  </div>
-                  <div className="archive-map-compact-copy">
-                    <div className="archive-map-identity">
-                      <h3>
-                        <button
-                          type="button"
-                          className="map-open-button"
-                          aria-label={tr("View {value0}: {value1}", {
-                            value0: m.slot,
-                            value1: m.title ?? tr("Not recorded"),
-                          })}
-                          onClick={() => setSelected(m.slot)}
-                        >
-                          <ArchiveMapTitle title={m.title ?? tr("Not recorded")} />
-                        </button>
-                      </h3>
-                      {m.artist && <p className="muted small">{m.artist}</p>}
-                      {m.difficulty && (
-                        <p className="muted small">
-                          {tr("Difficulty")}: {m.difficulty}
-                        </p>
-                      )}
-                      <div className="archive-map-credits">
-                        <p className="muted small">
-                          {tr("Mapper")}: {m.mapper ?? tr("Not recorded")}
-                          {m.beatmapId ? (
-                            <>
-                              {" "}
-                              · <span>#{m.beatmapId}</span>
-                            </>
-                          ) : (
-                            <> · {tr("Beatmap ID unresolved")}</>
-                          )}
-                          {" · "}
-                          <DifficultyStatus display={d} />
-                        </p>
-                        {supplemented(m, true)}
-                      </div>
-                    </div>
-                    {stats(m)}
-                    <BeatmapActions
-                      compact
-                      beatmapId={m.beatmapId}
-                      downloadMirror={m.downloadMirror}
-                      setId={setId}
-                      searchTitle={parseArchiveTitle(m.title)?.title ?? m.title}
-                      originalBeatmapId={m.originalId}
-                      originalSetId={originalSetId}
-                      beatmapMissing={beatmapMissing}
-                      preferOriginal={m.preferOriginal}
-                      name={m.slot}
-                    />
-                  </div>
-                </li>
+                  dataCategory={m.slot.replace(/\d+$/, "")}
+                  slot={m.slot}
+                  title={parsed?.title ?? m.title ?? tr("Not recorded")}
+                  searchTitle={parsed?.title ?? m.title}
+                  artist={parsed?.artist ?? m.artist}
+                  difficulty={parsed?.difficulty ?? m.difficulty}
+                  mapper={parsed?.mapper ?? m.mapper}
+                  beatmapId={m.beatmapId}
+                  downloadMirror={m.downloadMirror}
+                  setId={setId}
+                  coverPath={m.coverPath}
+                  backgroundSetId={m.backgroundSetId}
+                  originalBeatmapId={m.originalId}
+                  originalSetId={originalSetId}
+                  beatmapMissing={beatmapMissing}
+                  preferOriginal={m.preferOriginal}
+                  stars={values.stars}
+                  bpm={values.bpm}
+                  durationSeconds={values.duration}
+                  cs={values.cs}
+                  ar={values.ar}
+                  od={values.od}
+                  hp={values.hp}
+                  chips={<DifficultyStatus display={d} />}
+                  headingLevel={3}
+                  openLabel={tr("View {value0}: {value1}", {
+                    value0: m.slot,
+                    value1: m.title ?? tr("Not recorded"),
+                  })}
+                  onOpen={() => setSelected(m.slot)}
+                  note={supplemented(m)}
+                />
               );
             })}
           </ol>
-        ) : (
-          <p className="notice">{tr("No maps match these filters.")}</p>
         )}
       </div>
       {active && activeArtwork && (

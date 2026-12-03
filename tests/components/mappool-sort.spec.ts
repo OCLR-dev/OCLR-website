@@ -128,10 +128,12 @@ for (const sort of ["stars", "title"]) {
   });
 }
 
-test("modded SR updates compact order and FM restrictions remain visible", async ({
+test("modded SR updates compact order and FM restrictions remain in Details", async ({
   page,
 }) => {
-  await page.route("**/api/osu-images/{cover,list}/*", (route) => route.abort());
+  await page.route("**/api/osu-images/{cover,list}/*", (route) =>
+    route.abort(),
+  );
   await page.goto("/mappool-sort?fm");
   await page
     .getByRole("combobox", { name: "Sort Exhibition 1" })
@@ -148,9 +150,14 @@ test("modded SR updates compact order and FM restrictions remain visible", async
     "id",
     "map-entry-0-3",
   );
-  await expect(page.locator(".mappool-fm-note")).toContainText(
+  await expect(page.locator(".mappool-sheet")).not.toContainText(
     "Synthetic restriction: HD or HR",
   );
+  await page.locator("#map-entry-0-4 .map-open-button").click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Synthetic restriction: HD or HR",
+  );
+  await page.keyboard.press("Escape");
   await page.getByRole("switch").uncheck();
   await expect(page.locator("tbody tr").first()).toHaveAttribute(
     "id",

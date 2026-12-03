@@ -2645,11 +2645,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--color-muted);
   font-weight: 400;
 }
-.mappool-fm-note {
-  margin: 0;
-  padding: 0.65rem 0.75rem;
-  background: #101321;
-}
 .mappool-sheet {
   --mappool-action-size: 44px;
   --mappool-action-gap: 0.25rem;
@@ -6700,71 +6695,8 @@ body:has([data-broadcast]) .site-shell {
   color: var(--site-foreground);
   background: var(--site-raised);
 }
-.archive-map-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.archive-map-list > li {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr) minmax(max-content, 22rem) auto;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--site-border);
-  transition: background 120ms;
-}
-.archive-map-thumbnail {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  text-align: center;
-}
-.archive-map-thumbnail .beatmap-cover {
-  width: 72px;
-  height: 48px;
-  border-radius: 0.3rem;
-}
-.archive-map-thumbnail .beatmap-cover span {
-  font-size: var(--text-label);
-  text-align: center;
-}
-.archive-map-thumbnail .archive-map-slot {
-  display: block;
-  margin-top: 0.25rem;
-}
-.archive-map-list .beatmap-actions {
-  flex-wrap: nowrap;
-}
-.archive-map-list > li:hover {
-  background: var(--site-raised);
-}
-.archive-map-slot {
-  font-size: var(--text-support);
-  font-weight: 800;
-  color: var(--site-accent);
-  font-variant-numeric: tabular-nums;
-}
-.archive-map-identity {
-  min-width: 0;
-}
-.archive-map-identity h3 {
-  margin: 0 0 0.3rem;
-  font-size: var(--text-small);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.archive-map-identity p {
-  margin: 0;
-  font-size: var(--text-label);
-  overflow-wrap: anywhere;
-}
-.archive-map-credits > p {
-  display: inline;
-}
-.archive-map-credits > .bws-card-note {
-  margin-inline-start: 0.25rem;
-  vertical-align: middle;
+.archive-map-credits {
+  flex: none;
 }
 .archive-map-stats {
   display: grid;
@@ -6783,42 +6715,6 @@ body:has([data-broadcast]) .site-shell {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-@media (min-width: 1001px) {
-  /* Share tracks across the list so every map uses the same stat columns. */
-  .archive-map-list {
-    display: grid;
-    grid-template-columns: 5rem minmax(0, 1fr) repeat(
-        7,
-        minmax(2.5rem, max-content)
-      ) max-content;
-    column-gap: 0.75rem;
-  }
-  .archive-map-list > li {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-  }
-  .archive-map-list .archive-map-stats {
-    grid-column: 3 / span 7;
-    grid-template-columns: subgrid;
-    column-gap: inherit;
-  }
-}
-@media (max-width: 1000px) {
-  .archive-map-list > li {
-    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
-    gap: 0.6rem 1rem;
-  }
-  .archive-map-stats {
-    grid-column: 2;
-  }
-  .archive-map-list .beatmap-actions {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-  }
-  .archive-map-list .archive-map-thumbnail {
-    grid-row: 1 / span 2;
-  }
-}
 @media (max-width: 480px) {
   .archive-pool-toolbar {
     align-items: stretch;
@@ -6828,21 +6724,11 @@ body:has([data-broadcast]) .site-shell {
   .archive-pool-toolbar .field {
     width: 100%;
   }
-  .archive-map-list > li {
-    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
-    gap: 0.6rem;
-    padding: 0.5rem 0;
-  }
-  .archive-map-thumbnail .beatmap-cover {
-    width: 52px;
-    height: 40px;
-  }
   .archive-map-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .archive-map-list > li,
   .themed-site .historical-archive .archive-pools .workspace-tabs button {
     transition: none;
   }
@@ -6867,9 +6753,6 @@ body:has([data-broadcast]) .site-shell {
   list-style: none;
   margin: 1rem 0 0;
   padding: 0;
-}
-.archive-map-compact-copy {
-  display: contents;
 }
 .archive-map-cards .archive-map-stats {
   margin-top: 0.75rem;

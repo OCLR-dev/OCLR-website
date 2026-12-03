@@ -232,7 +232,7 @@ html[data-appearance="skyline-pop"] .themed-site .sidebar {
 }
 html[data-appearance="skyline-pop"]
   .themed-site
-  :is(.table-scroll, .map-card-grid, .archive-map-list) {
+  :is(.table-scroll, .map-card-grid) {
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 760px) {

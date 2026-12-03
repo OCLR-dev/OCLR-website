@@ -5,8 +5,8 @@ import en from "../../messages/en";
 import { MappoolView } from "../../src/components/mappool-view";
 import { syntheticPublicPools } from "../fixtures/public-mappools";
 
-describe("MappoolView compact Style B table", () => {
-  it("renders a single unified table with per-mod tbody groups, slim cover strips, and Max combo instead of HP", () => {
+describe("MappoolView compact table", () => {
+  it("renders a shared header, mod groups, artwork and the compact stat columns", () => {
     const basePool = syntheticPublicPools[0];
     const pool = {
       ...basePool,
@@ -34,12 +34,13 @@ describe("MappoolView compact Style B table", () => {
     // Slim banner cover strip rendered per row
     expect(html).toContain("beatmap-cover");
 
-    // Shows CS / AR / OD / Max combo and removes HP column
+    // Keep Max combo and HP out of both the table and its mobile details.
     expect(html).toContain(">CS</th>");
     expect(html).toContain(">AR</th>");
     expect(html).toContain(">OD</th>");
-    expect(html).toContain(">Max combo</th>");
+    expect(html).not.toContain(">Max combo<");
+    expect(html).not.toContain("mappool-fm-note");
     expect(html).not.toContain(">HP</th>");
-    expect(html).toContain("1482×");
+    expect(html).not.toContain("1482×");
   });
 });
