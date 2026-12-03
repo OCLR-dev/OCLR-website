@@ -35,8 +35,6 @@ it("projects captain and public draft snapshots under their separate visibility 
     },
     edition: {
       slug: team.editionSlug,
-      fmMode: "free_mod",
-      fmRestrictions: "",
       configuration: null,
       configurationVersion: 0,
       createdAt: timestamp,
