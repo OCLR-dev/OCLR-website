@@ -48,7 +48,7 @@
   border-color: var(--site-control-border);
 }
 .event-player-group {
-  margin: 2rem 0;
+  margin: 1rem 0 1.5rem;
 }
 .event-player-more {
   display: flex;
@@ -61,79 +61,18 @@
   border-bottom: 1px solid var(--site-border);
   padding-bottom: 1rem;
 }
-.event-player-row {
-  display: grid;
-  grid-template-columns: minmax(230px, 1fr) minmax(200px, 1.3fr) minmax(
-      200px,
-      1fr
-    );
-  border: 1px solid var(--site-control-border);
-  border-radius: 0.7rem;
-  overflow: hidden;
-  margin: 0.8rem 0;
-  background: var(--site-surface);
-  box-shadow: 0 6px 20px var(--site-shadow);
-}
-.event-player-row > div {
-  padding: 1.35rem;
-  min-width: 0;
-}
-.event-player-row > div + div {
-  border-left: 1px solid var(--site-border);
-}
-.event-player-basic {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  background: linear-gradient(120deg, var(--site-tint), transparent);
-}
 .event-player-monogram {
-  width: 50px;
-  height: 50px;
+  width: 46px;
+  height: 46px;
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: 14px;
+  border-radius: 10px;
   color: var(--site-accent);
   background: var(--site-tint);
   border: 1px solid var(--site-control-border);
   font-weight: 700;
   font-size: var(--text-body);
-}
-.event-player-row h3 {
-  font-size: var(--text-body);
-  margin: 0 0 0.4rem;
-  overflow-wrap: anywhere;
-}
-.event-player-row h4 {
-  font-size: var(--text-label);
-  letter-spacing: 0.1em;
-  color: var(--site-muted);
-  margin: 0 0 0.9rem;
-  font-weight: 500;
-}
-.event-player-row p {
-  font-size: var(--text-support);
-  line-height: 1.85;
-  margin: 0;
-}
-.event-player-row strong,
-.event-player-row .muted {
-  font-size: var(--text-label);
-}
-.event-player-row dl {
-  display: flex;
-  gap: 1.3rem;
-  margin: 0.8rem 0 0;
-  font-size: var(--text-support);
-}
-.event-player-row dt {
-  font-size: var(--text-label);
-  color: var(--site-muted);
-}
-.event-player-row dd {
-  margin: 0.2rem 0 0;
-  font-variant-numeric: tabular-nums;
 }
 .event-player-messages strong {
   color: var(--site-accent);
@@ -420,32 +359,11 @@
   font-size: var(--text-support);
 }
 @media (max-width: 900px) {
-  .event-player-row {
-    grid-template-columns: 1fr 1fr;
-  }
-  .event-player-basic {
-    grid-column: 1/-1;
-  }
-  .event-player-row > div + div {
-    border-top: 1px solid var(--site-border);
-  }
-  .event-player-row > .event-player-bio {
-    border-left: 0;
-  }
   .event-stat-summary {
     grid-template-columns: 1fr 1fr;
   }
 }
 @media (max-width: 560px) {
-  .event-player-row {
-    grid-template-columns: 1fr;
-  }
-  .event-player-row > div + div {
-    border-left: 0;
-  }
-  .event-player-row > div {
-    padding: 1rem;
-  }
   .event-tools {
     align-items: stretch;
   }
@@ -594,20 +512,6 @@
 .event-statistics .event-table thead {
   position: static;
 }
-.event-player-basic {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 0.5rem;
-}
-.event-player-identity {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 0.75rem;
-  min-width: 0;
-}
 .event-players > .event-tools {
   align-items: flex-end;
   gap: 1rem;
@@ -638,17 +542,6 @@
   }
 }
 
-.event-player-identity .avatar {
-  width: 56px;
-  height: 56px;
-}
-.event-player-details {
-  overflow-wrap: anywhere;
-}
-.event-player-bio > p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .player-message-form {
   display: grid;
   gap: 0.5rem;
@@ -663,87 +556,11 @@
   justify-self: start;
 }
 .event-player-messages time {
-  display: block;
-}
-/* Content-sized player rows; only long text scrolls, never empty form space. */
-.themed-site .event-player-row {
-  height: auto;
-  min-height: 0;
-  grid-template-rows: auto;
-  box-shadow: none;
-}
-.event-player-row > div {
-  padding: 0.75rem 1rem;
-  min-height: 0;
-}
-.event-player-row h4 {
-  margin-bottom: 0.4rem;
-}
-.event-player-row dl {
-  margin-top: 0.4rem;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
-}
-.event-player-row dl > div {
-  white-space: nowrap;
-}
-.event-player-summary,
-.event-player-row .event-player-ratings {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-.event-player-row .event-player-summary dl {
-  display: grid;
-  grid-column: span 2;
-  grid-template-columns: subgrid;
-  gap: inherit;
-  margin: 0;
-}
-.event-player-summary .text-link {
-  align-self: end;
-  justify-self: start;
-  color: var(--site-accent);
-  font-size: var(--text-label);
-}
-.event-player-row .event-player-ratings {
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--site-border);
-}
-.event-player-row .event-player-summary dl > div,
-.event-player-row .event-player-ratings > div {
-  white-space: normal;
-}
-.event-player-summary dd,
-.event-player-ratings dd {
-  font-weight: 600;
-}
-.event-player-ratings dd small {
-  display: block;
-  font-weight: 400;
-}
-.event-player-details .player-reactions {
-  margin-top: 0.5rem;
-}
-.event-player-messages,
-.event-player-bio {
-  min-width: 0;
-}
-.event-player-bio > p,
-.event-player-messages .event-message-scroll {
-  max-height: 6rem;
-  height: auto;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-.event-player-messages time {
   display: inline;
-  margin-left: 0.5rem;
   font-size: var(--text-label);
 }
-.themed-site .event-player-row .player-message-controls button,
-.themed-site .event-player-row [role="alert"] button {
+.themed-site .event-player-messages .player-message-controls button,
+.themed-site .event-player-messages [role="alert"] button {
   min-height: 32px;
   padding: 0.25rem 0.5rem;
   font-size: var(--text-label);
@@ -751,22 +568,10 @@
   box-shadow: none;
 }
 @media (pointer: coarse) {
-  .themed-site .event-player-row .player-message-controls button {
+  .themed-site .event-player-messages .player-message-controls button {
     min-height: 44px;
     min-width: 44px;
   }
-}
-@media (max-width: 560px) {
-  .themed-site .event-player-row {
-    grid-template-rows: auto;
-  }
-  .event-player-row > div {
-    padding: 0.75rem;
-  }
-}
-
-.event-player-row p {
-  line-height: 1.5;
 }
 
 /* Group filter and color legend for multi-group schedules. */
