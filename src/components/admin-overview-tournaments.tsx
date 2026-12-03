@@ -97,32 +97,29 @@ export async function AdminOverviewTournaments({
                 <article className={`panel ${styles.card}`} key={row.slug}>
                   <div className={styles.cardHeader}>
                     <h3>{row.name}</h3>
-                    <div className={styles.badgeRow}>
-                      {row.season && (
-                        <span className={styles.badge}>
-                          {tr("Season {value0}", { value0: row.season })}
-                        </span>
-                      )}
-                      <span className={styles.badge} data-tone={statusTone}>
-                        {tr(row.status)}
-                      </span>
-                      <span
-                        className={styles.badge}
-                        data-tone={row.published ? undefined : "muted"}
-                      >
-                        {row.published ? tr("Published") : tr("Draft")}
-                      </span>
-                    </div>
-                  </div>
-                  <div className={styles.cardDetails}>
-                    <span className={styles.cardSlug}>/{row.slug}</span>
                     <Link
-                      className="button secondary"
+                      className={`button secondary ${styles.cardAction}`}
                       href={`/admin/tournaments/${row.slug}`}
                     >
                       {tr("Open tournament")}
                       <span className="sr-only"> {row.name}</span>
                     </Link>
+                  </div>
+                  <div className={styles.badgeRow}>
+                    {row.season && (
+                      <span className={styles.badge}>
+                        {tr("Season {value0}", { value0: row.season })}
+                      </span>
+                    )}
+                    <span className={styles.badge} data-tone={statusTone}>
+                      {tr(row.status)}
+                    </span>
+                    <span
+                      className={styles.badge}
+                      data-tone={row.published ? undefined : "muted"}
+                    >
+                      {row.published ? tr("Published") : tr("Draft")}
+                    </span>
                   </div>
                 </article>
               );
