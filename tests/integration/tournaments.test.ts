@@ -1123,6 +1123,10 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     });
     expect(saved.revision).toBe(1);
     expect(saved.registrationPaused).toBe(false);
+    expect(saved.readiness.map((item) => item.label)).toEqual([
+      "Registration dates",
+      "Privacy configuration",
+    ]);
     expect(
       (await tournamentList(admin)).rows.find(
         (row) => row.slug === edition.slug,
