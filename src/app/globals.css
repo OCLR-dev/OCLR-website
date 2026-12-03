@@ -7,6 +7,8 @@
   --text-body: 1rem;
   --text-heading: 1.25rem;
   --text-display: clamp(2rem, 4vw, 3.25rem);
+  /* Page styles load separately from the compiled shell and use this token. */
+  --space-panel: 1.5rem;
 }
 @theme {
   --color-background: #090c17;
@@ -23,7 +25,6 @@
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
   --radius-panel: 0.75rem;
-  --space-panel: 1.5rem;
   --space-workspace: 2rem;
   --button-height: 2.75rem;
   --button-padding: 0.625rem 0.75rem;
