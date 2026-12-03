@@ -121,6 +121,73 @@ test("archive maps keep an unavailable replay action in cards and compact tables
   await expect(replay).toHaveCSS("filter", "grayscale(1)");
 });
 
+test("the review drawer fills its thumbnail and follows the active slot colors", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route("**/entries/*/beatmaps/*/reviews", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.goto(
+    `/public-mappools?review&theme=${isMobile ? "dark" : "light"}`,
+  );
+  await page.getByRole("button", { name: "Compact table" }).click();
+  const slots = await page.locator("tr .mappool-slot").evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      slot: node.textContent!.trim(),
+      background: getComputedStyle(node).backgroundColor,
+      color: getComputedStyle(node).color,
+    })),
+  );
+  expect(slots.map(({ slot }) => slot)).toEqual([
+    "NM1",
+    "NM2",
+    "HD1",
+    "DT1",
+    "FM1",
+    "TB",
+  ]);
+
+  await page
+    .locator("tr#map-entry-0-0")
+    .getByRole("button", { name: "Review map NM1" })
+    .click();
+  const drawer = page.locator(".map-review-dialog");
+  const thumb = drawer.locator(".map-review-thumb");
+  const image = thumb.locator("img");
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(image).toHaveCSS("object-fit", "cover");
+  expect(
+    await thumb.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const artwork = node.querySelector("img")!.getBoundingClientRect();
+      return [box.width - artwork.width, box.height - artwork.height];
+    }),
+  ).toEqual([2, 2]);
+
+  const badge = drawer.locator(".map-review-slot-badge");
+  const accent = drawer.locator(".map-review-stat-chip.is-star");
+  const next = drawer.getByRole("button", { name: "Next map" });
+  const modAccents = new Set<string>();
+  for (const [index, { slot, background, color }] of slots.entries()) {
+    if (index > 0) await next.click();
+    await expect(badge).toHaveText(slot);
+    await expect(badge).toHaveCSS("background-color", background);
+    await expect(badge).toHaveCSS("color", color);
+    if (index === 1) {
+      await expect(thumb.getByText("NM2")).toBeVisible();
+      await expect(thumb).not.toHaveCSS("background-color", background);
+    }
+    modAccents.add(
+      await accent.evaluate((node) => getComputedStyle(node).color),
+    );
+  }
+  expect(modAccents.size).toBe(slots.length - 1);
+});
+
 test("the map review dialog submits a star rating and signed text", async ({
   page,
   isMobile,
@@ -219,38 +286,31 @@ test("the map review dialog submits a star rating and signed text", async ({
   await expect(opener).toBeFocused();
 
   await page.getByRole("button", { name: "Compact table" }).click();
-  await page.locator("tr#map-entry-0-0 .map-open-button").click();
-  const details = page.locator("dialog.map-dialog");
-  const reviewTrigger = details.getByRole("button", { name: "Review map NM1" });
+  const reviewTrigger = page
+    .locator("tr#map-entry-0-0")
+    .getByRole("button", { name: "Review map NM1" });
   await reviewTrigger.scrollIntoViewIfNeeded();
-  const scrollPositions = () =>
-    details.evaluate((node) => ({
-      page: document.scrollingElement?.scrollTop ?? 0,
-      details: node.querySelector(".map-dialog-body")?.scrollTop ?? 0,
-    }));
-  const before = await scrollPositions();
+  const pageScroll = () => page.evaluate(() => window.scrollY);
+  const before = await pageScroll();
   if (isMobile) {
-    expect(before.page).toBeGreaterThan(0);
-    expect(before.details).toBeGreaterThan(0);
+    expect(before).toBeGreaterThan(0);
     await reviewTrigger.tap();
   } else {
     await reviewTrigger.click();
   }
   await expect(dialog).toBeVisible();
-  await expect(details.locator(".map-review-dialog")).toHaveCount(0);
-  await expect.poll(scrollPositions).toEqual(before);
+  await expect.poll(pageScroll).toEqual(before);
   if (isMobile) {
     await expect(dialog.getByText("No comments yet.")).toBeVisible();
     await dialog.getByLabel("Your review").tap();
-    await expect.poll(scrollPositions).toEqual(before);
+    await expect.poll(pageScroll).toEqual(before);
     await dialog.getByRole("button", { name: "Close", exact: true }).tap();
   } else {
     await page.keyboard.press("Escape");
   }
   await expect(dialog).toHaveCount(0);
-  await expect(details).toBeVisible();
   await expect(reviewTrigger).toBeFocused();
-  await expect.poll(scrollPositions).toEqual(before);
+  await expect.poll(pageScroll).toEqual(before);
 });
 
 test("pool queries restore the selected public pool across navigation", async ({
@@ -476,7 +536,6 @@ test("mirror dropdown fits the compact list and Escape dismisses it inside Detai
   await expect(savedLink).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(savedLink).toBeHidden();
-  await expect(details).toBeVisible();
   await expect(detailsMirror).toBeFocused();
 });
 

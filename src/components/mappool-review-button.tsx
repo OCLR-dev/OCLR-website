@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CSSProperties,
   type RefObject,
   useCallback,
   useId,
@@ -14,8 +15,8 @@ import { useAppTranslations } from "@/i18n/shared";
 import {
   formatBeatmapDuration,
   formatBeatmapNumber,
-  slotCategory,
 } from "@/lib/mappool-model";
+import { slotModInfo } from "@/lib/mod-colors";
 import { BeatmapCover } from "./beatmap-cover";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import { SignedMessageBoard, type SignedMessage } from "./player-message-board";
@@ -146,7 +147,7 @@ export function MappoolReviewButton({
     activeAverage === undefined
       ? tr("No ratings yet")
       : tr("Average rating: {score} out of 5", { score: activeAverage });
-  const activeCategory = slotCategory(active.slot) ?? undefined;
+  const activeMod = slotModInfo(active.slot);
   const activeCount = activeRows
     ? activeRows.length
     : (effectiveSummary?.count ?? 0);
@@ -268,6 +269,12 @@ export function MappoolReviewButton({
             ref={dialog}
             id={id}
             className="map-review-dialog"
+            style={
+              {
+                "--review-mod-bg": activeMod.bg,
+                "--review-mod-ink": activeMod.color,
+              } as CSSProperties
+            }
             aria-labelledby={`${id}-title`}
             aria-describedby={`${id}-map`}
             onClick={(event) => {
@@ -338,11 +345,7 @@ export function MappoolReviewButton({
                   </div>
                 </div>
                 <div className="map-review-hero">
-                  <div
-                    className="map-review-thumb"
-                    data-category={activeCategory}
-                    aria-hidden="true"
-                  >
+                  <div className="map-review-thumb" aria-hidden="true">
                     {active.setId ? (
                       <BeatmapCover setId={active.setId} compact />
                     ) : (
@@ -355,7 +358,6 @@ export function MappoolReviewButton({
                     <div className="map-review-title-row">
                       <span
                         className="map-review-slot-badge"
-                        data-category={activeCategory}
                         aria-hidden="true"
                       >
                         {active.slot}
