@@ -76,7 +76,7 @@
   --document-font-size: clamp(1.4rem, 3.6vw, 2.35rem);
   --document-line-height: 1.2;
   margin: 0;
-  font-family: Georgia, var(--font-sans, system-ui), serif;
+  font-family: var(--font-latin), Georgia, var(--font-sans, system-ui), serif;
   color: var(--gallery-ink);
   font-size: var(--document-font-size);
   font-weight: 700;

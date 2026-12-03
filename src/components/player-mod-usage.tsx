@@ -153,9 +153,8 @@ export function PlayerModUsage({
   const breakdown = playerModBreakdown(record);
   const listed = breakdown.mods.slice(0, 5);
   const topCount = listed[0]?.count ?? 1;
-  // NM is the default play style, so the centre total subtracts its count.
-  const nmCount = breakdown.mods.find((mod) => mod.mod === "NM")?.count ?? 0;
-  const centerTotal = breakdown.totalMods - nmCount;
+  // The chart includes NM, while the centre counts only actual mod uses.
+  const chartTotal = breakdown.mods.reduce((total, mod) => total + mod.count, 0);
   const topMod = breakdown.mods[0];
   const accent =
     topMod && topMod.count > 0
@@ -172,8 +171,8 @@ export function PlayerModUsage({
             <div className={styles.pieWrap}>
               <ModPie
                 mods={breakdown.mods}
-                total={breakdown.totalMods}
-                centerTotal={centerTotal}
+                total={chartTotal}
+                centerTotal={breakdown.totalMods}
                 label={tr("Mod usage")}
               />
             </div>

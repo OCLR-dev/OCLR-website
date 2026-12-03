@@ -2,8 +2,6 @@
 
 import { InfoNote } from "@/components/info-note";
 
-import { BeatmapActions } from "./beatmap-actions";
-import { BeatmapCover } from "./beatmap-cover";
 import { BwsCardNote } from "./bws-card-note";
 import {
   ArchivePoolStage,
@@ -17,148 +15,21 @@ import {
   type ArchiveDisplayMap,
   type ArchiveDisplayPool,
 } from "@/lib/archive-map-metadata";
-import { formatBeatmapDuration } from "@/lib/mappool-model";
 import { MapCardBand } from "./map-card-band";
 import { CompactMappoolTable } from "./mappool-view";
 import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
+import { PublicMappoolReplayButton } from "./public-mappool-replay-button";
 import styles from "./public-mappools.module.css";
 import { WorkspaceTabs } from "./workspace-tabs";
 import {
   displayDifficulty,
   type DifficultyChoice,
 } from "@/lib/difficulty-display";
-import {
-  DifficultyControls,
-  DifficultyReadout,
-  DifficultyStatus,
-} from "./difficulty-display";
+import { DifficultyControls, DifficultyStatus } from "./difficulty-display";
 
 type MapEntry = ArchiveDisplayMap;
-function ArchiveMapDetails({
-  map,
-  stats,
-  setId,
-  originalSetId,
-  beatmapMissing,
-  previous,
-  next,
-  onMove,
-  onClose,
-}: {
-  map: MapEntry;
-  stats: React.ReactNode;
-  setId: number | null | undefined;
-  originalSetId: number | null | undefined;
-  beatmapMissing?: boolean;
-  previous?: MapEntry;
-  next?: MapEntry;
-  onMove: (slot: string) => void;
-  onClose: () => void;
-}) {
-  const tr = useAppTranslations(),
-    title = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const node = dialog.current!,
-      trigger = document.activeElement;
-    node.showModal();
-    return () => {
-      node.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected)
-        trigger.focus();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={dialog}
-      className="map-dialog"
-      aria-labelledby={title}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
-      <header>
-        <span className="eyebrow">{map.slot}</span>
-        <button
-          type="button"
-          className="secondary"
-          aria-label={tr("Close map details")}
-          onClick={onClose}
-        >
-          {tr("Close")}
-        </button>
-      </header>
-      <div className="map-dialog-body">
-        <div className="map-detail-identity">
-          <BeatmapCover
-            setId={setId}
-            coverPath={map.coverPath}
-            backgroundSetId={map.backgroundSetId}
-            fallbackSetId={originalSetId}
-          />
-          <div>
-            <h2 id={title}>{map.title ?? tr("Not recorded")}</h2>
-            {map.artist && <p className="muted">{map.artist}</p>}
-            {map.difficulty && (
-              <p className="muted">
-                {tr("Difficulty")}: {map.difficulty}
-              </p>
-            )}
-            {map.mapper && !map.title?.includes(map.mapper) && (
-              <p className="muted">
-                {tr("Mapper")}: {map.mapper}
-              </p>
-            )}
-          </div>
-        </div>
-        {stats}
-        {map.backgroundSetId && (
-          <p className="muted small">
-            {tr("Alternative background")}:{" "}
-            <a
-              href={`https://osu.ppy.sh/beatmapsets/${map.backgroundSetId}`}
-              aria-label={tr("Alternative background")}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {tr("Source")}
-            </a>
-          </p>
-        )}
-        <BeatmapActions
-          beatmapId={map.beatmapId}
-          downloadMirror={map.downloadMirror}
-          setId={setId}
-          searchTitle={parseArchiveTitle(map.title)?.title ?? map.title}
-          originalBeatmapId={map.originalId}
-          originalSetId={originalSetId}
-          beatmapMissing={beatmapMissing}
-          preferOriginal={map.preferOriginal}
-        />
-        <div className="map-dialog-navigation">
-          <button
-            type="button"
-            className="secondary"
-            disabled={!previous}
-            onClick={() => previous && onMove(previous.slot)}
-          >
-            {tr("Previous map")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={!next}
-            onClick={() => next && onMove(next.slot)}
-          >
-            {tr("Next map")}
-          </button>
-        </div>
-      </div>
-    </dialog>
-  );
-}
 type Pool = ArchiveDisplayPool;
+
 export function ArchiveMappools({
   pool,
   stages,
@@ -187,12 +58,18 @@ export function ArchiveMappools({
   const view = useMappoolView(pool.id);
   const [mod, setMod] = useState("all"),
     [search, setSearch] = useState(""),
-    [sort, setSort] = useState("slot"),
-    [selected, setSelected] = useState<string | null>(null);
+    [sort, setSort] = useState("slot");
   const [choice, setChoice] = useState<DifficultyChoice>({
     adjusted: false,
     fm: "",
   });
+  const replayAction = (map: MapEntry) => (
+    <PublicMappoolReplayButton
+      slot={map.slot}
+      title={map.title ?? tr("Not recorded")}
+      difficulty={map.difficulty ?? ""}
+    />
+  );
   const difficulty = (m: MapEntry) =>
     displayDifficulty(
       {
@@ -241,7 +118,6 @@ export function ArchiveMappools({
         (difficulty(b).values.stars ?? -Infinity) -
         (difficulty(a).values.stars ?? -Infinity),
     );
-  const activeIndex = maps.findIndex((m) => m.slot === selected);
   const artwork = (m: MapEntry) => {
     const originalSetId = m.originalId
       ? (artworkSetIds[m.originalId] ?? null)
@@ -258,8 +134,6 @@ export function ArchiveMappools({
       originalSetId,
     };
   };
-  const active = maps[activeIndex];
-  const activeArtwork = active ? artwork(active) : null;
   const fieldLabels = {
     title: tr("Song title"),
     artist: tr("Artist"),
@@ -359,7 +233,6 @@ export function ArchiveMappools({
             value={sort}
             onChange={(e) => {
               setSort(e.target.value);
-              setSelected(null);
             }}
           >
             <option value="slot">{tr("Slot order")}</option>
@@ -367,12 +240,7 @@ export function ArchiveMappools({
             <option value="stars">{tr("SR")}</option>
           </select>
         </label>
-        <MappoolViewToggle
-          poolId={pool.id}
-          name={pool.name}
-          view={view}
-          onChange={() => setSelected(null)}
-        />
+        <MappoolViewToggle poolId={pool.id} name={pool.name} view={view} />
       </div>
       <div className="map-browse-settings">
         <WorkspaceTabs
@@ -405,7 +273,6 @@ export function ArchiveMappools({
           <CompactMappoolTable
             poolId={pool.id}
             name={pool.name}
-            onSelect={setSelected}
             entries={maps.map((m) => {
               const { setId, originalSetId, beatmapMissing } = artwork(m);
               const display = difficulty(m);
@@ -433,13 +300,10 @@ export function ArchiveMappools({
                   originalSetId,
                   beatmapMissing,
                   preferOriginal: m.preferOriginal,
+                  extra: replayAction(m),
                 },
                 values: display.values,
                 display,
-                openLabel: tr("View {value0}: {value1}", {
-                  value0: m.slot,
-                  value1: m.title ?? tr("Not recorded"),
-                }),
                 note: supplemented(m, true),
               };
             })}
@@ -486,7 +350,7 @@ export function ArchiveMappools({
                     value0: m.slot,
                     value1: m.title ?? tr("Not recorded"),
                   })}
-                  onOpen={() => setSelected(m.slot)}
+                  actions={replayAction(m)}
                   note={supplemented(m)}
                 />
               );
@@ -494,35 +358,6 @@ export function ArchiveMappools({
           </ol>
         )}
       </div>
-      {active && activeArtwork && (
-        <ArchiveMapDetails
-          map={active}
-          setId={activeArtwork.setId}
-          originalSetId={activeArtwork.originalSetId}
-          beatmapMissing={activeArtwork.beatmapMissing}
-          stats={
-            <>
-              <DifficultyReadout display={difficulty(active)} />
-              {active.difficultySnapshot && (
-                <details>
-                  <summary>{tr("Recorded historical values")}</summary>
-                  <p>
-                    {active.stars ?? "—"} ★ · {active.bpm ?? "—"} {tr("BPM")} ·{" "}
-                    {formatBeatmapDuration(active.drainSeconds)} · {tr("AR")}{" "}
-                    {active.ar ?? "—"} / {tr("OD")} {active.od ?? "—"} /{" "}
-                    {tr("CS")} {active.cs ?? "—"}
-                  </p>
-                </details>
-              )}
-              {supplemented(active)}
-            </>
-          }
-          previous={maps[activeIndex - 1]}
-          next={maps[activeIndex + 1]}
-          onMove={setSelected}
-          onClose={() => setSelected(null)}
-        />
-      )}
     </div>
   );
 }

@@ -783,7 +783,7 @@
   color: var(--site-muted);
   box-shadow: none;
   transform: none;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.7rem;
   font-weight: 650;
   line-height: 1;
@@ -1484,7 +1484,7 @@
   color: var(--site-accent-strong, var(--site-accent));
   box-shadow: none;
   transform: none;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.82em;
   font-weight: 750;
   line-height: 1.35;
@@ -1703,7 +1703,7 @@
   border-radius: 0.45rem;
   background: var(--site-raised);
   border: 1px solid var(--site-border);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.72rem;
   text-align: center;
 }

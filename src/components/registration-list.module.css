@@ -424,7 +424,7 @@
   border: 1px solid var(--site-border);
   background: var(--site-raised);
   color: var(--site-secondary-text);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;

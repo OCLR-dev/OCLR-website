@@ -1,10 +1,8 @@
 "use client";
 
 import { useAppTranslations } from "@/i18n/shared";
-import { mappoolDisplayName } from "@/lib/mappool-label";
 
-import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState } from "react";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
@@ -15,8 +13,6 @@ import {
   slotLabel,
   formatBeatmapNumber as number,
 } from "@/lib/mappool-model";
-import { BeatmapActions } from "./beatmap-actions";
-import { BeatmapCover } from "./beatmap-cover";
 import { MapCardBand } from "./map-card-band";
 import { MappoolView } from "./mappool-view";
 import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
@@ -31,148 +27,12 @@ import {
   baseDifficulty,
   displayDifficulty,
   type DifficultyChoice,
-  type DifficultyDisplay,
 } from "@/lib/difficulty-display";
-import {
-  DifficultyControls,
-  DifficultyReadout,
-  DifficultyStatus,
-} from "./difficulty-display";
+import { DifficultyControls, DifficultyStatus } from "./difficulty-display";
+
 type Pool = Awaited<ReturnType<typeof publicMappools>>[number];
 type Entry = Pool["entries"][number];
-function MapDetails({
-  entry,
-  pool,
-  slug,
-  previous,
-  next,
-  onMove,
-  onClose,
-  display,
-  review,
-}: {
-  entry: Entry;
-  pool: Pool;
-  slug: string;
-  previous?: Entry;
-  next?: Entry;
-  onMove: (id: string) => void;
-  onClose: () => void;
-  display: DifficultyDisplay;
-  review?: ReactNode;
-}) {
-  const tr = useAppTranslations();
 
-  const dialog = useRef<HTMLDialogElement>(null);
-  const title = useId();
-  useEffect(() => {
-    const node = dialog.current!;
-    const trigger = document.activeElement;
-    node.showModal();
-    return () => {
-      node.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected)
-        trigger.focus();
-    };
-  }, []);
-  const m = entry.metadata;
-  return (
-    <dialog
-      ref={dialog}
-      className="map-dialog"
-      aria-labelledby={title}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
-      <header>
-        <span className="eyebrow">
-          {pool.name} / {slotLabel(entry.category, entry.position)}
-        </span>
-        <button
-          className="secondary"
-          type="button"
-          onClick={onClose}
-          aria-label={tr("Close map details")}
-        >
-          {tr("Close")}
-        </button>
-      </header>
-      <div className="map-dialog-body" key={entry.id}>
-        <div className="map-detail-identity">
-          <BeatmapCover key={m.setId} setId={m.setId} />
-          <div>
-            <p className="eyebrow">{m.artist}</p>
-            <h2 id={title}>{m.title}</h2>
-            <p className="muted">
-              [{m.difficulty}] · {m.mapper}
-            </p>
-          </div>
-        </div>
-        <DifficultyReadout display={display} />
-        <dl className="map-detail-grid">
-          {[
-            ["Beatmap ID", entry.beatmapId],
-            ["Beatmapset ID", m.setId],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt>{tr(String(label))}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        {entry.source && (
-          <p className="muted small">
-            {tr("Historical source")}: {entry.source.editionName} ·{" "}
-            {mappoolDisplayName(tr, entry.source.poolName, entry.source.poolId)}{" "}
-            · {entry.source.slot}
-          </p>
-        )}
-        {entry.category === "FM" && pool.fmRestrictions.trim() !== "" && (
-          <p className="notice">
-            {fmPolicyName(pool.fmMode) ?? tr("FM policy not configured")}
-            {`: ${pool.fmRestrictions}`}
-          </p>
-        )}
-        <div className="actions">
-          <BeatmapActions
-            beatmapId={entry.beatmapId}
-            setId={m.setId}
-            searchTitle={m.title}
-            downloadMirror={entry.downloadMirror}
-          />
-          <Link
-            className="button secondary"
-            href={`/tournaments/${slug}/mappools/${pool.id}#map-${entry.id}`}
-            onClick={onClose}
-          >
-            {tr("Map permalink")}
-          </Link>
-          {review}
-        </div>
-      </div>
-      <div className="map-dialog-navigation">
-        <button
-          className="secondary"
-          type="button"
-          disabled={!previous}
-          onClick={() => previous && onMove(previous.id)}
-        >
-          {tr("Previous map")}
-        </button>
-        <button
-          className="secondary"
-          type="button"
-          disabled={!next}
-          onClick={() => next && onMove(next.id)}
-        >
-          {tr("Next map")}
-        </button>
-      </div>
-    </dialog>
-  );
-}
 export function MappoolBrowser({
   pool,
   slug,
@@ -190,6 +50,7 @@ export function MappoolBrowser({
 }) {
   const tr = useAppTranslations();
   const browser = useRef<HTMLDivElement>(null);
+
   function reviewAction(entry: Entry, showAverage = false) {
     if (!reviewViewer || !pool.publishedAt) return null;
     const summary = reviewSummaries?.[entry.id];
@@ -206,25 +67,30 @@ export function MappoolBrowser({
       />
     );
   }
+
   function replayAction(entry: Entry) {
-    const replay = replays?.[entry.id];
-    if (!replay) return null;
+    if (!replays) return null;
+    const replay = replays[entry.id];
     return (
       <PublicMappoolReplayButton
-        assetsUrl={`/api/tournaments/${encodeURIComponent(slug)}/mappools/${pool.id}/entries/${entry.id}/replay/${replay.replayId}`}
-        beatmapMd5={replay.beatmapMd5}
+        assetsUrl={
+          replay
+            ? `/api/tournaments/${encodeURIComponent(slug)}/mappools/${pool.id}/entries/${entry.id}/replay/${replay.replayId}`
+            : undefined
+        }
+        beatmapMd5={replay?.beatmapMd5}
         slot={slotLabel(entry.category, entry.position)}
         title={entry.metadata.title}
         difficulty={entry.metadata.difficulty}
       />
     );
   }
+
   const tabId = useId();
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("slot");
   const view = useMappoolView(pool.id);
-  const [selected, setSelected] = useState<string | null>(null);
   const [choice, setChoice] = useState<DifficultyChoice>({
     adjusted: false,
     fm: "",
@@ -268,8 +134,6 @@ export function MappoolBrowser({
         (difficulty(b).values.stars ?? -Infinity) -
         (difficulty(a).values.stars ?? -Infinity),
     );
-  const activeIndex = entries.findIndex((e) => e.id === selected);
-  const active = entries[activeIndex];
   const stars = pool.entries.map((e) => difficulty(e).values.stars);
   const mean =
     stars.length &&
@@ -303,7 +167,6 @@ export function MappoolBrowser({
             placeholder={tr("Title, artist, mapper or slot")}
             onChange={(e) => {
               setSearch(e.target.value);
-              setSelected(null);
             }}
           />
         </label>
@@ -316,7 +179,6 @@ export function MappoolBrowser({
             value={sort}
             onChange={(e) => {
               setSort(e.target.value);
-              setSelected(null);
             }}
           >
             <option value="slot">{tr("Slot order")}</option>
@@ -324,12 +186,7 @@ export function MappoolBrowser({
             <option value="stars">{tr("SR")}</option>
           </select>
         </label>
-        <MappoolViewToggle
-          poolId={pool.id}
-          name={pool.name}
-          view={view}
-          onChange={() => setSelected(null)}
-        />
+        <MappoolViewToggle poolId={pool.id} name={pool.name} view={view} />
       </div>
       <div className="map-browse-settings">
         <div className={styles.modTabs}>
@@ -340,7 +197,6 @@ export function MappoolBrowser({
             value={category}
             onChange={(value) => {
               setCategory(value);
-              setSelected(null);
             }}
             items={[
               { value: "", label: tr("All mods") },
@@ -365,11 +221,15 @@ export function MappoolBrowser({
           <MappoolView
             pool={{ ...pool, entries }}
             headingLevel={headingLevel}
-            onSelect={setSelected}
             showCategoryLinks={false}
             preserveEntryOrder={sort !== "slot"}
             getDifficulty={difficulty}
-            replayAction={replayAction}
+            replayAction={(entry) => (
+              <>
+                {replayAction(entry)}
+                {reviewAction(entry)}
+              </>
+            )}
           />
         )}
         {view === "cards" && (
@@ -414,7 +274,6 @@ export function MappoolBrowser({
                       value0: slot,
                       value1: e.metadata.title,
                     })}
-                    onOpen={() => setSelected(e.id)}
                     actions={replay}
                     bottomAction={reviewAction(e, true)}
                     chips={<DifficultyStatus display={d} />}
@@ -440,19 +299,6 @@ export function MappoolBrowser({
           </p>
         )}
       </div>
-      {active && (
-        <MapDetails
-          entry={active}
-          pool={pool}
-          slug={slug}
-          previous={entries[activeIndex - 1]}
-          next={entries[activeIndex + 1]}
-          onMove={setSelected}
-          onClose={() => setSelected(null)}
-          display={difficulty(active)}
-          review={reviewAction(active)}
-        />
-      )}
     </div>
   );
 }

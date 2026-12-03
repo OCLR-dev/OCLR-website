@@ -558,8 +558,14 @@ test("the map opens a player dialog with controls in its frame", async ({
         }),
   );
   await page.goto("/mappool-actions?playback=1");
+  const unavailable = page
+    .locator('[data-map-entry="entry-2"]')
+    .getByRole("button", { name: "Open replay player" });
+  await expect(unavailable).toBeVisible();
+  await expect(unavailable).toBeDisabled();
   const entry = page.locator('[data-map-entry="entry-1"]');
   const open = entry.getByRole("button", { name: "Open replay player" });
+  await expect(open).toBeEnabled();
   await open.click();
 
   const viewer = page.getByRole("dialog", { name: "Replay player for NM1" });

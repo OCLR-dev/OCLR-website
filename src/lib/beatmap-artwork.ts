@@ -5,11 +5,19 @@ export function beatmapCoverUrl(setId: number | null | undefined) {
     : null;
 }
 
-/** Square list artwork used for compact rows and card thumbnails. */
+/** 152:80 list artwork used for compact rows and card thumbnails. */
 export function beatmapListCoverUrl(setId: number | null | undefined) {
   return Number.isSafeInteger(setId) && setId! > 0
     ? `https://assets.ppy.sh/beatmaps/${setId}/covers/list@2x.jpg`
     : null;
+}
+
+/** Preview the artwork that actually loaded, preserving reviewed/custom sources. */
+export function beatmapFullsizeUrl(source: string) {
+  return source.replace(
+    /^(https:\/\/assets\.ppy\.sh\/beatmaps\/[1-9]\d*\/covers\/)(?:cover|list|card|slimcover)(?:@2x)?(\.jpg)(?=[?#]|$)/,
+    "$1fullsize$2",
+  );
 }
 
 /** A reviewed background alternative affects artwork only, never map identity. */
@@ -18,19 +26,22 @@ export function beatmapCoverSources({
   coverPath,
   backgroundSetId,
   fallbackSetId,
+  variant = "cover",
 }: {
   setId: number | null | undefined;
   coverPath?: string;
   backgroundSetId?: number | null;
   fallbackSetId?: number | null;
+  variant?: "cover" | "list";
 }) {
+  const coverUrl = variant === "list" ? beatmapListCoverUrl : beatmapCoverUrl;
   return [
     ...new Set(
       [
         coverPath,
-        beatmapCoverUrl(backgroundSetId),
-        beatmapCoverUrl(setId),
-        beatmapCoverUrl(fallbackSetId),
+        coverUrl(backgroundSetId),
+        coverUrl(setId),
+        coverUrl(fallbackSetId),
       ].filter((value): value is string => typeof value === "string"),
     ),
   ];

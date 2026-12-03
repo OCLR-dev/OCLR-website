@@ -22,12 +22,10 @@ export function MappoolViewToggle({
   poolId,
   name,
   view,
-  onChange,
 }: {
   poolId: string;
   name: string;
   view: View;
-  onChange: () => void;
 }) {
   const tr = useAppTranslations();
 
@@ -46,10 +44,7 @@ export function MappoolViewToggle({
             id={fragment.slice(1)}
             type="button"
             aria-pressed={view === value}
-            onClick={() => {
-              onChange();
-              selectFragment(fragment);
-            }}
+            onClick={() => selectFragment(fragment)}
           >
             <svg
               width="16"

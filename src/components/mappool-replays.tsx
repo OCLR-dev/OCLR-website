@@ -406,14 +406,20 @@ export function MappoolReplays({
             <MappoolActionIcon kind="replays" />
             {labeledTrigger && <span>{triggerLabel}</span>}
           </button>
-          {canPlay && hasReplays && onOpenPlayback && (
+          {canPlay && onOpenPlayback && (
             <button
               type="button"
-              className="secondary mappool-labeled-action"
+              className="secondary mappool-labeled-action mappool-replay-action"
+              disabled={!hasReplays}
+              title={
+                hasReplays ? tr("Open replay player") : tr("No replays attached.")
+              }
               aria-haspopup="dialog"
               aria-expanded={playbackOpen}
               aria-controls={playbackOpen ? playbackId : undefined}
-              onClick={(event) => onOpenPlayback(url, event.currentTarget)}
+              onClick={(event) => {
+                if (hasReplays) onOpenPlayback(url, event.currentTarget);
+              }}
             >
               <MappoolActionIcon kind="play" />
               <span>{tr("Open replay player")}</span>

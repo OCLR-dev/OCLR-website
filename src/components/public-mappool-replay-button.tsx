@@ -13,8 +13,8 @@ export function PublicMappoolReplayButton({
   title,
   difficulty,
 }: {
-  assetsUrl: string;
-  beatmapMd5: string;
+  assetsUrl?: string;
+  beatmapMd5?: string;
   slot: string;
   title: string;
   difficulty: string;
@@ -23,22 +23,24 @@ export function PublicMappoolReplayButton({
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const available = Boolean(assetsUrl && beatmapMd5);
   return (
     <>
       <button
         ref={trigger}
-        className="button secondary mappool-icon-action"
+        className="button secondary mappool-icon-action mappool-replay-action"
         type="button"
+        disabled={!available}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-label={`${tr("Open replay player")} · ${slot}`}
-        title={tr("Open replay player")}
-        onClick={() => setOpen(true)}
+        title={available ? tr("Open replay player") : tr("No replays attached.")}
+        onClick={() => available && setOpen(true)}
       >
         <MappoolActionIcon kind="play" />
       </button>
-      {open && (
+      {open && assetsUrl && beatmapMd5 && (
         <MappoolReplayDialog
           id={id}
           slot={slot}

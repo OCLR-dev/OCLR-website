@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beatmapLinks } from "../../src/lib/beatmap-links";
+import { beatmapActionLinks, beatmapLinks } from "../../src/lib/beatmap-links";
 
 describe("official beatmap actions", () => {
   it("keeps difficulty and set destinations distinct", () => {
@@ -19,6 +19,32 @@ describe("official beatmap actions", () => {
       web: "https://osu.ppy.sh/beatmapsets/1843515",
       direct: "osu://s/1843515",
     });
+  });
+  it("shares archive original-map fallbacks with title links", () => {
+    const map = {
+      beatmapId: 3786810,
+      setId: null,
+      originalBeatmapId: 123,
+      originalSetId: 456,
+    };
+    expect(beatmapActionLinks({ ...map, beatmapMissing: true })).toEqual({
+      web: "https://osu.ppy.sh/beatmaps/123",
+      direct: "osu://b/123",
+      useOriginal: true,
+    });
+    expect(
+      beatmapActionLinks({ ...map, setId: 1843515, preferOriginal: true }).web,
+    ).toBe("https://osu.ppy.sh/beatmaps/123");
+    expect(
+      beatmapActionLinks({ ...map, setId: 1843515, beatmapMissing: true }).web,
+    ).toBe("https://osu.ppy.sh/beatmaps/3786810");
+    expect(beatmapActionLinks({ beatmapId: null, setId: 1843515 }).web).toBe(
+      "https://osu.ppy.sh/beatmapsets/1843515",
+    );
+    expect(
+      beatmapActionLinks({ beatmapId: 3786810, preferOriginal: true }).web,
+    ).toBe("https://osu.ppy.sh/beatmaps/3786810");
+    expect(beatmapActionLinks({}).web).toBeNull();
   });
   it.each([
     undefined,

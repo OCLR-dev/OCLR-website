@@ -19,3 +19,29 @@ export function beatmapLinks(
         : null,
   };
 }
+
+/** Share the action destination, including archive original-map fallbacks. */
+export function beatmapActionLinks({
+  beatmapId,
+  setId,
+  originalBeatmapId,
+  originalSetId,
+  beatmapMissing = false,
+  preferOriginal = false,
+}: {
+  beatmapId?: number | null;
+  setId?: number | null;
+  originalBeatmapId?: number | null;
+  originalSetId?: number | null;
+  beatmapMissing?: boolean;
+  preferOriginal?: boolean;
+}) {
+  const originalLinks = beatmapLinks(originalBeatmapId, originalSetId);
+  const useOriginal =
+    (preferOriginal || (beatmapMissing && !setId)) &&
+    !!(originalLinks.web || originalLinks.direct);
+  return {
+    ...(useOriginal ? originalLinks : beatmapLinks(beatmapId, setId)),
+    useOriginal,
+  };
+}

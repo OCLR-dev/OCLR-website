@@ -31,6 +31,7 @@ export type PoolUsage = {
 
 export type PlayerModBreakdown = {
   mods: ModUsage[];
+  /** Actual mod uses, excluding the default No Mod (NM) play style. */
   totalMods: number;
   slots: SlotUsage[];
   topSlots: SlotUsage[];
@@ -123,7 +124,10 @@ export function playerModBreakdownForMaps(
   );
   return {
     mods,
-    totalMods: mods.reduce((total, mod) => total + mod.count, 0),
+    totalMods: mods.reduce(
+      (total, mod) => total + (mod.mod === "NM" ? 0 : mod.count),
+      0,
+    ),
     slots,
     topSlots: slots.slice(0, 5),
     pools: pools.sort(

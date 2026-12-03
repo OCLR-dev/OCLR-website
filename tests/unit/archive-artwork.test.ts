@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { beatmapCoverUrl } from "../../src/lib/beatmap-artwork";
+import {
+  beatmapCoverUrl,
+  beatmapFullsizeUrl,
+} from "../../src/lib/beatmap-artwork";
 const fetchBeatmaps = vi.hoisted(() => vi.fn());
 vi.mock("../../src/lib/osu-beatmaps", () => ({ fetchBeatmaps }));
 beforeEach(() => {
@@ -7,6 +10,29 @@ beforeEach(() => {
   fetchBeatmaps.mockReset();
 });
 describe("official archive artwork", () => {
+  it("previews the displayed artwork at full size without rewriting custom images", () => {
+    for (const variant of [
+      "list@2x",
+      "list",
+      "cover",
+      "cover@2x",
+      "card",
+      "slimcover@2x",
+    ]) {
+      expect(
+        beatmapFullsizeUrl(
+          `https://assets.ppy.sh/beatmaps/42/covers/${variant}.jpg?v=1`,
+        ),
+      ).toBe("https://assets.ppy.sh/beatmaps/42/covers/fullsize.jpg?v=1");
+    }
+    for (const source of [
+      "/uploads/map.jpg",
+      "https://example.com/list@2x.jpg",
+      "https://assets.ppy.sh/beatmaps/42/covers/fullsize.jpg",
+    ]) {
+      expect(beatmapFullsizeUrl(source)).toBe(source);
+    }
+  });
   it("uses only valid set IDs and never substitutes difficulty IDs", () => {
     expect(beatmapCoverUrl(42)).toBe(
       "https://assets.ppy.sh/beatmaps/42/covers/cover.jpg",

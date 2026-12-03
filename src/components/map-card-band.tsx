@@ -4,6 +4,7 @@ import { cachedImageUrl } from "@/lib/osu-image-urls";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { beatmapCoverSources } from "@/lib/beatmap-artwork";
+import { beatmapActionLinks } from "@/lib/beatmap-links";
 import { modColors, slotModInfo } from "@/lib/mod-colors";
 import {
   beatmapModeNames,
@@ -105,9 +106,19 @@ export function MapCardBand({
 } & (
   | { onOpen: () => void; openHref?: never }
   | { onOpen?: never; openHref: string }
+  | { onOpen?: never; openHref?: never }
 )) {
   const tr = useAppTranslations();
   const Heading = `h${headingLevel}` as "h3";
+  const titleLinks = beatmapActionLinks({
+    beatmapId,
+    setId,
+    originalBeatmapId,
+    originalSetId,
+    beatmapMissing,
+    preferOriginal,
+  });
+  const titleHref = openHref ?? (!onOpen ? titleLinks.web : null);
   const art = beatmapCoverSources({
     setId,
     coverPath,
@@ -147,6 +158,7 @@ export function MapCardBand({
           coverPath={coverPath}
           backgroundSetId={backgroundSetId}
           fallbackSetId={originalSetId}
+          preview
         />
       )}
       <span
@@ -256,7 +268,7 @@ export function MapCardBand({
     <BeatmapActions
       extra={actions}
       compact
-      showWeb={variant !== "workbench"}
+      showWeb={false}
       beatmapId={beatmapId}
       setId={setId}
       searchTitle={searchTitle}
@@ -285,24 +297,30 @@ export function MapCardBand({
       <div
         className="map-card-art"
         aria-hidden="true"
-        style={art ? { backgroundImage: `url("${cachedImageUrl(art)}")` } : undefined}
+        style={
+          art ? { backgroundImage: `url("${cachedImageUrl(art)}")` } : undefined
+        }
       />
       {variant === "band" ? identity : null}
       <div className="map-card-copy">
         <div className="map-card-title-row">
           {variant === "workbench" ? identity : null}
           <Heading>
-            {openHref ? (
+            {titleHref ? (
               <a
                 className="map-open-button"
-                href={openHref}
+                href={titleHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={openLabel}
+                aria-label={
+                  openHref
+                    ? openLabel
+                    : `${tr(titleLinks.useOriginal ? "Open original map on osu!" : "Open on osu!")} · ${slot}: ${title}`
+                }
               >
                 <span className="map-card-title">{title}</span>
               </a>
-            ) : (
+            ) : onOpen ? (
               <button
                 className="map-open-button"
                 type="button"
@@ -311,6 +329,8 @@ export function MapCardBand({
               >
                 <span className="map-card-title">{title}</span>
               </button>
+            ) : (
+              <span className="map-card-title">{title}</span>
             )}
           </Heading>
         </div>

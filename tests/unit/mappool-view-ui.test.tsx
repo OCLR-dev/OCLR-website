@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../messages/en";
 import { MappoolView } from "../../src/components/mappool-view";
+import { MapCardBand } from "../../src/components/map-card-band";
 import { syntheticPublicPools } from "../fixtures/public-mappools";
 
 describe("MappoolView compact table", () => {
@@ -34,6 +35,40 @@ describe("MappoolView compact table", () => {
     // Slim banner cover strip rendered per row
     expect(html).toContain("beatmap-cover");
 
+    // Narrow layouts also place list artwork below each slot badge.
+    const slotCells = [
+      ...html.matchAll(/<th scope="row"[^>]*>([\s\S]*?)<\/th>/g),
+    ];
+    expect(slotCells).toHaveLength(pool.entries.length);
+    for (const [, cell] of slotCells) {
+      expect(cell).toMatch(/class="mappool-slot"[\s\S]*class="beatmap-cover"/);
+    }
+    expect(slotCells[0][1]).toContain('width="152"');
+    expect(slotCells[0][1]).toContain('height="80"');
+
+    // Mapper shares the title area, while BID keeps its own column.
+    const header = html.match(/<thead>([\s\S]*?)<\/thead>/)![1];
+    expect(header).toContain(">Mapper</span>");
+    expect(header).not.toMatch(/<th[^>]*>Mapper<\/th>/);
+    expect(html).toMatch(/<th[^>]*>BID<\/th>/);
+    const firstRow = html.match(/<tr id="map-[^"]+">([\s\S]*?)<\/tr>/)![1];
+    const cells = [...firstRow.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)];
+    expect(cells).toHaveLength(10);
+    expect(cells[0][1]).toContain(
+      `href="https://assets.ppy.sh/beatmaps/${pool.entries[0].metadata.setId}/covers/fullsize.jpg"`,
+    );
+    expect(cells[0][1]).toContain('aria-haspopup="dialog"');
+    expect(html).not.toMatch(/<img[^>]*src="[^"]*fullsize/);
+    expect(cells[1][1]).toContain(pool.entries[0].metadata.mapper);
+    expect(cells[2][1]).toContain(
+      `https://osu.ppy.sh/beatmaps/${pool.entries[0].beatmapId}`,
+    );
+    expect(cells[1][1]).toMatch(
+      /<a class="map-open-button mappool-map-title"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
+    );
+    expect(cells[9][1]).not.toContain("https://osu.ppy.sh/");
+    expect(html).not.toContain("map-dialog");
+
     // Keep Max combo and HP out of both the table and its mobile details.
     expect(html).toContain(">CS</th>");
     expect(html).toContain(">AR</th>");
@@ -42,5 +77,35 @@ describe("MappoolView compact table", () => {
     expect(html).not.toContain("mappool-fm-note");
     expect(html).not.toContain(">HP</th>");
     expect(html).not.toContain("1482×");
+  });
+  it("links card titles to the same original-map destination without a duplicate action", () => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MapCardBand
+          id="map-archive"
+          slot="NM1"
+          dataCategory="NM"
+          title="Archive map"
+          beatmapId={123}
+          originalBeatmapId={456}
+          setId={789}
+          preferOriginal
+          openLabel="View NM1: Archive map"
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toMatch(
+      /<a class="map-open-button" href="https:\/\/osu.ppy.sh\/beatmaps\/456" target="_blank" rel="noopener noreferrer"/,
+    );
+    expect(
+      html.match(/href="https:\/\/osu.ppy.sh\/beatmaps\/456"/g),
+    ).toHaveLength(1);
+    expect(html).toContain('href="osu://b/456"');
+    expect(html).toContain(
+      'href="https://assets.ppy.sh/beatmaps/789/covers/fullsize.jpg"',
+    );
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).not.toMatch(/<img[^>]*src="[^"]*fullsize/);
+    expect(html).not.toContain("map-dialog");
   });
 });

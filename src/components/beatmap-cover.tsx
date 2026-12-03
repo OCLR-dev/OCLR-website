@@ -5,18 +5,23 @@ import { useAppTranslations } from "@/i18n/shared";
 import { beatmapCoverSources } from "@/lib/beatmap-artwork";
 import Image from "next/image";
 import { useState } from "react";
+import { BeatmapImagePreview } from "./beatmap-image-preview";
 export function BeatmapCover({
   setId,
   coverPath,
   backgroundSetId,
   fallbackSetId,
   compact = false,
+  variant = "cover",
+  preview = false,
 }: {
   setId: number | null | undefined;
   coverPath?: string;
   backgroundSetId?: number | null;
   fallbackSetId?: number | null;
   compact?: boolean;
+  variant?: "cover" | "list";
+  preview?: boolean;
 }) {
   const tr = useAppTranslations();
 
@@ -25,9 +30,24 @@ export function BeatmapCover({
     coverPath,
     backgroundSetId,
     fallbackSetId,
+    variant,
   });
   const [failedSources, setFailedSources] = useState<string[]>([]);
   const src = sources.find((value) => !failedSources.includes(value));
+  const image = src ? (
+    <Image
+      src={cachedImageUrl(src)}
+      alt=""
+      width={variant === "list" ? 152 : 180}
+      height={variant === "list" ? 80 : 100}
+      unoptimized
+      onError={() =>
+        setFailedSources((value) =>
+          value.includes(src) ? value : [...value, src],
+        )
+      }
+    />
+  ) : null;
   return (
     <div className="beatmap-cover">
       {!src ? (
@@ -38,19 +58,10 @@ export function BeatmapCover({
         >
           {compact ? "—" : tr("Cover unavailable")}
         </span>
+      ) : preview ? (
+        <BeatmapImagePreview source={src}>{image}</BeatmapImagePreview>
       ) : (
-        <Image
-          src={cachedImageUrl(src)}
-          alt=""
-          width={180}
-          height={100}
-          unoptimized
-          onError={() =>
-            setFailedSources((value) =>
-              value.includes(src) ? value : [...value, src],
-            )
-          }
-        />
+        image
       )}
     </div>
   );

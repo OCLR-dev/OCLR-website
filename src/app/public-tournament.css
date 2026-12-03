@@ -1704,6 +1704,13 @@ html[data-appearance]
 .mappool-labeled-action {
   white-space: nowrap;
 }
+.themed-site button.mappool-replay-action:disabled {
+  color: var(--site-muted);
+  background: var(--site-raised);
+  border-color: var(--site-border);
+  box-shadow: none;
+  filter: grayscale(1);
+}
 .beatmap-actions svg {
   flex-shrink: 0;
 }
