@@ -49,7 +49,7 @@ html[data-appearance="swiss-minimal"] {
 html[data-appearance="swiss-minimal"] .themed-site {
   --button-radius: 0;
   --radius-panel: 0;
-  font-family: var(--font-latin), Arial, "Helvetica Neue", var(--font-sans);
+  font-family: Arial, "Helvetica Neue", var(--font-sans);
   line-height: 1.65;
 }
 html[data-appearance="swiss-minimal"][data-theme="dark"] {

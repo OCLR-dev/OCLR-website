@@ -193,7 +193,7 @@ html[data-appearance="azure-brush"] .themed-site .archive-counts dt {
 html[data-appearance="azure-brush"] .themed-site .archive-counts dd {
   flex: none;
   color: var(--azure-number-ink);
-  font-family: var(--font-latin), ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 2rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.05em;
@@ -333,7 +333,7 @@ html[data-appearance="azure-brush"]
     .archive-score-team > strong,
     .event-match-side > b
   ) {
-  font-family: var(--font-latin), ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: no-preference) {
