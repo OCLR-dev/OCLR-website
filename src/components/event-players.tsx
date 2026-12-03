@@ -6,13 +6,7 @@ import {
   type DirectoryPlayer,
 } from "@/lib/player-directory";
 import Link from "./pending-link";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   PlayerDirectoryTools,
   usePlayerDirectory,
@@ -160,8 +154,12 @@ export function EventPlayers({
 
   const drawerPlayer =
     drawerPlayerId !== null
-      ? directoryPlayers.find((p) => p.id === drawerPlayerId) ?? null
+      ? (directoryPlayers.find((p) => p.id === drawerPlayerId) ?? null)
       : null;
+
+  const [expandedBioPlayerId, setExpandedBioPlayerId] = useState<number | null>(
+    null,
+  );
 
   const closeDrawer = useCallback(() => {
     setDrawerPlayerId(null);
@@ -173,6 +171,7 @@ export function EventPlayers({
 
   function openDrawer(playerId: number, triggerEl: HTMLElement | null) {
     drawerReturnFocusRef.current = triggerEl;
+    setExpandedBioPlayerId(null);
     setDrawerPlayerId(playerId);
   }
 
@@ -404,10 +403,7 @@ export function EventPlayers({
             const subColCount =
               (otrRatings ? 1 : 0) + (showImportedRatings ? 2 : 0);
             return (
-              <article
-                className={`event-player-row ${styles.card}`}
-                key={p.id}
-              >
+              <article className={`event-player-row ${styles.card}`} key={p.id}>
                 <div className={styles.cardMain}>
                   <div className={`event-player-identity ${styles.cardHead}`}>
                     {preview ? (
@@ -739,7 +735,7 @@ export function EventPlayers({
                       const target = event.target as HTMLElement | null;
                       if (
                         target?.closest(
-                          'a, button, input, select, textarea, [popover], .player-reactions',
+                          "a, button, input, select, textarea, [popover], .player-reactions",
                         )
                       )
                         return;
@@ -900,153 +896,236 @@ export function EventPlayers({
         </div>
       )}
 
-      {drawerPlayer && (
-        <>
-          <div
-            className={styles.drawerBackdrop}
-            onClick={closeDrawer}
-            aria-hidden="true"
-          />
-          <aside
-            className={styles.drawer}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={drawerHeadingId}
-          >
-            <div className={styles.drawerHeader}>
-              <div className={styles.drawerIdentity}>
-                {preview ? (
-                  <div className="event-player-monogram" aria-hidden="true">
-                    {drawerPlayer.name.slice(0, 2)}
+      {drawerPlayer &&
+        (() => {
+          const bioText = drawerPlayer.bio?.trim() ?? "";
+          const isLongBio =
+            bioText.length > 140 || bioText.split("\n").length > 4;
+          const drawerBioExpanded = expandedBioPlayerId === drawerPlayer.id;
+          const bioSlot = bioText ? (
+            <div
+              className={`${styles.drawerBio} ${isLongBio && !drawerBioExpanded ? styles.drawerBioClamped : ""}`}
+            >
+              <h3 className={styles.drawerBioHeading}>
+                {tr("Self introduction")}
+              </h3>
+              <p>{bioText}</p>
+              {isLongBio && (
+                <button
+                  type="button"
+                  className={styles.drawerBioToggle}
+                  aria-expanded={drawerBioExpanded}
+                  onClick={() =>
+                    setExpandedBioPlayerId((current) =>
+                      current === drawerPlayer.id ? null : drawerPlayer.id,
+                    )
+                  }
+                >
+                  {drawerBioExpanded
+                    ? `${tr("Show less")} ▴`
+                    : `${tr("Show more")} ▾`}
+                </button>
+              )}
+            </div>
+          ) : null;
+          return (
+            <>
+              <div
+                className={styles.drawerBackdrop}
+                onClick={closeDrawer}
+                aria-hidden="true"
+              />
+              <aside
+                className={styles.drawer}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={drawerHeadingId}
+              >
+                <div className={styles.drawerHeader}>
+                  <div className={styles.drawerTopRow}>
+                    <div className={styles.drawerIdentity}>
+                      {preview ? (
+                        <div
+                          className="event-player-monogram"
+                          aria-hidden="true"
+                        >
+                          {drawerPlayer.name.slice(0, 2)}
+                        </div>
+                      ) : (
+                        <Avatar
+                          key={drawerPlayer.id}
+                          osuId={drawerPlayer.id}
+                          username={drawerPlayer.name}
+                        />
+                      )}
+                      <div className={styles.drawerNameStack}>
+                        <h2 id={drawerHeadingId} className={styles.drawerTitle}>
+                          {drawerPlayer.href ? (
+                            <a
+                              href={`https://osu.ppy.sh/users/${drawerPlayer.id}`}
+                            >
+                              {drawerPlayer.name}
+                            </a>
+                          ) : (
+                            drawerPlayer.name
+                          )}
+                        </h2>
+                        <span className={styles.drawerId}>
+                          {`ID ${drawerPlayer.id}`}
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles.drawerHeaderActions}>
+                      {drawerPlayer.href && (
+                        <Link
+                          className={styles.profileBtn}
+                          href={drawerPlayer.href}
+                          prefetch={false}
+                          aria-label={tr("OCLR profile")}
+                        >
+                          {tr("OCLR profile")} ↗
+                        </Link>
+                      )}
+                      <button
+                        ref={drawerCloseRef}
+                        type="button"
+                        className={`secondary ${styles.drawerClose}`}
+                        onClick={closeDrawer}
+                        aria-label={tr("Close")}
+                      >
+                        ×
+                      </button>
+                    </div>
                   </div>
-                ) : (
-                  <Avatar
-                    key={drawerPlayer.id}
-                    osuId={drawerPlayer.id}
-                    username={drawerPlayer.name}
-                  />
-                )}
-                <div>
-                  <h2 id={drawerHeadingId} className={styles.drawerTitle}>
-                    {drawerPlayer.href ? (
-                      <a href={`https://osu.ppy.sh/users/${drawerPlayer.id}`}>
-                        {drawerPlayer.name}
-                      </a>
-                    ) : (
-                      drawerPlayer.name
-                    )}
-                  </h2>
-                  <div className={styles.drawerMeta}>
-                    <span>{`ID ${drawerPlayer.id}`}</span>
-                    <span>
-                      {tr("Global rank")}{" "}
-                      {drawerPlayer.rank
-                        ? `#${drawerPlayer.rank.toLocaleString(tr.locale)}`
-                        : "—"}
-                    </span>
-                    <span>
-                      PP {drawerPlayer.pp?.toLocaleString(tr.locale) ?? "—"}
-                    </span>
-                    {otrRatings && (
-                      <span>
-                        o!TR{" "}
-                        {drawerPlayer.otr?.toLocaleString(tr.locale, {
-                          maximumFractionDigits: 2,
-                        }) ?? (otrLoading ? "…" : "—")}
+
+                  <div className={styles.drawerStatsGrid}>
+                    <div className={styles.drawerStatCell}>
+                      <span className={styles.drawerStatKey}>
+                        {tr("Global rank")}
                       </span>
+                      <span
+                        className={`${styles.drawerStatVal} ${!drawerPlayer.rank ? styles.drawerStatMuted : ""}`}
+                      >
+                        {drawerPlayer.rank
+                          ? `#${drawerPlayer.rank.toLocaleString(tr.locale)}`
+                          : "—"}
+                      </span>
+                    </div>
+                    <div className={styles.drawerStatCell}>
+                      <span className={styles.drawerStatKey}>PP</span>
+                      <span
+                        className={`${styles.drawerStatVal} ${drawerPlayer.pp == null ? styles.drawerStatMuted : ""}`}
+                      >
+                        {drawerPlayer.pp?.toLocaleString(tr.locale) ?? "—"}
+                      </span>
+                    </div>
+                    {otrRatings && (
+                      <div className={styles.drawerStatCell}>
+                        <span className={styles.drawerStatKey}>o!TR</span>
+                        <span
+                          className={`${styles.drawerStatVal} ${drawerPlayer.otr == null ? styles.drawerStatMuted : ""}`}
+                        >
+                          {drawerPlayer.otr?.toLocaleString(tr.locale, {
+                            maximumFractionDigits: 2,
+                          }) ?? (otrLoading ? "…" : "—")}
+                        </span>
+                      </div>
                     )}
                     {showImportedRatings && (
                       <>
-                        <span>
-                          {"SIP"}{" "}
-                          {drawerPlayer.sip?.toLocaleString(tr.locale, {
-                            maximumFractionDigits: 2,
-                          }) ?? "—"}
-                        </span>
-                        <span>
-                          {"ETX"}{" "}
-                          {drawerPlayer.etx?.toLocaleString(tr.locale, {
-                            maximumFractionDigits: 2,
-                          }) ?? "—"}
-                          {etxNoteLabel(drawerPlayer)
-                            ? ` (${etxNoteLabel(drawerPlayer)})`
-                            : ""}
-                        </span>
+                        <div className={styles.drawerStatCell}>
+                          <span className={styles.drawerStatKey}>{"SIP"}</span>
+                          <span
+                            className={`${styles.drawerStatVal} ${drawerPlayer.sip != null ? styles.drawerStatAccent : styles.drawerStatMuted}`}
+                          >
+                            {drawerPlayer.sip?.toLocaleString(tr.locale, {
+                              maximumFractionDigits: 2,
+                            }) ?? "—"}
+                          </span>
+                        </div>
+                        <div className={styles.drawerStatCell}>
+                          <span className={styles.drawerStatKey}>{"ETX"}</span>
+                          <span
+                            className={`${styles.drawerStatVal} ${drawerPlayer.etx == null ? styles.drawerStatMuted : ""}`}
+                            title={etxNoteLabel(drawerPlayer) || undefined}
+                          >
+                            {drawerPlayer.etx?.toLocaleString(tr.locale, {
+                              maximumFractionDigits: 2,
+                            }) ?? "—"}
+                            {etxNoteLabel(drawerPlayer)
+                              ? ` (${etxNoteLabel(drawerPlayer)})`
+                              : ""}
+                          </span>
+                        </div>
                       </>
                     )}
                   </div>
                 </div>
-              </div>
-              <div className={styles.drawerHeaderActions}>
-                {drawerPlayer.href && (
-                  <Link
-                    className={styles.profileBtn}
-                    href={drawerPlayer.href}
-                    prefetch={false}
-                    aria-label={tr("OCLR profile")}
-                  >
-                    {tr("OCLR profile")} ↗
-                  </Link>
-                )}
-                <button
-                  ref={drawerCloseRef}
-                  type="button"
-                  className={`secondary ${styles.drawerClose}`}
-                  onClick={closeDrawer}
-                  aria-label={tr("Close")}
-                >
-                  ×
-                </button>
-              </div>
-            </div>
 
-            {drawerPlayer.bio?.trim() && (
-              <div className={styles.drawerBio}>
-                <h3 className={styles.drawerBioHeading}>
-                  {tr("Self introduction")}
-                </h3>
-                <p>{drawerPlayer.bio.trim()}</p>
-              </div>
-            )}
-
-            <div className={`event-player-messages ${styles.drawerBody}`}>
-              <h3 className={styles.drawerBioHeading}>
-                {tr("Message board")}
-              </h3>
-              {preview ? (
-                <div className="event-message-list">
-                  {drawerPlayer.messages?.length ? (
-                    drawerPlayer.messages.map((m, i) => (
-                      <div key={i} className="event-message-entry">
-                        <div className="event-message-meta">
-                          <strong>{m.author}</strong>
+                <div className={`event-player-messages ${styles.drawerBody}`}>
+                  {preview ? (
+                    <div className="event-drawer-board">
+                      <div className="event-drawer-scroll">
+                        {bioSlot}
+                        <div className="event-thread-head">
+                          <div className="event-thread-title">
+                            <h3>{tr("Message board")}</h3>
+                            <span className="event-thread-count">
+                              {drawerPlayer.messages?.length ?? 0}
+                            </span>
+                          </div>
                         </div>
-                        <p>{m.text}</p>
+                        <div className="event-message-list">
+                          {drawerPlayer.messages?.length ? (
+                            drawerPlayer.messages.map((m, i) => (
+                              <article
+                                key={i}
+                                className="event-message-entry is-threaded"
+                              >
+                                <div
+                                  className="event-player-monogram"
+                                  aria-hidden="true"
+                                >
+                                  {m.author.slice(0, 2)}
+                                </div>
+                                <div className="event-message-content">
+                                  <div className="event-message-meta">
+                                    <strong>{m.author}</strong>
+                                  </div>
+                                  <p>{m.text}</p>
+                                </div>
+                              </article>
+                            ))
+                          ) : (
+                            <div className="event-empty-board">
+                              <p>{tr("No comments yet.")}</p>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    ))
+                    </div>
                   ) : (
-                    <p className="muted">{tr("No comments yet.")}</p>
+                    <PlayerMessageBoard
+                      key={`${edition}:${drawerPlayer.id}`}
+                      edition={edition}
+                      playerId={drawerPlayer.id}
+                      name={drawerPlayer.name}
+                      signedIn={signedIn && !remote}
+                      viewerId={remote ? undefined : viewerId}
+                      showAll
+                      pinnedComposer
+                      headerSlot={bioSlot}
+                      initialMessages={messageCache[drawerPlayer.id]?.rows}
+                      onMessagesChange={(nextRows) =>
+                        handleMessagesLoaded(drawerPlayer.id, nextRows)
+                      }
+                    />
                   )}
                 </div>
-              ) : (
-                <PlayerMessageBoard
-                  key={`${edition}:${drawerPlayer.id}`}
-                  edition={edition}
-                  playerId={drawerPlayer.id}
-                  name={drawerPlayer.name}
-                  signedIn={signedIn && !remote}
-                  viewerId={remote ? undefined : viewerId}
-                  showAll
-                  initialMessages={messageCache[drawerPlayer.id]?.rows}
-                  onMessagesChange={(nextRows) =>
-                    handleMessagesLoaded(drawerPlayer.id, nextRows)
-                  }
-                />
-              )}
-            </div>
-          </aside>
-        </>
-      )}
+              </aside>
+            </>
+          );
+        })()}
     </section>
   );
 }

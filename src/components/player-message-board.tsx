@@ -93,6 +93,8 @@ export function PlayerMessageBoard({
   signedIn,
   viewerId,
   showAll = false,
+  pinnedComposer = false,
+  headerSlot,
   initialMessages,
   onMessagesChange,
 }: {
@@ -102,6 +104,8 @@ export function PlayerMessageBoard({
   signedIn: boolean;
   viewerId?: number;
   showAll?: boolean;
+  pinnedComposer?: boolean;
+  headerSlot?: ReactNode;
   initialMessages?: SignedMessage[];
   onMessagesChange?: (rows: SignedMessage[]) => void;
 }) {
@@ -112,6 +116,8 @@ export function PlayerMessageBoard({
       signedIn={signedIn}
       viewerId={viewerId}
       showAll={showAll}
+      pinnedComposer={pinnedComposer}
+      headerSlot={headerSlot}
       allowReplies={false}
       initialMessages={initialMessages}
       onMessagesChange={onMessagesChange}
@@ -126,6 +132,8 @@ export function SignedMessageBoard({
   viewerId,
   readOnly = false,
   showAll = false,
+  pinnedComposer = false,
+  headerSlot,
   allowReplies = true,
   collectionAuthorIds,
   review = false,
@@ -139,6 +147,8 @@ export function SignedMessageBoard({
   viewerId?: number;
   readOnly?: boolean;
   showAll?: boolean;
+  pinnedComposer?: boolean;
+  headerSlot?: ReactNode;
   allowReplies?: boolean;
   collectionAuthorIds?: number[];
   review?: boolean;
@@ -257,8 +267,10 @@ export function SignedMessageBoard({
   );
   const current = messages[index];
   const draft = editing ? editText : replyTo ? replyText : text;
+  const drawerMode = showAll && pinnedComposer && !review;
   const composing =
     open ||
+    drawerMode ||
     (review && !messages.some((message) => message.authorId === viewerId));
   function close(messageId = editing?.id ?? deleting?.id ?? replyTo) {
     setOpen(false);
@@ -544,7 +556,15 @@ export function SignedMessageBoard({
     </div>
   );
   const form = signedIn && composing && (
-    <form id={`${id}-form`} className="player-message-form" onSubmit={submit}>
+    <form
+      id={`${id}-form`}
+      className={
+        drawerMode && !editing && !replyTo
+          ? "player-message-form event-composer-shell"
+          : "player-message-form"
+      }
+      onSubmit={submit}
+    >
       {review && (
         <fieldset className="map-review-stars" disabled={pending || !loaded}>
           <legend>{tr("Map rating")}</legend>
@@ -579,6 +599,11 @@ export function SignedMessageBoard({
         ref={input}
         id={id}
         value={draft}
+        placeholder={
+          drawerMode && !editing && !replyTo
+            ? tr("Leave a signed message for {name}", { name })
+            : undefined
+        }
         onChange={(e) => {
           if (editing) setEditText(e.target.value);
           else if (replyTo) {
@@ -589,13 +614,37 @@ export function SignedMessageBoard({
             requestId.current = null;
           }
         }}
+        onKeyDown={
+          drawerMode && !editing && !replyTo
+            ? (e) => {
+                if (
+                  (e.metaKey || e.ctrlKey) &&
+                  e.key === "Enter" &&
+                  draft.trim()
+                ) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }
+            : undefined
+        }
         maxLength={1000}
         rows={2}
         required
         disabled={pending || (review && !loaded)}
       />
-      <div className="player-message-controls">
+      <div
+        className={
+          drawerMode && !editing && !replyTo
+            ? "player-message-controls event-composer-foot"
+            : "player-message-controls"
+        }
+      >
+        {drawerMode && !editing && !replyTo && (
+          <span className="event-composer-hint">{draft.length} / 1000</span>
+        )}
         <button
+          className={drawerMode ? "primary" : undefined}
           disabled={
             pending ||
             editConflict ||
@@ -615,7 +664,7 @@ export function SignedMessageBoard({
                   ? tr("Reply")
                   : tr("Post message")}
         </button>
-        {(!review || editing) && (
+        {((!review && !drawerMode) || editing || replyTo) && (
           <button
             type="button"
             className="secondary"
@@ -710,6 +759,71 @@ export function SignedMessageBoard({
     const isEditing = editing?.id === message.id;
     const isDeleting = deleting?.id === message.id;
     const isReplying = replyTo === message.id;
+    const isOwn =
+      signedIn && viewerId !== undefined && message.authorId === viewerId;
+    if (drawerMode) {
+      const formattedTime = new Date(message.createdAt).toLocaleString(
+        tr.locale,
+        {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        },
+      );
+      return (
+        <article
+          key={message.id}
+          className="event-message-entry is-threaded"
+          data-own={isOwn ? "true" : undefined}
+          data-editing={isEditing ? "true" : undefined}
+          id={`${id}-message-${message.id}`}
+          tabIndex={-1}
+        >
+          <a
+            className="event-message-avatar-link"
+            href={`https://osu.ppy.sh/users/${message.authorId}`}
+            tabIndex={-1}
+            aria-hidden="true"
+          >
+            <Avatar osuId={message.authorId} username={message.author} />
+          </a>
+          <div className="event-message-content">
+            <div className="event-message-meta">
+              <div className="event-message-meta-left">
+                <a
+                  className="event-message-author-link"
+                  href={`https://osu.ppy.sh/users/${message.authorId}`}
+                >
+                  <strong>{message.author}</strong>
+                </a>
+                {isOwn && (
+                  <span className="event-message-you">{tr("You")}</span>
+                )}
+                <time
+                  className="event-message-time"
+                  dateTime={message.createdAt}
+                >
+                  {formattedTime}
+                </time>
+              </div>
+              {isOwn && !open && !deleting && (
+                <div className="event-message-inline-actions">
+                  {messageActions(message)}
+                </div>
+              )}
+            </div>
+            {!isEditing && <p className="preserve-lines">{message.text}</p>}
+            {isEditing && form}
+            {isDeleting && confirmation}
+            {(isEditing || isDeleting) && errorPanel}
+          </div>
+          {replies}
+        </article>
+      );
+    }
     const canOpenCollection =
       collectionAuthorIds !== undefined &&
       (message.authorId === viewerId ||
@@ -840,6 +954,76 @@ export function SignedMessageBoard({
       {!editing && !deleting && !replyTo && errorPanel}
     </>
   );
+  if (drawerMode) {
+    return (
+      <div className="event-drawer-board">
+        <div className="event-drawer-scroll">
+          {headerSlot}
+          <div className="event-thread-head">
+            <div className="event-thread-title">
+              <h3>{tr("Message board")}</h3>
+              <span className="event-thread-count">{messages.length}</span>
+            </div>
+            {loaded && (
+              <button
+                type="button"
+                className="secondary event-thread-refresh"
+                disabled={pending}
+                onClick={reload}
+                aria-label={tr("Reload messages")}
+                title={tr("Reload messages")}
+              >
+                <span aria-hidden="true">↻</span>
+              </button>
+            )}
+          </div>
+          <div
+            ref={region}
+            className="event-message-list"
+            role="region"
+            aria-label={tr("Messages for {name}", { name })}
+          >
+            {visibleMessages.length > 0 ? (
+              visibleMessages.map((message) => {
+                const replies = repliesByParent.get(message.id);
+                return renderMessage(
+                  message,
+                  replies && (
+                    <div className="event-message-replies">
+                      {replies
+                        .toReversed()
+                        .map((reply) => renderMessage(reply))}
+                    </div>
+                  ),
+                );
+              })
+            ) : loaded ? (
+              <div className="event-empty-board">
+                <p>{tr("No comments yet.")}</p>
+              </div>
+            ) : (
+              <p className="small muted">{tr("Loading…")}</p>
+            )}
+          </div>
+        </div>
+        {(signedIn || !readOnly || draftRecovery || errorPanel) && (
+          <div className="event-drawer-composer">
+            {draftRecovery}
+            {!editing && !deleting && !replyTo && errorPanel}
+            {signedIn ? (
+              !editing && !replyTo && form
+            ) : !readOnly ? (
+              <div className="event-signed-out-bar">
+                <Link className="text-link small" href="/login">
+                  {tr("Sign in with osu! to leave a signed message")}
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <>
       {showAll && !review && composer}
