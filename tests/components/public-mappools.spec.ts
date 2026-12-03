@@ -389,7 +389,10 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
       });
       await toggle.uncheck();
       await page.locator(".map-view-control button").nth(1).click();
-      await expect(page.locator(".mappool-sheet")).toHaveCount(5);
+      await expect(page.locator(".mappool-sheet")).toHaveCount(1);
+      await expect(
+        page.locator(".mappool-sheet tbody[data-category]"),
+      ).toHaveCount(5);
       await expect(page.locator(".mappool-base-sr").first()).toContainText(
         "6.50",
       );

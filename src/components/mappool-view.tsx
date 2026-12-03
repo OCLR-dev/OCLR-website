@@ -14,15 +14,19 @@ import { BeatmapCover } from "./beatmap-cover";
 import { BeatmapActions } from "./beatmap-actions";
 import type { DifficultyDisplay } from "@/lib/difficulty-display";
 import { DifficultyStatus } from "./difficulty-display";
+import styles from "./mappool-view.module.css";
 
 type Pool = Awaited<ReturnType<typeof publicMappools>>[number];
-const columns = [
-  "Base SR",
-  "Official Mod SR",
-  "BPM",
-  "Length",
-  "AR / OD / CS / HP",
-] as const;
+type Entry = Pool["entries"][number];
+
+function resolveMaxCombo(entry: Entry, display?: DifficultyDisplay) {
+  return (
+    display?.attributes?.maxCombo ??
+    entry.metadata.maxCombo ??
+    entry.metadata.attributes?.maxCombo ??
+    null
+  );
+}
 
 function MappoolRow({
   entry: e,
@@ -31,7 +35,7 @@ function MappoolRow({
   display,
   actions,
 }: {
-  entry: Pool["entries"][number];
+  entry: Entry;
   fmMode: Pool["fmMode"];
   onSelect?: (id: string) => void;
   display?: DifficultyDisplay;
@@ -40,135 +44,182 @@ function MappoolRow({
   const tr = useAppTranslations();
 
   const m = display ? { ...e.metadata, ...display.values } : e.metadata;
+  const maxCombo = resolveMaxCombo(e, display);
+  const maxComboText =
+    maxCombo == null ? "—" : `${formatBeatmapNumber(maxCombo)}×`;
   const url = `https://osu.ppy.sh/beatmaps/${e.beatmapId}`;
-  const fields = [
-    <span className="mappool-base-sr" key="base">
-      {formatBeatmapNumber(m.stars, 2)}
-      <span aria-hidden="true"> ★</span>
-    </span>,
-    display ? (
-      <DifficultyStatus key="mods" display={display} />
-    ) : m.attributes ? (
-      <details className="mappool-mod-attributes" key="mods">
-        <summary>
-          {formatBeatmapNumber(m.attributes.stars, 2)}
-          <small>{m.attributes.configuration}</small>
-        </summary>
-        <dl>
-          <div>
-            <dt>{tr("Ruleset")}</dt>
-            <dd>{m.attributes.ruleset}</dd>
-          </div>
-          <div>
-            <dt>{tr("Max combo")}</dt>
-            <dd>{formatBeatmapNumber(m.attributes.maxCombo)}</dd>
-          </div>
-          {Object.entries(m.attributes.values).map(([key, value]) => (
-            <div key={key}>
-              <dt>{key.replaceAll("_", " ")}</dt>
-              <dd>{formatBeatmapNumber(value)}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-    ) : (
-      <span className="muted" key="mods">
-        {e.category === "NM" ? (
-          <span title={tr("Base SR is the No Mod difficulty")}>—</span>
-        ) : e.category === "FM" || e.category === "TB" ? (
-          tr("Variable")
-        ) : (
-          tr("Not calculated")
-        )}
-      </span>
-    ),
-    formatBeatmapNumber(m.bpm),
-    formatBeatmapDuration(m.duration),
-    <dl className="mappool-parameters" key="parameters">
-      {(["AR", "OD", "CS", "HP"] as const).map((label) => (
-        <div key={label}>
-          <dt>{tr(label)}</dt>
-          <dd>
-            {formatBeatmapNumber(
-              m[label.toLowerCase() as "ar" | "od" | "cs" | "hp"],
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>,
-  ];
+  const slot = slotLabel(e.category, e.position);
+  const isModdedSr = display?.status === "adjusted";
+
+  const statusNode = display ? (
+    <span
+      className={styles.srStatusWrap}
+      data-base={display.status === "base" ? "true" : undefined}
+    >
+      <DifficultyStatus display={display} />
+    </span>
+  ) : e.category === "FM" || e.category === "TB" ? (
+    <span className={`${styles.srStatusWrap} muted`}>{tr("Variable")}</span>
+  ) : e.category !== "NM" && !e.metadata.attributes ? (
+    <span className={`${styles.srStatusWrap} muted`}>
+      {tr("Not calculated")}
+    </span>
+  ) : null;
+
   return (
     <tr id={`map-${e.id}`}>
-      <th scope="row" className="mappool-slot-cell">
-        <span className="mappool-slot">
-          {slotLabel(e.category, e.position)}
-        </span>
+      <th scope="row" className={`mappool-slot-cell ${styles.center}`}>
+        <span className="mappool-slot">{slot}</span>
       </th>
-      <td className="mappool-map">
-        <div className="mappool-map-identity">
+
+      <td className={styles.bannerCell}>
+        <div className={styles.bannerStrip}>
           <BeatmapCover setId={m.setId} compact />
-          <div>
-            {onSelect ? (
-              <button
-                type="button"
-                className="map-open-button mappool-map-title"
-                onClick={() => onSelect(e.id)}
-                aria-label={tr("View {value0}: {value1}", {
-                  value0: slotLabel(e.category, e.position),
-                  value1: m.title,
-                })}
-              >
-                <span>{m.artist} — </span>
-                {m.title}
-              </button>
-            ) : (
-              <a className="mappool-map-title" href={url}>
-                <span>{m.artist} — </span>
-                {m.title}
-              </a>
-            )}
-            <p className="mappool-difficulty">[{m.difficulty}]</p>
-            <p className="mappool-map-credit">
-              <span>{m.mapper}</span>
-              <span aria-hidden="true"> · </span>
-              <a href={url}>
-                {tr("BID ")}
-                {e.beatmapId}
-              </a>
-            </p>
-            {e.category === "FM" && (
-              <p className="mappool-fm-policy small muted">
-                {fmPolicyName(fmMode) ?? tr("FM policy not configured")}
-              </p>
-            )}
-          </div>
         </div>
+      </td>
+
+      <td className={`mappool-map ${styles.mapCell}`}>
+        <div className={styles.mapRowInner}>
+          {onSelect ? (
+            <button
+              type="button"
+              className="map-open-button mappool-map-title"
+              onClick={() => onSelect(e.id)}
+              aria-label={tr("View {value0}: {value1}", {
+                value0: slot,
+                value1: m.title,
+              })}
+            >
+              <span className={styles.artist}>{m.artist} —</span>
+              <span className={styles.title}>{m.title}</span>
+              <span className={styles.diff}>[{m.difficulty}]</span>
+            </button>
+          ) : (
+            <a className="mappool-map-title" href={url}>
+              <span className={styles.artist}>{m.artist} —</span>
+              <span className={styles.title}>{m.title}</span>
+              <span className={styles.diff}>[{m.difficulty}]</span>
+            </a>
+          )}
+          <span className={styles.metaRight}>
+            {e.category === "FM" && (
+              <span
+                className={styles.fmPill}
+                title={fmPolicyName(fmMode) ?? tr("FM policy not configured")}
+              >
+                {e.category}
+              </span>
+            )}
+            <span className={styles.mapper} title={m.mapper}>
+              {m.mapper}
+            </span>
+            <span aria-hidden="true">·</span>
+            <a
+              className={styles.bidLink}
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              #{e.beatmapId}
+            </a>
+          </span>
+        </div>
+
         <details className="mappool-mobile-details">
           <summary>
             <span>
               {formatBeatmapNumber(m.stars, 2)}{" "}
               {display ? " ★ · " : tr(" ★ base ·")} {formatBeatmapNumber(m.bpm)}{" "}
-              {tr(" BPM ·")} {formatBeatmapDuration(m.duration)}
+              {tr(" BPM ·")} {formatBeatmapDuration(m.duration)} ·{" "}
+              {maxComboText}
             </span>
             <span className="text-link">{tr("Details")}</span>
           </summary>
           <dl>
-            {fields.map((value, i) => (
-              <div key={columns[i]}>
-                <dt>
-                  {tr(display && columns[i] === "Base SR" ? "SR" : columns[i])}
-                </dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
+            <div>
+              <dt>{tr(display ? "SR" : "Base SR")}</dt>
+              <dd>
+                {formatBeatmapNumber(m.stars, 2)} ★
+                {display ? (
+                  <>
+                    {" · "}
+                    <DifficultyStatus display={display} />
+                  </>
+                ) : null}
+              </dd>
+            </div>
+            <div>
+              <dt>{tr("Max combo")}</dt>
+              <dd>{maxComboText}</dd>
+            </div>
+            <div>
+              <dt>{tr("BPM")}</dt>
+              <dd>{formatBeatmapNumber(m.bpm)}</dd>
+            </div>
+            <div>
+              <dt>{tr("Length")}</dt>
+              <dd>{formatBeatmapDuration(m.duration)}</dd>
+            </div>
+            <div>
+              <dt>
+                {tr("CS")} / {tr("AR")} / {tr("OD")}
+              </dt>
+              <dd>
+                {formatBeatmapNumber(m.cs)} / {formatBeatmapNumber(m.ar)} /{" "}
+                {formatBeatmapNumber(m.od)}
+              </dd>
+            </div>
+            <div>
+              <dt>{tr("BID")}</dt>
+              <dd>
+                <a href={url} target="_blank" rel="noreferrer">
+                  {e.beatmapId}
+                </a>
+              </dd>
+            </div>
           </dl>
         </details>
       </td>
-      {fields.map((value, i) => (
-        <td className="mappool-extra" key={columns[i]}>
-          {value}
-        </td>
-      ))}
+
+      <td className={`mappool-extra ${styles.num}`}>
+        <div className={styles.srCell}>
+          <span
+            className="mappool-base-sr"
+            data-modded={isModdedSr ? "true" : undefined}
+          >
+            {formatBeatmapNumber(m.stars, 2)}
+            <span aria-hidden="true"> ★</span>
+          </span>
+          {statusNode}
+        </div>
+      </td>
+
+      <td className={`mappool-extra ${styles.num}`}>
+        <span className={styles.metricValue}>{formatBeatmapNumber(m.bpm)}</span>
+      </td>
+
+      <td className={`mappool-extra ${styles.num}`}>
+        <span className={styles.metricValue}>
+          {formatBeatmapDuration(m.duration)}
+        </span>
+      </td>
+
+      <td className={`mappool-extra ${styles.num}`}>
+        <span className={styles.statValue}>{formatBeatmapNumber(m.cs)}</span>
+      </td>
+
+      <td className={`mappool-extra ${styles.num}`}>
+        <span className={styles.statValue}>{formatBeatmapNumber(m.ar)}</span>
+      </td>
+
+      <td className={`mappool-extra ${styles.num}`}>
+        <span className={styles.statValue}>{formatBeatmapNumber(m.od)}</span>
+      </td>
+
+      <td className={`mappool-extra ${styles.num}`}>
+        <span className={styles.comboValue}>{maxComboText}</span>
+      </td>
+
       <td className="mappool-actions-cell">
         <BeatmapActions
           beatmapId={e.beatmapId}
@@ -176,13 +227,14 @@ function MappoolRow({
           setId={m.setId}
           searchTitle={m.title}
           compact
-          name={slotLabel(e.category, e.position)}
+          name={slot}
           extra={actions}
         />
       </td>
     </tr>
   );
 }
+
 export function MappoolView({
   pool,
   headingLevel = 2,
@@ -197,8 +249,8 @@ export function MappoolView({
   onSelect?: (id: string) => void;
   showCategoryLinks?: boolean;
   preserveEntryOrder?: boolean;
-  getDifficulty?: (entry: Pool["entries"][number]) => DifficultyDisplay;
-  replayAction?: (entry: Pool["entries"][number]) => ReactNode;
+  getDifficulty?: (entry: Entry) => DifficultyDisplay;
+  replayAction?: (entry: Entry) => ReactNode;
 }) {
   const tr = useAppTranslations();
 
@@ -211,7 +263,7 @@ export function MappoolView({
   const groups = preserveEntryOrder
     ? pool.entries.reduce<
         {
-          category: Pool["entries"][number]["category"];
+          category: Entry["category"];
           entries: Pool["entries"];
         }[]
       >((all, entry) => {
@@ -224,6 +276,7 @@ export function MappoolView({
         category,
         entries: pool.entries.filter((entry) => entry.category === category),
       }));
+
   const Heading = headingLevel === 5 ? "h5" : headingLevel === 4 ? "h4" : "h2";
   if (!populated.length)
     return (
@@ -231,8 +284,19 @@ export function MappoolView({
         {tr("No beatmaps have been released for this pool.")}
       </p>
     );
+
+  const categoryName = (category: Entry["category"]) =>
+    category === "FM" && pool.fmMode
+      ? pool.fmMode === "free_mod"
+        ? fmModeNames.free_mod
+        : fmModeNames.force_mod
+      : categoryNames[category];
+
+  const hasFM = populated.includes("FM");
+  const fmLabel = categoryName("FM");
+
   return (
-    <div className="mappool-public">
+    <div className={`mappool-public ${styles.sheet}`}>
       {showCategoryLinks && populated.length > 1 && (
         <nav
           className="mappool-category-links"
@@ -251,73 +315,97 @@ export function MappoolView({
           ))}
         </nav>
       )}
-      {groups.map(({ category, entries }, index) => {
+
+      {groups.map(({ category }, index) => {
         const groupId = `${prefix}-maps-${category}${preserveEntryOrder ? `-${index}` : ""}`;
-        const name =
-          category === "FM" && pool.fmMode
-            ? pool.fmMode === "free_mod"
-              ? fmModeNames.free_mod
-              : fmModeNames.force_mod
-            : categoryNames[category];
         return (
-          <section
-            className="mappool-category"
-            id={groupId}
-            key={groupId}
-            aria-labelledby={`${groupId}-title`}
+          <Heading
+            key={`${groupId}-title`}
+            id={`${groupId}-title`}
+            className="sr-only"
           >
-            <Heading id={`${groupId}-title`} className="sr-only">
-              {category} {name}
-            </Heading>
-            {category === "FM" && (
-              <p className="mappool-fm-note muted small">
-                {name}:{" "}
-                {pool.fmRestrictions ||
-                  tr("Detailed mod restrictions have not been published.")}
-              </p>
-            )}
-            <div
-              className="table-scroll"
-              role="region"
-              aria-label={tr("{value0}: {value1} beatmaps", {
-                value0: pool.name,
-                value1: category,
-              })}
-              tabIndex={0}
-            >
-              <table className="mappool-sheet">
-                <caption id={`${groupId}-caption`} className="sr-only">
-                  {pool.name}: {category} / {name} {tr(" beatmaps")}
-                </caption>
-                <colgroup>
-                  <col className="mappool-col-slot" />
-                  <col />
-                  <col className="mappool-extra mappool-col-sr" />
-                  <col className="mappool-extra mappool-col-mod-sr" />
-                  <col className="mappool-extra mappool-col-bpm" />
-                  <col className="mappool-extra mappool-col-length" />
-                  <col className="mappool-extra mappool-col-parameters" />
-                  <col className="mappool-col-actions" />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th scope="col" className="mappool-slot-cell">
-                      {tr("Slot")}
-                    </th>
-                    <th scope="col">{tr("Beatmap / Difficulty")}</th>
-                    {columns.map((label) => (
-                      <th className="mappool-extra" scope="col" key={label}>
-                        {tr(
-                          getDifficulty && label === "Base SR" ? "SR" : label,
-                        )}
-                      </th>
-                    ))}
-                    <th scope="col" className="mappool-actions-cell">
-                      <span className="sr-only">{tr("Actions")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+            {category} {categoryName(category)}
+          </Heading>
+        );
+      })}
+
+      <div className={styles.frame}>
+        <div
+          className="table-scroll"
+          role="region"
+          aria-label={tr("{value0}: beatmaps", { value0: pool.name })}
+          tabIndex={0}
+        >
+          <table className="mappool-sheet">
+            <caption className="sr-only">
+              {groups
+                .map(
+                  ({ category }) =>
+                    `${pool.name}: ${category} / ${categoryName(category)}`,
+                )
+                .join(" · ")}
+              {tr(" beatmaps")}
+            </caption>
+            <colgroup>
+              <col className={styles.colSlot} />
+              <col className={styles.colBanner} />
+              <col className={styles.colMap} />
+              <col className={`mappool-extra ${styles.colSr}`} />
+              <col className={`mappool-extra ${styles.colBpm}`} />
+              <col className={`mappool-extra ${styles.colLength}`} />
+              <col className={`mappool-extra ${styles.colStat}`} />
+              <col className={`mappool-extra ${styles.colStat}`} />
+              <col className={`mappool-extra ${styles.colStat}`} />
+              <col className={`mappool-extra ${styles.colCombo}`} />
+              <col className={styles.colActions} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th
+                  scope="col"
+                  className={`mappool-slot-cell ${styles.center}`}
+                >
+                  {tr("Slot")}
+                </th>
+                <th scope="col" className={styles.thBanner}>
+                  <span className="sr-only">{tr("Artwork")}</span>
+                </th>
+                <th scope="col">{tr("Beatmap / Difficulty")}</th>
+                <th className={`mappool-extra ${styles.num}`} scope="col">
+                  {tr(getDifficulty ? "SR" : "Base SR")}
+                </th>
+                <th className={`mappool-extra ${styles.num}`} scope="col">
+                  {tr("BPM")}
+                </th>
+                <th className={`mappool-extra ${styles.num}`} scope="col">
+                  {tr("Length")}
+                </th>
+                <th className={`mappool-extra ${styles.num}`} scope="col">
+                  {tr("CS")}
+                </th>
+                <th className={`mappool-extra ${styles.num}`} scope="col">
+                  {tr("AR")}
+                </th>
+                <th className={`mappool-extra ${styles.num}`} scope="col">
+                  {tr("OD")}
+                </th>
+                <th className={`mappool-extra ${styles.num}`} scope="col">
+                  {tr("Max combo")}
+                </th>
+                <th scope="col" className="mappool-actions-cell">
+                  <span className="sr-only">{tr("Actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            {groups.map(({ category, entries }, index) => {
+              const groupId = `${prefix}-maps-${category}${preserveEntryOrder ? `-${index}` : ""}`;
+              return (
+                <tbody
+                  key={groupId}
+                  id={groupId}
+                  className={styles.group}
+                  data-category={category}
+                >
                   {entries.map((entry) => (
                     <MappoolRow
                       key={entry.id}
@@ -329,11 +417,19 @@ export function MappoolView({
                     />
                   ))}
                 </tbody>
-              </table>
-            </div>
-          </section>
-        );
-      })}
+              );
+            })}
+          </table>
+        </div>
+
+        {hasFM && (
+          <p className={`mappool-fm-note muted small ${styles.fmNoteBar}`}>
+            {fmLabel}:{" "}
+            {pool.fmRestrictions ||
+              tr("Detailed mod restrictions have not been published.")}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

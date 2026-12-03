@@ -147,7 +147,7 @@ test.describe("published mappool mainsheet", () => {
     const sheet = page.locator(".mappool-public");
     await expect(sheet.locator("tbody tr")).toHaveCount(30);
     await expect(sheet.getByText(/Unconfigured/)).toHaveCount(0);
-    const nmRow = sheet.locator(`#pool-${poolId}-maps-NM tbody tr`).first();
+    const nmRow = sheet.locator(`#pool-${poolId}-maps-NM tr`).first();
     await expect(nmRow.locator(".mappool-base-sr").first()).toContainText(
       "6.01",
     );
@@ -158,7 +158,7 @@ test.describe("published mappool mainsheet", () => {
     await expect(nmRow.locator(".map-difficulty-status").first()).toHaveText(
       "Base values",
     );
-    const hdRow = sheet.locator(`#pool-${poolId}-maps-HD tbody tr`).first();
+    const hdRow = sheet.locator(`#pool-${poolId}-maps-HD tr`).first();
     await expect(hdRow.locator(".mappool-base-sr").first()).toContainText(
       "4.13",
     );
@@ -173,7 +173,7 @@ test.describe("published mappool mainsheet", () => {
       "Official Mod SR · HD · 1×",
     );
     await expect(
-      sheet.locator(`#pool-${poolId}-maps-HD tbody tr`).nth(1),
+      sheet.locator(`#pool-${poolId}-maps-HD tr`).nth(1),
     ).toContainText("Not calculated");
 
     await expect(sheet.locator(".mappool-category-links")).toHaveCount(0);
@@ -186,9 +186,7 @@ test.describe("published mappool mainsheet", () => {
       ).toBeVisible();
     for (const c of categories)
       expect(
-        await sheet
-          .locator(`#pool-${poolId}-maps-${c} tbody th`)
-          .allTextContents(),
+        await sheet.locator(`#pool-${poolId}-maps-${c} th`).allTextContents(),
       ).toEqual([1, 2, 3, 4, 5].map((p) => slotLabel(c, p)));
     await expect(
       sheet.getByText("Free Mod: Synthetic published mod restrictions."),
