@@ -6448,7 +6448,7 @@
                   "type": "number"
                 },
                 "metadata": {
-                  "$ref": "#/components/schemas/Read8d1fc0485252"
+                  "$ref": "#/components/schemas/Read730987e4e34a"
                 },
                 "source": {
                   "$ref": "#/components/schemas/Readf43873178edf"
@@ -6963,7 +6963,7 @@
           }
         ]
       },
-      "Read8d1fc0485252": {
+      "Read730987e4e34a": {
         "type": "object",
         "properties": {
           "status": {
@@ -7000,6 +7000,20 @@
           },
           "duration": {
             "type": "number"
+          },
+          "maxCombo": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "number"
+              }
+            ]
           },
           "checksum": {
             "anyOf": [
@@ -10277,7 +10291,7 @@
                   "type": "number"
                 },
                 "metadata": {
-                  "$ref": "#/components/schemas/Read8d1fc0485252"
+                  "$ref": "#/components/schemas/Read730987e4e34a"
                 }
               },
               "required": [
