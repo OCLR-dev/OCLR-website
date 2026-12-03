@@ -180,13 +180,13 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
       <th scope="row" className={`mappool-slot-cell ${styles.center}`}>
         <span className="mappool-slot">{slot}</span>
         <div className={styles.slotArtwork}>
-          <BeatmapCover {...entry.cover} compact variant="list" preview />
+          <BeatmapCover {...entry.cover} compact variant="thumbnail" preview />
         </div>
       </th>
 
       <td className={styles.bannerCell}>
         <div className={styles.bannerStrip}>
-          <BeatmapCover {...entry.cover} compact variant="list" preview />
+          <BeatmapCover {...entry.cover} compact variant="thumbnail" preview />
         </div>
       </td>
 
@@ -321,7 +321,13 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
       </td>
 
       <td className="mappool-actions-cell">
-        <BeatmapActions {...actions} compact name={slot} showWeb={false} />
+        <BeatmapActions
+          {...actions}
+          compact
+          directInDownload
+          name={slot}
+          showWeb={false}
+        />
       </td>
     </tr>
   );

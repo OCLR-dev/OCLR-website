@@ -66,12 +66,14 @@ function ActionIcon({ kind }: { kind: "download" | "direct" | "web" }) {
 
 function MirrorMenu({
   mirrors,
+  direct,
   label,
   searchLabel,
   compact,
   name,
 }: {
   mirrors: BeatmapMirror[];
+  direct?: { href: string; label: string };
   label: string;
   searchLabel: string;
   compact: boolean;
@@ -147,6 +149,12 @@ function MirrorMenu({
             )}
           </a>
         ))}
+        {direct && (
+          <a href={direct.href} onClick={() => menu.current?.hidePopover()}>
+            <ActionIcon kind="direct" />
+            <span>{direct.label}</span>
+          </a>
+        )}
       </div>
     </>
   );
@@ -162,6 +170,7 @@ export function BeatmapActions({
   beatmapMissing = false,
   preferOriginal = false,
   compact = false,
+  directInDownload = false,
   showWeb = true,
   name,
   extra,
@@ -175,6 +184,7 @@ export function BeatmapActions({
   beatmapMissing?: boolean;
   preferOriginal?: boolean;
   compact?: boolean;
+  directInDownload?: boolean;
   showWeb?: boolean;
   name?: string;
   extra?: ReactNode;
@@ -210,6 +220,11 @@ export function BeatmapActions({
       {extra}
       <MirrorMenu
         mirrors={mirrors}
+        direct={
+          directInDownload && links.direct
+            ? { href: links.direct, label: labels.direct }
+            : undefined
+        }
         label={tr("Download mirror")}
         searchLabel={tr("Search")}
         compact={compact}
@@ -221,7 +236,7 @@ export function BeatmapActions({
       {(["direct", "web"] as const).map(
         (kind) =>
           links[kind] &&
-          (kind !== "web" || showWeb) && (
+          (kind === "web" ? showWeb : !directInDownload) && (
             <a
               key={kind}
               href={links[kind]!}

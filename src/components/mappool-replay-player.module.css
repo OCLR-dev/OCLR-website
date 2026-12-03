@@ -213,13 +213,13 @@ dialog.viewer {
   position: absolute;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-content: center;
   justify-items: center;
   gap: 0.72rem;
   padding: 1.1rem;
   color: #e4e7f5;
   text-align: center;
-  overflow-wrap: anywhere;
   pointer-events: none;
 }
 
@@ -246,7 +246,8 @@ dialog.viewer {
 }
 
 .posterFilePill {
-  max-width: min(36rem, 94%);
+  max-width: min(36rem, 100%);
+  min-width: 0;
   padding: 0.34rem 0.78rem;
   border-radius: 999px;
   background: rgba(15, 20, 34, 0.82);
@@ -255,11 +256,9 @@ dialog.viewer {
   font-size: 0.78rem;
   font-weight: 650;
   line-height: 1.35;
-}
-
-.posterHint {
-  font-size: 0.72rem;
-  color: #a5aec8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .controls {

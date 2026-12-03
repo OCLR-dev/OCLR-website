@@ -1,11 +1,13 @@
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  await page.route("**/api/osu-images/{cover,list}/*", (route) =>
-    route.fulfill({
-      contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="180"><rect width="400" height="180" fill="#6b417f"/></svg>',
-    }),
+  await page.route(
+    /\/api\/osu-images\/(cover|list)\/|\/covers\/fullsize\.jpg$/,
+    (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="180"><rect width="400" height="180" fill="#6b417f"/></svg>',
+      }),
   );
 });
 
@@ -19,7 +21,7 @@ test("the published replay fits the card and compact table and requests public a
   await page.route(`**${path}*`, (route) =>
     route.fulfill({ status: 404, body: "Synthetic missing asset" }),
   );
-  await page.goto(`/public-mappools?replay&theme=${mobile ? "dark" : "light"}`);
+  await page.goto(`/public-mappools?replay&review&theme=${mobile ? "dark" : "light"}`);
   const card = page.locator("#map-entry-0-0");
   const button = card
     .locator(".beatmap-actions")
@@ -66,7 +68,7 @@ test("the published replay fits the card and compact table and requests public a
   const row = page.locator("tr#map-entry-0-0");
   const cell = row.locator(".mappool-actions-cell");
   const actions = cell.getByRole("button").or(cell.getByRole("link"));
-  await expect(actions).toHaveCount(4);
+  await expect(actions).toHaveCount(3);
   expect(
     await actions.evaluateAll(
       (nodes, size) =>
@@ -84,6 +86,12 @@ test("the published replay fits the card and compact table and requests public a
       mobile ? 44 : 32,
     ),
   ).toBe(true);
+  const download = cell.getByRole("button", { name: "Download mirror · NM1" });
+  await download.click();
+  await expect(
+    cell.getByRole("link", { name: "osu!direct", exact: true }),
+  ).toHaveAttribute("href", "osu://b/880000");
+  await page.keyboard.press("Escape");
   const tableButton = cell.getByRole("button", {
     name: "Open replay player · NM1",
   });

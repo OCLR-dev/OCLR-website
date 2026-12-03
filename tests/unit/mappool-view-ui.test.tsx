@@ -35,7 +35,7 @@ describe("MappoolView compact table", () => {
     // Slim banner cover strip rendered per row
     expect(html).toContain("beatmap-cover");
 
-    // Narrow layouts also place list artwork below each slot badge.
+    // Narrow layouts also place the thumbnail below each slot badge.
     const slotCells = [
       ...html.matchAll(/<th scope="row"[^>]*>([\s\S]*?)<\/th>/g),
     ];
@@ -43,8 +43,8 @@ describe("MappoolView compact table", () => {
     for (const [, cell] of slotCells) {
       expect(cell).toMatch(/class="mappool-slot"[\s\S]*class="beatmap-cover"/);
     }
-    expect(slotCells[0][1]).toContain('width="152"');
-    expect(slotCells[0][1]).toContain('height="80"');
+    expect(slotCells[0][1]).toContain('width="96"');
+    expect(slotCells[0][1]).toContain('height="54"');
 
     // Mapper shares the title area, while BID keeps its own column.
     const header = html.match(/<thead>([\s\S]*?)<\/thead>/)![1];
@@ -61,11 +61,12 @@ describe("MappoolView compact table", () => {
     const firstRow = html.match(/<tr id="map-[^"]+">([\s\S]*?)<\/tr>/)![1];
     const cells = [...firstRow.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)];
     expect(cells).toHaveLength(10);
-    expect(cells[0][1]).toContain(
-      `href="https://assets.ppy.sh/beatmaps/${pool.entries[0].metadata.setId}/covers/fullsize.jpg"`,
-    );
+    const fullsize = `https://assets.ppy.sh/beatmaps/${pool.entries[0].metadata.setId}/covers/fullsize.jpg`;
+    expect(cells[0][1]).toContain(`href="${fullsize}"`);
     expect(cells[0][1]).toContain('aria-haspopup="dialog"');
-    expect(html).not.toMatch(/<img[^>]*src="[^"]*fullsize/);
+    expect(cells[0][1]).toContain(
+      `src="/_next/image?url=${encodeURIComponent(fullsize)}`,
+    );
     expect(cells[1][1]).toContain(pool.entries[0].metadata.mapper);
     expect(cells[2][1]).toContain(
       `aria-label="Copy beatmap ID: ${pool.entries[0].beatmapId}"`,

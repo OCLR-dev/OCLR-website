@@ -146,4 +146,24 @@ describe("archive edit destinations", () => {
       expect(direct).not.toContain('rel="noopener noreferrer"');
     },
   );
+  it("puts the original osu!direct link inside the compact download popover", () => {
+    vi.stubGlobal("React", React);
+    const html = renderToStaticMarkup(
+      <BeatmapActions
+        beatmapId={123}
+        setId={null}
+        originalBeatmapId={456}
+        originalSetId={789}
+        preferOriginal
+        compact
+        directInDownload
+        showWeb={false}
+      />,
+    );
+    expect(html).toMatch(
+      /popover="auto"[^>]*>(?:(?!<\/div>).)*href="osu:\/\/b\/456"/,
+    );
+    expect(html.match(/osu:\/\/b\//g)).toHaveLength(1);
+    expect(html).toContain("osu!direct (original map)");
+  });
 });

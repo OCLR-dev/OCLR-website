@@ -1,7 +1,7 @@
 # Torus
 
 `Torus-SemiBold.woff2` and `Torus-Bold.woff2` were supplied from the owner's
-`newbie-doc` project. Mappool beatmap cards and compact table slot labels use
+`newbie-doc` project. Compact mappool slot labels use
 these local files for Latin text and numbers with `font-display: swap` and a
 Latin-only `unicode-range`. SemiBold intentionally supplies weights 100–600
 (including regular 400). Bold supplies weights 700–900. Intermediate weights use
@@ -16,8 +16,9 @@ before public distribution.
 
 `source-sans-3-variable.woff2` is the unmodified upright variable WOFF2 from the
 [Adobe Source Sans 3.052 release](https://github.com/adobe-fonts/source-sans/releases/tag/3.052R)
-(`WOFF2/VF/SourceSans3VF-Upright.ttf.woff2`). The compact mappool table uses it
-with `font-display: swap` and the locale-aware system font stack for CJK text.
+(`WOFF2/VF/SourceSans3VF-Upright.ttf.woff2`). The compact table, selection
+workbench and mappool editor use it with `font-display: swap` and the locale-aware
+system font stack for CJK text.
 Licensed under SIL Open Font License 1.1. See `SourceSans3-OFL.txt`.
 
 # Quicksand

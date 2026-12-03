@@ -2,7 +2,10 @@
 import { cachedImageUrl } from "@/lib/osu-image-urls";
 import { useAppTranslations } from "@/i18n/shared";
 
-import { beatmapCoverSources } from "@/lib/beatmap-artwork";
+import {
+  beatmapCoverSources,
+  isOfficialBeatmapFullsize,
+} from "@/lib/beatmap-artwork";
 import Image from "next/image";
 import { useState } from "react";
 import { BeatmapImagePreview } from "./beatmap-image-preview";
@@ -20,7 +23,7 @@ export function BeatmapCover({
   backgroundSetId?: number | null;
   fallbackSetId?: number | null;
   compact?: boolean;
-  variant?: "cover" | "list";
+  variant?: "cover" | "list" | "thumbnail";
   preview?: boolean;
 }) {
   const tr = useAppTranslations();
@@ -38,9 +41,9 @@ export function BeatmapCover({
     <Image
       src={cachedImageUrl(src)}
       alt=""
-      width={variant === "list" ? 152 : 180}
-      height={variant === "list" ? 80 : 100}
-      unoptimized
+      width={variant === "thumbnail" ? 96 : variant === "list" ? 152 : 180}
+      height={variant === "thumbnail" ? 54 : variant === "list" ? 80 : 100}
+      unoptimized={variant !== "thumbnail" || !isOfficialBeatmapFullsize(src)}
       onError={() =>
         setFailedSources((value) =>
           value.includes(src) ? value : [...value, src],

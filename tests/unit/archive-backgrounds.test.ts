@@ -81,7 +81,7 @@ describe("background-only historical alternatives", () => {
       beatmapCoverSources({ setId: 1, backgroundSetId: 1, fallbackSetId: -1 }),
     ).toEqual(["https://assets.ppy.sh/beatmaps/1/covers/cover.jpg"]);
   });
-  it("uses list artwork for compact tables while preserving recovered covers and fallback order", () => {
+  it("uses osu! list artwork while preserving recovered covers and fallback order", () => {
     expect(
       beatmapCoverSources({
         setId: 1,
@@ -105,6 +105,25 @@ describe("background-only historical alternatives", () => {
       }),
     ).toEqual(["https://assets.ppy.sh/beatmaps/1/covers/list@2x.jpg"]);
     expect(beatmapCoverSources({ setId: null, variant: "list" })).toEqual([]);
+  });
+  it("prefers full artwork for thumbnails while keeping each set's cached list fallback", () => {
+    expect(
+      beatmapCoverSources({
+        setId: 1,
+        backgroundSetId: 2,
+        fallbackSetId: 3,
+        coverPath: "/archive/beatmaps/1/cover.jpg",
+        variant: "thumbnail",
+      }),
+    ).toEqual([
+      "/archive/beatmaps/1/cover.jpg",
+      "https://assets.ppy.sh/beatmaps/2/covers/fullsize.jpg",
+      "https://assets.ppy.sh/beatmaps/2/covers/list@2x.jpg",
+      "https://assets.ppy.sh/beatmaps/1/covers/fullsize.jpg",
+      "https://assets.ppy.sh/beatmaps/1/covers/list@2x.jpg",
+      "https://assets.ppy.sh/beatmaps/3/covers/fullsize.jpg",
+      "https://assets.ppy.sh/beatmaps/3/covers/list@2x.jpg",
+    ]);
   });
   it("roundtrips the optional saved field and rejects invalid set identities", () => {
     const archive = structuredClone(statisticsArchive);
