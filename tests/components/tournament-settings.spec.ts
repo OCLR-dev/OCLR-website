@@ -352,6 +352,7 @@ test("confirms ending a paused registration window and hides the action after it
   page,
 }) => {
   await page.goto("/tournament-settings?section=registration&paused");
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
   const trigger = page.getByRole("button", {
     name: "End registration now",
     exact: true,

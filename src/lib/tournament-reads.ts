@@ -87,14 +87,10 @@ export async function readTournaments(publicOnly = false) {
   return result;
 }
 
-export function tournamentReadiness(e: Edition, locked = false) {
+export function tournamentReadiness(e: Edition) {
   return [
     { label: "Registration dates", ready: Boolean(e.registration) },
     { label: "Privacy configuration", ready: privacyReady() },
-    {
-      label: "Registration unlocked",
-      ready: !locked && e.status !== "completed",
-    },
   ];
 }
 export function tournamentLinks(
@@ -215,7 +211,7 @@ async function databaseTournamentForAdmin(
           fmRestrictions: state.fmRestrictions,
         },
         applications: applications.count,
-        readiness: tournamentReadiness(row.edition, row.registrationPaused),
+        readiness: tournamentReadiness(row.edition),
         links: tournamentLinks(await staffAccess(actor, tx), slug),
       };
     },
@@ -228,7 +224,17 @@ export async function tournamentForAdmin(
 ): Promise<TournamentForAdmin> {
   if (remoteMode()) {
     await assertRemoteSubject(actor.osuId);
-    return frontendResource<TournamentForAdmin>("tournamentForAdmin", { slug });
+    const workspace = await frontendResource<TournamentForAdmin>(
+      "tournamentForAdmin",
+      { slug },
+    );
+    return {
+      ...workspace,
+      // Older remote backends still include the retired check.
+      readiness: workspace.readiness.filter(
+        (item) => item.label !== "Registration unlocked",
+      ),
+    };
   }
   return databaseTournamentForAdmin(actor, slug);
 }

@@ -39,6 +39,7 @@ async function Issue271Page({
             applications: data.applications,
             registrationPaused: data.registrationPaused,
             readiness: data.readiness,
+            fmPolicy: data.fmPolicy,
           }}
         />
       </>
