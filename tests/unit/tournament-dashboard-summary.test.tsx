@@ -258,8 +258,8 @@ it("uses the saved group order for next-match and schedule badges", () => {
     },
   ];
   const html = render({ fixtures });
-  expect(html).toContain('data-group-tone="1">Group B');
-  expect(html).toContain('data-group-tone="0">Group A');
+  expect(html).toContain('data-group-tone="1">Group B 2</span>');
+  expect(html).toContain('data-group-tone="0">Group A 3</span>');
   expect(html).not.toContain("B · 2");
   expect(html).not.toContain("A · 3");
 });
