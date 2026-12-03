@@ -59,17 +59,87 @@ test("shows separate FM variants and deterministic DT stats while official SR is
   await page.goto("/workbench-compact?locale=en&adjusted");
   await page.getByRole("tab", { name: "All mods (2)", exact: true }).click();
   const fm = page.getByRole("article", { name: "BID 5722291" });
-  await expect(fm.locator('[data-mod="HD"]')).toContainText(
-    /7\.10 ★.*155 BPM.*3:22.*CS 4\.4.*AR 9\.6/,
-  );
-  await expect(fm.locator('[data-mod="HR"]')).toContainText(
-    /7\.60 ★.*155 BPM.*3:22.*CS 5\.72.*AR 10.*OD 10.*HP 8\.4/,
-  );
+  await expect(fm.getByText("155 BPM", { exact: true })).toHaveCount(1);
+  await expect(fm.getByText("3:22", { exact: true })).toHaveCount(1);
+  const variants = fm.getByRole("table", { name: "FM preview" });
+  await expect(
+    variants.getByRole("row").filter({ hasText: "HD" }).getByRole("cell"),
+  ).toHaveText(["7.10 ★", "4.4", "9.6", "9.3", "6"]);
+  await expect(
+    variants.getByRole("row").filter({ hasText: "HR" }).getByRole("cell"),
+  ).toHaveText(["7.60 ★", "5.72", "10", "10", "8.4"]);
+  const discussion = page.getByRole("complementary", { name: "Comments (0)" });
+  await expect(discussion.getByText("155 BPM", { exact: true })).toHaveCount(1);
+  await expect(discussion.getByText("3:22", { exact: true })).toHaveCount(1);
   const dt = page
     .getByRole("article", { name: "BID 5722292" })
     .locator('[data-mod="DT"]');
   await expect(dt).toContainText(/— ★.*232\.5 BPM.*2:14.*AR 10\.73.*OD 10\.64/);
   await expect(dt.getByTitle("Not calculated")).toBeVisible();
+});
+
+test("keeps long candidate titles on one scrollable line and separates uploader and time", async ({
+  page,
+}) => {
+  await page.goto("/workbench-compact?locale=en&narrow");
+  const row = page.getByRole("article", { name: "BID 5722291" });
+  const title = row.getByRole("link", {
+    name: /^Crywolf – Decensus.*Super Creek$/,
+  });
+  await expect(title).toBeVisible();
+  const titleLayout = await title.evaluate((element) => ({
+    nowrap: getComputedStyle(element).whiteSpace === "nowrap",
+    overflows: element.scrollWidth > element.clientWidth,
+  }));
+  expect(titleLayout).toEqual({ nowrap: true, overflows: true });
+  if (await page.evaluate(() => matchMedia("(hover: hover)").matches)) {
+    await title.hover();
+    await expect
+      .poll(() =>
+        title
+          .locator(":scope > span")
+          .evaluate(
+            (track) =>
+              new DOMMatrixReadOnly(getComputedStyle(track).transform).m41,
+          ),
+      )
+      .toBeLessThan(-2);
+  } else {
+    expect(
+      await title.evaluate((element) => {
+        element.scrollLeft = element.scrollWidth;
+        return element.scrollLeft;
+      }),
+    ).toBeGreaterThan(0);
+  }
+  const uploader = row.getByRole("link", {
+    name: "Synthetic Pooler With A Long Name",
+  });
+  const stamp = row.locator("time");
+  expect((await stamp.boundingBox())!.y).toBeGreaterThan(
+    (await uploader.boundingBox())!.y,
+  );
+});
+
+test("expands and collapses skillset tags for only the selected row in read-only view", async ({
+  page,
+}) => {
+  await page.goto("/workbench-compact?locale=en&extraSkillsets&readOnly");
+  const row = page.getByRole("article", { name: "BID 5722291" });
+  const other = page.getByRole("article", { name: "BID 5722292" });
+  const extraTag = row.getByText("Stamina", { exact: true });
+  const expand = row.getByRole("button", { name: "Expand skillset tags" });
+  await expect(expand).toHaveText("+1");
+  await expect(extraTag).toHaveCount(0);
+  await expand.click();
+  const collapse = row.getByRole("button", { name: "Collapse skillset tags" });
+  await expect(collapse).toHaveAttribute("aria-expanded", "true");
+  await expect(extraTag).toBeVisible();
+  await expect(other.getByText("Stamina", { exact: true })).toHaveCount(0);
+  await collapse.press("Enter");
+  await expect(expand).toBeFocused();
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  await expect(extraTag).toHaveCount(0);
 });
 
 test("restores newest-first order after refreshing and switching sort", async ({

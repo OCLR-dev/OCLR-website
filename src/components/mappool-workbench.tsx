@@ -83,49 +83,111 @@ function CandidateStats({
   compact?: boolean;
 }) {
   const tr = useAppTranslations();
-  return difficulties.map(({ values, status, configuration }) => (
-    <div
-      className={styles.denseStatSet}
-      key={configuration}
-      data-mod={
-        status === "adjusted" || status === "missing"
-          ? configuration
-          : undefined
-      }
+  const timing = (values: DifficultyDisplay["values"]) => (
+    <>
+      <span>
+        {formatBeatmapNumber(values.bpm)} {tr("BPM")}
+      </span>
+      <span>{formatBeatmapDuration(values.duration)}</span>
+    </>
+  );
+  const stars = ({ values, status }: DifficultyDisplay) => (
+    <span
+      className={styles.denseSr}
+      title={status === "missing" ? tr("Not calculated") : undefined}
     >
-      <div className={styles.denseStatTop}>
-        {(status === "adjusted" || status === "missing") && (
-          <span className={styles.denseStatMod}>{configuration}</span>
-        )}
-        <span
-          className={styles.denseSr}
-          title={status === "missing" ? tr("Not calculated") : undefined}
-        >
-          {formatBeatmapNumber(values.stars, 2)} ★
-        </span>
-        <span>
-          {formatBeatmapNumber(values.bpm)} {tr("BPM")}
-        </span>
-        <span>{formatBeatmapDuration(values.duration)}</span>
-      </div>
-      {!compact && (
-        <div className={styles.denseStatQuad}>
-          <span>
-            {tr("CS")} {formatBeatmapNumber(values.cs)}
-          </span>
-          <span>
-            {tr("AR")} {formatBeatmapNumber(values.ar)}
-          </span>
-          <span>
-            {tr("OD")} {formatBeatmapNumber(values.od)}
-          </span>
-          <span>
-            {tr("HP")} {formatBeatmapNumber(values.hp)}
-          </span>
+      {formatBeatmapNumber(values.stars, 2)} ★
+    </span>
+  );
+  if (difficulties.length > 1) {
+    return (
+      <div className={styles.freeModStats}>
+        <div className={styles.denseStatTop}>
+          {timing(difficulties[0].values)}
         </div>
-      )}
-    </div>
-  ));
+        {compact ? (
+          <div className={styles.denseStatTop}>
+            {difficulties.map((difficulty) => (
+              <span key={difficulty.configuration}>
+                <span className={styles.denseStatMod}>
+                  {difficulty.configuration}
+                </span>{" "}
+                {stars(difficulty)}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <table aria-label={tr("FM preview")}>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="sr-only">{tr("Mod category")}</span>
+                </th>
+                <th scope="col">{tr("SR")}</th>
+                <th scope="col">{tr("CS")}</th>
+                <th scope="col">{tr("AR")}</th>
+                <th scope="col">{tr("OD")}</th>
+                <th scope="col">{tr("HP")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {difficulties.map((difficulty) => {
+                const { configuration, values } = difficulty;
+                return (
+                  <tr key={configuration} data-mod={configuration}>
+                    <th scope="row">{configuration}</th>
+                    <td>{stars(difficulty)}</td>
+                    <td>{formatBeatmapNumber(values.cs)}</td>
+                    <td>{formatBeatmapNumber(values.ar)}</td>
+                    <td>{formatBeatmapNumber(values.od)}</td>
+                    <td>{formatBeatmapNumber(values.hp)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    );
+  }
+  return difficulties.map((difficulty) => {
+    const { values, status, configuration } = difficulty;
+    return (
+      <div
+        className={styles.denseStatSet}
+        key={configuration}
+        data-mod={
+          status === "adjusted" || status === "missing"
+            ? configuration
+            : undefined
+        }
+      >
+        <div className={styles.denseStatTop}>
+          {(status === "adjusted" || status === "missing") && (
+            <span className={styles.denseStatMod}>{configuration}</span>
+          )}
+          {stars(difficulty)}
+          {timing(values)}
+        </div>
+        {!compact && (
+          <div className={styles.denseStatQuad}>
+            <span>
+              {tr("CS")} {formatBeatmapNumber(values.cs)}
+            </span>
+            <span>
+              {tr("AR")} {formatBeatmapNumber(values.ar)}
+            </span>
+            <span>
+              {tr("OD")} {formatBeatmapNumber(values.od)}
+            </span>
+            <span>
+              {tr("HP")} {formatBeatmapNumber(values.hp)}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  });
 }
 
 async function request<T>(url: string, data?: unknown): Promise<T> {
@@ -1893,33 +1955,35 @@ export function SelectionWorkbench({
                             </span>
                           )}
                           <BidCopyButton beatmapId={c.beatmapId} />
-                          <div className={styles.denseIdentity}>
-                            <a
-                              className={styles.denseTitleLink}
-                              href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
+                          <a
+                            className={styles.denseIdentity}
+                            href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <span className={styles.denseIdentityTrack}>
                               {c.metadata.artist && (
                                 <span className={styles.denseTitleArtist}>
                                   {c.metadata.artist} –{" "}
                                 </span>
                               )}
-                              {c.metadata.title ?? `BID ${c.beatmapId}`}
-                            </a>
-                            {c.metadata.difficulty && (
-                              <span className={styles.denseDiff}>
-                                {" "}
-                                [{c.metadata.difficulty}]
-                              </span>
-                            )}
-                            {c.metadata.mapper && (
-                              <span className={styles.denseMapper}>
-                                {" · "}
-                                {c.metadata.mapper}
-                              </span>
-                            )}
-                          </div>
+                              <strong>
+                                {c.metadata.title ?? `BID ${c.beatmapId}`}
+                              </strong>
+                              {c.metadata.difficulty && (
+                                <span className={styles.denseDiff}>
+                                  {" "}
+                                  [{c.metadata.difficulty}]
+                                </span>
+                              )}
+                              {c.metadata.mapper && (
+                                <span className={styles.denseMapper}>
+                                  {" · "}
+                                  {c.metadata.mapper}
+                                </span>
+                              )}
+                            </span>
+                          </a>
                         </div>
 
                         <div className={styles.denseInfo}>
@@ -1961,7 +2025,6 @@ export function SelectionWorkbench({
                                 <strong>{c.authorName}</strong>
                               </a>
                             </span>
-                            <span aria-hidden="true">·</span>
                             <Stamp value={c.createdAt} />
                           </div>
                         </div>

@@ -213,7 +213,9 @@ describe("SelectionWorkbench redesigned UI", () => {
     expect(html).toContain("AR 9.4");
     expect(html).toContain("OD 8.8");
     expect(html).toContain("HP 5.8");
-    expect(html).toContain(">+1</span>");
+    expect(html).toMatch(
+      /<button[^>]*aria-expanded="false"[^>]*aria-label="Expand skillset tags"[^>]*>\+1<\/button>/,
+    );
     expect(html).toContain('aria-label="Edit tags"');
 
     // Docked discussion drawer with search, #BID filter, and composer hint
