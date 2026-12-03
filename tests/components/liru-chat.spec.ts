@@ -256,6 +256,33 @@ test("stop a pending turn, retry with sources, and start fresh in another editio
   await expect(page.getByRole("log", { includeHidden: true })).toBeEmpty();
 });
 
+test("dragging the launcher moves it within reach and leaves chat closed", async ({
+  isMobile,
+  page,
+}) => {
+  test.skip(isMobile, "Dragging uses a mouse.");
+  await page.goto("/liru-chat?guest");
+  const launcher = page.getByRole("button", { name: "Ask Liru" });
+  const dialog = page.getByRole("dialog");
+  await expect(launcher).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  const start = (await launcher.boundingBox())!;
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(0, 0, { steps: 8 });
+  await page.mouse.up();
+  const end = (await launcher.boundingBox())!;
+  expect(end.x).toBeGreaterThan(0);
+  expect(end.y).toBeGreaterThan(0);
+  expect(end.x).toBeLessThan(start.x);
+  expect(end.y).toBeLessThan(start.y);
+  await expect(dialog).toBeHidden();
+  await launcher.press("Enter");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await launcher.click();
+  await expect(dialog).toBeVisible();
+});
+
 test("visitors can open the fixed launcher after scrolling and sign in for the current season", async ({
   isMobile,
   page,

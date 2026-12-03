@@ -44,7 +44,8 @@ createRoot(document.getElementById("root")!).render(
           <EventPlayers
             edition="synthetic"
             players={directoryPlayers}
-            remote
+            remote={!params.has("signed-in")}
+            signedIn={params.has("signed-in")}
             showImportedRatings
             preview={params.has("preview")}
           />

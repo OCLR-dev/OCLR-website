@@ -27,7 +27,10 @@ const candidates = Array.from(
   { length: Number(params.get("count") || 76) },
   (_, i) => ({
     userId: 400000001 + i,
-    username: `Synthetic Player ${String(i + 1).padStart(2, "0")}`,
+    username:
+      i === 0 && params.has("long-name")
+        ? "Synthetic Player With a Really Long osu! Username"
+        : `Synthetic Player ${String(i + 1).padStart(2, "0")}`,
     unavailableReason: null,
   }),
 );

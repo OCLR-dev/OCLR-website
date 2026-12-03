@@ -216,6 +216,22 @@ describe("AwardManager redesigned UI", () => {
     expect(html).toContain("Unpublish");
   });
 
+  it("lists captains and drafted players even when a selected player has no Tier", () => {
+    const data = sampleWorkspace();
+    data.participants.push(
+      { userId: 1004, username: "DraftedWithoutTier", status: "accepted" },
+      { userId: 1005, username: "UnpickedRegistration", status: "accepted" },
+    );
+    data.selectedPlayerIds = [1001, 1002, 1003, 1004];
+
+    const html = render(data);
+    expect(html).toContain('data-tier="captain">Captain');
+    expect(html).toContain('data-tier="drafted">T4');
+    expect(html).toContain("DraftedWithoutTier");
+    expect(html).not.toContain("UnpickedRegistration");
+    expect(html).toContain("4 / 4");
+  });
+
   it("opens configuration automatically and shows empty guidance when no weeks exist", () => {
     const empty = sampleWorkspace();
     empty.weeks = [];

@@ -305,7 +305,6 @@ export async function RegistrationList({
                       <td className={styles.tdId}>
                         {Number.isSafeInteger(r.userId) && r.userId > 0 ? (
                           <a
-                            className={`${styles.idChip} context-link`}
                             href={`https://osu.ppy.sh/users/${r.userId}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -314,7 +313,7 @@ export async function RegistrationList({
                             {r.userId}
                           </a>
                         ) : (
-                          <span className={styles.idChip}>{r.userId}</span>
+                          r.userId
                         )}
                       </td>
                       {!editionSlug && (

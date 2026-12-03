@@ -38,6 +38,30 @@ test("shows eighteen players per page and four on the final page without saving"
   expect(writes).toHaveLength(0);
 });
 
+test("keeps a long candidate name and country inside the two identity rows", async ({
+  page,
+}) => {
+  await page.goto("/captain-manager?long-name");
+  const card = page.locator('.captain-player-card[data-player-id="400000001"]');
+  const name = card.getByRole("link", {
+    name: "Synthetic Player With a Really Long osu! Username",
+  });
+  await expect(name).toBeVisible();
+  expect(
+    await name.evaluate((link) => {
+      const { height } = link.getBoundingClientRect();
+      return height <= Number.parseFloat(getComputedStyle(link).lineHeight) + 1;
+    }),
+  ).toBe(true);
+  const idLine = card.locator(".captain-player-line2");
+  await expect(idLine).toHaveText("ID 400000001CN");
+  const country = await idLine.locator(".captain-player-country").boundingBox();
+  const action = await card
+    .getByRole("button", { name: /Appoint/ })
+    .boundingBox();
+  expect(country!.x + country!.width).toBeLessThanOrEqual(action!.x);
+});
+
 test("searches the full pool by name or ID and resets pagination", async ({
   page,
 }) => {

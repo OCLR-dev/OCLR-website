@@ -42,15 +42,7 @@ async function Issue271Page({
     });
   return (
     <>
-      {!presenter && (
-        <>
-          <PageHeading title={tr("Captain draft")}>
-            {tr(
-              "Follow each captain’s picks by round and see how the teams take shape.",
-            )}
-          </PageHeading>
-        </>
-      )}
+      {!presenter && <PageHeading title={tr("Captain draft")} />}
       <LiveDraft
         slug={edition}
         initial={await publicDraftResults(edition)}

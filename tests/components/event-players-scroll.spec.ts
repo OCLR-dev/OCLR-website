@@ -242,3 +242,26 @@ test("preview continues to show every synthetic player at once", async ({
     page.getByRole("button", { name: "Show more players" }),
   ).toHaveCount(0);
 });
+
+test("keeps the comment field inset and usable when focused", async ({
+  page,
+}) => {
+  await page.goto("/event-players?signed-in");
+  await page
+    .getByRole("button", { name: "Message board · Subset Player 001" })
+    .click();
+  const field = page.getByRole("textbox", {
+    name: "Leave a signed message for Subset Player 001",
+  });
+  await field.focus();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveCSS("outline-style", "solid");
+  const padding = await field.evaluate((input) =>
+    Number.parseFloat(getComputedStyle(input).paddingInlineStart),
+  );
+  expect(padding).toBeGreaterThan(0);
+  await field.fill("Synthetic comment");
+  await expect(
+    page.getByRole("button", { name: "Post message" }),
+  ).toBeEnabled();
+});

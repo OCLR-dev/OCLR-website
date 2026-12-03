@@ -7111,8 +7111,46 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .manual-batch-dialog {
-  width: min(760px, calc(100% - 24px));
-  max-width: calc(100% - 24px);
+  width: min(40rem, calc(100% - 1.5rem));
+  padding: clamp(1rem, 3vw, 1.25rem);
+}
+.manual-batch-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.manual-batch-heading h2,
+.manual-batch-heading p,
+.manual-batch-form > p {
+  margin: 0;
+}
+.manual-batch-heading h2 {
+  font-size: var(--text-heading);
+}
+.manual-batch-form.form-stack {
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.manual-batch-form > .field {
+  gap: 0.35rem;
+}
+.manual-batch-form > :empty[role="status"] {
+  position: absolute;
+}
+.manual-batch-format summary {
+  width: fit-content;
+  color: var(--site-accent);
+  font-size: var(--text-support);
+  cursor: pointer;
+}
+.manual-batch-format p {
+  margin: 0.5rem 0;
+}
+.manual-batch-form > .actions {
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 .manual-batch-rows {
   display: grid;
