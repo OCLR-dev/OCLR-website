@@ -2,6 +2,7 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
+  font-family: var(--font-mappool);
 
   --mp-ok-fill: rgba(16, 148, 108, 0.11);
   --mp-ok-border: rgba(16, 138, 98, 0.36);
@@ -736,13 +737,11 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .themed-site.private-site .mappool-workbench .mappool-entry-controls {
-  --font-mappool: "Torus", var(--font-sans);
   --text-label: 0.875rem;
   --text-support: 0.9375rem;
   --text-small: 1rem;
   --text-body: 1.125rem;
   --text-heading: 1.5rem;
-  font-family: var(--font-mappool);
   font-size: var(--text-body);
   position: relative;
   display: grid;

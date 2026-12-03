@@ -462,7 +462,10 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     );
     expect(playerHtml).toContain('data-category="NM"');
     expect(playerHtml).toContain("Replay player for NM1");
-    expect(playerHtml).toContain("Click stage or play button to load and play");
+    expect(playerHtml).toContain("Player - Map [Diff].osr");
+    expect(playerHtml).not.toContain(
+      "Click stage or play button to load and play",
+    );
     expect(playerHtml).toContain("70%");
 
     const cacheHtml = renderToStaticMarkup(

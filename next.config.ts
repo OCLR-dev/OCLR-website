@@ -29,6 +29,14 @@ const developmentOrigins = (() => {
 })();
 const config: NextConfig = {
   poweredByHeader: false,
+  images: {
+    remotePatterns: [
+      new URL("https://assets.ppy.sh/beatmaps/*/covers/fullsize.jpg"),
+    ],
+    maximumRedirects: 0,
+    maximumResponseBody: 8 * 1024 * 1024,
+    maximumDiskCacheSize: 128 * 1024 * 1024,
+  },
   ...(developmentOrigins.length
     ? { allowedDevOrigins: developmentOrigins }
     : {}),

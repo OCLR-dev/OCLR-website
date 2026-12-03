@@ -355,12 +355,7 @@ export function MappoolReplayPlayer({
                   {tr("Loading replay…")}
                 </span>
               ) : (
-                <>
-                  <span className={styles.posterFilePill}>{filename}</span>
-                  <span className={styles.posterHint}>
-                    {tr("Click stage or play button to load and play")}
-                  </span>
-                </>
+                <span className={styles.posterFilePill}>{filename}</span>
               )}
             </div>
           )}

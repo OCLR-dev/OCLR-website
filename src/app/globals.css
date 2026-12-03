@@ -1,4 +1,4 @@
-/* Torus is used in beatmap cards and compact table slot labels. */
+/* Torus is used in compact mappool slot labels. */
 @font-face {
   font-family: "Torus";
   src: url("/fonts/Torus-SemiBold.woff2") format("woff2");
@@ -48,6 +48,7 @@
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
+  --font-mappool: "Source Sans 3", var(--font-sans);
   --radius-panel: 0.75rem;
   --space-workspace: 2rem;
   --button-height: 2.75rem;

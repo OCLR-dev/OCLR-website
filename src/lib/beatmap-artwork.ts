@@ -5,11 +5,17 @@ export function beatmapCoverUrl(setId: number | null | undefined) {
     : null;
 }
 
-/** 152:80 list artwork used for compact rows and card thumbnails. */
+/** 152:80 list artwork provided by osu!. */
 export function beatmapListCoverUrl(setId: number | null | undefined) {
   return Number.isSafeInteger(setId) && setId! > 0
     ? `https://assets.ppy.sh/beatmaps/${setId}/covers/list@2x.jpg`
     : null;
+}
+
+export function isOfficialBeatmapFullsize(source: string) {
+  return /^https:\/\/assets\.ppy\.sh\/beatmaps\/[1-9]\d*\/covers\/fullsize\.jpg$/.test(
+    source,
+  );
 }
 
 /** Preview the artwork that actually loaded, preserving reviewed/custom sources. */
@@ -32,17 +38,20 @@ export function beatmapCoverSources({
   coverPath?: string;
   backgroundSetId?: number | null;
   fallbackSetId?: number | null;
-  variant?: "cover" | "list";
+  variant?: "cover" | "list" | "thumbnail";
 }) {
-  const coverUrl = variant === "list" ? beatmapListCoverUrl : beatmapCoverUrl;
+  const coverUrl = variant === "cover" ? beatmapCoverUrl : beatmapListCoverUrl;
+  const sources = [
+    coverPath,
+    coverUrl(backgroundSetId),
+    coverUrl(setId),
+    coverUrl(fallbackSetId),
+  ].filter((value): value is string => typeof value === "string");
   return [
     ...new Set(
-      [
-        coverPath,
-        coverUrl(backgroundSetId),
-        coverUrl(setId),
-        coverUrl(fallbackSetId),
-      ].filter((value): value is string => typeof value === "string"),
+      variant === "thumbnail"
+        ? sources.flatMap((source) => [beatmapFullsizeUrl(source), source])
+        : sources,
     ),
   ];
 }
