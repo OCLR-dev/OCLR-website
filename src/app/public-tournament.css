@@ -1765,12 +1765,6 @@ html[data-appearance]
   color: var(--site-muted);
   font-size: var(--text-label);
 }
-.archive-map-thumbnail {
-  align-self: center;
-}
-.archive-map-compact-copy {
-  display: contents;
-}
 .mappool-sheet :is(.mappool-slot-cell, .mappool-actions-cell) {
   text-align: center;
   vertical-align: middle;
@@ -1798,34 +1792,8 @@ html[data-appearance]
     flex-wrap: wrap;
   }
 }
-.archive-map-list .beatmap-actions {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  justify-content: end;
-  align-items: center;
-  gap: 0.25rem;
-  margin: 0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .archive-map-list .beatmap-actions > :is(a.button, .beatmap-mirror-trigger) {
-    width: 32px;
-    min-height: 32px;
-    height: 32px;
-    padding: 0.375rem;
-  }
-}
 .themed-site .mappool-map-title.map-open-button {
   font-size: var(--text-small);
-}
-.themed-site .archive-map-list .archive-map-identity button.map-open-button {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-align: start;
-  font-size: inherit;
-  line-height: inherit;
 }
 .mappool-map-title.map-open-button > span {
   color: var(--site-muted);
@@ -2318,10 +2286,6 @@ body:has(dialog[open].map-dialog) {
 }
 .public-tournament .mappool-category-heading strong {
   color: var(--site-accent);
-}
-.public-tournament .mappool-fm-note {
-  background: var(--site-raised);
-  color: var(--site-secondary-text);
 }
 .public-tournament .mappool-map-title > span {
   color: var(--site-muted);

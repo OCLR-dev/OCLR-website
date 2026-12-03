@@ -246,9 +246,52 @@ test("pool fragments restore the selected public pool across navigation", async 
   );
   await expect(finalMap).toBeVisible();
 
+  const compact = page.getByRole("button", { name: "Compact table" });
+  await compact.click();
+  await expect(page).toHaveURL(`${finalPool}/compact`);
+  await expect(page.locator("tr#map-entry-1-0")).toBeVisible();
+  await page.reload();
+  await expect(compact).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Map cards" }).click();
+  await expect(page).toHaveURL(`${finalPool}/cards`);
+  await expect(page.locator(".map-card-grid #map-entry-1-0")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("tr#map-entry-1-0")).toBeVisible();
+
   await page.goto("/public-mappools?single#pool-pool-2");
   await expect(groupMap).toBeVisible();
   await expect(finalMap).toHaveCount(0);
+});
+
+test("compact song titles scroll on hover and use mod colors for the BID", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Desktop title hover and keyboard focus");
+  await page.goto("/public-mappools#pool-pool-1/compact");
+  const table = page.locator(".mappool-sheet");
+  const title = table.locator("#map-entry-0-0 .map-open-button");
+  const track = title.locator("[data-marquee-track]");
+  await expect(track).toHaveAttribute("data-marquee", "true");
+  await expect(track).toHaveCSS("animation-name", "none");
+  await expect(track).toHaveCSS("text-overflow", "ellipsis");
+  await expect(title.locator("strong")).toHaveCSS("font-weight", "750");
+
+  const nmBid = table.getByRole("link", { name: "880000", exact: true });
+  const hdBid = table.getByRole("link", { name: "880002", exact: true });
+  await expect(nmBid).toBeVisible();
+  const nmColor = await nmBid.evaluate((node) => getComputedStyle(node).color);
+  await expect(hdBid).not.toHaveCSS("color", nmColor);
+  await title.hover();
+  await expect(track).not.toHaveCSS("animation-name", "none");
+  await hdBid.hover();
+  await expect(track).toHaveCSS("animation-name", "none");
+  await page.keyboard.press("Tab");
+  await title.focus();
+  await expect(track).not.toHaveCSS("animation-name", "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(track).toHaveCSS("animation-name", "none");
 });
 
 test("mirror dropdown fits the compact list and Escape dismisses it inside Details", async ({
@@ -264,9 +307,12 @@ test("mirror dropdown fits the compact list and Escape dismisses it inside Detai
   const mirror = row.getByRole("button", { name: "Download mirror · NM2" });
   await expect(mirror).toBeVisible();
 
-  await page.locator(".map-view-control button").nth(1).click();
+  await page.getByRole("button", { name: "Compact table" }).click();
+  await expect(page).toHaveURL(/#pool-captain-qualifier\/compact$/);
+  await page.reload();
+  await expect(page.locator(".mappool-sheet tbody tr#map-NM2")).toBeVisible();
   await mirror.click();
-  const menu = row.locator("[popover]");
+  const menu = row.locator(".beatmap-mirror-menu");
   await expect(menu.getByRole("link", { name: "GitHub" })).toBeVisible();
   await expect
     .poll(async () => (await menu.boundingBox())?.x)
@@ -508,6 +554,7 @@ test("difficulty choices stay consistent across native/archive cards, tables and
       .click();
     const row = page.locator(archive ? "#map-FM1" : "#map-entry-0-4");
     await expect(row).toContainText("6.8");
+    await expect(row.getByText(/Official Mod SR/)).toHaveCount(0);
     await selector.getByRole("button", { name: "EZ", exact: true }).click();
     await expect(row).toContainText("3.1");
     await row.locator(".map-open-button").click();

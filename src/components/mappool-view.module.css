@@ -70,10 +70,6 @@
   width: 44px;
 }
 
-.colCombo {
-  width: 72px;
-}
-
 .colActions {
   width: 152px;
 }
@@ -155,7 +151,11 @@
   + tbody
   tr:first-child {
   border-top: 2px solid
-    color-mix(in srgb, var(--row-mod) 45%, var(--site-border));
+    color-mix(
+      in srgb,
+      var(--row-mod, var(--site-accent)) 45%,
+      var(--site-border)
+    );
 }
 
 .sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody tr:hover {
@@ -241,9 +241,7 @@
 
 .sheet.sheet.sheet.sheet button:global(.mappool-map-title),
 .sheet.sheet.sheet.sheet a:global(.mappool-map-title) {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.28rem;
+  display: block;
   min-width: 0;
   max-width: 100%;
   min-height: 0;
@@ -258,10 +256,10 @@
   font-size: 0.81rem;
   font-weight: 800;
   line-height: 1.25;
-  text-align: left;
+  text-align: start;
   text-decoration: none;
   overflow: hidden;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
 }
 
 .sheet.sheet.sheet.sheet
@@ -273,32 +271,25 @@
   transform: none;
 }
 
+.mapTitleText {
+  inline-size: 100%;
+}
+
 .artist {
   font-size: 0.76rem;
   font-weight: 500;
   color: var(--site-secondary-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 0 2 auto;
-  max-width: 30%;
 }
 
-.title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 0 1 auto;
+.sheet.sheet.sheet.sheet .title {
+  color: var(--site-foreground);
+  font-weight: 750;
 }
 
 .diff {
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--site-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 0 2 auto;
 }
 
 .metaRight {
@@ -322,12 +313,16 @@
 .bidLink {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.67rem;
-  color: var(--site-muted);
+  font-weight: 700;
+  color: color-mix(
+    in srgb,
+    var(--row-mod, var(--site-accent)) 52%,
+    var(--site-foreground)
+  );
   text-decoration: none;
 }
 
 .bidLink:is(:hover, :focus-visible) {
-  color: var(--site-accent);
   text-decoration: underline;
 }
 
@@ -398,14 +393,6 @@
   white-space: nowrap;
 }
 
-.comboValue {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 0.73rem;
-  font-weight: 700;
-  color: var(--site-secondary-text);
-  white-space: nowrap;
-}
-
 /* Compact 32x32 Desktop / 44x44 Mobile Action Buttons */
 .sheet.sheet.sheet.sheet :global(.mappool-actions-cell) {
   padding-inline: 0.25rem 0.45rem;
@@ -463,16 +450,6 @@
   height: 15px;
 }
 
-/* Slim FM Policy Footer Bar */
-.fmNoteBar {
-  margin: 0;
-  padding: 0.42rem 0.75rem;
-  border-top: 1px solid var(--site-border);
-  background: var(--site-raised);
-  font-size: 0.73rem;
-  color: var(--site-muted);
-}
-
 /* Mobile Details (hidden on desktop, visible <= 768px) */
 .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) {
   display: none;
@@ -501,7 +478,6 @@
   .colBpm,
   .colLength,
   .colStat,
-  .colCombo,
   .sheet.sheet.sheet.sheet :global(.mappool-extra) {
     display: none;
   }
@@ -521,19 +497,11 @@
     gap: 0.15rem 0.35rem;
   }
 
-  .sheet.sheet.sheet.sheet button:global(.mappool-map-title),
-  .sheet.sheet.sheet.sheet a:global(.mappool-map-title) {
-    flex-wrap: wrap;
+  .sheet.sheet.sheet.sheet .mapTitleText :global([data-marquee-track]) {
     white-space: normal;
-  }
-
-  .artist,
-  .title,
-  .diff {
-    max-width: none;
-    white-space: normal;
+    overflow-wrap: anywhere;
     overflow: visible;
-    text-overflow: clip;
+    animation: none;
   }
 
   .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) {

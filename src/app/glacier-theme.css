@@ -124,7 +124,7 @@ html[data-appearance="glacier-blue"] .themed-site .sidebar {
 }
 html[data-appearance="glacier-blue"]
   .themed-site
-  :is(.table-scroll, .map-card-grid, .archive-map-list) {
+  :is(.table-scroll, .map-card-grid) {
   font-variant-numeric: tabular-nums;
 }
 @media (forced-colors: active) {

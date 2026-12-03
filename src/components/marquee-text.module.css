@@ -9,12 +9,34 @@
   white-space: nowrap;
 }
 
-.track[data-marquee="true"] {
+.viewport:not([data-hover-only]) .track[data-marquee="true"] {
   animation: marquee var(--marquee-duration) linear infinite alternate;
 }
 
 .viewport:hover .track {
   animation-play-state: paused;
+}
+
+.viewport[data-hover-only] .track {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button):focus-visible
+    .viewport[data-hover-only]
+    .track[data-marquee="true"] {
+    overflow: visible;
+    animation: marquee var(--marquee-duration) linear infinite alternate;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(a, button):hover .viewport[data-hover-only] .track[data-marquee="true"] {
+    overflow: visible;
+    animation: marquee var(--marquee-duration) linear infinite alternate;
+  }
 }
 
 @keyframes marquee {

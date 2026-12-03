@@ -1479,13 +1479,15 @@ test.describe("historical archive browser workflow", () => {
       const titleOrder = [...pool.maps].sort((a, b) =>
         (a.title ?? "").localeCompare(b.title ?? ""),
       );
-      await expect(page.locator(".archive-map-identity h3").first()).toHaveText(
-        titleOrder[0].title ?? "Not recorded",
+      await expect(
+        page.locator(".mappool-sheet .map-open-button").first(),
+      ).toHaveAccessibleName(
+        `View ${titleOrder[0].slot}: ${titleOrder[0].title ?? "Not recorded"}`,
       );
       await page
         .getByLabel(`Sort ${pool.name}`, { exact: true })
         .selectOption("slot");
-      await expect(page.locator(".archive-map-item")).toHaveCount(19);
+      await expect(page.locator(".mappool-sheet tbody tr")).toHaveCount(19);
       await expect(stageNav.locator('[aria-current="page"]')).toContainText(
         pool.name,
       );
@@ -1500,17 +1502,17 @@ test.describe("historical archive browser workflow", () => {
         .toBe(true);
       await page.getByRole("tab", { name: "TB", exact: true }).click();
       const tb = pool.maps.find((m) => m.slot === "TB1")!;
-      await expect(page.locator(".archive-map-item")).toHaveCount(1);
+      await expect(page.locator(".mappool-sheet tbody tr")).toHaveCount(1);
       await expect(
         page.locator(
-          '.archive-map-item .beatmap-actions a[href^="https://osu.ppy.sh/"]',
+          '.mappool-sheet .beatmap-actions a[href^="https://osu.ppy.sh/"]',
         ),
       ).toHaveAttribute("href", `https://osu.ppy.sh/beatmaps/${tb.beatmapId}`);
       await page.getByRole("tab", { name: "TB", exact: true }).press("Home");
       await expect(
         page.getByRole("tab", { name: "All mods", exact: true }),
       ).toBeFocused();
-      await expect(page.locator(".archive-map-item")).toHaveCount(19);
+      await expect(page.locator(".mappool-sheet tbody tr")).toHaveCount(19);
       await page
         .getByRole("tab", { name: "All mods", exact: true })
         .press("ArrowRight");
@@ -1521,13 +1523,15 @@ test.describe("historical archive browser workflow", () => {
       await page
         .getByRole("searchbox", { name: "Search maps", exact: true })
         .fill(String(first.beatmapId));
-      await expect(page.locator(".archive-map-item")).toHaveCount(1);
-      await expect(page.locator(".archive-map-identity h3")).toHaveText(
-        first.title ?? "Not recorded",
-      );
+      await expect(page.locator(".mappool-sheet tbody tr")).toHaveCount(1);
       await expect(
-        page.locator(".archive-map-stats dd").first(),
-      ).toHaveAttribute("title", String(first.stars));
+        page.locator(".mappool-sheet .map-open-button"),
+      ).toHaveAccessibleName(
+        `View ${first.slot}: ${first.title ?? "Not recorded"}`,
+      );
+      await expect(page.locator(".mappool-base-sr").first()).toContainText(
+        first.stars?.toFixed(2) ?? "—",
+      );
       await page
         .getByRole("searchbox", { name: "Search maps", exact: true })
         .fill("nonexistent synthetic song");
@@ -1543,9 +1547,11 @@ test.describe("historical archive browser workflow", () => {
       );
     }
     await page.goBack();
+    await page.goBack();
     await expect(stageNav.locator('[aria-current="page"]')).toContainText(
       "FINALS",
     );
+    await page.goForward();
     await page.goForward();
     await expect(stageNav.locator('[aria-current="page"]')).toContainText(
       "GRAND FINALS",
@@ -1561,10 +1567,12 @@ test.describe("historical archive browser workflow", () => {
       await expect(
         page.getByRole("searchbox", { name: searchLabel, exact: true }),
       ).toBeVisible();
-      await expect(page.locator(".archive-map-item")).toHaveCount(19);
-      await expect(page.locator(".archive-map-identity h3").first()).toHaveText(
-        archive.pools[3].maps[0].title ?? "Not recorded",
-      );
+      await expect(page.locator(".mappool-sheet tbody tr")).toHaveCount(19);
+      const first = archive.pools[3].maps[0];
+      if (first.title)
+        await expect(
+          page.locator(".mappool-sheet .map-open-button").first(),
+        ).toHaveAttribute("aria-label", expect.stringContaining(first.title));
     }
   });
 });
