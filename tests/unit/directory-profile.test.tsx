@@ -237,6 +237,7 @@ describe("cache-first edition player cards", () => {
     expect(metricText(page, "SIP")).toBe("-2,563");
     expect(metricText(page, "ETX")).toBe("6.15* (Provisional rating)");
     expect(page).toContain('aria-label="Provisional rating"');
+    expect(page).not.toContain("* Provisional rating");
     expect(getDirectoryOtrRatings).toHaveBeenCalledExactlyOnceWith([1220001]);
   });
 });

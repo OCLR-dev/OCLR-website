@@ -402,13 +402,6 @@
   transform: translateY(0);
 }
 
-.ratingLegend {
-  margin: 0 0 1rem;
-  font-size: 0.78rem;
-  color: var(--site-muted, var(--color-muted));
-  text-align: end;
-}
-
 /* Bio inline under username — 2-line max; long bios open slide-over drawer */
 .bioWrap {
   min-width: 0;

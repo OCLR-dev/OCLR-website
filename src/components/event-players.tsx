@@ -247,10 +247,6 @@ export function EventPlayers({
   }
 
   const hasRatings = Boolean(otrRatings || showImportedRatings);
-  const hasProvisionalLegend =
-    showImportedRatings && visible.some((p) => p.etxProvisional);
-  const hasOutdatedLegend =
-    showImportedRatings && visible.some((p) => p.etxOutdated);
 
   const etxNoteLabel = (p: (typeof directoryPlayers)[number]) =>
     [
@@ -879,17 +875,6 @@ export function EventPlayers({
             </tbody>
           </table>
         </div>
-      )}
-
-      {(hasProvisionalLegend || hasOutdatedLegend) && (
-        <p className={styles.ratingLegend}>
-          {[
-            hasProvisionalLegend && `* ${tr("Provisional rating")}`,
-            hasOutdatedLegend && `† ${tr("Outdated rating")}`,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
       )}
 
       {hasMore && (
