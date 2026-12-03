@@ -101,6 +101,7 @@ import {
   changeMappoolWrite,
   previewMappoolWrite,
   changeMappoolWorkbenchWrite,
+  changeDraftMappoolDiscussionWrite,
 } from "../src/lib/mappool-write-contracts";
 import {
   changeMatchResultWrite,
@@ -194,6 +195,7 @@ const operations: readonly WriteApiOperation[] = [
   changeMappoolWrite,
   previewMappoolWrite,
   changeMappoolWorkbenchWrite,
+  changeDraftMappoolDiscussionWrite,
   changeFixturesWrite,
   assignFixtureRefereesWrite,
   roundRefereePolicyWrite,

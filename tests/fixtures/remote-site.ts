@@ -163,6 +163,7 @@ export async function seedRemoteSite(base = 2711000) {
     .values({
       editionSlug: "test-cup",
       candidateId: candidate.id,
+      beatmapId: candidate.beatmapId,
       requestId: randomUUID(),
       authorId: base,
       authorName: "Synthetic tester",

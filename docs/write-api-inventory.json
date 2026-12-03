@@ -312,6 +312,26 @@
     }
   },
   {
+    "route": "/api/admin/tournaments/{edition}/mappools/entries/{entryId}/beatmaps/{beatmapId}/comments",
+    "source": "src/app/api/admin/tournaments/[edition]/mappools/entries/[entryId]/beatmaps/[beatmapId]/comments/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "changeDraftMappoolDiscussion",
+        "access": "browser",
+        "actions": [
+          "comment",
+          "comment_edit",
+          "comment_delete"
+        ],
+        "consumers": [
+          "src/components/draft-mappool-discussion.tsx",
+          "src/components/mappool-discussion-panel.tsx"
+        ]
+      }
+    }
+  },
+  {
     "route": "/api/admin/tournaments/{edition}/mappools/entries/{entryId}/replays/{replayId}",
     "source": "src/app/api/admin/tournaments/[edition]/mappools/entries/[entryId]/replays/[replayId]/route.ts",
     "methods": {

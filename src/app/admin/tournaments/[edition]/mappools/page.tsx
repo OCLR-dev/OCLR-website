@@ -2,9 +2,10 @@ import { MappoolEditor } from "@/components/mappool-editor";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
-import { hasCapability } from "@/lib/auth/staff";
+import { canRead, hasCapability, permits, staffAccess } from "@/lib/auth/staff";
 import { requireUser } from "@/lib/auth/user";
 import { remoteMode } from "@/lib/data-source";
+import { draftMapCommentCounts } from "@/lib/mappool-discussion";
 import { mappoolWorkspace } from "@/lib/mappool-reads";
 import { mappoolSuggesterEditorData } from "@/lib/mappool-suggesters";
 import { remotePage } from "@/lib/remote-page";
@@ -29,6 +30,24 @@ async function Issue271Page({
       edition,
       data.entries,
     );
+    const grants = remoteMode() ? [] : await staffAccess(actor);
+    const draftIds = new Set(
+      data.pools.filter((pool) => !pool.publishedAt).map(({ id }) => id),
+    );
+    const draftDiscussion =
+      draftIds.size && canRead(grants, "select_mappools", edition)
+        ? {
+            viewerId: actor.osuId,
+            writable: permits(grants, "select_mappools", edition),
+            counts: await draftMapCommentCounts(edition, [
+              ...new Set(
+                data.entries
+                  .filter((entry) => draftIds.has(entry.poolId))
+                  .map(({ beatmapId }) => beatmapId),
+              ),
+            ]),
+          }
+        : undefined;
     return (
       <>
         <PageHeading
@@ -40,6 +59,7 @@ async function Issue271Page({
           data={data}
           readOnlyMaps={!suggesters}
           suggesters={suggesters}
+          draftDiscussion={draftDiscussion}
           canConfigureShowcase={await hasCapability(
             actor,
             "configure_tournament",

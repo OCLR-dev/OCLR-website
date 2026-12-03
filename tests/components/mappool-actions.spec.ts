@@ -7,6 +7,64 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("opens a shared beatmap discussion in a draft and hides its entry when published", async ({
+  page,
+}) => {
+  const comment = {
+    id: "shared-comment",
+    authorId: 1100,
+    authorName: "Synthetic tester",
+    body: "From the workbench #101",
+    createdAt: "2026-01-01T00:00:00Z",
+    version: "1",
+  };
+  const comments = [comment];
+  await page.route(
+    "**/mappools/entries/entry-1/beatmaps/101/comments",
+    async (route) => {
+      if (route.request().method() === "GET") {
+        await route.fulfill({ json: comments });
+      } else {
+        const input = route.request().postDataJSON();
+        expect(input).toMatchObject({
+          action: "comment",
+          body: "Reply from the draft",
+        });
+        comments.push({ ...comment, id: "draft-reply", body: input.body });
+        await route.fulfill({ json: { added: 1, skipped: 0 } });
+      }
+    },
+  );
+  await page.goto("/mappool-actions?discussion");
+  const trigger = page.getByRole("button", {
+    name: "Comments (1)",
+    exact: true,
+  });
+  await trigger.click();
+  const panel = page.getByRole("complementary", { name: /Comments/ });
+  await expect(
+    panel.getByText("From the workbench", { exact: false }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "#101", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Beatmap preview #101" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await panel
+    .getByRole("textbox", { name: "Your comment" })
+    .fill("Reply from the draft");
+  await panel
+    .getByRole("button", { name: "Post comment", exact: true })
+    .click();
+  await expect(panel.getByText("Reply from the draft")).toBeVisible();
+  await panel.getByRole("button", { name: "Hide comments" }).click();
+  await expect(
+    page.getByRole("button", { name: "Comments (2)", exact: true }),
+  ).toBeFocused();
+  await page.goto("/mappool-actions?discussion&published");
+  await expect(page.getByRole("button", { name: /^Comments/ })).toHaveCount(0);
+});
+
 test("keeps the current Mod identifiable and the map actions within their row", async ({
   page,
   isMobile,
