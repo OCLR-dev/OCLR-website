@@ -25,8 +25,11 @@ test("the published replay fits the card and compact table and requests public a
     .locator(".beatmap-actions")
     .getByRole("button", { name: "Open replay player · NM1" });
   await expect(
-    page.getByRole("button", { name: /^Open replay player/ }),
+    page.locator("button.mappool-replay-action:enabled"),
   ).toHaveCount(1);
+  const unavailable = page.locator("button.mappool-replay-action:disabled").first();
+  await expect(unavailable).toBeVisible();
+  await expect(unavailable).toBeDisabled();
   await expect(button).toBeVisible();
   const bounds = (await button.boundingBox())!;
   const cardBounds = (await card.boundingBox())!;
@@ -58,6 +61,8 @@ test("the published replay fits the card and compact table and requests public a
   await expect(button).toBeFocused();
 
   await page.getByRole("button", { name: "Compact table" }).click();
+  await expect(unavailable).toBeVisible();
+  await expect(unavailable).toBeDisabled();
   const row = page.locator("tr#map-entry-0-0");
   const cell = row.locator(".mappool-actions-cell");
   const actions = cell.getByRole("button").or(cell.getByRole("link"));
@@ -87,6 +92,25 @@ test("the published replay fits the card and compact table and requests public a
   expect(await titleOffset()).toBeCloseTo(0);
   await page.keyboard.press("Escape");
   await expect(tableButton).toBeFocused();
+});
+
+test("archive maps keep an unavailable replay action in cards and compact tables", async ({
+  page,
+}) => {
+  await page.goto("/public-mappools?archive");
+  const replay = page.getByRole("button", { name: "Open replay player · NM1" });
+  await expect(replay).toBeVisible();
+  await expect(replay).toBeDisabled();
+  await expect(replay).toHaveCSS("filter", "grayscale(1)");
+
+  await page.getByRole("button", { name: "Compact table" }).click();
+  await expect(
+    page.locator(".mappool-actions-cell").getByRole("button", {
+      name: "Open replay player · NM1",
+    }),
+  ).toBeVisible();
+  await expect(replay).toBeDisabled();
+  await expect(replay).toHaveCSS("filter", "grayscale(1)");
 });
 
 test("the map review dialog submits a star rating and signed text", async ({

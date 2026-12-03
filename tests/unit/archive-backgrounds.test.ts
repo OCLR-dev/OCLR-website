@@ -81,6 +81,31 @@ describe("background-only historical alternatives", () => {
       beatmapCoverSources({ setId: 1, backgroundSetId: 1, fallbackSetId: -1 }),
     ).toEqual(["https://assets.ppy.sh/beatmaps/1/covers/cover.jpg"]);
   });
+  it("uses list artwork for compact tables while preserving recovered covers and fallback order", () => {
+    expect(
+      beatmapCoverSources({
+        setId: 1,
+        backgroundSetId: 2,
+        fallbackSetId: 3,
+        coverPath: "/archive/beatmaps/1/cover.jpg",
+        variant: "list",
+      }),
+    ).toEqual([
+      "/archive/beatmaps/1/cover.jpg",
+      "https://assets.ppy.sh/beatmaps/2/covers/list@2x.jpg",
+      "https://assets.ppy.sh/beatmaps/1/covers/list@2x.jpg",
+      "https://assets.ppy.sh/beatmaps/3/covers/list@2x.jpg",
+    ]);
+    expect(
+      beatmapCoverSources({
+        setId: 1,
+        backgroundSetId: 1,
+        fallbackSetId: -1,
+        variant: "list",
+      }),
+    ).toEqual(["https://assets.ppy.sh/beatmaps/1/covers/list@2x.jpg"]);
+    expect(beatmapCoverSources({ setId: null, variant: "list" })).toEqual([]);
+  });
   it("roundtrips the optional saved field and rejects invalid set identities", () => {
     const archive = structuredClone(statisticsArchive);
     archive.pools[0].maps[0].backgroundSetId = 743685;

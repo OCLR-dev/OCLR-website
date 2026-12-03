@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { beatmapLinks } from "@/lib/beatmap-links";
+import { beatmapActionLinks } from "@/lib/beatmap-links";
 import {
   beatmapDownloadMirrors,
   type BeatmapMirror,
@@ -84,6 +84,7 @@ function MirrorMenu({
 
   useLayoutEffect(() => {
     if (!open) return;
+
     function position() {
       if (!trigger.current || !menu.current) return;
       const rect = trigger.current.getBoundingClientRect();
@@ -99,6 +100,7 @@ function MirrorMenu({
       menu.current.style.left = `${left}px`;
       menu.current.style.top = `${Math.max(12, Math.min(top, clientHeight - offsetHeight - 12))}px`;
     }
+
     position();
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
@@ -178,14 +180,15 @@ export function BeatmapActions({
   extra?: ReactNode;
 }) {
   const tr = useAppTranslations();
-  const originalLinks = beatmapLinks(originalBeatmapId, originalSetId);
-  // Confirmed archive corrections may prefer the surviving original even if a
-  // cached set exists or provider lookup is unavailable. Otherwise retain the
-  // missing-edit fallback. Difficulty IDs and set destinations stay distinct.
-  const useOriginal =
-    (preferOriginal || (beatmapMissing && !setId)) &&
-    !!(originalLinks.web || originalLinks.direct);
-  const links = useOriginal ? originalLinks : beatmapLinks(beatmapId, setId);
+  const links = beatmapActionLinks({
+    beatmapId,
+    setId,
+    originalBeatmapId,
+    originalSetId,
+    beatmapMissing,
+    preferOriginal,
+  });
+  const { useOriginal } = links;
   const mirrors = beatmapDownloadMirrors(
     useOriginal ? originalSetId : setId,
     downloadMirror,

@@ -1,6 +1,7 @@
 import { useAppTranslations } from "@/i18n/shared";
 import type { ComponentProps, ReactNode } from "react";
 import type { publicMappools } from "@/lib/mappool-reads";
+import { beatmapActionLinks } from "@/lib/beatmap-links";
 import {
   mappoolSlotOrder,
   type DifficultyValues,
@@ -31,7 +32,7 @@ export type CompactMappoolEntry = {
   artist?: string | null;
   difficulty?: string | null;
   mapper?: string | null;
-  cover: Omit<ComponentProps<typeof BeatmapCover>, "compact">;
+  cover: Omit<ComponentProps<typeof BeatmapCover>, "compact" | "variant">;
   actions: Omit<ComponentProps<typeof BeatmapActions>, "compact" | "name">;
   values: Pick<
     DifficultyValues,
@@ -39,17 +40,10 @@ export type CompactMappoolEntry = {
   >;
   display?: DifficultyDisplay;
   status?: ReactNode;
-  openLabel?: string;
   note?: ReactNode;
 };
 
-function MappoolRow({
-  entry,
-  onSelect,
-}: {
-  entry: CompactMappoolEntry;
-  onSelect?: (id: string) => void;
-}) {
+function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
   const tr = useAppTranslations();
   const {
     actions,
@@ -65,6 +59,7 @@ function MappoolRow({
   } = entry;
   const bid = actions.beatmapId;
   const url = bid ? `https://osu.ppy.sh/beatmaps/${bid}` : undefined;
+  const titleLinks = beatmapActionLinks(actions);
   const isModdedSr = display?.status === "adjusted";
   const status = !display ? (
     entry.status
@@ -73,10 +68,10 @@ function MappoolRow({
     (category === "FM" && display.status === "variable") ? null : (
     <DifficultyStatus display={display} showRecordedFallback={false} />
   );
-  const fullTitle = `${artist ? `${artist} — ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
+  const fullTitle = `${artist ? `${artist} - ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
   const titleNode = (
     <MarqueeText className={styles.mapTitleText} text={fullTitle} hoverOnly>
-      {artist && <span className={styles.artist}>{artist} — </span>}
+      {artist && <span className={styles.artist}>{artist} - </span>}
       <strong className={styles.title}>{title}</strong>
       {difficulty && <span className={styles.diff}> [{difficulty}]</span>}
     </MarqueeText>
@@ -86,54 +81,35 @@ function MappoolRow({
     <tr id={`map-${id}`}>
       <th scope="row" className={`mappool-slot-cell ${styles.center}`}>
         <span className="mappool-slot">{slot}</span>
+        <div className={styles.slotArtwork}>
+          <BeatmapCover {...entry.cover} compact variant="list" preview />
+        </div>
       </th>
 
       <td className={styles.bannerCell}>
         <div className={styles.bannerStrip}>
-          <BeatmapCover {...entry.cover} compact />
+          <BeatmapCover {...entry.cover} compact variant="list" preview />
         </div>
       </td>
 
       <td className={`mappool-map ${styles.mapCell}`}>
         <div className={styles.mapRowInner}>
-          {onSelect ? (
-            <button
-              type="button"
+          {titleLinks.web ? (
+            <a
               className="map-open-button mappool-map-title"
-              onClick={() => onSelect(id)}
-              aria-label={
-                entry.openLabel ??
-                tr("View {value0}: {value1}", {
-                  value0: slot,
-                  value1: title,
-                })
-              }
+              href={titleLinks.web}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${tr(titleLinks.useOriginal ? "Open original map on osu!" : "Open on osu!")} · ${slot}: ${title}`}
             >
               {titleNode}
-            </button>
-          ) : (
-            <a className="mappool-map-title" href={url}>
-              {titleNode}
             </a>
+          ) : (
+            <span className="mappool-map-title">{titleNode}</span>
           )}
           {entry.note}
-          <span className={styles.metaRight}>
-            {mapper && (
-              <span className={styles.mapper} title={mapper}>
-                {mapper}
-              </span>
-            )}
-            {bid && mapper && <span aria-hidden="true">·</span>}
-            {bid && (
-              <a
-                className={styles.bidLink}
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {bid}
-              </a>
-            )}
+          <span className={styles.mapper} title={mapper || undefined}>
+            {mapper || "—"}
           </span>
         </div>
 
@@ -165,7 +141,7 @@ function MappoolRow({
               <dd>{formatBeatmapNumber(values.bpm)}</dd>
             </div>
             <div>
-              <dt>{tr("Length")}</dt>
+              <dt>Time</dt>
               <dd>{formatBeatmapDuration(values.duration)}</dd>
             </div>
             <div>
@@ -177,6 +153,10 @@ function MappoolRow({
                 {formatBeatmapNumber(values.ar)} /{" "}
                 {formatBeatmapNumber(values.od)}
               </dd>
+            </div>
+            <div>
+              <dt>Mapper</dt>
+              <dd>{mapper || "—"}</dd>
             </div>
             <div>
               <dt>{tr("BID")}</dt>
@@ -192,6 +172,21 @@ function MappoolRow({
             </div>
           </dl>
         </details>
+      </td>
+
+      <td className={`${styles.metadataColumn} ${styles.leftNum}`}>
+        {bid ? (
+          <a
+            className={styles.bidLink}
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {bid}
+          </a>
+        ) : (
+          "—"
+        )}
       </td>
 
       <td className={`mappool-extra ${styles.num}`}>
@@ -214,38 +209,38 @@ function MappoolRow({
         </div>
       </td>
 
-      <td className={`mappool-extra ${styles.num}`}>
+      <td className={`mappool-extra ${styles.leftNum}`}>
         <span className={styles.metricValue}>
           {formatBeatmapNumber(values.bpm)}
         </span>
       </td>
 
-      <td className={`mappool-extra ${styles.num}`}>
+      <td className={`mappool-extra ${styles.leftNum}`}>
         <span className={styles.metricValue}>
           {formatBeatmapDuration(values.duration)}
         </span>
       </td>
 
-      <td className={`mappool-extra ${styles.num}`}>
+      <td className={`mappool-extra ${styles.leftNum}`}>
         <span className={styles.statValue}>
           {formatBeatmapNumber(values.cs)}
         </span>
       </td>
 
-      <td className={`mappool-extra ${styles.num}`}>
+      <td className={`mappool-extra ${styles.leftNum}`}>
         <span className={styles.statValue}>
           {formatBeatmapNumber(values.ar)}
         </span>
       </td>
 
-      <td className={`mappool-extra ${styles.num}`}>
+      <td className={`mappool-extra ${styles.leftNum}`}>
         <span className={styles.statValue}>
           {formatBeatmapNumber(values.od)}
         </span>
       </td>
 
       <td className="mappool-actions-cell">
-        <BeatmapActions {...actions} compact name={slot} />
+        <BeatmapActions {...actions} compact name={slot} showWeb={false} />
       </td>
     </tr>
   );
@@ -254,7 +249,6 @@ function MappoolRow({
 export function MappoolView({
   pool,
   headingLevel = 2,
-  onSelect,
   showCategoryLinks = true,
   preserveEntryOrder = false,
   getDifficulty,
@@ -262,7 +256,6 @@ export function MappoolView({
 }: {
   pool: Pool;
   headingLevel?: 2 | 4 | 5;
-  onSelect?: (id: string) => void;
   showCategoryLinks?: boolean;
   preserveEntryOrder?: boolean;
   getDifficulty?: (entry: Entry) => DifficultyDisplay;
@@ -315,7 +308,6 @@ export function MappoolView({
       })}
       categoryName={categoryName}
       headingLevel={headingLevel}
-      onSelect={onSelect}
       showCategoryLinks={showCategoryLinks}
       baseOnly={!getDifficulty}
     />
@@ -328,7 +320,6 @@ export function CompactMappoolTable({
   entries,
   categoryName,
   headingLevel = 2,
-  onSelect,
   showCategoryLinks = false,
   baseOnly = false,
 }: {
@@ -337,7 +328,6 @@ export function CompactMappoolTable({
   entries: CompactMappoolEntry[];
   categoryName?: (category: string) => string;
   headingLevel?: 2 | 4 | 5;
-  onSelect?: (id: string) => void;
   showCategoryLinks?: boolean;
   baseOnly?: boolean;
 }) {
@@ -422,6 +412,7 @@ export function CompactMappoolTable({
               <col className={styles.colSlot} />
               <col className={styles.colBanner} />
               <col className={styles.colMap} />
+              <col className={styles.colBid} />
               <col className={`mappool-extra ${styles.colSr}`} />
               <col className={`mappool-extra ${styles.colBpm}`} />
               <col className={`mappool-extra ${styles.colLength}`} />
@@ -441,23 +432,34 @@ export function CompactMappoolTable({
                 <th scope="col" className={styles.thBanner}>
                   <span className="sr-only">{tr("Artwork")}</span>
                 </th>
-                <th scope="col">{tr("Beatmap / Difficulty")}</th>
+                <th scope="col">
+                  <div className={styles.mapHeader}>
+                    <span>{tr("Beatmap / Difficulty")}</span>
+                    <span className={styles.mapperHeader}>Mapper</span>
+                  </div>
+                </th>
+                <th
+                  className={`${styles.metadataColumn} ${styles.leftNum}`}
+                  scope="col"
+                >
+                  {tr("BID")}
+                </th>
                 <th className={`mappool-extra ${styles.num}`} scope="col">
                   {tr(baseOnly ? "Base SR" : "SR")}
                 </th>
-                <th className={`mappool-extra ${styles.num}`} scope="col">
+                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
                   {tr("BPM")}
                 </th>
-                <th className={`mappool-extra ${styles.num}`} scope="col">
-                  {tr("Length")}
+                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
+                  Time
                 </th>
-                <th className={`mappool-extra ${styles.num}`} scope="col">
+                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
                   {tr("CS")}
                 </th>
-                <th className={`mappool-extra ${styles.num}`} scope="col">
+                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
                   {tr("AR")}
                 </th>
-                <th className={`mappool-extra ${styles.num}`} scope="col">
+                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
                   {tr("OD")}
                 </th>
                 <th scope="col" className="mappool-actions-cell">
@@ -473,11 +475,7 @@ export function CompactMappoolTable({
                 data-category={category}
               >
                 {entries.map((entry) => (
-                  <MappoolRow
-                    key={entry.id}
-                    entry={entry}
-                    onSelect={onSelect}
-                  />
+                  <MappoolRow key={entry.id} entry={entry} />
                 ))}
               </tbody>
             ))}

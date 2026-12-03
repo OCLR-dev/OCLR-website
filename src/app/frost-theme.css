@@ -205,7 +205,7 @@ html[data-appearance="frost-waltz"] .themed-site .archive-counts dt {
 html[data-appearance="frost-waltz"] .themed-site .archive-counts dd {
   flex: none;
   color: var(--frost-ice-ink);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-latin), ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 2rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.05em;
@@ -345,7 +345,7 @@ html[data-appearance="frost-waltz"]
     .archive-score-team > strong,
     .event-match-side > b
   ) {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-latin), ui-monospace, SFMono-Regular, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -164,7 +164,7 @@ html[data-appearance="esports-broadcast"]
   ) {
   /* Named CJK fallbacks keep Chinese upright when the locale stack has none. */
   font-family:
-    "OCLR Barlow Condensed", var(--font-sans), "PingFang SC", "Microsoft YaHei",
+    var(--font-latin), "OCLR Barlow Condensed", var(--font-sans), "PingFang SC", "Microsoft YaHei",
     "Noto Sans CJK SC", sans-serif;
   font-style: normal;
   font-weight: 800;
