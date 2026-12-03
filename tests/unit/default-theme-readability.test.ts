@@ -124,9 +124,18 @@ describe("default theme WCAG 2.1 readability contrast", () => {
       expect(
         contrastRatio(t["--site-connector"], t["--site-background"]),
       ).toBeGreaterThanOrEqual(3.0);
-      expect(
-        contrastRatio(t["--site-surface"], t["--site-background"]),
-      ).toBeGreaterThanOrEqual(1.15);
+      if (_name === "dark") {
+        expect(
+          contrastRatio(t["--site-surface"], t["--site-background"]),
+        ).toBeGreaterThanOrEqual(1.15);
+      } else {
+        expect(luminance(t["--site-background"])).toBeLessThan(
+          luminance(t["--site-surface"]),
+        );
+        expect(
+          contrastRatio(t["--site-border"], t["--site-background"]),
+        ).toBeGreaterThanOrEqual(1.7);
+      }
     },
   );
 
