@@ -242,7 +242,12 @@ describe("localized interface catalogs", () => {
               "osu! Chinese League Rookie",
               "Muziyami", // Contributor identity, kept literal in every locale.
               "/tournaments/",
-            ].includes(text)
+            ].includes(text) &&
+            // Organizer-approved fixed English labels in the compact mappool.
+            !(
+              name.replaceAll("\\", "/") === "components/mappool-view.tsx" &&
+              ["Time", "Mapper"].includes(text)
+            )
           )
             hardcoded.push(`${name}: ${text}`);
         }

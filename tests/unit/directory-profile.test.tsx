@@ -17,11 +17,12 @@ import { etxRatingCache, sipRatingCache } from "../../src/db/schema";
 const callbacks = vi.hoisted(() => [] as (() => Promise<void>)[]);
 const importedRows = vi.hoisted(() => vi.fn());
 const sipRows = vi.hoisted(() => vi.fn());
+const directoryQuery = vi.hoisted(() => ({ value: "" }));
 vi.mock("next/server", () => ({
   after: (callback: () => Promise<void>) => callbacks.push(callback),
 }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(directoryQuery.value),
   notFound: () => {
     throw Error("NOT_FOUND");
   },
@@ -103,7 +104,13 @@ function result() {
     filters: { edition: edition.slug, q: "", page: 1 },
   };
 }
-async function html(query = {}, slug = edition.slug) {
+function metricText(page: string, label: string) {
+  return page
+    .match(new RegExp(`<dt>${label}</dt><dd>([\\s\\S]*?)</dd>`))?.[1]
+    .replace(/<[^>]*>/g, "");
+}
+async function html(query: Record<string, string> = {}, slug = edition.slug) {
+  directoryQuery.value = new URLSearchParams(query).toString();
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       {await Players({
@@ -145,13 +152,13 @@ describe("cache-first edition player cards", () => {
   });
   it("renders minimal cached stats and separate canonical links before any refresh", async () => {
     const page = await html();
-    expect(page).toContain("#12,345");
-    expect(page).toContain("7,890.45");
+    expect(metricText(page, "Global rank")).toBe("#12,345");
+    expect(metricText(page, "PP")).toBe("7,890.45");
     expect(page).not.toContain("osu!standard");
     expect(page).not.toContain("SAVED SNAPSHOT");
     expect(page).toContain('dateTime="2026-10-23T00:00:00Z"');
-    expect(page).toContain('href="https://osu.ppy.sh/users/1220001"');
     expect(page).toContain('href="/players/1220001?edition=test-cup"');
+    expect(page).toContain('aria-label="OCLR profile"');
     expect(page).toMatch(/class="reaction-count"[^>]*>2<\/span>/);
     expect(page).not.toContain("Player profile &amp; statistics");
     expect(cachedDirectoryStatistics).toHaveBeenCalledExactlyOnceWith(
@@ -166,6 +173,12 @@ describe("cache-first edition player cards", () => {
       [1220001],
       expect.any(Function),
     );
+
+    const listPage = await html({ view: "list" });
+    expect(listPage).toContain("<table");
+    expect(listPage).toContain('href="https://osu.ppy.sh/users/1220001"');
+    // The list exposes the OCLR profile link only after opening its drawer.
+    expect(listPage).not.toContain('href="/players/1220001?edition=test-cup"');
   });
   it("rechecks publication after rendering before requesting refresh", async () => {
     await html();
@@ -188,7 +201,9 @@ describe("cache-first edition player cards", () => {
     );
     const page = await html();
     expect(page).toContain("Synthetic Player");
-    expect(page.match(/<dd>—<\/dd>/g)).toHaveLength(2);
+    expect(metricText(page, "Global rank")).toBe("—");
+    expect(metricText(page, "PP")).toBe("—");
+    expect(page).toContain('href="/players/1220001?edition=test-cup"');
     expect(page).not.toContain("PRIVATE_DATABASE_ERROR");
     expect(callbacks).toHaveLength(0);
   });
@@ -216,11 +231,12 @@ describe("cache-first edition player cards", () => {
     ]);
 
     const page = await html({}, "s11");
-    expect(page).toContain("<dt>o!TR</dt>");
+    // o!TR resolves in a client effect; SSR retains its loading placeholder.
+    expect(metricText(page, "o!TR")).toBe("…");
     expect(page).toContain("Synthetic Player");
-    expect(page).toContain("<dt>SIP</dt><dd>-2,563</dd>");
-    expect(page).toContain("<dt>ETX</dt><dd>6.15");
-    expect(page).toContain("Provisional rating");
+    expect(metricText(page, "SIP")).toBe("-2,563");
+    expect(metricText(page, "ETX")).toBe("6.15* (Provisional rating)");
+    expect(page).toContain('aria-label="Provisional rating"');
     expect(getDirectoryOtrRatings).toHaveBeenCalledExactlyOnceWith([1220001]);
   });
 });
