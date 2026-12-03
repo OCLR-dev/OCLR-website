@@ -6,6 +6,7 @@ import { publicDraftResults } from "@/lib/broadcast";
 import { publicCompetition } from "@/lib/public-competition";
 import { remotePage } from "@/lib/remote-page";
 import { publishedTeams } from "@/lib/team-reads";
+import { publishedTeamRosterProfiles } from "@/lib/team-roster-profiles";
 export async function generateMetadata() {
   const tr = await getAppTranslations();
   return { title: tr("Published teams") };
@@ -26,6 +27,7 @@ async function Issue271Page({
     publicCompetition(edition),
     publicDraftResults(edition),
   ]);
+  const profiles = await publishedTeamRosterProfiles(edition, teams);
   const publishedMembers = new Set(
     teams.flatMap((team) => team.members?.map(({ osuId }) => osuId) ?? []),
   );
@@ -43,6 +45,7 @@ async function Issue271Page({
         <PublicTeams
           teams={teams}
           tiers={tiers}
+          profiles={profiles}
           groups={(competition?.groups ?? []).map(({ key, name, rows }) => ({
             key,
             name,

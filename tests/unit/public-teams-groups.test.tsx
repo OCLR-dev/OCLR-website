@@ -107,4 +107,24 @@ describe("public teams group tones", () => {
     expect(html).not.toContain("data-group-tone");
     expect(html).toContain('<span class="team-directory-group">A</span>');
   });
+
+  it("places the country flag with the name and renders the saved rank and PP below it", () => {
+    const html = renderToStaticMarkup(
+      <PublicTeams
+        slug="s11"
+        teams={teams.slice(0, 1)}
+        tiers={{}}
+        groups={[]}
+        profiles={{
+          101: { countryCode: "JP", globalRank: 21480, pp: 8361.75 },
+        }}
+      />,
+    );
+    expect(html).toMatch(
+      /class="archive-player-name-label">.*aria-label="Japan flag".*>Phalaenopsis<\/a><\/span>/,
+    );
+    expect(html).toContain("<dt>Global rank</dt><dd>#21,480</dd>");
+    expect(html).toContain("<dt>PP</dt><dd>8,361.75</dd>");
+    expect(html).toContain('href="/players/101?edition=s11"');
+  });
 });
