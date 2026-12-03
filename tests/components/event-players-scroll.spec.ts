@@ -67,6 +67,7 @@ test("registration search ignores legacy team and role filters", async ({
 
 test("a shared range stays editable when its last digit is erased", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/event-players?group=list&rankMin=7");
   const minimum = page.getByRole("textbox", {
@@ -76,6 +77,17 @@ test("a shared range stays editable when its last digit is erased", async ({
   await expect(advanced).toHaveAttribute("aria-expanded", "true");
   const csv = page.getByRole("button", { name: "Export CSV" });
   await expect(csv).toBeVisible();
+  if (!isMobile) {
+    const rightGap = await advanced.evaluate((button) => {
+      const toolbar = button.parentElement!;
+      return (
+        toolbar.getBoundingClientRect().right -
+        button.getBoundingClientRect().right
+      );
+    });
+    expect(Math.abs(rightGap)).toBeLessThan(1);
+  }
+  await expect(page.getByText(/Ranges include both endpoints/)).toHaveCount(0);
   await csv.focus();
   await page.keyboard.press("Tab");
   await expect(advanced).toBeFocused();

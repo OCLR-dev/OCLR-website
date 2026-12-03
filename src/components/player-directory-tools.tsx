@@ -1,7 +1,5 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
@@ -229,10 +227,7 @@ export function PlayerDirectoryTools({
   return (
     <div className={styles.tools}>
       <div className={styles.panel}>
-        <div
-          className={styles.controls}
-          data-registration-only={!teamFilters || undefined}
-        >
+        <div className={styles.controls}>
           <form onSubmit={(e) => e.preventDefault()} className={styles.search}>
             <label className={`field ${styles.searchField}`}>
               <span className="sr-only">{tr("Search players")}</span>
@@ -413,13 +408,6 @@ export function PlayerDirectoryTools({
                 </div>
               </fieldset>
             ))}
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Ranges include both endpoints. A smaller global rank number is better.",
-                )}
-              </p>
-            </InfoNote>
           </div>
         )}
         <div className={styles.status}>
