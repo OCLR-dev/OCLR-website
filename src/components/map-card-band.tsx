@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { beatmapCoverSources } from "@/lib/beatmap-artwork";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
+import { starColor } from "@/lib/beatmap-star-color";
 import { modColors, slotModInfo } from "@/lib/mod-colors";
 import {
   beatmapModeNames,
@@ -343,7 +344,16 @@ export function MapCardBand({
         <div className="map-card-footer">
           <div className="map-card-stats-row">
             <p className="map-card-meta map-card-meta--stats">
-              <span className="map-card-star">
+              <span
+                className="map-card-star"
+                style={
+                  {
+                    "--map-star": starColor(stars),
+                    "--map-star-ink":
+                      stars != null && stars >= 4 ? "#ffffff" : "#000000",
+                  } as CSSProperties
+                }
+              >
                 {formatBeatmapNumber(stars)} ★
               </span>
               <span className="map-card-difficulty">[{difficulty ?? "—"}]</span>
