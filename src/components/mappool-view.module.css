@@ -1,0 +1,621 @@
+.sheet {
+  --mp-nm: #3b82f6;
+  --mp-nm-ink: #ffffff;
+  --mp-hd: #eab308;
+  --mp-hd-ink: #1f1702;
+  --mp-hr: #ef4444;
+  --mp-hr-ink: #ffffff;
+  --mp-dt: #a855f7;
+  --mp-dt-ink: #ffffff;
+  --mp-fm: #10b981;
+  --mp-fm-ink: #ffffff;
+  --mp-tb: #ec4899;
+  --mp-tb-ink: #ffffff;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.frame {
+  border: 1px solid var(--site-border);
+  border-radius: 0.8rem;
+  background: var(--site-surface);
+  box-shadow: 0 8px 24px -18px var(--site-soft-shadow);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.sheet.sheet.sheet.sheet :global(.table-scroll) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: var(--site-surface);
+}
+
+/* Column Widths — engineered to keep all 16–18 maps visible on one desktop screen */
+.colSlot {
+  width: 56px;
+}
+
+.colBanner {
+  width: 118px;
+}
+
+.colMap {
+  width: auto;
+}
+
+.colSr {
+  width: 82px;
+}
+
+.colBpm {
+  width: 56px;
+}
+
+.colLength {
+  width: 54px;
+}
+
+.colStat {
+  width: 44px;
+}
+
+.colCombo {
+  width: 72px;
+}
+
+.colActions {
+  width: 152px;
+}
+
+/* Unified Single Header (30px tall) */
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) thead th {
+  height: 30px;
+  padding: 0 0.4rem;
+  border-bottom: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-muted);
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) thead th.num,
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) thead th.center,
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody th.center {
+  text-align: center;
+}
+
+/* Mod Group Tbody Coloring & Clean Group Divider */
+.group[data-category="NM"] {
+  --row-mod: var(--mp-nm);
+  --row-mod-ink: var(--mp-nm-ink);
+}
+
+.group[data-category="HD"] {
+  --row-mod: var(--mp-hd);
+  --row-mod-ink: var(--mp-hd-ink);
+}
+
+.group[data-category="HR"] {
+  --row-mod: var(--mp-hr);
+  --row-mod-ink: var(--mp-hr-ink);
+}
+
+.group[data-category="DT"] {
+  --row-mod: var(--mp-dt);
+  --row-mod-ink: var(--mp-dt-ink);
+}
+
+.group[data-category="FM"] {
+  --row-mod: var(--mp-fm);
+  --row-mod-ink: var(--mp-fm-ink);
+}
+
+.group[data-category="TB"] {
+  --row-mod: var(--mp-tb);
+  --row-mod-ink: var(--mp-tb-ink);
+}
+
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody tr {
+  background: var(--site-surface);
+  border-bottom: 1px solid var(--site-border);
+  transition: background-color 100ms ease;
+}
+
+.sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  tbody:last-child
+  tr:last-child {
+  border-bottom: 0;
+}
+
+.sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  tbody
+  + tbody
+  tr:first-child {
+  border-top: 2px solid
+    color-mix(in srgb, var(--row-mod) 45%, var(--site-border));
+}
+
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody tr:hover {
+  background: color-mix(in srgb, var(--site-raised) 70%, var(--site-surface));
+}
+
+/* Ultra-dense 40px rows (fits 16–17 maps on a single desktop viewport) */
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody :is(th, td) {
+  height: 40px;
+  padding: 0.2rem 0.4rem;
+  border-top: 0;
+  border-bottom: 0;
+  vertical-align: middle;
+}
+
+/* Slot Badge */
+.sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot-cell) {
+  padding-inline: 0.35rem 0.25rem;
+}
+
+.sheet.sheet.sheet.sheet table:global(.mappool-sheet) :global(.mappool-slot) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 22px;
+  border-radius: 0.34rem;
+  background: var(--row-mod, var(--site-accent));
+  color: var(--row-mod-ink, #ffffff);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Style B: Dedicated 108x30 Center-Cropped Slim Banner Strip */
+.bannerCell {
+  padding-inline: 0.25rem 0.35rem;
+}
+
+.bannerStrip {
+  width: 108px;
+  height: 30px;
+  border-radius: 0.34rem;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+}
+
+.bannerStrip :global(.beatmap-cover) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
+}
+
+.bannerStrip :global(.beatmap-cover img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* Beatmap Identity Cell */
+.mapCell {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mapRowInner {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.sheet.sheet.sheet.sheet button:global(.mappool-map-title),
+.sheet.sheet.sheet.sheet a:global(.mappool-map-title) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--site-foreground);
+  box-shadow: none;
+  transform: none;
+  font-size: 0.81rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+  overflow: hidden;
+  flex: 1 1 auto;
+}
+
+.sheet.sheet.sheet.sheet
+  :is(button, a):global(.mappool-map-title):is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  transform: none;
+}
+
+.artist {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--site-secondary-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 2 auto;
+  max-width: 30%;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+.diff {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--site-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 2 auto;
+}
+
+.metaRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  font-size: 0.69rem;
+  color: var(--site-muted);
+  white-space: nowrap;
+}
+
+.mapper {
+  max-width: 7.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bidLink {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.67rem;
+  color: var(--site-muted);
+  text-decoration: none;
+}
+
+.bidLink:is(:hover, :focus-visible) {
+  color: var(--site-accent);
+  text-decoration: underline;
+}
+
+.fmPill {
+  padding: 0.04rem 0.34rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--mp-fm) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mp-fm) 45%, transparent);
+  color: var(--mp-fm);
+  font-size: 0.63rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* Numeric Columns */
+.srCell {
+  display: inline-grid;
+  justify-items: end;
+  gap: 0.04rem;
+}
+
+.sheet.sheet.sheet.sheet :global(.mappool-base-sr) {
+  font-size: 0.8rem;
+  font-weight: 850;
+  color: var(--site-foreground);
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
+.sheet.sheet.sheet.sheet :global(.mappool-base-sr)[data-modded="true"] {
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.srStatusWrap {
+  display: block;
+  max-width: 76px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.62rem;
+  line-height: 1.1;
+}
+
+.srStatusWrap[data-base="true"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.metricValue {
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--site-secondary-text);
+  white-space: nowrap;
+}
+
+.statValue {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--site-muted);
+  white-space: nowrap;
+}
+
+.comboValue {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--site-secondary-text);
+  white-space: nowrap;
+}
+
+/* Compact 32x32 Desktop / 44x44 Mobile Action Buttons */
+.sheet.sheet.sheet.sheet :global(.mappool-actions-cell) {
+  padding-inline: 0.25rem 0.45rem;
+  text-align: right;
+}
+
+.sheet.sheet.sheet.sheet
+  :global(.mappool-actions-cell)
+  > :global(.beatmap-actions) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 0.22rem;
+  margin: 0;
+}
+
+.sheet.sheet.sheet.sheet
+  :global(.mappool-actions-cell)
+  > :global(.beatmap-actions)
+  > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 0.42rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-accent);
+  box-shadow: none;
+  transform: none;
+}
+
+.sheet.sheet.sheet.sheet
+  :global(.mappool-actions-cell)
+  > :global(.beatmap-actions)
+  > :is(a, button):is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+.sheet.sheet.sheet.sheet
+  :global(.mappool-actions-cell)
+  > :global(.beatmap-actions)
+  > :is(a, button)
+  svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Slim FM Policy Footer Bar */
+.fmNoteBar {
+  margin: 0;
+  padding: 0.42rem 0.75rem;
+  border-top: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: 0.73rem;
+  color: var(--site-muted);
+}
+
+/* Mobile Details (hidden on desktop, visible <= 768px) */
+.sheet.sheet.sheet.sheet :global(.mappool-mobile-details) {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .metaRight {
+    display: none;
+  }
+
+  .colBanner {
+    width: 92px;
+  }
+
+  .bannerStrip {
+    width: 84px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 768px) {
+  .colBanner,
+  .bannerCell,
+  .thBanner,
+  .colSr,
+  .colBpm,
+  .colLength,
+  .colStat,
+  .colCombo,
+  .sheet.sheet.sheet.sheet :global(.mappool-extra) {
+    display: none;
+  }
+
+  .sheet.sheet.sheet.sheet table:global(.mappool-sheet) {
+    table-layout: auto;
+  }
+
+  .sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody :is(th, td) {
+    height: auto;
+    padding: 0.45rem 0.45rem;
+    vertical-align: top;
+  }
+
+  .mapRowInner {
+    flex-wrap: wrap;
+    gap: 0.15rem 0.35rem;
+  }
+
+  .sheet.sheet.sheet.sheet button:global(.mappool-map-title),
+  .sheet.sheet.sheet.sheet a:global(.mappool-map-title) {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .artist,
+  .title,
+  .diff {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) {
+    display: block;
+    margin-top: 0.3rem;
+  }
+
+  .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    font-size: 0.74rem;
+    color: var(--site-muted);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .sheet.sheet.sheet.sheet
+    :global(.mappool-mobile-details)
+    summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem 0.65rem;
+    margin: 0.4rem 0 0;
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--site-border);
+    background: var(--site-raised);
+    font-size: 0.72rem;
+  }
+
+  .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) dt {
+    color: var(--site-muted);
+    font-weight: 700;
+  }
+
+  .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) dd {
+    margin: 0;
+    color: var(--site-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sheet.sheet.sheet.sheet
+    :global(.mappool-actions-cell)
+    > :global(.beatmap-actions) {
+    flex-wrap: wrap;
+  }
+
+  .sheet.sheet.sheet.sheet
+    :global(.mappool-actions-cell)
+    > :global(.beatmap-actions)
+    > :is(a, button) {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  .sheet.sheet.sheet.sheet
+    :global(.mappool-actions-cell)
+    > :global(.beatmap-actions)
+    > :is(a, button) {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody tr {
+    transition: none;
+  }
+}
