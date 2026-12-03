@@ -127,6 +127,26 @@
   margin-block-end: 0.55rem;
 }
 
+.eyebrow,
+.matchBadge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.groupBadge {
+  min-width: 0;
+  padding: 0.08rem 0.5rem;
+  border: 1px solid var(--group-border, var(--site-border));
+  border-radius: 999px;
+  background: var(--group-tint, var(--site-raised));
+  color: var(--group-ink, var(--site-foreground));
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .next .match {
   display: flex;
   flex-wrap: wrap;
@@ -155,9 +175,9 @@
 }
 
 .next dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.875rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 0.65rem 1rem;
   padding-top: 0.65rem;
   border-top: 1px solid var(--site-border);
 }
@@ -171,6 +191,11 @@
   margin: 0;
   font-size: var(--text-small);
   font-weight: 650;
+}
+
+.next dd[data-unassigned="true"] {
+  color: var(--site-muted);
+  font-weight: 500;
 }
 
 .tasks .top,
@@ -251,15 +276,25 @@ div.task b {
 }
 
 .task a {
-  display: inline-block;
+  display: grid;
+  gap: 0.15rem;
   padding-block: 0.2rem;
   color: var(--site-secondary-text);
 }
 
+.taskContext {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--site-muted);
+  font-size: var(--text-support);
+}
+
 .row {
   display: grid;
-  align-items: baseline;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) minmax(0, 0.55fr);
+  align-items: start;
+  grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr) fit-content(8rem);
   gap: 0.25rem 0.75rem;
   padding-block: 0.55rem;
 }
@@ -282,6 +317,10 @@ div.task b {
 .row small {
   text-align: end;
   overflow-wrap: anywhere;
+}
+
+.row .matchBadge {
+  justify-content: flex-end;
 }
 
 .next .match:hover,
@@ -327,6 +366,7 @@ div.task b {
 
 .registration {
   padding-inline: 1.25rem;
+  container-type: inline-size;
 }
 
 .registration > summary {
@@ -345,6 +385,113 @@ div.task b {
 
 .registration[open] > summary {
   border-bottom: 1px solid var(--site-border);
+}
+
+.registrationBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 1rem 1.25rem;
+}
+
+.registrationBody h3 {
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.registrationWindowHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin-block-end: 0.65rem;
+}
+
+.registrationDates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.registrationDates > div {
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  background: var(--site-raised);
+}
+
+.registrationDates dt {
+  color: var(--site-muted);
+  font-size: var(--text-support);
+}
+
+.registrationDates dd {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.registration .applicationsLink {
+  margin-block-start: 0.75rem;
+}
+
+.registrationChecks {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--site-border);
+}
+
+.registrationChecks ul {
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registrationChecks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  font-size: var(--text-small);
+}
+
+.readinessOutcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  font-size: var(--text-support);
+}
+
+.readinessStatus {
+  --readiness-ink: var(--site-warning);
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--readiness-ink) 12%, transparent);
+  color: var(--readiness-ink);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.readinessStatus[data-ready="true"] {
+  --readiness-ink: var(--site-success);
+}
+
+@container (min-width: 40rem) {
+  .registrationBody[data-readiness="true"] {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .registrationChecks {
+    padding-block-start: 0;
+    padding-inline-start: 1rem;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--site-border);
+  }
 }
 
 @container (min-width: 42rem) {
@@ -379,11 +526,15 @@ div.task b {
   }
 
   .row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .row small {
     grid-column: 2;
-    text-align: start;
+    grid-row: 1;
+  }
+
+  .row a {
+    grid-column: 1 / -1;
   }
 }

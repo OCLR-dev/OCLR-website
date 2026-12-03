@@ -149,13 +149,18 @@ it("selects the earliest scheduled match and the next three in time order, prese
   expect(html).toContain("Winner of Finished");
 });
 
-it("keeps streaming-only matches navigable without exposing fixture-management or team data", () => {
-  const match: StreamingWorkspace["fixtures"][number] = {
-    id: "stream",
+type Stream = StreamingWorkspace["fixtures"][number];
+function stream(
+  id: string,
+  hoursFromNow = 0,
+  overrides: Partial<Stream> = {},
+): Stream {
+  return {
+    id,
     label: "Stream final",
     roundId: "round",
     roundName: "Final",
-    scheduledAt: new Date(now).toISOString(),
+    scheduledAt: new Date(now + hoursFromNow * hour).toISOString(),
     timeZone,
     status: "scheduled",
     completed: false,
@@ -169,11 +174,18 @@ it("keeps streaming-only matches navigable without exposing fixture-management o
     sameStartBookings: [],
     vodUrl: null,
     canEditVod: false,
+    ...overrides,
   };
-  const streams: StreamingWorkspace = {
+}
+
+function broadcastWorkspace(
+  fixtures: Stream[],
+  canManage = false,
+): StreamingWorkspace {
+  return {
     actorId: 1,
     operational: true,
-    canManage: false,
+    canManage,
     canSelect: true,
     canSelectCommentary: false,
     filters: { date: "", round: "", view: "all" },
@@ -181,17 +193,127 @@ it("keeps streaming-only matches navigable without exposing fixture-management o
     candidates: [],
     commentaryCandidates: [],
     history: [],
-    fixtures: [
-      { ...match, id: "old", label: "Completed stream", completed: true },
-      match,
-    ],
+    fixtures,
   };
+}
+
+it("keeps streaming-only matches navigable without exposing fixture-management or team data", () => {
+  const streams = broadcastWorkspace([
+    stream("old", 0, { label: "Completed stream", completed: true }),
+    stream("stream"),
+  ]);
   const html = render({ streams });
   expect(html).toContain(`href="${base}/matches/stream"`);
   expect(html).toContain("Stream home");
   expect(html).toContain("Loser of Lower final");
   expect(html).not.toContain("Completed stream");
   expect(html).not.toMatch(/href="[^"]*\/(teams|mappools|matches)"/);
+});
+
+it("uses the saved group order for next-match and schedule badges", () => {
+  const fixtures = workspace(
+    [
+      fixture("First", 1, {
+        label: "B · 2",
+        homeTeamId: "b1",
+        awayTeamId: "b2",
+      }),
+      fixture("Second", 2, {
+        label: "A · 3",
+        homeTeamId: "a1",
+        awayTeamId: "a2",
+      }),
+    ],
+    true,
+  );
+  fixtures.stages = [
+    {
+      id: "stage",
+      editionSlug: "test",
+      kind: "group",
+      version: 1,
+      groupsPublishedAt: null,
+      groupConfiguration: {
+        version: "1",
+        groups: [
+          { key: "group-a", name: "A", teamIds: ["a1", "a2"] },
+          { key: "group-b", name: "B", teamIds: ["b1", "b2"] },
+        ],
+      },
+    },
+  ];
+  fixtures.rounds = [
+    {
+      stage: "group",
+      round: {
+        id: "round",
+        editionSlug: "test",
+        stageId: "stage",
+        name: "Group Stage",
+        position: 1,
+        version: 1,
+        scoringRules: null,
+        standingsRules: null,
+      },
+    },
+  ];
+  const html = render({ fixtures });
+  expect(html).toContain('data-group-tone="1">Group B');
+  expect(html).toContain('data-group-tone="0">Group A');
+  expect(html).not.toContain("B · 2");
+  expect(html).not.toContain("A · 3");
+});
+
+it("joins the next match assignments and counts only actionable broadcast gaps within a week", () => {
+  const streamer = {
+    userId: 10,
+    username: "Streamer Alice",
+    source: "staff",
+    assignedBy: 1,
+    assignedByName: "Admin",
+    assignedAt: new Date(now).toISOString(),
+    eligible: true,
+    needsConfirmation: false,
+  } satisfies NonNullable<Stream["assignment"]>;
+  const commentators = [
+    { ...streamer, userId: 11, username: "Caster Bob", conflicts: [] },
+    { ...streamer, userId: 12, username: "Caster Eve", conflicts: [] },
+  ];
+  const streams = broadcastWorkspace(
+    [
+      stream("next", 1, { assignment: streamer, commentators }),
+      stream("streamer-needed", 2, { commentators }),
+      stream("commentators-needed", 3, { assignment: streamer }),
+      stream("complete", 4, { completed: true }),
+      stream("later", 168),
+    ],
+    true,
+  );
+  const fixtures = workspace(
+    [
+      fixture("next", 1, {
+        referees: [{ osuId: 101, username: "Referee Dan" }],
+        refereeIds: [101],
+      }),
+    ],
+    true,
+  );
+  const html = render({ fixtures, streams });
+  expect(html).toContain("Streamer Alice");
+  expect(html).toContain("Caster Bob, Caster Eve");
+  expect(html).toContain("Referee Dan");
+  expect(html).toContain(
+    'href="/admin/tournaments/test/matches/streamer-needed#broadcast"',
+  );
+  expect(html).toContain(
+    'href="/admin/tournaments/test/matches/commentators-needed#broadcast"',
+  );
+  expect(html).toContain("2 tasks");
+  expect(html).not.toMatch(/\/matches\/(complete|later)/);
+  expect(render({ fixtures })).not.toContain("Streamer Alice");
+  expect(
+    render({ fixtures, streams: { ...streams, canManage: false } }),
+  ).not.toContain("#broadcast");
 });
 
 it("limits the referee queue to imminent assignments and the results queue to reviewers", () => {
