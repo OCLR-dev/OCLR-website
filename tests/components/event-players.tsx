@@ -45,7 +45,6 @@ createRoot(document.getElementById("root")!).render(
             edition="synthetic"
             players={directoryPlayers}
             remote
-            grouped={!params.has("ungrouped")}
             preview={params.has("preview")}
           />
         </main>

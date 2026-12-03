@@ -159,7 +159,21 @@ describe("complete public player directory selection", () => {
     ]);
     expect(ids("group=team&role=player", source, teamOrder)).toEqual([3, 4, 1]);
     expect(ids("group=team", source)).toEqual([4, 3, 2, 5, 1]);
-    expect(directoryState(new URLSearchParams(), true).group).toBe("team");
+  });
+  it("ignores old group values for a flat directory and honors other filters", () => {
+    const flat = directoryState(
+      new URLSearchParams("group=team&sort=rank-desc&team=alpha"),
+      { grouping: false },
+    );
+    expect(flat.group).toBe("list");
+    expect(selectDirectoryPlayers(players, flat).map(({ id }) => id)).toEqual([
+      2, 3,
+    ]);
+    expect(
+      directoryErrors(
+        directoryState(new URLSearchParams("group=cards"), { grouping: false }),
+      ),
+    ).toEqual([]);
   });
   it("only offers facts found in the complete public source", () => {
     expect(directoryOptions(players).teams).toEqual([beta, alpha]);

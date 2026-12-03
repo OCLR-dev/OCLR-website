@@ -6,7 +6,7 @@ import {
   type DirectoryPlayer,
 } from "@/lib/player-directory";
 import Link from "./pending-link";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   PlayerDirectoryTools,
   usePlayerDirectory,
@@ -20,7 +20,6 @@ export function EventPlayers({
   players,
   edition,
   remote = false,
-  grouped = false,
   teamOrder,
   preview = false,
   signedIn = false,
@@ -38,7 +37,6 @@ export function EventPlayers({
       etxOutdated?: boolean;
     })[];
   edition: string;
-  grouped?: boolean;
   teamOrder?: string[];
   preview?: boolean;
   signedIn?: boolean;
@@ -84,12 +82,10 @@ export function EventPlayers({
     roles: p.roles ?? ["player", ...(p.captain ? ["captain"] : [])],
   }));
   const directory = usePlayerDirectory(directoryPlayers, {
-    grouped,
     otrLoading,
     teamOrder,
   });
   const { rows } = directory;
-  const byTeam = directory.state.group === "team";
   // Keep the first paint bounded for large directories; filters reset the window.
   const pageSize = preview ? Number.MAX_SAFE_INTEGER : PAGE_SIZE;
   const [limit, setLimit] = useState(pageSize);
@@ -143,7 +139,6 @@ export function EventPlayers({
     <section className="event-players">
       <PlayerDirectoryTools
         directory={directory}
-        grouping={preview || grouped}
         actions={
           showImportedRatings && (
             <button
@@ -158,178 +153,169 @@ export function EventPlayers({
         }
       />
       <div className="event-player-group">
-        {!byTeam && <h2 className="sr-only">{tr("Players")}</h2>}
-        {visible.map((p, index) => (
-          <Fragment key={p.id}>
-            {byTeam &&
-              (index === 0 ||
-                rows[index - 1].teams[0]?.id !== p.teams[0]?.id) && (
-                <h2>{p.teams[0]?.name ?? tr("Players")}</h2>
-              )}
-            <article className="event-player-row" key={p.id}>
-              <div className="event-player-basic">
-                <div className="event-player-identity">
-                  {preview ? (
-                    <div className="event-player-monogram" aria-hidden="true">
-                      {p.name.slice(0, 2)}
-                    </div>
-                  ) : (
-                    <Avatar key={p.id} osuId={p.id} username={p.name} />
-                  )}
-                  <div className="event-player-details">
-                    <h3>
-                      {p.href ? (
-                        <a href={`https://osu.ppy.sh/users/${p.id}`}>
-                          {p.name}
-                        </a>
-                      ) : (
-                        p.name
-                      )}
-                    </h3>
-                    {byTeam && (p.captain || p.team) && (
-                      <span className="muted">
-                        {p.captain ? "Captain" : ""}
-                        {p.captain && p.team ? " · " : ""}
-                        {p.team ?? ""}
-                      </span>
-                    )}
-                    {p.fetchedAt && (
-                      <time className="sr-only" dateTime={p.fetchedAt}>
-                        {p.fetchedAt}
-                      </time>
-                    )}
-                    <div className="event-player-summary">
-                      <dl>
-                        <div>
-                          <dt>{tr("Global rank")}</dt>
-                          <dd>
-                            {p.rank
-                              ? `#${p.rank.toLocaleString(tr.locale)}`
-                              : "—"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>PP</dt>
-                          <dd>{p.pp?.toLocaleString(tr.locale) ?? "—"}</dd>
-                        </div>
-                      </dl>
-                      {p.href && (
-                        <Link
-                          className="text-link small"
-                          href={p.href}
-                          prefetch={false}
-                          aria-label={tr("OCLR profile")}
-                        >
-                          {tr("OCLR profile")} ↗
-                        </Link>
-                      )}
-                    </div>
-                    {(otrRatings || showImportedRatings) && (
-                      <dl className="event-player-ratings">
-                        {otrRatings && (
-                          <div>
-                            <dt>o!TR</dt>
-                            <dd>
-                              {p.otr?.toLocaleString(tr.locale, {
-                                maximumFractionDigits: 2,
-                              }) ?? (otrLoading ? "…" : "—")}
-                            </dd>
-                          </div>
-                        )}
-                        {showImportedRatings && (
-                          <>
-                            <div>
-                              <dt>{"SIP"}</dt>
-                              <dd>
-                                {p.sip?.toLocaleString(tr.locale, {
-                                  maximumFractionDigits: 2,
-                                }) ?? "—"}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>{"ETX"}</dt>
-                              <dd>
-                                {p.etx?.toLocaleString(tr.locale, {
-                                  maximumFractionDigits: 2,
-                                }) ?? "—"}
-                                {(p.etxProvisional || p.etxOutdated) && (
-                                  <small className="muted">
-                                    {[
-                                      p.etxProvisional &&
-                                        tr("Provisional rating"),
-                                      p.etxOutdated && tr("Outdated rating"),
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" · ")}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          </>
-                        )}
-                      </dl>
-                    )}
-                    {preview ? (
-                      <EmojiReactions
-                        storageKey={`oclr-reactions:${edition}:${p.id}`}
-                        name={p.name}
-                      />
-                    ) : (
-                      !remote && (
-                        <PlayerReactions
-                          key={`${edition}:${viewerId ?? "guest"}`}
-                          edition={edition}
-                          playerId={p.id}
-                          name={p.name}
-                          signedIn={signedIn}
-                          reactions={playerReactions.saved?.[p.id] ?? []}
-                          onChange={(reactions) =>
-                            setPlayerReactions((current) =>
-                              current.source === reactionDirectory
-                                ? {
-                                    ...current,
-                                    saved: {
-                                      ...current.saved,
-                                      [p.id]: reactions,
-                                    },
-                                  }
-                                : current,
-                            )
-                          }
-                        />
-                      )
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="event-player-bio">
-                <h4>{tr("Self introduction")}</h4>
-                <p tabIndex={0}>{p.bio ?? "—"}</p>
-              </div>
-              <div className="event-player-messages">
-                <h4>{tr("Message board")}</h4>
+        <h2 className="sr-only">{tr("Players")}</h2>
+        {visible.map((p) => (
+          <article className="event-player-row" key={p.id}>
+            <div className="event-player-basic">
+              <div className="event-player-identity">
                 {preview ? (
-                  <div className="event-message-scroll">
-                    {p.messages?.map((m, i) => (
-                      <div key={i}>
-                        <strong>{m.author}</strong>
-                        <p>{m.text}</p>
-                      </div>
-                    ))}
+                  <div className="event-player-monogram" aria-hidden="true">
+                    {p.name.slice(0, 2)}
                   </div>
                 ) : (
-                  <PlayerMessageBoard
-                    key={`${edition}:${p.id}`}
-                    edition={edition}
-                    playerId={p.id}
-                    name={p.name}
-                    signedIn={signedIn && !remote}
-                    viewerId={remote ? undefined : viewerId}
-                  />
+                  <Avatar key={p.id} osuId={p.id} username={p.name} />
                 )}
+                <div className="event-player-details">
+                  <h3>
+                    {p.href ? (
+                      <a href={`https://osu.ppy.sh/users/${p.id}`}>{p.name}</a>
+                    ) : (
+                      p.name
+                    )}
+                  </h3>
+                  {(p.captain || p.teams.length > 0) && (
+                    <span className="muted">
+                      {p.captain ? "Captain" : ""}
+                      {p.captain && p.teams.length > 0 ? " · " : ""}
+                      {p.teams.map((team) => team.name).join(" · ")}
+                    </span>
+                  )}
+                  {p.fetchedAt && (
+                    <time className="sr-only" dateTime={p.fetchedAt}>
+                      {p.fetchedAt}
+                    </time>
+                  )}
+                  <div className="event-player-summary">
+                    <dl>
+                      <div>
+                        <dt>{tr("Global rank")}</dt>
+                        <dd>
+                          {p.rank
+                            ? `#${p.rank.toLocaleString(tr.locale)}`
+                            : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>PP</dt>
+                        <dd>{p.pp?.toLocaleString(tr.locale) ?? "—"}</dd>
+                      </div>
+                    </dl>
+                    {p.href && (
+                      <Link
+                        className="text-link small"
+                        href={p.href}
+                        prefetch={false}
+                        aria-label={tr("OCLR profile")}
+                      >
+                        {tr("OCLR profile")} ↗
+                      </Link>
+                    )}
+                  </div>
+                  {(otrRatings || showImportedRatings) && (
+                    <dl className="event-player-ratings">
+                      {otrRatings && (
+                        <div>
+                          <dt>o!TR</dt>
+                          <dd>
+                            {p.otr?.toLocaleString(tr.locale, {
+                              maximumFractionDigits: 2,
+                            }) ?? (otrLoading ? "…" : "—")}
+                          </dd>
+                        </div>
+                      )}
+                      {showImportedRatings && (
+                        <>
+                          <div>
+                            <dt>{"SIP"}</dt>
+                            <dd>
+                              {p.sip?.toLocaleString(tr.locale, {
+                                maximumFractionDigits: 2,
+                              }) ?? "—"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>{"ETX"}</dt>
+                            <dd>
+                              {p.etx?.toLocaleString(tr.locale, {
+                                maximumFractionDigits: 2,
+                              }) ?? "—"}
+                              {(p.etxProvisional || p.etxOutdated) && (
+                                <small className="muted">
+                                  {[
+                                    p.etxProvisional &&
+                                      tr("Provisional rating"),
+                                    p.etxOutdated && tr("Outdated rating"),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </small>
+                              )}
+                            </dd>
+                          </div>
+                        </>
+                      )}
+                    </dl>
+                  )}
+                  {preview ? (
+                    <EmojiReactions
+                      storageKey={`oclr-reactions:${edition}:${p.id}`}
+                      name={p.name}
+                    />
+                  ) : (
+                    !remote && (
+                      <PlayerReactions
+                        key={`${edition}:${viewerId ?? "guest"}`}
+                        edition={edition}
+                        playerId={p.id}
+                        name={p.name}
+                        signedIn={signedIn}
+                        reactions={playerReactions.saved?.[p.id] ?? []}
+                        onChange={(reactions) =>
+                          setPlayerReactions((current) =>
+                            current.source === reactionDirectory
+                              ? {
+                                  ...current,
+                                  saved: {
+                                    ...current.saved,
+                                    [p.id]: reactions,
+                                  },
+                                }
+                              : current,
+                          )
+                        }
+                      />
+                    )
+                  )}
+                </div>
               </div>
-            </article>
-          </Fragment>
+            </div>
+            <div className="event-player-bio">
+              <h4>{tr("Self introduction")}</h4>
+              <p tabIndex={0}>{p.bio ?? "—"}</p>
+            </div>
+            <div className="event-player-messages">
+              <h4>{tr("Message board")}</h4>
+              {preview ? (
+                <div className="event-message-scroll">
+                  {p.messages?.map((m, i) => (
+                    <div key={i}>
+                      <strong>{m.author}</strong>
+                      <p>{m.text}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <PlayerMessageBoard
+                  key={`${edition}:${p.id}`}
+                  edition={edition}
+                  playerId={p.id}
+                  name={p.name}
+                  signedIn={signedIn && !remote}
+                  viewerId={remote ? undefined : viewerId}
+                />
+              )}
+            </div>
+          </article>
         ))}
       </div>
       {hasMore && (

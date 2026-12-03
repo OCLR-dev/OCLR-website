@@ -145,7 +145,6 @@ async function PlayersContent({
         signedIn={Boolean(viewer)}
         viewerId={viewer?.osuId}
         reactionDirectory={reactionDirectory}
-        grouped={rows.some((p) => p.participation === "finalized_roster")}
         otrRatings={otrRatings}
         showImportedRatings={showRatings}
         players={rows.map((p) => {

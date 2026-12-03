@@ -277,7 +277,6 @@ it("keeps the OCLR card link and team/Captain metadata without the standalone os
       edition="test-cup"
       remote
       preview
-      grouped
       players={[
         {
           id: 277001,

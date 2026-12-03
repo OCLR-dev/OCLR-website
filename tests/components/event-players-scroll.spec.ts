@@ -7,14 +7,15 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/osu-images/avatar/*", (route) => route.abort());
 });
 
-test("clearing filters keeps the selected registration list", async ({
+test("clearing filters keeps a flat directory and its browser history", async ({
   page,
 }) => {
-  await page.goto("/event-players?theme=light#players");
-  const list = page.getByRole("button", { name: "Registration list" });
+  await page.goto("/event-players?theme=light&group=team#players");
   const search = page.getByRole("searchbox", { name: "Search players" });
-  await list.click();
-  const listUrl = page.url();
+  const listUrl = "/event-players?theme=light#players";
+  await expect(page.getByRole("button", { name: "Team groups" })).toHaveCount(
+    0,
+  );
   for (const query of ["Subset", "missing-player-name"]) {
     await search.fill(query);
     const filteredUrl = page.url();
@@ -28,7 +29,6 @@ test("clearing filters keeps the selected registration list", async ({
         .click();
     }
     await expect(page).toHaveURL(listUrl);
-    await expect(list).toHaveAttribute("aria-pressed", "true");
     await expect(search).toHaveValue("");
     await expect(
       page.getByText("105 / 105 Players", { exact: true }),
@@ -41,28 +41,35 @@ test("clearing filters keeps the selected registration list", async ({
   }
 });
 
-test("clearing an invalid shared group restores a directory without view controls", async ({
+test("honors team filters and global ordering on a legacy group link", async ({
   page,
 }) => {
-  const restoredUrl = "/event-players?ungrouped=1&theme=light#players";
-  for (const query of ["", "&q=missing-player-name"]) {
-    await page.goto(
-      `/event-players?ungrouped=1&theme=light&group=cards${query}#players`,
-    );
-    await expect(page.getByRole("alert")).toContainText(
-      "Choose valid player filters",
-    );
-    await expect(page.getByRole("button", { name: "Team groups" })).toHaveCount(
-      0,
-    );
-    const clear = page.getByRole("button", { name: "Clear filters" });
-    await (query ? clear.last() : clear.first()).click();
-    await expect(page).toHaveURL(restoredUrl);
-    await expect(page.getByRole("alert")).toHaveCount(0);
-    await expect(
-      page.getByText("105 / 105 Players", { exact: true }),
-    ).toBeVisible();
-  }
+  await page.goto(
+    "/event-players?group=team&team=Synthetic%20Team%20B&sort=rank-desc",
+  );
+  const first = page.locator(".event-player-row").first();
+  await expect(first.locator("h3")).toHaveText("Other Player 105");
+  await expect(
+    first.getByText("Synthetic Team B", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Synthetic Team B", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("40 / 105 Players", { exact: true }),
+  ).toBeVisible();
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  if (await filters.isVisible()) await filters.click();
+  await expect(
+    page.getByRole("combobox", { name: "Team", exact: true }),
+  ).toHaveValue("Synthetic Team B");
+  await page
+    .getByRole("button", { name: "Clear filters", exact: true })
+    .click();
+  await expect(page).not.toHaveURL(/group=/);
+  await expect(
+    page.getByText("105 / 105 Players", { exact: true }),
+  ).toBeVisible();
 });
 
 test("a shared range stays editable when its last digit is erased", async ({
@@ -75,8 +82,8 @@ test("a shared range stays editable when its last digit is erased", async ({
   const summary = page
     .locator("summary")
     .filter({ hasText: "Advanced filters" });
-  await minimum.press("End");
-  await page.keyboard.press("Backspace");
+  await minimum.selectText();
+  await minimum.press("Backspace");
   await expect(minimum).toBeFocused();
   await expect(page).not.toHaveURL(/rankMin=/);
   await page.keyboard.type("42");
@@ -104,8 +111,8 @@ test("a shared range without season data stays available until focus leaves its 
   const maximum = page.getByRole("textbox", {
     name: "Global rank maximum (number)",
   });
-  await minimum.press("End");
-  await page.keyboard.press("Backspace");
+  await minimum.selectText();
+  await minimum.press("Backspace");
   await expect(minimum).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(maximum).toBeFocused();
@@ -189,16 +196,9 @@ test("scrolling appends successive batches and retains the existing player rows"
     page.getByRole("button", { name: "Show more players" }),
   ).toHaveCount(0);
   expect(new Set(await rows.locator("h3").allTextContents()).size).toBe(105);
-  await page.getByRole("button", { name: "Team groups", exact: true }).click();
-  await expect(rows).toHaveCount(40);
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(rows).toHaveCount(80);
   await expect(
-    page.getByRole("heading", { name: "Synthetic Team A", exact: true }),
-  ).toHaveCount(1);
-  await expect(
-    page.getByRole("heading", { name: "Synthetic Team B", exact: true }),
-  ).toHaveCount(1);
+    page.getByRole("heading", { name: /^Synthetic Team/ }),
+  ).toHaveCount(0);
 });
 
 test("search and sorting reset the batch while applying to the complete directory", async ({
