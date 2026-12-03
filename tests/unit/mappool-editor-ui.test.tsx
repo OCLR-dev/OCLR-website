@@ -182,6 +182,23 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-settings-card");
   });
 
+  it("renders FM cards without repeating the pool mode beside their covers", () => {
+    const data: MappoolWorkspace = {
+      ...baseData,
+      entries: [{ ...baseData.entries[0], category: "FM" }],
+    };
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor slug="s11" data={data} />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toContain(
+      'class="mappool-slot-badge" data-category="FM">FM1<',
+    );
+    expect(html).not.toContain('class="mappool-calc-chip">Free Mod<');
+  });
+
   it("renders recent comments in the right tray when staff have discussion access", () => {
     const draftData: MappoolWorkspace = {
       ...baseData,

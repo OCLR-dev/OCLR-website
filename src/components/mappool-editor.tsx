@@ -1402,11 +1402,6 @@ function MappoolEditorContent({
                           actionsHost={
                             !isAllView && active ? orderActionsHost : null
                           }
-                          fmModeLabel={
-                            modCategory === "FM" && pool.fmMode
-                              ? fmModeNames[pool.fmMode]
-                              : null
-                          }
                           onFeedback={setFeedback}
                           onEntryClick={
                             draftDiscussion ? openDiscussionFromRow : undefined
