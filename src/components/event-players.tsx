@@ -690,7 +690,7 @@ export function EventPlayers({
                   </>
                 )}
                 {!remote && <th>{tr("Reactions")}</th>}
-                <th className={styles.numCol}>{tr("Actions")}</th>
+                <th className={styles.numCol}>{tr("Message board")}</th>
               </tr>
             </thead>
             <tbody>
@@ -698,7 +698,21 @@ export function EventPlayers({
                 const bioText = p.bio?.trim() ?? "";
                 const msgPreview = getMessagePreview(p);
                 return (
-                  <tr className="event-player-row" key={p.id}>
+                  <tr
+                    className={`event-player-row ${styles.listRowClickable}`}
+                    key={p.id}
+                    onClick={(event) => {
+                      const target = event.target as HTMLElement | null;
+                      if (
+                        target?.closest(
+                          'a, button, input, select, textarea, [popover], .player-reactions',
+                        )
+                      )
+                        return;
+                      if (window.getSelection()?.toString()) return;
+                      openDrawer(p.id, event.currentTarget);
+                    }}
+                  >
                     <td>
                       <div
                         className={`event-player-identity ${styles.listPlayerCell}`}
@@ -793,9 +807,10 @@ export function EventPlayers({
                             type="button"
                             className={`secondary ${styles.msgTrigger}`}
                             aria-label={`${tr("Message board")} · ${p.name}`}
-                            onClick={(event) =>
-                              openDrawer(p.id, event.currentTarget)
-                            }
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openDrawer(p.id, event.currentTarget);
+                            }}
                           >
                             <svg
                               width="13"
@@ -817,16 +832,6 @@ export function EventPlayers({
                             )}
                           </button>
                         </PlayerMessageObserver>
-                        {p.href && (
-                          <Link
-                            className={styles.profileBtn}
-                            href={p.href}
-                            prefetch={false}
-                            aria-label={tr("OCLR profile")}
-                          >
-                            {"OCLR ↗"}
-                          </Link>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -945,7 +950,7 @@ export function EventPlayers({
                     prefetch={false}
                     aria-label={tr("OCLR profile")}
                   >
-                    {"OCLR ↗"}
+                    {tr("OCLR profile")} ↗
                   </Link>
                 )}
                 <button
