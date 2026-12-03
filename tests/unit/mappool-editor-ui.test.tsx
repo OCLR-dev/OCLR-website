@@ -3,8 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
-import { MappoolEditor } from "../../src/components/mappool-editor";
+import { EntryForm, MappoolEditor } from "../../src/components/mappool-editor";
+import {
+  buildWorkbenchImportPlan,
+  filterWorkbenchCandidates,
+} from "../../src/components/mappool-workbench-import";
 import type { MappoolWorkspace } from "../../src/lib/mappool-reads";
+import type { SelectionWorkspace } from "../../src/lib/mappool-workbench-reads";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -279,5 +284,153 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain('data-cached="true"');
     expect(html).not.toContain("mappool-slot-tray");
     expect(html).not.toContain("mappool-media-tray-card");
+    expect(html).toContain(">From workbench</button>");
+    expect(html).toContain("mappool-workbench-import");
+  });
+
+  it("renders redesigned EntryForm with flush attribute group and aligned footer actions", () => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <EntryForm
+          change={{ url: "/api/admin/tournaments/s11/mappools" }}
+          pool={baseData.pools[0]}
+          category="NM"
+          entry={baseData.entries[0]}
+          entries={baseData.entries}
+          onCancel={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toContain("mappool-attr-field");
+    expect(html).toContain("Official mod attributes");
+    expect(html).toContain("Difficulty calculation mods");
+    expect(html).toContain("Download mirror (optional)");
+    expect(html).toContain("mappool-form-footer-actions");
+    expect(html).toContain(">Cancel</button>");
+    expect(html).toContain(">Save map slot</button>");
+  });
+
+  it("filters workbench candidates by Mod and Stage and plans sequential slot imports", () => {
+    const candidates: SelectionWorkspace["candidates"] = [
+      {
+        id: "cand-existing",
+        beatmapId: 4821034,
+        category: "NM",
+        roundIds: ["r-gs"],
+        skillsetTags: ["jump"],
+        skillsetVersion: 1,
+        metadata: baseData.entries[0].metadata,
+        metadataFetchedAt: now,
+        authorId: 1001,
+        authorName: "Admin",
+        createdAt: now,
+        commentCount: 2,
+      },
+      {
+        id: "cand-nm",
+        beatmapId: 5000001,
+        category: "NM",
+        roundIds: ["r-gs"],
+        skillsetTags: ["stream"],
+        skillsetVersion: 1,
+        metadata: {
+          ...baseData.entries[0].metadata,
+          title: "Stream Marathon",
+          difficulty: "Chronicle",
+        },
+        metadataFetchedAt: now,
+        authorId: 1001,
+        authorName: "Admin",
+        createdAt: now,
+        commentCount: 0,
+      },
+      {
+        id: "cand-fm",
+        beatmapId: 5000002,
+        category: "FM",
+        roundIds: ["r-gs", "r-sf"],
+        skillsetTags: ["tech"],
+        skillsetVersion: 1,
+        metadata: {
+          ...baseData.entries[0].metadata,
+          title: "KARMANATIONS",
+          difficulty: "ReBirth",
+        },
+        metadataFetchedAt: now,
+        authorId: 1002,
+        authorName: "Mappooler",
+        createdAt: now,
+        commentCount: 1,
+      },
+      {
+        id: "cand-unassigned",
+        beatmapId: 5000003,
+        category: "unassigned",
+        roundIds: [],
+        skillsetTags: [],
+        skillsetVersion: 1,
+        metadata: {
+          ...baseData.entries[0].metadata,
+          title: "Unassigned Pick",
+          difficulty: "Insane",
+        },
+        metadataFetchedAt: now,
+        authorId: 1002,
+        authorName: "Mappooler",
+        createdAt: now,
+        commentCount: 0,
+      },
+    ];
+    const existingBeatmaps = new Map<number, string>([[4821034, "NM1"]]);
+
+    const gsAll = filterWorkbenchCandidates(candidates, {
+      mod: "all",
+      stageFilter: "r-gs",
+      search: "",
+      hideExisting: true,
+      existingBeatmaps,
+    });
+    expect(gsAll.visible.map((c) => c.id)).toEqual(["cand-nm", "cand-fm"]);
+    expect(gsAll.counts.NM).toBe(1);
+    expect(gsAll.counts.FM).toBe(1);
+
+    const gsFm = filterWorkbenchCandidates(candidates, {
+      mod: "FM",
+      stageFilter: "r-gs",
+      search: "karma",
+      hideExisting: true,
+      existingBeatmaps,
+    });
+    expect(gsFm.visible.map((c) => c.id)).toEqual(["cand-fm"]);
+
+    const noStage = filterWorkbenchCandidates(candidates, {
+      mod: "all",
+      stageFilter: "none",
+      search: "",
+      hideExisting: true,
+      existingBeatmaps,
+    });
+    expect(noStage.visible.map((c) => c.id)).toEqual(["cand-unassigned"]);
+
+    const planWithFm = buildWorkbenchImportPlan(
+      ["cand-nm", "cand-fm", "cand-unassigned"],
+      candidates,
+      baseData.entries,
+      { "cand-unassigned": "HD" },
+      true,
+    );
+    expect(planWithFm.hasBlockedFm).toBe(false);
+    expect(planWithFm.text).toBe("NM2 5000001\nFM1 5000002\nHD4 5000003");
+
+    const planWithoutFm = buildWorkbenchImportPlan(
+      ["cand-nm", "cand-fm"],
+      candidates,
+      baseData.entries,
+      {},
+      false,
+    );
+    expect(planWithoutFm.hasBlockedFm).toBe(true);
+    expect(planWithoutFm.text).toBe("NM2 5000001");
   });
 });

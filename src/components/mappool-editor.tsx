@@ -42,6 +42,7 @@ import { ConfirmMutation } from "./confirm-mutation";
 import { PublicLinkSettings, RecordingSettings } from "./recording-settings";
 import { MappoolOrder } from "./mappool-order";
 import { MappoolBatch } from "./mappool-batch";
+import { MappoolWorkbenchImport } from "./mappool-workbench-import";
 import { BeatmapPreview } from "./beatmap-preview";
 import { MappoolReplays } from "./mappool-replays";
 import { MappoolReplayViewer } from "./mappool-replay-viewer";
@@ -201,6 +202,7 @@ export function EntryForm({
   entries = [],
   candidateBeatmapId,
   onSuccess,
+  onCancel,
 }: {
   change: Change;
   pool: Pool;
@@ -209,14 +211,16 @@ export function EntryForm({
   entries?: Entry[];
   candidateBeatmapId?: number;
   onSuccess?: () => void;
+  onCancel?: () => void;
 }) {
   const readOnly = useStaffReadOnly();
   const tr = useAppTranslations();
+  const attrGroupId = useId();
+  const initialDifficultyConfig =
+    entry?.metadata.attributes?.configuration ?? null;
 
   const [difficultyConfiguration, setDifficultyConfiguration] =
-    useState<DifficultyConfiguration | null>(
-      entry?.metadata.attributes?.configuration ?? null,
-    );
+    useState<DifficultyConfiguration | null>(initialDifficultyConfig);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     input.current?.focus();
@@ -247,6 +251,14 @@ export function EntryForm({
   const [position, setPosition] = useState(
     String(entry?.position ?? nextPosition(category)),
   );
+  const numericPosition = Math.max(1, Number(position) || 1);
+  const targetSlot = slotLabel(mod, numericPosition);
+  const isVerified = Boolean(id && preview?.beatmapId === id);
+  const showPreviewDetails =
+    !entry ||
+    difficultyConfiguration !== initialDifficultyConfig ||
+    id !== entry.beatmapId;
+
   return (
     <ReadOnlyFields>
       <div className="form-stack mappool-entry-form">
@@ -255,6 +267,7 @@ export function EntryForm({
             <span>{tr("Beatmap URL or ID")}</span>
             <input
               ref={input}
+              className="mappool-mono-input"
               value={beatmap}
               readOnly={candidateBeatmapId !== undefined}
               onChange={(e) => {
@@ -290,6 +303,7 @@ export function EntryForm({
             <span>{tr("Slot number")}</span>
             <input
               type="number"
+              className="mappool-mono-input"
               min={1}
               max={999}
               value={position}
@@ -305,6 +319,42 @@ export function EntryForm({
           </p>
         )}
         <div className="mappool-entry-grid-meta">
+          <div
+            role="group"
+            aria-labelledby={attrGroupId}
+            className="mappool-attr-field"
+          >
+            <div className="mappool-field-label-row">
+              <label htmlFor={`${attrGroupId}-select`}>
+                {tr("Difficulty calculation mods")}
+              </label>
+              <span id={attrGroupId} className="mappool-field-tag">
+                {tr("Official mod attributes")}
+              </span>
+            </div>
+            <select
+              id={`${attrGroupId}-select`}
+              value={difficultyConfiguration ?? ""}
+              onChange={(e) => {
+                setPreview(null);
+                setDifficultyConfiguration(
+                  (e.target.value as DifficultyConfiguration) || null,
+                );
+              }}
+            >
+              <option value="">{tr("Variable / unconfigured")}</option>
+              {difficultyConfigurations.map((mods) => (
+                <option key={mods} value={mods}>
+                  {mods}
+                  {mods.includes("DT")
+                    ? tr(" · standard DT speed")
+                    : mods === "HT"
+                      ? tr(" · standard HT speed")
+                      : ""}
+                </option>
+              ))}
+            </select>
+          </div>
           <label className="field">
             <span>{tr("Download mirror (optional)")}</span>
             <input
@@ -315,65 +365,61 @@ export function EntryForm({
               onChange={(e) => setDownloadMirror(e.target.value)}
             />
           </label>
-          <fieldset className="mappool-attributes">
-            <legend>{tr("Official mod attributes")}</legend>
-            <label className="field">
-              <span>{tr("Difficulty calculation mods")}</span>
-              <select
-                aria-label={tr("Difficulty calculation mods")}
-                value={difficultyConfiguration ?? ""}
-                onChange={(e) => {
-                  setPreview(null);
-                  setDifficultyConfiguration(
-                    (e.target.value as DifficultyConfiguration) || null,
-                  );
-                }}
-              >
-                <option value="">{tr("Variable / unconfigured")}</option>
-                {difficultyConfigurations.map((mods) => (
-                  <option key={mods} value={mods}>
-                    {mods}
-                    {mods.includes("DT")
-                      ? tr(" · standard DT speed")
-                      : mods === "HT"
-                        ? tr(" · standard HT speed")
-                        : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </fieldset>
         </div>
         {id && !readOnly && (
           <BeatmapPreview
             key={`${id}-${difficultyConfiguration}`}
             difficultyConfiguration={difficultyConfiguration}
-            showDetails={!entry}
+            showDetails={showPreviewDetails}
             id={id}
             url={`${change.url}/preview`}
             onReady={setPreview}
           />
         )}
         <div className="mappool-form-footer">
-          <Save
-            change={change}
-            className="primary"
-            label={entry ? tr("Save map slot") : tr("Add beatmap")}
-            onSuccess={onSuccess}
-            disabled={!id || preview?.beatmapId !== id}
-            payload={{
-              action: "entry_save",
-              downloadMirror: downloadMirror.trim() || null,
-              difficultyConfiguration,
-              expectedMetadataFingerprint: preview?.fingerprint,
-              poolId: pool.id,
-              expectedVersion: pool.version,
-              entryId: entry?.id ?? null,
-              beatmap,
-              category: mod,
-              position: Number(position),
-            }}
-          />
+          <div className="mappool-form-footer-status">
+            {isVerified && (
+              <span className="mappool-entry-verified">
+                <span
+                  className="mappool-entry-verified-dot"
+                  aria-hidden="true"
+                />
+                <span>
+                  {tr("Verified · target slot {slot}", { slot: targetSlot })}
+                </span>
+              </span>
+            )}
+          </div>
+          <div className="mappool-form-footer-actions">
+            {onCancel && (
+              <button
+                type="button"
+                className="secondary mappool-form-btn"
+                onClick={onCancel}
+              >
+                {tr("Cancel")}
+              </button>
+            )}
+            <Save
+              change={change}
+              className="primary mappool-form-btn"
+              label={entry ? tr("Save map slot") : tr("Add beatmap")}
+              onSuccess={onSuccess}
+              disabled={!id || preview?.beatmapId !== id}
+              payload={{
+                action: "entry_save",
+                downloadMirror: downloadMirror.trim() || null,
+                difficultyConfiguration,
+                expectedMetadataFingerprint: preview?.fingerprint,
+                poolId: pool.id,
+                expectedVersion: pool.version,
+                entryId: entry?.id ?? null,
+                beatmap,
+                category: mod,
+                position: Number(position),
+              }}
+            />
+          </div>
         </div>
       </div>
     </ReadOnlyFields>
@@ -469,13 +515,31 @@ function EntryEditor({
         <fieldset className="staff-readonly-fields" disabled={disabled}>
           <section
             className="mappool-inline-editor"
+            data-category={entry.category}
             id={id}
             aria-label={tr("Edit or replace {slot}", { slot })}
           >
             <div className="mappool-inline-heading">
-              <h4>{tr("Edit or replace {slot}", { slot })}</h4>
-              <button type="button" className="secondary" onClick={close}>
-                {tr("Cancel")}
+              <div className="mappool-inline-heading-main">
+                <span
+                  className="mappool-slot-badge"
+                  data-category={entry.category}
+                >
+                  {slot}
+                </span>
+                <h4>{tr("Edit or replace {slot}", { slot })}</h4>
+                <span className="mappool-inline-bid">
+                  {tr("BID")} {entry.beatmapId}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="secondary mappool-inline-close"
+                aria-label={tr("Close")}
+                title={tr("Close")}
+                onClick={close}
+              >
+                ×
               </button>
             </div>
             <EntryForm
@@ -484,6 +548,7 @@ function EntryEditor({
               category={category}
               entry={entry}
               onSuccess={close}
+              onCancel={close}
             />
           </section>
         </fieldset>
@@ -491,7 +556,7 @@ function EntryEditor({
     </>
   );
 }
-type Task = "maps" | "import" | "batch" | "settings";
+type Task = "maps" | "workbench" | "import" | "batch" | "settings";
 function ShowcasePoolAccess({
   pool,
   streamers,
@@ -739,11 +804,12 @@ function MappoolEditorContent({
     editable || Boolean(pool?.publishedAt && !pool.lockedAt);
   const activeTask =
     editable || (task === "settings" && settingsAvailable) ? task : "maps";
-  const taskTabs: { value: Task; label: string }[] = [
+  const taskTabs: { value: Task; label: string; literal?: boolean }[] = [
     { value: "maps", label: "Maps" },
   ];
   if (editable)
     taskTabs.push(
+      { value: "workbench", label: tr("From workbench"), literal: true },
       { value: "import", label: "Bulk import" },
       { value: "batch", label: "Batch edit" },
     );
@@ -1329,23 +1395,34 @@ function MappoolEditorContent({
                     <section
                       id={`${id}-add-${addCategory}`}
                       className="mappool-inline-editor mappool-add-editor"
+                      data-category={addCategory}
                       aria-label={tr("Add beatmap")}
                     >
                       <div className="mappool-inline-heading">
-                        <h4>
-                          {tr("Add a {category} beatmap", {
-                            category: addCategory,
-                          })}
-                        </h4>
+                        <div className="mappool-inline-heading-main">
+                          <span
+                            className="mappool-slot-badge"
+                            data-category={addCategory}
+                          >
+                            {addCategory}
+                          </span>
+                          <h4>
+                            {tr("Add a {category} beatmap", {
+                              category: addCategory,
+                            })}
+                          </h4>
+                        </div>
                         <button
                           type="button"
-                          className="secondary"
+                          className="secondary mappool-inline-close"
+                          aria-label={tr("Close")}
+                          title={tr("Close")}
                           onClick={() => {
                             setEditingEntry(null);
                             addButton.current?.focus();
                           }}
                         >
-                          {tr("Cancel")}
+                          ×
                         </button>
                       </div>
                       <EntryForm
@@ -1354,6 +1431,10 @@ function MappoolEditorContent({
                         pool={pool}
                         category={addCategory}
                         entries={poolEntries}
+                        onCancel={() => {
+                          setEditingEntry(null);
+                          addButton.current?.focus();
+                        }}
                         onSuccess={() => {
                           setEditingEntry(null);
                           setFeedback(tr("Map slot saved."));
@@ -1649,6 +1730,21 @@ function MappoolEditorContent({
                   />
                 )}
               </div>
+            </div>
+            <div
+              key={`${pool.id}-workbench`}
+              hidden={activeTask !== "workbench"}
+            >
+              <MappoolWorkbenchImport
+                key={pool.id}
+                slug={slug}
+                url={change.url}
+                pool={pool}
+                roundName={round?.name ?? pool.name}
+                entries={poolEntries}
+                active={activeTask === "workbench"}
+                onFeedback={setFeedback}
+              />
             </div>
             {(["import", "batch"] as const).map((mode) => (
               <div key={`${pool.id}-${mode}`} hidden={activeTask !== mode}>
