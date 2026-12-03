@@ -624,11 +624,8 @@ export function MappoolOrder({
                         </button>
                       </div>
                       <label className="mappool-position">
-                        <span className="sr-only">
-                          {tr("Position for ")}
-                          {label}
-                        </span>
                         <select
+                          data-select-compact=""
                           aria-label={tr("Position for {value0}", {
                             value0: label,
                           })}
@@ -640,7 +637,7 @@ export function MappoolOrder({
                         >
                           {ordered.map((_, i) => (
                             <option key={i + 1} value={i + 1}>
-                              {i + 1}
+                              #{i + 1}
                             </option>
                           ))}
                         </select>

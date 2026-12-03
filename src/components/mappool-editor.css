@@ -1002,7 +1002,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   .mappool-workbench
   .mappool-order-stepper
   .mappool-position {
-  width: 2.8rem;
+  width: 3.8rem;
   margin: 0;
 }
 
@@ -1011,15 +1011,30 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   .mappool-order-stepper
   .mappool-position
   select {
+  width: 100%;
   min-height: 24px;
   height: 24px;
-  padding: 0 0.26rem;
+  padding: 0 1.25rem 0 0.38rem;
   border: 0;
   border-radius: 0;
-  background: transparent;
+  appearance: none;
+  background: transparent var(--select-chevron) no-repeat right 0.28rem center /
+    0.82rem;
   font-size: 0.72rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .themed-site.private-site
+    .mappool-workbench
+    .mappool-order-stepper
+    .mappool-position
+    select {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.3rem;
+  }
 }
 
 /* Line 2: Cover + Metadata Chips (Left) | Uniform Mod-Tinted Stat Tiles (Right) */
