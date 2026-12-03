@@ -138,7 +138,7 @@ test("renders uniform mod-tinted stat tiles and compares FM base stats with HD a
   await expect(dt.getByTitle("Not calculated")).toBeVisible();
 });
 
-test("slides the toolbar discussion in from the right and respects reduced motion", async ({
+test("slides the toolbar discussion in and out and respects reduced motion", async ({
   page,
 }) => {
   await page.goto("/workbench-compact?locale=en");
@@ -167,13 +167,32 @@ test("slides the toolbar discussion in from the right and respects reduced motio
     await drawer.evaluate((element) => element.getAnimations().length),
   ).toBe(0);
 
-  await drawer.getByRole("button", { name: "Hide comments" }).click();
+  const exit = await drawer
+    .getByRole("button", { name: "Hide comments" })
+    .evaluate((button: HTMLButtonElement) => {
+      const panel = button.closest("aside")!;
+      button.click();
+      const motion = panel.getAnimations()[0];
+      if (!motion) throw new Error("Discussion exit did not animate.");
+
+      motion.currentTime = 0;
+      const start = panel.getBoundingClientRect();
+      motion.finish();
+      return {
+        distance: panel.getBoundingClientRect().left - start.left,
+        width: start.width,
+      };
+    });
+  expect(exit.distance).toBeCloseTo(exit.width);
+  await expect(page.locator("[data-drawer-open] aside")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await toggle.click();
   await expect(drawer).toBeInViewport();
   expect(
     await drawer.evaluate((element) => element.getAnimations().length),
   ).toBe(0);
+  await drawer.getByRole("button", { name: "Hide comments" }).click();
+  await expect(page.locator("[data-drawer-open] aside")).toHaveCount(0);
 });
 
 test("opens slide-over discussion drawer without scrolling on card or comment tray activation", async ({

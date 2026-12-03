@@ -12,6 +12,7 @@ import {
 } from "./staff-read-only";
 
 import { useAppTranslations } from "@/i18n/shared";
+import { useSlideOverMotion } from "./use-slide-over-motion";
 
 import { WorkspaceTabs } from "./workspace-tabs";
 import { selectFragment, useUrlFragment } from "./url-fragment";
@@ -822,11 +823,15 @@ function MappoolEditorContent({
       row.querySelector<HTMLButtonElement>(".mappool-draft-comment-button"),
     );
   }
-  function closeDiscussion() {
-    setDiscussionTarget(null);
-    discussionTrigger.current?.focus({ preventScroll: true });
-    discussionTrigger.current = null;
-  }
+  const closeDiscussion = useSlideOverMotion(
+    discussionId,
+    Boolean(discussionEntry),
+    () => {
+      setDiscussionTarget(null);
+      discussionTrigger.current?.focus({ preventScroll: true });
+      discussionTrigger.current = null;
+    },
+  );
   const selectedCategory = category;
   const hasTaskTabs = taskTabs.length > 1;
   const canAdd =

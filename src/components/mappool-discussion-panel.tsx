@@ -299,7 +299,7 @@ export function DiscussionDrawer({
 
   useEffect(() => {
     if (!focusComposerTick || !writable) return;
-    composer.current?.focus();
+    composer.current?.focus({ preventScroll: true });
   }, [focusComposerTick, writable]);
 
   useEffect(() => {

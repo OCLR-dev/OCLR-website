@@ -1,5 +1,6 @@
 "use client";
 import { useAppTranslations } from "@/i18n/shared";
+import { useSlideOverMotion } from "./use-slide-over-motion";
 import type { EventPlayer } from "@/lib/event-preview";
 import {
   directoryPlayersCsv,
@@ -57,6 +58,7 @@ export function EventPlayers({
 }) {
   const tr = useAppTranslations();
   const drawerHeadingId = useId();
+  const drawerId = `${drawerHeadingId}-drawer`;
   const [playerReactions, setPlayerReactions] = useState({
     source: reactionDirectory,
     saved: reactionDirectory,
@@ -161,13 +163,20 @@ export function EventPlayers({
     null,
   );
 
-  const closeDrawer = useCallback(() => {
+  const dismissDrawer = useCallback(() => {
     setDrawerPlayerId(null);
     requestAnimationFrame(() => {
-      drawerReturnFocusRef.current?.focus();
+      drawerReturnFocusRef.current?.focus({ preventScroll: true });
       drawerReturnFocusRef.current = null;
     });
   }, []);
+
+  const openPlayerId = drawerPlayer?.id;
+  const closeDrawer = useSlideOverMotion(
+    drawerId,
+    openPlayerId !== undefined,
+    dismissDrawer,
+  );
 
   function openDrawer(playerId: number, triggerEl: HTMLElement | null) {
     drawerReturnFocusRef.current = triggerEl;
@@ -176,8 +185,8 @@ export function EventPlayers({
   }
 
   useEffect(() => {
-    if (!drawerPlayer) return;
-    drawerCloseRef.current?.focus();
+    if (openPlayerId === undefined) return;
+    drawerCloseRef.current?.focus({ preventScroll: true });
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function onKeyDown(event: KeyboardEvent) {
@@ -191,7 +200,7 @@ export function EventPlayers({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [drawerPlayer, closeDrawer]);
+  }, [openPlayerId, closeDrawer]);
 
   function exportPlayers() {
     const file = new Blob([directoryPlayersCsv(directoryPlayers)], {
@@ -936,6 +945,7 @@ export function EventPlayers({
                 aria-hidden="true"
               />
               <aside
+                id={drawerId}
                 className={styles.drawer}
                 role="dialog"
                 aria-modal="true"
