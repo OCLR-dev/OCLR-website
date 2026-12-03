@@ -4,13 +4,17 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import { SelectionWorkbench } from "../../src/components/mappool-workbench";
+import { DiscussionDrawer } from "../../src/components/mappool-discussion-panel";
 import { CommentBodyWithBids } from "../../src/components/comment-bid-preview";
 import { DeveloperReadOnlyNoticeContext } from "../../src/components/staff-read-only";
 import {
   hasCommentBidRef,
   parseCommentBidRefs,
 } from "../../src/lib/comment-bid-refs";
-import { candidateLimit } from "../../src/lib/mappool-workbench-model";
+import {
+  abbreviateWorkbenchRound,
+  candidateLimit,
+} from "../../src/lib/mappool-workbench-model";
 import type { SelectionWorkspace } from "../../src/lib/mappool-workbench-reads";
 
 vi.mock("next/navigation", () => ({
@@ -37,6 +41,15 @@ const populatedData: SelectionWorkspace = {
       skillsetTags: ["jump", "aim-consistency"],
       skillsetVersion: 1,
       commentCount: 2,
+      recentComments: [
+        {
+          id: "comment-1",
+          authorId: 1002,
+          authorName: "Tensorera",
+          body: "Strong late-round rhythm pick.",
+          createdAt: now,
+        },
+      ],
       createdAt: now,
       metadataFetchedAt: now,
       metadata: {
@@ -207,7 +220,23 @@ describe("SelectionWorkbench redesigned UI", () => {
     expect(html).not.toContain('aria-label="Filter and sort"');
   });
 
-  it("uses dense workbench rows with inline skillsets and a docked discussion drawer instead of public MapCardBand", () => {
+  it("abbreviates standard stage names concisely for workbench round badges", () => {
+    expect(abbreviateWorkbenchRound("Qualifiers")).toBe("Q");
+    expect(abbreviateWorkbenchRound("Group Stage")).toBe("GS");
+    expect(abbreviateWorkbenchRound("Round of 16")).toBe("RO16");
+    expect(abbreviateWorkbenchRound("Quarterfinals")).toBe("QF");
+    expect(abbreviateWorkbenchRound("Semifinals")).toBe("SF");
+    expect(abbreviateWorkbenchRound("Finals")).toBe("F");
+    expect(abbreviateWorkbenchRound("Grand Final")).toBe("GF");
+    expect(abbreviateWorkbenchRound("小组赛")).toBe("GS");
+    expect(abbreviateWorkbenchRound("八强赛")).toBe("QF");
+    expect(abbreviateWorkbenchRound("总决赛")).toBe("GF");
+    expect(abbreviateWorkbenchRound("Custom Showmatch")).toBe(
+      "Custom Showmatch",
+    );
+  });
+
+  it("uses two-zone workbench cards with abbreviated rounds, uniform stat tiles, per-card comment trays, and a slide-over drawer without search", () => {
     const richData: SelectionWorkspace = {
       ...populatedData,
       candidates: [
@@ -233,20 +262,54 @@ describe("SelectionWorkbench redesigned UI", () => {
     expect(html).not.toContain("map-browse-card--band");
     expect(html).toContain("beatmap-actions-compact");
 
-    // Dense stats + inline skillsets (+1 overflow for 4 tags)
-    expect(html).toContain("6.04 ★");
+    // Abbreviated stage badge with full title tooltip
+    expect(html).toContain('title="Group Stage"');
+    expect(html).toContain(">GS</span>");
+
+    // Uniform Mod-tinted stat tiles + timing pills + inline skillsets (+1 overflow for 4 tags)
     expect(html).toContain('aria-label="Beatmap stats"');
-    expect(html).toContain("<td>4.2</td><td>9.4</td><td>8.8</td></tr>");
+    expect(html).toContain('data-stat-tone="unassigned"');
+    expect(html).toContain(">6.04</span>");
+    expect(html).toContain(">4.2</span>");
+    expect(html).toContain(">9.4</span>");
+    expect(html).toContain(">8.8</span>");
+    expect(html).toContain(">195</strong>");
+    expect(html).toContain(">2:46</strong>");
     expect(html).toMatch(
       /<button[^>]*aria-expanded="false"[^>]*aria-label="Expand skillset tags"[^>]*>\+1<\/button>/,
     );
     expect(html).toContain('aria-label="Edit tags"');
 
-    // Docked discussion drawer with search, #BID filter, and composer hint
-    expect(html).toContain("<aside");
-    expect(html).toContain('aria-label="Search comments"');
-    expect(html).toContain("#BID only");
-    expect(html).toContain("Use #BID (e.g. #4512389)");
+    // Per-card right comment tray displays recent comments directly; slide-over drawer starts closed
+    expect(html).toContain("Tensorera");
+    expect(html).toContain("Strong late-round rhythm pick.");
+    expect(html).toContain("Comments (2)");
+    expect(html).toContain('aria-label="Add comment"');
+    expect(html).not.toContain("<aside");
+
+    // Slide-over discussion drawer omits the comment search bar and keeps composer hint
+    const drawerHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <DiscussionDrawer
+          id="candidate-discussion"
+          map={richData.candidates[0]}
+          readUrl="/api/admin/tournaments/s11/mappool-workbench/c-1/comments"
+          writeUrl="/api/admin/tournaments/s11/mappool-workbench"
+          candidateId="c-1"
+          writable
+          viewerId={1001}
+          draft=""
+          slideOver
+          onDraftChange={vi.fn()}
+          onClose={vi.fn()}
+          onSelectBid={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(drawerHtml).toContain("<aside");
+    expect(drawerHtml).not.toContain('aria-label="Search comments"');
+    expect(drawerHtml).not.toContain("#BID only");
+    expect(drawerHtml).toContain("Use #BID (e.g. #4512389)");
   });
 
   it("parses #bid comment references on clean boundaries and renders clickable preview triggers safely", () => {

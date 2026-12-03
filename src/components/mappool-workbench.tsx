@@ -23,6 +23,7 @@ import {
   slotLabel,
 } from "@/lib/mappool-model";
 import {
+  abbreviateWorkbenchRound,
   candidateCategories,
   candidateDifficultyConfigurations,
   candidateFreeMods,
@@ -39,6 +40,7 @@ import { MappoolActionIcon } from "./mappool-action-icon";
 import { CandidateHistory } from "./candidate-history";
 import { ConfirmMutation } from "./confirm-mutation";
 import { CandidateSkillsets } from "./candidate-skillsets";
+import { Avatar } from "./avatar";
 import { BeatmapCover } from "./beatmap-cover";
 import { BeatmapActions } from "./beatmap-actions";
 import {
@@ -89,9 +91,11 @@ type CandidateDifficulty = ReturnType<typeof candidateDifficulties>;
 
 function CandidateStats({
   difficulty,
+  category = "unassigned",
   compact = false,
 }: {
   difficulty: CandidateDifficulty;
+  category?: CandidateCategory;
   compact?: boolean;
 }) {
   const tr = useAppTranslations();
@@ -106,19 +110,19 @@ function CandidateStats({
       {formatBeatmapNumber(values.stars, 2)} ★
     </span>
   );
-  return (
-    <div
-      className={styles.denseStatSet}
-      data-free-mod={freeModBase ? "" : undefined}
-    >
-      <div className={styles.denseStatTop}>
-        {compact && freeModBase ? (
-          <>
-            <span className={styles.denseStatMod}>FM</span>
-            {stars(freeModBase, tr("Base SR"))}
-          </>
-        ) : (
-          compact && (
+  if (compact) {
+    return (
+      <div
+        className={styles.denseStatSet}
+        data-free-mod={freeModBase ? "" : undefined}
+      >
+        <div className={styles.denseStatTop}>
+          {freeModBase ? (
+            <>
+              <span className={styles.denseStatMod}>{"FM"}</span>
+              {stars(freeModBase, tr("Base SR"))}
+            </>
+          ) : (
             <>
               {first.status !== "base" && (
                 <span className={styles.denseStatMod}>
@@ -127,67 +131,103 @@ function CandidateStats({
               )}
               {stars(first)}
             </>
-          )
-        )}
-        <span title={tr("Max combo")}>
-          <span className="sr-only">{tr("Max combo")} </span>
-          {maxCombo == null ? "—" : `${formatBeatmapNumber(maxCombo)}×`}
-        </span>
-        <span>
-          {formatBeatmapNumber(timing.bpm)} {tr("BPM")}
-        </span>
-        <span>{formatBeatmapDuration(timing.duration)}</span>
-      </div>
-      {compact ? (
-        freeModBase && (
+          )}
+          <span title={tr("Max combo")}>
+            <span className="sr-only">{tr("Max combo")} </span>
+            {maxCombo == null ? "—" : `${formatBeatmapNumber(maxCombo)}×`}
+          </span>
+          <span>
+            {formatBeatmapNumber(timing.bpm)} {tr("BPM")}
+          </span>
+          <span>{formatBeatmapDuration(timing.duration)}</span>
+        </div>
+        {freeModBase && (
           <div className={styles.denseStatTop}>
-            {variants.map((difficulty) => (
-              <span key={difficulty.configuration}>
+            {variants.map((item) => (
+              <span key={item.configuration}>
                 <span className={styles.denseStatMod}>
-                  {difficulty.configuration}
+                  {item.configuration}
                 </span>{" "}
-                {stars(difficulty)}
+                {stars(item)}
               </span>
             ))}
           </div>
-        )
-      ) : (
-        <table aria-label={tr("Beatmap stats")}>
-          <thead>
-            <tr>
-              <th scope="col">
-                <span className="sr-only">{tr("Mod category")}</span>
-              </th>
-              <th scope="col">{tr("SR")}</th>
-              <th scope="col">{tr("CS")}</th>
-              <th scope="col">{tr("AR")}</th>
-              <th scope="col">{tr("OD")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(freeModBase ? [freeModBase, ...variants] : variants).map(
-              (difficulty) => {
-                const { configuration, values } = difficulty;
-                const isFreeModBase = difficulty === freeModBase;
-                return (
-                  <tr key={isFreeModBase ? "FM" : configuration}>
-                    <th scope="row">{isFreeModBase ? "FM" : configuration}</th>
-                    <td>
-                      {stars(
-                        difficulty,
-                        isFreeModBase ? tr("Base SR") : undefined,
-                      )}
-                    </td>
-                    <td>{formatBeatmapNumber(values.cs)}</td>
-                    <td>{formatBeatmapNumber(values.ar)}</td>
-                    <td>{formatBeatmapNumber(values.od)}</td>
-                  </tr>
-                );
-              },
-            )}
-          </tbody>
-        </table>
-      )}
+        )}
+      </div>
+    );
+  }
+  const rows = freeModBase ? [freeModBase, ...variants] : variants;
+  return (
+    <div
+      className={styles.statBlock}
+      role="group"
+      aria-label={tr("Beatmap stats")}
+      data-free-mod={freeModBase ? "" : undefined}
+    >
+      {rows.map((item) => {
+        const isFreeModBase = item === freeModBase;
+        const tone = isFreeModBase
+          ? "FM"
+          : freeModBase
+            ? item.configuration
+            : category;
+        const srTitle =
+          item.status === "missing"
+            ? tr("Not calculated")
+            : isFreeModBase
+              ? tr("Base SR")
+              : freeModBase
+                ? (item.configuration ?? undefined)
+                : undefined;
+        return (
+          <div
+            key={isFreeModBase ? "FM" : item.configuration}
+            className={styles.statTileRow}
+            data-stat-tone={tone}
+          >
+            <div className={styles.statTile} title={srTitle}>
+              <span className={styles.statKey}>{tr("SR")}</span>
+              <span className={styles.statVal}>
+                {formatBeatmapNumber(item.values.stars, 2)}
+              </span>
+            </div>
+            <div className={styles.statTile}>
+              <span className={styles.statKey}>{tr("CS")}</span>
+              <span className={styles.statVal}>
+                {formatBeatmapNumber(item.values.cs)}
+              </span>
+            </div>
+            <div className={styles.statTile}>
+              <span className={styles.statKey}>{tr("AR")}</span>
+              <span className={styles.statVal}>
+                {formatBeatmapNumber(item.values.ar)}
+              </span>
+            </div>
+            <div className={styles.statTile}>
+              <span className={styles.statKey}>{tr("OD")}</span>
+              <span className={styles.statVal}>
+                {formatBeatmapNumber(item.values.od)}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+      <div className={styles.timingRow} data-stat-tone={category}>
+        <div className={styles.timingPill}>
+          <span>{tr("BPM")}</span>
+          <strong>{formatBeatmapNumber(timing.bpm)}</strong>
+        </div>
+        <div className={styles.timingPill}>
+          <span>{tr("Length")}</span>
+          <strong>{formatBeatmapDuration(timing.duration)}</strong>
+        </div>
+        <div className={styles.timingPill} title={tr("Max combo")}>
+          <span>{tr("Combo")}</span>
+          <strong>
+            {maxCombo == null ? "—" : `${formatBeatmapNumber(maxCombo)}×`}
+          </strong>
+        </div>
+      </div>
     </div>
   );
 }
@@ -509,7 +549,8 @@ export function SelectionWorkbench({
   );
   const [importRoundIds, setImportRoundIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [focusComposerTick, setFocusComposerTick] = useState(0);
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(
     null,
   );
@@ -677,18 +718,11 @@ export function SelectionWorkbench({
 
   function openCandidateDiscussion(
     candidateId: string,
-    { revealDrawer = false } = {},
+    { focusComposer = false } = {},
   ) {
     setActiveCandidateId(candidateId);
     setDrawerOpen(true);
-    if (!revealDrawer) return;
-    requestAnimationFrame(() => {
-      const drawer = document.getElementById(discussionId);
-      if (drawer && getComputedStyle(drawer).position === "static") {
-        drawer.focus({ preventScroll: true });
-        drawer.scrollIntoView({ block: "start" });
-      }
-    });
+    if (focusComposer) setFocusComposerTick((tick) => tick + 1);
   }
 
   function clearFilters() {
@@ -1274,13 +1308,6 @@ export function SelectionWorkbench({
               aria-labelledby="candidate-list-heading"
               className={styles.listCanvas}
             >
-              {visibleCount > 0 && (
-                <div className={styles.colHeader} aria-hidden="true">
-                  <span>{tr("Beatmap · Rounds · Skillset")}</span>
-                  <span className={styles.colRight}>{tr("Beatmap stats")}</span>
-                </div>
-              )}
-
               {categoryCandidates.length === 0 && (
                 <p className={`empty ${styles.emptyState}`}>
                   {tr("No candidate maps yet.")}
@@ -1308,12 +1335,18 @@ export function SelectionWorkbench({
                   const assignedRounds = data.rounds.filter((round) =>
                     c.roundIds.includes(round.id),
                   );
+                  const isFm = c.category === "FM";
+                  const recent = (c.recentComments ?? []).slice(
+                    0,
+                    isFm ? 2 : 1,
+                  );
                   const row = (
                     <li key={c.id} hidden={!isVisible}>
                       <article
                         id={`candidate-row-${c.id}`}
                         className={styles.denseRow}
                         data-category={c.category}
+                        data-fm={isFm ? "true" : undefined}
                         data-selected={isSelected || undefined}
                         data-highlighted={highlightedId === c.id || undefined}
                         aria-label={`BID ${c.beatmapId}`}
@@ -1338,230 +1371,305 @@ export function SelectionWorkbench({
                           openCandidateDiscussion(c.id);
                         }}
                       >
-                        <div className={styles.denseCover}>
-                          <BeatmapCover setId={c.metadata.setId} compact />
-                        </div>
-
-                        <div className={styles.denseLine1}>
-                          {writable ? (
-                            <span className={styles.modSelectWrap}>
-                              <select
-                                aria-label={tr("Mod category")}
-                                className={styles.modSelector}
-                                data-select-compact=""
-                                value={c.category}
-                                disabled={busy}
-                                onChange={async (event) => {
-                                  setBusy(true);
-                                  setError("");
-                                  try {
-                                    await request(base, {
-                                      action: "classify",
-                                      candidateId: c.id,
-                                      category: event.target.value,
-                                      expectedCategory: c.category,
-                                    });
-                                    await reload();
-                                  } catch (e) {
-                                    setError((e as Error).message);
-                                  } finally {
-                                    setBusy(false);
-                                  }
-                                }}
-                              >
-                                {candidateCategories.map((value) => (
-                                  <option key={value} value={value}>
-                                    {value === "unassigned"
-                                      ? tr("Unassigned")
-                                      : value}
-                                  </option>
-                                ))}
-                              </select>
-                              <svg
-                                className={styles.modCaret}
-                                viewBox="0 0 12 12"
-                                aria-hidden="true"
-                                focusable="false"
-                              >
-                                <path
-                                  d="m3 4.5 3 3 3-3"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.5"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                            </span>
-                          ) : (
-                            <span className={styles.modStaticPill}>
-                              {c.category === "unassigned"
-                                ? tr("Unassigned")
-                                : c.category}
-                            </span>
-                          )}
-                          <BidCopyButton beatmapId={c.beatmapId} />
-                          <a
-                            className={styles.denseIdentity}
-                            href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <span className={styles.denseIdentityTrack}>
-                              {c.metadata.artist && (
-                                <span className={styles.denseTitleArtist}>
-                                  {c.metadata.artist} –{" "}
-                                </span>
-                              )}
-                              <strong>
-                                {c.metadata.title ?? `BID ${c.beatmapId}`}
-                              </strong>
-                              {c.metadata.difficulty && (
-                                <span className={styles.denseDiff}>
-                                  {" "}
-                                  [{c.metadata.difficulty}]
-                                </span>
-                              )}
-                              {c.metadata.mapper && (
-                                <span className={styles.denseMapper}>
-                                  {" · "}
-                                  {c.metadata.mapper}
-                                </span>
-                              )}
-                            </span>
-                          </a>
-                        </div>
-
-                        <div className={styles.denseContext}>
-                          <div className={styles.assignedRounds}>
-                            {assignedRounds.length > 0 ? (
-                              assignedRounds.map((round) => (
-                                <span
-                                  key={round.id}
-                                  className={styles.assignedRound}
+                        <div className={styles.cardMain}>
+                          <div className={styles.denseLine1}>
+                            {writable ? (
+                              <span className={styles.modSelectWrap}>
+                                <select
+                                  aria-label={tr("Mod category")}
+                                  className={styles.modSelector}
+                                  data-select-compact=""
+                                  value={c.category}
+                                  disabled={busy}
+                                  onChange={async (event) => {
+                                    setBusy(true);
+                                    setError("");
+                                    try {
+                                      await request(base, {
+                                        action: "classify",
+                                        candidateId: c.id,
+                                        category: event.target.value,
+                                        expectedCategory: c.category,
+                                      });
+                                      await reload();
+                                    } catch (e) {
+                                      setError((e as Error).message);
+                                    } finally {
+                                      setBusy(false);
+                                    }
+                                  }}
                                 >
-                                  {round.name}
-                                </span>
+                                  {candidateCategories.map((value) => (
+                                    <option key={value} value={value}>
+                                      {value === "unassigned"
+                                        ? tr("Unassigned")
+                                        : value}
+                                    </option>
+                                  ))}
+                                </select>
+                                <svg
+                                  className={styles.modCaret}
+                                  viewBox="0 0 12 12"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                >
+                                  <path
+                                    d="m3 4.5 3 3 3-3"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </span>
+                            ) : (
+                              <span className={styles.modStaticPill}>
+                                {c.category === "unassigned"
+                                  ? tr("Unassigned")
+                                  : c.category}
+                              </span>
+                            )}
+                            <BidCopyButton beatmapId={c.beatmapId} />
+                            <a
+                              className={styles.denseIdentity}
+                              href={`https://osu.ppy.sh/beatmaps/${c.beatmapId}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <span className={styles.denseIdentityTrack}>
+                                {c.metadata.artist && (
+                                  <span className={styles.denseTitleArtist}>
+                                    {c.metadata.artist} –{" "}
+                                  </span>
+                                )}
+                                <strong>
+                                  {c.metadata.title ?? `BID ${c.beatmapId}`}
+                                </strong>
+                                {c.metadata.difficulty && (
+                                  <span className={styles.denseDiff}>
+                                    {" "}
+                                    [{c.metadata.difficulty}]
+                                  </span>
+                                )}
+                                {c.metadata.mapper && (
+                                  <span className={styles.denseMapper}>
+                                    {" · "}
+                                    {c.metadata.mapper}
+                                  </span>
+                                )}
+                              </span>
+                            </a>
+                          </div>
+
+                          <div className={styles.cardMid}>
+                            <div className={styles.midLeft}>
+                              <div className={styles.denseCover}>
+                                <BeatmapCover
+                                  setId={c.metadata.setId}
+                                  compact
+                                />
+                              </div>
+                              <div className={styles.midTagsStack}>
+                                <div className={styles.assignedRounds}>
+                                  {assignedRounds.length > 0 ? (
+                                    assignedRounds.map((round) => (
+                                      <span
+                                        key={round.id}
+                                        className={styles.assignedRound}
+                                        title={round.name}
+                                        aria-label={round.name}
+                                      >
+                                        {abbreviateWorkbenchRound(round.name)}
+                                      </span>
+                                    ))
+                                  ) : (
+                                    <span className={styles.assignedEmpty}>
+                                      {tr("Unassigned")}
+                                    </span>
+                                  )}
+                                </div>
+                                <CandidateSkillsets
+                                  key={`${c.id}:${writable}`}
+                                  candidateId={c.id}
+                                  title={
+                                    c.metadata.title ?? `BID ${c.beatmapId}`
+                                  }
+                                  tags={c.skillsetTags ?? []}
+                                  version={c.skillsetVersion}
+                                  url={base}
+                                  writable={writable}
+                                  inline
+                                  onChange={reload}
+                                />
+                              </div>
+                            </div>
+
+                            <div className={styles.denseStats}>
+                              <CandidateStats
+                                difficulty={stats.get(c.id)!.difficulty}
+                                category={c.category}
+                              />
+                            </div>
+                          </div>
+
+                          <footer className={styles.denseFooter}>
+                            <div className={styles.denseMetaLine}>
+                              <span>
+                                {tr("Added by")}{" "}
+                                <a
+                                  className="text-link"
+                                  href={`https://osu.ppy.sh/users/${c.authorId}`}
+                                >
+                                  <strong>{c.authorName}</strong>
+                                </a>
+                              </span>
+                              <Stamp value={c.createdAt} />
+                            </div>
+
+                            <div className={styles.denseActions}>
+                              <div className={styles.denseActionIcons}>
+                                <BeatmapActions
+                                  beatmapId={c.beatmapId}
+                                  setId={c.metadata.setId}
+                                  searchTitle={c.metadata.title}
+                                  compact
+                                  showWeb={false}
+                                />
+                                <CandidateHistory slug={slug} candidate={c} />
+                                {writable && (
+                                  <CandidateRounds
+                                    candidate={c}
+                                    rounds={data.rounds}
+                                    writable={writable}
+                                    base={base}
+                                    onChange={reload}
+                                  />
+                                )}
+                                {officialPools && (
+                                  <PromoteCandidate
+                                    slug={slug}
+                                    candidate={c}
+                                    initialPools={officialPools}
+                                  />
+                                )}
+                                {writable &&
+                                  (c.authorId === viewerId ||
+                                    officialPools) && (
+                                    <ConfirmMutation
+                                      label={tr("Delete candidate")}
+                                      title={tr("Delete candidate")}
+                                      description={tr(
+                                        "This will remove the candidate from the workbench.",
+                                      )}
+                                      className={`secondary ${styles.iconButton} ${styles.deleteButton}`}
+                                      icon={<MappoolActionIcon kind="remove" />}
+                                      disabled={busy}
+                                      url={base}
+                                      payload={{
+                                        action: "delete",
+                                        confirmed: true,
+                                        candidateId: c.id,
+                                        expectedCategory: c.category,
+                                        expectedCommentCount: c.commentCount,
+                                      }}
+                                      onSuccess={() => {
+                                        setData((current) => ({
+                                          ...current,
+                                          candidates: current.candidates.filter(
+                                            (candidate) =>
+                                              candidate.id !== c.id,
+                                          ),
+                                        }));
+                                        setNotice(tr("Candidate deleted."));
+                                        requestAnimationFrame(() =>
+                                          listRefresh.current?.focus(),
+                                        );
+                                      }}
+                                    >
+                                      <p>
+                                        {c.metadata.title} · {tr("BID")}{" "}
+                                        {c.beatmapId}
+                                      </p>
+                                    </ConfirmMutation>
+                                  )}
+                              </div>
+                            </div>
+                          </footer>
+                        </div>
+
+                        <div className={styles.cardTray}>
+                          <div className={styles.trayComments}>
+                            {recent.length > 0 ? (
+                              recent.map((comment) => (
+                                <button
+                                  key={comment.id}
+                                  type="button"
+                                  className={`secondary ${styles.trayCommentCard}`}
+                                  title={`${comment.authorName}: ${comment.body}`}
+                                  onClick={() => openCandidateDiscussion(c.id)}
+                                >
+                                  <span className={styles.trayCommentAvatar}>
+                                    <Avatar
+                                      osuId={comment.authorId}
+                                      username={comment.authorName}
+                                    />
+                                  </span>
+                                  <span className={styles.trayCommentBody}>
+                                    <span className={styles.trayCommentAuthor}>
+                                      {comment.authorName}
+                                    </span>
+                                    <span className={styles.trayCommentText}>
+                                      {comment.body}
+                                    </span>
+                                  </span>
+                                </button>
                               ))
                             ) : (
-                              <span>{tr("Unassigned")}</span>
+                              <button
+                                type="button"
+                                className={`secondary ${styles.trayEmptyBtn}`}
+                                onClick={() =>
+                                  openCandidateDiscussion(c.id, {
+                                    focusComposer: c.commentCount === 0,
+                                  })
+                                }
+                              >
+                                {c.commentCount > 0
+                                  ? tr("Show comments")
+                                  : tr("No comments yet.")}
+                              </button>
                             )}
                           </div>
-                          <CandidateSkillsets
-                            key={`${c.id}:${writable}`}
-                            candidateId={c.id}
-                            title={c.metadata.title ?? `BID ${c.beatmapId}`}
-                            tags={c.skillsetTags ?? []}
-                            version={c.skillsetVersion}
-                            url={base}
-                            writable={writable}
-                            inline
-                            onChange={reload}
-                          />
-                        </div>
-
-                        <div className={styles.denseStats}>
-                          <CandidateStats
-                            difficulty={stats.get(c.id)!.difficulty}
-                          />
-                        </div>
-
-                        <footer className={styles.denseFooter}>
-                          <div className={styles.denseMetaLine}>
-                            <span>
-                              {tr("Added by")}{" "}
-                              <a
-                                className="text-link"
-                                href={`https://osu.ppy.sh/users/${c.authorId}`}
-                              >
-                                <strong>{c.authorName}</strong>
-                              </a>
-                            </span>
-                            <Stamp value={c.createdAt} />
-                          </div>
-
-                          <div className={styles.denseActions}>
+                          <div className={styles.trayFoot}>
                             <button
                               type="button"
-                              className={`secondary ${styles.commentTrigger}`}
+                              className={`secondary ${styles.trayMoreBtn}`}
                               aria-pressed={isSelected}
-                              onClick={() =>
-                                openCandidateDiscussion(c.id, {
-                                  revealDrawer: true,
-                                })
-                              }
+                              onClick={() => openCandidateDiscussion(c.id)}
                             >
                               {tr("Comments ({count})", {
                                 count: c.commentCount,
                               })}
+                              <span aria-hidden="true">{" ›"}</span>
                             </button>
-
-                            <div className={styles.denseActionIcons}>
-                              <BeatmapActions
-                                beatmapId={c.beatmapId}
-                                setId={c.metadata.setId}
-                                searchTitle={c.metadata.title}
-                                compact
-                                showWeb={false}
-                              />
-                              <CandidateHistory slug={slug} candidate={c} />
-                              {writable && (
-                                <CandidateRounds
-                                  candidate={c}
-                                  rounds={data.rounds}
-                                  writable={writable}
-                                  base={base}
-                                  onChange={reload}
-                                />
-                              )}
-                              {officialPools && (
-                                <PromoteCandidate
-                                  slug={slug}
-                                  candidate={c}
-                                  initialPools={officialPools}
-                                />
-                              )}
-                              {writable &&
-                                (c.authorId === viewerId || officialPools) && (
-                                  <ConfirmMutation
-                                    label={tr("Delete candidate")}
-                                    title={tr("Delete candidate")}
-                                    description={tr(
-                                      "This will remove the candidate from the workbench.",
-                                    )}
-                                    className={`secondary ${styles.iconButton} ${styles.deleteButton}`}
-                                    icon={<MappoolActionIcon kind="remove" />}
-                                    disabled={busy}
-                                    url={base}
-                                    payload={{
-                                      action: "delete",
-                                      confirmed: true,
-                                      candidateId: c.id,
-                                      expectedCategory: c.category,
-                                      expectedCommentCount: c.commentCount,
-                                    }}
-                                    onSuccess={() => {
-                                      setData((current) => ({
-                                        ...current,
-                                        candidates: current.candidates.filter(
-                                          (candidate) => candidate.id !== c.id,
-                                        ),
-                                      }));
-                                      setNotice(tr("Candidate deleted."));
-                                      requestAnimationFrame(() =>
-                                        listRefresh.current?.focus(),
-                                      );
-                                    }}
-                                  >
-                                    <p>
-                                      {c.metadata.title} · {tr("BID")}{" "}
-                                      {c.beatmapId}
-                                    </p>
-                                  </ConfirmMutation>
-                                )}
-                            </div>
+                            {writable && (
+                              <button
+                                type="button"
+                                className={`secondary ${styles.trayPlusBtn}`}
+                                aria-label={tr("Add comment")}
+                                title={tr("Add comment")}
+                                onClick={() =>
+                                  openCandidateDiscussion(c.id, {
+                                    focusComposer: true,
+                                  })
+                                }
+                              >
+                                <span aria-hidden="true">{"＋"}</span>
+                              </button>
+                            )}
                           </div>
-                        </footer>
+                        </div>
                       </article>
                     </li>
                   );
@@ -1599,12 +1707,15 @@ export function SelectionWorkbench({
             summary={
               <CandidateStats
                 difficulty={stats.get(activeCandidate.id)!.difficulty}
+                category={activeCandidate.category}
                 compact
               />
             }
             writable={writable}
             viewerId={viewerId}
             draft={draftsByCandidate[activeCandidate.id] ?? ""}
+            slideOver
+            focusComposerTick={focusComposerTick}
             onDraftChange={(value) =>
               setDraftsByCandidate((prev) => ({
                 ...prev,

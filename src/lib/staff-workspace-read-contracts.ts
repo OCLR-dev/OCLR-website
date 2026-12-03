@@ -146,6 +146,13 @@ export type StaffWorkspaceReadContracts = {
       authorName: string;
       createdAt: Date;
       commentCount: number;
+      recentComments?: {
+        id: string;
+        authorId: number;
+        authorName: string;
+        body: string;
+        createdAt: Date;
+      }[];
     }[];
     rounds: RoundSummary[];
     asOf: Date;

@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -95,10 +95,55 @@ async function databaseSelectionWorkspace(
         ids.push(link.roundId);
         byCandidate.set(link.candidateId, ids);
       }
+      const beatmapIds = [
+        ...new Set(
+          candidates.filter((c) => c.commentCount > 0).map((c) => c.beatmapId),
+        ),
+      ];
+      const commentsByBeatmap = new Map<
+        number,
+        NonNullable<SelectionWorkspace["candidates"][number]["recentComments"]>
+      >();
+      if (beatmapIds.length > 0) {
+        const commentRows = await tx
+          .select({
+            id: mappoolCandidateComments.id,
+            beatmapId: mappoolCandidateComments.beatmapId,
+            authorId: mappoolCandidateComments.authorId,
+            authorName: mappoolCandidateComments.authorName,
+            body: mappoolCandidateComments.body,
+            createdAt: mappoolCandidateComments.createdAt,
+          })
+          .from(mappoolCandidateComments)
+          .where(
+            and(
+              eq(mappoolCandidateComments.editionSlug, slug),
+              inArray(mappoolCandidateComments.beatmapId, beatmapIds),
+            ),
+          )
+          .orderBy(
+            desc(mappoolCandidateComments.createdAt),
+            desc(mappoolCandidateComments.id),
+          );
+        for (const row of commentRows) {
+          const list = commentsByBeatmap.get(row.beatmapId) ?? [];
+          if (list.length < 2) {
+            list.push({
+              id: row.id,
+              authorId: row.authorId,
+              authorName: row.authorName,
+              body: row.body,
+              createdAt: row.createdAt,
+            });
+            commentsByBeatmap.set(row.beatmapId, list);
+          }
+        }
+      }
       return {
         candidates: candidates.map((c) => ({
           ...c,
           roundIds: (byCandidate.get(c.id) ?? []).sort(),
+          recentComments: commentsByBeatmap.get(c.beatmapId) ?? [],
         })),
         rounds,
         asOf: new Date(),
