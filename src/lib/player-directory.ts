@@ -96,7 +96,7 @@ export type DirectoryState = Record<(typeof directoryKeys)[number], string>;
 
 export function directoryState(
   params: Pick<URLSearchParams, "get">,
-  grouped = false,
+  { grouping = true }: { grouping?: boolean } = {},
 ): DirectoryState {
   // Keep shared links from the former PP sorting options usable.
   const requestedSort = params.get("sort") ?? "default";
@@ -111,8 +111,9 @@ export function directoryState(
       key,
       key === "sort"
         ? sort
-        : (params.get(key) ??
-          (key === "group" ? (grouped ? "team" : "list") : "")),
+        : key === "group"
+          ? ((grouping ? params.get(key) : null) ?? "list")
+          : (params.get(key) ?? ""),
     ]),
   ) as DirectoryState;
 }

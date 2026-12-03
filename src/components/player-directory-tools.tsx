@@ -33,11 +33,11 @@ const browserQuery = () => window.location.search.slice(1);
 export function usePlayerDirectory<T extends DirectoryPlayer>(
   players: T[],
   {
-    grouped = false,
+    grouping = false,
     otrLoading = false,
     teamOrder,
   }: {
-    grouped?: boolean;
+    grouping?: boolean;
     otrLoading?: boolean;
     teamOrder?: string[];
   } = {},
@@ -50,7 +50,7 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
     browserQuery,
     () => params?.toString() ?? "",
   );
-  const state = directoryState(new URLSearchParams(query), grouped);
+  const state = directoryState(new URLSearchParams(query), { grouping });
   const errors = directoryErrors(state);
   const waitingForRating =
     otrLoading &&
@@ -66,6 +66,7 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
       if (value) next.set(key, value);
       else next.delete(key);
     }
+    if (!grouping) next.delete("group");
     next.delete("ranked");
     next.delete("hasPp");
     next.delete("page");

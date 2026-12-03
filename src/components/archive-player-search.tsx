@@ -28,7 +28,7 @@ export function ArchivePlayerSearch({
   teamOrder?: string[];
 }) {
   const tr = useAppTranslations();
-  const directory = usePlayerDirectory(players, { teamOrder });
+  const directory = usePlayerDirectory(players, { teamOrder, grouping: true });
   const [limit, setLimit] = useState(PAGE_SIZE);
   const filterKey = JSON.stringify(directory.state);
   const [windowFilter, setWindowFilter] = useState(filterKey);
