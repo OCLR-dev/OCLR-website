@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -266,6 +266,53 @@ export async function draftMapCommentCounts(
   return Object.fromEntries(
     rows.map(({ beatmapId, count }) => [beatmapId, count]),
   );
+}
+
+export type DraftMapRecentComment = {
+  id: string;
+  authorId: number;
+  authorName: string;
+  body: string;
+  createdAt: Date;
+};
+
+export async function draftMapRecentComments(
+  slug: string,
+  beatmapIds: number[],
+): Promise<Record<number, DraftMapRecentComment[]>> {
+  if (!beatmapIds.length) return {};
+  const rows = await db()
+    .select({
+      id: comments.id,
+      beatmapId: comments.beatmapId,
+      authorId: comments.authorId,
+      authorName: comments.authorName,
+      body: comments.body,
+      createdAt: comments.createdAt,
+    })
+    .from(comments)
+    .where(
+      and(
+        eq(comments.editionSlug, slug),
+        inArray(comments.beatmapId, beatmapIds),
+      ),
+    )
+    .orderBy(desc(comments.createdAt), desc(comments.id));
+  const recent: Record<number, DraftMapRecentComment[]> = {};
+  for (const row of rows) {
+    const list = recent[row.beatmapId] ?? [];
+    if (list.length < 2) {
+      list.push({
+        id: row.id,
+        authorId: row.authorId,
+        authorName: row.authorName,
+        body: row.body,
+        createdAt: row.createdAt,
+      });
+      recent[row.beatmapId] = list;
+    }
+  }
+  return recent;
 }
 
 export async function draftMapComments(
