@@ -67,6 +67,9 @@ describe("MappoolView compact table", () => {
     expect(cells[0][1]).toContain(
       `src="/_next/image?url=${encodeURIComponent(fullsize)}`,
     );
+    expect(cells[1][1]).toContain(
+      `>${pool.entries[0].metadata.artist} - </span>`,
+    );
     expect(cells[1][1]).toContain(pool.entries[0].metadata.mapper);
     expect(cells[2][1]).toContain(
       `aria-label="Copy beatmap ID: ${pool.entries[0].beatmapId}"`,

@@ -157,17 +157,12 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
   } = entry;
   const bid = actions.beatmapId;
   const titleLinks = beatmapActionLinks(actions);
-  const artistCharacters = Array.from(artist ?? "");
-  const displayArtist =
-    artistCharacters.length > 23
-      ? `${artistCharacters.slice(0, 20).join("")}...`
-      : artist;
   const fullTitle = `${artist ? `${artist} - ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
   const titleNode = (
     <MarqueeText className={styles.mapTitleText} text={fullTitle} hoverOnly>
       {artist && (
         <span className={styles.artist} title={artist}>
-          {displayArtist} -{" "}
+          {artist} -{" "}
         </span>
       )}
       <strong className={styles.title}>{title}</strong>
