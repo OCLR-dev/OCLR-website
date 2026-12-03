@@ -1268,9 +1268,13 @@ export function SelectionWorkbench({
     null;
   const showDrawer = drawerOpen && Boolean(activeCandidate);
 
-  function openCandidateDiscussion(candidateId: string) {
+  function openCandidateDiscussion(
+    candidateId: string,
+    { revealDrawer = false } = {},
+  ) {
     setActiveCandidateId(candidateId);
     setDrawerOpen(true);
+    if (!revealDrawer) return;
     requestAnimationFrame(() => {
       const drawer = document.getElementById(discussionId);
       if (drawer && getComputedStyle(drawer).position === "static") {
@@ -2118,7 +2122,11 @@ export function SelectionWorkbench({
                             type="button"
                             className={`secondary ${styles.commentTrigger}`}
                             aria-pressed={isSelected}
-                            onClick={() => openCandidateDiscussion(c.id)}
+                            onClick={() =>
+                              openCandidateDiscussion(c.id, {
+                                revealDrawer: true,
+                              })
+                            }
                           >
                             {tr("Comments ({count})", {
                               count: c.commentCount,
