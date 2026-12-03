@@ -125,6 +125,7 @@ describe("SelectionWorkbench redesigned UI", () => {
     const developerView = render(true);
     expect(developerView).not.toContain("This workbench is read-only.");
     expect(developerView).not.toContain('id="candidate-import-panel"');
+    expect(developerView).toContain('id="candidate-input"');
     expect(render(true, true)).toContain(
       "Historical archives are read-only in the selection workbench.",
     );
@@ -157,7 +158,7 @@ describe("SelectionWorkbench redesigned UI", () => {
     ).toEqual([later.beatmapId, earlier.beatmapId]);
   });
 
-  it("collapses importer by default when candidates exist and renders all filter controls", () => {
+  it("shows the shared importer and history controls alongside the filters", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         <SelectionWorkbench
@@ -170,16 +171,11 @@ describe("SelectionWorkbench redesigned UI", () => {
       </NextIntlClientProvider>,
     );
 
-    // Command bar + capacity meter + compact history lookup
     expect(html).toContain("Internal workspace");
     expect(html).toContain(`2 / ${candidateLimit} maps`);
-    expect(html).toContain('role="search"');
-    expect(html).toContain('aria-label="Historical mappool usage"');
-
-    // Importer defaults to collapsed when the active category has candidates
-    expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('id="candidate-import-panel"');
-    expect(html).toContain("hidden");
+    expect(html).toContain(">Check history</button>");
+    expect(html).not.toContain("+ Add candidate maps");
 
     // Mod tabs with exact labels and empty flags
     expect(html).toContain(">All mods (2)</button>");
@@ -198,7 +194,7 @@ describe("SelectionWorkbench redesigned UI", () => {
     expect(html).toContain('aria-label="Sort candidates"');
   });
 
-  it("opens importer by default when the active category has no candidates yet", () => {
+  it("shows the importer and omits filters when there are no candidates", () => {
     const emptyData: SelectionWorkspace = {
       ...populatedData,
       candidates: [],
@@ -215,8 +211,7 @@ describe("SelectionWorkbench redesigned UI", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(html).toContain('aria-expanded="true"');
-    expect(html).toContain("Hide importer");
+    expect(html).toContain('id="candidate-import-panel"');
     expect(html).not.toContain('aria-label="Filter and sort"');
   });
 

@@ -417,11 +417,14 @@ their edition. Deletion requires confirmation, checks the saved category and
 comment count, and records an audit event without comment text. Official pools
 and their entries are separate records.
 
-Use **Check history** above the Mod tabs with a BID or an official difficulty
-URL to search published historical pools before adding a candidate. Results
-identify the edition, pool and slot, including archived original BIDs.
+Use **Check history** beside **Add candidate maps** to search published
+historical pools with the same input. Enter one BID or official difficulty URL
+per line, up to 50 lines. Results are grouped by BID, and duplicate BIDs are
+looked up once. Each match identifies the edition, pool and slot, including
+archived original BIDs.
 The search reads saved records without fetching osu! metadata.
-Candidate intent can include multiple existing rounds from the same edition, or
+Choose the import Mod directly in the form. Candidate intent can include
+multiple existing rounds from the same edition, or
 remain unassigned. Set it for a new batch or edit an individual candidate. These
 are planning labels, independent of formal pool/slot assignment; adding an existing
 BID again never changes its saved round intent. Updates compare the expected round

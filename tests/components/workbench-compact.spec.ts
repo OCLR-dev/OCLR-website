@@ -230,10 +230,14 @@ test("adds candidates in one submit, keeps invalid rows and excludes exhibition 
     },
   );
   await page.goto("/workbench-compact?locale=en&exhibitionRound");
-  await page
-    .getByRole("button", { name: "+ Add candidate maps", exact: true })
-    .click();
   const importer = page.getByRole("region", { name: /Add candidate maps/ });
+  const importMod = importer.getByRole("combobox", { name: "Import category" });
+  await expect(importMod).toHaveValue("unassigned");
+  await importMod.selectOption("HR");
+  await expect(page.getByRole("tab", { name: /All mods/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   const rounds = importer.getByRole("group", {
     name: "Intended rounds (multiple)",
   });
@@ -275,17 +279,17 @@ test("adds candidates in one submit, keeps invalid rows and excludes exhibition 
   await expect(importer.getByText(/Row 2 · Invalid BID/)).toBeVisible();
   await expect(input).toHaveValue("invalid");
   expect(writes).toEqual([
-    { action: "preview", category: "unassigned", text: "75\ninvalid\n5722291" },
+    { action: "preview", category: "HR", text: "75\ninvalid\n5722291" },
     {
       action: "add",
-      category: "unassigned",
+      category: "HR",
       roundIds: ["round"],
       rows: [{ beatmapId: 75, fingerprint: "saved" }],
     },
   ]);
 });
 
-test("places search on its own row and groups the other filters to fit the pane", async ({
+test("keeps search and filters on one desktop row and wraps them on mobile", async ({
   page,
 }, info) => {
   await page.goto("/workbench-compact?locale=en");
@@ -298,7 +302,10 @@ test("places search on its own row and groups the other filters to fit the pane"
   expect(yPositions).toHaveLength(4);
   expect(new Set(yPositions).size).toBe(info.project.name === "mobile" ? 2 : 1);
   const search = filter.getByRole("searchbox");
-  expect((await search.boundingBox())!.y).toBeLessThan(yPositions[0]);
+  const searchY = (await search.boundingBox())!.y;
+  if (info.project.name === "mobile")
+    expect(searchY).toBeLessThan(yPositions[0]);
+  else expect(searchY).toBe(yPositions[0]);
   const filterBounds = (await filter.boundingBox())!;
   const tabs = page.getByRole("tablist", { name: "Mod category" });
   expect((await tabs.boundingBox())!.y).toBeGreaterThanOrEqual(
@@ -479,10 +486,11 @@ test("restores newest-first order after refreshing and switching sort", async ({
   await expect.poll(order).toEqual(["BID 202", "BID 101", "BID 203"]);
 });
 
-test("checks history before adding and confirms candidate deletion", async ({
+test("looks up a deduplicated history batch from the importer and confirms candidate deletion", async ({
   page,
 }) => {
   const writes: unknown[] = [];
+  const reads: string[] = [];
   await page.route(
     "**/api/admin/tournaments/synthetic/mappool-workbench*",
     async (route) => {
@@ -492,19 +500,33 @@ test("checks history before adding and confirms candidate deletion", async ({
         await route.fulfill({ json: { added: 0, skipped: 0 } });
         return;
       }
-      expect(new URL(request.url()).searchParams.get("beatmap")).toBe("75");
-      await route.fulfill({ json: { beatmapId: 75, matches: [] } });
+      const bid = new URL(request.url()).searchParams.get("beatmap");
+      expect(["75", "456"]).toContain(bid);
+      reads.push(bid!);
+      await route.fulfill({ json: { beatmapId: Number(bid), matches: [] } });
     },
   );
   await page.goto("/workbench-compact?locale=en");
-  const search = page.getByRole("search", { name: "Historical mappool usage" });
-  await search.getByRole("searchbox").fill("https://osu.ppy.sh/beatmaps/75");
-  await search.getByRole("button", { name: "Check history" }).click();
+  const importer = page.getByRole("region", { name: /Add candidate maps/ });
+  const input = importer.getByRole("textbox", {
+    name: "Beatmap IDs or difficulty URLs",
+  });
+  const batch =
+    "75\nhttps://osu.ppy.sh/beatmaps/456\nhttps://osu.ppy.sh/beatmaps/75\ninvalid";
+  await input.fill(batch);
+  await importer.getByRole("button", { name: "Check history" }).click();
   const history = page.getByRole("dialog", {
     name: "Historical mappool usage",
   });
-  await expect(history.getByText("No historical records found.")).toBeVisible();
+  await expect(history.getByRole("heading", { name: "BID 75" })).toBeVisible();
+  await expect(history.getByRole("heading", { name: "BID 456" })).toBeVisible();
+  await expect(history.getByText("No historical records found.")).toHaveCount(
+    2,
+  );
+  await expect(history.getByText("Invalid BID", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Close" }).click();
+  await expect(input).toHaveValue(batch);
+  expect(reads.sort()).toEqual(["456", "75"]);
   expect(writes).toEqual([]);
 
   const candidate = page.getByRole("article", { name: "BID 5722291" });
@@ -595,10 +617,10 @@ for (const theme of ["light", "dark"]) {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/workbench-compact?theme=${theme}`);
-      const listHeading = page.locator("#candidate-list-heading");
-      const listRefresh = listHeading
-        .locator("..")
-        .getByRole("button", { name: "重新整理列表", exact: true });
+      const listRefresh = page.getByRole("button", {
+        name: "重新整理列表",
+        exact: true,
+      });
       await expect(listRefresh).toHaveText("");
       await expect(listRefresh).toHaveAttribute("title", "重新整理列表");
       await expect(listRefresh.locator("svg")).toHaveCount(1);
