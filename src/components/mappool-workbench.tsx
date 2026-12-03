@@ -13,11 +13,7 @@ import { useSlideOverMotion } from "./use-slide-over-motion";
 import { useDeveloperReadOnlyNotice } from "./staff-read-only";
 import type { SelectionWorkspace } from "@/lib/mappool-workbench-reads";
 import type { CandidatePreview } from "@/lib/mappool-write-contracts";
-import {
-  baseDifficulty,
-  displayDifficulty,
-  type DifficultyDisplay,
-} from "@/lib/difficulty-display";
+import { baseDifficulty, displayDifficulty } from "@/lib/difficulty-display";
 import {
   formatBeatmapDuration,
   formatBeatmapNumber,
@@ -93,70 +89,14 @@ type CandidateDifficulty = ReturnType<typeof candidateDifficulties>;
 function CandidateStats({
   difficulty,
   category = "unassigned",
-  compact = false,
 }: {
   difficulty: CandidateDifficulty;
   category?: CandidateCategory;
-  compact?: boolean;
 }) {
   const tr = useAppTranslations();
   const { variants, freeModBase, maxCombo } = difficulty;
   const [first] = variants;
   const timing = (freeModBase ?? first).values;
-  const stars = ({ values, status }: DifficultyDisplay, label?: string) => (
-    <span
-      className={styles.denseSr}
-      title={status === "missing" ? tr("Not calculated") : label}
-    >
-      {formatBeatmapNumber(values.stars, 2)} ★
-    </span>
-  );
-  if (compact) {
-    return (
-      <div
-        className={styles.denseStatSet}
-        data-free-mod={freeModBase ? "" : undefined}
-      >
-        <div className={styles.denseStatTop}>
-          {freeModBase ? (
-            <>
-              <span className={styles.denseStatMod}>{"FM"}</span>
-              {stars(freeModBase, tr("Base SR"))}
-            </>
-          ) : (
-            <>
-              {first.status !== "base" && (
-                <span className={styles.denseStatMod}>
-                  {first.configuration}
-                </span>
-              )}
-              {stars(first)}
-            </>
-          )}
-          <span title={tr("Max combo")}>
-            <span className="sr-only">{tr("Max combo")} </span>
-            {maxCombo == null ? "—" : `${formatBeatmapNumber(maxCombo)}×`}
-          </span>
-          <span>
-            {formatBeatmapNumber(timing.bpm)} {tr("BPM")}
-          </span>
-          <span>{formatBeatmapDuration(timing.duration)}</span>
-        </div>
-        {freeModBase && (
-          <div className={styles.denseStatTop}>
-            {variants.map((item) => (
-              <span key={item.configuration}>
-                <span className={styles.denseStatMod}>
-                  {item.configuration}
-                </span>{" "}
-                {stars(item)}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
   const rows = freeModBase ? [freeModBase, ...variants] : variants;
   return (
     <div
@@ -1702,16 +1642,16 @@ export function SelectionWorkbench({
             key={activeCandidate.id}
             id={discussionId}
             map={activeCandidate}
+            badge={{
+              label:
+                activeCandidate.category === "unassigned"
+                  ? tr("Unassigned")
+                  : activeCandidate.category,
+              category: activeCandidate.category,
+            }}
             readUrl={`${base}/${activeCandidate.id}/comments`}
             writeUrl={base}
             candidateId={activeCandidate.id}
-            summary={
-              <CandidateStats
-                difficulty={stats.get(activeCandidate.id)!.difficulty}
-                category={activeCandidate.category}
-                compact
-              />
-            }
             writable={writable}
             viewerId={viewerId}
             draft={draftsByCandidate[activeCandidate.id] ?? ""}
