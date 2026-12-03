@@ -454,6 +454,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+.manager.manager.manager.manager
+  :global(.captain-player-card .captain-player-name) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-player-card .captain-player-copy) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.manager.manager.manager.manager
+  :global(.captain-player-card .captain-player-line2) {
+  gap: 0.25rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-player-card .captain-player-country .country-flag) {
+  max-width: 1.5rem;
+}
+
 .manager.manager.manager.manager :global(.captain-team-chip) {
   padding: 0.04rem 0.42rem;
   border-radius: 0.32rem;
@@ -598,8 +623,11 @@
 
 .manager.manager.manager.manager :global(.captain-player-grid) {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.45rem;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(16.875rem, calc((100% - 0.45rem) / 2))), 1fr)
+  );
 }
 
 .manager.manager.manager.manager :global(.captain-player-card) {

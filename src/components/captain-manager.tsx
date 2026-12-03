@@ -609,6 +609,7 @@ export function CaptainManager({
                       username={p.username}
                       identity={identities[p.userId]}
                       compact
+                      countryOnIdLine
                     />
                     <MutationButton
                       className="secondary"

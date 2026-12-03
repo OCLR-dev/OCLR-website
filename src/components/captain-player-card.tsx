@@ -21,6 +21,7 @@ export function CaptainPlayerCard({
   username,
   identity,
   compact = false,
+  countryOnIdLine = false,
   teamName,
   published,
 }: {
@@ -28,6 +29,7 @@ export function CaptainPlayerCard({
   username: string;
   identity?: CaptainIdentity;
   compact?: boolean;
+  countryOnIdLine?: boolean;
   teamName?: string | null;
   published?: boolean;
 }) {
@@ -90,7 +92,21 @@ export function CaptainPlayerCard({
   const country = profile?.countryCode;
   const flag = countryFlagData(country, tr.locale);
   if (compact) {
-    const countryLabel = profile?.countryName ?? flag?.name;
+    const countryBadge = flag ? (
+      <span
+        className="captain-player-country"
+        title={profile?.countryName ?? flag.name}
+      >
+        <CountryFlag
+          code={country}
+          size={countryOnIdLine ? "small" : "medium"}
+          decorative
+        />
+        {country && <span>{country}</span>}
+      </span>
+    ) : loading ? (
+      <span className="muted captain-player-country">…</span>
+    ) : null;
     return (
       <div className="captain-player-identity" data-compact="true" ref={root}>
         <Avatar
@@ -104,21 +120,12 @@ export function CaptainPlayerCard({
             <a
               draggable={false}
               className="text-link captain-player-name"
+              title={countryOnIdLine ? username : undefined}
               href={`https://osu.ppy.sh/users/${userId}`}
             >
               {username}
             </a>
-            {flag ? (
-              <span
-                className="captain-player-country"
-                title={countryLabel ?? undefined}
-              >
-                <CountryFlag code={country} decorative />
-                {country && <span>{country}</span>}
-              </span>
-            ) : loading ? (
-              <span className="muted captain-player-country">…</span>
-            ) : null}
+            {!countryOnIdLine && countryBadge}
             {published !== undefined && (
               <span
                 className="captain-pub-dot"
@@ -130,6 +137,7 @@ export function CaptainPlayerCard({
           </div>
           <div className="captain-player-line2 muted">
             <span>ID {userId}</span>
+            {countryOnIdLine && countryBadge}
             {teamName !== undefined && (
               <>
                 <span aria-hidden="true">·</span>
