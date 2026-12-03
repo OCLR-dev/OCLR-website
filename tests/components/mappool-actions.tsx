@@ -158,6 +158,15 @@ function Fixture() {
             slug="synthetic"
             data={workspace}
             readOnlyMaps={params.has("readonly")}
+            draftDiscussion={
+              params.has("discussion")
+                ? {
+                    viewerId: 1100,
+                    writable: !params.has("readonly"),
+                    counts: { 101: 1 },
+                  }
+                : undefined
+            }
             canManageReplays={params.has("manage")}
             canPlayReplays={params.has("cache") || params.has("playback")}
             canConfigureShowcase={params.has("showcase")}

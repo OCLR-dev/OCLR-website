@@ -9,11 +9,7 @@ import {
   type BeatmapMetadata,
 } from "./mappool-model";
 import { skillsetTags } from "./mappool-skillsets";
-import {
-  candidateCategories,
-  commentLength,
-  commentLimit,
-} from "./mappool-workbench-model";
+import { candidateCategories, commentLength } from "./mappool-workbench-model";
 import { defaultJsonBodyLimit } from "./request-body-limits";
 import type { WriteApiOperation } from "./write-api-contract";
 
@@ -239,13 +235,35 @@ const roundIdsSchema = z
   .array(z.uuid())
   .max(500)
   .refine((ids) => new Set(ids).size === ids.length);
+const commentCreate = z.strictObject({
+  action: z.literal("comment"),
+  requestId: z.uuid(),
+  body: z.string().trim().min(1).max(commentLength),
+});
+const commentEdit = z.strictObject({
+  action: z.literal("comment_edit"),
+  commentId: z.uuid(),
+  version: z.string().regex(/^\d+$/),
+  body: z.string().trim().min(1).max(commentLength),
+});
+const commentDelete = z.strictObject({
+  action: z.literal("comment_delete"),
+  commentId: z.uuid(),
+  version: z.string().regex(/^\d+$/),
+});
+export const draftMapCommentInput = z.discriminatedUnion("action", [
+  commentCreate,
+  commentEdit,
+  commentDelete,
+]);
+
 export const selectionCommandInput = z.discriminatedUnion("action", [
   z.strictObject({
     action: z.literal("delete"),
     ...confirmation,
     candidateId: z.uuid(),
     expectedCategory: z.enum(candidateCategories),
-    expectedCommentCount: z.number().int().min(0).max(commentLimit),
+    expectedCommentCount: z.number().int().nonnegative(),
   }),
   z
     .object({
@@ -266,23 +284,8 @@ export const selectionCommandInput = z.discriminatedUnion("action", [
       expectedRoundIds: roundIdsSchema,
     })
     .strict(),
-  z
-    .object({
-      action: z.literal("comment_edit"),
-      candidateId: z.uuid(),
-      commentId: z.uuid(),
-      version: z.string().regex(/^\d+$/),
-      body: z.string().trim().min(1).max(commentLength),
-    })
-    .strict(),
-  z
-    .object({
-      action: z.literal("comment_delete"),
-      candidateId: z.uuid(),
-      commentId: z.uuid(),
-      version: z.string().regex(/^\d+$/),
-    })
-    .strict(),
+  commentEdit.extend({ candidateId: z.uuid() }),
+  commentDelete.extend({ candidateId: z.uuid() }),
   z
     .object({
       action: z.literal("classify"),
@@ -316,14 +319,7 @@ export const selectionCommandInput = z.discriminatedUnion("action", [
         ),
     })
     .strict(),
-  z
-    .object({
-      action: z.literal("comment"),
-      candidateId: z.uuid(),
-      requestId: z.uuid(),
-      body: z.string().trim().min(1).max(commentLength),
-    })
-    .strict(),
+  commentCreate.extend({ candidateId: z.uuid() }),
 ]);
 
 export const singleBeatmapPreviewInput = z.strictObject({
@@ -529,4 +525,28 @@ export const changeMappoolWorkbenchWrite = {
     409: "A stale value, changed preview, archive lock, duplicate, capacity limit, or conflicting request ID prevents the change.",
   },
   consumers: ["src/components/mappool-workbench.tsx"],
+} as const satisfies WriteApiOperation;
+
+export const changeDraftMappoolDiscussionWrite = {
+  ...browserPost,
+  id: "changeDraftMappoolDiscussion",
+  path: `${editionPath}/mappools/entries/{entryId}/beatmaps/{beatmapId}/comments`,
+  parameters: { entryId: z.uuid(), beatmapId: z.string().regex(/^[1-9]\d*$/) },
+  maxBodyBytes: defaultJsonBodyLimit,
+  request: draftMapCommentInput,
+  summary: "Comment on a beatmap in a draft mappool",
+  description:
+    "Requires select_mappools and a saved slot with this beatmap in a draft pool. Comments are shared with selection candidates with the same beatmap ID in this edition. Authors can edit and delete their own comments using the current version.",
+  successDescription: "Counts for the completed change.",
+  response: selectionReceipt,
+  errors: {
+    ...lookupErrors,
+    400: "Invalid comment command.",
+    404: "The draft slot or owned comment was not found.",
+    409: "A stale version, archive lock, comment limit or request ID conflict prevents the change.",
+  },
+  consumers: [
+    "src/components/draft-mappool-discussion.tsx",
+    "src/components/mappool-discussion-panel.tsx",
+  ],
 } as const satisfies WriteApiOperation;

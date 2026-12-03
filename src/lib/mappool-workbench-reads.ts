@@ -15,11 +15,11 @@ import { remoteMode } from "./data-source";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
+import { readMapDiscussion } from "./mappool-discussion";
 import type { BeatmapMetadata } from "./mappool-model";
 import {
   candidateDifficultyConfigurations,
   candidateLimit,
-  commentLimit,
 } from "./mappool-workbench-model";
 import {
   loadSavedDifficulties,
@@ -52,7 +52,13 @@ async function databaseSelectionWorkspace(
         .from(mappoolCandidates)
         .leftJoin(
           mappoolCandidateComments,
-          eq(mappoolCandidateComments.candidateId, mappoolCandidates.id),
+          and(
+            eq(
+              mappoolCandidateComments.editionSlug,
+              mappoolCandidates.editionSlug,
+            ),
+            eq(mappoolCandidateComments.beatmapId, mappoolCandidates.beatmapId),
+          ),
         )
         .where(eq(mappoolCandidates.editionSlug, slug))
         .groupBy(mappoolCandidates.id)
@@ -154,29 +160,22 @@ async function databaseCandidateComments(
   await assertReadCapability(actor, "select_mappools", slug);
   if (!z.uuid().safeParse(id).success)
     throw new HttpError(400, "Invalid candidate.");
-  const [candidate] = await db()
-    .select({ id: mappoolCandidates.id })
-    .from(mappoolCandidates)
-    .where(
-      and(
-        eq(mappoolCandidates.id, id),
-        eq(mappoolCandidates.editionSlug, slug),
-      ),
-    );
-  if (!candidate) throw new HttpError(404, "Candidate not found.");
-  return db()
-    .select({
-      id: mappoolCandidateComments.id,
-      authorId: mappoolCandidateComments.authorId,
-      authorName: mappoolCandidateComments.authorName,
-      body: mappoolCandidateComments.body,
-      version: sql<string>`xmin::text`,
-      createdAt: mappoolCandidateComments.createdAt,
-    })
-    .from(mappoolCandidateComments)
-    .where(eq(mappoolCandidateComments.candidateId, id))
-    .orderBy(mappoolCandidateComments.createdAt, mappoolCandidateComments.id)
-    .limit(commentLimit);
+  return db().transaction(
+    async (tx) => {
+      const [candidate] = await tx
+        .select({ beatmapId: mappoolCandidates.beatmapId })
+        .from(mappoolCandidates)
+        .where(
+          and(
+            eq(mappoolCandidates.id, id),
+            eq(mappoolCandidates.editionSlug, slug),
+          ),
+        );
+      if (!candidate) throw new HttpError(404, "Candidate not found.");
+      return readMapDiscussion(tx, slug, candidate.beatmapId);
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
 }
 export async function candidateComments(
   actor: User,

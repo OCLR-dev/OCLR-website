@@ -112,6 +112,10 @@ function hasReadHandler(file: string) {
 const showcaseReplayDownloadRoute =
   "src/pages/api/internal/streaming/tournaments/[edition]/showcase/pools/[poolId]/replays/[replayId].ts";
 const localRolePreviewPage = "src/app/dev/roles/page.tsx";
+const clientsUsingSharedRequests = new Set([
+  "src/components/mappool-workbench.tsx",
+  "src/components/draft-mappool-discussion.tsx",
+]);
 const files = [
   ...walk("src/app").filter(
     (p) =>
@@ -122,7 +126,8 @@ const files = [
   ...walk("src/components").filter(
     (p) =>
       /\.tsx?$/.test(p) &&
-      /\b(?:usePoll|fetch)\(/.test(fs.readFileSync(p, "utf8")),
+      (clientsUsingSharedRequests.has(p) ||
+        /\b(?:usePoll|fetch)\(/.test(fs.readFileSync(p, "utf8"))),
   ),
 ].sort();
 const rows = files.map((file) => {
@@ -207,7 +212,8 @@ const rows = files.map((file) => {
       authorization: "Published edition and matching entry in a published pool",
       adapter: "Native database; disabled in remote development",
       media: "None",
-      requiredVerification: "Publication, entry identity, ownership and version checks",
+      requiredVerification:
+        "Publication, entry identity, ownership and version checks",
     };
   }
   if (
@@ -273,6 +279,27 @@ const rows = files.map((file) => {
       media: "Official avatar and beatmapset artwork",
       requiredVerification:
         "Public image response, per-image refresh and remote redirect",
+    };
+  }
+  const draftDiscussionRoute = file.endsWith(
+    "/mappools/entries/[entryId]/beatmaps/[beatmapId]/comments/route.ts",
+  );
+  if (draftDiscussionRoute || file.endsWith("/draft-mappool-discussion.tsx")) {
+    return {
+      file,
+      kind: draftDiscussionRoute ? "read-route" : "client",
+      authority: "denied",
+      operations: [],
+      commands: "Browser-session discussion changes only",
+      metadata: "Private draft beatmap discussion",
+      services: ["src/lib/mappool-discussion.ts"],
+      test: "integration/mappool-workbench.test.ts + components/mappool-actions.spec.ts",
+      authorization:
+        "Edition-scoped selection access and a saved draft slot; author-only changes",
+      adapter: "Native staff workspace",
+      media: "Beatmap cover",
+      requiredVerification:
+        "Shared BID, draft status, current slot identity and edition isolation",
     };
   }
   const beatmapCacheRoute = file.endsWith("/beatmap-cache/route.ts");
@@ -380,6 +407,7 @@ const rows = files.map((file) => {
     "streaming-manager": ["streamingWorkspace"],
     "statistics-manager": ["statisticsWorkspace"],
     "mappool-workbench": ["selectionWorkspace", "candidateComments"],
+    "mappool-discussion-panel": ["candidateComments"],
     "mappool-replays": ["replayList", "downloadReplay"],
     "exhibition-pool-import": [
       "listPublicTournaments",
@@ -516,7 +544,7 @@ const rows = files.map((file) => {
           : operations.size
             ? "shared service wrapper → fixed v1 resource"
             : "no database; repository content/navigation/preferences",
-    media: file.includes("/mappool-workbench")
+    media: /\/mappool-(?:workbench|discussion-panel)/.test(file)
       ? "Public beatmap cover assets; private candidates and comments"
       : file.includes("/mappool")
         ? "Replay list/file authorization"

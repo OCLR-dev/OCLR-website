@@ -2138,8 +2138,11 @@ export const mappoolCandidateComments = pgTable(
   "mappool_candidate_comments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    candidateId: uuid("candidate_id").notNull(),
-    editionSlug: text("edition_slug").notNull(),
+    candidateId: uuid("candidate_id"),
+    editionSlug: text("edition_slug")
+      .notNull()
+      .references(() => editionState.slug, { onDelete: "cascade" }),
+    beatmapId: bigint("beatmap_id", { mode: "number" }).notNull(),
     requestId: uuid("request_id").notNull(),
     authorId: bigint("author_id", { mode: "number" }).notNull(),
     authorName: text("author_name").notNull(),
@@ -2159,6 +2162,11 @@ export const mappoolCandidateComments = pgTable(
       t.requestId,
     ),
     index("candidate_comment_target_idx").on(t.candidateId, t.createdAt),
+    index("mappool_discussion_beatmap_idx").on(
+      t.editionSlug,
+      t.beatmapId,
+      t.createdAt,
+    ),
   ],
 );
 

@@ -30,6 +30,10 @@ import {
   candidateComments,
   selectionWorkspace,
 } from "../../src/lib/mappool-workbench-reads";
+import {
+  changeDraftMapComments,
+  draftMapComments,
+} from "../../src/lib/mappool-discussion";
 import { candidateHistory } from "../../src/lib/mappool-history";
 import { mappoolCommand } from "../../src/lib/mappools";
 import { fetchBeatmaps } from "../../src/lib/osu-beatmaps";
@@ -43,6 +47,10 @@ import {
   GET as workbenchGet,
   POST as workbenchRoute,
 } from "../../src/app/api/admin/tournaments/[edition]/mappool-workbench/route";
+import {
+  GET as draftDiscussionGet,
+  POST as draftDiscussionPost,
+} from "../../src/app/api/admin/tournaments/[edition]/mappools/entries/[entryId]/beatmaps/[beatmapId]/comments/route";
 import {
   candidatePreviewResponse,
   changeMappoolWorkbenchWrite,
@@ -405,7 +413,7 @@ describe.skipIf(!url)("private selection collaboration", () => {
     });
   });
 
-  it("deletes only the confirmed candidate and its collaboration data, with scoped authorization and safe retries", async () => {
+  it("removes a candidate and its round links while preserving the shared beatmap discussion", async () => {
     const [stage] = await db()
       .insert(tournamentStages)
       .values({ editionSlug: slug, kind: "group" })
@@ -427,13 +435,16 @@ describe.skipIf(!url)("private selection collaboration", () => {
         name: "Synthetic pool",
       })
       .returning();
-    await db().insert(mappoolEntries).values({
-      poolId: officialPool.id,
-      category: "NM",
-      position: 1,
-      beatmapId: 75,
-      metadata,
-    });
+    const [entry] = await db()
+      .insert(mappoolEntries)
+      .values({
+        poolId: officialPool.id,
+        category: "NM",
+        position: 1,
+        beatmapId: 75,
+        metadata,
+      })
+      .returning();
     await selectionCommand(tester, slug, {
       ...add([75, 77]),
       roundIds: [round.id],
@@ -485,8 +496,14 @@ describe.skipIf(!url)("private selection collaboration", () => {
       added: 0,
       skipped: 1,
     });
-    expect(await candidateComments(tester, slug, otherCategory.id)).toEqual([]);
-    expect(await db().select().from(mappoolCandidateComments)).toEqual([]);
+    const thread = await draftMapComments(tester, slug, entry.id, 75);
+    expect(thread).toMatchObject([{ body: "Synthetic private feedback" }]);
+    expect(await candidateComments(tester, slug, otherCategory.id)).toEqual(
+      thread,
+    );
+    expect(await db().select().from(mappoolCandidateComments)).toMatchObject([
+      { candidateId: null, beatmapId: 75 },
+    ]);
     expect(
       await db()
         .select()
@@ -1158,6 +1175,7 @@ describe.skipIf(!url)("private selection collaboration", () => {
         Array.from({ length: 200 }, () => ({
           candidateId: candidate.id,
           editionSlug: slug,
+          beatmapId: candidate.beatmapId,
           requestId: randomUUID(),
           body: "Synthetic existing comment",
           authorId: pooler.osuId,
@@ -1178,6 +1196,114 @@ describe.skipIf(!url)("private selection collaboration", () => {
     expect(
       await db().select().from(editionState).where(eq(editionState.slug, slug)),
     ).toHaveLength(1);
+  });
+  it("shares new draft comments for the same BID and guards entry and publication boundaries", async () => {
+    const [stage] = await db()
+      .insert(tournamentStages)
+      .values({ editionSlug: slug, kind: "knockout" })
+      .returning();
+    const [round] = await db()
+      .insert(tournamentRounds)
+      .values({
+        editionSlug: slug,
+        stageId: stage.id,
+        name: "Synthetic round",
+        position: 1,
+      })
+      .returning();
+    const [pool] = await db()
+      .insert(mappools)
+      .values({ editionSlug: slug, roundId: round.id, name: "Draft pool" })
+      .returning();
+    const [entry] = await db()
+      .insert(mappoolEntries)
+      .values({
+        poolId: pool.id,
+        beatmapId: 75,
+        category: "NM",
+        position: 1,
+        metadata,
+      })
+      .returning();
+    const postComment = {
+      action: "comment",
+      requestId: randomUUID(),
+      body: "Draft feedback",
+    };
+    expect(await draftMapComments(tester, slug, entry.id, 75)).toEqual([]);
+    await expect(
+      changeDraftMapComments(developer, slug, entry.id, 75, postComment),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      changeDraftMapComments(tester, slug, entry.id, 76, postComment),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      draftMapComments(admin, "other-test-cup", entry.id, 75),
+    ).rejects.toMatchObject({ status: 404 });
+    routeActor = tester;
+    const entryUrl = `${origin}/api/admin/tournaments/${slug}/mappools/entries/${entry.id}/beatmaps/75/comments`;
+    const context = {
+      params: Promise.resolve({
+        edition: slug,
+        entryId: entry.id,
+        beatmapId: "75",
+      }),
+    };
+    const submit = (requestOrigin: string) =>
+      draftDiscussionPost(
+        new Request(entryUrl, {
+          method: "POST",
+          headers: {
+            origin: requestOrigin,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(postComment),
+        }),
+        context,
+      );
+    expect((await submit("https://wrong.example")).status).toBe(403);
+    const created = await submit(origin);
+    expect(created.status).toBe(200);
+    expect(await created.json()).toMatchObject({ added: 1 });
+    await selectionCommand(tester, slug, add());
+    const [candidate] = (await selectionWorkspace(tester, slug)).candidates;
+    expect(candidate.commentCount).toBe(1);
+    expect(
+      await selectionCommand(tester, slug, {
+        ...postComment,
+        candidateId: candidate.id,
+      }),
+    ).toMatchObject({ added: 0, skipped: 1 });
+    const [comment] = await candidateComments(tester, slug, candidate.id);
+    const edit = {
+      action: "comment_edit",
+      commentId: comment.id,
+      version: comment.version,
+      body: "Edited from the pool",
+    };
+    await expect(
+      changeDraftMapComments(pooler, slug, entry.id, 75, edit),
+    ).rejects.toMatchObject({ status: 404 });
+    await changeDraftMapComments(tester, slug, entry.id, 75, edit);
+    await expect(
+      changeDraftMapComments(tester, slug, entry.id, 75, edit),
+    ).rejects.toMatchObject({ status: 409 });
+    await db()
+      .update(mappools)
+      .set({ publishedAt: new Date() })
+      .where(eq(mappools.id, pool.id));
+    await expect(
+      draftMapComments(tester, slug, entry.id, 75),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(
+      (await draftDiscussionGet(new Request(entryUrl), context)).status,
+    ).toBe(404);
+    await expect(
+      changeDraftMapComments(tester, slug, entry.id, 75, postComment),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(await candidateComments(tester, slug, candidate.id)).toMatchObject([
+      { body: edit.body },
+    ]);
   });
   it("validates comment bodies and candidate IDs without creating records", async () => {
     await selectionCommand(pooler, slug, add());
