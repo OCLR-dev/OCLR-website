@@ -17,36 +17,15 @@
 }
 
 .kpiCard {
-  position: relative;
   display: grid;
   align-content: start;
   gap: 0.25rem;
-  padding: 0.85rem 1rem 0.9rem 1.1rem;
+  padding: 0.85rem 1rem 0.9rem;
   border: 1px solid var(--site-border);
   border-radius: 0.85rem;
   background: var(--site-surface);
   overflow: hidden;
   min-width: 0;
-}
-
-.kpiCard::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--site-border);
-}
-
-.kpiCard[data-tone="accent"]::before {
-  background: var(--site-accent);
-}
-
-.kpiCard[data-tone="attention"]::before {
-  background: var(--site-warning, var(--site-accent));
-}
-
-.kpiCard[data-tone="clear"]::before {
-  background: var(--site-success, var(--site-accent));
 }
 
 .kpiLabel {
@@ -84,31 +63,10 @@
 }
 
 .queueCard {
-  position: relative;
   margin: 0;
-  padding: 0.95rem 1.1rem 0.95rem 1.25rem;
+  padding: 0.95rem 1.1rem;
   overflow: hidden;
   min-width: 0;
-}
-
-.queueCard::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--site-border);
-}
-
-.queueCard[data-tone="active"]::before {
-  background: var(--site-accent);
-}
-
-.queueCard[data-tone="warning"]::before {
-  background: var(--site-warning, var(--site-accent));
-}
-
-.queueCard[data-tone="clear"]::before {
-  background: var(--site-success, var(--site-border));
 }
 
 .queueBody {
@@ -164,20 +122,11 @@
 
 /* 2B. Active Edition Command Spotlight */
 .spotlightPanel {
-  position: relative;
   display: grid;
   gap: 0.95rem;
-  padding: 1.05rem 1.15rem 1.15rem 1.3rem;
+  padding: 1.05rem 1.15rem 1.15rem;
   overflow: hidden;
   min-width: 0;
-}
-
-.spotlightPanel::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--site-accent);
 }
 
 .spotlightTop {

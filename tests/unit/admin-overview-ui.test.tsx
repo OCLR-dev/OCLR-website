@@ -74,7 +74,7 @@ describe("AdminOverviewTournaments redesigned UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
 
-  it("renders status-coded cards with exactly one link per article and preserves count and filter contracts", async () => {
+  it("renders tournament status badges with exactly one link per article and preserves count and filter contracts", async () => {
     const element = await AdminOverviewTournaments({
       rows: sampleRows,
       params: {},
@@ -85,9 +85,9 @@ describe("AdminOverviewTournaments redesigned UI", () => {
     expect(html).toContain('id="accessible-tournaments"');
     expect(html).toContain("Accessible tournaments");
     expect(html).toContain("3 tournaments");
-    expect(html).toContain('data-tone="live"');
-    expect(html).toContain('data-tone="draft"');
-    expect(html).toContain('data-tone="completed"');
+    expect(html).toContain(">live</span>");
+    expect(html).toContain(">Draft</span>");
+    expect(html).toContain(">completed</span>");
 
     // Exactly 3 articles, and exactly 1 <a> link per article pointing to /admin/tournaments/<slug>
     const articles = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];

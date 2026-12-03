@@ -88,17 +88,13 @@ export async function AdminOverviewTournaments({
         <>
           <div className={styles.cards}>
             {list.rows.map((row) => {
-              const cardTone = !row.published
-                ? "draft"
+              const statusTone = !row.published
+                ? undefined
                 : row.status === "completed"
-                  ? "completed"
-                  : "live";
+                  ? "muted"
+                  : "accent";
               return (
-                <article
-                  className={`panel ${styles.card}`}
-                  data-tone={cardTone}
-                  key={row.slug}
-                >
+                <article className={`panel ${styles.card}`} key={row.slug}>
                   <div className={styles.cardHeader}>
                     <h3>{row.name}</h3>
                     <div className={styles.badgeRow}>
@@ -107,16 +103,7 @@ export async function AdminOverviewTournaments({
                           {tr("Season {value0}", { value0: row.season })}
                         </span>
                       )}
-                      <span
-                        className={styles.badge}
-                        data-tone={
-                          cardTone === "live"
-                            ? "accent"
-                            : cardTone === "completed"
-                              ? "muted"
-                              : undefined
-                        }
-                      >
+                      <span className={styles.badge} data-tone={statusTone}>
                         {tr(row.status)}
                       </span>
                       <span

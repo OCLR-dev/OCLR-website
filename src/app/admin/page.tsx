@@ -138,10 +138,7 @@ async function Issue271Page({
             </span>
           </div>
 
-          <div
-            className={styles.kpiCard}
-            data-tone={ongoingRows.length > 0 ? "accent" : undefined}
-          >
+          <div className={styles.kpiCard}>
             <span className={styles.kpiLabel}>{tr("Ongoing editions")}</span>
             <div className={styles.kpiValue}>{ongoingRows.length}</div>
             <span className={styles.kpiSub}>
@@ -152,10 +149,7 @@ async function Issue271Page({
           </div>
 
           {reviewQueueTotal !== null && pending && deferred ? (
-            <div
-              className={styles.kpiCard}
-              data-tone={reviewQueueTotal > 0 ? "attention" : "clear"}
-            >
+            <div className={styles.kpiCard}>
               <span className={styles.kpiLabel}>{tr("Review queue")}</span>
               <div className={styles.kpiValue}>{reviewQueueTotal}</div>
               <span className={styles.kpiSub}>
@@ -166,7 +160,7 @@ async function Issue271Page({
               </span>
             </div>
           ) : (
-            <div className={styles.kpiCard} data-tone="accent">
+            <div className={styles.kpiCard}>
               <span className={styles.kpiLabel}>{tr("Quick workspaces")}</span>
               <div className={styles.kpiValue}>{spotlightLinks.length}</div>
               <span className={styles.kpiSub}>
@@ -189,10 +183,7 @@ async function Issue271Page({
         {/* 2A. Side-by-Side Registration Review Queues */}
         {pending && deferred && (
           <div className={styles.queuesGrid}>
-            <section
-              className={`panel admin-task ${styles.queueCard}`}
-              data-tone={pending.total > 0 ? "active" : "clear"}
-            >
+            <section className={`panel admin-task ${styles.queueCard}`}>
               <div className={styles.queueBody}>
                 <div className={styles.queueTitleRow}>
                   <h2>{tr("Registration review")}</h2>
@@ -218,10 +209,7 @@ async function Issue271Page({
               </Link>
             </section>
 
-            <section
-              className={`panel admin-task ${styles.queueCard}`}
-              data-tone={deferred.total > 0 ? "warning" : "clear"}
-            >
+            <section className={`panel admin-task ${styles.queueCard}`}>
               <div className={styles.queueBody}>
                 <div className={styles.queueTitleRow}>
                   <h2>{tr("Deferred applications")}</h2>
