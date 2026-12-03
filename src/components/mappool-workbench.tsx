@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type {
@@ -14,6 +15,7 @@ import type {
   SelectionWorkspace,
 } from "@/lib/mappool-workbench-reads";
 import type { CandidatePreview } from "@/lib/mappool-write-contracts";
+import { createUtcOffsetFormatter } from "@/lib/edition-time";
 import {
   baseDifficulty,
   displayDifficulty,
@@ -39,6 +41,7 @@ import { skillsetLabels, type SkillsetTag } from "@/lib/mappool-skillsets";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
 import { EntryForm } from "./mappool-editor";
 import { WorkspaceTabs } from "./workspace-tabs";
+import { selectFragment, useUrlFragment } from "./url-fragment";
 import { WorkbenchActionIcon } from "./workbench-action-icon";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import { CandidateHistory } from "./candidate-history";
@@ -106,7 +109,7 @@ function CandidateStats({
       data-free-mod={freeModBase ? "" : undefined}
     >
       <div className={styles.denseStatTop}>
-        {freeModBase ? (
+        {compact && freeModBase ? (
           <>
             <span className={styles.denseStatMod}>FM</span>
             {stars(freeModBase, tr("Base SR"))}
@@ -156,19 +159,27 @@ function CandidateStats({
             </tr>
           </thead>
           <tbody>
-            {variants.map((difficulty) => {
-              const { configuration, values } = difficulty;
-              return (
-                <tr key={configuration}>
-                  <th scope="row">{configuration}</th>
-                  <td>{stars(difficulty)}</td>
-                  <td>{formatBeatmapNumber(values.cs)}</td>
-                  <td>{formatBeatmapNumber(values.ar)}</td>
-                  <td>{formatBeatmapNumber(values.od)}</td>
-                  <td>{formatBeatmapNumber(values.hp)}</td>
-                </tr>
-              );
-            })}
+            {(freeModBase ? [freeModBase, ...variants] : variants).map(
+              (difficulty) => {
+                const { configuration, values } = difficulty;
+                const isFreeModBase = difficulty === freeModBase;
+                return (
+                  <tr key={isFreeModBase ? "FM" : configuration}>
+                    <th scope="row">{isFreeModBase ? "FM" : configuration}</th>
+                    <td>
+                      {stars(
+                        difficulty,
+                        isFreeModBase ? tr("Base SR") : undefined,
+                      )}
+                    </td>
+                    <td>{formatBeatmapNumber(values.cs)}</td>
+                    <td>{formatBeatmapNumber(values.ar)}</td>
+                    <td>{formatBeatmapNumber(values.od)}</td>
+                    <td>{formatBeatmapNumber(values.hp)}</td>
+                  </tr>
+                );
+              },
+            )}
           </tbody>
         </table>
       )}
@@ -199,17 +210,25 @@ async function request<T>(url: string, data?: unknown): Promise<T> {
   return result as T;
 }
 
+const subscribeToLocalTime = () => () => {};
+const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 function Stamp({ value }: { value: string | Date }) {
   const tr = useAppTranslations();
   const date = new Date(value);
+  const timeZone = useSyncExternalStore(
+    subscribeToLocalTime,
+    browserTimeZone,
+    () => "UTC",
+  );
   return (
     <time dateTime={date.toISOString()}>
       {new Intl.DateTimeFormat(tr.locale, {
         dateStyle: "medium",
         timeStyle: "short",
-        timeZone: "UTC",
+        timeZone,
       }).format(date)}{" "}
-      {"UTC"}
+      {createUtcOffsetFormatter(timeZone)(date)}
     </time>
   );
 }
@@ -487,6 +506,7 @@ function CommentItem({
 }
 
 function DiscussionDrawer({
+  id,
   slug,
   candidate,
   difficulty,
@@ -500,6 +520,7 @@ function DiscussionDrawer({
   onClose,
   onSelectBid,
 }: {
+  id: string;
   slug: string;
   candidate: Candidate;
   difficulty: CandidateDifficulty;
@@ -589,6 +610,8 @@ function DiscussionDrawer({
 
   return (
     <aside
+      id={id}
+      tabIndex={-1}
       className={styles.discussionDrawer}
       aria-label={tr("Comments ({count})", { count: totalCount })}
     >
@@ -1030,6 +1053,11 @@ function CandidateRounds({
 }
 
 const categoryTabs = ["all", ...candidateCategories] as const;
+const categoryTabsId = "candidate-mods";
+
+function categoryTabFragment(category: (typeof categoryTabs)[number]) {
+  return `#${categoryTabsId}-${category}`;
+}
 
 function categoryAnchor(category: CandidateCategory) {
   return `candidate-mod-${category.toLowerCase()}`;
@@ -1051,8 +1079,12 @@ export function SelectionWorkbench({
   viewerId: number;
 }) {
   const tr = useAppTranslations();
+  const discussionId = useId();
   const [data, setData] = useState(initialData);
-  const [category, setCategory] = useState<CandidateCategory | "all">("all");
+  const fragment = useUrlFragment();
+  const category =
+    categoryTabs.find((tab) => categoryTabFragment(tab) === fragment) ?? "all";
+  const [previousCategory, setPreviousCategory] = useState(category);
   const importCategory = category === "all" ? "unassigned" : category;
   const [importOverride, setImportOverride] = useState<boolean | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -1084,6 +1116,13 @@ export function SelectionWorkbench({
   const listRefresh = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  if (previousCategory !== category) {
+    setPreviousCategory(category);
+    setImportOverride(null);
+    setPreview(null);
+    setSelected([]);
+    setNotice("");
+  }
   const base = `/api/admin/tournaments/${slug}/mappool-workbench`;
   const reload = async () => setData(await request<SelectionWorkspace>(base));
   const states: Record<string, string> = {
@@ -1229,6 +1268,18 @@ export function SelectionWorkbench({
     null;
   const showDrawer = drawerOpen && Boolean(activeCandidate);
 
+  function openCandidateDiscussion(candidateId: string) {
+    setActiveCandidateId(candidateId);
+    setDrawerOpen(true);
+    requestAnimationFrame(() => {
+      const drawer = document.getElementById(discussionId);
+      if (drawer && getComputedStyle(drawer).position === "static") {
+        drawer.focus({ preventScroll: true });
+        drawer.scrollIntoView({ block: "start" });
+      }
+    });
+  }
+
   function clearFilters() {
     setSearchQuery("");
     setRoundFilter("");
@@ -1360,7 +1411,8 @@ export function SelectionWorkbench({
     const target = data.candidates.find((c) => c.id === candidateId);
     if (!target) return;
     closeBidPopover();
-    setCategory((current) => (current === "all" ? current : target.category));
+    if (category !== "all" && category !== target.category)
+      selectFragment(categoryTabFragment(target.category));
     clearFilters();
     setActiveCandidateId(target.id);
     setDrawerOpen(true);
@@ -1669,7 +1721,7 @@ export function SelectionWorkbench({
         <section className={styles.workspaceFrame}>
           <div className={styles.modStrip}>
             <WorkspaceTabs
-              id="candidate-mods"
+              id={categoryTabsId}
               label="Mod category"
               appearance="line"
               items={categoryTabs.map((value) => {
@@ -1688,11 +1740,7 @@ export function SelectionWorkbench({
               value={category}
               onChange={(next) => {
                 if (busy) return;
-                setCategory(next);
-                setImportOverride(null);
-                setPreview(null);
-                setSelected([]);
-                setNotice("");
+                selectFragment(categoryTabFragment(next));
               }}
             />
             <div className={styles.listHeading}>
@@ -1737,8 +1785,8 @@ export function SelectionWorkbench({
 
           <div
             role="tabpanel"
-            id="candidate-mods-panel"
-            aria-labelledby={`candidate-mods-${category}`}
+            id={`${categoryTabsId}-panel`}
+            aria-labelledby={`${categoryTabsId}-${category}`}
             className={styles.panelBody}
           >
             {categoryCandidates.length > 0 && (
@@ -1901,6 +1949,26 @@ export function SelectionWorkbench({
                         data-selected={isSelected || undefined}
                         data-highlighted={highlightedId === c.id || undefined}
                         aria-label={`BID ${c.beatmapId}`}
+                        onClick={(event) => {
+                          const { currentTarget, target } = event;
+                          if (
+                            event.defaultPrevented ||
+                            !(target instanceof Element) ||
+                            !currentTarget.contains(target) ||
+                            target.closest(
+                              "a, button, input, select, textarea, label, summary, dialog, [contenteditable]",
+                            )
+                          )
+                            return;
+                          const selection = window.getSelection();
+                          if (
+                            selection?.anchorNode &&
+                            !selection.isCollapsed &&
+                            currentTarget.contains(selection.anchorNode)
+                          )
+                            return;
+                          openCandidateDiscussion(c.id);
+                        }}
                       >
                         <div className={styles.denseCover}>
                           <BeatmapCover setId={c.metadata.setId} compact />
@@ -2050,10 +2118,7 @@ export function SelectionWorkbench({
                             type="button"
                             className={`secondary ${styles.commentTrigger}`}
                             aria-pressed={isSelected}
-                            onClick={() => {
-                              setActiveCandidateId(c.id);
-                              setDrawerOpen(true);
-                            }}
+                            onClick={() => openCandidateDiscussion(c.id)}
                           >
                             {tr("Comments ({count})", {
                               count: c.commentCount,
@@ -2150,6 +2215,7 @@ export function SelectionWorkbench({
         {showDrawer && activeCandidate && (
           <DiscussionDrawer
             key={activeCandidate.id}
+            id={discussionId}
             slug={slug}
             candidate={activeCandidate}
             difficulty={stats.get(activeCandidate.id)!.difficulty}

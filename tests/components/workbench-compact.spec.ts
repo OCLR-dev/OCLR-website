@@ -56,19 +56,37 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   ).toBe(true);
 
   await page.getByRole("tab", { name: "HD (1)", exact: true }).click();
+  await expect(page).toHaveURL(/#candidate-mods-HD$/);
   await expect(first).toHaveCount(0);
   await expect(second).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#candidate-mod-hd$/);
+  await expect(allMods).toHaveAttribute("aria-selected", "true");
+  await expect(first).toBeVisible();
+  await page.goto("/workbench-compact?locale=en&mixedMods#candidate-mods-HD");
+  await expect(
+    page.getByRole("tab", { name: "HD (1)", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(first).toHaveCount(0);
 });
 
-test("shows the FM base summary and aligned HD, HR and DT stats", async ({
+test("aligns timing to the right and compares FM base stats with HD and HR", async ({
   page,
 }) => {
   await page.goto("/workbench-compact?locale=en&adjusted");
   const fm = page.getByRole("article", { name: "BID 5722291" });
-  await expect(fm.getByTitle("Base SR")).toHaveText("6.90 ★");
   await expect(fm.getByText("155 BPM", { exact: true })).toHaveCount(1);
   await expect(fm.getByText("3:22", { exact: true })).toHaveCount(1);
   const variants = fm.getByRole("table", { name: "Beatmap stats" });
+  const base = variants.getByRole("row").filter({ hasText: "FM" });
+  await expect(base.getByTitle("Base SR")).toHaveText("6.90 ★");
+  await expect(base.getByRole("cell")).toHaveText([
+    "6.90 ★",
+    "4.4",
+    "9.6",
+    "9.3",
+    "6",
+  ]);
   await expect(
     variants.getByRole("row").filter({ hasText: "HD" }).getByRole("cell"),
   ).toHaveText(["7.10 ★", "4.4", "9.6", "9.3", "6"]);
@@ -83,10 +101,116 @@ test("shows the FM base summary and aligned HD, HR and DT stats", async ({
   const dt = page.getByRole("article", { name: "BID 5722292" });
   await expect(dt.getByText("232.5 BPM", { exact: true })).toBeVisible();
   await expect(dt.getByText("2:14", { exact: true })).toBeVisible();
+  expect(
+    await dt
+      .getByText("2:14", { exact: true })
+      .evaluate((duration) =>
+        Math.abs(
+          duration.getBoundingClientRect().right -
+            duration.parentElement!.parentElement!.getBoundingClientRect()
+              .right,
+        ),
+      ),
+  ).toBeLessThan(1);
   await expect(
     dt.getByRole("row").filter({ hasText: "DT" }).getByRole("cell"),
   ).toHaveText(["— ★", "4.4", "10.73", "10.64", "6"]);
   await expect(dt.getByTitle("Not calculated")).toBeVisible();
+});
+
+test("clicking a candidate row opens its discussion and leaves row controls independent", async ({
+  page,
+}) => {
+  await page.goto("/workbench-compact?locale=en");
+  const first = page.getByRole("article", { name: "BID 5722291" });
+  const second = page.getByRole("article", { name: "BID 5722292" });
+  await page
+    .getByRole("button", { name: "Hide comments", exact: true })
+    .first()
+    .click();
+  const drawer = page.getByRole("complementary", { name: "Comments (0)" });
+  await expect(drawer).toHaveCount(0);
+
+  await second.locator("time").click();
+  await expect(drawer.getByText("BID 5722292", { exact: true })).toBeVisible();
+  await expect(
+    second.getByRole("button", { name: "Comments (0)" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  if (await page.evaluate(() => matchMedia("(max-width: 1220px)").matches)) {
+    await expect(drawer).toBeInViewport();
+    await expect(drawer).toBeFocused();
+  }
+
+  await first.getByRole("button", { name: "Edit tags", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Edit skillset tags" }),
+  ).toBeVisible();
+  await expect(drawer.getByText("BID 5722292", { exact: true })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await first.getByRole("button", { name: "Comments (0)" }).press("Enter");
+  await expect(drawer.getByText("BID 5722291", { exact: true })).toBeVisible();
+});
+
+test("places search on its own row and groups the other filters to fit the pane", async ({
+  page,
+}, info) => {
+  await page.goto("/workbench-compact?locale=en");
+  const filter = page.getByRole("region", { name: "Filter and sort" });
+  const yPositions = await filter
+    .getByRole("combobox")
+    .evaluateAll((selects) =>
+      selects.map((select) => select.getBoundingClientRect().top),
+    );
+  expect(yPositions).toHaveLength(4);
+  expect(new Set(yPositions).size).toBe(info.project.name === "mobile" ? 2 : 1);
+  const search = filter.getByRole("searchbox");
+  expect((await search.boundingBox())!.y).toBeLessThan(yPositions[0]);
+  await search.fill("5722292");
+  await expect(page.getByRole("article", { name: /^BID / })).toHaveCount(1);
+  await expect(
+    page.getByRole("article", { name: "BID 5722292" }),
+  ).toBeVisible();
+});
+
+test.describe("device time zone", () => {
+  test.use({ timezoneId: "Asia/Taipei" });
+
+  test("shows candidate and discussion timestamps in local time", async ({
+    page,
+  }) => {
+    await page.route("**/api/**/comments", (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: "local-time-comment",
+            authorId: 1,
+            authorName: "Test",
+            body: "Local time sample",
+            version: "1",
+            createdAt: "2026-01-01T19:15:00.000Z",
+          },
+        ],
+      }),
+    );
+    await page.goto("/workbench-compact?locale=en");
+    const candidateTime = page
+      .getByRole("article", { name: "BID 5722291" })
+      .locator("time");
+    await expect(candidateTime).toHaveAttribute(
+      "datetime",
+      "2025-12-31T10:25:00.000Z",
+    );
+    await expect(candidateTime).toHaveText(/6:25\sPM UTC\+8/);
+
+    const commentTime = page
+      .getByRole("complementary", { name: "Comments (1)" })
+      .locator("time");
+    await expect(commentTime).toHaveAttribute(
+      "datetime",
+      "2026-01-01T19:15:00.000Z",
+    );
+    await expect(commentTime).toHaveText(/Jan 2, 2026.*3:15\sAM UTC\+8/);
+  });
 });
 
 test("keeps long candidate titles on one scrollable line and separates uploader and time", async ({
