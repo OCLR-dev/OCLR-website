@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/osu-images/avatar/*", (route) => route.abort());
 });
 
-test("shows ten players per page and six on the final page without saving", async ({
+test("shows eighteen players per page and four on the final page without saving", async ({
   page,
 }) => {
   const writes: unknown[] = [];
@@ -20,19 +20,19 @@ test("shows ten players per page and six on the final page without saving", asyn
     exact: true,
   });
   const next = pool.getByRole("button", { name: "Next →", exact: true });
-  await expect(cards).toHaveCount(10);
-  await expect(pool.getByRole("status")).toHaveText("Page 1 of 8");
+  await expect(cards).toHaveCount(18);
+  await expect(pool.getByRole("status")).toHaveText("Page 1 of 5");
   await expect(previous).toBeDisabled();
   await next.focus();
   await page.keyboard.press("Enter");
-  await expect(cards.first()).toHaveAttribute("data-player-id", "400000011");
+  await expect(cards.first()).toHaveAttribute("data-player-id", "400000019");
   await expect(previous).toBeEnabled();
   await previous.click();
   await expect(cards.first()).toHaveAttribute("data-player-id", "400000001");
-  for (let i = 1; i < 8; i++) await next.click();
-  await expect(pool.getByRole("status")).toHaveText("Page 8 of 8");
-  await expect(cards).toHaveCount(6);
-  await expect(cards.first()).toHaveAttribute("data-player-id", "400000071");
+  for (let i = 1; i < 5; i++) await next.click();
+  await expect(pool.getByRole("status")).toHaveText("Page 5 of 5");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.first()).toHaveAttribute("data-player-id", "400000073");
   await expect(cards.last()).toHaveAttribute("data-player-id", "400000076");
   await expect(next).toBeDisabled();
   expect(writes).toHaveLength(0);
@@ -63,8 +63,8 @@ test("searches the full pool by name or ID and resets pagination", async ({
   ).toBeVisible();
   await expect(pool.locator(".captain-player-card")).toHaveCount(0);
   await search.fill("");
-  await expect(pool.getByRole("status")).toHaveText("Page 1 of 8");
-  await expect(pool.locator(".captain-player-card")).toHaveCount(10);
+  await expect(pool.getByRole("status")).toHaveText("Page 1 of 5");
+  await expect(pool.locator(".captain-player-card")).toHaveCount(18);
   await expect(pool.locator(".captain-player-card").first()).toHaveAttribute(
     "data-player-id",
     "400000001",
@@ -90,7 +90,7 @@ test("appoints the visible last player with the current version and clamps the r
       await route.fulfill({ json: {} });
     },
   );
-  await page.goto("/captain-manager?count=21");
+  await page.goto("/captain-manager?count=37");
   const pool = page.locator('section[aria-labelledby="eligible-pool-heading"]');
   const next = pool.getByRole("button", { name: "Next →", exact: true });
   await next.click();
@@ -100,17 +100,17 @@ test("appoints the visible last player with the current version and clamps the r
   await expect(lastPlayer).toHaveAttribute("draggable", "true");
   await lastPlayer
     .getByRole("button", {
-      name: "Appoint Synthetic Player 21 as captain",
+      name: "Appoint Synthetic Player 37 as captain",
       exact: true,
     })
     .click();
   await expect(pool.getByRole("status")).toHaveText("Page 2 of 2");
-  await expect(pool.locator(".captain-player-card")).toHaveCount(10);
+  await expect(pool.locator(".captain-player-card")).toHaveCount(18);
   await expect(next).toBeDisabled();
-  await expect(page.locator('[data-captain-id="400000021"]')).toBeVisible();
+  await expect(page.locator('[data-captain-id="400000037"]')).toBeVisible();
   expect(writes).toEqual([
     {
-      command: { action: "appoint", userId: 400000021 },
+      command: { action: "appoint", userId: 400000037 },
       expectedVersion: 4,
       confirmed: true,
     },
@@ -134,14 +134,14 @@ for (const mode of ["readonly", "locked"]) {
       'section[aria-labelledby="eligible-pool-heading"]',
     );
     await pool.getByRole("button", { name: "Next →", exact: true }).click();
-    await expect(pool.getByRole("status")).toHaveText("Page 2 of 8");
+    await expect(pool.getByRole("status")).toHaveText("Page 2 of 5");
     await expect(pool.locator(".captain-player-card").first()).toHaveAttribute(
       "draggable",
       "false",
     );
     await expect(
       pool.getByRole("button", {
-        name: "Appoint Synthetic Player 11 as captain",
+        name: "Appoint Synthetic Player 19 as captain",
         exact: true,
       }),
     ).toBeDisabled();
@@ -228,7 +228,7 @@ test("publication switches and pagination fit a narrow screen", async ({
   );
   const pool = page.locator('section[aria-labelledby="eligible-pool-heading"]');
   const navigation = pool.getByRole("navigation");
-  await expect(pool.locator(".captain-player-card")).toHaveCount(10);
+  await expect(pool.locator(".captain-player-card")).toHaveCount(18);
   await expect(navigation.getByRole("button").last()).toBeEnabled();
   await expect(navigation.getByRole("status")).toContainText("1");
   expect(

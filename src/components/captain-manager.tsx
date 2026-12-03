@@ -12,8 +12,10 @@ import type { captainSetup } from "@/lib/captain-reads";
 import { ConfirmMutation } from "./confirm-mutation";
 import { PublicationSwitch } from "./publication-switch";
 import styles from "./captain-manager.module.css";
+
 type Setup = Awaited<ReturnType<typeof captainSetup>>;
-const poolPageSize = 10;
+const poolPageSize = 18;
+
 export function CaptainManager({
   slug,
   setup,
@@ -44,14 +46,16 @@ export function CaptainManager({
   const [pointerName, setPointerName] = useState("");
   const preview = useRef<HTMLSpanElement>(null);
   const zone = useRef<HTMLDivElement>(null);
+  const governanceRef = useRef<HTMLElement>(null);
   const { refreshing, refresh } = usePendingRefresh();
   const [revision, setRevision] = useState(setup.version);
-  const [published, setPublished] = useState(
-    setup.captains.length > 0 && setup.captains.every((c) => c.published),
-  );
+  const captainsPublishedAuthoritative =
+    setup.captains.length > 0 && setup.captains.every((c) => c.published);
+  const [published, setPublished] = useState(captainsPublishedAuthoritative);
   const [available, setAvailable] = useState(true);
   const [poolPublished, setPoolPublished] = useState(setup.poolPublished);
   const pending = requestPending || refreshing;
+
   // Sync authoritative order changes without losing conflict/error feedback.
   if (revision !== setup.version) {
     setRevision(setup.version);
@@ -64,6 +68,7 @@ export function CaptainManager({
     );
     setPoolPublished(setup.poolPublished);
   }
+
   const ordered = order.flatMap((id) =>
     setup.captains.filter((c) => c.userId === id),
   );
@@ -79,6 +84,10 @@ export function CaptainManager({
   );
   const changed = order.some((id, i) => id !== setup.captains[i]?.userId);
   const editable = !readOnly && !setup.locked && !pending;
+  const publicationDirty =
+    published !== captainsPublishedAuthoritative ||
+    poolPublished !== setup.poolPublished;
+
   function move(id: number, target: number | undefined) {
     if (!editable) return;
     const destination =
@@ -89,6 +98,7 @@ export function CaptainManager({
     setOrder(next);
     setNotice("Captain order changed. Save the order to apply it.");
   }
+
   async function appoint(id: number) {
     if (!editable || !setup.pool.some((p) => p.userId === id)) return;
     if (changed) {
@@ -99,6 +109,7 @@ export function CaptainManager({
     }
     await mutate({ action: "appoint", userId: id });
   }
+
   async function mutate(
     command:
       | { action: "appoint"; userId: number }
@@ -139,12 +150,14 @@ export function CaptainManager({
       setPending(false);
     }
   }
+
   function clearDrag() {
     dragged.current = null;
     setDragging(null);
     setOver(null);
     setPointerName("");
   }
+
   function drop(target?: number) {
     const id = dragged.current;
     clearDrag();
@@ -152,6 +165,7 @@ export function CaptainManager({
     if (order.includes(id)) move(id, target);
     else void appoint(id);
   }
+
   function destination(hit: Element | null) {
     if (!hit || !zone.current?.contains(hit)) return null;
     const target = hit.closest<HTMLElement>("[data-captain-id]");
@@ -159,11 +173,22 @@ export function CaptainManager({
       ? Number(target.dataset.captainId)
       : "end";
   }
+
   function pointAt(event: PointerEvent<HTMLElement>) {
     if (preview.current)
       preview.current.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
     return destination(document.elementFromPoint(event.clientX, event.clientY));
   }
+
+  function startQuickReplace(captainId: number) {
+    setAction("replace");
+    setPrevious(String(captainId));
+    governanceRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }
+
   const handle = (id: number, username: string) => (
     <span
       className="captain-drag-handle"
@@ -214,8 +239,16 @@ export function CaptainManager({
                 ...(!available ? { unavailableExplanation } : {}),
               }
             : { action, userId: Number(userId) };
+
+  const selectedOldCaptain = setup.captains.find(
+    (c) => String(c.userId) === previousUserId,
+  );
+  const selectedNewCandidate = setup.candidates.find(
+    (c) => String(c.userId) === userId,
+  );
+
   return (
-    <div className="stack">
+    <div className={styles.manager}>
       {pending && <LoadingRegion />}
       {error && (
         <p className="notice error-text" role="alert">
@@ -233,31 +266,124 @@ export function CaptainManager({
       >
         {pointerName}
       </span>
+
+      {/* 1. Compact Command & Readiness Strip */}
+      <section
+        className={styles.commandCard}
+        aria-label={tr("Captain setup summary")}
+      >
+        <div className={styles.kpiRow}>
+          <div className={styles.kpiItem}>
+            <span className={styles.kpiLabel}>{tr("Captains")}</span>
+            <span className={styles.kpiValue}>{setup.captains.length}</span>
+          </div>
+          <span className={styles.kpiDivider} aria-hidden="true" />
+          <div className={styles.kpiItem}>
+            <span className={styles.kpiLabel}>
+              {tr("Eligible remaining pool")}
+            </span>
+            <span className={styles.kpiValue}>{setup.pool.length}</span>
+          </div>
+          <span className={styles.kpiDivider} aria-hidden="true" />
+          <div className={styles.kpiItem}>
+            <span className={styles.kpiLabel}>
+              {tr("Accepted registrations")}
+            </span>
+            <span className={styles.kpiValue}>{setup.candidates.length}</span>
+          </div>
+        </div>
+        <div className={styles.commandRight}>
+          <div className={styles.statusPills}>
+            <span
+              className={styles.pill}
+              data-tone={setup.locked ? "warn" : "ok"}
+            >
+              <span className={styles.pillDot} aria-hidden="true" />
+              {setup.locked ? tr("Setup locked") : tr("Setup unlocked")}
+            </span>
+            <span
+              className={styles.pill}
+              data-tone={captainsPublishedAuthoritative ? "ok" : undefined}
+            >
+              <span className={styles.pillDot} aria-hidden="true" />
+              {captainsPublishedAuthoritative
+                ? tr("Captains: public")
+                : tr("Captains: internal")}
+            </span>
+            <span
+              className={styles.pill}
+              data-tone={setup.poolPublished ? "info" : undefined}
+            >
+              <span className={styles.pillDot} aria-hidden="true" />
+              {setup.poolPublished
+                ? tr("Draft pool: public")
+                : tr("Draft pool: internal")}
+            </span>
+          </div>
+          {setup.captains.length > 0 && (
+            <Link
+              className={styles.teamsLink}
+              href={`/admin/tournaments/${slug}/teams`}
+            >
+              {tr("Configure teams")} →
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* 2. High-Density Two-Column Captain & Player Pool Board */}
       <div className={`captain-board ${styles.board}`}>
         <section
-          className="panel form-stack"
+          className={styles.cardPanel}
           aria-labelledby="captain-order-heading"
         >
-          <div className="section-title">
-            <h2 id="captain-order-heading">{tr("Captains")}</h2>
-            {setup.captains.length > 0 && (
-              <Link
-                className="text-link small"
-                href={`/admin/tournaments/${slug}/teams`}
-              >
-                {tr("Configure teams")}
-              </Link>
-            )}
+          <div className={styles.panelHead}>
+            <div className={styles.panelHeadLeft}>
+              <h2 id="captain-order-heading">{tr("Captains")}</h2>
+              <span className={styles.countChip}>{ordered.length}</span>
+            </div>
+            <p className={styles.panelHint}>
+              {setup.locked
+                ? tr(
+                    "Captain setup is locked. Publication controls remain available below.",
+                  )
+                : tr(
+                    "Drag or appoint players; drag or use arrow buttons to reorder.",
+                  )}
+            </p>
           </div>
-          <p className="muted small">
-            {setup.locked
-              ? tr(
-                  "Captain setup is locked. Publication controls remain available below.",
-                )
-              : tr(
-                  "Drag or appoint players; drag or use arrow buttons to reorder.",
-                )}
-          </p>
+
+          {changed && !setup.locked && (
+            <div className={styles.unsavedBar}>
+              <p>{tr("Unsaved captain order.")}</p>
+              <div className={styles.unsavedActions}>
+                <MutationButton
+                  className={`secondary ${styles.orderResetBtn}`}
+                  type="button"
+                  disabled={!changed || pending}
+                  onClick={() => {
+                    setOrder(setup.captains.map((c) => c.userId));
+                    setNotice("Captain order reset.");
+                    setError("");
+                  }}
+                >
+                  {tr("Reset order")}
+                </MutationButton>
+                <MutationButton
+                  type="button"
+                  className={styles.orderSaveBtn}
+                  disabled={!changed || pending}
+                  aria-busy={pending && activeMutation === "order"}
+                  onClick={() =>
+                    void mutate({ action: "order", userIds: order })
+                  }
+                >
+                  {tr("Save captain order")}
+                </MutationButton>
+              </div>
+            </div>
+          )}
+
           <div
             className={`captain-drop-zone${dragging !== null ? " is-dragging" : ""}`}
             ref={zone}
@@ -331,6 +457,9 @@ export function CaptainManager({
                       userId={c.userId}
                       username={c.username}
                       identity={identities[c.userId]}
+                      compact
+                      teamName={c.teamName}
+                      published={c.published}
                     />
                     <div className="captain-card-actions">
                       <div className="captain-move-actions">
@@ -339,6 +468,9 @@ export function CaptainManager({
                           type="button"
                           disabled={!editable || index === 0}
                           aria-label={tr("Move {value0} up", {
+                            value0: c.username,
+                          })}
+                          title={tr("Move {value0} up", {
                             value0: c.username,
                           })}
                           onClick={() => move(c.userId, order[index - 1])}
@@ -352,13 +484,30 @@ export function CaptainManager({
                           aria-label={tr("Move {value0} down", {
                             value0: c.username,
                           })}
+                          title={tr("Move {value0} down", {
+                            value0: c.username,
+                          })}
                           onClick={() => move(c.userId, order[index + 1])}
                         >
                           ↓
                         </MutationButton>
                       </div>
+                      {!readOnly && !setup.locked && (
+                        <button
+                          type="button"
+                          className={`secondary ${styles.rowActionBtn}`}
+                          disabled={!editable || changed}
+                          aria-label={tr("Replace {value0}", {
+                            value0: c.username,
+                          })}
+                          onClick={() => startQuickReplace(c.userId)}
+                        >
+                          {tr("Replace")}
+                        </button>
+                      )}
                       <ConfirmMutation
                         loadingFeedback="button"
+                        className={`secondary ${styles.unappointBtn}`}
                         label={tr("Unappoint")}
                         title={tr("Unappoint {value0}?", {
                           value0: c.username,
@@ -391,7 +540,7 @@ export function CaptainManager({
                 ))}
               </ol>
             ) : (
-              <p className="muted small">
+              <p className={`muted small ${styles.emptyCopy}`}>
                 {tr("No captains appointed.")}
                 {!setup.locked
                   ? tr(" Drop a player card here or use Appoint captain below.")
@@ -399,57 +548,94 @@ export function CaptainManager({
               </p>
             )}
           </div>
-          {changed && (
-            <p className="notice small">{tr("Unsaved captain order.")}</p>
-          )}
-          {ordered.length > 0 && !setup.locked && (
-            <div className="actions">
-              <MutationButton
-                type="button"
-                className="secondary"
-                disabled={!changed || pending}
-                aria-busy={pending && activeMutation === "order"}
-                onClick={() => void mutate({ action: "order", userIds: order })}
-              >
-                {tr("Save captain order")}
-              </MutationButton>
-              <MutationButton
-                className="secondary"
-                type="button"
-                disabled={!changed || pending}
-                onClick={() => {
-                  setOrder(setup.captains.map((c) => c.userId));
-                  setNotice("Captain order reset.");
-                  setError("");
-                }}
-              >
-                {tr("Reset order")}
-              </MutationButton>
-            </div>
-          )}
         </section>
+
         <section
-          className="panel form-stack"
+          className={styles.cardPanel}
           aria-labelledby="eligible-pool-heading"
         >
-          <div className="section-title">
-            <h2 id="eligible-pool-heading">{tr("Eligible remaining pool")}</h2>
-            <span className="badge">
-              {setup.pool.length}{" "}
-              {setup.pool.length === 1 ? tr("player") : tr("players")}
-            </span>
+          <div className={styles.panelHead}>
+            <div className={styles.panelHeadLeft}>
+              <h2 id="eligible-pool-heading">
+                {tr("Eligible remaining pool")}
+              </h2>
+              <span className={styles.countChip}>
+                {setup.pool.length}{" "}
+                {setup.pool.length === 1 ? tr("player") : tr("players")}
+              </span>
+            </div>
           </div>
-          <label className="field">
-            <span>{tr("Search players")}</span>
-            <input
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPoolPage(1);
-              }}
-              placeholder={tr("Username or osu! ID")}
-            />
-          </label>
+
+          <div className={styles.poolToolbar}>
+            <label className={styles.poolSearchField}>
+              <span className="sr-only">{tr("Search players")}</span>
+              <input
+                type="text"
+                className={styles.poolSearchInput}
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPoolPage(1);
+                }}
+                placeholder={tr("Username or osu! ID")}
+              />
+            </label>
+          </div>
+
+          <div className={styles.poolBody}>
+            {pool.length ? (
+              <div className="captain-player-grid">
+                {visiblePool.map((p) => (
+                  <article
+                    className="captain-player-card"
+                    key={p.userId}
+                    data-player-id={p.userId}
+                    data-drag-source={dragging === p.userId || undefined}
+                    draggable={editable && !changed}
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = "move";
+                      dragged.current = p.userId;
+                      setDragging(p.userId);
+                      event.dataTransfer.setData(
+                        "text/plain",
+                        String(p.userId),
+                      );
+                    }}
+                    onDragEnd={clearDrag}
+                  >
+                    {editable && !changed && handle(p.userId, p.username)}
+                    <CaptainPlayerCard
+                      userId={p.userId}
+                      username={p.username}
+                      identity={identities[p.userId]}
+                      compact
+                    />
+                    <MutationButton
+                      className="secondary"
+                      type="button"
+                      disabled={!editable || changed}
+                      aria-busy={pending && activeMutation === p.userId}
+                      aria-label={tr("Appoint {value0} as captain", {
+                        value0: p.username,
+                      })}
+                      onClick={() => void appoint(p.userId)}
+                    >
+                      {tr("Appoint")}
+                    </MutationButton>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className={`muted small ${styles.emptyCopy}`}>
+                {search
+                  ? tr("No players match your search.")
+                  : tr(
+                      "No eligible players remain. Review accepted registrations to build the player pool.",
+                    )}
+              </p>
+            )}
+          </div>
+
           {poolPages > 1 && (
             <nav
               className={styles.pagination}
@@ -479,220 +665,263 @@ export function CaptainManager({
               </button>
             </nav>
           )}
-          {pool.length ? (
-            <div className="captain-player-grid">
-              {visiblePool.map((p) => (
-                <article
-                  className="captain-player-card"
-                  key={p.userId}
-                  data-player-id={p.userId}
-                  data-drag-source={dragging === p.userId || undefined}
-                  draggable={editable && !changed}
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = "move";
-                    dragged.current = p.userId;
-                    setDragging(p.userId);
-                    event.dataTransfer.setData("text/plain", String(p.userId));
-                  }}
-                  onDragEnd={clearDrag}
-                >
-                  {editable && !changed && handle(p.userId, p.username)}
-                  <CaptainPlayerCard
-                    userId={p.userId}
-                    username={p.username}
-                    identity={identities[p.userId]}
-                  />
-                  <MutationButton
-                    className="secondary"
-                    type="button"
-                    disabled={!editable || changed}
-                    aria-busy={pending && activeMutation === p.userId}
-                    aria-label={tr("Appoint {value0} as captain", {
-                      value0: p.username,
-                    })}
-                    onClick={() => void appoint(p.userId)}
-                  >
-                    {tr("Appoint captain")}
-                  </MutationButton>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="muted small">
-              {search
-                ? tr("No players match your search.")
-                : tr(
-                    "No eligible players remain. Review accepted registrations to build the player pool.",
-                  )}
-            </p>
-          )}
         </section>
       </div>
-      <section
-        className="panel form-stack"
-        aria-labelledby="captain-publication-heading"
-      >
-        <h2 id="captain-publication-heading">{tr("Publication settings")}</h2>
-        <PublicationSwitch
-          label={tr("Publish captains & order")}
-          checked={published}
-          onChange={setPublished}
-          disabled={readOnly}
-        />
-        <PublicationSwitch
-          label={tr("Publish eligible draft pool")}
-          checked={poolPublished}
-          onChange={setPoolPublished}
-          disabled={readOnly}
-        />
-        <ConfirmMutation
-          label={tr("Save publication settings")}
-          title={tr("Change public visibility?")}
-          description={tr(
-            "This releases the selected captain identities and draft pool. Accepted players remain in the Players directory.",
-          )}
-          disabled={
-            pending ||
-            changed ||
-            (published ===
-              (setup.captains.length > 0 &&
-                setup.captains.every((c) => c.published)) &&
-              poolPublished === setup.poolPublished)
-          }
-          url={`/api/admin/tournaments/${slug}/captains`}
-          payload={{
-            command: { action: "publish", published, poolPublished },
-            expectedVersion: setup.version,
-            confirmed: true,
-          }}
-        />
-      </section>
-      <section
-        className="panel form-stack"
-        aria-label={tr("Captain and pool controls")}
-      >
-        <div
-          className="actions"
-          role="group"
+
+      {/* 3. Bottom Operations Deck: Publication + Governance */}
+      <div className={styles.opsDeck}>
+        <section
+          className={styles.cardPanel}
+          aria-labelledby="captain-publication-heading"
+        >
+          <div className={styles.panelHead}>
+            <div className={styles.panelHeadLeft}>
+              <h2 id="captain-publication-heading">
+                {tr("Publication settings")}
+              </h2>
+            </div>
+            {publicationDirty && (
+              <span className={styles.pill} data-tone="warn">
+                <span className={styles.pillDot} aria-hidden="true" />
+                {tr("Unsaved changes")}
+              </span>
+            )}
+          </div>
+          <div className={styles.panelBody}>
+            <div className={styles.switchCard}>
+              <PublicationSwitch
+                label={tr("Publish captains & order")}
+                checked={published}
+                onChange={setPublished}
+                disabled={readOnly}
+              />
+              <p className={styles.switchCardNote}>
+                {tr(
+                  "Shows appointed captains and draft order on public tournament pages.",
+                )}
+              </p>
+            </div>
+            <div className={styles.switchCard}>
+              <PublicationSwitch
+                label={tr("Publish eligible draft pool")}
+                checked={poolPublished}
+                onChange={setPoolPublished}
+                disabled={readOnly}
+              />
+              <p className={styles.switchCardNote}>
+                {tr(
+                  "Shows eligible remaining players publicly; internal draft unavailability notes remain private.",
+                )}
+              </p>
+            </div>
+            <div className={styles.panelFooterRow}>
+              <ConfirmMutation
+                label={tr("Save publication settings")}
+                title={tr("Change public visibility?")}
+                description={tr(
+                  "This releases the selected captain identities and draft pool. Accepted players remain in the Players directory.",
+                )}
+                disabled={pending || changed || !publicationDirty}
+                url={`/api/admin/tournaments/${slug}/captains`}
+                payload={{
+                  command: { action: "publish", published, poolPublished },
+                  expectedVersion: setup.version,
+                  confirmed: true,
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section
+          ref={governanceRef}
+          className={styles.cardPanel}
           aria-label={tr("Captain and pool controls")}
         >
-          {[
-            ["replace", "Replace captain"],
-            ["availability", "Update draft availability"],
-            ["lock", "Lock draft setup"],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className="secondary"
-              aria-pressed={action === value}
-              onClick={() => setAction(value)}
+          <div className={styles.panelHead}>
+            <div className={styles.panelHeadLeft}>
+              <h2>{tr("Captain and pool controls")}</h2>
+            </div>
+            <div
+              className={styles.govTabs}
+              role="group"
+              aria-label={tr("Captain and pool controls")}
             >
-              {tr(label)}
-            </button>
-          ))}
-        </div>
-        {["replace", "availability"].includes(action) && (
-          <label className="field">
-            <span>{tr("Player")}</span>
-            <select
-              disabled={readOnly}
-              value={userId}
-              onChange={(e) => {
-                setUserId(e.target.value);
-                const candidate = setup.candidates.find(
-                  (c) => c.userId === Number(e.target.value),
-                );
-                setAvailable(!candidate?.unavailableReason);
-                setExplanation(candidate?.unavailableReason ?? "");
-              }}
-            >
-              <option value="">{tr("Choose an accepted player")}</option>
-              {setup.candidates.map((c) => (
-                <option key={c.userId} value={c.userId}>
-                  {c.username} ({c.userId})
-                </option>
+              {[
+                ["replace", "Replace captain"],
+                ["availability", "Update draft availability"],
+                ["lock", "Lock draft setup"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="secondary"
+                  aria-pressed={action === value}
+                  onClick={() => setAction(value)}
+                >
+                  {tr(label)}
+                </button>
               ))}
-            </select>
-          </label>
-        )}
-        {action === "replace" && (
-          <label className="field">
-            <span>{tr("Captain to replace")}</span>
-            <select
-              disabled={readOnly}
-              value={previousUserId}
-              onChange={(e) => setPrevious(e.target.value)}
-            >
-              <option value="">{tr("Choose captain")}</option>
-              {setup.captains.map((c) => (
-                <option key={c.userId} value={c.userId}>
-                  {c.username}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {action === "availability" && (
-          <label className="check-field">
-            <input
-              disabled={readOnly}
-              type="checkbox"
-              checked={available}
-              onChange={(e) => setAvailable(e.target.checked)}
-            />
-            <span>{tr("Player is available for draft")}</span>
-          </label>
-        )}
+            </div>
+          </div>
 
-        {action === "availability" && !available && (
-          <label className="field">
-            <span>{tr("Draft unavailability explanation")}</span>
-            <textarea
-              disabled={readOnly}
-              value={unavailableExplanation}
-              onChange={(e) => setExplanation(e.target.value)}
-              maxLength={1000}
-            />
-          </label>
-        )}
-        <ConfirmMutation
-          requireConfirmation={[
-            "publish",
-            "lock",
-            "replace",
-            "availability",
-          ].includes(action)}
-          disabled={
-            pending ||
-            changed ||
-            ((action === "availability"
-              ? setup.availabilityLocked
-              : setup.locked) &&
-              action !== "publish") ||
-            (action === "replace" && (!userId || !previousUserId)) ||
-            (action === "availability" &&
-              (!userId || (!available && !unavailableExplanation.trim())))
-          }
-          label={tr(
-            action === "replace"
-              ? "Replace captain"
-              : action === "lock"
-                ? "Lock draft setup"
-                : "Update draft availability",
-          )}
-          title={tr("Apply this captain setup change?")}
-          description={tr(
-            "This can change draft eligibility or release player identities publicly. Review the selected players and approval before confirming.",
-          )}
-          url={`/api/admin/tournaments/${slug}/captains`}
-          payload={{
-            command,
-            expectedVersion: setup.version,
-            confirmed: true,
-          }}
-        />
-      </section>
+          <div className={styles.panelBody}>
+            {action === "replace" && (
+              <>
+                <div className={styles.govGrid}>
+                  <label className="field">
+                    <span>{tr("Captain to replace")}</span>
+                    <select
+                      disabled={readOnly || setup.locked}
+                      value={previousUserId}
+                      onChange={(e) => setPrevious(e.target.value)}
+                    >
+                      <option value="">{tr("Choose captain")}</option>
+                      {setup.captains.map((c, index) => (
+                        <option key={c.userId} value={c.userId}>
+                          #{index + 1} {c.username}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>{tr("Player")}</span>
+                    <select
+                      disabled={readOnly || setup.locked}
+                      value={userId}
+                      onChange={(e) => setUserId(e.target.value)}
+                    >
+                      <option value="">
+                        {tr("Choose an accepted player")}
+                      </option>
+                      {setup.candidates.map((c) => (
+                        <option key={c.userId} value={c.userId}>
+                          {c.username} ({c.userId})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {(selectedOldCaptain || selectedNewCandidate) && (
+                  <div className={styles.swapPreview}>
+                    <span>
+                      {selectedOldCaptain?.username ?? tr("Choose captain")}
+                    </span>
+                    <span className={styles.swapArrow} aria-hidden="true">
+                      →
+                    </span>
+                    <span>
+                      {selectedNewCandidate?.username ??
+                        tr("Choose an accepted player")}
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+
+            {action === "availability" && (
+              <>
+                <label className="field">
+                  <span>{tr("Player")}</span>
+                  <select
+                    disabled={readOnly}
+                    value={userId}
+                    onChange={(e) => {
+                      setUserId(e.target.value);
+                      const candidate = setup.candidates.find(
+                        (c) => c.userId === Number(e.target.value),
+                      );
+                      setAvailable(!candidate?.unavailableReason);
+                      setExplanation(candidate?.unavailableReason ?? "");
+                    }}
+                  >
+                    <option value="">{tr("Choose an accepted player")}</option>
+                    {setup.candidates.map((c) => (
+                      <option key={c.userId} value={c.userId}>
+                        {c.username} ({c.userId})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="check-field">
+                  <input
+                    disabled={readOnly}
+                    type="checkbox"
+                    checked={available}
+                    onChange={(e) => setAvailable(e.target.checked)}
+                  />
+                  <span>{tr("Player is available for draft")}</span>
+                </label>
+                {!available && (
+                  <label className="field">
+                    <span>{tr("Draft unavailability explanation")}</span>
+                    <textarea
+                      disabled={readOnly}
+                      value={unavailableExplanation}
+                      onChange={(e) => setExplanation(e.target.value)}
+                      maxLength={1000}
+                      rows={3}
+                    />
+                  </label>
+                )}
+              </>
+            )}
+
+            {action === "lock" && (
+              <div className={styles.lockBox}>
+                <p>
+                  {setup.locked
+                    ? tr(
+                        "Captain setup is locked. Publication controls remain available below.",
+                      )
+                    : tr(
+                        "Locking prevents further captain appointments, replacements, or order edits. Publication settings remain editable.",
+                      )}
+                </p>
+              </div>
+            )}
+
+            <div className={styles.panelFooterRow}>
+              <ConfirmMutation
+                requireConfirmation={[
+                  "publish",
+                  "lock",
+                  "replace",
+                  "availability",
+                ].includes(action)}
+                disabled={
+                  pending ||
+                  changed ||
+                  ((action === "availability"
+                    ? setup.availabilityLocked
+                    : setup.locked) &&
+                    action !== "publish") ||
+                  (action === "replace" && (!userId || !previousUserId)) ||
+                  (action === "availability" &&
+                    (!userId || (!available && !unavailableExplanation.trim())))
+                }
+                label={tr(
+                  action === "replace"
+                    ? "Replace captain"
+                    : action === "lock"
+                      ? "Lock draft setup"
+                      : "Update draft availability",
+                )}
+                title={tr("Apply this captain setup change?")}
+                description={tr(
+                  "This can change draft eligibility or release player identities publicly. Review the selected players and approval before confirming.",
+                )}
+                url={`/api/admin/tournaments/${slug}/captains`}
+                payload={{
+                  command,
+                  expectedVersion: setup.version,
+                  confirmed: true,
+                }}
+              />
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

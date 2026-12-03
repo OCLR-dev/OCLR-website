@@ -1,32 +1,830 @@
+.manager {
+  --cm-ok-bg: #ecf9f1;
+  --cm-ok-bd: #9fd8b7;
+  --cm-ok-fg: #146c3c;
+  --cm-warn-bg: #fff6e5;
+  --cm-warn-bd: #f0c36d;
+  --cm-warn-fg: #8c5308;
+  --cm-err-bg: #fef0f1;
+  --cm-err-bd: #f1a7ae;
+  --cm-err-fg: #b42334;
+  --cm-info-bg: #eef4ff;
+  --cm-info-bd: #b7cef9;
+  --cm-info-fg: #1d4ed8;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .manager {
+  --cm-ok-bg: #112a1f;
+  --cm-ok-bd: #246847;
+  --cm-ok-fg: #6ee7a8;
+  --cm-warn-bg: #2c210e;
+  --cm-warn-bd: #7a5417;
+  --cm-warn-fg: #fcd37b;
+  --cm-err-bg: #2e151a;
+  --cm-err-bd: #7f2936;
+  --cm-err-fg: #fca5af;
+  --cm-info-bg: #15223e;
+  --cm-info-bd: #2e4f8f;
+  --cm-info-fg: #93c5fd;
+}
+
+/* 1. Top Command & Readiness Strip */
+.commandCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.85rem;
+  background: var(--site-surface);
+  box-shadow: 0 8px 24px -18px var(--site-soft-shadow);
+  min-width: 0;
+}
+
+.kpiRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+  min-width: 0;
+}
+
+.kpiItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.kpiLabel {
+  font-size: 0.69rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+}
+
+.kpiValue {
+  font-size: 1.15rem;
+  font-weight: 850;
+  line-height: 1.15;
+  color: var(--site-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiDivider {
+  width: 1px;
+  height: 1.75rem;
+  background: var(--site-border);
+}
+
+.commandRight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.statusPills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pillDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--site-muted);
+  flex-shrink: 0;
+}
+
+.pill[data-tone="ok"] {
+  background: var(--cm-ok-bg);
+  border-color: var(--cm-ok-bd);
+  color: var(--cm-ok-fg);
+}
+
+.pill[data-tone="ok"] .pillDot {
+  background: var(--cm-ok-fg);
+}
+
+.pill[data-tone="warn"] {
+  background: var(--cm-warn-bg);
+  border-color: var(--cm-warn-bd);
+  color: var(--cm-warn-fg);
+}
+
+.pill[data-tone="warn"] .pillDot {
+  background: var(--cm-warn-fg);
+}
+
+.pill[data-tone="info"] {
+  background: var(--cm-info-bg);
+  border-color: var(--cm-info-bd);
+  color: var(--cm-info-fg);
+}
+
+.pill[data-tone="info"] .pillDot {
+  background: var(--cm-info-fg);
+}
+
+.manager.manager.manager.manager a.teamsLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 0.72rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+
+.manager.manager.manager.manager a.teamsLink:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+/* 2. Primary Split Board */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  min-width: 0;
+}
+
+.cardPanel {
+  border: 1px solid var(--site-border);
+  border-radius: 0.9rem;
+  background: var(--site-surface);
+  box-shadow: 0 8px 24px -18px var(--site-soft-shadow);
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  padding: 0.72rem 0.95rem;
+  background: var(--site-raised);
+  border-bottom: 1px solid var(--site-border);
+}
+
+.panelHeadLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  min-width: 0;
+}
+
+.panelHead h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.panelHint {
+  margin: 0;
+  font-size: 0.73rem;
+  color: var(--site-muted);
+}
+
+.countChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Sticky Unsaved Captain Order Bar */
+.unsavedBar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0.95rem;
+  background: var(--cm-warn-bg);
+  border-bottom: 1px solid var(--cm-warn-bd);
+  color: var(--cm-warn-fg);
+}
+
+.unsavedBar p {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+
+.unsavedActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.manager.manager.manager.manager button.orderSaveBtn {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 0.7rem;
+  border-radius: 0.45rem;
+  background: var(--site-primary);
+  border-color: var(--site-primary);
+  color: var(--site-on-primary, #ffffff);
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+
+.manager.manager.manager.manager button.orderResetBtn {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--cm-warn-bd);
+  background: var(--site-surface);
+  color: var(--cm-warn-fg);
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Captain Drop Zone & High-Density Order Rows */
+.manager.manager.manager.manager :global(.captain-drop-zone) {
+  border: 0;
+  border-radius: 0;
+  padding: 0.6rem 0.7rem;
+  min-height: 6rem;
+  background: var(--site-surface);
+}
+
+.manager.manager.manager.manager :global(.captain-drop-zone.is-dragging) {
+  background: color-mix(in srgb, var(--site-tint) 45%, var(--site-surface));
+  outline: 2px dashed var(--site-accent);
+  outline-offset: -4px;
+}
+
+.manager.manager.manager.manager :global(.captain-order) {
+  gap: 0.42rem;
+}
+
+.manager.manager.manager.manager :global(.captain-order > li) {
+  display: grid;
+  grid-template-columns: 20px 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.46rem 0.62rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.62rem;
+  background: var(--site-surface);
+  box-shadow: none;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.manager.manager.manager.manager :global(.captain-order > li:hover) {
+  border-color: var(--site-control-border);
+  background: color-mix(in srgb, var(--site-raised) 55%, var(--site-surface));
+}
+
+.manager.manager.manager.manager
+  :global(.captain-order > li:not(:has(.captain-drag-handle))) {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+}
+
+.manager.manager.manager.manager :global(.captain-drag-handle) {
+  min-width: 20px;
+  min-height: 28px;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--site-muted);
+}
+
+.manager.manager.manager.manager :global(.captain-position) {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  border-radius: 0.4rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-order > li:first-child .captain-position) {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+/* Compact Player Identity inside Captains & Pool */
+.manager.manager.manager.manager
+  :global(.captain-player-identity[data-compact="true"]) {
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-player-identity[data-compact="true"] .avatar) {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 0.46rem;
+}
+
+.manager.manager.manager.manager
+  :global(
+    .captain-player-card .captain-player-identity[data-compact="true"] .avatar
+  ) {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 0.42rem;
+}
+
+.manager.manager.manager.manager :global(.captain-player-copy) {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.manager.manager.manager.manager :global(.captain-player-line1) {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-player-identity[data-compact="true"] .captain-player-name) {
+  font-size: 0.84rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.manager.manager.manager.manager
+  :global(
+    .captain-player-identity[data-compact="true"] .captain-player-country
+  ) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-size: 0.7rem;
+  color: var(--site-muted);
+  white-space: nowrap;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-player-identity[data-compact="true"] .captain-pub-dot) {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--site-control-border);
+}
+
+.manager.manager.manager.manager
+  :global(
+    .captain-player-identity[data-compact="true"]
+      .captain-pub-dot[data-published="true"]
+  ) {
+  background: var(--cm-ok-fg);
+}
+
+.manager.manager.manager.manager :global(.captain-player-line2) {
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.manager.manager.manager.manager :global(.captain-team-chip) {
+  padding: 0.04rem 0.42rem;
+  border-radius: 0.32rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text);
+  font-weight: 650;
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-team-chip[data-assigned="false"]) {
+  border-style: dashed;
+  background: transparent;
+  color: var(--site-muted);
+  font-weight: 500;
+}
+
+/* Single-Row Compact Captain Actions */
+.manager.manager.manager.manager :global(.captain-card-actions) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.28rem;
+  margin-left: 0;
+  flex-shrink: 0;
+}
+
+.manager.manager.manager.manager :global(.captain-move-actions) {
+  display: inline-flex;
+  gap: 0;
+  border-radius: 0.42rem;
+  overflow: hidden;
+  border: 1px solid var(--site-control-border, var(--site-border));
+}
+
+.manager.manager.manager.manager :global(.captain-move-actions) > button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--site-surface);
+  color: var(--site-secondary-text);
+  box-shadow: none;
+  transform: none;
+  font-size: 0.74rem;
+  line-height: 1;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-move-actions)
+  > button
+  + button {
+  border-left: 1px solid var(--site-border);
+}
+
+.manager.manager.manager.manager
+  :global(.captain-move-actions)
+  > button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+.manager.manager.manager.manager button.rowActionBtn,
+.manager.manager.manager.manager :global(.captain-card-actions) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  height: 26px;
+  padding: 0 0.52rem;
+  border-radius: 0.42rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-secondary-text);
+  box-shadow: none;
+  transform: none;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.manager.manager.manager.manager
+  button.rowActionBtn:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-card-actions)
+  > button.unappointBtn:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--cm-err-bd);
+  background: var(--cm-err-bg);
+  color: var(--cm-err-fg);
+  transform: none;
+}
+
+/* Right Panel: Searchable Eligible Remaining Pool */
+.poolToolbar {
+  padding: 0.58rem 0.85rem;
+  border-bottom: 1px solid var(--site-border);
+  background: var(--site-surface);
+}
+
+.poolSearchField {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.manager.manager.manager.manager input.poolSearchInput {
+  width: 100%;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 0.65rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  font-size: 0.8rem;
+}
+
+.manager.manager.manager.manager input.poolSearchInput:focus {
+  background: var(--site-surface);
+}
+
+.poolBody {
+  padding: 0.65rem 0.75rem;
+}
+
+.manager.manager.manager.manager :global(.captain-player-grid) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.manager.manager.manager.manager :global(.captain-player-card) {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.46rem 0.56rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.58rem;
+  background: var(--site-surface);
+  box-shadow: none;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-player-card:not(:has(.captain-drag-handle))) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.manager.manager.manager.manager :global(.captain-player-card:hover) {
+  border-color: var(--site-accent);
+  background: color-mix(in srgb, var(--site-tint) 32%, var(--site-surface));
+}
+
+.manager.manager.manager.manager :global(.captain-player-card) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  height: 26px;
+  margin-left: 0;
+  padding: 0 0.52rem;
+  border-radius: 0.42rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-accent);
+  box-shadow: none;
+  transform: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.manager.manager.manager.manager
+  :global(.captain-player-card)
+  > button:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+.emptyCopy {
+  margin: 0.5rem 0.25rem;
+  padding: 1.15rem 0.85rem;
+  border: 1px dashed var(--site-control-border, var(--site-border));
+  border-radius: 0.65rem;
+  background: var(--site-raised);
+  text-align: center;
+}
+
+/* Pagination Footer */
 .pagination {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  padding: 0.52rem 0.85rem;
+  border-top: 1px solid var(--site-border);
+  background: var(--site-raised);
 }
 
 .pagination p {
   margin: 0;
+  font-size: 0.75rem;
+  color: var(--site-muted);
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 400px) {
-  .pagination p {
-    flex-basis: 100%;
-    order: -1;
-  }
+.manager.manager.manager.manager .pagination > button {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 0.6rem;
+  border-radius: 0.42rem;
+  font-size: 0.74rem;
+  font-weight: 650;
+  box-shadow: none;
+  transform: none;
 }
 
+/* 3. Bottom Operations Deck (Publication + Governance) */
+.opsDeck {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 1rem;
+  align-items: start;
+  min-width: 0;
+}
+
+.panelBody {
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.switchCard {
+  padding: 0.65rem 0.78rem;
+  border-radius: 0.62rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.switchCardNote {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--site-muted);
+  line-height: 1.4;
+}
+
+.panelFooterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Governance Segmented Controls */
+.govTabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 0.16rem;
+  border-radius: 0.5rem;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  gap: 0.16rem;
+}
+
+.manager.manager.manager.manager .govTabs > button {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 0.58rem;
+  border: 0;
+  border-radius: 0.36rem;
+  background: transparent;
+  color: var(--site-muted);
+  box-shadow: none;
+  transform: none;
+  font-size: 0.73rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.manager.manager.manager.manager .govTabs > button:is(:hover, :focus-visible) {
+  color: var(--site-foreground);
+  background: var(--site-raised);
+  transform: none;
+}
+
+.manager.manager.manager.manager .govTabs > button[aria-pressed="true"] {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.govGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.govGrid :global(.field) {
+  margin: 0;
+}
+
+.swapPreview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem 0.6rem;
+  padding: 0.52rem 0.75rem;
+  border-radius: 0.55rem;
+  border: 1px dashed var(--site-control-border, var(--site-border));
+  background: var(--site-raised);
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+.swapArrow {
+  color: var(--site-accent);
+}
+
+.lockBox {
+  padding: 0.72rem 0.85rem;
+  border-radius: 0.62rem;
+  border: 1px solid var(--cm-warn-bd);
+  background: var(--cm-warn-bg);
+  color: var(--cm-warn-fg);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.lockBox p {
+  margin: 0;
+}
+
+/* Drag & Drop Visual Indicators */
 .board [data-drag-source] {
-  outline: 2px dashed var(--color-accent);
+  outline: 2px dashed var(--site-accent);
   outline-offset: -2px;
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: grabbing;
 }
+
 .board [data-placement] {
   position: relative;
 }
+
 .board [data-placement]::after {
   content: "";
   position: absolute;
@@ -34,28 +832,109 @@
   inset-inline: 0.5rem;
   height: 3px;
   border-radius: 1rem;
-  background: var(--color-accent);
+  background: var(--site-accent);
 }
+
 .board [data-placement="before"]::after {
-  top: -0.4rem;
+  top: -0.35rem;
 }
+
 .board [data-placement="after"]::after {
-  bottom: -0.4rem;
+  bottom: -0.35rem;
 }
+
 .board [data-placement="end"]::after {
   bottom: 0.25rem;
 }
+
 .dragPreview {
   position: fixed;
   top: 0.8rem;
   left: 0.8rem;
   z-index: 100;
   pointer-events: none;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid var(--color-accent);
-  border-radius: 0.65rem;
-  color: var(--color-text);
-  background: var(--color-surface);
-  box-shadow: 0 0.35rem 1rem #0003;
-  font-weight: 650;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--site-accent);
+  border-radius: 0.6rem;
+  color: var(--site-foreground);
+  background: var(--site-surface);
+  box-shadow: 0 0.35rem 1rem rgba(0, 0, 0, 0.22);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1120px) {
+  .board,
+  .opsDeck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .manager.manager.manager.manager :global(.captain-player-grid),
+  .govGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kpiDivider {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .manager.manager.manager.manager :global(.captain-order > li) {
+    grid-template-columns: 20px 26px minmax(0, 1fr);
+    row-gap: 0.42rem;
+  }
+
+  .manager.manager.manager.manager
+    :global(.captain-order > li:not(:has(.captain-drag-handle))) {
+    grid-template-columns: 26px minmax(0, 1fr);
+  }
+
+  .manager.manager.manager.manager :global(.captain-card-actions) {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    padding-top: 0.32rem;
+    border-top: 1px dashed var(--site-border);
+  }
+}
+
+@media (max-width: 400px) {
+  .pagination p {
+    flex-basis: 100%;
+    order: -1;
+    text-align: center;
+  }
+}
+
+@media (pointer: coarse) {
+  .manager.manager.manager.manager :global(.captain-drag-handle) {
+    min-width: 2rem;
+    min-height: 2.75rem;
+  }
+
+  .manager.manager.manager.manager :global(.captain-move-actions) > button,
+  .manager.manager.manager.manager button.rowActionBtn,
+  .manager.manager.manager.manager :global(.captain-card-actions) > button,
+  .manager.manager.manager.manager :global(.captain-player-card) > button,
+  .manager.manager.manager.manager .pagination > button,
+  .manager.manager.manager.manager .govTabs > button {
+    min-height: 44px;
+    height: auto;
+  }
+
+  .manager.manager.manager.manager :global(.captain-move-actions) > button {
+    width: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manager.manager.manager.manager :global(.captain-order > li),
+  .manager.manager.manager.manager :global(.captain-player-card) {
+    transition: none;
+  }
 }
