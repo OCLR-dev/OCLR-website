@@ -188,7 +188,8 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-bid-pill");
     expect(html).toContain("mappool-studio-card");
     expect(html).toContain("mappool-batch-dock");
-    expect(html).toContain("mappool-settings-card");
+    expect(html).not.toContain(">Pool settings</button>");
+    expect(html).not.toContain("mappool-settings-card");
   });
 
   it("renders FM cards without repeating the pool mode beside their covers", () => {

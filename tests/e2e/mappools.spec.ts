@@ -488,13 +488,6 @@ test.describe("published mappools and restricted editing", () => {
         .getByText("Published", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("tab", { name: "Pool settings", exact: true }),
-    ).toHaveAttribute("aria-selected", "true");
-    await expect(
-      page.getByRole("tab", { name: /Bulk import|Batch edit|Pool settings/ }),
-    ).toHaveCount(3);
-    await maps.click();
-    await expect(
       page.getByRole("heading", { name: /Synthetic Browser Song/ }),
     ).toBeVisible();
     await db()

@@ -778,10 +778,7 @@ function MappoolEditorContent({
   const poolEntries = data.entries.filter((e) => e.poolId === pool?.id);
   const change = { url: `/api/admin/tournaments/${slug}/mappools` };
   const editable = Boolean(pool && !pool.lockedAt && !pool.selectionLockedAt);
-  const settingsAvailable =
-    editable || Boolean(pool?.publishedAt && !pool.lockedAt);
-  const activeTask =
-    editable || (task === "settings" && settingsAvailable) ? task : "maps";
+  const settingsAvailable = editable && !pool?.publishedAt;
   const taskTabs: { value: Task; label: string; literal?: boolean }[] = [
     { value: "maps", label: "Maps" },
   ];
@@ -793,6 +790,9 @@ function MappoolEditorContent({
     );
   if (settingsAvailable)
     taskTabs.push({ value: "settings", label: "Pool settings" });
+  const activeTask = taskTabs.some(({ value }) => value === task)
+    ? task
+    : "maps";
   const visibleOrderedEntries = mappoolSlotOrder.flatMap((mod) =>
     category === "all" || category === mod
       ? poolEntries
@@ -1202,6 +1202,9 @@ function MappoolEditorContent({
                                 "Release this pool and its current maps publicly. Confirm that FM details and every map are approved.",
                               )
                         }
+                        onSuccess={() => {
+                          if (task === "settings") setTask("maps");
+                        }}
                         payload={{
                           action: "pool_publish",
                           poolId: pool.id,
@@ -1719,17 +1722,19 @@ function MappoolEditorContent({
                 />
               </div>
             ))}
-            <div
-              className="mappool-settings"
-              hidden={activeTask !== "settings"}
-            >
-              <h3>{tr("Pool settings")}</h3>
-              <PoolSettings
-                key={`${pool.id}-${pool.version}`}
-                change={change}
-                pool={pool}
-              />
-            </div>
+            {settingsAvailable && (
+              <div
+                className="mappool-settings"
+                hidden={activeTask !== "settings"}
+              >
+                <h3>{tr("Pool settings")}</h3>
+                <PoolSettings
+                  key={`${pool.id}-${pool.version}`}
+                  change={change}
+                  pool={pool}
+                />
+              </div>
+            )}
           </div>
         </section>
       ) : (
