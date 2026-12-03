@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import { SelectionWorkbench } from "../../src/components/mappool-workbench";
 import { CommentBodyWithBids } from "../../src/components/comment-bid-preview";
+import { StaffReadOnlyContext } from "../../src/components/staff-read-only";
 import {
   hasCommentBidRef,
   parseCommentBidRefs,
@@ -90,6 +91,31 @@ const populatedData: SelectionWorkspace = {
 describe("SelectionWorkbench redesigned UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
+
+  it("omits the generic read-only notice when staff navigation already shows it", () => {
+    const render = (staffReadOnly: boolean, archived = false) =>
+      renderToStaticMarkup(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <StaffReadOnlyContext value={staffReadOnly}>
+            <SelectionWorkbench
+              slug="s11"
+              initialData={{ ...populatedData, archived }}
+              writable={false}
+              viewerId={1001}
+              officialPools={null}
+            />
+          </StaffReadOnlyContext>
+        </NextIntlClientProvider>,
+      );
+
+    expect(render(false)).toContain("This workbench is read-only.");
+    const developerView = render(true);
+    expect(developerView).not.toContain("This workbench is read-only.");
+    expect(developerView).not.toContain('id="candidate-import-panel"');
+    expect(render(true, true)).toContain(
+      "Historical archives are read-only in the selection workbench.",
+    );
+  });
 
   it("renders newer candidates first when the workspace opens", () => {
     const [earlier, later] = populatedData.candidates;
