@@ -95,7 +95,6 @@ export function EventPlayers({
     };
   }, [otrRatings]);
 
-  const [expandedBios, setExpandedBios] = useState<Record<number, boolean>>({});
   const [messageCache, setMessageCache] = useState<
     Record<number, MessagePreviewEntry>
   >({});
@@ -244,18 +243,36 @@ export function EventPlayers({
   const hasRatings = Boolean(otrRatings || showImportedRatings);
   const metricColCount =
     2 + (otrRatings ? 1 : 0) + (showImportedRatings ? 2 : 0);
+  const hasProvisionalLegend =
+    showImportedRatings && visible.some((p) => p.etxProvisional);
+  const hasOutdatedLegend =
+    showImportedRatings && visible.some((p) => p.etxOutdated);
 
-  const renderEtxNote = (p: (typeof directoryPlayers)[number]) =>
-    (p.etxProvisional || p.etxOutdated) && (
-      <small className={styles.metricNote}>
-        {[
-          p.etxProvisional && tr("Provisional rating"),
-          p.etxOutdated && tr("Outdated rating"),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </small>
+  const etxNoteLabel = (p: (typeof directoryPlayers)[number]) =>
+    [
+      p.etxProvisional && tr("Provisional rating"),
+      p.etxOutdated && tr("Outdated rating"),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  const renderEtxNote = (p: (typeof directoryPlayers)[number]) => {
+    const label = etxNoteLabel(p);
+    if (!label) return null;
+    const mark = `${p.etxProvisional ? "*" : ""}${p.etxOutdated ? "†" : ""}`;
+    return (
+      <span
+        className={styles.metricFlag}
+        tabIndex={0}
+        title={label}
+        aria-label={label}
+        data-tooltip={label}
+      >
+        <span aria-hidden="true">{mark}</span>
+        <span className="sr-only"> ({label})</span>
+      </span>
     );
+  };
 
   const renderReactions = (p: (typeof directoryPlayers)[number]) =>
     preview ? (
@@ -362,7 +379,6 @@ export function EventPlayers({
           {visible.map((p) => {
             const bioText = p.bio?.trim() ?? "";
             const isLongBio = bioText.length > 72 || bioText.includes("\n");
-            const bioExpanded = Boolean(expandedBios[p.id]);
             const msgPreview = getMessagePreview(p);
             return (
               <article
@@ -418,13 +434,17 @@ export function EventPlayers({
                   }
                 >
                   <dl className={styles.metricsList}>
-                    <div className={styles.metricCell}>
+                    <div
+                      className={`${styles.metricCell} ${!p.rank ? styles.metricCellMuted : ""}`}
+                    >
                       <dt>{tr("Global rank")}</dt>
                       <dd>
                         {p.rank ? `#${p.rank.toLocaleString(tr.locale)}` : "—"}
                       </dd>
                     </div>
-                    <div className={styles.metricCell}>
+                    <div
+                      className={`${styles.metricCell} ${p.pp === null || p.pp === undefined ? styles.metricCellMuted : ""}`}
+                    >
                       <dt>PP</dt>
                       <dd>{p.pp?.toLocaleString(tr.locale) ?? "—"}</dd>
                     </div>
@@ -432,9 +452,11 @@ export function EventPlayers({
                   {hasRatings && (
                     <dl className={styles.metricsList}>
                       {otrRatings && (
-                        <div className={styles.metricCell}>
+                        <div
+                          className={`${styles.metricCell} ${styles.metricGroupStart} ${p.otr ? styles.metricCellAccent : styles.metricCellMuted}`}
+                        >
                           <dt>o!TR</dt>
-                          <dd className={p.otr ? styles.metricAccent : undefined}>
+                          <dd>
                             {p.otr?.toLocaleString(tr.locale, {
                               maximumFractionDigits: 2,
                             }) ?? (otrLoading ? "…" : "—")}
@@ -443,7 +465,9 @@ export function EventPlayers({
                       )}
                       {showImportedRatings && (
                         <>
-                          <div className={styles.metricCell}>
+                          <div
+                            className={`${styles.metricCell} ${!otrRatings ? styles.metricGroupStart : ""} ${p.sip === undefined ? styles.metricCellMuted : ""}`}
+                          >
                             <dt>{"SIP"}</dt>
                             <dd>
                               {p.sip?.toLocaleString(tr.locale, {
@@ -451,7 +475,9 @@ export function EventPlayers({
                               }) ?? "—"}
                             </dd>
                           </div>
-                          <div className={styles.metricCell}>
+                          <div
+                            className={`${styles.metricCell} ${p.etx !== undefined ? styles.metricCellEtx : styles.metricCellMuted}`}
+                          >
                             <dt>{"ETX"}</dt>
                             <dd>
                               {p.etx?.toLocaleString(tr.locale, {
@@ -469,29 +495,30 @@ export function EventPlayers({
                 <div className={`event-player-bio ${styles.bioBlock}`}>
                   <h4 className="sr-only">{tr("Self introduction")}</h4>
                   {bioText ? (
-                    <>
-                      <p
-                        className={
-                          bioExpanded ? styles.bioExpanded : styles.bioClamped
-                        }
-                      >
-                        {bioText}
-                      </p>
-                      {isLongBio && (
+                    isLongBio ? (
+                      <div className={styles.bioInteractive}>
+                        <p
+                          className={`${styles.bioClamped} ${styles.bioClickable}`}
+                          onClick={(event) =>
+                            openDrawer(p.id, event.currentTarget)
+                          }
+                        >
+                          {bioText}
+                        </p>
                         <button
                           type="button"
                           className={`secondary ${styles.bioToggle}`}
-                          onClick={() =>
-                            setExpandedBios((current) => ({
-                              ...current,
-                              [p.id]: !current[p.id],
-                            }))
+                          aria-label={`${tr("Show more")} · ${p.name}`}
+                          onClick={(event) =>
+                            openDrawer(p.id, event.currentTarget)
                           }
                         >
-                          {bioExpanded ? tr("Show less") : tr("Show more")}
+                          {tr("Show more")} ›
                         </button>
-                      )}
-                    </>
+                      </div>
+                    ) : (
+                      <p className={styles.bioClamped}>{bioText}</p>
+                    )
                   ) : (
                     <p className={styles.bioEmpty}>
                       {tr("No self introduction yet.")}
@@ -810,6 +837,17 @@ export function EventPlayers({
         </div>
       )}
 
+      {(hasProvisionalLegend || hasOutdatedLegend) && (
+        <p className={styles.ratingLegend}>
+          {[
+            hasProvisionalLegend && `* ${tr("Provisional rating")}`,
+            hasOutdatedLegend && `† ${tr("Outdated rating")}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+
       {hasMore && (
         <div className="event-player-more" ref={more}>
           <button
@@ -890,6 +928,9 @@ export function EventPlayers({
                           {drawerPlayer.etx?.toLocaleString(tr.locale, {
                             maximumFractionDigits: 2,
                           }) ?? "—"}
+                          {etxNoteLabel(drawerPlayer)
+                            ? ` (${etxNoteLabel(drawerPlayer)})`
+                            : ""}
                         </span>
                       </>
                     )}
