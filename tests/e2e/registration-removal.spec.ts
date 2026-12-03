@@ -263,10 +263,8 @@ test.describe("safe staff registration removal", () => {
           ).violations,
         ).toEqual([]);
         await page
-          .locator('form.filters select[name="status"]')
-          .selectOption("withdrawn");
-        await page
-          .getByRole("button", { name: tr("Filter"), exact: true })
+          .getByRole("navigation", { name: tr("Filter by status") })
+          .getByRole("link", { name: tr("withdrawn"), exact: true })
           .click();
         await expect(
           page.getByRole("cell", {
