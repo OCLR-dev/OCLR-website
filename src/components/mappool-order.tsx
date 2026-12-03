@@ -457,14 +457,8 @@ export function MappoolOrder({
             </strong>
           );
           const m = entry.metadata;
-          const officialAttrs = Object.entries(m.attributes?.values ?? {});
-          const calcModLabel =
-            category === "FM"
-              ? fmModeLabel
-              : m.attributes?.configuration &&
-                  m.attributes.configuration !== category
-                ? m.attributes.configuration
-                : m.attributes?.configuration;
+          const note = renderNote?.(entry);
+          const hasChips = Boolean(note || fmModeLabel || entry.downloadMirror);
           const tray = renderTray?.(entry);
           return (
             <li
@@ -563,45 +557,37 @@ export function MappoolOrder({
                     <div className="mappool-slot-cover">
                       <BeatmapCover key={m.setId} setId={m.setId} compact />
                     </div>
-                    <div className="mappool-slot-meta-stack">
-                      {entry.source && (
-                        <p className="mappool-slot-source small muted">
-                          {tr("Historical source")}: {entry.source.editionName}{" "}
-                          ·{" "}
-                          {mappoolDisplayName(
-                            tr,
-                            entry.source.poolName,
-                            entry.source.poolId,
-                          )}{" "}
-                          · {entry.source.slot}
-                        </p>
-                      )}
-                      <div className="mappool-slot-chips-row">
-                        {renderNote?.(entry)}
-                        {calcModLabel && (
-                          <span className="mappool-calc-chip">
-                            {calcModLabel}
-                          </span>
+                    {(entry.source || hasChips) && (
+                      <div className="mappool-slot-meta-stack">
+                        {entry.source && (
+                          <p className="mappool-slot-source small muted">
+                            {tr("Historical source")}:{" "}
+                            {entry.source.editionName} ·{" "}
+                            {mappoolDisplayName(
+                              tr,
+                              entry.source.poolName,
+                              entry.source.poolId,
+                            )}{" "}
+                            · {entry.source.slot}
+                          </p>
                         )}
-                        {entry.downloadMirror && (
-                          <span className="mappool-calc-chip">
-                            {tr("Download mirror")}
-                          </span>
+                        {hasChips && (
+                          <div className="mappool-slot-chips-row">
+                            {note}
+                            {fmModeLabel && (
+                              <span className="mappool-calc-chip">
+                                {fmModeLabel}
+                              </span>
+                            )}
+                            {entry.downloadMirror && (
+                              <span className="mappool-calc-chip">
+                                {tr("Download mirror")}
+                              </span>
+                            )}
+                          </div>
                         )}
                       </div>
-                      {officialAttrs.length > 0 && (
-                        <p className="mappool-slot-attrs small muted">
-                          {tr("Official ruleset attributes")}
-                          {officialAttrs.map(([key, value]) => (
-                            <span key={key}>
-                              {" · "}
-                              {key.replaceAll("_", " ")}{" "}
-                              {Number(value.toFixed(3))}
-                            </span>
-                          ))}
-                        </p>
-                      )}
-                    </div>
+                    )}
                   </div>
                   <div className="mappool-slot-stats">
                     <SlotStats entry={entry} category={category} />

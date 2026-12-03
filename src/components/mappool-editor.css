@@ -1073,8 +1073,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   gap: 0.24rem;
 }
 
-.mappool-slot-source,
-.mappool-slot-attrs {
+.mappool-slot-source {
   margin: 0;
   font-size: 0.69rem;
   line-height: 1.3;

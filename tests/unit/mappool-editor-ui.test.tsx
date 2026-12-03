@@ -81,6 +81,16 @@ const baseData: MappoolWorkspace = {
         ar: 9.3,
         od: 8.5,
         hp: 6,
+        maxCombo: 1275,
+        attributes: {
+          configuration: "NM",
+          mods: [],
+          ruleset: "osu",
+          stars: 5.72,
+          maxCombo: 1275,
+          values: { aim_difficulty: 3.43, speed_difficulty: 2.549 },
+          fetchedAt: now.toISOString(),
+        },
       },
     },
     {
@@ -159,6 +169,9 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain(">5.72</span>");
     expect(html).toContain(">178</strong>");
     expect(html).toContain(">3:18</strong>");
+    expect(html).toContain("1275×");
+    expect(html).not.toContain("Official ruleset attributes");
+    expect(html).not.toContain('class="mappool-calc-chip">NM<');
     expect(html).toContain("mappool-bid-pill");
     expect(html).toContain("mappool-studio-card");
     expect(html).toContain("mappool-batch-dock");
