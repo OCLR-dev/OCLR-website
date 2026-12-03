@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 test("opens a shared beatmap discussion in a draft and hides its entry when published", async ({
   page,
+  isMobile,
 }) => {
   const comment = {
     id: "shared-comment",
@@ -35,13 +36,40 @@ test("opens a shared beatmap discussion in a draft and hides its entry when publ
       }
     },
   );
-  await page.goto("/mappool-actions?discussion");
+  await page.goto(
+    `/mappool-actions?discussion&manage&theme=${isMobile ? "dark" : "light"}`,
+  );
+  const firstRow = page.locator('[data-map-entry="entry-1"]');
   const trigger = page.getByRole("button", {
     name: "Comments (1)",
     exact: true,
   });
-  await trigger.click();
+  const upload = firstRow.getByRole("button", { name: "Upload replays" });
+  await expect(trigger.locator('svg[aria-hidden="true"]')).toBeVisible();
+  await expect(trigger).toHaveCSS(
+    "border-radius",
+    await upload.evaluate((button) => getComputedStyle(button).borderRadius),
+  );
+  await expect(trigger).toHaveCSS(
+    "height",
+    await upload.evaluate((button) => getComputedStyle(button).height),
+  );
   const panel = page.getByRole("complementary", { name: /Comments/ });
+  const edit = firstRow.getByRole("button", { name: "Edit or replace NM1" });
+  await edit.click();
+  await expect(panel).toHaveCount(0);
+  await edit.click();
+  const cover = firstRow.locator(".beatmap-cover");
+  await cover.scrollIntoViewIfNeeded();
+  if (isMobile) {
+    const scroll = await page.evaluate(() => window.scrollY);
+    await cover.tap();
+    expect(await panel.count()).toBe(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await cover.tap();
+  } else {
+    await cover.click();
+  }
   await expect(
     panel.getByText("From the workbench", { exact: false }),
   ).toBeVisible();
@@ -58,11 +86,17 @@ test("opens a shared beatmap discussion in a draft and hides its entry when publ
     .click();
   await expect(panel.getByText("Reply from the draft")).toBeVisible();
   await panel.getByRole("button", { name: "Hide comments" }).click();
-  await expect(
-    page.getByRole("button", { name: "Comments (2)", exact: true }),
-  ).toBeFocused();
+  const updatedTrigger = page.getByRole("button", {
+    name: "Comments (2)",
+    exact: true,
+  });
+  await expect(updatedTrigger).toBeFocused();
+  await updatedTrigger.press("Enter");
+  await expect(panel).toBeVisible();
   await page.goto("/mappool-actions?discussion&published");
   await expect(page.getByRole("button", { name: /^Comments/ })).toHaveCount(0);
+  await firstRow.locator(".beatmap-cover").dblclick();
+  await expect(panel).toHaveCount(0);
 });
 
 test("keeps the current Mod identifiable and the map actions within their row", async ({

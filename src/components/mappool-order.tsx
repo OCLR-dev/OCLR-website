@@ -7,6 +7,7 @@ import {
   useId,
   useRef,
   useState,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -29,6 +30,7 @@ export function MappoolOrder({
   onFeedback,
   renderActions,
   renderNote,
+  onEntryClick,
 }: {
   url: string;
   pool: MappoolWorkspace["pools"][number];
@@ -39,6 +41,7 @@ export function MappoolOrder({
   onFeedback: (message: string, failed?: boolean) => void;
   renderActions: (entry: Entry, disabled: boolean) => ReactNode;
   renderNote?: (entry: Entry) => ReactNode;
+  onEntryClick?: (entry: Entry, event: MouseEvent<HTMLLIElement>) => void;
 }) {
   const tr = useAppTranslations();
 
@@ -270,7 +273,13 @@ export function MappoolOrder({
               data-map-entry={entry.id}
               data-beatmap-id={entry.beatmapId}
               data-category={category}
+              data-discussion-trigger={onEntryClick ? "" : undefined}
               className={`mappool-entry-controls${dragging === entry.id ? " is-dragging" : ""}${dropClass}`}
+              onClick={
+                onEntryClick && !busy && !dragging
+                  ? (event) => onEntryClick(entry, event)
+                  : undefined
+              }
             >
               {editable ? (
                 <div className="mappool-order-controls">
