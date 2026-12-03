@@ -25,10 +25,6 @@ async function Issue271Page({
           eyebrow={tr("PARTICIPANTS")}
           title={tr("Captains & player pool")}
         />
-        <p className="small muted">
-          {tr("Setup ")}
-          {setup.locked ? tr("locked") : tr("unlocked")}
-        </p>
         <CaptainManager slug={edition} setup={setup} identities={identities} />
       </>
     );

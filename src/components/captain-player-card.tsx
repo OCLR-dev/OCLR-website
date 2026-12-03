@@ -20,10 +20,16 @@ export function CaptainPlayerCard({
   userId,
   username,
   identity,
+  compact = false,
+  teamName,
+  published,
 }: {
   userId: number;
   username: string;
   identity?: CaptainIdentity;
+  compact?: boolean;
+  teamName?: string | null;
+  published?: boolean;
 }) {
   const readOnly = useStaffReadOnly();
   const tr = useAppTranslations();
@@ -83,6 +89,63 @@ export function CaptainPlayerCard({
   }, [userId, identity?.countryCode, readOnly]);
   const country = profile?.countryCode;
   const flag = countryFlagData(country, tr.locale);
+  if (compact) {
+    const countryLabel = profile?.countryName ?? flag?.name;
+    return (
+      <div className="captain-player-identity" data-compact="true" ref={root}>
+        <Avatar
+          key={profile?.avatarUrl ?? String(userId)}
+          osuId={userId}
+          username={username}
+          avatarUrl={profile?.avatarUrl ?? undefined}
+        />
+        <div className="captain-player-copy">
+          <div className="captain-player-line1">
+            <a
+              draggable={false}
+              className="text-link captain-player-name"
+              href={`https://osu.ppy.sh/users/${userId}`}
+            >
+              {username}
+            </a>
+            {flag ? (
+              <span
+                className="captain-player-country"
+                title={countryLabel ?? undefined}
+              >
+                <CountryFlag code={country} decorative />
+                {country && <span>{country}</span>}
+              </span>
+            ) : loading ? (
+              <span className="muted captain-player-country">…</span>
+            ) : null}
+            {published !== undefined && (
+              <span
+                className="captain-pub-dot"
+                data-published={published}
+                title={published ? tr("Published") : tr("Internal only")}
+                aria-label={published ? tr("Published") : tr("Internal only")}
+              />
+            )}
+          </div>
+          <div className="captain-player-line2 muted">
+            <span>ID {userId}</span>
+            {teamName !== undefined && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span
+                  className="captain-team-chip"
+                  data-assigned={Boolean(teamName)}
+                >
+                  {teamName || tr("No team assigned")}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="captain-player-identity" ref={root}>
       <Avatar
