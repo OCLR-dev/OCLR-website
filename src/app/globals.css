@@ -6272,6 +6272,10 @@ body:has([data-broadcast]) .site-shell {
 .historical-archive > .page-heading {
   margin-bottom: 0;
 }
+.themed-site .historical-archive > .page-heading > p.muted:last-child {
+  max-width: 100%;
+  text-wrap: pretty;
+}
 .archive-team-section > h2 {
   margin: 0 0 1rem;
 }
