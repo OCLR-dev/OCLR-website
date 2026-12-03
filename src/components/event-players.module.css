@@ -1304,6 +1304,12 @@
   white-space: nowrap;
 }
 
+.drawerBody :global(.event-message-meta-right) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .drawerBody :global(.event-message-inline-actions) {
   display: inline-flex;
   align-items: center;

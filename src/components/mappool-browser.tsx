@@ -18,6 +18,7 @@ import { MappoolView, type CompactMappoolSort } from "./mappool-view";
 import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
 import {
   MappoolReviewButton,
+  type MappoolReviewMapItem,
   type MappoolReviewViewer,
 } from "./mappool-review-button";
 import { PublicMappoolReplayButton } from "./public-mappool-replay-button";
@@ -50,41 +51,6 @@ export function MappoolBrowser({
 }) {
   const tr = useAppTranslations();
   const browser = useRef<HTMLDivElement>(null);
-
-  function reviewAction(entry: Entry, showAverage = false) {
-    if (!reviewViewer || !pool.publishedAt) return null;
-    const summary = reviewSummaries?.[entry.id];
-    return (
-      <MappoolReviewButton
-        endpoint={`/api/tournaments/${encodeURIComponent(slug)}/mappools/entries/${entry.id}/beatmaps/${entry.beatmapId}/reviews`}
-        slot={slotLabel(entry.category, entry.position)}
-        title={entry.metadata.title}
-        difficulty={entry.metadata.difficulty}
-        viewer={reviewViewer}
-        summary={summary?.beatmapId === entry.beatmapId ? summary : undefined}
-        showAverage={showAverage}
-        portalHost={browser}
-      />
-    );
-  }
-
-  function replayAction(entry: Entry) {
-    if (!replays) return null;
-    const replay = replays[entry.id];
-    return (
-      <PublicMappoolReplayButton
-        assetsUrl={
-          replay
-            ? `/api/tournaments/${encodeURIComponent(slug)}/mappools/${pool.id}/entries/${entry.id}/replay/${replay.replayId}`
-            : undefined
-        }
-        beatmapMd5={replay?.beatmapMd5}
-        slot={slotLabel(entry.category, entry.position)}
-        title={entry.metadata.title}
-        difficulty={entry.metadata.difficulty}
-      />
-    );
-  }
 
   const tabId = useId();
   const [category, setCategory] = useState("");
@@ -138,6 +104,71 @@ export function MappoolBrowser({
         (difficulty(b).values.stars ?? -Infinity) -
         (difficulty(a).values.stars ?? -Infinity),
     );
+
+  const reviewItems: MappoolReviewMapItem[] = entries.map((entry) => {
+    const summary = reviewSummaries?.[entry.id];
+    const values = difficulty(entry).values;
+    return {
+      endpoint: `/api/tournaments/${encodeURIComponent(slug)}/mappools/entries/${entry.id}/beatmaps/${entry.beatmapId}/reviews`,
+      slot: slotLabel(entry.category, entry.position),
+      title: entry.metadata.title,
+      difficulty: entry.metadata.difficulty,
+      artist: entry.metadata.artist,
+      mapper: entry.metadata.mapper,
+      beatmapId: entry.beatmapId,
+      setId: entry.metadata.setId,
+      stars: values.stars,
+      bpm: values.bpm,
+      durationSeconds: values.duration,
+      maxCombo: entry.metadata.maxCombo,
+      summary: summary?.beatmapId === entry.beatmapId ? summary : undefined,
+    };
+  });
+
+  function reviewAction(entry: Entry, showAverage = false) {
+    if (!reviewViewer || !pool.publishedAt) return null;
+    const summary = reviewSummaries?.[entry.id];
+    const values = difficulty(entry).values;
+    return (
+      <MappoolReviewButton
+        endpoint={`/api/tournaments/${encodeURIComponent(slug)}/mappools/entries/${entry.id}/beatmaps/${entry.beatmapId}/reviews`}
+        slot={slotLabel(entry.category, entry.position)}
+        title={entry.metadata.title}
+        difficulty={entry.metadata.difficulty}
+        artist={entry.metadata.artist}
+        mapper={entry.metadata.mapper}
+        beatmapId={entry.beatmapId}
+        setId={entry.metadata.setId}
+        stars={values.stars}
+        bpm={values.bpm}
+        durationSeconds={values.duration}
+        maxCombo={entry.metadata.maxCombo}
+        viewer={reviewViewer}
+        summary={summary?.beatmapId === entry.beatmapId ? summary : undefined}
+        maps={reviewItems}
+        showAverage={showAverage}
+        portalHost={browser}
+      />
+    );
+  }
+
+  function replayAction(entry: Entry) {
+    if (!replays) return null;
+    const replay = replays[entry.id];
+    return (
+      <PublicMappoolReplayButton
+        assetsUrl={
+          replay
+            ? `/api/tournaments/${encodeURIComponent(slug)}/mappools/${pool.id}/entries/${entry.id}/replay/${replay.replayId}`
+            : undefined
+        }
+        beatmapMd5={replay?.beatmapMd5}
+        slot={slotLabel(entry.category, entry.position)}
+        title={entry.metadata.title}
+        difficulty={entry.metadata.difficulty}
+      />
+    );
+  }
   const stars = pool.entries.map((e) => difficulty(e).values.stars);
   const mean =
     stars.length &&

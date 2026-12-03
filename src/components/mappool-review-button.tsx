@@ -2,6 +2,7 @@
 
 import {
   type RefObject,
+  useCallback,
   useId,
   useLayoutEffect,
   useRef,
@@ -10,19 +11,50 @@ import {
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
-import { slotCategory } from "@/lib/mappool-model";
+import {
+  formatBeatmapDuration,
+  formatBeatmapNumber,
+  slotCategory,
+} from "@/lib/mappool-model";
+import { BeatmapCover } from "./beatmap-cover";
 import { MappoolActionIcon } from "./mappool-action-icon";
-import { SignedMessageBoard } from "./player-message-board";
+import { SignedMessageBoard, type SignedMessage } from "./player-message-board";
+import { useSlideOverMotion } from "./use-slide-over-motion";
 
 export type MappoolReviewViewer = { id?: number };
+
+export type MappoolReviewMapItem = {
+  endpoint: string;
+  slot: string;
+  title: string;
+  difficulty: string;
+  artist?: string | null;
+  mapper?: string | null;
+  beatmapId?: number | null;
+  setId?: number | null;
+  stars?: number | null;
+  bpm?: number | null;
+  durationSeconds?: number | null;
+  maxCombo?: number | null;
+  summary?: { average: number; count: number };
+};
 
 export function MappoolReviewButton({
   endpoint,
   slot,
   title,
   difficulty,
+  artist,
+  mapper,
+  beatmapId,
+  setId,
+  stars,
+  bpm,
+  durationSeconds,
+  maxCombo,
   viewer,
   summary,
+  maps,
   portalHost,
   showAverage = false,
 }: {
@@ -30,8 +62,17 @@ export function MappoolReviewButton({
   slot: string;
   title: string;
   difficulty: string;
+  artist?: string | null;
+  mapper?: string | null;
+  beatmapId?: number | null;
+  setId?: number | null;
+  stars?: number | null;
+  bpm?: number | null;
+  durationSeconds?: number | null;
+  maxCombo?: number | null;
   viewer: MappoolReviewViewer;
   summary?: { average: number; count: number };
+  maps?: MappoolReviewMapItem[];
   portalHost: RefObject<HTMLDivElement | null>;
   showAverage?: boolean;
 }) {
@@ -41,27 +82,164 @@ export function MappoolReviewButton({
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const [activeEndpoint, setActiveEndpoint] = useState(endpoint);
+  const [loadedReviews, setLoadedReviews] = useState<{
+    endpoint: string;
+    rows: SignedMessage[];
+  } | null>(null);
   const open = host !== null;
-  const category = slotCategory(slot) ?? undefined;
-  const average = summary?.average.toLocaleString(tr.locale, {
+
+  const fallbackItem: MappoolReviewMapItem = {
+    endpoint,
+    slot,
+    title,
+    difficulty,
+    artist,
+    mapper,
+    beatmapId,
+    setId,
+    stars,
+    bpm,
+    durationSeconds,
+    maxCombo,
+    summary,
+  };
+  const mapList = maps && maps.length > 0 ? maps : [fallbackItem];
+  const activeIndex = mapList.findIndex(
+    (item) => item.endpoint === activeEndpoint,
+  );
+  const active = activeIndex >= 0 ? mapList[activeIndex] : fallbackItem;
+  const prevMap = activeIndex > 0 ? mapList[activeIndex - 1] : null;
+  const nextMap =
+    activeIndex >= 0 && activeIndex < mapList.length - 1
+      ? mapList[activeIndex + 1]
+      : null;
+
+  const triggerAverage = summary?.average.toLocaleString(tr.locale, {
     maximumFractionDigits: 2,
   });
-  const averageLabel =
-    average === undefined
+  const triggerAverageLabel =
+    triggerAverage === undefined
       ? tr("No ratings yet")
-      : tr("Average rating: {score} out of 5", { score: average });
+      : tr("Average rating: {score} out of 5", { score: triggerAverage });
+
+  const activeRows =
+    loadedReviews?.endpoint === active.endpoint ? loadedReviews.rows : null;
+  const ratedRows =
+    activeRows?.filter(
+      (row): row is SignedMessage & { rating: number } =>
+        typeof row.rating === "number" && row.rating >= 1 && row.rating <= 5,
+    ) ?? [];
+  const effectiveSummary =
+    ratedRows.length > 0
+      ? {
+          average:
+            ratedRows.reduce((sum, row) => sum + row.rating, 0) /
+            ratedRows.length,
+          count: ratedRows.length,
+        }
+      : active.summary;
+  const activeAverage = effectiveSummary?.average.toLocaleString(tr.locale, {
+    maximumFractionDigits: 2,
+  });
+  const activeAverageLabel =
+    activeAverage === undefined
+      ? tr("No ratings yet")
+      : tr("Average rating: {score} out of 5", { score: activeAverage });
+  const activeCategory = slotCategory(active.slot) ?? undefined;
+  const activeCount = activeRows
+    ? activeRows.length
+    : (effectiveSummary?.count ?? 0);
+
+  const finishClose = useCallback(() => {
+    if (dialog.current?.open) dialog.current.close();
+    else setHost(null);
+  }, []);
 
   useLayoutEffect(() => {
     if (host && dialog.current && !dialog.current.open)
       dialog.current.showModal();
   }, [host]);
 
+  const requestClose = useSlideOverMotion(id, open, finishClose);
+
+  const formattedDuration = formatBeatmapDuration(active.durationSeconds);
+  const formattedStars = formatBeatmapNumber(active.stars, 2);
+  const formattedBpm = formatBeatmapNumber(active.bpm, 0);
+  const hasStats =
+    formattedStars !== "—" ||
+    formattedBpm !== "—" ||
+    formattedDuration !== "—" ||
+    active.maxCombo != null;
+
+  const summarySlot = (
+    <div className="map-review-summary">
+      {effectiveSummary && activeAverage !== undefined ? (
+        <>
+          <div className="map-review-summary-main">
+            <strong className="map-review-average">
+              <span className="sr-only">{activeAverageLabel}</span>
+              <span className="map-review-average-star" aria-hidden="true">
+                {"★"}
+              </span>
+              <span aria-hidden="true">
+                {activeAverage} <small>{"/ 5"}</small>
+              </span>
+            </strong>
+            <div className="map-review-summary-copy">
+              <span aria-hidden="true">{tr("Average rating")}</span>
+              <span className="muted">
+                {tr("{count, plural, one {# rating} other {# ratings}}", {
+                  count: effectiveSummary.count,
+                })}
+              </span>
+            </div>
+          </div>
+          {ratedRows.length > 0 && (
+            <div className="map-review-bars" aria-hidden="true">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const count = ratedRows.filter(
+                  (row) => Math.round(row.rating) === star,
+                ).length;
+                const pct = Math.round((count / ratedRows.length) * 100);
+                return (
+                  <div key={star} className="map-review-bar-row">
+                    <span>
+                      {star}
+                      {"★"}
+                    </span>
+                    <div className="map-review-bar-track">
+                      <div
+                        className="map-review-bar-fill"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span>{count}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="map-review-summary-copy">
+          <span>{tr("Average rating")}</span>
+          <span className="muted">{activeAverageLabel}</span>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <>
-      {showAverage && average !== undefined && (
-        <span className="map-card-review-rating" title={averageLabel}>
-          <span className="sr-only">{averageLabel}</span>
-          <span aria-hidden="true">★ {average} / 5</span>
+      {showAverage && triggerAverage !== undefined && (
+        <span className="map-card-review-rating" title={triggerAverageLabel}>
+          <span className="sr-only">{triggerAverageLabel}</span>
+          <span aria-hidden="true">
+            {"★ "}
+            {triggerAverage}
+            {" / 5"}
+          </span>
         </span>
       )}
       <button
@@ -77,6 +255,8 @@ export function MappoolReviewButton({
           // Touch activation may leave focus on the details header. Give the
           // native dialog a return target without scrolling the map details.
           event.currentTarget.focus({ preventScroll: true });
+          setActiveEndpoint(endpoint);
+          setLoadedReviews(null);
           setHost(portalHost.current);
         }}
       >
@@ -90,86 +270,156 @@ export function MappoolReviewButton({
             className="map-review-dialog"
             aria-labelledby={`${id}-title`}
             aria-describedby={`${id}-map`}
-            onCancel={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              if (event.target === dialog.current) requestClose();
+            }}
+            onCancel={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              requestClose();
+            }}
             onClose={() => {
               setHost(null);
               trigger.current?.focus({ preventScroll: true });
             }}
           >
-            <header className="map-review-header">
-              <div className="map-review-title-wrap">
-                <span
-                  className="map-review-slot-badge"
-                  data-category={category}
-                  aria-hidden="true"
-                >
-                  {slot}
-                </span>
-                <div className="map-review-title-stack">
-                  <p className="map-review-kicker">
-                    {tr("Review map {value0}", { value0: slot })}
-                  </p>
-                  <h2 id={`${id}-title`} title={title}>
-                    {title}
-                  </h2>
-                  <p id={`${id}-map`} className="muted" title={difficulty}>
-                    {difficulty}
-                  </p>
+            <div className="map-review-shell">
+              <header className="map-review-header">
+                <div className="map-review-top-row">
+                  <div className="map-review-heading-wrap">
+                    <span className="map-review-kicker">
+                      {tr("Review map {value0}", { value0: active.slot })}
+                    </span>
+                    <span className="map-review-count-pill" aria-hidden="true">
+                      {activeCount}
+                    </span>
+                  </div>
+                  <div className="map-review-nav">
+                    {mapList.length > 1 && (
+                      <div className="map-review-step-group">
+                        <button
+                          type="button"
+                          className="secondary map-review-nav-btn"
+                          aria-label={tr("Previous map")}
+                          title={tr("Previous map")}
+                          disabled={!prevMap}
+                          onClick={() => {
+                            if (!prevMap) return;
+                            setActiveEndpoint(prevMap.endpoint);
+                            setLoadedReviews(null);
+                          }}
+                        >
+                          {"↑"}
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary map-review-nav-btn"
+                          aria-label={tr("Next map")}
+                          title={tr("Next map")}
+                          disabled={!nextMap}
+                          onClick={() => {
+                            if (!nextMap) return;
+                            setActiveEndpoint(nextMap.endpoint);
+                            setLoadedReviews(null);
+                          }}
+                        >
+                          {"↓"}
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      className="secondary map-review-close"
+                      type="button"
+                      aria-label={tr("Close")}
+                      onClick={requestClose}
+                    >
+                      {"×"}
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <button
-                className="secondary map-review-close"
-                type="button"
-                aria-label={tr("Close")}
-                onClick={() => dialog.current?.close()}
-              >
-                {"×"}
-              </button>
-            </header>
-            <div className="map-review-content">
-              <div className="map-review-summary">
-                {summary && average !== undefined ? (
-                  <>
-                    <strong className="map-review-average">
-                      <span className="sr-only">{averageLabel}</span>
+                <div className="map-review-hero">
+                  <div
+                    className="map-review-thumb"
+                    data-category={activeCategory}
+                    aria-hidden="true"
+                  >
+                    {active.setId ? (
+                      <BeatmapCover setId={active.setId} compact />
+                    ) : (
+                      <span className="map-review-thumb-fallback">
+                        {active.slot}
+                      </span>
+                    )}
+                  </div>
+                  <div className="map-review-title-stack">
+                    <div className="map-review-title-row">
                       <span
-                        className="map-review-average-star"
+                        className="map-review-slot-badge"
+                        data-category={activeCategory}
                         aria-hidden="true"
                       >
-                        ★
+                        {active.slot}
                       </span>
-                      <span aria-hidden="true">
-                        {average} <small>/ 5</small>
-                      </span>
-                    </strong>
-                    <div className="map-review-summary-copy">
-                      <span aria-hidden="true">{tr("Average rating")}</span>
-                      <span className="muted">
-                        {tr(
-                          "{count, plural, one {# rating} other {# ratings}}",
-                          {
-                            count: summary.count,
-                          },
-                        )}
-                      </span>
+                      <h2 id={`${id}-title`} title={active.title}>
+                        {active.title}
+                      </h2>
                     </div>
-                  </>
-                ) : (
-                  <div className="map-review-summary-copy">
-                    <span>{tr("Average rating")}</span>
-                    <span className="muted">{averageLabel}</span>
+                    <p
+                      id={`${id}-map`}
+                      className="map-review-hero-diff"
+                      title={active.difficulty}
+                    >
+                      {active.difficulty}
+                      {active.mapper ? ` · ${active.mapper}` : ""}
+                      {active.beatmapId ? ` · BID ${active.beatmapId}` : ""}
+                    </p>
+                    {hasStats && (
+                      <div className="map-review-stats-strip">
+                        {formattedStars !== "—" && (
+                          <span className="map-review-stat-chip is-star">
+                            {formattedStars}
+                            {" ★"}
+                          </span>
+                        )}
+                        {formattedBpm !== "—" && (
+                          <span className="map-review-stat-chip">
+                            {formattedBpm}
+                            {" BPM"}
+                          </span>
+                        )}
+                        {formattedDuration !== "—" && (
+                          <span className="map-review-stat-chip">
+                            {formattedDuration}
+                          </span>
+                        )}
+                        {active.maxCombo != null && (
+                          <span className="map-review-stat-chip">
+                            {active.maxCombo.toLocaleString(tr.locale)}
+                            {"×"}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
+              </header>
+              <div className="map-review-body">
+                <SignedMessageBoard
+                  key={active.endpoint}
+                  endpoint={active.endpoint}
+                  name={active.title}
+                  signedIn={viewer.id !== undefined}
+                  viewerId={viewer.id}
+                  showAll
+                  pinnedComposer
+                  review
+                  headerSlot={summarySlot}
+                  onMessagesChange={(rows) =>
+                    setLoadedReviews({ endpoint: active.endpoint, rows })
+                  }
+                  onChange={router.refresh}
+                />
               </div>
-              <SignedMessageBoard
-                endpoint={endpoint}
-                name={title}
-                signedIn={viewer.id !== undefined}
-                viewerId={viewer.id}
-                showAll
-                review
-                onChange={router.refresh}
-              />
             </div>
           </dialog>,
           host,
