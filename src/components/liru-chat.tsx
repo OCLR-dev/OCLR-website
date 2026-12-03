@@ -27,6 +27,7 @@ import {
   chatTurnContext,
 } from "@/lib/chat-turn-context";
 import { Avatar } from "./avatar";
+import { LiruChatIcon } from "./liru-chat-icon";
 import styles from "./liru-chat.module.css";
 
 function useAnswerSources() {
@@ -43,7 +44,7 @@ function AnswerSources() {
   const label = tr("Source");
   return (
     <details className={styles.sources}>
-      <summary>{label}</summary>
+      <summary data-count={sources.length}>{label}</summary>
       <ul aria-label={label}>
         {sources.map((part) => (
           <li key={part.id}>
@@ -110,6 +111,7 @@ function AnswerText({ text }: TextMessagePartProps) {
     </div>
   );
 }
+
 function AssistantMessage() {
   return (
     <MessagePrimitive.Root className={styles.reply}>
@@ -130,6 +132,7 @@ function AssistantMessage() {
     </MessagePrimitive.Root>
   );
 }
+
 function UserMessage({ viewer }: { viewer: User }) {
   return (
     <MessagePrimitive.Root className={styles.question}>
@@ -143,6 +146,7 @@ function UserMessage({ viewer }: { viewer: User }) {
 
 type ChatProps = {
   edition: string;
+  editionName?: string;
   suggestions: readonly string[];
   viewer: User;
 };
@@ -162,6 +166,7 @@ export function LiruChat(props: ChatProps) {
 
 function LocalChat({
   edition,
+  editionName,
   suggestions,
   viewer,
   historyKey,
@@ -219,30 +224,65 @@ function LocalChat({
     (chat.status === "submitted" ||
       last?.role !== "assistant" ||
       !last.parts.some((part) => part.type === "text" && part.text.trim()));
+  const hasMessages = chat.messages.length > 0;
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ThreadPrimitive.Root className={styles.chat}>
-        <ThreadPrimitive.Viewport
-          className={styles.history}
-          role="log"
-          aria-label={tr("Conversation")}
-        >
-          <ThreadPrimitive.Messages>
-            {({ message }) => {
-              if (message.role === "user")
-                return <UserMessage viewer={viewer} />;
-              if (message.role === "assistant") return <AssistantMessage />;
-              return null;
-            }}
-          </ThreadPrimitive.Messages>
-          {waiting && (
-            <div role="status" className={styles.pending}>
-              {tr("Loading…")}
+        <div className={styles.canvas}>
+          {!hasMessages && !waiting && (
+            <div className={styles.welcome}>
+              <div className={styles.welcomeAvatar} aria-hidden="true">
+                <LiruChatIcon size={38} />
+              </div>
+              <strong className={styles.welcomeTitle}>
+                {editionName
+                  ? `${tr("Ask Liru")} · ${editionName}`
+                  : tr("Ask Liru")}
+              </strong>
+              <p className={styles.welcomeBody}>
+                {tr(
+                  "Liru can help with public information for this OCLR season. Try asking about the schedule, rules, mappools or results.",
+                )}
+              </p>
             </div>
           )}
-        </ThreadPrimitive.Viewport>
+          <ThreadPrimitive.Viewport
+            className={styles.history}
+            role="log"
+            aria-label={tr("Conversation")}
+          >
+            <ThreadPrimitive.Messages>
+              {({ message }) => {
+                if (message.role === "user")
+                  return <UserMessage viewer={viewer} />;
+                if (message.role === "assistant") return <AssistantMessage />;
+                return null;
+              }}
+            </ThreadPrimitive.Messages>
+            {waiting && (
+              <div role="status" className={styles.pending}>
+                <Image
+                  className={styles.avatar}
+                  src="/mascot/liru/chat-wink.webp"
+                  alt=""
+                  width={34}
+                  height={34}
+                  unoptimized
+                />
+                <span className={styles.pendingBubble}>
+                  <span className={styles.pendingDots} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                  <span>{tr("Loading…")}</span>
+                </span>
+              </div>
+            )}
+          </ThreadPrimitive.Viewport>
+        </div>
         {chat.error && (
-          <div role="alert" className="notice">
+          <div role="alert" className={styles.errorBanner}>
             {chat.error.message === "401" ? (
               <a href={`/auth/osu?chat_edition=${encodeURIComponent(edition)}`}>
                 {tr("Sign in to ask Liru")}
@@ -260,12 +300,22 @@ function LocalChat({
               <ThreadPrimitive.Suggestion
                 key={question}
                 type="button"
-                className="secondary"
+                className={`secondary ${styles.suggestionChip}`}
                 prompt={question}
                 send
                 clearComposer={false}
                 disabled={busy || chat.error?.message === "401"}
               >
+                <svg
+                  className={styles.suggestionIcon}
+                  viewBox="0 0 16 16"
+                  width="11"
+                  height="11"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M8 1.2 9.7 6.3 14.8 8 9.7 9.7 8 14.8 6.3 9.7 1.2 8 6.3 6.3 8 1.2Z" />
+                </svg>
                 {question}
               </ThreadPrimitive.Suggestion>
             ))}
@@ -278,38 +328,97 @@ function LocalChat({
               rows={2}
             />
             <div className={styles.actions}>
-              {!busy && chat.messages.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.retry}
-                  onClick={() => {
-                    clearLiruHistory(historyKey);
-                    completed.clear();
-                    chat.setMessages([]);
-                    chat.clearError();
-                  }}
-                >
-                  {tr("Clear")}
-                </button>
-              )}
-              {busy ? (
-                <ComposerPrimitive.Cancel>
-                  {tr("Stop")}
-                </ComposerPrimitive.Cancel>
-              ) : (
-                <ComposerPrimitive.Send>{tr("Send")}</ComposerPrimitive.Send>
-              )}
-              {!busy &&
-                chat.messages.length > 0 &&
-                chat.error?.message !== "401" && (
+              <div className={styles.actionsLeft}>
+                {!busy && hasMessages && chat.error?.message !== "401" && (
                   <button
                     type="button"
-                    className={styles.retry}
+                    className={`secondary ${styles.retry}`}
                     onClick={() => void chat.regenerate()}
                   >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="13"
+                      height="13"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                      <path d="M21 3v6h-6" />
+                    </svg>
                     {tr("Try again")}
                   </button>
                 )}
+                {!busy && hasMessages && (
+                  <button
+                    type="button"
+                    className={`secondary ${styles.retry} ${styles.clearBtn}`}
+                    onClick={() => {
+                      clearLiruHistory(historyKey);
+                      completed.clear();
+                      chat.setMessages([]);
+                      chat.clearError();
+                    }}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="13"
+                      height="13"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 6h18" />
+                      <path d="M8 6V4h8v2" />
+                      <path d="M19 6l-1 14H6L5 6" />
+                    </svg>
+                    {tr("Clear")}
+                  </button>
+                )}
+                {(!hasMessages || busy) && (
+                  <span className={styles.composerHint}>
+                    {tr("Enter to send · Shift + Enter for newline")}
+                  </span>
+                )}
+              </div>
+              {busy ? (
+                <ComposerPrimitive.Cancel className={styles.stopBtn}>
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="11"
+                    height="11"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="10" height="10" rx="2" />
+                  </svg>
+                  {tr("Stop")}
+                </ComposerPrimitive.Cancel>
+              ) : (
+                <ComposerPrimitive.Send className={styles.sendBtn}>
+                  {tr("Send")}
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="13"
+                    height="13"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M22 2 11 13" />
+                    <path d="M22 2 15 22l-4-9-9-4Z" />
+                  </svg>
+                </ComposerPrimitive.Send>
+              )}
             </div>
           </div>
         </ComposerPrimitive.Root>

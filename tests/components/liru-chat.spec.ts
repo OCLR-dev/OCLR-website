@@ -305,7 +305,8 @@ test("visitors can open the fixed launcher after scrolling and sign in for the c
     await footer.getByRole("link", { name: "GitHub" }).click({ trial: true });
   }
   const viewport = page.viewportSize()!;
-  expect(before!.x).toBeGreaterThan(viewport.width - 90);
+  expect(before!.x + before!.width).toBeGreaterThan(viewport.width - 40);
+  expect(before!.x).toBeGreaterThan(viewport.width - 220);
   expect(before!.y).toBeGreaterThan(viewport.height - 90);
   await launcher.click();
   await expect(page.getByRole("dialog").getByRole("link")).toHaveAttribute(
