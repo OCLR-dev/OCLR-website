@@ -189,11 +189,36 @@ test("the map review dialog submits a star rating and signed text", async ({
   await page.getByRole("button", { name: "Compact table" }).click();
   await page.locator("tr#map-entry-0-0 .map-open-button").click();
   const details = page.locator("dialog.map-dialog");
-  await details.getByRole("button", { name: "Review map NM1" }).click();
+  const reviewTrigger = details.getByRole("button", { name: "Review map NM1" });
+  await reviewTrigger.scrollIntoViewIfNeeded();
+  const scrollPositions = () =>
+    details.evaluate((node) => ({
+      page: document.scrollingElement?.scrollTop ?? 0,
+      details: node.querySelector(".map-dialog-body")?.scrollTop ?? 0,
+    }));
+  const before = await scrollPositions();
+  if (isMobile) {
+    expect(before.page).toBeGreaterThan(0);
+    expect(before.details).toBeGreaterThan(0);
+    await reviewTrigger.tap();
+  } else {
+    await reviewTrigger.click();
+  }
   await expect(dialog).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(details.locator(".map-review-dialog")).toHaveCount(0);
+  await expect.poll(scrollPositions).toEqual(before);
+  if (isMobile) {
+    await expect(dialog.getByText("No comments yet.")).toBeVisible();
+    await dialog.getByLabel("Your review").tap();
+    await expect.poll(scrollPositions).toEqual(before);
+    await dialog.getByRole("button", { name: "Close", exact: true }).tap();
+  } else {
+    await page.keyboard.press("Escape");
+  }
   await expect(dialog).toHaveCount(0);
   await expect(details).toBeVisible();
+  await expect(reviewTrigger).toBeFocused();
+  await expect.poll(scrollPositions).toEqual(before);
 });
 
 test("pool fragments restore the selected public pool across navigation", async ({

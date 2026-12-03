@@ -189,6 +189,7 @@ export function MappoolBrowser({
   headingLevel?: 2 | 4 | 5;
 }) {
   const tr = useAppTranslations();
+  const browser = useRef<HTMLDivElement>(null);
   function reviewAction(entry: Entry, showAverage = false) {
     if (!reviewViewer || !pool.publishedAt) return null;
     const summary = reviewSummaries?.[entry.id];
@@ -201,6 +202,7 @@ export function MappoolBrowser({
         viewer={reviewViewer}
         summary={summary?.beatmapId === entry.beatmapId ? summary : undefined}
         showAverage={showAverage}
+        portalHost={browser}
       />
     );
   }
@@ -278,7 +280,7 @@ export function MappoolBrowser({
         baseStars.length
       : null;
   return (
-    <div className={`mappool-browse ${styles.browse}`}>
+    <div ref={browser} className={`mappool-browse ${styles.browse}`}>
       <div className={`pool-summary ${styles.summary}`}>
         <span role="status">
           <strong>{entries.length}</strong> / {pool.entries.length}{" "}
