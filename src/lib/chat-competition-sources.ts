@@ -159,7 +159,7 @@ export async function poolSources(edition: Edition): Promise<ChatSource[]> {
     },
     ...pools.flatMap((pool) =>
       pool.maps.map((text) => ({
-        url: `${url}/${encodeURIComponent(pool.id)}`,
+        url: `${url}?pool=${encodeURIComponent(pool.id)}`,
         title: pool.name,
         text,
       })),
