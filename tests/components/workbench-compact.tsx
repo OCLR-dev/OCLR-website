@@ -56,6 +56,16 @@ const data: SelectionWorkspace = {
   asOf: date,
   rounds: [
     { id: "round", name: "Grand Final", stage: "knockout", position: 1 },
+    ...(params.has("exhibitionRound")
+      ? [
+          {
+            id: "exhibition",
+            name: "Show Match",
+            stage: "exhibition" as const,
+            position: 1,
+          },
+        ]
+      : []),
     ...(params.has("multipleRounds")
       ? [
           {

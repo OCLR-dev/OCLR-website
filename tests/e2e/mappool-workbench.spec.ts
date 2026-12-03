@@ -140,16 +140,12 @@ test.describe("private Pooler/Tester selection workbench", () => {
           .getByRole("checkbox", { name: new RegExp(round.name) })
           .check();
       await page
-        .getByRole("button", { name: "Preview candidates", exact: true })
+        .getByRole("button", { name: "Add candidate maps", exact: true })
         .click();
       await expect(page.getByText(/Row 2 · Invalid BID/)).toBeVisible();
-      await expect(page.getByText(/Row 3 · Duplicate/)).toBeVisible();
-      await page
-        .getByRole("button", {
-          name: "Add selected candidates (2)",
-          exact: true,
-        })
-        .click();
+      await expect(
+        page.getByText("Added 2 maps; skipped 1 existing maps."),
+      ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Candidate maps (2)", exact: true }),
       ).toBeVisible();
