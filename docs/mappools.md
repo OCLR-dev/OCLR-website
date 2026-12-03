@@ -87,7 +87,23 @@ links alongside the release date. Unpublishing the pool hides both links.
 
 Published maps appear directly at `/tournaments/[edition]/mappools`. Following the approved historical-card design (#794), keyboard-accessible pool tabs show one published pool at a time, ordered by Group Stage, Knockout Stage and Exhibition, with its stage, distinct authored round name and release date. Duplicate pool names include their stage/round context. Selecting a pool adds its stable `#pool-<id>` fragment to the overview URL. Opening an overview link selects that published pool, or defaults to the first pool if the fragment is absent or unavailable. Each pool also has its own detail URL. The card and table controls use `#pool-<id>/cards` and `#pool-<id>/compact` so a shared link restores the view. Search, sorting and view controls share one toolbar, followed by underline Mod tabs. Switching pools resets that pool's browser; it performs no writes or provider requests. Cards use the same MapCardBand styling as S10 (#847), including its full-width star rail, cover proportions, title size and actions. They remain horizontal above 640px; on smaller phones the 16:9 cover sits above the map information. Full titles and further values remain available in Details. Base SR remains separate from saved provider-calculated Mod SR; NM uses Base SR, and unknown FM/TB mods remain variable. Current and historical pools share the compact table, with SR, BPM, length, CS, AR and OD. Long titles scroll on hover or keyboard focus. Historical tables retain the recorded values and source notes.
 
-Admin and Mappooler assignments grant access to `/admin/tournaments/[edition]/mappools`. Create independently named/ordered rounds under Group Stage or Knockout Stage, then draft pools. NM/HD/HR/DT/FM/TB slots have database-unique category/index positions. FM is disabled unless explicitly configured as Free Mod or Force Mod; enter only approved restrictions. Changing category/index, replacing/removing a map, reordering, refreshing metadata and publishing are automatically audited and require the current pool version. Routine saves apply directly; publication and removal retain explicit confirmation. Conflicting edits return 409 and refresh the editor.
+Admin and Mappooler assignments grant access to `/admin/tournaments/[edition]/mappools`. Create independently named/ordered rounds under Group Stage or Knockout Stage, then draft pools. NM/HD/HR/DT/FM/TB slots have database-unique category/index positions. Changing category/index, replacing/removing a map, reordering, refreshing metadata and publishing are automatically audited and require the current pool version. Routine saves apply directly; publication and removal retain explicit confirmation. Conflicting edits return 409 and refresh the editor.
+
+Set **Free Mod** or **Force Mod** and any approved restrictions in **Tournament
+settings → General → Mappool FM policy**. The policy applies to every saved pool
+in the edition and to practice and result review. A tournament administrator
+changes it through the revisioned settings save, and the audit records the old
+and new values. Reviewed result snapshots retain the policy recorded at review.
+
+Migration `0152_edition_fm_policy` copies the legacy policy from a published pool
+with FM slots when one exists. Otherwise it prefers a configured pool with FM
+slots, then a published configured pool, then a configured draft. The earliest
+publication takes precedence among equivalent published pools, and the most
+recently updated draft takes precedence among equivalent drafts. Editions
+without a saved pool policy start with Free Mod and empty restrictions. Historical
+archive entries and former per-pool values remain available for their original
+records.
+
 
 Paste a numeric beatmap ID or canonical osu! difficulty URL to preview the cover, artist/title, difficulty, mapper, base stars, BPM and duration before saving. Song metadata is read-only. The protected same-origin `/api/admin/tournaments/[edition]/mappools/preview` endpoint requires edition-scoped Admin/Mappooler access. Input changes cancel old requests; collapsed map editors perform no lookup. Mod categories remain tournament slot labels, and the displayed base rating is not a mod-adjusted calculation. Public reads never calculate, backfill or modify published maps.
 
@@ -216,7 +232,7 @@ map details use the same selection. HD, HR and DT slots default to their named M
 when no explicit calculation combination is saved; a saved complete combination takes precedence.
 NM stays at base values. Unknown TB/ACE configurations remain variable. FM offers
 **HD, HR or EZ, one at a time**, with no DT option. This display choice is
-independent of the pool's Free Mod / Force Mod policy and never changes allowed
+independent of the tournament’s Free Mod / Force Mod policy and never changes allowed
 competition Mods, slots or saved pool settings. Missing official SR shows Not
 calculated; known base parameters still convert independently. Changing selection
 cannot reuse another selection's SR. Unselected FM and unknown TB retain visibly
@@ -521,8 +537,8 @@ select individual maps or all visible maps (up to 50 per save). Sources include
 published archive pools and released saved pools from completed public editions;
 the current edition, private editions, draft pools and archive entries without
 a usable recorded map identity are excluded. Historical categories outside the
-supported NM/HD/HR/DT/FM/TB slots are not selectable. Configure the destination FM
-policy explicitly before selecting FM maps.
+supported NM/HD/HR/DT/FM/TB slots are not selectable. Imported FM slots use the
+destination tournament’s FM policy.
 
 Saving verifies current official map metadata and appends maps after the last
 saved position in each original category. It preserves existing gaps and rejects

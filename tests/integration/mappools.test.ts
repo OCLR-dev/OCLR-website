@@ -17,6 +17,7 @@ import {
   captainDiscordBindings,
   captains,
   discordMappoolDeliveries,
+  editionEvents,
   editionState,
   fixtures,
   teams,
@@ -36,6 +37,7 @@ import { mappoolCommand } from "../../src/lib/mappools";
 import { drainDiscordMappools } from "../../src/lib/discord-mappool-delivery";
 import { saveDiscordResultSettings } from "../../src/lib/discord-result-settings";
 import { tournamentCommand } from "../../src/lib/tournaments";
+import { readTournament } from "../../src/lib/tournament-reads";
 import {
   changeMappoolReview,
   postMappoolReview,
@@ -199,6 +201,24 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
         data.rounds.find((r) => r.name === roundName && r.stage === stage)!.id,
     )!;
   }
+  async function fmSetting(actor: typeof admin, restrictions: string) {
+    const { revision, edition: current } = (await readTournament(
+      edition.slug,
+    ))!;
+    return tournamentCommand(actor, edition.slug, {
+      ...confirm,
+      action: "general",
+      expectedRevision: revision,
+      name: current.name,
+      season: current.season,
+      summary: current.summary,
+      status: current.status,
+      timeZone: current.timeZone,
+      branding: current.branding,
+      fmPolicy: { fmMode: "force_mod", fmRestrictions: restrictions },
+    });
+  }
+
   const add = (
     poolId: string,
     expectedVersion: number,
@@ -507,19 +527,11 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
   });
   it("saves complete FM preview variants through authorized refresh and serves them without provider calls", async () => {
     const pool = await create();
-    let data = await mappoolCommand(mapper, edition.slug, {
-      ...confirm,
-      action: "pool_settings",
-      poolId: pool.id,
-      expectedVersion: 0,
-      name: pool.name,
-      fmMode: "force_mod",
-      fmRestrictions: "Synthetic HR-only competition policy",
-    });
-    data = await mappoolCommand(
+    await fmSetting(admin, "Synthetic HR-only competition policy");
+    let data = await mappoolCommand(
       mapper,
       edition.slug,
-      add(pool.id, data.pools[0].version, 1, "FM", "85175"),
+      add(pool.id, pool.version, 1, "FM", "85175"),
     );
     const entry = data.entries[0];
     vi.mocked(fetchBeatmap).mockResolvedValue({
@@ -785,24 +797,29 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       (await mappoolWorkspace(mapper, edition.slug)).pools[0].version,
     ).toBe(1);
   });
-  it("supports explicit FM policies, replacement, ordering, removal and audited publication revisions", async () => {
+  it("inherits the audited edition FM policy and supports replacement, ordering and publication", async () => {
     const pool = await create();
+    expect(pool.fmMode).toBe("free_mod");
     await expect(
-      mappoolCommand(mapper, edition.slug, add(pool.id, 0, 1, "FM")),
-    ).rejects.toMatchObject({ status: 409 });
-    let data = await mappoolCommand(mapper, edition.slug, {
-      ...confirm,
-      action: "pool_settings",
-      poolId: pool.id,
-      expectedVersion: 0,
-      name: pool.name,
-      fmMode: "force_mod",
-      fmRestrictions: "Synthetic test policy only",
+      fmSetting(mapper, "No tournament settings access"),
+    ).rejects.toMatchObject({
+      status: 403,
     });
-    data = await mappoolCommand(
+    await expect(
+      mappoolCommand(mapper, edition.slug, {
+        ...confirm,
+        action: "pool_settings",
+        poolId: pool.id,
+        expectedVersion: pool.version,
+        name: pool.name,
+        fmMode: "force_mod",
+        fmRestrictions: "",
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    let data = await mappoolCommand(
       mapper,
       edition.slug,
-      add(pool.id, data.pools[0].version, 1, "FM"),
+      add(pool.id, pool.version, 1, "FM"),
     );
     data = await mappoolCommand(
       mapper,
@@ -839,6 +856,49 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       expectedVersion: data.pools[0].version,
       published: true,
     });
+    const second = await create(
+      "knockout",
+      edition.slug,
+      "Synthetic Second Round",
+    );
+    await expect(
+      fmSetting(admin, "Synthetic test policy only"),
+    ).resolves.toMatchObject({
+      revision: 1,
+      fmPolicy: {
+        fmMode: "force_mod",
+        fmRestrictions: "Synthetic test policy only",
+      },
+    });
+    const inherited = await mappoolWorkspace(mapper, edition.slug);
+    expect(inherited.pools).toHaveLength(2);
+    for (const item of inherited.pools) {
+      expect(item).toMatchObject({
+        fmMode: "force_mod",
+        fmRestrictions: "Synthetic test policy only",
+      });
+    }
+    expect(inherited.pools.find(({ id }) => id === second.id)?.version).toBe(
+      second.version,
+    );
+    expect(
+      await db()
+        .select()
+        .from(editionEvents)
+        .where(eq(editionEvents.kind, "tournament_general")),
+    ).toMatchObject([
+      {
+        detail: {
+          before: { fmPolicy: { fmMode: "free_mod", fmRestrictions: "" } },
+          after: {
+            fmPolicy: {
+              fmMode: "force_mod",
+              fmRestrictions: "Synthetic test policy only",
+            },
+          },
+        },
+      },
+    ]);
     const [published] = await publicMappools(edition.slug, pool.id);
     expect(published.fmMode).toBe("force_mod");
     expect(published.fmRestrictions).toBe("Synthetic test policy only");
@@ -846,7 +906,7 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       ...confirm,
       action: "entry_remove",
       poolId: pool.id,
-      expectedVersion: data.pools[0].version,
+      expectedVersion: data.pools.find(({ id }) => id === pool.id)!.version,
       entryId: nm[0].id,
     });
     expect(
@@ -854,12 +914,14 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
         (e) => e.id === nm[0].id,
       ),
     ).toBe(false);
-    expect(data.pools[0].publishedAt).not.toBeNull();
+    expect(
+      data.pools.find(({ id }) => id === pool.id)!.publishedAt,
+    ).not.toBeNull();
     data = await mappoolCommand(mapper, edition.slug, {
       ...confirm,
       action: "pool_publish",
       poolId: pool.id,
-      expectedVersion: data.pools[0].version,
+      expectedVersion: data.pools.find(({ id }) => id === pool.id)!.version,
       published: false,
     });
     expect(await publicMappools(edition.slug, pool.id)).toEqual([]);
@@ -868,17 +930,8 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       ...confirm,
       action: "entry_remove",
       poolId: pool.id,
-      expectedVersion: data.pools[0].version,
+      expectedVersion: data.pools.find(({ id }) => id === pool.id)!.version,
       entryId: fm.id,
-    });
-    await mappoolCommand(mapper, edition.slug, {
-      ...confirm,
-      action: "pool_settings",
-      poolId: pool.id,
-      expectedVersion: data.pools[0].version,
-      name: pool.name,
-      fmMode: null,
-      fmRestrictions: "",
     });
     const events = await db()
       .select()
@@ -1772,8 +1825,6 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       poolId: pool.id,
       expectedVersion: 1,
       name: "Synthetic published settings",
-      fmMode: "free_mod",
-      fmRestrictions: "Synthetic FM restrictions",
     };
     await expect(
       mappoolCommand(mapper, edition.slug, settings),
@@ -1792,8 +1843,8 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
     const [published] = await publicMappools(edition.slug, pool.id);
     expect(published).toMatchObject({
       name: settings.name,
-      fmMode: settings.fmMode,
-      fmRestrictions: settings.fmRestrictions,
+      fmMode: "free_mod",
+      fmRestrictions: "",
     });
     expect(updated.pools[0]).toMatchObject({
       publishedAt: released.pools[0].publishedAt,

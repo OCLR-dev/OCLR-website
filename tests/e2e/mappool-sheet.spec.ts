@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { eq, sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
-import { mappoolEntries, mappools } from "../../src/db/schema";
+import { editionState, mappoolEntries, mappools } from "../../src/db/schema";
 import { categories, slotLabel } from "../../src/lib/mappool-model";
 import { mappoolCommand } from "../../src/lib/mappools";
 import { assertTestDatabase } from "../database";
@@ -39,14 +39,13 @@ test.describe("published mappool mainsheet", () => {
       name: "Synthetic Released 30-Map Pool",
     });
     const poolId = data.pools[0].id;
-    await command({
-      action: "pool_settings",
-      poolId,
-      expectedVersion: 0,
-      name: "Synthetic Released 30-Map Pool",
-      fmMode: "free_mod",
-      fmRestrictions: "Synthetic published mod restrictions.",
-    });
+    await db()
+      .update(editionState)
+      .set({
+        fmMode: "free_mod",
+        fmRestrictions: "Synthetic published mod restrictions.",
+      })
+      .where(eq(editionState.slug, "test-cup"));
     data = await command({
       action: "pool_create",
       roundId,

@@ -1,4 +1,5 @@
 "use client";
+import { fmModeNames, type FmPolicy } from "@/lib/mappool-model";
 import { ezScoreMultiplierSchema } from "@/lib/statistics-score";
 import { coachingEnabled } from "@/lib/editions";
 import {
@@ -50,7 +51,12 @@ import styles from "./tournament-editor.module.css";
 
 type Workspace = Pick<
   Awaited<ReturnType<typeof tournamentForAdmin>>,
-  "edition" | "revision" | "applications" | "registrationPaused" | "readiness"
+  | "edition"
+  | "revision"
+  | "applications"
+  | "registrationPaused"
+  | "readiness"
+  | "fmPolicy"
 >;
 type Identity = Pick<
   Edition,
@@ -417,6 +423,8 @@ function Save({
   );
 }
 
+const defaultFmPolicy: FmPolicy = { fmMode: "free_mod", fmRestrictions: "" };
+
 function General({ data, saved }: EditorProps) {
   const tr = useAppTranslations();
 
@@ -450,6 +458,16 @@ function General({ data, saved }: EditorProps) {
   const [appearance, setAppearance] = useState(
     data.edition.defaultAppearance ?? "site",
   );
+  const savedFmPolicy = data.fmPolicy ?? defaultFmPolicy;
+  const [fmPolicy, setFmPolicy] = useState(savedFmPolicy);
+  const [previousFmPolicy, setPreviousFmPolicy] = useState(savedFmPolicy);
+  if (
+    previousFmPolicy.fmMode !== savedFmPolicy.fmMode ||
+    previousFmPolicy.fmRestrictions !== savedFmPolicy.fmRestrictions
+  ) {
+    setPreviousFmPolicy(savedFmPolicy);
+    setFmPolicy(savedFmPolicy);
+  }
   return (
     <ReadOnlyFields>
       <section className={`general-settings form-stack ${styles.sectionStack}`}>
@@ -503,6 +521,46 @@ function General({ data, saved }: EditorProps) {
             </select>
           </label>
         </IdentityFields>
+
+        <fieldset className="settings-card form-stack">
+          <legend className={styles.visuallyHiddenLegend}>
+            {tr("Mappool FM policy")}
+          </legend>
+          <div className={styles.cardHeader}>
+            <h2 className={styles.cardTitle}>{tr("Mappool FM policy")}</h2>
+          </div>
+          <div className={styles.grid2}>
+            <label className="field">
+              <span>{tr("FM mode")}</span>
+              <select
+                value={fmPolicy.fmMode}
+                onChange={(e) =>
+                  setFmPolicy({
+                    ...fmPolicy,
+                    fmMode: e.target.value as FmPolicy["fmMode"],
+                  })
+                }
+              >
+                <option value="free_mod">{fmModeNames.free_mod}</option>
+                <option value="force_mod">{fmModeNames.force_mod}</option>
+              </select>
+              <span className="muted small">
+                {tr("Applies to all mappools in this tournament.")}
+              </span>
+            </label>
+            <label className="field">
+              <span>{tr("FM restrictions (optional)")}</span>
+              <textarea
+                rows={2}
+                value={fmPolicy.fmRestrictions}
+                onChange={(e) =>
+                  setFmPolicy({ ...fmPolicy, fmRestrictions: e.target.value })
+                }
+                maxLength={2000}
+              />
+            </label>
+          </div>
+        </fieldset>
 
         <div className={`${styles.grid2} ${styles.generalCards}`}>
           <fieldset className="settings-card form-stack">
@@ -589,6 +647,7 @@ function General({ data, saved }: EditorProps) {
             ...value,
             status,
             coachesEnabled,
+            fmPolicy,
             ezScoreMultiplier:
               ezMultiplier === ""
                 ? data.edition.ezScoreMultiplier === undefined

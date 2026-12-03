@@ -20,7 +20,7 @@ createRoot(document.getElementById("root")!).render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
       <ExhibitionPoolImport
         slug="synthetic"
-        pool={{ id: "synthetic-pool", version: 1, fmMode: "free_mod" }}
+        pool={{ id: "synthetic-pool", version: 1 }}
         onFeedback={() => {}}
       />
     </NextIntlClientProvider>

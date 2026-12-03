@@ -173,8 +173,6 @@ export async function mappoolCommand(
         .from(mappoolEntries)
         .where(eq(mappoolEntries.poolId, pool.id));
       importSlots = validateImport(c, existing);
-      if (importSlots.some((slot) => slot.category === "FM") && !pool.fmMode)
-        throw new HttpError(409, "Configure FM before importing FM slots.");
       ids = importSlots.map((slot) => slot.beatmapId);
     } else {
       const entries = await db()
@@ -798,8 +796,6 @@ export async function mappoolCommand(
         );
         const selectedMaps = new Set<string>();
         for (const map of source.maps) {
-          if (map.category === "FM" && !pool.fmMode)
-            throw new HttpError(409, "Configure FM before importing FM slots.");
           if (
             entries.some(
               (entry) =>
@@ -864,8 +860,6 @@ export async function mappoolCommand(
             409,
             "The pool changed. Refresh and try importing again.",
           );
-        if (slots.some((slot) => slot.category === "FM") && !pool.fmMode)
-          throw new HttpError(409, "Configure FM before importing FM slots.");
         await tx.insert(mappoolEntries).values(
           importedEntries.map(({ slot, snapshot }) => ({
             ...slot,
@@ -903,8 +897,6 @@ export async function mappoolCommand(
               .where(eq(mappoolEntries.id, entry!.id));
           }
         } else {
-          if (c.category === "FM" && !pool.fmMode)
-            throw new HttpError(409, "Configure FM first.");
           let moved;
           try {
             moved = moveMappoolEntries(
@@ -929,15 +921,9 @@ export async function mappoolCommand(
               .where(eq(mappoolEntries.id, entry.id));
         }
       } else if (c.action === "pool_settings") {
-        if (!c.fmMode && entries.some((e) => e.category === "FM"))
-          throw new HttpError(409, "Remove FM slots before disabling FM.");
         await tx
           .update(mappools)
-          .set({
-            name: c.name,
-            fmMode: c.fmMode,
-            fmRestrictions: c.fmMode ? c.fmRestrictions : "",
-          })
+          .set({ name: c.name })
           .where(eq(mappools.id, pool.id));
       } else if (c.action === "pool_publish") {
         if (c.published && !entries.length)
@@ -981,11 +967,6 @@ export async function mappoolCommand(
             .set({ metadata: metadata!, metadataFetchedAt: metadataFetchedAt! })
             .where(eq(mappoolEntries.id, c.entryId));
         else {
-          if (c.category === "FM" && !pool.fmMode)
-            throw new HttpError(
-              409,
-              "Choose Free Mod or Force Mod before adding FM slots.",
-            );
           const values = {
             category: c.category,
             position: c.position,

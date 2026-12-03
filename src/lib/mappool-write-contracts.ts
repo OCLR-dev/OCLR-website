@@ -129,8 +129,6 @@ const mappoolRequest = z.discriminatedUnion("action", [
       ...versioned,
       action: z.literal("pool_settings"),
       name,
-      fmMode: z.enum(["free_mod", "force_mod"]).nullable(),
-      fmRestrictions: z.string().trim().max(2000),
     })
     .strict(),
   z

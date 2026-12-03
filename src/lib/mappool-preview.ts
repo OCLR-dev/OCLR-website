@@ -80,14 +80,6 @@ export async function previewMappoolBatch(
     .select({ rules: tournamentRounds.scoringRules })
     .from(tournamentRounds)
     .where(eq(tournamentRounds.id, pool.roundId));
-  rows = rows.map((r) => ({
-    ...r,
-    error:
-      r.error ??
-      (r.category === "FM" && !pool.fmMode
-        ? "Configure Free Mod or Force Mod first."
-        : null),
-  }));
   const ids = rows.filter((r) => !r.error).map((r) => r.beatmapId!);
   const snapshots = ids.length
     ? await fetchBeatmaps(ids)

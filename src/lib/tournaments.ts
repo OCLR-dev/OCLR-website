@@ -143,6 +143,13 @@ export async function tournamentCommand(
     // Draft locks protect roster/pick structure, not versioned tournament content.
     // Existing applications keep their original revision and acknowledgments.
     const e = current.edition;
+    const beforeFmPolicy = {
+      fmMode: state.fmMode,
+      fmRestrictions: state.fmRestrictions,
+    };
+    const fmPolicy =
+      c.action === "general" ? (c.fmPolicy ?? beforeFmPolicy) : beforeFmPolicy;
+    const fmSettingsChanged = !isDeepStrictEqual(beforeFmPolicy, fmPolicy);
     let next: Edition = e;
     let registrationPausedAt = state.registrationPausedAt;
     if (c.action === "resolve-archive-staff") {
@@ -501,6 +508,7 @@ export async function tournamentCommand(
     void _slug;
     if (
       isDeepStrictEqual(next, e) &&
+      !fmSettingsChanged &&
       Boolean(registrationPausedAt) === Boolean(state.registrationPausedAt)
     )
       return;
@@ -522,6 +530,7 @@ export async function tournamentCommand(
         configurationVersion: revision,
         configurationUpdatedAt: new Date(),
         registrationPausedAt,
+        ...fmPolicy,
       })
       .where(eq(editionState.slug, slug));
     await tx.insert(editionEvents).values({
@@ -553,11 +562,13 @@ export async function tournamentCommand(
           configuration: state.configuration,
           revision: current.revision,
           registrationPaused: Boolean(state.registrationPausedAt),
+          ...(fmSettingsChanged ? { fmPolicy: beforeFmPolicy } : {}),
         },
         after: {
           configuration,
           revision,
           registrationPaused: Boolean(registrationPausedAt),
+          ...(fmSettingsChanged ? { fmPolicy } : {}),
         },
       },
     });

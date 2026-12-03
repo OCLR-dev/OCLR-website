@@ -11,7 +11,7 @@ export function ExhibitionPoolImport({
   onFeedback,
 }: {
   slug: string;
-  pool: { id: string; version: number; fmMode: string | null };
+  pool: { id: string; version: number };
   onFeedback: (message: string, failed?: boolean) => void;
 }) {
   const tr = useAppTranslations();
@@ -238,28 +238,12 @@ export function ExhibitionPoolImport({
                   <p className="muted">{tr("No matching maps.")}</p>
                 )}
               </fieldset>
-              {source.maps.some(
-                (map) => selected.includes(map.key) && map.category === "FM",
-              ) &&
-                !pool.fmMode && (
-                  <p className="notice">
-                    {tr("Configure FM before importing FM slots.")}
-                  </p>
-                )}
               <div className="actions">
                 <ConfirmMutation
                   label={tr("Add selected maps")}
                   title={tr("Add selected maps")}
                   requireConfirmation={false}
-                  canConfirm={
-                    selected.length > 0 &&
-                    selected.length <= 50 &&
-                    (Boolean(pool.fmMode) ||
-                      !source.maps.some(
-                        (map) =>
-                          selected.includes(map.key) && map.category === "FM",
-                      ))
-                  }
+                  canConfirm={selected.length > 0 && selected.length <= 50}
                   url={`/api/admin/tournaments/${slug}/mappools`}
                   payload={{
                     action: "history_import",

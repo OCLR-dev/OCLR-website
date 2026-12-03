@@ -25,6 +25,62 @@ import bootstrap from "../../drizzle/legacy-editions.json" with { type: "json" }
 import s10Archive from "../../docs/imports/s10-archive.json" with { type: "json" };
 const base = process.env.TEST_DATABASE_URL;
 
+describe.skipIf(!base)("edition FM policy migration", () => {
+  it("adopts a released FM policy ahead of competing drafts and keeps legacy pool rows", async () =>
+    isolated(async (pool) => {
+      const folder = mkdtempSync(join(tmpdir(), "oclr-before-edition-fm-"));
+      try {
+        cpSync("drizzle", folder, { recursive: true });
+        const path = join(folder, "meta/_journal.json");
+        const journal = JSON.parse(readFileSync(path, "utf8"));
+        journal.entries = journal.entries.filter(
+          (entry: { idx: number }) => entry.idx < 152,
+        );
+        writeFileSync(path, JSON.stringify(journal));
+        await migrate(drizzle(pool), { migrationsFolder: folder });
+        await pool.query(`
+          INSERT INTO edition_state (slug) VALUES ('fm-test-cup'), ('fm-test-empty');
+          INSERT INTO tournament_stages (edition_slug, kind) VALUES ('fm-test-cup', 'group');
+          INSERT INTO tournament_rounds (stage_id, edition_slug, name, position)
+          SELECT id, edition_slug, 'Synthetic round', 1 FROM tournament_stages WHERE edition_slug = 'fm-test-cup';
+          INSERT INTO mappools (edition_slug, round_id, name, fm_mode, fm_restrictions, published_at)
+          SELECT r.edition_slug, r.id, p.name, p.mode::fm_mode, p.restrictions, p.published::timestamptz
+          FROM tournament_rounds r CROSS JOIN (VALUES
+            ('Published FM', 'force_mod', 'HD or HR', '2026-01-02T00:00:00Z'),
+            ('Published without FM', 'free_mod', 'Other rule', '2026-01-01T00:00:00Z'),
+            ('Draft FM', 'free_mod', 'Draft rule', NULL)
+          ) AS p(name, mode, restrictions, published)
+          WHERE r.edition_slug = 'fm-test-cup';
+          INSERT INTO mappool_entries (pool_id, category, position, beatmap_id, metadata)
+          SELECT id, 'FM', 1, 123, '{}' FROM mappools WHERE name IN ('Published FM', 'Draft FM');
+        `);
+        const before = (
+          await pool.query("SELECT * FROM mappools ORDER BY name")
+        ).rows;
+        await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
+        expect(
+          (
+            await pool.query(
+              "SELECT slug, fm_mode, fm_restrictions FROM edition_state WHERE slug LIKE 'fm-test-%' ORDER BY slug",
+            )
+          ).rows,
+        ).toEqual([
+          {
+            slug: "fm-test-cup",
+            fm_mode: "force_mod",
+            fm_restrictions: "HD or HR",
+          },
+          { slug: "fm-test-empty", fm_mode: "free_mod", fm_restrictions: "" },
+        ]);
+        expect(
+          (await pool.query("SELECT * FROM mappools ORDER BY name")).rows,
+        ).toEqual(before);
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    }));
+});
+
 describe.skipIf(!base)("historical analysis index upgrade (#911)", () => {
   it("upgrades 0079 facts without changing source JSONB, revisions or saved payloads", async () =>
     isolated(async (pool) => {
@@ -401,16 +457,18 @@ describe.skipIf(!base)("S10 stored pool-name correction (#261)", () => {
           await pool.query("SELECT * FROM edition_state ORDER BY slug")
         ).rows;
         expect(stateAfter).toEqual(
-          stateBefore.map((row) =>
-            row.slug === "s10"
+          stateBefore.map((row) => ({
+            ...row,
+            fm_mode: "free_mod",
+            fm_restrictions: "",
+            ...(row.slug === "s10"
               ? {
-                  ...row,
                   configuration: expected,
                   configuration_version: 8,
                   configuration_updated_at: expect.any(Date),
                 }
-              : row,
-          ),
+              : {}),
+          })),
         );
         expect(
           (

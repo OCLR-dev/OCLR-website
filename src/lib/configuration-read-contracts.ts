@@ -1,5 +1,6 @@
 import type { Edition, EditionConfiguration } from "./editions";
 import type { EligibilityVerification } from "./eligibility-model";
+import type { FmPolicy } from "./mappool-model";
 import type { PublicNewsItem } from "./public-news-model";
 
 export type SavedTournament = {
@@ -71,6 +72,7 @@ export type ConfigurationReadContracts = {
   publicNewsModel: { editions: Edition[]; items: PublicNewsItem[] };
   ownRegistrationForm: SavedTournament | PublicConfiguration;
   tournamentForAdmin: {
+    fmPolicy?: FmPolicy;
     applications: number;
     readiness: { label: string; ready: boolean }[];
     links: { href: string; label: string; group: string; exact: boolean }[];

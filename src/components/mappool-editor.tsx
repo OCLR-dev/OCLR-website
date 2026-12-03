@@ -142,8 +142,6 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
   const tr = useAppTranslations();
 
   const [name, setName] = useState(pool.name);
-  const [fmMode, setFmMode] = useState<string>(pool.fmMode ?? "");
-  const [fmRestrictions, setRestrictions] = useState(pool.fmRestrictions);
   return (
     <ReadOnlyFields>
       <div className="form-stack mappool-settings-card">
@@ -156,25 +154,7 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
               maxLength={80}
             />
           </label>
-          <label className="field">
-            <span>{tr("FM policy")}</span>
-            <select value={fmMode} onChange={(e) => setFmMode(e.target.value)}>
-              <option value="">{tr("Disabled")}</option>
-              <option value="free_mod">{fmModeNames.free_mod}</option>
-              <option value="force_mod">{fmModeNames.force_mod}</option>
-            </select>
-          </label>
         </div>
-        {(fmMode || fmRestrictions) && (
-          <label className="field">
-            <span>{tr("Approved FM restrictions")}</span>
-            <textarea
-              value={fmRestrictions}
-              onChange={(e) => setRestrictions(e.target.value)}
-              maxLength={2000}
-            />
-          </label>
-        )}
         <div className="mappool-form-footer">
           <Save
             change={change}
@@ -185,8 +165,6 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
               poolId: pool.id,
               expectedVersion: pool.version,
               name,
-              fmMode: fmMode || null,
-              fmRestrictions,
             }}
           />
         </div>
@@ -900,11 +878,7 @@ function MappoolEditorContent({
   );
   const selectedCategory = category;
   const hasTaskTabs = taskTabs.length > 1;
-  const canAdd =
-    editable &&
-    !readOnly &&
-    activeTask === "maps" &&
-    (addCategory !== "FM" || Boolean(pool?.fmMode));
+  const canAdd = editable && !readOnly && activeTask === "maps";
   const replayEntry = replayTarget
     ? poolEntries.find(
         (entry) =>
@@ -1388,63 +1362,58 @@ function MappoolEditorContent({
                 aria-labelledby={`${id}-mods-${category}`}
                 tabIndex={0}
               >
-                {editable &&
-                  !readOnly &&
-                  editingEntry === "new" &&
-                  (addCategory !== "FM" || pool.fmMode) && (
-                    <section
-                      id={`${id}-add-${addCategory}`}
-                      className="mappool-inline-editor mappool-add-editor"
-                      data-category={addCategory}
-                      aria-label={tr("Add beatmap")}
-                    >
-                      <div className="mappool-inline-heading">
-                        <div className="mappool-inline-heading-main">
-                          <span
-                            className="mappool-slot-badge"
-                            data-category={addCategory}
-                          >
-                            {addCategory}
-                          </span>
-                          <h4>
-                            {tr("Add a {category} beatmap", {
-                              category: addCategory,
-                            })}
-                          </h4>
-                        </div>
-                        <button
-                          type="button"
-                          className="secondary mappool-inline-close"
-                          aria-label={tr("Close")}
-                          title={tr("Close")}
-                          onClick={() => {
-                            setEditingEntry(null);
-                            addButton.current?.focus();
-                          }}
+                {editable && !readOnly && editingEntry === "new" && (
+                  <section
+                    id={`${id}-add-${addCategory}`}
+                    className="mappool-inline-editor mappool-add-editor"
+                    data-category={addCategory}
+                    aria-label={tr("Add beatmap")}
+                  >
+                    <div className="mappool-inline-heading">
+                      <div className="mappool-inline-heading-main">
+                        <span
+                          className="mappool-slot-badge"
+                          data-category={addCategory}
                         >
-                          ×
-                        </button>
+                          {addCategory}
+                        </span>
+                        <h4>
+                          {tr("Add a {category} beatmap", {
+                            category: addCategory,
+                          })}
+                        </h4>
                       </div>
-                      <EntryForm
-                        key={`${pool.id}-${addCategory}-${pool.version}`}
-                        change={change}
-                        pool={pool}
-                        category={addCategory}
-                        entries={poolEntries}
-                        onCancel={() => {
+                      <button
+                        type="button"
+                        className="secondary mappool-inline-close"
+                        aria-label={tr("Close")}
+                        title={tr("Close")}
+                        onClick={() => {
                           setEditingEntry(null);
                           addButton.current?.focus();
                         }}
-                        onSuccess={() => {
-                          setEditingEntry(null);
-                          setFeedback(tr("Map slot saved."));
-                          requestAnimationFrame(() =>
-                            addButton.current?.focus(),
-                          );
-                        }}
-                      />
-                    </section>
-                  )}
+                      >
+                        ×
+                      </button>
+                    </div>
+                    <EntryForm
+                      key={`${pool.id}-${addCategory}-${pool.version}`}
+                      change={change}
+                      pool={pool}
+                      category={addCategory}
+                      entries={poolEntries}
+                      onCancel={() => {
+                        setEditingEntry(null);
+                        addButton.current?.focus();
+                      }}
+                      onSuccess={() => {
+                        setEditingEntry(null);
+                        setFeedback(tr("Map slot saved."));
+                        requestAnimationFrame(() => addButton.current?.focus());
+                      }}
+                    />
+                  </section>
+                )}
                 {selectedCategory === "all" && poolEntries.length === 0 && (
                   <p className="notice spaced">
                     {tr("No map slots configured yet.")}
@@ -1683,13 +1652,6 @@ function MappoolEditorContent({
                           {modCategory} {tr(" slots configured.")}
                         </p>
                       )}
-                      {!isAllView && modCategory === "FM" && !pool.fmMode && (
-                        <p className="muted">
-                          {tr(
-                            "Choose Free Mod or Force Mod in pool settings to enable FM.",
-                          )}
-                        </p>
-                      )}
                     </div>
                   );
                 })}
@@ -1761,7 +1723,7 @@ function MappoolEditorContent({
               className="mappool-settings"
               hidden={activeTask !== "settings"}
             >
-              <h3>{tr("Pool name and FM policy")}</h3>
+              <h3>{tr("Pool settings")}</h3>
               <PoolSettings
                 key={`${pool.id}-${pool.version}`}
                 change={change}
