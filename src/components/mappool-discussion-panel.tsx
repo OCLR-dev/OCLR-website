@@ -11,7 +11,6 @@ import {
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { createUtcOffsetFormatter } from "@/lib/edition-time";
-import { hasCommentBidRef } from "@/lib/comment-bid-refs";
 import type { BeatmapMetadata } from "@/lib/mappool-model";
 import { commentLength, commentLimit } from "@/lib/mappool-workbench-model";
 import type { CandidateComments } from "@/lib/mappool-workbench-reads";
@@ -253,6 +252,8 @@ export function DiscussionDrawer({
   writable,
   viewerId,
   draft,
+  slideOver = false,
+  focusComposerTick = 0,
   onDraftChange,
   onChange,
   onCountChange,
@@ -269,6 +270,8 @@ export function DiscussionDrawer({
   writable: boolean;
   viewerId: number;
   draft: string;
+  slideOver?: boolean;
+  focusComposerTick?: number;
   onDraftChange: (value: string) => void;
   onChange?: () => Promise<void>;
   onCountChange?: (beatmapId: number, count: number) => void;
@@ -281,8 +284,6 @@ export function DiscussionDrawer({
   const composer = useRef<HTMLTextAreaElement>(null);
   const refreshTrigger = useRef<HTMLButtonElement>(null);
   const [comments, setComments] = useState<CandidateComments | null>(null);
-  const [commentQuery, setCommentQuery] = useState("");
-  const [onlyBids, setOnlyBids] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const readGeneration = useRef(0);
@@ -295,6 +296,29 @@ export function DiscussionDrawer({
     input.style.height = "auto";
     input.style.height = `${input.scrollHeight + 2}px`;
   }, [draft]);
+
+  useEffect(() => {
+    if (!focusComposerTick || !writable) return;
+    composer.current?.focus();
+  }, [focusComposerTick, writable]);
+
+  useEffect(() => {
+    if (!slideOver) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (
+        document.querySelector(
+          "dialog[open], [role='dialog'], [popover]:popover-open",
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [slideOver, onClose]);
 
   const load = useCallback(async () => {
     const generation = ++readGeneration.current;
@@ -337,27 +361,20 @@ export function DiscussionDrawer({
     }
   }
 
-  const normalizedQuery = commentQuery.trim().toLowerCase();
-  const filteredComments = (comments ?? []).filter((c) => {
-    if (onlyBids && !hasCommentBidRef(c.body)) return false;
-    if (
-      normalizedQuery &&
-      !`${c.authorName} ${c.body}`.toLowerCase().includes(normalizedQuery)
-    ) {
-      return false;
-    }
-    return true;
-  });
-
+  const displayedComments = comments ?? [];
   const count = comments?.length ?? map.commentCount;
   const label =
     count == null ? tr("Comments") : tr("Comments ({count})", { count });
 
-  return (
+  const aside = (
     <aside
       id={id}
       tabIndex={-1}
-      className={styles.discussionDrawer}
+      className={
+        slideOver
+          ? `${styles.discussionDrawer} ${styles.discussionDrawerSlideOver}`
+          : styles.discussionDrawer
+      }
       aria-label={label}
     >
       <div className={styles.drawerHeader}>
@@ -429,25 +446,6 @@ export function DiscussionDrawer({
         </div>
       </div>
 
-      <div className={styles.drawerTools}>
-        <input
-          type="search"
-          className={styles.drawerSearch}
-          aria-label={tr("Search comments")}
-          placeholder={tr("Search comments")}
-          value={commentQuery}
-          onChange={(event) => setCommentQuery(event.target.value)}
-        />
-        <button
-          type="button"
-          className={`secondary ${styles.bidFilterBtn}`}
-          aria-pressed={onlyBids}
-          onClick={() => setOnlyBids((value) => !value)}
-        >
-          {tr("#BID only")}
-        </button>
-      </div>
-
       <div
         className={styles.drawerThread}
         aria-busy={comments === null && !error}
@@ -455,15 +453,8 @@ export function DiscussionDrawer({
         {comments?.length === 0 && (
           <p className="muted small">{tr("No comments yet.")}</p>
         )}
-        {comments !== null &&
-          comments.length > 0 &&
-          filteredComments.length === 0 && (
-            <p className="muted small">
-              {tr("No comments match the current filter.")}
-            </p>
-          )}
         <ol className={styles.comments} tabIndex={0} aria-label={label}>
-          {filteredComments.map((c) => (
+          {displayedComments.map((c) => (
             <CommentItem
               key={c.id}
               comment={c}
@@ -551,5 +542,17 @@ export function DiscussionDrawer({
         </div>
       )}
     </aside>
+  );
+
+  if (!slideOver) return aside;
+  return (
+    <>
+      <div
+        className={styles.drawerBackdrop}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      {aside}
+    </>
   );
 }
