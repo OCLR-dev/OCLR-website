@@ -15,6 +15,7 @@ import {
 import { RemoteReadOnlyContext } from "./staff-read-only";
 import { remoteHealthMonitor } from "@/lib/remote-health";
 import type { RemoteConnectionInput } from "@/lib/browser-connection-write-contracts";
+import styles from "./api-auth-pages.module.css";
 export function RemoteNotice({
   code = "REMOTE_UNSUPPORTED",
 }: {
@@ -150,20 +151,22 @@ export function RemoteConnectionForm({ connected }: { connected: boolean }) {
     setBusy(false);
   }
   return (
-    <section className="panel stack">
+    <section className={styles.remoteForm}>
       {busy && <LoadingRegion />}
-      <h2>{tr("Connect with Developer access")}</h2>
-      <p className="muted">
+      <h2 className={styles.remoteSectionTitle}>
+        {tr("Connect with Developer access")}
+      </h2>
+      <p className={styles.remoteHint}>
         {tr(
           "Create short-lived access on the backend with identity:read and the required read scopes. Paste it here once; the local server keeps it only in memory.",
         )}
       </p>
       {error && (
-        <p className="notice" role="alert">
-          {remoteErrorMessage(error, tr)}
-        </p>
+        <div className={`${styles.callout} ${styles.calloutErr}`}>
+          <p role="alert">{remoteErrorMessage(error, tr)}</p>
+        </div>
       )}
-      <form className="form-stack" onSubmit={submit}>
+      <form className={styles.remoteForm} onSubmit={submit}>
         <label className="field">
           {tr("Developer token")}
           <input
@@ -175,7 +178,7 @@ export function RemoteConnectionForm({ connected }: { connected: boolean }) {
             spellCheck={false}
           />
         </label>
-        <div className="actions">
+        <div className={styles.btnRow}>
           <button
             disabled={busy}
             aria-busy={busy && activeAction === "connect"}

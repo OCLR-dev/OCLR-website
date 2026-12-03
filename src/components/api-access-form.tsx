@@ -26,7 +26,7 @@ export function ApiAccessForm({
       </header>
       <div className={styles.backend}>
         <strong>{tr("Backend")}</strong>
-        <code>{backend}</code>
+        <code className={styles.backendUrl}>{backend}</code>
         {editionSlug && <span className="badge">{editionSlug}</span>}
       </div>
       <div className={styles.description}>
