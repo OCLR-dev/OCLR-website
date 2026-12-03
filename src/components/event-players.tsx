@@ -241,8 +241,6 @@ export function EventPlayers({
   }
 
   const hasRatings = Boolean(otrRatings || showImportedRatings);
-  const metricColCount =
-    2 + (otrRatings ? 1 : 0) + (showImportedRatings ? 2 : 0);
   const hasProvisionalLegend =
     showImportedRatings && visible.some((p) => p.etxProvisional);
   const hasOutdatedLegend =
@@ -271,6 +269,31 @@ export function EventPlayers({
         <span aria-hidden="true">{mark}</span>
         <span className="sr-only"> ({label})</span>
       </span>
+    );
+  };
+
+  const renderPpValue = (pp: number | null | undefined) => {
+    if (pp === null || pp === undefined) return "—";
+    const parts = new Intl.NumberFormat(tr.locale, {
+      maximumFractionDigits: 2,
+    }).formatToParts(pp);
+    const decimalIndex = parts.findIndex((part) => part.type === "decimal");
+    if (decimalIndex === -1) {
+      return parts.map((part) => part.value).join("");
+    }
+    const whole = parts
+      .slice(0, decimalIndex)
+      .map((part) => part.value)
+      .join("");
+    const frac = parts
+      .slice(decimalIndex)
+      .map((part) => part.value)
+      .join("");
+    return (
+      <>
+        {whole}
+        <span className={styles.ppDec}>{frac}</span>
+      </>
     );
   };
 
@@ -378,15 +401,17 @@ export function EventPlayers({
           <h2 className="sr-only">{tr("Players")}</h2>
           {visible.map((p) => {
             const bioText = p.bio?.trim() ?? "";
-            const isLongBio = bioText.length > 72 || bioText.includes("\n");
+            const isLongBio = bioText.length > 56 || bioText.includes("\n");
             const msgPreview = getMessagePreview(p);
+            const subColCount =
+              (otrRatings ? 1 : 0) + (showImportedRatings ? 2 : 0);
             return (
               <article
                 className={`event-player-row ${styles.card}`}
                 key={p.id}
               >
-                <div className={styles.cardHeader}>
-                  <div className={`event-player-identity ${styles.identity}`}>
+                <div className={styles.cardMain}>
+                  <div className={`event-player-identity ${styles.cardHead}`}>
                     {preview ? (
                       <div className="event-player-monogram" aria-hidden="true">
                         {p.name.slice(0, 2)}
@@ -394,48 +419,76 @@ export function EventPlayers({
                     ) : (
                       <Avatar key={p.id} osuId={p.id} username={p.name} />
                     )}
-                    <div className={styles.identityText}>
-                      <h3>
-                        {p.href ? (
-                          <a href={`https://osu.ppy.sh/users/${p.id}`}>
+                    <div className={styles.headInfo}>
+                      <div className={styles.nameRow}>
+                        <h3>
+                          <button
+                            type="button"
+                            className={styles.playerNameBtn}
+                            onClick={(event) =>
+                              openDrawer(p.id, event.currentTarget)
+                            }
+                            title={p.name}
+                          >
                             {p.name}
-                          </a>
-                        ) : (
-                          p.name
+                          </button>
+                        </h3>
+                        {p.href && (
+                          <Link
+                            className={styles.profileIconLink}
+                            href={p.href}
+                            prefetch={false}
+                            aria-label={tr("OCLR profile")}
+                            title={tr("OCLR profile")}
+                          >
+                            <span aria-hidden="true">↗</span>
+                          </Link>
                         )}
-                      </h3>
-                      <div className={styles.idMeta}>ID {p.id}</div>
+                      </div>
                       {p.fetchedAt && (
                         <time className="sr-only" dateTime={p.fetchedAt}>
                           {p.fetchedAt}
                         </time>
                       )}
+                      <div className={`event-player-bio ${styles.bioWrap}`}>
+                        <h4 className="sr-only">{tr("Self introduction")}</h4>
+                        {bioText ? (
+                          isLongBio ? (
+                            <div className={styles.bioInteractive}>
+                              <p
+                                className={`${styles.bioClamped} ${styles.bioClickable}`}
+                                onClick={(event) =>
+                                  openDrawer(p.id, event.currentTarget)
+                                }
+                              >
+                                {bioText}
+                              </p>
+                              <button
+                                type="button"
+                                className={`secondary ${styles.bioToggle}`}
+                                aria-label={`${tr("Show more")} · ${p.name}`}
+                                onClick={(event) =>
+                                  openDrawer(p.id, event.currentTarget)
+                                }
+                              >
+                                {tr("Show more")} ›
+                              </button>
+                            </div>
+                          ) : (
+                            <p className={styles.bioClamped}>{bioText}</p>
+                          )
+                        ) : (
+                          <p className={styles.bioEmpty}>
+                            {tr("No self introduction yet.")}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  {p.href && (
-                    <Link
-                      className={styles.profileBtn}
-                      href={p.href}
-                      prefetch={false}
-                      aria-label={tr("OCLR profile")}
-                    >
-                      {tr("OCLR profile")} ↗
-                    </Link>
-                  )}
-                </div>
 
-                <div
-                  className={styles.metricsStrip}
-                  data-has-ratings={metricColCount === 5 ? "true" : undefined}
-                  data-rating-cols={
-                    metricColCount === 3 || metricColCount === 4
-                      ? String(metricColCount)
-                      : undefined
-                  }
-                >
-                  <dl className={styles.metricsList}>
+                  <dl className={styles.heroMetrics}>
                     <div
-                      className={`${styles.metricCell} ${!p.rank ? styles.metricCellMuted : ""}`}
+                      className={`${styles.heroCell} ${!p.rank ? styles.metricCellMuted : ""}`}
                     >
                       <dt>{tr("Global rank")}</dt>
                       <dd>
@@ -443,19 +496,23 @@ export function EventPlayers({
                       </dd>
                     </div>
                     <div
-                      className={`${styles.metricCell} ${p.pp === null || p.pp === undefined ? styles.metricCellMuted : ""}`}
+                      className={`${styles.heroCell} ${p.pp === null || p.pp === undefined ? styles.metricCellMuted : ""}`}
                     >
-                      <dt>PP</dt>
-                      <dd>{p.pp?.toLocaleString(tr.locale) ?? "—"}</dd>
+                      <dt>{"PP"}</dt>
+                      <dd>{renderPpValue(p.pp)}</dd>
                     </div>
                   </dl>
+
                   {hasRatings && (
-                    <dl className={styles.metricsList}>
+                    <dl
+                      className={styles.subMetrics}
+                      data-sub-cols={String(subColCount)}
+                    >
                       {otrRatings && (
                         <div
-                          className={`${styles.metricCell} ${styles.metricGroupStart} ${p.otr ? styles.metricCellAccent : styles.metricCellMuted}`}
+                          className={`${styles.subCell} ${p.otr ? "" : styles.metricCellMuted}`}
                         >
-                          <dt>o!TR</dt>
+                          <dt>{"o!TR"}</dt>
                           <dd>
                             {p.otr?.toLocaleString(tr.locale, {
                               maximumFractionDigits: 2,
@@ -466,7 +523,7 @@ export function EventPlayers({
                       {showImportedRatings && (
                         <>
                           <div
-                            className={`${styles.metricCell} ${!otrRatings ? styles.metricGroupStart : ""} ${p.sip === undefined ? styles.metricCellMuted : ""}`}
+                            className={`${styles.subCell} ${p.sip === undefined ? styles.metricCellMuted : ""}`}
                           >
                             <dt>{"SIP"}</dt>
                             <dd>
@@ -476,13 +533,15 @@ export function EventPlayers({
                             </dd>
                           </div>
                           <div
-                            className={`${styles.metricCell} ${p.etx !== undefined ? styles.metricCellEtx : styles.metricCellMuted}`}
+                            className={`${styles.subCell} ${p.etx !== undefined ? styles.metricCellEtx : styles.metricCellMuted}`}
                           >
                             <dt>{"ETX"}</dt>
                             <dd>
-                              {p.etx?.toLocaleString(tr.locale, {
-                                maximumFractionDigits: 2,
-                              }) ?? "—"}
+                              <span>
+                                {p.etx?.toLocaleString(tr.locale, {
+                                  maximumFractionDigits: 2,
+                                }) ?? "—"}
+                              </span>
                               {renderEtxNote(p)}
                             </dd>
                           </div>
@@ -492,115 +551,92 @@ export function EventPlayers({
                   )}
                 </div>
 
-                <div className={`event-player-bio ${styles.bioBlock}`}>
-                  <h4 className="sr-only">{tr("Self introduction")}</h4>
-                  {bioText ? (
-                    isLongBio ? (
-                      <div className={styles.bioInteractive}>
-                        <p
-                          className={`${styles.bioClamped} ${styles.bioClickable}`}
-                          onClick={(event) =>
-                            openDrawer(p.id, event.currentTarget)
-                          }
-                        >
-                          {bioText}
-                        </p>
-                        <button
-                          type="button"
-                          className={`secondary ${styles.bioToggle}`}
-                          aria-label={`${tr("Show more")} · ${p.name}`}
-                          onClick={(event) =>
-                            openDrawer(p.id, event.currentTarget)
-                          }
-                        >
-                          {tr("Show more")} ›
-                        </button>
-                      </div>
-                    ) : (
-                      <p className={styles.bioClamped}>{bioText}</p>
-                    )
-                  ) : (
-                    <p className={styles.bioEmpty}>
-                      {tr("No self introduction yet.")}
-                    </p>
-                  )}
-                </div>
-
-                <PlayerMessageObserver
-                  edition={edition}
-                  playerId={p.id}
-                  enabled={!preview}
-                  alreadyLoaded={Boolean(messageCache[p.id]?.loaded)}
-                  onLoaded={handleMessagesLoaded}
-                  className={`event-player-messages ${styles.msgPreviewWrap}`}
-                >
-                  <h4 className="sr-only">{tr("Message board")}</h4>
-                  <button
-                    type="button"
-                    className={`secondary event-message-scroll ${styles.inlineMsgBar}`}
-                    aria-label={`${tr("Message board")} · ${p.name}`}
-                    onClick={(event) => openDrawer(p.id, event.currentTarget)}
+                <div className={styles.cardTray}>
+                  <PlayerMessageObserver
+                    edition={edition}
+                    playerId={p.id}
+                    enabled={!preview}
+                    alreadyLoaded={Boolean(messageCache[p.id]?.loaded)}
+                    onLoaded={handleMessagesLoaded}
+                    className={`event-player-messages ${styles.msgPreviewWrap}`}
                   >
-                    {msgPreview.latest ? (
-                      <>
-                        <strong className={styles.inlineMsgAuthor}>
-                          {msgPreview.latest.author}:
-                        </strong>
-                        <span className={styles.inlineMsgText}>
-                          {msgPreview.latest.text}
-                        </span>
-                        <span className={styles.inlineMsgAction}>
-                          {msgPreview.count > 1
-                            ? `${msgPreview.count} ›`
-                            : `${tr("View")} ›`}
-                        </span>
-                      </>
-                    ) : msgPreview.loaded ? (
-                      <>
-                        <span className={styles.inlineMsgEmpty}>
-                          {tr("No comments yet.")}
-                        </span>
-                        <span className={styles.inlineMsgAction}>
-                          {signedIn && !remote
-                            ? `${tr("Leave a message")} ›`
-                            : `${tr("Message board")} ›`}
-                        </span>
-                      </>
-                    ) : (
-                      <span className={styles.inlineMsgEmpty}>
-                        {tr("Loading…")}
-                      </span>
-                    )}
-                  </button>
-                </PlayerMessageObserver>
-
-                <div className={styles.cardFooter}>
-                  <div className={styles.reactionsWrap}>
-                    {renderReactions(p)}
-                  </div>
-                  <button
-                    type="button"
-                    className={`secondary ${styles.msgTrigger}`}
-                    onClick={(event) => openDrawer(p.id, event.currentTarget)}
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
+                    <h4 className="sr-only">{tr("Message board")}</h4>
+                    <button
+                      type="button"
+                      className={`secondary event-message-scroll ${styles.trayCommentRow}`}
+                      aria-label={`${tr("Message board")} · ${p.name}`}
+                      onClick={(event) => openDrawer(p.id, event.currentTarget)}
                     >
-                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                    </svg>
-                    <span>{tr("Message board")}</span>
-                    {msgPreview.loaded && (
-                      <span className={styles.msgCount}>{msgPreview.count}</span>
-                    )}
-                  </button>
+                      {msgPreview.latest ? (
+                        <>
+                          <span className={styles.trayCommentAvatar}>
+                            {preview ||
+                            !("authorId" in msgPreview.latest) ||
+                            typeof msgPreview.latest.authorId !== "number" ? (
+                              <span
+                                className={styles.trayAvatarMono}
+                                aria-hidden="true"
+                              >
+                                {msgPreview.latest.author.slice(0, 2)}
+                              </span>
+                            ) : (
+                              <Avatar
+                                osuId={msgPreview.latest.authorId}
+                                username={msgPreview.latest.author}
+                              />
+                            )}
+                          </span>
+                          <span className={styles.trayCommentPreview}>
+                            <strong>{msgPreview.latest.author}</strong>{" "}
+                            {msgPreview.latest.text}
+                          </span>
+                          <span className={styles.trayCommentCount}>
+                            {msgPreview.count} ›
+                          </span>
+                        </>
+                      ) : msgPreview.loaded ? (
+                        <>
+                          <span
+                            className={`${styles.trayCommentAvatar} ${styles.trayCommentAvatarEmpty}`}
+                            aria-hidden="true"
+                          >
+                            <svg
+                              width="13"
+                              height="13"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                          </span>
+                          <span className={styles.trayCommentEmpty}>
+                            {tr("No comments yet.")}
+                          </span>
+                          <span className={styles.trayCommentCount}>0 ›</span>
+                        </>
+                      ) : (
+                        <>
+                          <span
+                            className={`${styles.trayCommentAvatar} ${styles.trayCommentAvatarEmpty}`}
+                            aria-hidden="true"
+                          />
+                          <span className={styles.trayCommentEmpty}>
+                            {tr("Loading…")}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </PlayerMessageObserver>
+
+                  {(!remote || preview) && (
+                    <div className={styles.trayReactions}>
+                      {renderReactions(p)}
+                    </div>
+                  )}
                 </div>
               </article>
             );
@@ -903,6 +939,7 @@ export function EventPlayers({
                     )}
                   </h2>
                   <div className={styles.drawerMeta}>
+                    <span>{`ID ${drawerPlayer.id}`}</span>
                     <span>
                       {tr("Global rank")}{" "}
                       {drawerPlayer.rank
