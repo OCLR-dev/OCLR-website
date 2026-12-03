@@ -708,14 +708,6 @@ function Rules({ data, saved }: EditorProps) {
           </span>
         </div>
 
-        <InfoNote>
-          <p className="muted small">
-            {tr(
-              "Optional. Use a new version when rules change; past acknowledgments are preserved.",
-            )}
-          </p>
-        </InfoNote>
-
         <fieldset className="settings-card form-stack">
           <legend className={styles.visuallyHiddenLegend}>
             {tr("Rules release")}
@@ -1112,14 +1104,6 @@ function Registration({ data, saved }: EditorProps) {
           </div>
         )}
 
-        <InfoNote>
-          <p className="muted small">
-            {tr(
-              "Enable ahead of time; applications are accepted only within this window.",
-            )}
-          </p>
-        </InfoNote>
-
         <div className={styles.grid2}>
           <fieldset className="settings-card form-stack">
             <legend className={styles.visuallyHiddenLegend}>
@@ -1236,20 +1220,6 @@ function Registration({ data, saved }: EditorProps) {
             </span>
           </div>
           <div className="form-stack">
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Collect only necessary information. Saved applications retain their original answers.",
-                )}
-              </p>
-            </InfoNote>
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Changes to question types, options or labels only affect future applications. Submitted answers retain their original version.",
-                )}
-              </p>
-            </InfoNote>
             {questions.map((q, i) => (
               <fieldset
                 className={`application-question ${styles.itemCard}`}
@@ -1379,20 +1349,12 @@ function Schedule({ data, saved }: EditorProps) {
           <span className={styles.metaPill}>{schedule.length} / 64</span>
         </div>
 
-        <div className={styles.grid2}>
-          <InfoNote>
-            <p className="muted small">
-              {tr(
-                "Registration dates are maintained in Registration settings.",
-              )}
-            </p>
-          </InfoNote>
-          <InfoNote>
-            <p className="muted small">
-              {tr("Leave unconfirmed dates blank for TBA.")}
-            </p>
-          </InfoNote>
-        </div>
+        <InfoNote>
+          <p className="muted small">
+            {tr("Registration dates are maintained in Registration settings.")}{" "}
+            {tr("Leave unconfirmed dates blank for TBA.")}
+          </p>
+        </InfoNote>
 
         {schedule.map((s, i) => (
           <fieldset key={s.id} className={styles.itemCard}>
@@ -1677,15 +1639,21 @@ function Publication({
             </span>
           </div>
 
-          <p className="notice">
-            {data.edition.published
-              ? tr(
+          {data.edition.published ? (
+            <div className={styles.pausedBanner}>
+              <p>
+                {tr(
                   "Unpublishing hides tournament information and pauses registration. Existing competition records are preserved.",
-                )
-              : tr(
-                  "Publishing makes approved information public. Registration stays paused until explicitly enabled in Registration settings.",
                 )}
-          </p>
+              </p>
+            </div>
+          ) : (
+            <p className="notice">
+              {tr(
+                "Publishing makes approved information public. Registration stays paused until explicitly enabled in Registration settings.",
+              )}
+            </p>
+          )}
 
           {data.readiness.length > 0 && (
             <div className="form-stack">
@@ -1714,13 +1682,6 @@ function Publication({
           )}
 
           <div className={styles.publicationFooter}>
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Historical tournaments are retained. Mark an edition Completed in General settings; use visibility controls to archive it privately.",
-                )}
-              </p>
-            </InfoNote>
             <ConfirmMutation
               label={
                 data.edition.published

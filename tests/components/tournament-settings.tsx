@@ -111,7 +111,32 @@ function Fixture() {
               style={{ padding: 16, maxWidth: 1100, margin: "0 auto" }}
             >
               <h1>Tournament settings</h1>
-              <TournamentEditor data={data} />
+              <TournamentEditor
+                data={data}
+                discord={
+                  params.has("deliveries")
+                    ? {
+                        available: true,
+                        revision: 0,
+                        configured: true,
+                        proposalConfigured: false,
+                        enabled: true,
+                        proposalsEnabled: false,
+                        locale: "en",
+                        attentionCount: 1,
+                        recent: [
+                          {
+                            fixtureId: "34c18025-63fe-4441-aeee-f6f28f4d8d08",
+                            fixtureLabel: "Synthetic delivery",
+                            kind: "fixture_change",
+                            status: "attention",
+                            failure: "unavailable",
+                          },
+                        ],
+                      }
+                    : null
+                }
+              />
             </main>
           </StaffReadOnlyContext>
         </NextIntlClientProvider>
