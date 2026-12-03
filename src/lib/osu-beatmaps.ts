@@ -19,6 +19,13 @@ const beatmap = z.object({
   difficulty_rating: z.number().finite().nonnegative(),
   bpm: z.number().finite().nonnegative(),
   total_length: z.number().int().nonnegative(),
+  max_combo: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .optional()
+    .catch(undefined),
   checksum: z
     .string()
     .regex(/^[a-f0-9]{32}$/i)
@@ -142,6 +149,7 @@ function normalizeBeatmap(value: unknown, id: number): BeatmapSnapshot {
     stars: b.difficulty_rating,
     bpm: b.bpm,
     duration: b.total_length,
+    ...(b.max_combo === undefined ? {} : { maxCombo: b.max_combo }),
     ...(b.checksum === undefined
       ? {}
       : { checksum: b.checksum?.toLowerCase() ?? null }),

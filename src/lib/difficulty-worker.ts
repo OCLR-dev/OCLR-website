@@ -6,7 +6,7 @@ import {
   mappoolEntries,
   mappools,
 } from "@/db/schema";
-import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { remoteMode } from "./data-source";
 import { previewConfigurations } from "./difficulty-display";
@@ -81,6 +81,8 @@ async function pendingDifficulties(
       id: mappoolCandidates.id,
       beatmapId: mappoolCandidates.beatmapId,
       category: mappoolCandidates.category,
+      comboCached: sql<boolean>`${mappoolCandidates.metadata} ? 'maxCombo'`,
+      metadataFetchedAt: mappoolCandidates.metadataFetchedAt,
       snapshot: sql<unknown>`${mappoolCandidates.metadata}->'difficultySnapshot'`,
       retryAt: sql<
         string | null
@@ -91,12 +93,7 @@ async function pendingDifficulties(
       editionState,
       eq(editionState.slug, mappoolCandidates.editionSlug),
     )
-    .where(
-      and(
-        sql`${editionState.configuration}->>'status' <> 'completed'`,
-        inArray(mappoolCandidates.category, ["HD", "HR", "DT", "FM"]),
-      ),
-    )
+    .where(sql`${editionState.configuration}->>'status' <> 'completed'`)
     .orderBy(desc(mappoolCandidates.createdAt), mappoolCandidates.id);
   const targets = new Map<number, Set<DifficultyConfiguration>>();
   function add(beatmapId: unknown, configurations: DifficultyConfiguration[]) {
@@ -163,8 +160,12 @@ async function pendingDifficulties(
     const parsed = difficultySnapshotSchema.safeParse(candidate.snapshot);
     const previous =
       parsed.data?.beatmapId === beatmapId ? parsed.data : undefined;
+    const fresh = configurations.length
+      ? isFresh(previous, now)
+      : candidate.metadataFetchedAt.getTime() > now - freshFor;
     if (
-      isFresh(previous, now) &&
+      candidate.comboCached &&
+      fresh &&
       configurations.every((mod) => isFresh(previous?.variants[mod], now))
     )
       continue;
@@ -266,6 +267,7 @@ export async function refreshBeatmapDifficulties(apply = false) {
               ? {
                   metadata: sql`${JSON.stringify({
                     ...base.metadata,
+                    maxCombo: base.metadata.maxCombo ?? null,
                     difficultySnapshot: snapshot,
                     difficultyRetryAt: retryAt,
                   })}::jsonb`,

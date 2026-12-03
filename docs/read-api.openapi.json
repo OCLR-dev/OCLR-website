@@ -20868,69 +20868,6 @@
           { "$ref": "#/components/schemas/Read8a3e21e9699e" }
         ]
       },
-      "Read0a2ee30eb68d": {
-        "type": "object",
-        "properties": {
-          "entries": { "$ref": "#/components/schemas/Reade9f8a36a53a1" },
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "roundId": { "type": "string" },
-          "fmMode": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "const": "free_mod" },
-              { "type": "string", "const": "force_mod" }
-            ]
-          },
-          "fmRestrictions": { "type": "string" },
-          "showcaseVodUrl": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "string" }
-            ]
-          },
-          "mappackUrl": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "string" }
-            ]
-          },
-          "publishedAt": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "format": "date-time", "x-oclr-date": true }
-            ]
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "x-oclr-date": true
-          },
-          "roundName": { "type": "string" },
-          "roundPosition": { "type": "number" },
-          "stage": {
-            "anyOf": [
-              { "type": "string", "const": "group" },
-              { "type": "string", "const": "knockout" },
-              { "type": "string", "const": "exhibition" }
-            ]
-          }
-        },
-        "required": [
-          "entries",
-          "id",
-          "name",
-          "roundId",
-          "fmMode",
-          "fmRestrictions",
-          "publishedAt",
-          "updatedAt",
-          "roundName",
-          "roundPosition",
-          "stage"
-        ],
-        "additionalProperties": false
-      },
       "Read0a42185b2961": {
         "anyOf": [
           { "type": "null" },
@@ -21553,6 +21490,10 @@
         },
         "required": ["id", "name", "captainId", "members"],
         "additionalProperties": false
+      },
+      "Read26021d37f9fe": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Readfb82af355c8d" }
       },
       "Read2647e421e408": {
         "anyOf": [
@@ -22825,6 +22766,91 @@
         "required": ["name", "note", "rows"],
         "additionalProperties": false
       },
+      "Read730987e4e34a": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "string" }
+            ]
+          },
+          "setId": { "type": "number" },
+          "title": { "type": "string" },
+          "artist": { "type": "string" },
+          "difficulty": { "type": "string" },
+          "mapper": { "type": "string" },
+          "stars": { "type": "number" },
+          "bpm": { "type": "number" },
+          "duration": { "type": "number" },
+          "maxCombo": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "checksum": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          },
+          "mode": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "string", "const": "osu" },
+              { "type": "string", "const": "taiko" },
+              { "type": "string", "const": "fruits" },
+              { "type": "string", "const": "mania" }
+            ]
+          },
+          "ar": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "od": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "cs": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "hp": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "attributes": { "$ref": "#/components/schemas/Read46c7787f31bd" },
+          "difficultySnapshot": {
+            "$ref": "#/components/schemas/Readbdf99939540e"
+          }
+        },
+        "required": [
+          "setId",
+          "title",
+          "artist",
+          "difficulty",
+          "mapper",
+          "stars",
+          "bpm",
+          "duration"
+        ],
+        "additionalProperties": false
+      },
       "Read730b3019d4a9": {
         "anyOf": [
           { "$ref": "#/components/schemas/Read2591e2b8ab61" },
@@ -23219,84 +23245,6 @@
         "required": ["version", "sections"],
         "additionalProperties": false
       },
-      "Read8d1fc0485252": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "string" }
-            ]
-          },
-          "setId": { "type": "number" },
-          "title": { "type": "string" },
-          "artist": { "type": "string" },
-          "difficulty": { "type": "string" },
-          "mapper": { "type": "string" },
-          "stars": { "type": "number" },
-          "bpm": { "type": "number" },
-          "duration": { "type": "number" },
-          "checksum": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "string" }
-            ]
-          },
-          "mode": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "string", "const": "osu" },
-              { "type": "string", "const": "taiko" },
-              { "type": "string", "const": "fruits" },
-              { "type": "string", "const": "mania" }
-            ]
-          },
-          "ar": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "od": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "cs": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "hp": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "attributes": { "$ref": "#/components/schemas/Read46c7787f31bd" },
-          "difficultySnapshot": {
-            "$ref": "#/components/schemas/Readbdf99939540e"
-          }
-        },
-        "required": [
-          "setId",
-          "title",
-          "artist",
-          "difficulty",
-          "mapper",
-          "stars",
-          "bpm",
-          "duration"
-        ],
-        "additionalProperties": false
-      },
       "Read8d5a1c99ea0a": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read1ca88e138687" }
@@ -23500,6 +23448,10 @@
           { "type": "null" },
           { "$ref": "#/components/schemas/Read9e4696f43458" }
         ]
+      },
+      "Reada2c924f26fb3": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Readc17950a64bb7" }
       },
       "Reada3168d882b46": {
         "anyOf": [
@@ -23977,6 +23929,43 @@
         ],
         "additionalProperties": false
       },
+      "Readc17950a64bb7": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "position": { "type": "number" },
+          "poolId": { "type": "string" },
+          "category": {
+            "anyOf": [
+              { "type": "string", "const": "NM" },
+              { "type": "string", "const": "HD" },
+              { "type": "string", "const": "DT" },
+              { "type": "string", "const": "HR" },
+              { "type": "string", "const": "FM" },
+              { "type": "string", "const": "TB" }
+            ]
+          },
+          "beatmapId": { "type": "number" },
+          "metadata": { "$ref": "#/components/schemas/Read730987e4e34a" },
+          "source": { "$ref": "#/components/schemas/Readf43873178edf" },
+          "downloadMirror": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "poolId",
+          "category",
+          "beatmapId",
+          "metadata"
+        ],
+        "additionalProperties": false
+      },
       "Readc19c7482b9cd": {
         "type": "object",
         "properties": {
@@ -24396,10 +24385,6 @@
         ],
         "additionalProperties": false
       },
-      "Readd72ff5e15875": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Read0a2ee30eb68d" }
-      },
       "Readd7bc58ef93bd": {
         "type": "object",
         "properties": {
@@ -24761,43 +24746,6 @@
         ],
         "additionalProperties": false
       },
-      "Reade7fa9391e8c1": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string" },
-          "position": { "type": "number" },
-          "poolId": { "type": "string" },
-          "category": {
-            "anyOf": [
-              { "type": "string", "const": "NM" },
-              { "type": "string", "const": "HD" },
-              { "type": "string", "const": "DT" },
-              { "type": "string", "const": "HR" },
-              { "type": "string", "const": "FM" },
-              { "type": "string", "const": "TB" }
-            ]
-          },
-          "beatmapId": { "type": "number" },
-          "metadata": { "$ref": "#/components/schemas/Read8d1fc0485252" },
-          "source": { "$ref": "#/components/schemas/Readf43873178edf" },
-          "downloadMirror": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "string" }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "position",
-          "poolId",
-          "category",
-          "beatmapId",
-          "metadata"
-        ],
-        "additionalProperties": false
-      },
       "Reade8074981c738": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read78fb7898b0e5" }
@@ -24807,10 +24755,6 @@
           { "type": "null" },
           { "$ref": "#/components/schemas/Read38888921c9c6" }
         ]
-      },
-      "Reade9f8a36a53a1": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Reade7fa9391e8c1" }
       },
       "Readeb84ac527545": {
         "type": "object",
@@ -25273,6 +25217,69 @@
           "mapsLost",
           "source",
           "group"
+        ],
+        "additionalProperties": false
+      },
+      "Readfb82af355c8d": {
+        "type": "object",
+        "properties": {
+          "entries": { "$ref": "#/components/schemas/Reada2c924f26fb3" },
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "roundId": { "type": "string" },
+          "fmMode": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "const": "free_mod" },
+              { "type": "string", "const": "force_mod" }
+            ]
+          },
+          "fmRestrictions": { "type": "string" },
+          "showcaseVodUrl": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "string" }
+            ]
+          },
+          "mappackUrl": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "string" }
+            ]
+          },
+          "publishedAt": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "format": "date-time", "x-oclr-date": true }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "x-oclr-date": true
+          },
+          "roundName": { "type": "string" },
+          "roundPosition": { "type": "number" },
+          "stage": {
+            "anyOf": [
+              { "type": "string", "const": "group" },
+              { "type": "string", "const": "knockout" },
+              { "type": "string", "const": "exhibition" }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "id",
+          "name",
+          "roundId",
+          "fmMode",
+          "fmRestrictions",
+          "publishedAt",
+          "updatedAt",
+          "roundName",
+          "roundPosition",
+          "stage"
         ],
         "additionalProperties": false
       },
@@ -25789,7 +25796,7 @@
           }
         ]
       },
-      "publicMappools": { "$ref": "#/components/schemas/Readd72ff5e15875" },
+      "publicMappools": { "$ref": "#/components/schemas/Read26021d37f9fe" },
       "publishedTeams": {
         "type": "array",
         "items": {
@@ -27531,7 +27538,7 @@
                   ]
                 },
                 "beatmapId": { "type": "number" },
-                "metadata": { "$ref": "#/components/schemas/Read8d1fc0485252" },
+                "metadata": { "$ref": "#/components/schemas/Read730987e4e34a" },
                 "source": { "$ref": "#/components/schemas/Readf43873178edf" },
                 "downloadMirror": {
                   "anyOf": [
@@ -30557,7 +30564,7 @@
                   ]
                 },
                 "position": { "type": "number" },
-                "metadata": { "$ref": "#/components/schemas/Read8d1fc0485252" }
+                "metadata": { "$ref": "#/components/schemas/Read730987e4e34a" }
               },
               "required": [
                 "id",
@@ -31309,7 +31316,7 @@
               }
             ]
           },
-          "mappools": { "$ref": "#/components/schemas/Readd72ff5e15875" }
+          "mappools": { "$ref": "#/components/schemas/Read26021d37f9fe" }
         },
         "required": ["nextFixture", "stage", "mappools"],
         "additionalProperties": false
@@ -31373,7 +31380,7 @@
                   }
                 },
                 "skillsetVersion": { "type": "number" },
-                "metadata": { "$ref": "#/components/schemas/Read8d1fc0485252" },
+                "metadata": { "$ref": "#/components/schemas/Read730987e4e34a" },
                 "metadataFetchedAt": {
                   "type": "string",
                   "format": "date-time",

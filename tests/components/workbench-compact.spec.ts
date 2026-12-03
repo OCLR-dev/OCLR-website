@@ -21,6 +21,8 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   const second = page.getByRole("article", { name: "BID 5722292" });
   await expect(first).toBeVisible();
   await expect(second).toBeVisible();
+  await expect(first.getByTitle("Max combo")).toContainText("1150×");
+  await expect(second.getByTitle("Max combo")).toContainText("1200×");
   const allMods = page.getByRole("tab", { name: "All mods (2)", exact: true });
   await expect(allMods).toHaveAttribute("aria-selected", "true");
   const jump = page.getByRole("navigation", { name: "Jump to Mod" });
@@ -77,7 +79,11 @@ test("aligns timing to the right and compares FM base stats with HD and HR", asy
   const fm = page.getByRole("article", { name: "BID 5722291" });
   await expect(fm.getByText("155 BPM", { exact: true })).toHaveCount(1);
   await expect(fm.getByText("3:22", { exact: true })).toHaveCount(1);
+  await expect(fm.getByTitle("Max combo")).toContainText("1150×");
   const variants = fm.getByRole("table", { name: "Beatmap stats" });
+  await expect(
+    variants.getByRole("columnheader", { name: "HP", exact: true }),
+  ).toHaveCount(0);
   const base = variants.getByRole("row").filter({ hasText: "FM" });
   await expect(base.getByTitle("Base SR")).toHaveText("6.90 ★");
   await expect(base.getByRole("cell")).toHaveText([
@@ -85,14 +91,13 @@ test("aligns timing to the right and compares FM base stats with HD and HR", asy
     "4.4",
     "9.6",
     "9.3",
-    "6",
   ]);
   await expect(
     variants.getByRole("row").filter({ hasText: "HD" }).getByRole("cell"),
-  ).toHaveText(["7.10 ★", "4.4", "9.6", "9.3", "6"]);
+  ).toHaveText(["7.10 ★", "4.4", "9.6", "9.3"]);
   await expect(
     variants.getByRole("row").filter({ hasText: "HR" }).getByRole("cell"),
-  ).toHaveText(["7.60 ★", "5.72", "10", "10", "8.4"]);
+  ).toHaveText(["7.60 ★", "5.72", "10", "10"]);
   await fm.getByRole("button", { name: "Comments (0)", exact: true }).click();
   const discussion = page.getByRole("complementary", { name: "Comments (0)" });
   await expect(discussion.getByTitle("Base SR")).toHaveText("6.90 ★");
@@ -101,6 +106,7 @@ test("aligns timing to the right and compares FM base stats with HD and HR", asy
   const dt = page.getByRole("article", { name: "BID 5722292" });
   await expect(dt.getByText("232.5 BPM", { exact: true })).toBeVisible();
   await expect(dt.getByText("2:14", { exact: true })).toBeVisible();
+  await expect(dt.getByTitle("Max combo")).toContainText("—");
   expect(
     await dt
       .getByText("2:14", { exact: true })
@@ -114,7 +120,7 @@ test("aligns timing to the right and compares FM base stats with HD and HR", asy
   ).toBeLessThan(1);
   await expect(
     dt.getByRole("row").filter({ hasText: "DT" }).getByRole("cell"),
-  ).toHaveText(["— ★", "4.4", "10.73", "10.64", "6"]);
+  ).toHaveText(["— ★", "4.4", "10.73", "10.64"]);
   await expect(dt.getByTitle("Not calculated")).toBeVisible();
 });
 

@@ -71,10 +71,21 @@ function candidateDifficulties(candidate: Candidate) {
     snapshot: metadata.difficultySnapshot,
   };
   const adjusted = candidateDifficultyConfigurations(category).length > 0;
+  const variants = (
+    category === "FM" ? candidateFreeMods : ([""] as const)
+  ).map((fm) => displayDifficulty(input, { adjusted, fm }));
+  const adjustedCombo = variants.find(
+    ({ attributes }) => attributes?.maxCombo != null,
+  )?.attributes?.maxCombo;
+  const baseCombo = metadata.maxCombo ?? null;
+  // Standard osu! HD, HR and DT leave the number of combo-bearing objects unchanged.
+  const sameCombo = variants[0].ruleset === "osu";
   return {
-    variants: (category === "FM" ? candidateFreeMods : ([""] as const)).map(
-      (fm) => displayDifficulty(input, { adjusted, fm }),
-    ),
+    variants,
+    maxCombo:
+      category === "FM"
+        ? (baseCombo ?? (sameCombo ? adjustedCombo : null))
+        : (adjustedCombo ?? (!adjusted || sameCombo ? baseCombo : null)),
     freeModBase:
       category === "FM"
         ? displayDifficulty(input, { adjusted: false, fm: "" })
@@ -92,7 +103,7 @@ function CandidateStats({
   compact?: boolean;
 }) {
   const tr = useAppTranslations();
-  const { variants, freeModBase } = difficulty;
+  const { variants, freeModBase, maxCombo } = difficulty;
   const [first] = variants;
   const timing = (freeModBase ?? first).values;
   const stars = ({ values, status }: DifficultyDisplay, label?: string) => (
@@ -126,6 +137,10 @@ function CandidateStats({
             </>
           )
         )}
+        <span title={tr("Max combo")}>
+          <span className="sr-only">{tr("Max combo")} </span>
+          {maxCombo == null ? "—" : `${formatBeatmapNumber(maxCombo)}×`}
+        </span>
         <span>
           {formatBeatmapNumber(timing.bpm)} {tr("BPM")}
         </span>
@@ -155,7 +170,6 @@ function CandidateStats({
               <th scope="col">{tr("CS")}</th>
               <th scope="col">{tr("AR")}</th>
               <th scope="col">{tr("OD")}</th>
-              <th scope="col">{tr("HP")}</th>
             </tr>
           </thead>
           <tbody>
@@ -175,7 +189,6 @@ function CandidateStats({
                     <td>{formatBeatmapNumber(values.cs)}</td>
                     <td>{formatBeatmapNumber(values.ar)}</td>
                     <td>{formatBeatmapNumber(values.od)}</td>
-                    <td>{formatBeatmapNumber(values.hp)}</td>
                   </tr>
                 );
               },
