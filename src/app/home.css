@@ -7,13 +7,13 @@
   overflow: hidden;
   background: #11172a;
   --site-surface: #11172a;
-  --site-foreground: #f4f3fc;
-  --site-secondary-text: #d4cce1;
-  --site-accent: #dba5f7;
-  --site-accent-strong: #e8c3ff;
-  --site-control-border: #685475;
-  --site-tint: #282039;
-  --site-highlight: #efa5d6;
+  --site-foreground: #f4f2fb;
+  --site-secondary-text: #d8d1e6;
+  --site-accent: #dfb2fb;
+  --site-accent-strong: #eed1ff;
+  --site-control-border: #87769d;
+  --site-tint: #2e2549;
+  --site-highlight: #f2aad9;
 }
 .home-feature .home-feature-art {
   position: absolute;
@@ -189,23 +189,23 @@ html[data-appearance="swiss-minimal"] .home-redesign .home-archive-art {
 /* Homepage branding belongs to the default appearance; other headers inherit
  * their appearance tokens instead of receiving these element-local values. */
 html[data-appearance="default"] .themed-site:has(.home-redesign) .site-header {
-  --site-header: #f0e9fa;
+  --site-header: #efe8f8;
   --site-surface: #faf7ff;
   --site-raised: #f5effb;
-  --site-foreground: #291b36;
-  --site-secondary-text: #594566;
-  --site-muted: #756782;
-  --site-accent: #713299;
-  --site-accent-strong: #552074;
-  --site-control-border: #cfc0df;
-  --site-border: #ded5e7;
-  --site-tint: #ece5f3;
-  --site-primary: #713299;
-  --site-primary-hover: #8740b2;
+  --site-foreground: #18121f;
+  --site-secondary-text: #3f344b;
+  --site-muted: #5b4f68;
+  --site-accent: #68298e;
+  --site-accent-strong: #4d1b6c;
+  --site-control-border: #877799;
+  --site-border: #c9bcd7;
+  --site-tint: #e9e0f2;
+  --site-primary: #68298e;
+  --site-primary-hover: #511d72;
   --site-on-primary: #fff;
-  --color-muted: #756782;
-  --color-foreground: #291b36;
-  --color-border: #ded5e7;
+  --color-muted: #5b4f68;
+  --color-foreground: #18121f;
+  --color-border: #c9bcd7;
   background: var(--site-header);
   color: var(--site-foreground);
   color-scheme: light;
@@ -213,23 +213,23 @@ html[data-appearance="default"] .themed-site:has(.home-redesign) .site-header {
 html[data-appearance="default"][data-theme="dark"]
   .themed-site:has(.home-redesign)
   .site-header {
-  --site-header: #111329;
-  --site-surface: #15142c;
-  --site-raised: #1c1937;
-  --site-foreground: #f0dcff;
-  --site-secondary-text: #d4bfeb;
-  --site-muted: #b5a1c9;
-  --site-accent: #d6a0f4;
-  --site-accent-strong: #ebc1ff;
-  --site-control-border: #655078;
-  --site-border: #795394;
-  --site-tint: #28203e;
+  --site-header: #101327;
+  --site-surface: #171c31;
+  --site-raised: #212744;
+  --site-foreground: #f4f2fb;
+  --site-secondary-text: #d8d1e6;
+  --site-muted: #bbb4ce;
+  --site-accent: #dfb2fb;
+  --site-accent-strong: #eed1ff;
+  --site-control-border: #87769d;
+  --site-border: #6f5a87;
+  --site-tint: #2e2549;
   --site-primary: transparent;
-  --site-primary-hover: #302345;
-  --site-on-primary: #e3b3fa;
-  --color-muted: #b5a1c9;
-  --color-foreground: #f0dcff;
-  --color-border: #795394;
+  --site-primary-hover: #352850;
+  --site-on-primary: #e8bdfd;
+  --color-muted: #bbb4ce;
+  --color-foreground: #f4f2fb;
+  --color-border: #6f5a87;
   /* The light rule's `background: var(--site-header)` paints this token;
    * no banner artwork here, so appearance header styles layer the same in both themes. */
   color-scheme: dark;
