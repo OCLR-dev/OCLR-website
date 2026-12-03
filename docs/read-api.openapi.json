@@ -31393,7 +31393,37 @@
                   "format": "date-time",
                   "x-oclr-date": true
                 },
-                "commentCount": { "type": "number" }
+                "commentCount": { "type": "number" },
+                "recentComments": {
+                  "anyOf": [
+                    { "type": "null", "x-oclr-undefined": true },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "authorId": { "type": "number" },
+                          "authorName": { "type": "string" },
+                          "body": { "type": "string" },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "x-oclr-date": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "authorId",
+                          "authorName",
+                          "body",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  ]
+                }
               },
               "required": [
                 "roundIds",

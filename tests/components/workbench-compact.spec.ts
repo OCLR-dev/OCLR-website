@@ -89,59 +89,56 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   await expect(first).toHaveCount(0);
 });
 
-test("aligns timing to the right and compares FM base stats with HD and HR", async ({
+test("renders uniform mod-tinted stat tiles and compares FM base stats with HD and HR", async ({
   page,
 }) => {
   await page.goto("/workbench-compact?locale=en&adjusted");
   const fm = page.getByRole("article", { name: "BID 5722291" });
-  await expect(fm.getByText("155 BPM", { exact: true })).toHaveCount(1);
-  await expect(fm.getByText("3:22", { exact: true })).toHaveCount(1);
+  const fmStats = fm.getByRole("group", { name: "Beatmap stats" });
+  await expect(fmStats.getByText("155", { exact: true })).toHaveCount(1);
+  await expect(fmStats.getByText("3:22", { exact: true })).toHaveCount(1);
   await expect(fm.getByTitle("Max combo")).toContainText("1150×");
-  const variants = fm.getByRole("table", { name: "Beatmap stats" });
-  await expect(
-    variants.getByRole("columnheader", { name: "HP", exact: true }),
-  ).toHaveCount(0);
-  const base = variants.getByRole("row").filter({ hasText: "FM" });
-  await expect(base.getByTitle("Base SR")).toHaveText("6.90 ★");
-  await expect(base.getByRole("cell")).toHaveText([
-    "6.90 ★",
-    "4.4",
-    "9.6",
-    "9.3",
-  ]);
-  await expect(
-    variants.getByRole("row").filter({ hasText: "HD" }).getByRole("cell"),
-  ).toHaveText(["7.10 ★", "4.4", "9.6", "9.3"]);
-  await expect(
-    variants.getByRole("row").filter({ hasText: "HR" }).getByRole("cell"),
-  ).toHaveText(["7.60 ★", "5.72", "10", "10"]);
+  await expect(fmStats.getByText("HP", { exact: true })).toHaveCount(0);
+  const fmBaseRow = fmStats.locator('[data-stat-tone="FM"]').first();
+  await expect(fmBaseRow.getByTitle("Base SR")).toContainText("6.90");
+  await expect(fmBaseRow).toContainText("4.4");
+  await expect(fmBaseRow).toContainText("9.6");
+  await expect(fmBaseRow).toContainText("9.3");
+  const hdRow = fmStats.locator('[data-stat-tone="HD"]').first();
+  await expect(hdRow).toContainText("7.10");
+  await expect(hdRow).toContainText("4.4");
+  await expect(hdRow).toContainText("9.6");
+  await expect(hdRow).toContainText("9.3");
+  const hrRow = fmStats.locator('[data-stat-tone="HR"]').first();
+  await expect(hrRow).toContainText("7.60");
+  await expect(hrRow).toContainText("5.72");
+  await expect(hrRow).toContainText("10");
+
   await fm.getByRole("button", { name: "Comments (0)", exact: true }).click();
   const discussion = page.getByRole("complementary", { name: "Comments (0)" });
+  await expect(discussion).toBeVisible();
   await expect(discussion.getByTitle("Base SR")).toHaveText("6.90 ★");
   await expect(discussion.getByText("155 BPM", { exact: true })).toHaveCount(1);
   await expect(discussion.getByText("3:22", { exact: true })).toHaveCount(1);
-  const dt = page.getByRole("article", { name: "BID 5722292" });
-  await expect(dt.getByText("232.5 BPM", { exact: true })).toBeVisible();
-  await expect(dt.getByText("2:14", { exact: true })).toBeVisible();
-  await expect(dt.getByTitle("Max combo")).toContainText("—");
-  expect(
-    await dt
-      .getByText("2:14", { exact: true })
-      .evaluate((duration) =>
-        Math.abs(
-          duration.getBoundingClientRect().right -
-            duration.parentElement!.parentElement!.getBoundingClientRect()
-              .right,
-        ),
-      ),
-  ).toBeLessThan(1);
   await expect(
-    dt.getByRole("row").filter({ hasText: "DT" }).getByRole("cell"),
-  ).toHaveText(["— ★", "4.4", "10.73", "10.64"]);
+    discussion.getByRole("searchbox", { name: "Search comments" }),
+  ).toHaveCount(0);
+  await discussion.getByRole("button", { name: "Hide comments" }).click();
+  await expect(discussion).toHaveCount(0);
+
+  const dt = page.getByRole("article", { name: "BID 5722292" });
+  const dtStats = dt.getByRole("group", { name: "Beatmap stats" });
+  await expect(dtStats.getByText("232.5", { exact: true })).toBeVisible();
+  await expect(dtStats.getByText("2:14", { exact: true })).toBeVisible();
+  await expect(dt.getByTitle("Max combo")).toContainText("—");
+  const dtRow = dtStats.locator('[data-stat-tone="DT"]').first();
+  await expect(dtRow).toContainText("4.4");
+  await expect(dtRow).toContainText("10.73");
+  await expect(dtRow).toContainText("10.64");
   await expect(dt.getByTitle("Not calculated")).toBeVisible();
 });
 
-test("selects a candidate without scrolling and reveals stacked comments on explicit activation", async ({
+test("opens slide-over discussion drawer without scrolling on card or comment tray activation", async ({
   page,
 }, info) => {
   const secondThread = Promise.withResolvers<void>();
@@ -152,16 +149,9 @@ test("selects a candidate without scrolling and reveals stacked comments on expl
   await page.goto("/workbench-compact?locale=en");
   const first = page.getByRole("article", { name: "BID 5722291" });
   const second = page.getByRole("article", { name: "BID 5722292" });
-  await page
-    .getByRole("button", { name: "Hide comments", exact: true })
-    .first()
-    .click();
   const drawer = page.getByRole("complementary", { name: "Comments (0)" });
   await expect(drawer).toHaveCount(0);
 
-  const stacked = await page.evaluate(
-    () => matchMedia("(max-width: 1220px)").matches,
-  );
   const stamp = second.locator("time");
   await stamp.scrollIntoViewIfNeeded();
   const originalScroll = await page.evaluate(() => window.scrollY);
@@ -179,33 +169,28 @@ test("selects a candidate without scrolling and reveals stacked comments on expl
   await expect(
     second.getByRole("button", { name: "Comments (0)" }),
   ).toHaveAttribute("aria-pressed", "true");
-  if (stacked) {
-    const scrollAfterSelection = await page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => resolve(window.scrollY)),
-          );
-        }),
-    );
-    expect(scrollAfterSelection).toBe(originalScroll);
-    await expect(drawer).not.toBeFocused();
-  }
+  const scrollAfterSelection = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => resolve(window.scrollY)),
+        );
+      }),
+  );
+  expect(scrollAfterSelection).toBe(originalScroll);
+
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
 
   await first.getByRole("button", { name: "Edit tags", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Edit skillset tags" }),
   ).toBeVisible();
-  await expect(drawer.getByText("BID 5722292", { exact: true })).toHaveCount(1);
   await page.keyboard.press("Escape");
   const comments = first.getByRole("button", { name: "Comments (0)" });
   if (info.project.name === "mobile") await comments.tap();
   else await comments.press("Enter");
   await expect(drawer.getByText("BID 5722291", { exact: true })).toBeVisible();
-  if (stacked) {
-    await expect(drawer).toBeInViewport();
-    await expect(drawer).toBeFocused();
-  }
 });
 
 test("adds candidates in one submit, keeps invalid rows and excludes exhibition from import", async ({
@@ -356,6 +341,10 @@ test.describe("device time zone", () => {
     );
     await expect(candidateTime).toHaveText(/6:25\sPM UTC\+8/);
 
+    await page
+      .getByRole("article", { name: "BID 5722291" })
+      .getByRole("button", { name: "Comments (0)", exact: true })
+      .click();
     const commentTime = page
       .getByRole("complementary", { name: "Comments (1)" })
       .locator("time");
@@ -641,14 +630,24 @@ for (const theme of ["light", "dark"]) {
         tags.getByRole("button", { name: "編輯標籤" }),
       ).toBeVisible();
 
+      const trayMore = row.getByRole("button", {
+        name: "評論（0）",
+        exact: true,
+      });
+      await expect(trayMore).toBeVisible();
+      await expect(
+        row.getByRole("button", { name: "新增評論", exact: true }),
+      ).toBeVisible();
+
+      const rowBox = (await row.boundingBox())!;
+      expect(rowBox.height).toBeLessThan(width <= 900 ? 320 : 180);
+
+      await trayMore.click();
       const discussion = page.locator("aside[aria-label='評論（0）']");
       await expect(discussion).toBeVisible();
       await expect(
         discussion.getByText("尚無評論。", { exact: true }),
       ).toBeVisible();
-
-      const rowBox = (await row.boundingBox())!;
-      expect(rowBox.height).toBeLessThan(width === 320 ? 250 : 220);
 
       const composer = discussion.getByRole("textbox", {
         name: "你的評論",
@@ -659,6 +658,8 @@ for (const theme of ["light", "dark"]) {
       await expect(
         discussion.getByRole("button", { name: "發表評論", exact: true }),
       ).toBeEnabled();
+      await page.keyboard.press("Escape");
+      await expect(discussion).toHaveCount(0);
 
       const rounds = row.getByRole("button", { name: /^指定輪次:/ });
       const promotion = row.getByRole("button", {
@@ -681,7 +682,13 @@ for (const theme of ["light", "dark"]) {
       expect((await row.boundingBox())!.height).toBe(height);
       await page.keyboard.press("Escape");
       await expect(promotion).toBeFocused();
-      await expect(composer).toHaveValue("Synthetic unsaved comment");
+      await trayMore.click();
+      await expect(
+        page
+          .locator("aside[aria-label='評論（0）']")
+          .getByRole("textbox", { name: "你的評論", exact: true }),
+      ).toHaveValue("Synthetic unsaved comment");
+      await page.keyboard.press("Escape");
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
@@ -698,7 +705,7 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
-test("populated comments scroll in docked drawer and #bid opens floating preview card", async ({
+test("populated comments scroll in slide-over drawer and #bid opens floating preview card", async ({
   page,
 }) => {
   let count = 8;
@@ -718,6 +725,10 @@ test("populated comments scroll in docked drawer and #bid opens floating preview
     }),
   );
   await page.goto("/workbench-compact?locale=en");
+  await page
+    .getByRole("article", { name: "BID 5722291", exact: true })
+    .getByRole("button", { name: "Comments (0)", exact: true })
+    .click();
   const discussion = page.locator("aside[aria-label='Comments (8)']");
   await expect(discussion).toBeVisible();
   const comments = discussion.getByRole("list", {
