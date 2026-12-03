@@ -508,12 +508,15 @@ test("difficulty choices stay consistent across native/archive cards, tables and
     await page.goto(
       `/public-mappools?difficulty&appearance=skyline-pop&${archive ? "archive" : "detail"}`,
     );
+    const summary = page.locator(".pool-summary");
+    if (!archive) await expect(summary).toContainText("6.00 ★ average base SR");
     const toggle = page.getByRole("switch", {
       name: "Enable modded difficulty",
     });
     await toggle.focus();
     await page.keyboard.press("Space");
     await expect(toggle).toBeChecked();
+    if (!archive) await expect(summary).toContainText("6.25 ★ average modded SR");
     const dt = page.locator('.map-browse-card[data-category="DT"]');
     await expect(dt.locator(".map-card-star")).toContainText("7.12");
     await expect(dt.locator(".map-card-values")).toContainText("270");
@@ -583,14 +586,17 @@ test("difficulty choices stay consistent across native/archive cards, tables and
     const row = page.locator(archive ? "#map-FM1" : "#map-entry-0-4");
     await expect(row).toContainText("6.8");
     await expect(row.getByText(/Official Mod SR/)).toHaveCount(0);
+    if (!archive) await expect(summary).toContainText("6.44 ★ average modded SR");
     await selector.getByRole("button", { name: "EZ", exact: true }).click();
     await expect(row).toContainText("3.1");
+    if (!archive) await expect(summary).toContainText("5.82 ★ average modded SR");
     await row.locator(".map-open-button").click();
     await expect(dialog).toContainText("3.10 ★");
     await expect(dialog).not.toContainText("6.80 ★");
     await page.keyboard.press("Escape");
     await toggle.uncheck();
     await expect(row).toContainText("5.7");
+    if (!archive) await expect(summary).toContainText("6.00 ★ average base SR");
     const ez = selector.getByRole("button", { name: "EZ", exact: true });
     await expect(selector.getByRole("button", { pressed: true })).toHaveCount(
       0,
@@ -630,6 +636,7 @@ test("missing official snapshots do not erase known native or recorded historica
       name: "Enable modded difficulty",
     });
     await toggle.check();
+    if (!archive) await expect(page.locator(".pool-summary")).not.toContainText("★");
     const dt = page.locator('.map-browse-card[data-category="DT"]');
     await expect(dt.locator(".map-card-values")).toContainText("270");
     await expect(dt.locator(".map-card-star")).toContainText(
