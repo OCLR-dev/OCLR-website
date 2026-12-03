@@ -595,6 +595,10 @@
   transition: background-color 120ms ease;
 }
 
+.listRowClickable {
+  cursor: pointer;
+}
+
 .rosterTable tbody tr:last-child {
   border-bottom: 0;
 }
