@@ -98,7 +98,7 @@ test.describe("dense Admin mappool workspace", () => {
     await expect(page.locator(".mappool-order > li:visible")).toHaveCount(12);
     await expect(
       page.locator(".mappool-order > li:visible").first(),
-    ).toContainText("6.25 ★ base");
+    ).toContainText("6.25");
     await expectWorkflowFits(page);
     await page.getByRole("tab", { name: "HR (0)", exact: true }).click();
     await expect(

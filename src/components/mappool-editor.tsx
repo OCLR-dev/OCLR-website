@@ -46,6 +46,7 @@ import { MappoolReplays } from "./mappool-replays";
 import { MappoolReplayViewer } from "./mappool-replay-viewer";
 import { MappoolSuggester } from "./mappool-suggester";
 import { MappoolActionIcon } from "./mappool-action-icon";
+import { Avatar } from "./avatar";
 import {
   DraftMappoolDiscussion,
   type DraftDiscussionAccess,
@@ -54,10 +55,11 @@ import showcaseStyles from "./mappool-showcase-access.module.css";
 import "./mappool-editor.css";
 type Pool = MappoolWorkspace["pools"][number];
 type Entry = MappoolWorkspace["entries"][number];
+type ModView = MappoolCategory | "all";
 type Change = { url: string };
 const stackedDiscussionQuery = "(max-width: 1220px)";
 
-function poolAnchor(poolId: string, category?: MappoolCategory) {
+function poolAnchor(poolId: string, category?: ModView) {
   return `pool-${poolId}${category ? `/${category}` : ""}`;
 }
 
@@ -663,6 +665,7 @@ function MappoolEditorContent({
     y: number;
   } | null>(null);
   const [discussionTarget, setDiscussionTarget] = useState<string | null>(null);
+  const [focusComposerTick, setFocusComposerTick] = useState(0);
   const [discussionDrafts, setDiscussionDrafts] = useState<
     Record<number, string>
   >({});
@@ -679,8 +682,6 @@ function MappoolEditorContent({
   const focusDiscussion = useCallback(() => {
     const drawer = document.getElementById(discussionId);
     drawer?.focus({ preventScroll: true });
-    if (matchMedia(stackedDiscussionQuery).matches)
-      drawer?.scrollIntoView({ block: "nearest" });
   }, [discussionId]);
   useEffect(() => {
     if (discussionTarget) focusDiscussion();
@@ -694,14 +695,18 @@ function MappoolEditorContent({
   const [poolTarget, modTarget] = fragment.slice(1).split("/");
   const linkedPool = data.pools.find((p) => poolAnchor(p.id) === poolTarget);
   const linkedRound = data.rounds.find((r) => r.id === linkedPool?.roundId);
-  const linkedMod = mappoolSlotOrder.find((mod) => mod === modTarget);
+  const linkedMod: ModView | undefined =
+    modTarget === "all"
+      ? "all"
+      : mappoolSlotOrder.find((mod) => mod === modTarget);
   const stage = linkedRound?.stage ?? fallbackStage;
   const rounds = data.rounds.filter((r) => r.stage === stage);
   const round =
     linkedRound ?? rounds.find((r) => r.id === fallbackRound) ?? rounds[0];
   const pools = data.pools.filter((p) => p.roundId === round?.id);
   const pool = pools.find((p) => p.id === linkedPool?.id) ?? pools[0];
-  const category = linkedRound ? (linkedMod ?? "NM") : "NM";
+  const category: ModView = linkedRound ? (linkedMod ?? "NM") : "NM";
+  const addCategory: MappoolCategory = category === "all" ? "NM" : category;
   const target =
     linkedRound && linkedPool ? poolAnchor(linkedPool.id, linkedMod) : null;
   const [previousLocation, setPreviousLocation] = useState({
@@ -743,17 +748,29 @@ function MappoolEditorContent({
     );
   if (settingsAvailable)
     taskTabs.push({ value: "settings", label: "Pool settings" });
+  const visibleOrderedEntries = mappoolSlotOrder.flatMap((mod) =>
+    category === "all" || category === mod
+      ? poolEntries
+          .filter((entry) => entry.category === mod)
+          .sort((a, b) => a.position - b.position)
+      : [],
+  );
   const discussionEntry =
     draftDiscussion && !pool?.publishedAt && activeTask === "maps"
-      ? poolEntries.find(
-          (entry) =>
-            entry.id === discussionTarget && entry.category === category,
-        )
+      ? visibleOrderedEntries.find((entry) => entry.id === discussionTarget)
       : undefined;
-  function openDiscussion(entryId: string, trigger: HTMLButtonElement | null) {
+  function openDiscussion(
+    entryId: string,
+    trigger: HTMLButtonElement | null,
+    { focusComposer = false } = {},
+  ) {
     discussionTrigger.current = trigger;
-    if (discussionTarget === entryId) focusDiscussion();
-    else setDiscussionTarget(entryId);
+    if (discussionTarget === entryId) {
+      if (!focusComposer) focusDiscussion();
+    } else {
+      setDiscussionTarget(entryId);
+    }
+    if (focusComposer) setFocusComposerTick((tick) => tick + 1);
   }
   function openDiscussionFromRow(
     entry: Entry,
@@ -816,11 +833,12 @@ function MappoolEditorContent({
     editable &&
     !readOnly &&
     activeTask === "maps" &&
-    (category !== "FM" || Boolean(pool?.fmMode));
+    (addCategory !== "FM" || Boolean(pool?.fmMode));
   const replayEntry = replayTarget
     ? poolEntries.find(
         (entry) =>
-          entry.id === replayTarget.entryId && entry.category === category,
+          entry.id === replayTarget.entryId &&
+          (category === "all" || entry.category === category),
       )
     : undefined;
   const poolSummaryParts = mappoolSlotOrder
@@ -1225,9 +1243,13 @@ function MappoolEditorContent({
                   ref={addButton}
                   aria-expanded={editingEntry === "new"}
                   aria-controls={
-                    editingEntry === "new" ? `${id}-add-${category}` : undefined
+                    editingEntry === "new"
+                      ? `${id}-add-${addCategory}`
+                      : undefined
                   }
-                  aria-label={tr("Add a {category} beatmap", { category })}
+                  aria-label={tr("Add a {category} beatmap", {
+                    category: addCategory,
+                  })}
                   onClick={() =>
                     setEditingEntry(editingEntry === "new" ? null : "new")
                   }
@@ -1273,23 +1295,35 @@ function MappoolEditorContent({
                   appearance="line"
                   value={category}
                   onChange={(value) => navigate(poolAnchor(pool.id, value))}
-                  items={mappoolSlotOrder.map((c) => {
-                    const count = poolEntries.filter(
-                      (e) => e.category === c,
-                    ).length;
-                    return {
-                      value: c,
-                      label: `${c} (${count})`,
+                  items={[
+                    {
+                      value: "all" as const,
+                      label: `${tr("All mods")} (${poolEntries.length})`,
                       literal: true,
-                      empty: count === 0,
-                    };
-                  })}
+                      empty: poolEntries.length === 0,
+                    },
+                    ...mappoolSlotOrder.map((c) => {
+                      const count = poolEntries.filter(
+                        (e) => e.category === c,
+                      ).length;
+                      return {
+                        value: c,
+                        label: `${c} (${count})`,
+                        literal: true,
+                        empty: count === 0,
+                      };
+                    }),
+                  ]}
                 />
                 <a
                   href={`#${poolAnchor(pool.id, category)}`}
                   className="mappool-anchor-link"
-                  aria-label={tr("{category} permalink", { category })}
-                  title={tr("{category} permalink", { category })}
+                  aria-label={tr("{category} permalink", {
+                    category: category === "all" ? tr("All mods") : category,
+                  })}
+                  title={tr("{category} permalink", {
+                    category: category === "all" ? tr("All mods") : category,
+                  })}
                 >
                   <MappoolActionIcon kind="link" />
                 </a>
@@ -1309,101 +1343,187 @@ function MappoolEditorContent({
                 aria-labelledby={`${id}-mods-${category}`}
                 tabIndex={0}
               >
+                {editable &&
+                  !readOnly &&
+                  editingEntry === "new" &&
+                  (addCategory !== "FM" || pool.fmMode) && (
+                    <section
+                      id={`${id}-add-${addCategory}`}
+                      className="mappool-inline-editor mappool-add-editor"
+                      aria-label={tr("Add beatmap")}
+                    >
+                      <div className="mappool-inline-heading">
+                        <h4>
+                          {tr("Add a {category} beatmap", {
+                            category: addCategory,
+                          })}
+                        </h4>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => {
+                            setEditingEntry(null);
+                            addButton.current?.focus();
+                          }}
+                        >
+                          {tr("Cancel")}
+                        </button>
+                      </div>
+                      <EntryForm
+                        key={`${pool.id}-${addCategory}-${pool.version}`}
+                        change={change}
+                        pool={pool}
+                        category={addCategory}
+                        entries={poolEntries}
+                        onSuccess={() => {
+                          setEditingEntry(null);
+                          setFeedback(tr("Map slot saved."));
+                          requestAnimationFrame(() =>
+                            addButton.current?.focus(),
+                          );
+                        }}
+                      />
+                    </section>
+                  )}
+                {selectedCategory === "all" && poolEntries.length === 0 && (
+                  <p className="notice spaced">
+                    {tr("No map slots configured yet.")}
+                  </p>
+                )}
                 {mappoolSlotOrder.map((mod) => {
                   const entries = poolEntries
                     .filter((e) => e.category === mod)
                     .sort((a, b) => a.position - b.position);
-                  const active = selectedCategory === mod;
-                  const category = mod;
+                  const isAllView = selectedCategory === "all";
+                  const active = isAllView
+                    ? entries.length > 0
+                    : selectedCategory === mod;
+                  const modCategory = mod;
+                  const isDraftTray = Boolean(
+                    draftDiscussion && !pool.publishedAt,
+                  );
                   return (
-                    <div key={mod} hidden={!active}>
-                      <div
-                        className="mappool-draft-discussion-layout"
-                        data-discussion-open={
-                          active && Boolean(discussionEntry)
-                        }
-                      >
-                        <div className="mappool-draft-discussion-maps">
-                          {editable &&
-                            !readOnly &&
-                            editingEntry === "new" &&
-                            (category !== "FM" || pool.fmMode) && (
-                              <section
-                                id={`${id}-add-${category}`}
-                                className="mappool-inline-editor mappool-add-editor"
-                                aria-label={tr("Add beatmap")}
-                              >
-                                <div className="mappool-inline-heading">
-                                  <h4>
-                                    {tr("Add a {category} beatmap", {
-                                      category,
-                                    })}
-                                  </h4>
-                                  <button
-                                    type="button"
-                                    className="secondary"
-                                    onClick={() => {
-                                      setEditingEntry(null);
-                                      addButton.current?.focus();
-                                    }}
-                                  >
-                                    {tr("Cancel")}
-                                  </button>
-                                </div>
-                                <EntryForm
-                                  key={`${pool.id}-${category}-${pool.version}`}
-                                  change={change}
-                                  pool={pool}
-                                  category={category}
-                                  entries={poolEntries}
-                                  onSuccess={() => {
-                                    setEditingEntry(null);
-                                    setFeedback(tr("Map slot saved."));
-                                    requestAnimationFrame(() =>
-                                      addButton.current?.focus(),
-                                    );
-                                  }}
-                                />
-                              </section>
-                            )}
-                          {entries.length > 0 && (
-                            <MappoolOrder
-                              key={`${pool.id}-${category}`}
-                              url={change.url}
-                              pool={pool}
-                              category={category}
-                              entries={entries}
-                              editable={editable && !readOnly}
-                              actionsHost={active ? orderActionsHost : null}
-                              onFeedback={setFeedback}
-                              onEntryClick={
-                                draftDiscussion && !pool.publishedAt
-                                  ? openDiscussionFromRow
-                                  : undefined
-                              }
-                              renderNote={(entry) => {
-                                const saved = suggesters?.saved.find(
-                                  ({ entryId }) => entryId === entry.id,
-                                );
-                                return (
-                                  saved && (
-                                    <p className="mappool-suggester-tag small mb-0">
-                                      {tr("Suggester")} · {saved.username}
-                                    </p>
-                                  )
-                                );
-                              }}
-                              renderActions={(entry, disabled) => {
-                                const saved = suggesters?.saved.find(
-                                  ({ entryId }) => entryId === entry.id,
-                                );
-                                const selected =
-                                  discussionEntry?.id === entry.id;
-                                const discussionButton = draftDiscussion &&
-                                  !pool.publishedAt && (
+                    <div
+                      key={mod}
+                      hidden={!active}
+                      className={
+                        isAllView ? "mappool-all-mod-group" : undefined
+                      }
+                    >
+                      {isAllView && entries.length > 0 && (
+                        <div className="mappool-mod-group-head">
+                          <h4
+                            className="mappool-mod-group-pill"
+                            data-category={modCategory}
+                          >
+                            {modCategory} · {entries.length}
+                          </h4>
+                        </div>
+                      )}
+                      {entries.length > 0 && (
+                        <MappoolOrder
+                          key={`${pool.id}-${modCategory}`}
+                          url={change.url}
+                          pool={pool}
+                          category={modCategory}
+                          entries={entries}
+                          editable={editable && !readOnly}
+                          actionsHost={
+                            !isAllView && active ? orderActionsHost : null
+                          }
+                          fmModeLabel={
+                            modCategory === "FM" && pool.fmMode
+                              ? fmModeNames[pool.fmMode]
+                              : null
+                          }
+                          trayKind={isDraftTray ? "draft" : "published"}
+                          onFeedback={setFeedback}
+                          onEntryClick={
+                            isDraftTray ? openDiscussionFromRow : undefined
+                          }
+                          renderNote={(entry) => {
+                            const saved = suggesters?.saved.find(
+                              ({ entryId }) => entryId === entry.id,
+                            );
+                            return (
+                              saved && (
+                                <p className="mappool-suggester-tag small mb-0">
+                                  {tr("Suggester")} · {saved.username}
+                                </p>
+                              )
+                            );
+                          }}
+                          renderTray={(entry) => {
+                            const saved = suggesters?.saved.find(
+                              ({ entryId }) => entryId === entry.id,
+                            );
+                            if (isDraftTray && draftDiscussion) {
+                              const selected = discussionEntry?.id === entry.id;
+                              const commentCount =
+                                discussionCounts[entry.beatmapId] ??
+                                draftDiscussion.counts[entry.beatmapId] ??
+                                0;
+                              const recentLimit = modCategory === "FM" ? 2 : 1;
+                              const recent = (
+                                draftDiscussion.recent?.[entry.beatmapId] ?? []
+                              ).slice(0, recentLimit);
+                              return (
+                                <div className="mappool-slot-tray">
+                                  <div className="mappool-tray-comments">
+                                    {recent.length > 0 ? (
+                                      recent.map((comment) => (
+                                        <button
+                                          key={comment.id}
+                                          type="button"
+                                          className="secondary mappool-tray-comment-card"
+                                          title={`${comment.authorName}: ${comment.body}`}
+                                          onClick={(event) =>
+                                            openDiscussion(
+                                              entry.id,
+                                              event.currentTarget,
+                                            )
+                                          }
+                                        >
+                                          <span className="mappool-tray-avatar">
+                                            <Avatar
+                                              osuId={comment.authorId}
+                                              username={comment.authorName}
+                                            />
+                                          </span>
+                                          <span className="mappool-tray-body">
+                                            <span className="mappool-tray-author">
+                                              {comment.authorName}
+                                            </span>
+                                            <span className="mappool-tray-text">
+                                              {comment.body}
+                                            </span>
+                                          </span>
+                                        </button>
+                                      ))
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="secondary mappool-tray-empty"
+                                        onClick={(event) =>
+                                          openDiscussion(
+                                            entry.id,
+                                            event.currentTarget,
+                                            {
+                                              focusComposer: commentCount === 0,
+                                            },
+                                          )
+                                        }
+                                      >
+                                        {commentCount > 0
+                                          ? tr("Show comments")
+                                          : tr("No comments yet.")}
+                                      </button>
+                                    )}
+                                  </div>
+                                  <div className="mappool-tray-foot">
                                     <button
                                       type="button"
-                                      className="secondary mappool-labeled-action mappool-draft-comment-button"
+                                      className="secondary mappool-draft-comment-button mappool-tray-more"
                                       aria-expanded={selected}
                                       aria-controls={
                                         selected ? discussionId : undefined
@@ -1417,145 +1537,198 @@ function MappoolEditorContent({
                                           );
                                       }}
                                     >
-                                      <MappoolActionIcon kind="review" />
-                                      <span>
-                                        {tr("Comments ({count})", {
-                                          count:
-                                            discussionCounts[entry.beatmapId] ??
-                                            draftDiscussion.counts[
-                                              entry.beatmapId
-                                            ] ??
-                                            0,
-                                        })}
-                                      </span>
+                                      {tr("Comments ({count})", {
+                                        count: commentCount,
+                                      })}
+                                      <span aria-hidden="true">{" ›"}</span>
                                     </button>
+                                    {draftDiscussion.writable && (
+                                      <button
+                                        type="button"
+                                        className="secondary mappool-tray-plus"
+                                        aria-label={tr("Add comment")}
+                                        title={tr("Add comment")}
+                                        onClick={(event) =>
+                                          openDiscussion(
+                                            entry.id,
+                                            event.currentTarget,
+                                            { focusComposer: true },
+                                          )
+                                        }
+                                      >
+                                        <span aria-hidden="true">{"＋"}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            }
+                            const replayCount = entry.replayCount ?? 0;
+                            return (
+                              <div className="mappool-slot-tray is-media">
+                                <div className="mappool-tray-comments">
+                                  <div className="mappool-media-tray-card">
+                                    <span className="mappool-media-tray-label">
+                                      <strong>{tr("Replays")}</strong>
+                                      <span>
+                                        {replayCount > 0
+                                          ? tr("{count} replays", {
+                                              count: replayCount,
+                                            })
+                                          : tr("No replays attached.")}
+                                      </span>
+                                    </span>
+                                    <span
+                                      className={`mappool-mini-status${replayCount > 0 ? " is-ok" : " is-warn"}`}
+                                    >
+                                      {replayCount > 0 ? replayCount : "0"}
+                                    </span>
+                                  </div>
+                                  <div className="mappool-media-tray-card">
+                                    <span className="mappool-media-tray-label">
+                                      <strong>{tr("Beatmap cache")}</strong>
+                                      <span>
+                                        {entry.beatmapCached
+                                          ? tr("Cached")
+                                          : tr("No beatmap package cached.")}
+                                      </span>
+                                    </span>
+                                    <span
+                                      className={`mappool-mini-status${entry.beatmapCached ? " is-ok" : " is-warn"}`}
+                                    >
+                                      {entry.beatmapCached ? "✓" : "—"}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="mappool-tray-foot is-media">
+                                  <span>
+                                    {entry.downloadMirror
+                                      ? tr("Download mirror")
+                                      : tr("osu! official download")}
+                                  </span>
+                                  {saved && <span>{saved.username}</span>}
+                                </div>
+                              </div>
+                            );
+                          }}
+                          renderActions={(entry, disabled) => {
+                            const saved = suggesters?.saved.find(
+                              ({ entryId }) => entryId === entry.id,
+                            );
+                            return (
+                              <MappoolReplays
+                                key={entry.id}
+                                slug={slug}
+                                pool={pool}
+                                entry={entry}
+                                canManage={canManageReplays}
+                                canPlay={canPlayReplays}
+                                playbackId={replayViewerId}
+                                playbackOpen={replayEntry?.id === entry.id}
+                                onOpenPlayback={(url, trigger) => {
+                                  replayTrigger.current = trigger;
+                                  setReplayTarget(
+                                    replayEntry?.id === entry.id
+                                      ? null
+                                      : { entryId: entry.id, url },
                                   );
-                                return (
-                                  <MappoolReplays
-                                    key={entry.id}
-                                    slug={slug}
-                                    pool={pool}
-                                    entry={entry}
-                                    canManage={canManageReplays}
-                                    canPlay={canPlayReplays}
-                                    playbackId={replayViewerId}
-                                    playbackOpen={replayEntry?.id === entry.id}
-                                    onOpenPlayback={(url, trigger) => {
-                                      replayTrigger.current = trigger;
-                                      setReplayTarget(
-                                        replayEntry?.id === entry.id
-                                          ? null
-                                          : { entryId: entry.id, url },
-                                      );
-                                    }}
-                                    canManageCache={!readOnly}
-                                    renderActions={(mediaActions) =>
-                                      editable && !readOnly ? (
-                                        <EntryEditor
-                                          key={`${entry.id}-${pool.version}`}
-                                          change={change}
-                                          pool={pool}
-                                          category={category}
-                                          entry={entry}
-                                          open={editingEntry === entry.id}
-                                          onOpen={() =>
-                                            setEditingEntry(entry.id)
-                                          }
-                                          onClose={() => setEditingEntry(null)}
-                                          disabled={disabled}
-                                          mediaActions={
-                                            <>
-                                              {discussionButton}
-                                              {mediaActions}
-                                            </>
-                                          }
-                                          suggesterTrigger={
-                                            suggesters && (
-                                              <MappoolSuggester
-                                                url={change.url}
-                                                poolId={pool.id}
-                                                version={pool.version}
-                                                entryId={entry.id}
-                                                disabled={disabled}
-                                                mappoolers={
-                                                  suggesters.mappoolers
-                                                }
-                                                candidates={suggesters.candidates.filter(
-                                                  (candidate) =>
-                                                    candidate.beatmapId ===
-                                                    entry.beatmapId,
-                                                )}
-                                                saved={saved}
-                                              />
-                                            )
-                                          }
-                                        />
-                                      ) : (
-                                        <div className="mappool-media-actions">
-                                          {discussionButton}
-                                          {mediaActions}
-                                        </div>
-                                      )
-                                    }
-                                  />
-                                );
-                              }}
-                            />
+                                }}
+                                canManageCache={!readOnly}
+                                renderActions={(mediaActions) =>
+                                  editable && !readOnly ? (
+                                    <EntryEditor
+                                      key={`${entry.id}-${pool.version}`}
+                                      change={change}
+                                      pool={pool}
+                                      category={modCategory}
+                                      entry={entry}
+                                      open={editingEntry === entry.id}
+                                      onOpen={() => setEditingEntry(entry.id)}
+                                      onClose={() => setEditingEntry(null)}
+                                      disabled={disabled}
+                                      mediaActions={mediaActions}
+                                      suggesterTrigger={
+                                        suggesters && (
+                                          <MappoolSuggester
+                                            url={change.url}
+                                            poolId={pool.id}
+                                            version={pool.version}
+                                            entryId={entry.id}
+                                            disabled={disabled}
+                                            mappoolers={suggesters.mappoolers}
+                                            candidates={suggesters.candidates.filter(
+                                              (candidate) =>
+                                                candidate.beatmapId ===
+                                                entry.beatmapId,
+                                            )}
+                                            saved={saved}
+                                          />
+                                        )
+                                      }
+                                    />
+                                  ) : (
+                                    <div className="mappool-media-actions">
+                                      {mediaActions}
+                                    </div>
+                                  )
+                                }
+                              />
+                            );
+                          }}
+                        />
+                      )}
+                      {!isAllView && !entries.length && (
+                        <p className="notice spaced">
+                          {tr("No ")}
+                          {modCategory} {tr(" slots configured.")}
+                        </p>
+                      )}
+                      {!isAllView && modCategory === "FM" && !pool.fmMode && (
+                        <p className="muted">
+                          {tr(
+                            "Choose Free Mod or Force Mod in pool settings to enable FM.",
                           )}
-                          {!entries.length && (
-                            <p className="notice spaced">
-                              {tr("No ")}
-                              {category} {tr(" slots configured.")}
-                            </p>
-                          )}
-                          {category === "FM" && !pool.fmMode && (
-                            <p className="muted">
-                              {tr(
-                                "Choose Free Mod or Force Mod in pool settings to enable FM.",
-                              )}
-                            </p>
-                          )}
-                        </div>
-                        {active && discussionEntry && draftDiscussion && (
-                          <DraftMappoolDiscussion
-                            key={`${discussionEntry.id}:${discussionEntry.beatmapId}`}
-                            id={discussionId}
-                            slug={slug}
-                            entry={discussionEntry}
-                            entries={poolEntries}
-                            access={draftDiscussion}
-                            draft={
-                              discussionDrafts[discussionEntry.beatmapId] ?? ""
-                            }
-                            onDraftChange={(value) =>
-                              setDiscussionDrafts((previous) => ({
-                                ...previous,
-                                [discussionEntry.beatmapId]: value,
-                              }))
-                            }
-                            onCountChange={setDiscussionCount}
-                            onStep={
-                              entries.length > 1
-                                ? (delta) => {
-                                    const index = entries.findIndex(
-                                      ({ id }) => id === discussionEntry.id,
-                                    );
-                                    const next =
-                                      entries[
-                                        (index + delta + entries.length) %
-                                          entries.length
-                                      ];
-                                    setDiscussionTarget(next.id);
-                                  }
-                                : undefined
-                            }
-                            onClose={closeDiscussion}
-                          />
-                        )}
-                      </div>
+                        </p>
+                      )}
                     </div>
                   );
                 })}
+                {discussionEntry && draftDiscussion && (
+                  <DraftMappoolDiscussion
+                    key={`${discussionEntry.id}:${discussionEntry.beatmapId}`}
+                    id={discussionId}
+                    slug={slug}
+                    entry={discussionEntry}
+                    entries={poolEntries}
+                    access={draftDiscussion}
+                    draft={discussionDrafts[discussionEntry.beatmapId] ?? ""}
+                    slideOver
+                    focusComposerTick={focusComposerTick}
+                    onDraftChange={(value) =>
+                      setDiscussionDrafts((previous) => ({
+                        ...previous,
+                        [discussionEntry.beatmapId]: value,
+                      }))
+                    }
+                    onCountChange={setDiscussionCount}
+                    onStep={
+                      visibleOrderedEntries.length > 1
+                        ? (delta) => {
+                            const index = visibleOrderedEntries.findIndex(
+                              ({ id }) => id === discussionEntry.id,
+                            );
+                            const next =
+                              visibleOrderedEntries[
+                                (index + delta + visibleOrderedEntries.length) %
+                                  visibleOrderedEntries.length
+                              ];
+                            setDiscussionTarget(next.id);
+                          }
+                        : undefined
+                    }
+                    onClose={closeDiscussion}
+                  />
+                )}
               </div>
             </div>
             {(["import", "batch"] as const).map((mode) => (

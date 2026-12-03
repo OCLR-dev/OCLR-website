@@ -5,7 +5,10 @@ import { authorizedPage } from "@/lib/auth/page";
 import { canRead, hasCapability, permits, staffAccess } from "@/lib/auth/staff";
 import { requireUser } from "@/lib/auth/user";
 import { remoteMode } from "@/lib/data-source";
-import { draftMapCommentCounts } from "@/lib/mappool-discussion";
+import {
+  draftMapCommentCounts,
+  draftMapRecentComments,
+} from "@/lib/mappool-discussion";
 import { mappoolWorkspace } from "@/lib/mappool-reads";
 import { mappoolSuggesterEditorData } from "@/lib/mappool-suggesters";
 import { remotePage } from "@/lib/remote-page";
@@ -34,18 +37,20 @@ async function Issue271Page({
     const draftIds = new Set(
       data.pools.filter((pool) => !pool.publishedAt).map(({ id }) => id),
     );
+    const draftBeatmapIds = [
+      ...new Set(
+        data.entries
+          .filter((entry) => draftIds.has(entry.poolId))
+          .map(({ beatmapId }) => beatmapId),
+      ),
+    ];
     const draftDiscussion =
       draftIds.size && canRead(grants, "select_mappools", edition)
         ? {
             viewerId: actor.osuId,
             writable: permits(grants, "select_mappools", edition),
-            counts: await draftMapCommentCounts(edition, [
-              ...new Set(
-                data.entries
-                  .filter((entry) => draftIds.has(entry.poolId))
-                  .map(({ beatmapId }) => beatmapId),
-              ),
-            ]),
+            counts: await draftMapCommentCounts(edition, draftBeatmapIds),
+            recent: await draftMapRecentComments(edition, draftBeatmapIds),
           }
         : undefined;
     return (

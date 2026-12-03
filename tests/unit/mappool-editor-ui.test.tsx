@@ -136,13 +136,16 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-tool-nav");
     expect(html).toContain("mappool-mod-bar");
 
-    // Exact Mod tab labels preserved with empty markers for zero-count categories
+    // Exact Mod tab labels preserved (including All mods overview) with empty markers for zero-count categories
+    expect(html).toContain(">All mods (2)</button>");
     expect(html).toContain(">NM (1)</button>");
     expect(html).toContain(">HD (1)</button>");
     expect(html).toContain('data-empty="true"');
     expect(html).toContain(">HR (0)</button>");
 
-    // Two-tier order rail structure and Mod-colored slot badges
+    // Two-zone slot card with drag handle, solid Mod slot badge, and footer reorder stepper
+    expect(html).toContain("mappool-slot-main");
+    expect(html).toContain("mappool-slot-tray");
     expect(html).toContain("mappool-order-primary");
     expect(html).toContain("mappool-order-stepper");
     expect(html).toContain(
@@ -150,13 +153,59 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     );
     expect(html).toContain('data-category="NM"');
 
-    // Scoped BeatmapDetails telemetry hooks retain exact base star rating copy
-    expect(html).toContain("beatmap-stat-stars");
-    expect(html).toContain("5.72</strong>  ★ base");
-    expect(html).toContain("beatmap-bid");
+    // Uniform Mod-tinted stat tiles + timing pills + copyable BID pill
+    expect(html).toContain('aria-label="Beatmap stats"');
+    expect(html).toContain('data-stat-tone="NM"');
+    expect(html).toContain(">5.72</span>");
+    expect(html).toContain(">178</strong>");
+    expect(html).toContain(">3:18</strong>");
+    expect(html).toContain("mappool-bid-pill");
     expect(html).toContain("mappool-studio-card");
     expect(html).toContain("mappool-batch-dock");
     expect(html).toContain("mappool-settings-card");
+  });
+
+  it("renders draft recent comments in the right tray and media readiness in published pools", () => {
+    const draftData: MappoolWorkspace = {
+      ...baseData,
+      pools: [baseData.pools[1]],
+      entries: [
+        {
+          ...baseData.entries[0],
+          poolId: "p-gs-2",
+        },
+      ],
+    };
+    const draftHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={draftData}
+          draftDiscussion={{
+            viewerId: 1001,
+            writable: true,
+            counts: { 4821034: 2 },
+            recent: {
+              4821034: [
+                {
+                  id: "c-1",
+                  authorId: 1002,
+                  authorName: "Sayuka",
+                  body: "Great rhythm control pick for NM1.",
+                  createdAt: now,
+                },
+              ],
+            },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(draftHtml).toContain('data-tray="draft"');
+    expect(draftHtml).toContain("mappool-tray-comment-card");
+    expect(draftHtml).toContain("Sayuka");
+    expect(draftHtml).toContain("Great rhythm control pick for NM1.");
+    expect(draftHtml).toContain("Comments (2)");
+    expect(draftHtml).toContain('aria-label="Add comment"');
   });
 
   it("marks configured resource links and cached/replay states via styling hooks", () => {
@@ -194,5 +243,8 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-resource-btn is-configured");
     expect(html).toContain('data-has-replays="true"');
     expect(html).toContain('data-cached="true"');
+    expect(html).toContain('data-tray="published"');
+    expect(html).toContain("mappool-media-tray-card");
+    expect(html).toContain("2 replays");
   });
 });

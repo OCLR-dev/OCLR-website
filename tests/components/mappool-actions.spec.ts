@@ -44,16 +44,10 @@ test("opens a shared beatmap discussion in a draft and hides its entry when publ
     name: "Comments (1)",
     exact: true,
   });
-  const upload = firstRow.getByRole("button", { name: "Upload replays" });
-  await expect(trigger.locator('svg[aria-hidden="true"]')).toBeVisible();
-  await expect(trigger).toHaveCSS(
-    "border-radius",
-    await upload.evaluate((button) => getComputedStyle(button).borderRadius),
-  );
-  await expect(trigger).toHaveCSS(
-    "height",
-    await upload.evaluate((button) => getComputedStyle(button).height),
-  );
+  await expect(trigger).toBeVisible();
+  await expect(
+    firstRow.getByRole("button", { name: "Add comment", exact: true }),
+  ).toBeVisible();
   const panel = page.getByRole("complementary", { name: /Comments/ });
   const edit = firstRow.getByRole("button", { name: "Edit or replace NM1" });
   await edit.click();
@@ -94,14 +88,12 @@ test("opens a shared beatmap discussion in a draft and hides its entry when publ
   await updatedTrigger.press("Enter");
   await expect(panel).toBeVisible();
   const mapUrl = "https://osu.ppy.sh/beatmaps/101";
-  await page
-    .context()
-    .route(mapUrl, (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: "<title>Synthetic osu!</title>",
-      }),
-    );
+  await page.context().route(mapUrl, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Synthetic osu!</title>",
+    }),
+  );
   const popupPromise = page.waitForEvent("popup");
   await firstRow.getByRole("link", { name: /Synthetic map 1/ }).click();
   const popup = await popupPromise;
@@ -138,18 +130,21 @@ test("keeps the current Mod identifiable and the map actions within their row", 
   const entry = page.locator("[data-map-entry]").first();
   const layout = await entry.evaluate((element) => {
     const card = element.getBoundingClientRect();
-    const details = element
-      .querySelector(".mappool-entry-details")!
+    const main = element
+      .querySelector(".mappool-slot-main")!
+      .getBoundingClientRect();
+    const tray = element
+      .querySelector(".mappool-slot-tray")!
       .getBoundingClientRect();
     const actions = element
       .querySelector(".mappool-replays")!
       .getBoundingClientRect();
     return {
       fits: actions.left >= card.left && actions.right <= card.right,
-      alongside: actions.left >= details.right,
+      trayAlongside: tray.left >= main.right - 1,
     };
   });
-  expect(layout).toEqual({ fits: true, alongside: !isMobile });
+  expect(layout).toEqual({ fits: true, trayAlongside: !isMobile });
   const add = page.getByRole("button", {
     name: "Add a NM beatmap",
     exact: true,
@@ -305,8 +300,9 @@ test(`four compact actions share one row (${locale}, ${theme})`, async ({
     await expect(button.locator("svg")).toHaveCount(1);
     await expect(button).toHaveText("");
     const box = (await button.boundingBox())!;
-    expect(box.width).toBe(44);
-    expect(box.height).toBe(44);
+    const expectedSize = info.project.name === "mobile" ? 44 : 26;
+    expect(box.width).toBe(expectedSize);
+    expect(box.height).toBe(expectedSize);
     boxes.push(box);
   }
   expect(new Set(boxes.map((box) => box.y)).size).toBe(1);

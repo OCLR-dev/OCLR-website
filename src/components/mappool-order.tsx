@@ -15,11 +15,168 @@ import { createPortal } from "react-dom";
 import { usePendingRefresh } from "./use-pending-refresh";
 import { LoadingRegion } from "./loading-region";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
-import { slotLabel, type MappoolCategory } from "@/lib/mappool-model";
-import { BeatmapDetails } from "./beatmap-details";
+import { baseDifficulty, displayDifficulty } from "@/lib/difficulty-display";
+import {
+  formatBeatmapDuration,
+  formatBeatmapNumber,
+  slotLabel,
+  type MappoolCategory,
+} from "@/lib/mappool-model";
+import { mappoolDisplayName } from "@/lib/mappool-label";
+import { BeatmapCover } from "./beatmap-cover";
 
 type Entry = MappoolWorkspace["entries"][number];
 type Target = { id: string; after: boolean };
+
+function slotDifficulties(entry: Entry, category: MappoolCategory) {
+  const { metadata } = entry;
+  const input = {
+    beatmapId: entry.beatmapId,
+    category,
+    base: baseDifficulty(metadata),
+    ruleset: metadata.mode,
+    attributes: metadata.attributes,
+    snapshot: metadata.difficultySnapshot,
+    checksum: metadata.checksum,
+  };
+  const adjusted =
+    category === "HD" ||
+    category === "HR" ||
+    category === "DT" ||
+    category === "FM";
+  const variants = (
+    category === "FM" ? (["HD", "HR"] as const) : ([""] as const)
+  ).map((fm) => displayDifficulty(input, { adjusted, fm }));
+  const adjustedCombo = variants.find(
+    ({ attributes }) => attributes?.maxCombo != null,
+  )?.attributes?.maxCombo;
+  const baseCombo = metadata.maxCombo ?? null;
+  const sameCombo = variants[0].ruleset === "osu";
+  return {
+    variants,
+    maxCombo:
+      category === "FM"
+        ? (baseCombo ?? (sameCombo ? adjustedCombo : null))
+        : (adjustedCombo ?? (!adjusted || sameCombo ? baseCombo : null)),
+    freeModBase:
+      category === "FM"
+        ? displayDifficulty(input, { adjusted: false, fm: "" })
+        : undefined,
+  };
+}
+
+function SlotStats({
+  entry,
+  category,
+}: {
+  entry: Entry;
+  category: MappoolCategory;
+}) {
+  const tr = useAppTranslations();
+  const { variants, freeModBase, maxCombo } = slotDifficulties(entry, category);
+  const [first] = variants;
+  const timing = (freeModBase ?? first).values;
+  const rows = freeModBase ? [freeModBase, ...variants] : variants;
+  return (
+    <div
+      className="mappool-stat-block"
+      role="group"
+      aria-label={tr("Beatmap stats")}
+      data-free-mod={freeModBase ? "" : undefined}
+    >
+      {rows.map((item) => {
+        const isFreeModBase = item === freeModBase;
+        const tone = isFreeModBase
+          ? "FM"
+          : freeModBase
+            ? (item.configuration ?? category)
+            : category;
+        const srTitle =
+          item.status === "missing"
+            ? tr("Not calculated")
+            : isFreeModBase
+              ? tr("Base SR")
+              : freeModBase
+                ? (item.configuration ?? undefined)
+                : undefined;
+        return (
+          <div
+            key={isFreeModBase ? "FM" : (item.configuration ?? category)}
+            className="mappool-stat-row"
+            data-stat-tone={tone}
+          >
+            <div className="mappool-stat-tile" title={srTitle}>
+              <span className="mappool-stat-key">{tr("SR")}</span>
+              <span className="mappool-stat-val">
+                {formatBeatmapNumber(item.values.stars, 2)}
+              </span>
+            </div>
+            <div className="mappool-stat-tile">
+              <span className="mappool-stat-key">{tr("CS")}</span>
+              <span className="mappool-stat-val">
+                {formatBeatmapNumber(item.values.cs)}
+              </span>
+            </div>
+            <div className="mappool-stat-tile">
+              <span className="mappool-stat-key">{tr("AR")}</span>
+              <span className="mappool-stat-val">
+                {formatBeatmapNumber(item.values.ar)}
+              </span>
+            </div>
+            <div className="mappool-stat-tile">
+              <span className="mappool-stat-key">{tr("OD")}</span>
+              <span className="mappool-stat-val">
+                {formatBeatmapNumber(item.values.od)}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+      <div className="mappool-timing-row" data-stat-tone={category}>
+        <div className="mappool-timing-pill">
+          <span>{tr("BPM")}</span>
+          <strong>{formatBeatmapNumber(timing.bpm)}</strong>
+        </div>
+        <div className="mappool-timing-pill">
+          <span>{tr("Length")}</span>
+          <strong>{formatBeatmapDuration(timing.duration)}</strong>
+        </div>
+        <div className="mappool-timing-pill" title={tr("Max combo")}>
+          <span>{tr("Combo")}</span>
+          <strong>
+            {maxCombo == null ? "—" : `${formatBeatmapNumber(maxCombo)}×`}
+          </strong>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BidCopyPill({ beatmapId }: { beatmapId: number }) {
+  const tr = useAppTranslations();
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="secondary mappool-bid-pill"
+      aria-label={tr("Copy beatmap ID: {id}", { id: beatmapId })}
+      title={tr("Copy beatmap ID: {id}", { id: beatmapId })}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(String(beatmapId));
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1100);
+        } catch {
+          // Clipboard unavailable
+        }
+      }}
+    >
+      <span className="sr-only">{tr("BID")} </span>
+      {copied ? "✓" : beatmapId}
+    </button>
+  );
+}
+
 export function MappoolOrder({
   url,
   pool,
@@ -27,9 +184,12 @@ export function MappoolOrder({
   entries,
   editable,
   actionsHost,
+  fmModeLabel,
+  trayKind,
   onFeedback,
   renderActions,
   renderNote,
+  renderTray,
   onEntryClick,
 }: {
   url: string;
@@ -38,9 +198,12 @@ export function MappoolOrder({
   entries: Entry[];
   editable: boolean;
   actionsHost: HTMLElement | null;
+  fmModeLabel?: string | null;
+  trayKind?: "draft" | "published";
   onFeedback: (message: string, failed?: boolean) => void;
   renderActions: (entry: Entry, disabled: boolean) => ReactNode;
   renderNote?: (entry: Entry) => ReactNode;
+  renderTray?: (entry: Entry) => ReactNode;
   onEntryClick?: (entry: Entry, event: MouseEvent<HTMLLIElement>) => void;
 }) {
   const tr = useAppTranslations();
@@ -213,10 +376,36 @@ export function MappoolOrder({
             )}
           </p>
           {changed && (
-            <p className="small mappool-order-dirty-note">
-              {tr("Unsaved order · ")}
-              {category} {tr(" slots will be renumbered.")}
-            </p>
+            <div className="small mappool-order-dirty-note">
+              <span>
+                {tr("Unsaved order · ")}
+                {category} {tr(" slots will be renumbered.")}
+              </span>
+              {!actionsHost && (
+                <div className="mappool-order-dirty-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={!changed || busy || !!dragging}
+                    onClick={() => {
+                      setOrder(entries.map((e) => e.id));
+                      onFeedback("Saved order restored.");
+                    }}
+                  >
+                    {tr("Reset order")}
+                  </button>
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={!changed || busy || !!dragging}
+                    aria-busy={busy}
+                    onClick={save}
+                  >
+                    {tr("Save order")}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           {actionsHost &&
             createPortal(
@@ -267,12 +456,24 @@ export function MappoolOrder({
               {label}
             </strong>
           );
+          const m = entry.metadata;
+          const officialAttrs = Object.entries(m.attributes?.values ?? {});
+          const calcModLabel =
+            category === "FM"
+              ? fmModeLabel
+              : m.attributes?.configuration &&
+                  m.attributes.configuration !== category
+                ? m.attributes.configuration
+                : m.attributes?.configuration;
+          const tray = renderTray?.(entry);
           return (
             <li
               key={entry.id}
               data-map-entry={entry.id}
               data-beatmap-id={entry.beatmapId}
               data-category={category}
+              data-fm={category === "FM" ? "true" : undefined}
+              data-tray={tray ? (trayKind ?? "draft") : undefined}
               data-discussion-trigger={onEntryClick ? "" : undefined}
               className={`mappool-entry-controls${dragging === entry.id ? " is-dragging" : ""}${dropClass}`}
               onClick={
@@ -281,113 +482,189 @@ export function MappoolOrder({
                   : undefined
               }
             >
-              {editable ? (
-                <div className="mappool-order-controls">
+              <div className="mappool-slot-main">
+                <div className="mappool-slot-line1">
                   <div className="mappool-order-primary">
-                    <button
-                      type="button"
-                      className="secondary mappool-drag-handle"
-                      aria-label={tr("Move {value0}", { value0: label })}
-                      aria-describedby={helpId}
-                      disabled={!canMove}
-                      onPointerDown={(event) => start(event, entry.id)}
-                      onPointerMove={(event) => {
-                        if (pointer.current?.pointerId === event.pointerId) {
-                          pointer.current.x = event.clientX;
-                          pointer.current.y = event.clientY;
-                        }
-                      }}
-                      onPointerUp={drop}
-                      onPointerCancel={cancelDrag}
-                      onLostPointerCapture={cancelDrag}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") cancelDrag();
-                        const position =
-                          event.key === "ArrowUp"
-                            ? index - 1
-                            : event.key === "ArrowDown"
-                              ? index + 1
-                              : event.key === "Home"
-                                ? 0
-                                : event.key === "End"
-                                  ? ordered.length - 1
-                                  : null;
-                        if (
-                          position !== null &&
-                          !dragging &&
-                          position >= 0 &&
-                          position < ordered.length
-                        ) {
-                          event.preventDefault();
-                          move(entry.id, position);
-                        }
-                      }}
-                    >
-                      <span aria-hidden="true">⠿</span>
-                    </button>
+                    {editable && (
+                      <button
+                        type="button"
+                        className="secondary mappool-drag-handle"
+                        aria-label={tr("Move {value0}", { value0: label })}
+                        aria-describedby={helpId}
+                        disabled={!canMove}
+                        onPointerDown={(event) => start(event, entry.id)}
+                        onPointerMove={(event) => {
+                          if (pointer.current?.pointerId === event.pointerId) {
+                            pointer.current.x = event.clientX;
+                            pointer.current.y = event.clientY;
+                          }
+                        }}
+                        onPointerUp={drop}
+                        onPointerCancel={cancelDrag}
+                        onLostPointerCapture={cancelDrag}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") cancelDrag();
+                          const position =
+                            event.key === "ArrowUp"
+                              ? index - 1
+                              : event.key === "ArrowDown"
+                                ? index + 1
+                                : event.key === "Home"
+                                  ? 0
+                                  : event.key === "End"
+                                    ? ordered.length - 1
+                                    : null;
+                          if (
+                            position !== null &&
+                            !dragging &&
+                            position >= 0 &&
+                            position < ordered.length
+                          ) {
+                            event.preventDefault();
+                            move(entry.id, position);
+                          }
+                        }}
+                      >
+                        <span aria-hidden="true">⠿</span>
+                      </button>
+                    )}
                     {badge}
                   </div>
-                  <div className="mappool-order-stepper">
-                    <div className="actions mappool-move-arrows">
-                      <button
-                        type="button"
-                        className="secondary"
-                        disabled={!canMove || !!dragging || index === 0}
-                        aria-label={tr("Move {value0} up", { value0: label })}
-                        onClick={() => move(entry.id, index - 1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary"
-                        disabled={
-                          !canMove || !!dragging || index === ordered.length - 1
-                        }
-                        aria-label={tr("Move {value0} down", { value0: label })}
-                        onClick={() => move(entry.id, index + 1)}
-                      >
-                        ↓
-                      </button>
+                  <BidCopyPill beatmapId={entry.beatmapId} />
+                  <a
+                    className="mappool-slot-identity"
+                    href={`https://osu.ppy.sh/beatmaps/${entry.beatmapId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="mappool-slot-identity-track">
+                      {m.artist && (
+                        <span className="beatmap-artist">{m.artist} – </span>
+                      )}
+                      <strong>{m.title ?? `BID ${entry.beatmapId}`}</strong>
+                      {m.difficulty && (
+                        <span className="mappool-slot-diff">
+                          {" "}
+                          [{m.difficulty}]
+                        </span>
+                      )}
+                      {m.mapper && (
+                        <span className="mappool-slot-mapper">
+                          {" · "}
+                          {m.mapper}
+                        </span>
+                      )}
+                    </span>
+                  </a>
+                </div>
+
+                <div className="mappool-slot-mid">
+                  <div className="mappool-entry-details">
+                    <div className="mappool-slot-cover">
+                      <BeatmapCover key={m.setId} setId={m.setId} compact />
                     </div>
-                    <label className="mappool-position">
-                      <span className="sr-only">
-                        {tr("Position for ")}
-                        {label}
-                      </span>
-                      <select
-                        aria-label={tr("Position for {value0}", {
-                          value0: label,
-                        })}
-                        disabled={!canMove || !!dragging}
-                        value={index + 1}
-                        onChange={(event) =>
-                          move(entry.id, Number(event.target.value) - 1)
-                        }
-                      >
-                        {ordered.map((_, i) => (
-                          <option key={i + 1} value={i + 1}>
-                            {i + 1}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <div className="mappool-slot-meta-stack">
+                      {entry.source && (
+                        <p className="mappool-slot-source small muted">
+                          {tr("Historical source")}: {entry.source.editionName}{" "}
+                          ·{" "}
+                          {mappoolDisplayName(
+                            tr,
+                            entry.source.poolName,
+                            entry.source.poolId,
+                          )}{" "}
+                          · {entry.source.slot}
+                        </p>
+                      )}
+                      <div className="mappool-slot-chips-row">
+                        {renderNote?.(entry)}
+                        {calcModLabel && (
+                          <span className="mappool-calc-chip">
+                            {calcModLabel}
+                          </span>
+                        )}
+                        {entry.downloadMirror && (
+                          <span className="mappool-calc-chip">
+                            {tr("Download mirror")}
+                          </span>
+                        )}
+                      </div>
+                      {officialAttrs.length > 0 && (
+                        <p className="mappool-slot-attrs small muted">
+                          {tr("Official ruleset attributes")}
+                          {officialAttrs.map(([key, value]) => (
+                            <span key={key}>
+                              {" · "}
+                              {key.replaceAll("_", " ")}{" "}
+                              {Number(value.toFixed(3))}
+                            </span>
+                          ))}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mappool-slot-stats">
+                    <SlotStats entry={entry} category={category} />
                   </div>
                 </div>
-              ) : (
-                badge
-              )}
-              <div className="mappool-entry-details">
-                <BeatmapDetails
-                  beatmapId={entry.beatmapId}
-                  metadata={entry.metadata}
-                  category={category}
-                  source={entry.source}
-                  showBeatmapId
-                />
-                {renderNote?.(entry)}
+
+                <footer className="mappool-slot-footer">
+                  {editable && (
+                    <div className="mappool-order-stepper">
+                      <div className="actions mappool-move-arrows">
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={!canMove || !!dragging || index === 0}
+                          aria-label={tr("Move {value0} up", { value0: label })}
+                          onClick={() => move(entry.id, index - 1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={
+                            !canMove ||
+                            !!dragging ||
+                            index === ordered.length - 1
+                          }
+                          aria-label={tr("Move {value0} down", {
+                            value0: label,
+                          })}
+                          onClick={() => move(entry.id, index + 1)}
+                        >
+                          ↓
+                        </button>
+                      </div>
+                      <label className="mappool-position">
+                        <span className="sr-only">
+                          {tr("Position for ")}
+                          {label}
+                        </span>
+                        <select
+                          aria-label={tr("Position for {value0}", {
+                            value0: label,
+                          })}
+                          disabled={!canMove || !!dragging}
+                          value={index + 1}
+                          onChange={(event) =>
+                            move(entry.id, Number(event.target.value) - 1)
+                          }
+                        >
+                          {ordered.map((_, i) => (
+                            <option key={i + 1} value={i + 1}>
+                              {i + 1}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                  {renderActions(entry, changed || busy || !!dragging)}
+                </footer>
               </div>
-              {renderActions(entry, changed || busy || !!dragging)}
+              {tray}
             </li>
           );
         })}

@@ -12,10 +12,19 @@ import styles from "./mappool-workbench.module.css";
 
 type Entry = MappoolWorkspace["entries"][number];
 
+export type DraftDiscussionRecentComment = {
+  id: string;
+  authorId: number;
+  authorName: string;
+  body: string;
+  createdAt: Date | string;
+};
+
 export type DraftDiscussionAccess = {
   viewerId: number;
   writable: boolean;
   counts: Record<number, number>;
+  recent?: Record<number, DraftDiscussionRecentComment[]>;
 };
 
 export function DraftMappoolDiscussion({
@@ -25,6 +34,8 @@ export function DraftMappoolDiscussion({
   entries,
   access,
   draft,
+  slideOver = true,
+  focusComposerTick = 0,
   onDraftChange,
   onCountChange,
   onStep,
@@ -36,6 +47,8 @@ export function DraftMappoolDiscussion({
   entries: Entry[];
   access: DraftDiscussionAccess;
   draft: string;
+  slideOver?: boolean;
+  focusComposerTick?: number;
   onDraftChange: (draft: string) => void;
   onCountChange: (beatmapId: number, count: number) => void;
   onStep?: (delta: -1 | 1) => void;
@@ -154,6 +167,8 @@ export function DraftMappoolDiscussion({
         writable={access.writable}
         viewerId={access.viewerId}
         draft={draft}
+        slideOver={slideOver}
+        focusComposerTick={focusComposerTick}
         onDraftChange={onDraftChange}
         onCountChange={onCountChange}
         onStep={onStep}
