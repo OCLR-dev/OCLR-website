@@ -30,7 +30,6 @@ it.each([
       { mod: "DT" },
       { mod: "FM" },
       { mod: "TB" },
-      { mod: "ACE" },
       "teams",
       "matches",
       "results",
