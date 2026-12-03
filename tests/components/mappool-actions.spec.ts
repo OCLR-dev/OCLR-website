@@ -230,6 +230,15 @@ test("Mod row actions follow the selected category and restore its draft order",
     "data-map-entry",
     "entry-1",
   );
+  const firstMap = page.locator('[data-map-entry="entry-1"]');
+  const position = firstMap.getByRole("combobox", { name: "Position for NM1" });
+  await expect(position.locator("option:checked")).toHaveText("#1");
+  await position.selectOption({ label: "#2" });
+  await expect(
+    firstMap
+      .getByRole("combobox", { name: "Position for NM2" })
+      .locator("option:checked"),
+  ).toHaveText("#2");
 });
 
 test("two fingers on separate handles leave the first finger in control", async ({

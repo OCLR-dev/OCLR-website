@@ -81,6 +81,16 @@ const baseData: MappoolWorkspace = {
         ar: 9.3,
         od: 8.5,
         hp: 6,
+        maxCombo: 1275,
+        attributes: {
+          configuration: "NM",
+          mods: [],
+          ruleset: "osu",
+          stars: 5.72,
+          maxCombo: 1275,
+          values: { aim_difficulty: 3.43, speed_difficulty: 2.549 },
+          fetchedAt: now.toISOString(),
+        },
       },
     },
     {
@@ -88,7 +98,7 @@ const baseData: MappoolWorkspace = {
       poolId: "p-gs-1",
       beatmapId: 4412390,
       category: "HD",
-      position: 1,
+      position: 3,
       replayCount: 0,
       beatmapCached: false,
       source: null,
@@ -148,6 +158,9 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-slot-tray");
     expect(html).toContain("mappool-order-primary");
     expect(html).toContain("mappool-order-stepper");
+    expect(html).toMatch(
+      /aria-label="Position for HD3"[^>]*><option[^>]*>#3<\/option>/,
+    );
     expect(html).toContain(
       'class="mappool-slot-badge" data-category="NM">NM1<',
     );
@@ -159,6 +172,9 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain(">5.72</span>");
     expect(html).toContain(">178</strong>");
     expect(html).toContain(">3:18</strong>");
+    expect(html).toContain("1275×");
+    expect(html).not.toContain("Official ruleset attributes");
+    expect(html).not.toContain('class="mappool-calc-chip">NM<');
     expect(html).toContain("mappool-bid-pill");
     expect(html).toContain("mappool-studio-card");
     expect(html).toContain("mappool-batch-dock");
