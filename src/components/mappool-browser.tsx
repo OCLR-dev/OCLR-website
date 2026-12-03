@@ -229,7 +229,7 @@ export function MappoolBrowser({
     adjusted: false,
     fm: "",
   });
-  const difficulty = (e: Entry, selection = choice) =>
+  const difficulty = (e: Entry) =>
     displayDifficulty(
       {
         beatmapId: e.beatmapId,
@@ -240,7 +240,7 @@ export function MappoolBrowser({
         snapshot: e.metadata.difficultySnapshot,
         checksum: e.metadata.checksum,
       },
-      selection,
+      choice,
     );
   const ordered = pool.entries.toSorted(compareMappoolSlots);
   const term = search.trim().toLocaleLowerCase();
@@ -270,14 +270,12 @@ export function MappoolBrowser({
     );
   const activeIndex = entries.findIndex((e) => e.id === selected);
   const active = entries[activeIndex];
-  const baseStars = pool.entries.map(
-    (e) => difficulty(e, { adjusted: false, fm: "" }).values.stars,
-  );
+  const stars = pool.entries.map((e) => difficulty(e).values.stars);
   const mean =
-    baseStars.length &&
-    baseStars.every((value) => value !== null && Number.isFinite(value))
-      ? baseStars.reduce<number>((sum, value) => sum + (value ?? 0), 0) /
-        baseStars.length
+    stars.length &&
+    stars.every((value) => value !== null && Number.isFinite(value))
+      ? stars.reduce<number>((sum, value) => sum + (value ?? 0), 0) /
+        stars.length
       : null;
   return (
     <div ref={browser} className={`mappool-browse ${styles.browse}`}>
@@ -288,7 +286,8 @@ export function MappoolBrowser({
         </span>
         {mean !== null && (
           <span>
-            <strong>{number(mean, 2)} ★</strong> {tr(" average base SR")}
+            <strong>{number(mean, 2)} ★</strong>{" "}
+            {choice.adjusted ? tr("average modded SR") : tr(" average base SR")}
           </span>
         )}
       </div>

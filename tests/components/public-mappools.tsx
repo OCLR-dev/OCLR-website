@@ -100,8 +100,8 @@ const difficultyPools: Pool[] = syntheticPublicPools.map((pool) => ({
         variants: Object.fromEntries(
           (e.category === "FM"
             ? ["HD", "HR", "EZ"]
-            : e.category === "DT"
-              ? ["DT"]
+            : e.category === "DT" || e.category === "HD"
+              ? [e.category]
               : []
           ).map((configuration, i) => [
             configuration,
@@ -109,7 +109,12 @@ const difficultyPools: Pool[] = syntheticPublicPools.map((pool) => ({
               configuration,
               mods: difficultyMods[configuration as DifficultyConfiguration],
               ruleset: "osu",
-              stars: e.category === "DT" ? 7.12 : [5.8, 6.8, 3.1][i],
+              stars:
+                e.category === "FM"
+                  ? [5.8, 6.8, 3.1][i]
+                  : e.category === "HD"
+                    ? 6.4
+                    : 7.12,
               maxCombo: 1000,
               values: {},
               fetchedAt: "2026-11-05T00:00:00.000Z",
