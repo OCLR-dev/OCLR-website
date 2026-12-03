@@ -230,7 +230,7 @@ test("pool fragments restore the selected public pool across navigation", async 
   const finalPool = `${overview}#pool-pool-2`;
   const groupMap = page.locator("#map-entry-0-0");
   const finalMap = page.locator("#map-entry-1-0");
-  const showcase = page.getByRole("link", { name: "Watch Showcase recording" });
+  const showcase = page.getByRole("link", { name: "Showcase video" });
   const header = page.locator("header").filter({ has: showcase });
   const mappack = header.getByRole("link", { name: "Download Mappack" });
 
@@ -249,6 +249,9 @@ test("pool fragments restore the selected public pool across navigation", async 
     "href",
     "https://files.example.test/group.osz",
   );
+  await expect(header.locator("time")).toHaveText("Nov 4, 2026");
+  for (const link of [showcase, mappack])
+    await expect(link.locator('svg[aria-hidden="true"]')).toBeVisible();
   expect(
     await header.evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
@@ -603,7 +606,10 @@ test("difficulty choices stay consistent across native/archive cards, tables and
     await ez.click();
     await expect(toggle).toBeChecked();
     await expect(ez).toHaveAttribute("aria-pressed", "false");
-    await expect(row).toContainText("5.7");
+    await expect(row.locator(".mappool-base-sr")).toHaveText("5.70 ★");
+    await expect(row.locator(".map-difficulty-status")).toHaveCount(0);
+    await expect(row.getByRole("rowheader")).toHaveText("FM1");
+    await expect(row.getByText("FM", { exact: true })).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

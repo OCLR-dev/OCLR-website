@@ -9,6 +9,7 @@ export function MappoolActionIcon({
     | "replays"
     | "review"
     | "play"
+    | "download"
     | "cache"
     | "cached"
     | "suggester";
@@ -51,7 +52,7 @@ export function MappoolActionIcon({
           <path d="m10 8 6 4-6 4Z" />
         </>
       )}
-      {(kind === "cache" || kind === "cached") && (
+      {(kind === "download" || kind === "cache" || kind === "cached") && (
         <>
           <path d="M4 15v5h16v-5" />
           {kind === "cached" ? (

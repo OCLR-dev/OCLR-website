@@ -71,8 +71,7 @@ export function PublicMappools({
                   day: "numeric",
                   month: "short",
                   year: "numeric",
-                }).format(active.publishedAt)}{" "}
-                {tr("(UTC)")}
+                }).format(active.publishedAt)}
               </time>
             </p>
           )}

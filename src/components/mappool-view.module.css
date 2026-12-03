@@ -326,17 +326,6 @@
   text-decoration: underline;
 }
 
-.fmPill {
-  padding: 0.04rem 0.34rem;
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--mp-fm) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mp-fm) 45%, transparent);
-  color: var(--mp-fm);
-  font-size: 0.63rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
 /* Numeric Columns */
 .srCell {
   display: inline-grid;
