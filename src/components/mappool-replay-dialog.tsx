@@ -2,24 +2,28 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { slotCategory } from "@/lib/mappool-model";
 import styles from "./mappool-replay-player.module.css";
 
 export function MappoolReplayDialog({
   id,
   slot,
   map,
+  headerActions,
   onClose,
   children,
 }: {
   id: string;
   slot: string;
   map: string;
+  headerActions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
   const tr = useAppTranslations();
   const panel = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const category = slotCategory(slot) ?? undefined;
   useLayoutEffect(() => {
     const dialog = panel.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -36,22 +40,35 @@ export function MappoolReplayDialog({
       onClose={onClose}
     >
       <header className={styles.header}>
-        <div className={styles.heading}>
-          <h3 ref={heading} tabIndex={-1} id={`${id}-title`}>
-            {tr("Replay player for {value0}", { value0: slot })}
-          </h3>
-          <p id={`${id}-map`}>{map}</p>
+        <div className={styles.brand}>
+          <span
+            className={styles.slotBadge}
+            data-category={category}
+            aria-hidden="true"
+          >
+            {slot}
+          </span>
+          <div className={styles.heading}>
+            <h3 ref={heading} tabIndex={-1} id={`${id}-title`}>
+              {tr("Replay player for {value0}", { value0: slot })}
+            </h3>
+            <p id={`${id}-map`}>{map}</p>
+          </div>
         </div>
-        <button
-          type="button"
-          className="secondary"
-          aria-label={tr("Close player")}
-          onClick={() => panel.current?.close()}
-        >
-          <span aria-hidden="true">×</span>
-        </button>
+        <div className={styles.headerRight}>
+          {headerActions}
+          <button
+            type="button"
+            className={`secondary ${styles.closeBtn}`}
+            aria-label={tr("Close player")}
+            title={tr("Close player")}
+            onClick={() => panel.current?.close()}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
       </header>
-      {children}
+      <div className={styles.body}>{children}</div>
     </dialog>
   );
 }

@@ -128,29 +128,111 @@ export function MappoolBeatmapCache({
 
   const locked =
     disabled || !!pending || !cache || loadError || cache.version < version;
+  const statusState = pending ? "busy" : cache?.package ? "cached" : "empty";
   return (
     <div className="form-stack mappool-beatmap-cache">
-      <p className="small muted" role="status">
-        {pending === "sync"
-          ? tr("Syncing beatmap package…")
-          : pending === "upload"
-            ? tr("Uploading beatmap package…")
-            : pending === "remove"
-              ? tr("Removing beatmap package…")
-              : cache?.package
-                ? tr("Cached OSZ · {value0} MiB", {
-                    value0: (cache.package.size / 1024 ** 2).toFixed(1),
-                  })
-                : cache
-                  ? tr("No beatmap package cached.")
-                  : loadError
-                    ? ""
-                    : tr("Checking beatmap cache…")}
-      </p>
+      <div className="mappool-cache-status" data-state={statusState}>
+        <div className="mappool-cache-status-main">
+          <span className="mappool-cache-status-icon" aria-hidden="true">
+            {statusState === "cached" ? (
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            ) : statusState === "busy" ? (
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+              </svg>
+            )}
+          </span>
+          <p className="small mappool-cache-status-text" role="status">
+            {pending === "sync"
+              ? tr("Syncing beatmap package…")
+              : pending === "upload"
+                ? tr("Uploading beatmap package…")
+                : pending === "remove"
+                  ? tr("Removing beatmap package…")
+                  : cache?.package
+                    ? tr("Cached OSZ · {value0} MiB", {
+                        value0: (cache.package.size / 1024 ** 2).toFixed(1),
+                      })
+                    : cache
+                      ? tr("No beatmap package cached.")
+                      : loadError
+                        ? ""
+                        : tr("Checking beatmap cache…")}
+          </p>
+        </div>
+        {cache?.package && !confirmRemove && (
+          <button
+            type="button"
+            className="secondary destructive-action replay-btn"
+            disabled={locked}
+            onClick={() => setConfirmRemove(true)}
+          >
+            {tr("Remove cached package")}
+          </button>
+        )}
+      </div>
+      {cache?.package && confirmRemove && (
+        <div className="mappool-cache-confirm">
+          <p className="small">{tr("Remove this map’s cached package?")}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="secondary replay-btn"
+              disabled={locked}
+              onClick={() => setConfirmRemove(false)}
+            >
+              {tr("Cancel")}
+            </button>
+            <button
+              type="button"
+              className="secondary destructive-action replay-btn"
+              disabled={locked}
+              onClick={() => void change("remove")}
+            >
+              {tr("Confirm")}
+            </button>
+          </div>
+        </div>
+      )}
       {loadError && (
         <button
           type="button"
-          className="secondary"
+          className="secondary replay-btn"
           onClick={() => setAttempt((value) => value + 1)}
         >
           {tr("Retry loading the beatmap cache")}
@@ -158,103 +240,79 @@ export function MappoolBeatmapCache({
       )}
       {cache && (
         <fieldset
-          className="staff-readonly-fields form-stack"
+          className="staff-readonly-fields mappool-cache-options"
           disabled={locked}
         >
           {(mirror || officialUrl) && (
-            <div className="actions">
-              <label className="field">
-                <span>{tr("Beatmap mirror")}</span>
-                <select
-                  value={officialSelected ? "official" : mirror?.id}
-                  onChange={(event) =>
-                    setSelectedMirror(event.currentTarget.value)
-                  }
-                >
-                  {cache.mirrors.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                  {officialUrl && (
-                    <option value="official">{tr("osu! official download")}</option>
-                  )}
-                </select>
-              </label>
-              {officialSelected && officialUrl ? (
-                <a
-                  className="button secondary"
-                  href={officialUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {tr("Download on osu!")}
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => void change("sync")}
-                >
-                  {tr("Sync from mirror")}
-                </button>
+            <div className="mappool-cache-option-card">
+              <div className="actions">
+                <label className="field">
+                  <span>{tr("Beatmap mirror")}</span>
+                  <select
+                    value={officialSelected ? "official" : mirror?.id}
+                    onChange={(event) =>
+                      setSelectedMirror(event.currentTarget.value)
+                    }
+                  >
+                    {cache.mirrors.map(({ id, name }) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                    {officialUrl && (
+                      <option value="official">
+                        {tr("osu! official download")}
+                      </option>
+                    )}
+                  </select>
+                </label>
+                {officialSelected && officialUrl ? (
+                  <a
+                    className="button secondary replay-btn-action"
+                    href={officialUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {tr("Download on osu!")}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className="primary replay-btn-action"
+                    onClick={() => void change("sync")}
+                  >
+                    {tr("Sync from mirror")}
+                  </button>
+                )}
+              </div>
+              {officialSelected && (
+                <p className="small muted mb-0">
+                  {tr("Download the .osz on osu!, then upload it here.")}
+                </p>
               )}
             </div>
           )}
-          {officialSelected && (
-            <p className="small muted mb-0">
-              {tr("Download the .osz on osu!, then upload it here.")}
-            </p>
-          )}
-          <div className="actions">
-            <label className="field">
-              <span>{tr("Beatmap package (.osz)")}</span>
-              <input
-                ref={input}
-                type="file"
-                accept=".osz"
-                onChange={(event) => setFile(event.currentTarget.files?.[0])}
-              />
-            </label>
-            <button
-              type="button"
-              className="secondary"
-              disabled={!file}
-              onClick={() => void change("upload")}
-            >
-              {tr("Upload beatmap package")}
-            </button>
-          </div>
-          {cache.package &&
-            (confirmRemove ? (
-              <div className="actions">
-                <p className="small">
-                  {tr("Remove this map’s cached package?")}
-                </p>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => setConfirmRemove(false)}
-                >
-                  {tr("Cancel")}
-                </button>
-                <button
-                  type="button"
-                  className="secondary destructive-action"
-                  onClick={() => void change("remove")}
-                >
-                  {tr("Confirm")}
-                </button>
-              </div>
-            ) : (
+          <div className="mappool-cache-option-card">
+            <div className="actions">
+              <label className="field">
+                <span>{tr("Beatmap package (.osz)")}</span>
+                <input
+                  ref={input}
+                  type="file"
+                  accept=".osz"
+                  onChange={(event) => setFile(event.currentTarget.files?.[0])}
+                />
+              </label>
               <button
                 type="button"
-                className="secondary destructive-action"
-                onClick={() => setConfirmRemove(true)}
+                className="secondary replay-btn-action"
+                disabled={!file}
+                onClick={() => void change("upload")}
               >
-                {tr("Remove cached package")}
+                {tr("Upload beatmap package")}
               </button>
-            ))}
+            </div>
+          </div>
         </fieldset>
       )}
       {error && (
