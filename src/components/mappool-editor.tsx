@@ -756,7 +756,7 @@ function MappoolEditorContent({
       : [],
   );
   const discussionEntry =
-    draftDiscussion && !pool?.publishedAt && activeTask === "maps"
+    draftDiscussion && activeTask === "maps"
       ? visibleOrderedEntries.find((entry) => entry.id === discussionTarget)
       : undefined;
   function openDiscussion(
@@ -1211,15 +1211,6 @@ function MappoolEditorContent({
                 />
               </div>
             )}
-          {pool.lockedAt && (
-            <div className="mappool-pool-banner">
-              <p className="mappool-lock-notice">
-                {tr(
-                  "This pool is referenced by a completed fixture. Map changes are locked; create a new pool for later matches.",
-                )}
-              </p>
-            </div>
-          )}
           {(hasTaskTabs || canAdd) && (
             <div className="mappool-tool-nav">
               {hasTaskTabs && (
@@ -1399,9 +1390,6 @@ function MappoolEditorContent({
                     ? entries.length > 0
                     : selectedCategory === mod;
                   const modCategory = mod;
-                  const isDraftTray = Boolean(
-                    draftDiscussion && !pool.publishedAt,
-                  );
                   return (
                     <div
                       key={mod}
@@ -1436,10 +1424,9 @@ function MappoolEditorContent({
                               ? fmModeNames[pool.fmMode]
                               : null
                           }
-                          trayKind={isDraftTray ? "draft" : "published"}
                           onFeedback={setFeedback}
                           onEntryClick={
-                            isDraftTray ? openDiscussionFromRow : undefined
+                            draftDiscussion ? openDiscussionFromRow : undefined
                           }
                           renderNote={(entry) => {
                             const saved = suggesters?.saved.find(
@@ -1454,159 +1441,108 @@ function MappoolEditorContent({
                             );
                           }}
                           renderTray={(entry) => {
-                            const saved = suggesters?.saved.find(
-                              ({ entryId }) => entryId === entry.id,
-                            );
-                            if (isDraftTray && draftDiscussion) {
-                              const selected = discussionEntry?.id === entry.id;
-                              const commentCount =
-                                discussionCounts[entry.beatmapId] ??
-                                draftDiscussion.counts[entry.beatmapId] ??
-                                0;
-                              const recentLimit = modCategory === "FM" ? 2 : 1;
-                              const recent = (
-                                draftDiscussion.recent?.[entry.beatmapId] ?? []
-                              ).slice(0, recentLimit);
-                              return (
-                                <div className="mappool-slot-tray">
-                                  <div className="mappool-tray-comments">
-                                    {recent.length > 0 ? (
-                                      recent.map((comment) => (
-                                        <button
-                                          key={comment.id}
-                                          type="button"
-                                          className="secondary mappool-tray-comment-card"
-                                          title={`${comment.authorName}: ${comment.body}`}
-                                          onClick={(event) =>
-                                            openDiscussion(
-                                              entry.id,
-                                              event.currentTarget,
-                                            )
-                                          }
-                                        >
-                                          <span className="mappool-tray-avatar">
-                                            <Avatar
-                                              osuId={comment.authorId}
-                                              username={comment.authorName}
-                                            />
-                                          </span>
-                                          <span className="mappool-tray-body">
-                                            <span className="mappool-tray-author">
-                                              {comment.authorName}
-                                            </span>
-                                            <span className="mappool-tray-text">
-                                              {comment.body}
-                                            </span>
-                                          </span>
-                                        </button>
-                                      ))
-                                    ) : (
+                            if (!draftDiscussion) return null;
+                            const selected = discussionEntry?.id === entry.id;
+                            const commentCount =
+                              discussionCounts[entry.beatmapId] ??
+                              draftDiscussion.counts[entry.beatmapId] ??
+                              0;
+                            const recentLimit = modCategory === "FM" ? 2 : 1;
+                            const recent = (
+                              draftDiscussion.recent?.[entry.beatmapId] ?? []
+                            ).slice(0, recentLimit);
+                            return (
+                              <div className="mappool-slot-tray">
+                                <div className="mappool-tray-comments">
+                                  {recent.length > 0 ? (
+                                    recent.map((comment) => (
                                       <button
+                                        key={comment.id}
                                         type="button"
-                                        className="secondary mappool-tray-empty"
+                                        className="secondary mappool-tray-comment-card"
+                                        title={`${comment.authorName}: ${comment.body}`}
                                         onClick={(event) =>
                                           openDiscussion(
                                             entry.id,
                                             event.currentTarget,
-                                            {
-                                              focusComposer: commentCount === 0,
-                                            },
                                           )
                                         }
                                       >
-                                        {commentCount > 0
-                                          ? tr("Show comments")
-                                          : tr("No comments yet.")}
+                                        <span className="mappool-tray-avatar">
+                                          <Avatar
+                                            osuId={comment.authorId}
+                                            username={comment.authorName}
+                                          />
+                                        </span>
+                                        <span className="mappool-tray-body">
+                                          <span className="mappool-tray-author">
+                                            {comment.authorName}
+                                          </span>
+                                          <span className="mappool-tray-text">
+                                            {comment.body}
+                                          </span>
+                                        </span>
                                       </button>
-                                    )}
-                                  </div>
-                                  <div className="mappool-tray-foot">
+                                    ))
+                                  ) : (
                                     <button
                                       type="button"
-                                      className="secondary mappool-draft-comment-button mappool-tray-more"
-                                      aria-expanded={selected}
-                                      aria-controls={
-                                        selected ? discussionId : undefined
+                                      className="secondary mappool-tray-empty"
+                                      onClick={(event) =>
+                                        openDiscussion(
+                                          entry.id,
+                                          event.currentTarget,
+                                          {
+                                            focusComposer: commentCount === 0,
+                                          },
+                                        )
                                       }
-                                      onClick={(event) => {
-                                        if (selected) closeDiscussion();
-                                        else
-                                          openDiscussion(
-                                            entry.id,
-                                            event.currentTarget,
-                                          );
-                                      }}
                                     >
-                                      {tr("Comments ({count})", {
-                                        count: commentCount,
-                                      })}
-                                      <span aria-hidden="true">{" ›"}</span>
+                                      {commentCount > 0
+                                        ? tr("Show comments")
+                                        : tr("No comments yet.")}
                                     </button>
-                                    {draftDiscussion.writable && (
-                                      <button
-                                        type="button"
-                                        className="secondary mappool-tray-plus"
-                                        aria-label={tr("Add comment")}
-                                        title={tr("Add comment")}
-                                        onClick={(event) =>
-                                          openDiscussion(
-                                            entry.id,
-                                            event.currentTarget,
-                                            { focusComposer: true },
-                                          )
-                                        }
-                                      >
-                                        <span aria-hidden="true">{"＋"}</span>
-                                      </button>
-                                    )}
-                                  </div>
+                                  )}
                                 </div>
-                              );
-                            }
-                            const replayCount = entry.replayCount ?? 0;
-                            return (
-                              <div className="mappool-slot-tray is-media">
-                                <div className="mappool-tray-comments">
-                                  <div className="mappool-media-tray-card">
-                                    <span className="mappool-media-tray-label">
-                                      <strong>{tr("Replays")}</strong>
-                                      <span>
-                                        {replayCount > 0
-                                          ? tr("{count} replays", {
-                                              count: replayCount,
-                                            })
-                                          : tr("No replays attached.")}
-                                      </span>
-                                    </span>
-                                    <span
-                                      className={`mappool-mini-status${replayCount > 0 ? " is-ok" : " is-warn"}`}
+                                <div className="mappool-tray-foot">
+                                  <button
+                                    type="button"
+                                    className="secondary mappool-draft-comment-button mappool-tray-more"
+                                    aria-expanded={selected}
+                                    aria-controls={
+                                      selected ? discussionId : undefined
+                                    }
+                                    onClick={(event) => {
+                                      if (selected) closeDiscussion();
+                                      else
+                                        openDiscussion(
+                                          entry.id,
+                                          event.currentTarget,
+                                        );
+                                    }}
+                                  >
+                                    {tr("Comments ({count})", {
+                                      count: commentCount,
+                                    })}
+                                    <span aria-hidden="true">{" ›"}</span>
+                                  </button>
+                                  {draftDiscussion.writable && (
+                                    <button
+                                      type="button"
+                                      className="secondary mappool-tray-plus"
+                                      aria-label={tr("Add comment")}
+                                      title={tr("Add comment")}
+                                      onClick={(event) =>
+                                        openDiscussion(
+                                          entry.id,
+                                          event.currentTarget,
+                                          { focusComposer: true },
+                                        )
+                                      }
                                     >
-                                      {replayCount > 0 ? replayCount : "0"}
-                                    </span>
-                                  </div>
-                                  <div className="mappool-media-tray-card">
-                                    <span className="mappool-media-tray-label">
-                                      <strong>{tr("Beatmap cache")}</strong>
-                                      <span>
-                                        {entry.beatmapCached
-                                          ? tr("Cached")
-                                          : tr("No beatmap package cached.")}
-                                      </span>
-                                    </span>
-                                    <span
-                                      className={`mappool-mini-status${entry.beatmapCached ? " is-ok" : " is-warn"}`}
-                                    >
-                                      {entry.beatmapCached ? "✓" : "—"}
-                                    </span>
-                                  </div>
-                                </div>
-                                <div className="mappool-tray-foot is-media">
-                                  <span>
-                                    {entry.downloadMirror
-                                      ? tr("Download mirror")
-                                      : tr("osu! official download")}
-                                  </span>
-                                  {saved && <span>{saved.username}</span>}
+                                      <span aria-hidden="true">{"＋"}</span>
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             );

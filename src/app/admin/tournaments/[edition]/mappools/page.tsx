@@ -34,23 +34,16 @@ async function Issue271Page({
       data.entries,
     );
     const grants = remoteMode() ? [] : await staffAccess(actor);
-    const draftIds = new Set(
-      data.pools.filter((pool) => !pool.publishedAt).map(({ id }) => id),
-    );
-    const draftBeatmapIds = [
-      ...new Set(
-        data.entries
-          .filter((entry) => draftIds.has(entry.poolId))
-          .map(({ beatmapId }) => beatmapId),
-      ),
+    const beatmapIds = [
+      ...new Set(data.entries.map(({ beatmapId }) => beatmapId)),
     ];
     const draftDiscussion =
-      draftIds.size && canRead(grants, "select_mappools", edition)
+      beatmapIds.length && canRead(grants, "select_mappools", edition)
         ? {
             viewerId: actor.osuId,
             writable: permits(grants, "select_mappools", edition),
-            counts: await draftMapCommentCounts(edition, draftBeatmapIds),
-            recent: await draftMapRecentComments(edition, draftBeatmapIds),
+            counts: await draftMapCommentCounts(edition, beatmapIds),
+            recent: await draftMapRecentComments(edition, beatmapIds),
           }
         : undefined;
     return (

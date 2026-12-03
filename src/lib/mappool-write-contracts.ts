@@ -534,15 +534,15 @@ export const changeDraftMappoolDiscussionWrite = {
   parameters: { entryId: z.uuid(), beatmapId: z.string().regex(/^[1-9]\d*$/) },
   maxBodyBytes: defaultJsonBodyLimit,
   request: draftMapCommentInput,
-  summary: "Comment on a beatmap in a draft mappool",
+  summary: "Comment on a beatmap in a managed mappool",
   description:
-    "Requires select_mappools and a saved slot with this beatmap in a draft pool. Comments are shared with selection candidates with the same beatmap ID in this edition. Authors can edit and delete their own comments using the current version.",
+    "Requires select_mappools and a saved slot with this beatmap in the edition. Draft and published pools share the same private discussion. Comments are shared with selection candidates with the same beatmap ID in this edition. Authors can edit and delete their own comments using the current version.",
   successDescription: "Counts for the completed change.",
   response: selectionReceipt,
   errors: {
     ...lookupErrors,
     400: "Invalid comment command.",
-    404: "The draft slot or owned comment was not found.",
+    404: "The slot or owned comment was not found.",
     409: "A stale version, archive lock, comment limit or request ID conflict prevents the change.",
   },
   consumers: [

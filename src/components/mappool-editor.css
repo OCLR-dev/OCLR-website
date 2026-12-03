@@ -459,19 +459,9 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--mp-ok-ink);
 }
 
-/* Pool Banners (Lock Notice, Showcase Access, Historical Import) */
+/* Pool Banners (Showcase Access, Historical Import) */
 .mappool-pool-banner {
   padding: 0 1.15rem 0.85rem;
-}
-
-.mappool-lock-notice {
-  margin: 0;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid var(--mp-warn-border);
-  border-radius: 0.55rem;
-  background: var(--mp-warn-fill);
-  color: var(--mp-warn-ink);
-  font-size: var(--text-support);
 }
 
 .themed-site.private-site
@@ -767,14 +757,8 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 .themed-site.private-site
   .mappool-workbench
-  .mappool-entry-controls[data-tray="draft"] {
+  .mappool-entry-controls[data-tray="discussion"] {
   grid-template-columns: minmax(0, 1fr) 264px;
-}
-
-.themed-site.private-site
-  .mappool-workbench
-  .mappool-entry-controls[data-tray="published"] {
-  grid-template-columns: minmax(0, 1fr) 224px;
 }
 
 html:is([data-theme="dark"], [data-appearance="retro-arcade"])
@@ -1556,19 +1540,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   margin-top: auto;
 }
 
-.mappool-tray-foot.is-media {
-  font-size: 0.68rem;
-  color: var(--site-muted);
-  font-weight: 650;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.mappool-tray-foot.is-media > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .themed-site.private-site .mappool-workbench button.mappool-tray-more {
   min-height: 24px;
   height: auto;
@@ -1646,75 +1617,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 /* Published Pool Right Media Readiness Cards */
-.mappool-media-tray-card {
-  width: 100%;
-  border-radius: 10px;
-  padding: 0.34rem 0.5rem;
-  background: color-mix(
-    in srgb,
-    var(--site-surface) 38%,
-    var(--site-border) 62%
-  );
-  color: var(--site-foreground);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-html:is([data-theme="dark"], [data-appearance="retro-arcade"])
-  .mappool-media-tray-card {
-  background: color-mix(
-    in srgb,
-    var(--site-raised) 82%,
-    var(--site-border) 18%
-  );
-}
-
-.mappool-media-tray-label {
-  display: grid;
-  gap: 0.04rem;
-  min-width: 0;
-}
-
-.mappool-media-tray-label strong {
-  font-size: 0.72rem;
-  font-weight: 800;
-  line-height: 1.15;
-}
-
-.mappool-media-tray-label span {
-  font-size: 0.66rem;
-  color: var(--site-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mappool-mini-status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.4rem;
-  padding: 0.08rem 0.38rem;
-  border-radius: 999px;
-  font-size: 0.66rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.mappool-mini-status.is-ok {
-  background: var(--mp-ok-fill);
-  color: var(--mp-ok-ink);
-}
-
-.mappool-mini-status.is-warn {
-  background: var(--mp-warn-fill);
-  color: var(--mp-warn-ink);
-}
-
 /* Batch Import, Batch Edit & Pool Settings Studio Panels */
 .mappool-studio-stack {
   gap: 0.9rem;
@@ -1860,21 +1762,15 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 @media (max-width: 1080px) {
   .themed-site.private-site
     .mappool-workbench
-    .mappool-entry-controls[data-tray="draft"] {
+    .mappool-entry-controls[data-tray="discussion"] {
     grid-template-columns: minmax(0, 1fr) 224px;
-  }
-
-  .themed-site.private-site
-    .mappool-workbench
-    .mappool-entry-controls[data-tray="published"] {
-    grid-template-columns: minmax(0, 1fr) 204px;
   }
 }
 
 @media (max-width: 900px) {
   .themed-site.private-site
     .mappool-workbench
-    .mappool-entry-controls:is([data-tray="draft"], [data-tray="published"]) {
+    .mappool-entry-controls[data-tray="discussion"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
