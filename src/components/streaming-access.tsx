@@ -4,6 +4,8 @@ import { ApiAccessHistory } from "./api-access-history";
 
 import { ApiAccessForm } from "./api-access-form";
 import styles from "./api-access-form.module.css";
+import authStyles from "./api-auth-pages.module.css";
+import { CopyTokenButton } from "./copy-token-button";
 import { LoadingRegion } from "./loading-region";
 
 import { useState, type FormEvent } from "react";
@@ -223,12 +225,14 @@ export function StreamingAccess({
       )}
       {issued && (
         <section
-          className="notice"
+          className={authStyles.tokenIssued}
           role="status"
           aria-labelledby="developer-issued"
         >
-          <h2 id="developer-issued">{tr("Copy your token now")}</h2>
-          <p>
+          <div className={authStyles.tokenIssuedHead}>
+            <h2 id="developer-issued">{tr("Copy your token now")}</h2>
+          </div>
+          <p className={authStyles.tokenIssuedDesc}>
             {tr(
               "It is shown only once. Keep it private and out of source code, URLs and screenshots.",
             )}
@@ -238,12 +242,13 @@ export function StreamingAccess({
             <textarea
               readOnly
               value={issued.token}
-              rows={3}
+              rows={2}
               autoComplete="off"
               spellCheck={false}
             />
           </label>
-          <div className="actions">
+          <div className={authStyles.tokenActions}>
+            <CopyTokenButton value={issued.token} />
             <button
               type="button"
               className="secondary"

@@ -10,6 +10,25 @@ type HistoryEntry = {
   revokedAt: string | null;
 };
 
+type EntryStatusTone = "revoked" | "expired" | "unconfirmed" | null;
+
+function KeyIcon() {
+  return (
+    <span className={styles.entryIcon} aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+      </svg>
+    </span>
+  );
+}
+
 export function ApiAccessHistory({
   now,
   confirmedAt,
@@ -53,37 +72,55 @@ export function ApiAccessHistory({
   const recentEntries = entries.slice(0, 50).map((entry) => {
     const expiry = new Date(entry.expiresAt);
     const closed = Boolean(entry.revokedAt) || expiry.getTime() <= confirmedAt;
-    const status = entry.revokedAt
-      ? tr("Revoked")
+    const tone: EntryStatusTone = entry.revokedAt
+      ? "revoked"
       : closed
-        ? tr("Expired")
+        ? "expired"
         : blocked || expiry.getTime() <= now
-          ? tr("Unconfirmed")
+          ? "unconfirmed"
           : null;
-    return { entry, closed, status, expiry };
+    const status =
+      tone === "revoked"
+        ? tr("Revoked")
+        : tone === "expired"
+          ? tr("Expired")
+          : tone === "unconfirmed"
+            ? tr("Unconfirmed")
+            : null;
+    return { entry, closed, status, tone, expiry };
   });
   const current = recentEntries.filter(({ closed }) => !closed);
   const history = recentEntries.filter(({ closed }) => closed);
 
+  function statusClass(tone: EntryStatusTone) {
+    if (tone === "revoked") return `${styles.statusBadge} ${styles.statusErr}`;
+    if (tone === "unconfirmed")
+      return `${styles.statusBadge} ${styles.statusWarn}`;
+    return styles.statusBadge;
+  }
+
   function renderEntries(items: typeof recentEntries) {
     return (
       <ul className={styles.list}>
-        {items.map(({ entry, status, expiry }) => (
+        {items.map(({ entry, status, tone, expiry }) => (
           <li key={entry.id}>
-            <div className={styles.identity}>
-              <strong>{entry.title}</strong>
-              <span>{entry.scopeText}</span>
+            <div className={styles.identityWrap}>
+              <KeyIcon />
+              <div className={styles.identity}>
+                <strong>{entry.title}</strong>
+                <span>{entry.scopeText}</span>
+              </div>
             </div>
             <time dateTime={entry.expiresAt}>
               {expiryText(formatter.format(expiry))}
             </time>
             <div className={styles.action}>
               {status ? (
-                <span>{status}</span>
+                <span className={statusClass(tone)}>{status}</span>
               ) : (
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.revokeBtn}`}
                   disabled={pending}
                   aria-busy={pending && activeAction === entry.id}
                   onClick={() => onRevoke(entry.id)}
@@ -112,7 +149,9 @@ export function ApiAccessHistory({
       {current.length > 0 && renderEntries(current)}
       {history.length > 0 && (
         <details className={styles.archive}>
-          <summary>{tr("API access history")}</summary>
+          <summary data-count={history.length}>
+            {tr("API access history")}
+          </summary>
           {renderEntries(history)}
         </details>
       )}
