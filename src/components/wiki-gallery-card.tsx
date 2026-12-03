@@ -90,7 +90,7 @@ export function WikiGalleryCard({
       role="img"
       aria-label={figure.alt}
       style={{ color: finish.glow }}
-      fontFamily="Torus, system-ui, sans-serif"
+      fontFamily="system-ui, sans-serif"
     >
       <defs>
         <linearGradient id={`${id}-metal`} x2="80%" y2="100%">

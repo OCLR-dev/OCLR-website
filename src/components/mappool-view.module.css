@@ -19,6 +19,14 @@
 }
 
 .frame {
+  --font-mappool: "Torus", var(--font-sans);
+  --text-label: 0.875rem;
+  --text-support: 0.9375rem;
+  --text-small: 1rem;
+  --text-body: 1.125rem;
+  --text-heading: 1.5rem;
+  font-family: var(--font-mappool);
+  font-size: var(--text-body);
   border: 1px solid var(--site-border);
   border-radius: 0.8rem;
   background: var(--site-surface);
@@ -334,7 +342,7 @@
 }
 
 .bidLink {
-  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mappool);
   font-size: var(--text-label);
   font-weight: 700;
   color: color-mix(
@@ -398,7 +406,7 @@
 }
 
 .statValue {
-  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mappool);
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--site-muted);

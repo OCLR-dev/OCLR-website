@@ -536,7 +536,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  font-family: var(--font-latin), Georgia, var(--font-sans, system-ui), serif;
+  font-family: Georgia, var(--font-sans, system-ui), serif;
   font-weight: 700;
   color: var(--draw-ink);
 }

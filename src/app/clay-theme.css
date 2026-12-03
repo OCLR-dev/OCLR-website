@@ -136,9 +136,9 @@ html[data-appearance="claymorphism"][data-theme="dark"] .themed-site {
   color-scheme: dark;
 }
 
-/* Torus headings with Quicksand and system CJK fallbacks. */
+/* Rounded type: Quicksand display headings, system text for long Chinese copy. */
 html[data-appearance="claymorphism"] .themed-site :is(h1, h2, h3, .brand) {
-  font-family: var(--font-latin), "Quicksand", var(--font-sans);
+  font-family: "Quicksand", var(--font-sans);
   font-weight: 700;
   letter-spacing: -0.02em;
 }

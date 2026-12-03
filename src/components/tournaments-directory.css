@@ -243,7 +243,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   border-color: var(--site-control-border);
   background: var(--site-tint);
   color: var(--site-accent);
-  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-weight: 800;
 }
 

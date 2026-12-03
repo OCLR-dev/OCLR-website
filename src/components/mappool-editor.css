@@ -736,6 +736,14 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .themed-site.private-site .mappool-workbench .mappool-entry-controls {
+  --font-mappool: "Torus", var(--font-sans);
+  --text-label: 0.875rem;
+  --text-support: 0.9375rem;
+  --text-small: 1rem;
+  --text-body: 1.125rem;
+  --text-heading: 1.5rem;
+  font-family: var(--font-mappool);
+  font-size: var(--text-body);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -847,9 +855,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--site-muted);
   box-shadow: none;
   transform: none;
-  font-family:
-    var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas,
-    monospace;
+  font-family: var(--font-mappool);
   font-size: 0.7rem;
   font-weight: 650;
   line-height: 1;
