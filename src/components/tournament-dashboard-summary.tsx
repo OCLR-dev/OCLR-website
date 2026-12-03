@@ -4,6 +4,7 @@ import { createUtcOffsetFormatter } from "@/lib/edition-time";
 import { formatDate } from "@/lib/editions";
 import type { FixtureWorkspace } from "@/lib/fixture-reads";
 import { fixtureSlot } from "@/lib/fixture-views";
+import { formatGroupDisplayName, GROUP_TONE_COUNT } from "@/lib/group-tone";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
 import type { StreamingWorkspace } from "@/lib/streaming-workspace";
 import type { staffTeams } from "@/lib/team-reads";
@@ -41,6 +42,81 @@ function streamTeam(slot: Stream["home"], tr: AppTranslator) {
   return (
     slot.name ??
     (slot.source ? sourceLabel(slot.source, slot.outcome, tr) : tr("Team TBD"))
+  );
+}
+
+type MatchSummary = {
+  id: string;
+  label: string;
+  round?: string;
+  group?: { name: string; tone?: number };
+  home: string;
+  away: string;
+};
+
+function fixtureSummary(
+  workspace: FixtureWorkspace,
+  fixture: Fixture,
+  tr: AppTranslator,
+): MatchSummary {
+  const round = workspace.rounds.find(
+    ({ round }) => round.id === fixture.roundId,
+  );
+  const groups =
+    round?.stage === "group"
+      ? workspace.stages.find((stage) => stage.id === round.round.stageId)
+          ?.groupConfiguration?.groups
+      : undefined;
+  const index =
+    groups?.findIndex(
+      (group) =>
+        fixture.homeTeamId &&
+        fixture.awayTeamId &&
+        group.teamIds.includes(fixture.homeTeamId) &&
+        group.teamIds.includes(fixture.awayTeamId),
+    ) ?? -1;
+  const group = groups?.[index];
+  const labelParts = fixture.label.split(" · ");
+  return {
+    id: fixture.id,
+    label:
+      group && labelParts.length > 1 && labelParts[0] === group.name
+        ? labelParts.slice(1).join(" · ")
+        : fixture.label,
+    round: round?.round.name,
+    group: group
+      ? {
+          name: formatGroupDisplayName(group.name, (name) =>
+            tr("Group {name}", { name }),
+          ),
+          tone: workspace.canViewAll ? index % GROUP_TONE_COUNT : undefined,
+        }
+      : undefined,
+    home: fixtureTeam(workspace, fixture, "home", tr),
+    away: fixtureTeam(workspace, fixture, "away", tr),
+  };
+}
+
+function streamSummary(stream: Stream, tr: AppTranslator): MatchSummary {
+  return {
+    id: stream.id,
+    label: stream.label,
+    round: stream.roundName,
+    home: streamTeam(stream.home, tr),
+    away: streamTeam(stream.away, tr),
+  };
+}
+
+function MatchBadge({ group, label }: Pick<MatchSummary, "group" | "label">) {
+  return (
+    <span className={styles.matchBadge}>
+      {group && (
+        <span className={styles.groupBadge} data-group-tone={group.tone}>
+          {group.name}
+        </span>
+      )}
+      <span>{label}</span>
+    </span>
   );
 }
 
@@ -87,43 +163,24 @@ export function TournamentDashboardSummary({
     fixtures?.fixtures.filter((f) => f.result?.state !== "approved") ?? [],
     now,
   );
+  const streamTimes = scheduledMatches(
+    streams?.fixtures.filter((f) => !f.completed) ?? [],
+    now,
+  );
   const upcoming = fixtures
     ? fixtureTimes.slice(0, 4).map(({ row, at }) => ({
-        id: row.id,
-        label: row.label,
+        ...fixtureSummary(fixtures, row, tr),
         at,
-        round: fixtures.rounds.find(({ round }) => round.id === row.roundId)
-          ?.round.name,
-        home: fixtureTeam(fixtures, row, "home", tr),
-        away: fixtureTeam(fixtures, row, "away", tr),
       }))
-    : scheduledMatches(streams?.fixtures.filter((f) => !f.completed) ?? [], now)
-        .slice(0, 4)
-        .map(({ row, at }) => ({
-          id: row.id,
-          label: row.label,
-          at,
-          round: row.roundName,
-          home: streamTeam(row.home, tr),
-          away: streamTeam(row.away, tr),
-        }));
+    : streamTimes.slice(0, 4).map(({ row, at }) => ({
+        ...streamSummary(row, tr),
+        at,
+      }));
   const [next, ...following] = upcoming;
   const nextFixture = fixtureTimes[0]?.row;
-  const nextRound = fixtures?.rounds.find(
-    ({ round }) => round.id === nextFixture?.roundId,
+  const nextStream = streams?.fixtures.find(
+    (fixture) => fixture.id === next?.id,
   );
-  const nextGroup =
-    nextRound?.stage === "group" && nextFixture
-      ? fixtures?.stages
-          .find((stage) => stage.id === nextRound.round.stageId)
-          ?.groupConfiguration?.groups.find(
-            (group) =>
-              nextFixture.homeTeamId &&
-              nextFixture.awayTeamId &&
-              group.teamIds.includes(nextFixture.homeTeamId) &&
-              group.teamIds.includes(nextFixture.awayTeamId),
-          )?.name
-      : undefined;
   const nextPool = nextFixture?.mappoolId
     ? (pools?.pools.find((p) => p.id === nextFixture.mappoolId) ??
       fixtures?.pools.find((p) => p.id === nextFixture.mappoolId))
@@ -138,21 +195,24 @@ export function TournamentDashboardSummary({
     minute: "2-digit",
     hourCycle: "h23",
   });
-  const tasks = [];
+  const weekEnd = now + 7 * 24 * 60 * 60 * 1000;
+  const tasks: {
+    title: string;
+    matches: { match: MatchSummary; href: string; date: Date | null }[];
+  }[] = [];
   if (fixtures && canReviewResults) {
     tasks.push({
       title: tr("Results to review"),
       matches: fixtures.fixtures
         .filter((f) => f.result?.state === "submitted")
         .map((f) => ({
-          fixture: f,
+          match: fixtureSummary(fixtures, f, tr),
           href: `${base}/matches/${f.id}`,
           date: null,
         })),
     });
   }
   if (fixtures?.canManage) {
-    const weekEnd = now + 7 * 24 * 60 * 60 * 1000;
     tasks.push({
       title: tr("Referee needed in the next 7 days"),
       matches: fixtureTimes
@@ -160,12 +220,70 @@ export function TournamentDashboardSummary({
           ({ row, at }) => !row.refereeIds.length && at.getTime() < weekEnd,
         )
         .map(({ row, at }) => ({
-          fixture: row,
+          match: fixtureSummary(fixtures, row, tr),
           href: `${base}/matches#match-${row.id}`,
           date: at,
         })),
     });
   }
+  if (streams?.canManage && streams.operational) {
+    const fixtureById = new Map(
+      fixtures?.fixtures.map((fixture) => [fixture.id, fixture]),
+    );
+    const upcomingBroadcasts = streamTimes.filter(
+      ({ at }) => at.getTime() < weekEnd,
+    );
+    const broadcastMatches = (needsAssignment: (row: Stream) => boolean) =>
+      upcomingBroadcasts
+        .filter(({ row }) => needsAssignment(row))
+        .map(({ row, at }) => {
+          const fixture = fixtureById.get(row.id);
+          return {
+            match:
+              fixtures && fixture
+                ? fixtureSummary(fixtures, fixture, tr)
+                : streamSummary(row, tr),
+            href: `${base}/matches/${row.id}#broadcast`,
+            date: at,
+          };
+        });
+    tasks.push(
+      {
+        title: tr("Streamer needed in the next 7 days"),
+        matches: broadcastMatches((row) => !row.assignment),
+      },
+      {
+        title: tr("Commentators needed in the next 7 days"),
+        matches: broadcastMatches((row) => !row.commentators.length),
+      },
+    );
+  }
+  const assignments = [
+    ...(nextFixture
+      ? [
+          {
+            label: tr("Referees"),
+            names: nextFixture.referees.map((referee) => referee.username),
+          },
+        ]
+      : []),
+    ...(nextStream
+      ? [
+          {
+            label: tr("Streamer"),
+            names: nextStream.assignment
+              ? [nextStream.assignment.username]
+              : [],
+          },
+          {
+            label: tr("Commentators"),
+            names: nextStream.commentators.map(
+              (commentator) => commentator.username,
+            ),
+          },
+        ]
+      : []),
+  ];
   const publishedPools = pools?.pools.filter((p) => p.publishedAt).length ?? 0;
   return (
     <div className={styles.summary}>
@@ -187,15 +305,10 @@ export function TournamentDashboardSummary({
             {next ? (
               <>
                 <p className={styles.eyebrow}>
-                  {next.round &&
-                    next.round !== next.label &&
-                    `${next.round} · `}
-                  {nextGroup &&
-                    nextGroup !== next.round &&
-                    next.label !== nextGroup &&
-                    !next.label.startsWith(`${nextGroup} · `) &&
-                    `${nextGroup} · `}
-                  {next.label}
+                  {next.round && next.round !== next.label && (
+                    <span>{next.round}</span>
+                  )}
+                  <MatchBadge group={next.group} label={next.label} />
                 </p>
                 <Link
                   href={`${base}/matches/${next.id}`}
@@ -205,17 +318,17 @@ export function TournamentDashboardSummary({
                   <span className={styles.vs}>{tr("vs")}</span>{" "}
                   <span>{next.away}</span>
                 </Link>
-                {nextFixture && (
+                {(assignments.length > 0 || nextPool) && (
                   <dl>
-                    <div>
-                      <dt>{tr("Referees")}</dt>
-                      <dd>
-                        {nextFixture.referees
-                          .map((r) => r.username)
-                          .join(", ") || tr("Unassigned")}
-                      </dd>
-                    </div>
-                    {(nextPool || !nextFixture.mappoolId) && (
+                    {assignments.map(({ label, names }) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd data-unassigned={!names.length || undefined}>
+                          {names.length ? names.join(", ") : tr("Unassigned")}
+                        </dd>
+                      </div>
+                    ))}
+                    {(nextPool || (nextFixture && !nextFixture.mappoolId)) && (
                       <div>
                         <dt>{tr("Associated mappool")}</dt>
                         <dd>{nextPool?.name ?? tr("None")}</dd>
@@ -228,7 +341,7 @@ export function TournamentDashboardSummary({
               <p className="muted">{tr("No upcoming matches scheduled.")}</p>
             )}
           </section>
-          {fixtures && tasks.length > 0 && (
+          {tasks.length > 0 && (
             <section
               className={`${styles.box} ${styles.tasks}`}
               id="tasks"
@@ -257,21 +370,23 @@ export function TournamentDashboardSummary({
                       <b>{matches.length}</b>
                     </summary>
                     <ul>
-                      {matches.map(({ fixture, href, date }) => (
-                        <li key={fixture.id}>
+                      {matches.map(({ match, href, date }) => (
+                        <li key={match.id}>
                           <Link href={href}>
-                            {date && (
-                              <>
+                            <span className={styles.taskContext}>
+                              {date && (
                                 <time dateTime={date.toISOString()}>
                                   {shortDate.format(date)}
                                 </time>
-                                {" · "}
-                              </>
-                            )}
-                            {fixture.label} ·{" "}
-                            {fixtureTeam(fixtures, fixture, "home", tr)}{" "}
-                            {tr("vs")}{" "}
-                            {fixtureTeam(fixtures, fixture, "away", tr)}
+                              )}
+                              <MatchBadge
+                                group={match.group}
+                                label={match.label}
+                              />
+                            </span>
+                            <span>
+                              {match.home} {tr("vs")} {match.away}
+                            </span>
                           </Link>
                         </li>
                       ))}
@@ -312,7 +427,9 @@ export function TournamentDashboardSummary({
                       <Link href={`${base}/matches/${match.id}`}>
                         {match.home} {tr("vs")} {match.away}
                       </Link>
-                      <small>{match.label}</small>
+                      <small>
+                        <MatchBadge group={match.group} label={match.label} />
+                      </small>
                     </li>
                   ))}
                 </ul>

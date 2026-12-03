@@ -703,6 +703,7 @@ export function StreamingManager({
 
   return (
     <section
+      id={detail ? "broadcast" : undefined}
       className={`form-stack ${styles.workspace}`}
       aria-label={tr("Streaming tasks")}
     >

@@ -46,7 +46,7 @@ async function Issue271Page({
         ? mappoolWorkspace(actor, slug)
         : null,
       hasFixtures ? staffFixtures(actor, slug) : null,
-      !hasFixtures && canRead(grants, "view_streaming", slug)
+      canRead(grants, "view_streaming", slug)
         ? streamingWorkspace(actor, slug)
         : null,
     ]);
@@ -117,34 +117,51 @@ async function Issue271Page({
               </span>
             </summary>
             <div
-              className={`registration-overview-body${data ? "" : " is-single"}`}
+              className={styles.registrationBody}
+              data-readiness={Boolean(data)}
             >
               <div>
-                <h3>{tr("Registration window")}</h3>
+                <div className={styles.registrationWindowHeading}>
+                  <h3>{tr("Registration window")}</h3>
+                  <span
+                    className={styles.caption}
+                    title={tr("Time zone: ") + displayTimeZone(row.timeZone)}
+                  >
+                    {displayTimeZone(row.timeZone)}
+                  </span>
+                </div>
                 {row.registration ? (
-                  <dl className="registration-window">
+                  <dl className={styles.registrationDates}>
                     <div>
                       <dt>{tr("Opens")}</dt>
                       <dd>
-                        {tr(
-                          formatDate(
+                        <time
+                          dateTime={new Date(
+                            row.registration.opensAt,
+                          ).toISOString()}
+                        >
+                          {formatDate(
                             row.registration.opensAt,
                             row.timeZone,
                             tr.locale,
-                          ),
-                        )}
+                          )}
+                        </time>
                       </dd>
                     </div>
                     <div>
                       <dt>{tr("Closes")}</dt>
                       <dd>
-                        {tr(
-                          formatDate(
+                        <time
+                          dateTime={new Date(
+                            row.registration.closesAt,
+                          ).toISOString()}
+                        >
+                          {formatDate(
                             row.registration.closesAt,
                             row.timeZone,
                             tr.locale,
-                          ),
-                        )}
+                          )}
+                        </time>
                       </dd>
                     </div>
                   </dl>
@@ -153,13 +170,9 @@ async function Issue271Page({
                     {tr("Registration dates have not been configured.")}
                   </p>
                 )}
-                <p className="registration-timezone">
-                  {tr("Time zone: ")}
-                  {displayTimeZone(row.timeZone)}
-                </p>
                 {data && (
                   <Link
-                    className="text-link"
+                    className={`button secondary ${styles.applicationsLink}`}
                     href={`/admin/tournaments/${slug}/registrations`}
                   >
                     {tr("View applications ({count})", {
@@ -169,17 +182,17 @@ async function Issue271Page({
                 )}
               </div>
               {data && (
-                <div>
+                <div className={styles.registrationChecks}>
                   <h3>{tr("Registration checks")}</h3>
-                  <ul className="readiness-list">
+                  <ul>
                     {data.readiness.map((item) => (
                       <li key={item.label}>
                         <span>{tr(item.label)}</span>
-                        <span className="readiness-outcome">
+                        <span className={styles.readinessOutcome}>
                           {!item.ready &&
                             item.label === "Registration dates" && (
                               <Link
-                                className="button secondary"
+                                className="text-link"
                                 href={`/admin/tournaments/${slug}/settings?section=registration`}
                               >
                                 {tr("Configure")}
@@ -190,11 +203,8 @@ async function Issue271Page({
                               </Link>
                             )}
                           <span
-                            className={
-                              item.ready
-                                ? "readiness-ready"
-                                : "readiness-pending"
-                            }
+                            className={styles.readinessStatus}
+                            data-ready={item.ready}
                           >
                             {item.ready ? tr("Ready") : tr("Pending")}
                           </span>
