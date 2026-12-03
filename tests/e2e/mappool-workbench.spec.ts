@@ -147,7 +147,7 @@ test.describe("private Pooler/Tester selection workbench", () => {
         page.getByText("Added 2 maps; skipped 1 existing maps."),
       ).toBeVisible();
       await expect(
-        page.getByRole("heading", { name: "Candidate maps (2)", exact: true }),
+        page.getByRole("region", { name: "Candidate maps (2)", exact: true }),
       ).toBeVisible();
       await expect(
         page.getByLabel("Beatmap IDs or difficulty URLs"),

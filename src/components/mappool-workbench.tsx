@@ -536,8 +536,10 @@ export function SelectionWorkbench({
   const category =
     categoryTabs.find((tab) => categoryTabFragment(tab) === fragment) ?? "all";
   const [previousCategory, setPreviousCategory] = useState(category);
-  const importCategory = category === "all" ? "unassigned" : category;
-  const [importOverride, setImportOverride] = useState<boolean | null>(null);
+  const [selectedImportCategory, setSelectedImportCategory] =
+    useState<CandidateCategory | null>(null);
+  const importCategory =
+    selectedImportCategory ?? (category === "all" ? "unassigned" : category);
   const [searchQuery, setSearchQuery] = useState("");
   const [roundFilter, setRoundFilter] = useState("");
   const [skillsetFilter, setSkillsetFilter] = useState("");
@@ -571,7 +573,6 @@ export function SelectionWorkbench({
   const [notice, setNotice] = useState("");
   if (previousCategory !== category) {
     setPreviousCategory(category);
-    setImportOverride(null);
     setImportIssues([]);
     setNotice("");
   }
@@ -584,8 +585,6 @@ export function SelectionWorkbench({
   const categoryCandidates = data.candidates.filter(
     (c) => category === "all" || c.category === category,
   );
-  const importerOpen =
-    writable && (importOverride ?? categoryCandidates.length === 0);
   const capacityPct = Math.min(
     100,
     Math.round((data.candidates.length / Math.max(1, candidateLimit)) * 100),
@@ -875,7 +874,6 @@ export function SelectionWorkbench({
   function fillImporterWithBid(beatmapId: number) {
     if (pending.current) return;
     closeBidPopover();
-    setImportOverride(true);
     setImportIssues([]);
     setText((current) => {
       const trimmed = current.trim();
@@ -894,9 +892,6 @@ export function SelectionWorkbench({
       ];
     if (next) setActiveCandidateId(next.id);
   }
-
-  const importCategoryLabel =
-    importCategory === "unassigned" ? tr("Unassigned") : importCategory;
 
   return (
     <div className={`mappool-selection-workbench ${styles.workbench}`}>
@@ -918,22 +913,6 @@ export function SelectionWorkbench({
               </span>
             </span>
           </div>
-          <div className={styles.commandActions}>
-            <CandidateHistory slug={slug} />
-            {writable && (
-              <button
-                type="button"
-                className={importerOpen ? "secondary" : "primary"}
-                aria-expanded={importerOpen}
-                aria-controls="candidate-import-panel"
-                onClick={() => setImportOverride(!importerOpen)}
-              >
-                {importerOpen
-                  ? tr("Hide importer")
-                  : `+ ${tr("Add candidate maps")}`}
-              </button>
-            )}
-          </div>
         </div>
         {!writable && (data.archived || !developerReadOnlyNotice) && (
           <div className={styles.commandNotice}>
@@ -946,132 +925,150 @@ export function SelectionWorkbench({
             </p>
           </div>
         )}
-        {writable && (
-          <section
-            id="candidate-import-panel"
-            className={styles.importer}
-            aria-labelledby="candidate-import-heading"
-            hidden={!importerOpen}
-          >
-            <div className={styles.importerHeader}>
-              <h2 id="candidate-import-heading">
-                <span>{tr("Add candidate maps")}</span>
-                <span
-                  className={styles.targetCategoryBadge}
-                  data-category={importCategory}
-                >
-                  {importCategoryLabel}
-                </span>
-              </h2>
-            </div>
-            <form
-              className={styles.importerForm}
-              onSubmit={async (event) => {
-                event.preventDefault();
-                if (pending.current) return;
-                pending.current = true;
-                setBusy(true);
-                setError("");
-                setNotice("");
-                setImportIssues([]);
-                try {
-                  const prepared = await request<CandidatePreview>(base, {
-                    action: "preview",
-                    category: importCategory,
-                    text,
-                  });
-                  const rows = prepared.rows.flatMap(({ status, snapshot }) =>
-                    status === "ready" && snapshot
-                      ? [
-                          {
-                            beatmapId: snapshot.beatmapId,
-                            fingerprint: snapshot.fingerprint,
-                          },
-                        ]
-                      : [],
-                  );
-                  const duplicates = prepared.rows.filter(
-                    ({ status }) => status === "duplicate",
-                  ).length;
-                  const issues = prepared.rows.filter(
-                    ({ status }) =>
-                      status !== "ready" && status !== "duplicate",
-                  );
-                  const result = rows.length
-                    ? await request<{ added: number; skipped: number }>(base, {
-                        action: "add",
-                        roundIds: importRounds
-                          .filter(({ id }) => importRoundIds.includes(id))
-                          .map(({ id }) => id),
-                        category: importCategory,
-                        rows,
-                      })
-                    : { added: 0, skipped: 0 };
-                  setImportIssues(issues);
-                  setText(issues.map(({ input }) => input).join("\n"));
-                  setImportOverride(issues.length > 0);
-                  if (rows.length || duplicates) {
-                    setNotice(
-                      tr(
-                        "Added {count} maps; skipped {skipped} existing maps.",
-                        {
-                          count: result.added,
-                          skipped: result.skipped + duplicates,
-                        },
-                      ),
+        <section
+          id={writable ? "candidate-import-panel" : undefined}
+          className={styles.importer}
+          aria-labelledby="candidate-import-heading"
+        >
+          <div className={styles.importerHeader}>
+            <h2 id="candidate-import-heading">
+              {writable
+                ? tr("Add candidate maps")
+                : tr("Historical mappool usage")}
+            </h2>
+            {writable && (
+              <label className={styles.importerCategory}>
+                <span>{tr("Import category")}</span>
+                <select
+                  className={styles.importerCategorySelect}
+                  value={importCategory}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setSelectedImportCategory(
+                      event.target.value as CandidateCategory,
                     );
-                    await reload();
-                  }
-                } catch (e) {
-                  setError((e as Error).message);
-                } finally {
-                  pending.current = false;
-                  setBusy(false);
+                    setImportIssues([]);
+                  }}
+                >
+                  {candidateCategories.map((value) => (
+                    <option key={value} value={value}>
+                      {categoryName(value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <form
+            className={styles.importerForm}
+            data-writable={writable}
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!writable || pending.current) return;
+              pending.current = true;
+              setBusy(true);
+              setError("");
+              setNotice("");
+              setImportIssues([]);
+              try {
+                const prepared = await request<CandidatePreview>(base, {
+                  action: "preview",
+                  category: importCategory,
+                  text,
+                });
+                const rows = prepared.rows.flatMap(({ status, snapshot }) =>
+                  status === "ready" && snapshot
+                    ? [
+                        {
+                          beatmapId: snapshot.beatmapId,
+                          fingerprint: snapshot.fingerprint,
+                        },
+                      ]
+                    : [],
+                );
+                const duplicates = prepared.rows.filter(
+                  ({ status }) => status === "duplicate",
+                ).length;
+                const issues = prepared.rows.filter(
+                  ({ status }) => status !== "ready" && status !== "duplicate",
+                );
+                const result = rows.length
+                  ? await request<{ added: number; skipped: number }>(base, {
+                      action: "add",
+                      roundIds: importRounds
+                        .filter(({ id }) => importRoundIds.includes(id))
+                        .map(({ id }) => id),
+                      category: importCategory,
+                      rows,
+                    })
+                  : { added: 0, skipped: 0 };
+                setImportIssues(issues);
+                setText(issues.map(({ input }) => input).join("\n"));
+                if (rows.length || duplicates) {
+                  setNotice(
+                    tr("Added {count} maps; skipped {skipped} existing maps.", {
+                      count: result.added,
+                      skipped: result.skipped + duplicates,
+                    }),
+                  );
+                  await reload();
                 }
-              }}
-            >
-              <div className={styles.importerInputLabel}>
-                <label htmlFor="candidate-input">
-                  {tr("Beatmap IDs or difficulty URLs")}
-                </label>
-                <span className={styles.importerHint} id="candidate-input-help">
-                  {tr(
-                    "One BID or official difficulty URL per line, up to 50 maps. Blank lines are ignored; set-only URLs are not supported.",
-                  )}
-                </span>
-              </div>
-              <textarea
-                id="candidate-input"
-                rows={4}
-                required
-                maxLength={16000}
-                value={text}
-                disabled={busy}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  setImportIssues([]);
-                }}
-                placeholder={"4184799\nhttps://osu.ppy.sh/beatmaps/75"}
-                aria-describedby={
-                  importIssues.length
-                    ? "candidate-input-help candidate-import-issues"
-                    : "candidate-input-help"
-                }
-              />
-              <span
-                className={styles.importerRoundLabel}
-                id="candidate-round-label"
-              >
-                {tr("Intended rounds (multiple)")}
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                pending.current = false;
+                setBusy(false);
+              }
+            }}
+          >
+            <div className={styles.importerInputLabel}>
+              <label htmlFor="candidate-input">
+                {tr("Beatmap IDs or difficulty URLs")}
+              </label>
+              <span className={styles.importerHint} id="candidate-input-help">
+                {tr(
+                  "One BID or official difficulty URL per line, up to 50 maps. Blank lines are ignored; set-only URLs are not supported.",
+                )}
               </span>
-              <RoundChoices
-                rounds={importRounds}
-                value={importRoundIds}
-                onChange={setImportRoundIds}
-                disabled={busy}
-                labelledBy="candidate-round-label"
-              />
-              <div className={styles.importerSubmitRow}>
+            </div>
+            <textarea
+              id="candidate-input"
+              rows={4}
+              required
+              maxLength={16000}
+              value={text}
+              disabled={busy}
+              onChange={(e) => {
+                setText(e.target.value);
+                setImportIssues([]);
+              }}
+              placeholder={"4184799\nhttps://osu.ppy.sh/beatmaps/75"}
+              aria-describedby={
+                importIssues.length
+                  ? "candidate-input-help candidate-import-issues"
+                  : "candidate-input-help"
+              }
+            />
+            {writable && (
+              <>
+                <span
+                  className={styles.importerRoundLabel}
+                  id="candidate-round-label"
+                >
+                  {tr("Intended rounds (multiple)")}
+                </span>
+                <RoundChoices
+                  rounds={importRounds}
+                  value={importRoundIds}
+                  onChange={setImportRoundIds}
+                  disabled={busy}
+                  labelledBy="candidate-round-label"
+                />
+              </>
+            )}
+            <div className={styles.importerSubmitRow}>
+              <CandidateHistory slug={slug} text={text} disabled={busy} />
+              {writable && (
                 <button
                   type="submit"
                   className="primary"
@@ -1079,28 +1076,28 @@ export function SelectionWorkbench({
                 >
                   {tr("Add candidate maps")}
                 </button>
-              </div>
-              {importIssues.length > 0 && (
-                <ul
-                  className={styles.importIssues}
-                  id="candidate-import-issues"
-                  aria-live="polite"
-                >
-                  {importIssues.map(({ line, input, status, error }) => (
-                    <li key={line}>
-                      {tr("Row {count}", { count: line })} ·{" "}
-                      {status === "invalid"
-                        ? tr("Invalid BID")
-                        : tr("Lookup failed")}{" "}
-                      · {input}
-                      {error && <> · {tr(error)}</>}
-                    </li>
-                  ))}
-                </ul>
               )}
-            </form>
-          </section>
-        )}
+            </div>
+            {importIssues.length > 0 && (
+              <ul
+                className={styles.importIssues}
+                id="candidate-import-issues"
+                aria-live="polite"
+              >
+                {importIssues.map(({ line, input, status, error }) => (
+                  <li key={line}>
+                    {tr("Row {count}", { count: line })} ·{" "}
+                    {status === "invalid"
+                      ? tr("Invalid BID")
+                      : tr("Lookup failed")}{" "}
+                    · {input}
+                    {error && <> · {tr(error)}</>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </form>
+        </section>
       </section>
 
       {busy && <p role="status">{tr("Working…")}</p>}
@@ -1259,11 +1256,6 @@ export function SelectionWorkbench({
               }}
             />
             <div className={styles.listHeading}>
-              <h2 id="candidate-list-heading">
-                {tr("Candidate maps ({count})", {
-                  count: categoryCandidates.length,
-                })}
-              </h2>
               {visibleCount > 0 && (
                 <button
                   type="button"
@@ -1305,7 +1297,9 @@ export function SelectionWorkbench({
             className={styles.panelBody}
           >
             <section
-              aria-labelledby="candidate-list-heading"
+              aria-label={tr("Candidate maps ({count})", {
+                count: categoryCandidates.length,
+              })}
               className={styles.listCanvas}
             >
               {categoryCandidates.length === 0 && (
