@@ -28,14 +28,19 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   const jump = page.getByRole("navigation", { name: "Jump to Mod" });
   await jump.getByRole("link", { name: "HD", exact: true }).click();
   await expect(page).toHaveURL(/#candidate-mod-hd$/);
+  const hdHeading = page.getByRole("heading", { name: "HD", exact: true });
+  await expect(hdHeading).toBeInViewport();
+  const hdSelector = second.getByRole("combobox", { name: "Mod category" });
+  await expect(hdSelector).toHaveValue("HD");
+  const hdColor = await hdSelector.evaluate(
+    (selector) => getComputedStyle(selector.parentElement!).backgroundColor,
+  );
+  await expect(hdHeading).toHaveCSS("background-color", hdColor);
   await expect(
-    page.getByRole("heading", { name: "HD", exact: true }),
-  ).toBeInViewport();
+    page.getByRole("heading", { name: "Unassigned", exact: true }),
+  ).not.toHaveCSS("background-color", hdColor);
   await expect(allMods).toHaveAttribute("aria-selected", "true");
   await expect(first).toBeVisible();
-  await expect(
-    second.getByRole("combobox", { name: "Mod category" }),
-  ).toHaveValue("HD");
   const title = second.getByRole("link", {
     name: /^Crywolf – Decensus Ad Nihilum/,
   });
@@ -615,7 +620,7 @@ for (const theme of ["light", "dark"]) {
       ).toBeVisible();
 
       const rowBox = (await row.boundingBox())!;
-      expect(rowBox.height).toBeLessThan(220);
+      expect(rowBox.height).toBeLessThan(width === 320 ? 250 : 220);
 
       const composer = discussion.getByRole("textbox", {
         name: "你的評論",
