@@ -16,7 +16,6 @@ import { Pool } from "pg";
 import { describe, expect, it } from "vitest";
 import {
   draftSessions,
-  editionState,
   memberships,
   playerSeasonAvailability,
   refereeEvents,
@@ -75,7 +74,7 @@ describe.skipIf(!base)("live-season relational upgrade (#980)", () => {
       const slug = "s11-relations-test",
         userId = 980001,
         otherId = 980002;
-      await db.insert(editionState).values({ slug });
+      await pool.query("INSERT INTO edition_state (slug) VALUES ($1)", [slug]);
       await db.insert(users).values([
         { osuId: userId, username: "Synthetic player" },
         { osuId: otherId, username: "Synthetic captain" },
