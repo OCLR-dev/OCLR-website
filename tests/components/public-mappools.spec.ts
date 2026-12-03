@@ -641,6 +641,8 @@ test("missing official snapshots do not erase known native or recorded historica
     await dt.locator(".map-open-button").click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(archive ? "1:20" : "2:09");
+    if (archive)
+      await expect(dialog).toContainText("Recorded historical values");
     await page.keyboard.press("Escape");
     const selector = page.getByRole("group", { name: "FM preview" });
     for (const mod of ["HR", "EZ", "HD"]) {
@@ -658,8 +660,14 @@ test("missing official snapshots do not erase known native or recorded historica
       .click();
     const row = page.locator(archive ? "#map-DT1" : "#map-entry-0-3");
     await expect(row).toContainText("270");
+    await expect(row).toContainText("Not calculated");
+    await expect(row).not.toContainText("Recorded historical values");
     await toggle.uncheck();
     await expect(row).toContainText(archive ? "270" : "180");
+    if (archive) {
+      await expect(row.locator(".mappool-base-sr")).toHaveText("8.80 ★");
+      await expect(row.locator(".map-difficulty-status")).toHaveCount(0);
+    }
   }
 });
 

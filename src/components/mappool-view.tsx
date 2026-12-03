@@ -69,8 +69,9 @@ function MappoolRow({
   const status = !display ? (
     entry.status
   ) : isModdedSr ||
+    display.status === "recorded" ||
     (category === "FM" && display.status === "variable") ? null : (
-    <DifficultyStatus display={display} />
+    <DifficultyStatus display={display} showRecordedFallback={false} />
   );
   const fullTitle = `${artist ? `${artist} — ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
   const titleNode = (
