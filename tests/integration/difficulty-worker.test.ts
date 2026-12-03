@@ -67,6 +67,7 @@ function officialBeatmap(path: string) {
     difficulty_rating: 5,
     bpm: 180,
     total_length: 120,
+    max_combo: 1150,
     mode: "osu",
     checksum,
     ar: 9,
@@ -99,29 +100,30 @@ describe.skipIf(!url)("background official mappool difficulty", () => {
     vi.unstubAllEnvs();
   });
 
-  it("stores both FM variants on the private candidate only", async () => {
+  it("backfills combo on private candidates, including NM, while preserving FM variants", async () => {
     await seedEditions([edition]);
-    const [candidate] = await db()
+    await db()
       .insert(mappoolCandidates)
-      .values({
-        editionSlug: edition.slug,
-        beatmapId: 51007,
-        category: "FM",
-        authorId: 1,
-        authorName: "Synthetic",
-        metadataFetchedAt: new Date(),
-        metadata: {
-          setId: 1,
-          title: "Synthetic",
-          artist: "Synthetic",
-          difficulty: "Synthetic",
-          mapper: "Synthetic",
-          mode: "osu",
-          checksum,
-          ...values,
-        },
-      })
-      .returning();
+      .values(
+        (["FM", "NM"] as const).map((category, index) => ({
+          editionSlug: edition.slug,
+          beatmapId: 51007 + index,
+          category,
+          authorId: 1,
+          authorName: "Synthetic",
+          metadataFetchedAt: new Date(),
+          metadata: {
+            setId: 1,
+            title: "Synthetic",
+            artist: "Synthetic",
+            difficulty: "Synthetic",
+            mapper: "Synthetic",
+            mode: "osu" as const,
+            checksum,
+            ...values,
+          },
+        })),
+      );
     api.mockImplementation(async (path, request) =>
       request
         ? {
@@ -133,15 +135,20 @@ describe.skipIf(!url)("background official mappool difficulty", () => {
     );
 
     expect(await refreshBeatmapDifficulties(true)).toMatchObject({
-      tracked: 1,
-      saved: 1,
+      tracked: 2,
+      saved: 2,
       failed: 0,
     });
-    const [row] = await db()
+    const candidates = await db()
       .select()
       .from(mappoolCandidates)
-      .where(eq(mappoolCandidates.id, candidate.id));
-    expect(row.metadata.difficultySnapshot?.variants).toMatchObject({
+      .where(eq(mappoolCandidates.editionSlug, edition.slug));
+    const fm = candidates.find(({ category }) => category === "FM");
+    const nm = candidates.find(({ category }) => category === "NM");
+    expect(fm?.metadata.maxCombo).toBe(1150);
+    expect(nm?.metadata.maxCombo).toBe(1150);
+    expect(nm?.metadata.difficultySnapshot?.variants).toEqual({});
+    expect(fm?.metadata.difficultySnapshot?.variants).toMatchObject({
       HD: { stars: 5.25 },
       HR: { stars: 6.75 },
     });

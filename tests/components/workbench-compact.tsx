@@ -101,6 +101,10 @@ const data: SelectionWorkspace = {
       stars: 6.9,
       bpm: 155,
       duration: 202,
+      ...(id === 1 || params.has("mixedMods") ? { maxCombo: 1150 } : {}),
+      ...(params.has("mixedMods") && id === 2
+        ? { attributes: attributes("HD", 7.1) }
+        : {}),
       cs: 4.4,
       ar: 9.6,
       od: 9.3,

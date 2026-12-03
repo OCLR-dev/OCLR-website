@@ -93,6 +93,7 @@ export type BeatmapMetadata = {
   stars: number;
   bpm: number;
   duration: number;
+  maxCombo?: number | null;
   checksum?: string | null;
   mode?: "osu" | "taiko" | "fruits" | "mania";
   ar?: number | null;
