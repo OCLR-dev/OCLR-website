@@ -226,7 +226,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         sources: [
           {
             edition: "s9",
-            url: "https://oclr.org/tournaments/s9/mappools/final",
+            url: "https://oclr.org/tournaments/s9/mappools?pool=final",
           },
         ],
       });

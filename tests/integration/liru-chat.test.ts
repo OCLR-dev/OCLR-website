@@ -252,7 +252,7 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
     expect(mapStream).toContain("Showing 5 of 5 comparable published beatmaps");
     expect(mapStream).toContain("Synthetic comparison 9015791");
     expect(mapStream).toContain("Synthetic comparison 9015811");
-    expect(mapStream).toContain('"url":"/tournaments/s8/mappools/final"');
+    expect(mapStream).toContain('"url":"/tournaments/s8/mappools?pool=final"');
 
     const single = await (
       await ask(["在第九季找 BID 9015801 MOD NM 的相似譜面"])

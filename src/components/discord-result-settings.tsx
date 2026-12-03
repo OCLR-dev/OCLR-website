@@ -384,7 +384,7 @@ export function DiscordResultSettingsForm({
                 <Link
                   href={
                     delivery.kind === "mappool"
-                      ? `/tournaments/${edition}/mappools/${delivery.poolId}`
+                      ? `/tournaments/${edition}/mappools?pool=${encodeURIComponent(delivery.poolId)}`
                       : delivery.kind === "proposal" ||
                           delivery.kind === "pending_reminder"
                         ? `/admin/tournaments/${edition}/matches/schedule-requests`

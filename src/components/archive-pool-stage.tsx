@@ -15,6 +15,7 @@ type StageFrame = {
   current: string | null;
   incoming: string | null;
   playing: boolean;
+  initial: boolean;
 };
 type LoadedImage = { src: string; index: number };
 type StagePlayback = {
@@ -24,6 +25,7 @@ type StagePlayback = {
   current: LoadedImage | null;
   incoming: LoadedImage | null;
   ready: LoadedImage | null;
+  initial: boolean;
 };
 const EMPTY_FRAMES = new Map<string, StageFrame>();
 
@@ -57,6 +59,7 @@ export function useArchivePoolStageFrames(stages: StageArtwork[]) {
       current: null,
       incoming: null,
       ready: null,
+      initial: true,
     }));
     const publish = () => {
       if (signal.aborted) return;
@@ -69,6 +72,7 @@ export function useArchivePoolStageFrames(stages: StageArtwork[]) {
               current: stage.current?.src ?? null,
               incoming: stage.incoming?.src ?? null,
               playing,
+              initial: stage.initial,
             },
           ]),
         ),
@@ -131,6 +135,7 @@ export function useArchivePoolStageFrames(stages: StageArtwork[]) {
             if (!stage.incoming) continue;
             stage.current = stage.incoming;
             stage.incoming = null;
+            stage.initial = false;
             void prepare(stage);
           }
           publish();
@@ -172,22 +177,24 @@ export function ArchivePoolStage({
   const content = (
     <>
       <span className={styles.art} aria-hidden="true">
-        {frame?.current && (
-          <span
-            key={`current:${frame.current}`}
-            className={`${styles.layer} ${frame.playing ? styles.current : ""}`}
-            style={{ backgroundImage: `url(${JSON.stringify(frame.current)})` }}
-          />
-        )}
-        {frame?.incoming && (
-          <span
-            key={`incoming:${frame.incoming}`}
-            className={`${styles.layer} ${styles.incoming}`}
-            style={{
-              backgroundImage: `url(${JSON.stringify(frame.incoming)})`,
-            }}
-          />
-        )}
+        {/* Preserve each layer and its zoom when incoming becomes current. */}
+        {frame &&
+          [frame.current, frame.incoming].map((src, index) =>
+            src ? (
+              <span
+                key={src}
+                className={[
+                  styles.layer,
+                  frame.playing && styles.current,
+                  index === 0 && frame.initial && styles.initial,
+                  index === 1 && styles.incoming,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                style={{ backgroundImage: `url(${JSON.stringify(src)})` }}
+              />
+            ) : null,
+          )}
       </span>
       <span className={cards.label}>{name}</span>
     </>

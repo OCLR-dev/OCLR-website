@@ -237,7 +237,7 @@ describe.skipIf(!url)(
         `<t:${Math.floor(start.getTime() / 1000)}:`,
       );
       expect(JSON.stringify(final.embeds)).toContain(
-        `/tournaments/${slug}/mappools/${pool.id}`,
+        `/tournaments/${slug}/mappools?pool=${pool.id}`,
       );
       const states = await db()
         .select({ status: discordNextMatches.status })

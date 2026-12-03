@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { selectFragment, useUrlFragment } from "./url-fragment";
 import { useId } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { competitionStageLabel } from "@/lib/competition-stage";
@@ -9,7 +8,12 @@ import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
 import { MappoolBrowser } from "./mappool-browser";
-import { mappoolFragment } from "./mappool-view-toggle";
+import {
+  mappoolViewHref,
+  selectMappool,
+  useMappoolSelection,
+  useMappoolView,
+} from "./mappool-view-toggle";
 import type { MappoolReviewViewer } from "./mappool-review-button";
 import { PublicMappoolLinks } from "./public-mappool-links";
 import { WorkspaceTabs } from "./workspace-tabs";
@@ -20,12 +24,14 @@ type Pool = Awaited<ReturnType<typeof publicMappools>>[number];
 /** Only published snapshots cross this boundary; changing a tab is a local read. */
 export function PublicMappools({
   pools: published,
+  initialPoolId,
   slug,
   replays,
   reviewViewer,
   reviewSummaries,
 }: {
   pools: Pool[];
+  initialPoolId?: string;
   slug: string;
   replays?: PublicMappoolReplays;
   reviewViewer?: MappoolReviewViewer;
@@ -36,9 +42,12 @@ export function PublicMappools({
   const pools = (["group", "knockout", "exhibition"] as const).flatMap(
     (stage) => published.filter((pool) => pool.stage === stage),
   );
-  const [poolHash] = useUrlFragment().split("/");
-  const active =
-    pools.find((pool) => mappoolFragment(pool.id) === poolHash) ?? pools[0];
+  const selectedPool = useMappoolSelection(
+    pools.map((pool) => pool.id),
+    initialPoolId,
+  );
+  const active = pools.find((pool) => pool.id === selectedPool) ?? pools[0];
+  const view = useMappoolView(active?.id ?? "");
   if (!active) return null;
   const poolLabel = (pool: Pool) =>
     pools.filter((other) => other.name === pool.name).length > 1
@@ -81,7 +90,15 @@ export function PublicMappools({
           />
           <Link
             className={styles.poolLink}
-            href={`/tournaments/${slug}/mappools/${active.id}`}
+            href={mappoolViewHref(
+              `/tournaments/${slug}/mappools?pool=${encodeURIComponent(active.id)}`,
+              view,
+            )}
+            prefetch={false}
+            onNavigate={(event) => {
+              event.preventDefault();
+              selectMappool(active.id, view);
+            }}
             aria-label={`${tr("Mappool")}: ${active.name} ↗`}
             title={`${tr("Mappool")}: ${active.name}`}
           >
@@ -106,7 +123,7 @@ export function PublicMappools({
           label={tr("Mappools")}
           appearance="line"
           value={active.id}
-          onChange={(poolId) => selectFragment(mappoolFragment(poolId))}
+          onChange={(poolId) => selectMappool(poolId, view)}
           items={pools.map((pool) => ({
             value: pool.id,
             label: `${poolLabel(pool)} · ${pool.entries.length}`,

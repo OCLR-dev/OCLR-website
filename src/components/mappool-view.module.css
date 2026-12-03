@@ -252,6 +252,47 @@
   overflow: hidden;
 }
 
+/* Keep sortable headers plain, matching the leaderboard controls. */
+.sheet.sheet.sheet.sheet th .sortButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: inherit;
+  gap: 0.35rem;
+  min-height: 30px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sheet.sheet.sheet.sheet th .sortButton:is(:hover, :focus-visible) {
+  color: var(--site-accent-strong, var(--site-accent));
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.sortIndicator {
+  opacity: 0.3;
+  font-size: 0.75em;
+}
+
+.sortIndicator[data-active] {
+  opacity: 1;
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
 .mapHeader {
   display: flex;
   justify-content: space-between;
@@ -341,7 +382,19 @@
   color: var(--site-muted);
 }
 
-.bidLink {
+.sheet.sheet.sheet.sheet button.bidLink {
+  display: inline;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  line-height: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
   font-family: var(--font-mappool);
   font-size: var(--text-label);
   font-weight: 700;
@@ -353,7 +406,11 @@
   text-decoration: none;
 }
 
-.bidLink:is(:hover, :focus-visible) {
+.sheet.sheet.sheet.sheet button.bidLink:is(:hover, :focus-visible) {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  color: var(--site-accent-strong, var(--site-accent));
   text-decoration: underline;
 }
 
@@ -372,30 +429,14 @@
   line-height: 1.15;
 }
 
-.sheet.sheet.sheet.sheet :global(.mappool-base-sr)[data-modded="true"] {
-  color: var(--site-accent-strong, var(--site-accent));
+.sheet.sheet.sheet.sheet
+  :global(.mappool-base-sr)[data-star-change="increased"] {
+  color: var(--site-danger, #9e1f44);
 }
 
-.srStatusWrap {
-  display: block;
-  max-width: 76px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-label);
-  line-height: 1.1;
-}
-
-.srStatusWrap[data-base="true"] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.sheet.sheet.sheet.sheet
+  :global(.mappool-base-sr)[data-star-change="decreased"] {
+  color: var(--site-success, #145e46);
 }
 
 .metricValue {

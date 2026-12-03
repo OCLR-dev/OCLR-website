@@ -860,12 +860,13 @@ test.describe("historical archive browser workflow", () => {
     await expect(page.locator(".archive-map-item")).toHaveCount(2);
     await page
       .getByRole("navigation", { name: "Mappool stages" })
-      .getByRole("link")
+      .getByRole("button")
       .click();
     await expect(page).toHaveURL(
-      new RegExp(
-        `/admin/tournaments/${slug}/archive/preview\\?section=mappools&id=final`,
-      ),
+      (url) =>
+        url.pathname === `/admin/tournaments/${slug}/archive/preview` &&
+        url.searchParams.get("section") === "mappools" &&
+        url.searchParams.get("pool") === "final",
     );
     await expect(page.locator(".archive-map-item")).toHaveCount(2);
     await page.goto(
@@ -1330,7 +1331,7 @@ test.describe("historical archive browser workflow", () => {
             await expect(
               page
                 .getByRole("navigation", { name: "Mappool stages" })
-                .getByRole("link"),
+                .getByRole("button"),
             ).toHaveCount(4);
             await expect(page.locator(".archive-pool-source")).toHaveCount(0);
           } else {
@@ -1463,16 +1464,25 @@ test.describe("historical archive browser workflow", () => {
     await expect(opener).toBeFocused();
 
     for (const pool of archive.pools) {
+      const compact = new URL(page.url()).searchParams.get("compact");
       await stageNav
-        .getByRole("link", {
-          name: `${pool.name} ${pool.maps.length}`,
-          exact: true,
-        })
+        .getByRole("button", { name: pool.name, exact: true })
         .click();
-      await expect(page).toHaveURL(new RegExp(`/mappools/${pool.id}$`));
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === `/tournaments/${slug}/mappools` &&
+          url.searchParams.get("pool") === pool.id &&
+          url.searchParams.get("compact") === compact,
+      );
       await page
         .getByRole("button", { name: "Compact table", exact: true })
         .click();
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === `/tournaments/${slug}/mappools` &&
+          url.searchParams.get("pool") === pool.id &&
+          url.searchParams.get("compact") === "true",
+      );
       await page
         .getByLabel(`Sort ${pool.name}`, { exact: true })
         .selectOption("title");
@@ -1488,12 +1498,12 @@ test.describe("historical archive browser workflow", () => {
         .getByLabel(`Sort ${pool.name}`, { exact: true })
         .selectOption("slot");
       await expect(page.locator(".mappool-sheet tbody tr")).toHaveCount(19);
-      await expect(stageNav.locator('[aria-current="page"]')).toContainText(
+      await expect(stageNav.locator('[aria-pressed="true"]')).toContainText(
         pool.name,
       );
       await expect
         .poll(() =>
-          stageNav.locator('[aria-current="page"]').evaluate((el) => {
+          stageNav.locator('[aria-pressed="true"]').evaluate((el) => {
             const a = el.getBoundingClientRect(),
               b = el.parentElement!.getBoundingClientRect();
             return a.left >= b.left - 1 && a.right <= b.right + 1;
@@ -1547,14 +1557,24 @@ test.describe("historical archive browser workflow", () => {
       );
     }
     await page.goBack();
-    await page.goBack();
-    await expect(stageNav.locator('[aria-current="page"]')).toContainText(
+    await expect(stageNav.locator('[aria-pressed="true"]')).toHaveText(
       "FINALS",
     );
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === `/tournaments/${slug}/mappools` &&
+        url.searchParams.get("pool") === "f" &&
+        url.searchParams.get("compact") === "true",
+    );
     await page.goForward();
-    await page.goForward();
-    await expect(stageNav.locator('[aria-current="page"]')).toContainText(
+    await expect(stageNav.locator('[aria-pressed="true"]')).toHaveText(
       "GRAND FINALS",
+    );
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === `/tournaments/${slug}/mappools` &&
+        url.searchParams.get("pool") === "gf" &&
+        url.searchParams.get("compact") === "true",
     );
     for (const [locale, searchLabel] of [
       ["zh-Hans", "搜索谱面"],

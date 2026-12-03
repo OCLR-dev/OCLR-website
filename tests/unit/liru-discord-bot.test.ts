@@ -450,7 +450,7 @@ describe("Liru public Discord queries", () => {
       ],
       components: [
         {
-          components: [{ url: `${origin}/tournaments/s11/mappools/${poolId}` }],
+          components: [{ url: `${origin}/tournaments/s11/mappools?pool=${poolId}` }],
         },
       ],
     });

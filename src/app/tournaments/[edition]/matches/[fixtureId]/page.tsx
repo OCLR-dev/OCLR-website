@@ -105,7 +105,9 @@ async function Issue271Page({
             <span>{tr("Match time TBA")}</span>
           )}
           {f.pool && (
-            <Link href={`/tournaments/${slug}/mappools/${f.pool.id}`}>
+            <Link
+              href={`/tournaments/${slug}/mappools?pool=${encodeURIComponent(f.pool.id)}`}
+            >
               {tr("Released mappool: ")}
               {f.pool.name}
             </Link>

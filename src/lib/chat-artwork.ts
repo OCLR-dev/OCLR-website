@@ -118,7 +118,7 @@ export async function publicArtwork(edition: Edition) {
           title: [pool.name, map.slot, map.title].filter(Boolean).join(" · "),
           url:
             link ??
-            `/tournaments/${edition.slug}/mappools/${encodeURIComponent(pool.id)}#map-${map.slot}`,
+            `/tournaments/${edition.slug}/mappools?pool=${encodeURIComponent(pool.id)}#map-${map.slot}`,
         });
       }
     }

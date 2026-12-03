@@ -223,7 +223,7 @@ test.describe("historical season import handoff", () => {
               await expect(
                 page
                   .getByRole("navigation", { name: "Mappool stages" })
-                  .getByRole("link"),
+                  .getByRole("button"),
               ).toHaveCount(sample.pools);
               await expect(page.locator(".archive-map-item")).toHaveCount(19);
             } else {

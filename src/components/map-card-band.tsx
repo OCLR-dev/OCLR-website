@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { beatmapCoverSources } from "@/lib/beatmap-artwork";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { starColor } from "@/lib/beatmap-star-color";
 import { modColors, slotModInfo } from "@/lib/mod-colors";
 import {
@@ -41,12 +42,12 @@ export function MapCardBand({
   beatmapMissing,
   preferOriginal,
   stars,
+  starChange,
   bpm,
   durationSeconds,
   cs,
   ar,
   od,
-  hp,
   mode,
   headingLevel = 3,
   openLabel,
@@ -84,6 +85,7 @@ export function MapCardBand({
   beatmapMissing?: boolean;
   preferOriginal?: boolean;
   stars?: number | null;
+  starChange?: "increased" | "decreased";
   bpm?: number | null;
   durationSeconds?: number | null;
   cs?: number | null;
@@ -144,7 +146,7 @@ export function MapCardBand({
   async function copyBeatmapId() {
     if (!beatmapId) return;
     try {
-      await navigator.clipboard.writeText(String(beatmapId));
+      await copyTextToClipboard(String(beatmapId));
       setCopyState("copied");
     } catch {
       setCopyState("failed");
@@ -257,11 +259,6 @@ export function MapCardBand({
       <span>
         {tr("OD")} {formatBeatmapNumber(od, 1)}
       </span>
-      {hp !== undefined && (
-        <span>
-          {tr("HP")} {formatBeatmapNumber(hp, 1)}
-        </span>
-      )}
       {chips}
     </>
   );
@@ -348,9 +345,16 @@ export function MapCardBand({
                 className="map-card-star"
                 style={
                   {
-                    "--map-star": starColor(stars),
+                    "--map-star":
+                      starChange === "increased"
+                        ? "#9e1f44"
+                        : starChange === "decreased"
+                          ? "#145e46"
+                          : starColor(stars),
                     "--map-star-ink":
-                      stars != null && stars >= 4 ? "#ffffff" : "#000000",
+                      starChange || (stars != null && stars >= 4)
+                        ? "#ffffff"
+                        : "#000000",
                   } as CSSProperties
                 }
               >

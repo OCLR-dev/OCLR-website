@@ -56,7 +56,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArchiveCompetition } from "./archive-competition";
-import { ArchiveMappools } from "./archive-mappools";
+import { ArchiveMappoolCollection } from "./archive-mappools";
 import { ArchivePlayerSearch } from "./archive-player-search";
 import { ArchiveRosterSources } from "./archive-source-records";
 import { Avatar } from "./avatar";
@@ -137,10 +137,16 @@ async function HistoricalArchiveContent({
   const base = preview
     ? `/admin/tournaments/${edition.slug}/archive/preview`
     : `/tournaments/${edition.slug}`;
-  const href = (section: string, id?: string) =>
-    preview
+  const href = (section: string, id?: string) => {
+    if (section === "mappools" && id) {
+      return preview
+        ? `${base}?section=mappools&pool=${encodeURIComponent(id)}`
+        : `${base}/mappools?pool=${encodeURIComponent(id)}`;
+    }
+    return preview
       ? `${base}?section=${section}${id ? `&id=${encodeURIComponent(id)}` : ""}`
       : `${base}/${section}${id ? `/${id}` : ""}`;
+  };
   // Published archive cards open the shared OCLR profile directly. The private
   // preview keeps its single-player archive section because the edition may
   // still be unpublished.
@@ -848,16 +854,16 @@ async function HistoricalArchiveContent({
         />
       );
   } else if (section === "mappools" || section === "pool") {
-    let pool =
-      section === "pool" ? a.pools.find((p) => p.id === id) : a.pools[0];
+    const pool =
+      a.pools.find((p) => p.id === id) ??
+      (section === "pool" ? undefined : a.pools[0]);
     if (section === "pool" && !pool) notFound();
-    if (pool && !preview && !remoteMode())
-      [pool] = (await attachArchiveDifficulties({ ...a, pools: [pool] })).pools;
-    const displays = a.pools.map((stage) =>
-      archivePoolMetadata(
-        pool && stage.id === pool.id ? pool : stage,
-        a.editionSlug,
-      ),
+    const pools =
+      pool && !preview && !remoteMode()
+        ? (await attachArchiveDifficulties(a)).pools
+        : a.pools;
+    const displays = pools.map((stage) =>
+      archivePoolMetadata(stage, a.editionSlug),
     );
     const display = displays.find((stage) => stage.pool.id === pool?.id);
     const savedSetIds = Object.assign(
@@ -882,27 +888,28 @@ async function HistoricalArchiveContent({
     title = tr("Mappools");
     content =
       pool && display ? (
-        <ArchiveMappools
-          key={pool.id}
-          pool={{
-            ...display.pool,
-            name: mappoolDisplayName(tr, display.pool.name, display.pool.id),
-            maps: display.pool.maps.map((m) => ({
-              ...m,
-              difficultySnapshot:
-                m.difficultySnapshot ?? catalogDifficulty(m.beatmapId),
-            })),
-          }}
+        <ArchiveMappoolCollection
+          initialPoolId={pool.id}
+          pools={displays.map((display) => ({
+            pool: {
+              ...display.pool,
+              name: mappoolDisplayName(tr, display.pool.name, display.pool.id),
+              maps: display.pool.maps.map((m) => ({
+                ...m,
+                difficultySnapshot:
+                  m.difficultySnapshot ?? catalogDifficulty(m.beatmapId),
+              })),
+            },
+            missingBeatmapIds: [
+              ...display.missingBeatmapIds,
+              ...(artwork?.missingBeatmapIds ?? []),
+            ],
+          }))}
           artworkSetIds={artworkSetIds}
-          missingBeatmapIds={[
-            ...display.missingBeatmapIds,
-            ...(artwork?.missingBeatmapIds ?? []),
-          ]}
           stages={displays.map(({ pool: stage }) => ({
             id: stage.id,
             name: mappoolDisplayName(tr, stage.name, stage.id),
             artwork: archivePoolListArtwork(stage, artworkSetIds),
-            href: href("mappools", stage.id),
           }))}
         />
       ) : (

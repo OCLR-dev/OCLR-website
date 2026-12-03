@@ -161,7 +161,7 @@ it.skipIf(!url)(
     expect(
       semantic.some(
         (s) =>
-          s.url.includes("/mappools/") && s.text.includes("Historical Title"),
+          s.url.includes("/mappools?pool=") && s.text.includes("Historical Title"),
       ),
     ).toBe(true);
     for (const variant of questions) {
@@ -171,7 +171,7 @@ it.skipIf(!url)(
         expect.arrayContaining([
           expect.objectContaining({
             url: expect.stringContaining(
-              `/tournaments/${archived.slug}/mappools/`,
+              `/tournaments/${archived.slug}/mappools?pool=`,
             ),
             text: expect.stringContaining(title),
           }),

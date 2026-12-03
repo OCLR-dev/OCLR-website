@@ -210,7 +210,7 @@ export function discordMappoolMessage(input: {
         ...(cover && { thumbnail: { url: cover } }),
         title: published ? tr("Mappool published") : tr("Mappool updated"),
         url: new URL(
-          `/tournaments/${encodeURIComponent(input.slug)}/mappools/${encodeURIComponent(input.poolId)}`,
+          `/tournaments/${encodeURIComponent(input.slug)}/mappools?pool=${encodeURIComponent(input.poolId)}`,
           input.origin,
         ).href,
         description: description.join("\n\n"),
@@ -272,7 +272,7 @@ export function discordKnockoutMessage(input: {
           {
             name: tr("Mappool"),
             value: input.pool
-              ? `[${plain(input.pool.name, 80)}](${new URL(`mappools/${encodeURIComponent(input.pool.id)}`, base).href})`
+              ? `[${plain(input.pool.name, 80)}](${new URL(`mappools?pool=${encodeURIComponent(input.pool.id)}`, base).href})`
               : tr("To be announced"),
           },
         ],

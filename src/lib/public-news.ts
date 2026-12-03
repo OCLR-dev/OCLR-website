@@ -57,7 +57,7 @@ async function loadNews(
           round: p.round,
         }),
         at: p.at!.toISOString(),
-        url: `/tournaments/${p.slug}/mappools/${p.id}`,
+        url: `/tournaments/${p.slug}/mappools?pool=${encodeURIComponent(p.id)}`,
       })),
     );
     // Reuse the existing privacy/progression projection; never publish imported or unapproved scores.
