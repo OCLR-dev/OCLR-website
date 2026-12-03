@@ -51,6 +51,7 @@ it("shows the historical shortcuts on a live edition once the registration deadl
         (path) => `href="/tournaments/${edition.slug}/${path}"`,
       ),
     );
+    expect(shortcuts).toMatch(/<a\b[^>]*href="[^"]*\/schedule"[^>]*>Schedule<\/a>/);
     expect(html).not.toContain("Registration closes");
   } finally {
     vi.useRealTimers();
