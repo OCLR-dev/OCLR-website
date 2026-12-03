@@ -41,11 +41,7 @@ export default async function Page({
         <PageHeading
           eyebrow={tr("PLAYER WORKSPACE")}
           title={tr("Season timetable")}
-        >
-          {tr(
-            "Set your available times for this season, even before matches are scheduled.",
-          )}
-        </PageHeading>
+        />
         <PlayerTimetable
           key={`${data.owner.osuId}-${data.version}`}
           slug={edition}

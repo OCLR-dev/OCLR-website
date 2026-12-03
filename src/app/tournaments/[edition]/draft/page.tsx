@@ -44,10 +44,7 @@ async function Issue271Page({
     <>
       {!presenter && (
         <>
-          <PageHeading
-            eyebrow={tr("THE TEAM STORY STARTS HERE")}
-            title={tr("Captain draft")}
-          >
+          <PageHeading title={tr("Captain draft")}>
             {tr(
               "Follow each captain’s picks by round and see how the teams take shape.",
             )}

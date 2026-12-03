@@ -34,11 +34,7 @@ export default async function Page({
         <PageHeading
           eyebrow={tr("PLAYER WORKSPACE")}
           title={tr("Practice sheet")}
-        >
-          {tr(
-            "Published mappools load automatically. Record your scores, feel and comments for your team.",
-          )}
-        </PageHeading>
+        />
         <PlayerPractice slug={edition} data={data} />
       </>
     );

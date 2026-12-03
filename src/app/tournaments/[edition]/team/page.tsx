@@ -27,11 +27,7 @@ async function Issue271Page({
   const team = await ownTeam(user.osuId, edition);
   return (
     <>
-      <PageHeading eyebrow={tr("CAPTAIN WORKSPACE")} title={tr("My team")}>
-        {tr(
-          "Your assigned edition team. Roster changes are made through the draft.",
-        )}
-      </PageHeading>
+      <PageHeading eyebrow={tr("CAPTAIN WORKSPACE")} title={tr("My team")} />
       {team ? (
         <OwnTeam team={team} edition={edition} showStrategy={!remoteMode()} />
       ) : (
