@@ -4,8 +4,7 @@ import { cachedImageUrl } from "@/lib/osu-image-urls";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { beatmapCoverSources } from "@/lib/beatmap-artwork";
-import { starColor, starInk } from "@/lib/beatmap-star-color";
-import { slotModInfo } from "@/lib/mod-colors";
+import { modColors, slotModInfo } from "@/lib/mod-colors";
 import {
   beatmapModeNames,
   formatBeatmapDuration,
@@ -15,7 +14,7 @@ import { BeatmapActions } from "./beatmap-actions";
 import { BeatmapCover } from "./beatmap-cover";
 
 /**
- * Wide beatmap card: star-coloured rail, flush cover, then title, credits and
+ * Wide beatmap card: mod-coloured rail, flush cover, then title, credits and
  * a compact stats row. Shared by live pools, the historical archive and the
  * private selection workbench to keep their beatmap hierarchy consistent.
  */
@@ -115,7 +114,11 @@ export function MapCardBand({
     backgroundSetId,
     fallbackSetId: originalSetId,
   })[0];
-  const slotMod = slotModInfo(slot);
+  const rawSlotMod = slotModInfo(slot);
+  const slotMod =
+    rawSlotMod.bg === modColors.DEFAULT.bg && dataCategory
+      ? slotModInfo(dataCategory)
+      : rawSlotMod;
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
   );
@@ -150,7 +153,7 @@ export function MapCardBand({
         className="map-slot-badge"
         style={{
           background: slotMod.bg,
-          color: slotMod.color,
+          color: "#ffffff",
           padding: slotControl ? 0 : undefined,
         }}
       >
@@ -274,8 +277,8 @@ export function MapCardBand({
       data-category={dataCategory}
       style={
         {
-          "--map-star": starColor(stars),
-          "--map-star-ink": starInk(stars),
+          "--map-star": slotMod.bg,
+          "--map-star-ink": "#ffffff",
         } as CSSProperties
       }
     >
