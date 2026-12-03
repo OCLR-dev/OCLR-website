@@ -21,6 +21,7 @@ import {
   useId,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
@@ -54,6 +55,7 @@ import "./mappool-editor.css";
 type Pool = MappoolWorkspace["pools"][number];
 type Entry = MappoolWorkspace["entries"][number];
 type Change = { url: string };
+const stackedDiscussionQuery = "(max-width: 1220px)";
 
 function poolAnchor(poolId: string, category?: MappoolCategory) {
   return `pool-${poolId}${category ? `/${category}` : ""}`;
@@ -654,6 +656,12 @@ function MappoolEditorContent({
   const addButton = useRef<HTMLButtonElement>(null);
   const discussionId = `${id}-draft-discussion`;
   const discussionTrigger = useRef<HTMLButtonElement>(null);
+  const previousEntryClick = useRef<{
+    row: HTMLLIElement;
+    time: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const [discussionTarget, setDiscussionTarget] = useState<string | null>(null);
   const [discussionDrafts, setDiscussionDrafts] = useState<
     Record<number, string>
@@ -668,13 +676,15 @@ function MappoolEditorContent({
         : { ...previous, [beatmapId]: count },
     );
   }, []);
-  useEffect(() => {
-    if (!discussionTarget) return;
+  const focusDiscussion = useCallback(() => {
     const drawer = document.getElementById(discussionId);
     drawer?.focus({ preventScroll: true });
-    if (matchMedia("(max-width: 1220px)").matches && discussionTrigger.current)
+    if (matchMedia(stackedDiscussionQuery).matches)
       drawer?.scrollIntoView({ block: "nearest" });
-  }, [discussionId, discussionTarget]);
+  }, [discussionId]);
+  useEffect(() => {
+    if (discussionTarget) focusDiscussion();
+  }, [discussionTarget, focusDiscussion]);
   const [feedback, updateFeedback] = useState("");
   const [feedbackFailed, setFeedbackFailed] = useState(false);
   function setFeedback(message: string, failed = false) {
@@ -740,6 +750,61 @@ function MappoolEditorContent({
             entry.id === discussionTarget && entry.category === category,
         )
       : undefined;
+  function openDiscussion(entryId: string, trigger: HTMLButtonElement | null) {
+    discussionTrigger.current = trigger;
+    if (discussionTarget === entryId) focusDiscussion();
+    else setDiscussionTarget(entryId);
+  }
+  function openDiscussionFromRow(
+    entry: Entry,
+    event: MouseEvent<HTMLLIElement>,
+  ) {
+    const { currentTarget: row, target } = event;
+    const previous = previousEntryClick.current;
+    previousEntryClick.current = null;
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !(target instanceof Element) ||
+      !row.contains(target) ||
+      target.closest(
+        "a, button, input, select, textarea, label, summary, dialog, [contenteditable]",
+      )
+    )
+      return;
+
+    const stacked = matchMedia(stackedDiscussionQuery).matches;
+    const doubleClick =
+      stacked &&
+      previous?.row === row &&
+      event.timeStamp - previous.time <= 500 &&
+      Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= 24;
+    if (!doubleClick) {
+      const selection = window.getSelection();
+      if (
+        selection?.anchorNode &&
+        !selection.isCollapsed &&
+        row.contains(selection.anchorNode)
+      )
+        return;
+    }
+    if (stacked && !doubleClick) {
+      previousEntryClick.current = {
+        row,
+        time: event.timeStamp,
+        x: event.clientX,
+        y: event.clientY,
+      };
+      return;
+    }
+    openDiscussion(
+      entry.id,
+      row.querySelector<HTMLButtonElement>(".mappool-draft-comment-button"),
+    );
+  }
   function closeDiscussion() {
     setDiscussionTarget(null);
     discussionTrigger.current?.focus({ preventScroll: true });
@@ -1311,6 +1376,11 @@ function MappoolEditorContent({
                               editable={editable && !readOnly}
                               actionsHost={active ? orderActionsHost : null}
                               onFeedback={setFeedback}
+                              onEntryClick={
+                                draftDiscussion && !pool.publishedAt
+                                  ? openDiscussionFromRow
+                                  : undefined
+                              }
                               renderNote={(entry) => {
                                 const saved = suggesters?.saved.find(
                                   ({ entryId }) => entryId === entry.id,
@@ -1333,28 +1403,31 @@ function MappoolEditorContent({
                                   !pool.publishedAt && (
                                     <button
                                       type="button"
-                                      className="secondary mappool-draft-comment-button"
+                                      className="secondary mappool-labeled-action mappool-draft-comment-button"
                                       aria-expanded={selected}
                                       aria-controls={
                                         selected ? discussionId : undefined
                                       }
                                       onClick={(event) => {
                                         if (selected) closeDiscussion();
-                                        else {
-                                          discussionTrigger.current =
-                                            event.currentTarget;
-                                          setDiscussionTarget(entry.id);
-                                        }
+                                        else
+                                          openDiscussion(
+                                            entry.id,
+                                            event.currentTarget,
+                                          );
                                       }}
                                     >
-                                      {tr("Comments ({count})", {
-                                        count:
-                                          discussionCounts[entry.beatmapId] ??
-                                          draftDiscussion.counts[
-                                            entry.beatmapId
-                                          ] ??
-                                          0,
-                                      })}
+                                      <MappoolActionIcon kind="review" />
+                                      <span>
+                                        {tr("Comments ({count})", {
+                                          count:
+                                            discussionCounts[entry.beatmapId] ??
+                                            draftDiscussion.counts[
+                                              entry.beatmapId
+                                            ] ??
+                                            0,
+                                        })}
+                                      </span>
                                     </button>
                                   );
                                 return (

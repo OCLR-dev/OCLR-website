@@ -1334,9 +1334,8 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   min-width: 0;
 }
 
-.mappool-workbench .mappool-draft-comment-button {
-  width: max-content;
-  white-space: nowrap;
+.mappool-entry-controls[data-discussion-trigger] {
+  cursor: pointer;
 }
 
 @media (max-width: 1220px) {
@@ -1346,5 +1345,9 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
   .mappool-draft-discussion {
     grid-row: 1;
+  }
+
+  .mappool-entry-controls[data-discussion-trigger] {
+    touch-action: manipulation;
   }
 }

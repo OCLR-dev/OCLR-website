@@ -220,8 +220,15 @@ async function draftTarget(
   reader: Reader,
   slug: string,
   entryId: string,
-  expectedBid: number,
+  expectedBid: number | string,
 ) {
+  const beatmapId = Number(expectedBid);
+  if (
+    !z.uuid().safeParse(entryId).success ||
+    !Number.isSafeInteger(beatmapId) ||
+    beatmapId < 1
+  )
+    throw new HttpError(404, "Map slot not found.");
   const [entry] = await reader
     .select({ beatmapId: mappoolEntries.beatmapId })
     .from(mappoolEntries)
@@ -233,7 +240,7 @@ async function draftTarget(
         isNull(mappools.publishedAt),
       ),
     );
-  if (!entry || entry.beatmapId !== expectedBid)
+  if (!entry || entry.beatmapId !== beatmapId)
     throw new HttpError(404, "Map slot not found.");
   return entry.beatmapId;
 }
@@ -265,7 +272,7 @@ export async function draftMapComments(
   actor: User,
   slug: string,
   entryId: string,
-  bid: number,
+  bid: number | string,
 ) {
   if (remoteMode()) throw new HttpError(404, "Map slot not found.");
   return db().transaction(
@@ -282,7 +289,7 @@ export async function changeDraftMapComments(
   actor: User,
   slug: string,
   entryId: string,
-  bid: number,
+  bid: number | string,
   input: unknown,
 ) {
   await assertCapability(actor, "select_mappools", slug);
