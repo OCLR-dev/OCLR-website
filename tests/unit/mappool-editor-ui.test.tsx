@@ -98,7 +98,7 @@ const baseData: MappoolWorkspace = {
       poolId: "p-gs-1",
       beatmapId: 4412390,
       category: "HD",
-      position: 1,
+      position: 3,
       replayCount: 0,
       beatmapCached: false,
       source: null,
@@ -158,6 +158,9 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-slot-tray");
     expect(html).toContain("mappool-order-primary");
     expect(html).toContain("mappool-order-stepper");
+    expect(html).toMatch(
+      /aria-label="Position for HD3"[^>]*><option[^>]*>#3<\/option>/,
+    );
     expect(html).toContain(
       'class="mappool-slot-badge" data-category="NM">NM1<',
     );

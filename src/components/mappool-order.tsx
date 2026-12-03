@@ -635,9 +635,9 @@ export function MappoolOrder({
                             move(entry.id, Number(event.target.value) - 1)
                           }
                         >
-                          {ordered.map((_, i) => (
-                            <option key={i + 1} value={i + 1}>
-                              #{i + 1}
+                          {ordered.map((slot, i) => (
+                            <option key={slot.id} value={i + 1}>
+                              #{changed ? i + 1 : slot.position}
                             </option>
                           ))}
                         </select>
