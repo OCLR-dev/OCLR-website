@@ -1211,15 +1211,6 @@ function MappoolEditorContent({
                 />
               </div>
             )}
-          {pool.lockedAt && (
-            <div className="mappool-pool-banner">
-              <p className="mappool-lock-notice">
-                {tr(
-                  "This pool is referenced by a completed fixture. Map changes are locked; create a new pool for later matches.",
-                )}
-              </p>
-            </div>
-          )}
           {(hasTaskTabs || canAdd) && (
             <div className="mappool-tool-nav">
               {hasTaskTabs && (

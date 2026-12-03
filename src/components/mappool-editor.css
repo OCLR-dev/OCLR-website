@@ -459,19 +459,9 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--mp-ok-ink);
 }
 
-/* Pool Banners (Lock Notice, Showcase Access, Historical Import) */
+/* Pool Banners (Showcase Access, Historical Import) */
 .mappool-pool-banner {
   padding: 0 1.15rem 0.85rem;
-}
-
-.mappool-lock-notice {
-  margin: 0;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid var(--mp-warn-border);
-  border-radius: 0.55rem;
-  background: var(--mp-warn-fill);
-  color: var(--mp-warn-ink);
-  font-size: var(--text-support);
 }
 
 .themed-site.private-site

@@ -194,7 +194,7 @@ test("preserves read-only and completed-fixture controls", async ({ page }) => {
   await expect(heading.getByRole("link")).toHaveCount(0);
   await expect(
     page.getByText(/referenced by a completed fixture/),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(heading.locator(".mappool-status-badge")).toHaveText([
     "Published",
     "Map editing locked",
@@ -203,6 +203,9 @@ test("preserves read-only and completed-fixture controls", async ({ page }) => {
     0,
   );
   await page.goto("/mappool-actions?completed&exhibition");
+  await expect(
+    page.getByText(/referenced by a completed fixture/),
+  ).toHaveCount(0);
   await expect(control).toBeEnabled();
   await expect(control).not.toBeChecked();
   await expect(heading.locator(".mappool-status-badge")).toHaveText([
