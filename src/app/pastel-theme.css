@@ -81,7 +81,7 @@ html[data-appearance="cute-pastel"] .themed-site {
   color-scheme: light;
   background: var(--site-background);
   color: var(--site-foreground);
-  font-family: var(--font-latin), "Quicksand", var(--font-sans);
+  font-family: "Quicksand", var(--font-sans);
   line-height: 1.7;
 }
 

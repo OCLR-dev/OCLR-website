@@ -813,7 +813,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 .mappool-active .mappool-entry-controls .beatmap-bid {
   margin-inline-start: 0;
-  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
@@ -854,7 +854,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   border-radius: 0.38rem;
   background: color-mix(in srgb, var(--site-border) 28%, transparent);
   color: var(--site-muted);
-  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.73rem;
   font-variant-numeric: tabular-nums;
 }

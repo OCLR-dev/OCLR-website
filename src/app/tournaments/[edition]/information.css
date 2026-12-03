@@ -94,7 +94,7 @@
   top: 50%;
   transform: translateY(-50%);
   font:
-    italic 900 clamp(1.8rem, 4vw, 4rem)/1 var(--font-latin), Arial,
+    italic 900 clamp(1.8rem, 4vw, 4rem)/1 Arial,
     sans-serif;
   letter-spacing: -0.06em;
   color: #f4e5ff;
