@@ -13,16 +13,23 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("shows mixed categories together and puts the BID beside the beatmap identity", async ({
+test("opens all mods with jump links and keeps the BID beside the beatmap identity", async ({
   page,
 }) => {
   await page.goto("/workbench-compact?locale=en&mixedMods");
   const first = page.getByRole("article", { name: "BID 5722291" });
   const second = page.getByRole("article", { name: "BID 5722292" });
   await expect(first).toBeVisible();
-  await expect(second).toHaveCount(0);
-
-  await page.getByRole("tab", { name: "All mods (2)", exact: true }).click();
+  await expect(second).toBeVisible();
+  const allMods = page.getByRole("tab", { name: "All mods (2)", exact: true });
+  await expect(allMods).toHaveAttribute("aria-selected", "true");
+  const jump = page.getByRole("navigation", { name: "Jump to Mod" });
+  await jump.getByRole("link", { name: "HD", exact: true }).click();
+  await expect(page).toHaveURL(/#candidate-mod-hd$/);
+  await expect(
+    page.getByRole("heading", { name: "HD", exact: true }),
+  ).toBeInViewport();
+  await expect(allMods).toHaveAttribute("aria-selected", "true");
   await expect(first).toBeVisible();
   await expect(
     second.getByRole("combobox", { name: "Mod category" }),
@@ -53,28 +60,32 @@ test("shows mixed categories together and puts the BID beside the beatmap identi
   await expect(second).toBeVisible();
 });
 
-test("shows separate FM variants and deterministic DT stats while official SR is missing", async ({
+test("shows the FM base summary and aligned HD, HR and DT stats", async ({
   page,
 }) => {
   await page.goto("/workbench-compact?locale=en&adjusted");
-  await page.getByRole("tab", { name: "All mods (2)", exact: true }).click();
   const fm = page.getByRole("article", { name: "BID 5722291" });
+  await expect(fm.getByTitle("Base SR")).toHaveText("6.90 ★");
   await expect(fm.getByText("155 BPM", { exact: true })).toHaveCount(1);
   await expect(fm.getByText("3:22", { exact: true })).toHaveCount(1);
-  const variants = fm.getByRole("table", { name: "FM preview" });
+  const variants = fm.getByRole("table", { name: "Beatmap stats" });
   await expect(
     variants.getByRole("row").filter({ hasText: "HD" }).getByRole("cell"),
   ).toHaveText(["7.10 ★", "4.4", "9.6", "9.3", "6"]);
   await expect(
     variants.getByRole("row").filter({ hasText: "HR" }).getByRole("cell"),
   ).toHaveText(["7.60 ★", "5.72", "10", "10", "8.4"]);
+  await fm.getByRole("button", { name: "Comments (0)", exact: true }).click();
   const discussion = page.getByRole("complementary", { name: "Comments (0)" });
+  await expect(discussion.getByTitle("Base SR")).toHaveText("6.90 ★");
   await expect(discussion.getByText("155 BPM", { exact: true })).toHaveCount(1);
   await expect(discussion.getByText("3:22", { exact: true })).toHaveCount(1);
-  const dt = page
-    .getByRole("article", { name: "BID 5722292" })
-    .locator('[data-mod="DT"]');
-  await expect(dt).toContainText(/— ★.*232\.5 BPM.*2:14.*AR 10\.73.*OD 10\.64/);
+  const dt = page.getByRole("article", { name: "BID 5722292" });
+  await expect(dt.getByText("232.5 BPM", { exact: true })).toBeVisible();
+  await expect(dt.getByText("2:14", { exact: true })).toBeVisible();
+  await expect(
+    dt.getByRole("row").filter({ hasText: "DT" }).getByRole("cell"),
+  ).toHaveText(["— ★", "4.4", "10.73", "10.64", "6"]);
   await expect(dt.getByTitle("Not calculated")).toBeVisible();
 });
 

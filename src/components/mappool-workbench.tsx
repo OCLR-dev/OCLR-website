@@ -67,47 +67,71 @@ function candidateDifficulties(candidate: Candidate) {
     attributes: metadata.attributes,
     snapshot: metadata.difficultySnapshot,
   };
-  return (category === "FM" ? candidateFreeMods : ([""] as const)).map((fm) =>
-    displayDifficulty(input, {
-      adjusted: candidateDifficultyConfigurations(category).length > 0,
-      fm,
-    }),
-  );
+  const adjusted = candidateDifficultyConfigurations(category).length > 0;
+  return {
+    variants: (category === "FM" ? candidateFreeMods : ([""] as const)).map(
+      (fm) => displayDifficulty(input, { adjusted, fm }),
+    ),
+    freeModBase:
+      category === "FM"
+        ? displayDifficulty(input, { adjusted: false, fm: "" })
+        : undefined,
+  };
 }
 
+type CandidateDifficulty = ReturnType<typeof candidateDifficulties>;
+
 function CandidateStats({
-  difficulties,
+  difficulty,
   compact = false,
 }: {
-  difficulties: DifficultyDisplay[];
+  difficulty: CandidateDifficulty;
   compact?: boolean;
 }) {
   const tr = useAppTranslations();
-  const timing = (values: DifficultyDisplay["values"]) => (
-    <>
-      <span>
-        {formatBeatmapNumber(values.bpm)} {tr("BPM")}
-      </span>
-      <span>{formatBeatmapDuration(values.duration)}</span>
-    </>
-  );
-  const stars = ({ values, status }: DifficultyDisplay) => (
+  const { variants, freeModBase } = difficulty;
+  const [first] = variants;
+  const timing = (freeModBase ?? first).values;
+  const stars = ({ values, status }: DifficultyDisplay, label?: string) => (
     <span
       className={styles.denseSr}
-      title={status === "missing" ? tr("Not calculated") : undefined}
+      title={status === "missing" ? tr("Not calculated") : label}
     >
       {formatBeatmapNumber(values.stars, 2)} ★
     </span>
   );
-  if (difficulties.length > 1) {
-    return (
-      <div className={styles.freeModStats}>
-        <div className={styles.denseStatTop}>
-          {timing(difficulties[0].values)}
-        </div>
-        {compact ? (
+  return (
+    <div
+      className={styles.denseStatSet}
+      data-free-mod={freeModBase ? "" : undefined}
+    >
+      <div className={styles.denseStatTop}>
+        {freeModBase ? (
+          <>
+            <span className={styles.denseStatMod}>FM</span>
+            {stars(freeModBase, tr("Base SR"))}
+          </>
+        ) : (
+          compact && (
+            <>
+              {first.status !== "base" && (
+                <span className={styles.denseStatMod}>
+                  {first.configuration}
+                </span>
+              )}
+              {stars(first)}
+            </>
+          )
+        )}
+        <span>
+          {formatBeatmapNumber(timing.bpm)} {tr("BPM")}
+        </span>
+        <span>{formatBeatmapDuration(timing.duration)}</span>
+      </div>
+      {compact ? (
+        freeModBase && (
           <div className={styles.denseStatTop}>
-            {difficulties.map((difficulty) => (
+            {variants.map((difficulty) => (
               <span key={difficulty.configuration}>
                 <span className={styles.denseStatMod}>
                   {difficulty.configuration}
@@ -116,78 +140,40 @@ function CandidateStats({
               </span>
             ))}
           </div>
-        ) : (
-          <table aria-label={tr("FM preview")}>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="sr-only">{tr("Mod category")}</span>
-                </th>
-                <th scope="col">{tr("SR")}</th>
-                <th scope="col">{tr("CS")}</th>
-                <th scope="col">{tr("AR")}</th>
-                <th scope="col">{tr("OD")}</th>
-                <th scope="col">{tr("HP")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {difficulties.map((difficulty) => {
-                const { configuration, values } = difficulty;
-                return (
-                  <tr key={configuration} data-mod={configuration}>
-                    <th scope="row">{configuration}</th>
-                    <td>{stars(difficulty)}</td>
-                    <td>{formatBeatmapNumber(values.cs)}</td>
-                    <td>{formatBeatmapNumber(values.ar)}</td>
-                    <td>{formatBeatmapNumber(values.od)}</td>
-                    <td>{formatBeatmapNumber(values.hp)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-    );
-  }
-  return difficulties.map((difficulty) => {
-    const { values, status, configuration } = difficulty;
-    return (
-      <div
-        className={styles.denseStatSet}
-        key={configuration}
-        data-mod={
-          status === "adjusted" || status === "missing"
-            ? configuration
-            : undefined
-        }
-      >
-        <div className={styles.denseStatTop}>
-          {(status === "adjusted" || status === "missing") && (
-            <span className={styles.denseStatMod}>{configuration}</span>
-          )}
-          {stars(difficulty)}
-          {timing(values)}
-        </div>
-        {!compact && (
-          <div className={styles.denseStatQuad}>
-            <span>
-              {tr("CS")} {formatBeatmapNumber(values.cs)}
-            </span>
-            <span>
-              {tr("AR")} {formatBeatmapNumber(values.ar)}
-            </span>
-            <span>
-              {tr("OD")} {formatBeatmapNumber(values.od)}
-            </span>
-            <span>
-              {tr("HP")} {formatBeatmapNumber(values.hp)}
-            </span>
-          </div>
-        )}
-      </div>
-    );
-  });
+        )
+      ) : (
+        <table aria-label={tr("Beatmap stats")}>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">{tr("Mod category")}</span>
+              </th>
+              <th scope="col">{tr("SR")}</th>
+              <th scope="col">{tr("CS")}</th>
+              <th scope="col">{tr("AR")}</th>
+              <th scope="col">{tr("OD")}</th>
+              <th scope="col">{tr("HP")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {variants.map((difficulty) => {
+              const { configuration, values } = difficulty;
+              return (
+                <tr key={configuration}>
+                  <th scope="row">{configuration}</th>
+                  <td>{stars(difficulty)}</td>
+                  <td>{formatBeatmapNumber(values.cs)}</td>
+                  <td>{formatBeatmapNumber(values.ar)}</td>
+                  <td>{formatBeatmapNumber(values.od)}</td>
+                  <td>{formatBeatmapNumber(values.hp)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
 }
 
 async function request<T>(url: string, data?: unknown): Promise<T> {
@@ -503,7 +489,7 @@ function CommentItem({
 function DiscussionDrawer({
   slug,
   candidate,
-  difficulties,
+  difficulty,
   writable,
   viewerId,
   draft,
@@ -516,7 +502,7 @@ function DiscussionDrawer({
 }: {
   slug: string;
   candidate: Candidate;
-  difficulties: DifficultyDisplay[];
+  difficulty: CandidateDifficulty;
   writable: boolean;
   viewerId: number;
   draft: string;
@@ -670,7 +656,7 @@ function DiscussionDrawer({
             <p className={styles.drawerMapStats}>
               {tr("BID")} {candidate.beatmapId}
             </p>
-            <CandidateStats difficulties={difficulties} compact />
+            <CandidateStats difficulty={difficulty} compact />
           </div>
         </div>
       </div>
@@ -1045,6 +1031,10 @@ function CandidateRounds({
 
 const categoryTabs = ["all", ...candidateCategories] as const;
 
+function categoryAnchor(category: CandidateCategory) {
+  return `candidate-mod-${category.toLowerCase()}`;
+}
+
 type WorkbenchSort = "recent" | "sr_desc" | "sr_asc" | "comments_desc";
 
 export function SelectionWorkbench({
@@ -1062,9 +1052,7 @@ export function SelectionWorkbench({
 }) {
   const tr = useAppTranslations();
   const [data, setData] = useState(initialData);
-  const [category, setCategory] = useState<CandidateCategory | "all">(
-    "unassigned",
-  );
+  const [category, setCategory] = useState<CandidateCategory | "all">("all");
   const importCategory = category === "all" ? "unassigned" : category;
   const [importOverride, setImportOverride] = useState<boolean | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -1190,13 +1178,13 @@ export function SelectionWorkbench({
     () =>
       new Map(
         data.candidates.map((candidate) => {
-          const difficulties = candidateDifficulties(candidate);
+          const difficulty = candidateDifficulties(candidate);
           const stars = Math.max(
-            ...difficulties.map(({ values }) => values.stars ?? -1),
+            ...difficulty.variants.map(({ values }) => values.stars ?? -1),
           );
           return [
             candidate.id,
-            { difficulties, stars: stars < 0 ? null : stars },
+            { difficulty, stars: stars < 0 ? null : stars },
           ];
         }),
       ),
@@ -1204,6 +1192,11 @@ export function SelectionWorkbench({
   );
 
   const orderedCandidates = [...data.candidates].sort((a, b) => {
+    if (category === "all" && a.category !== b.category)
+      return (
+        candidateCategories.indexOf(a.category) -
+        candidateCategories.indexOf(b.category)
+      );
     if (sortBy === "recent")
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     if (sortBy === "sr_desc")
@@ -1218,6 +1211,17 @@ export function SelectionWorkbench({
 
   const visibleCandidates = orderedCandidates.filter(matchesFilters);
   const visibleCount = visibleCandidates.length;
+  const groupStarts = new Map<CandidateCategory, string>();
+  for (const candidate of visibleCandidates) {
+    if (!groupStarts.has(candidate.category))
+      groupStarts.set(candidate.category, candidate.id);
+  }
+  const categoryName = (value: CandidateCategory | "all") =>
+    value === "all"
+      ? tr("All mods")
+      : value === "unassigned"
+        ? tr("Unassigned")
+        : value;
 
   const activeCandidate =
     visibleCandidates.find((c) => c.id === activeCandidateId) ??
@@ -1674,15 +1678,9 @@ export function SelectionWorkbench({
                     ? data.candidates.length
                     : data.candidates.filter((c) => c.category === value)
                         .length;
-                const label =
-                  value === "all"
-                    ? tr("All mods")
-                    : value === "unassigned"
-                      ? tr("Unassigned")
-                      : value;
                 return {
                   value,
-                  label: `${label} (${count})`,
+                  label: `${categoryName(value)} (${count})`,
                   literal: true,
                   empty: count === 0,
                 };
@@ -1843,12 +1841,24 @@ export function SelectionWorkbench({
                 </p>
               </div>
 
+              {category === "all" && groupStarts.size > 1 && (
+                <nav
+                  className={styles.modAnchors}
+                  aria-label={tr("Jump to Mod")}
+                >
+                  <span aria-hidden="true">{tr("Jump to Mod")}</span>
+                  {[...groupStarts.keys()].map((mod) => (
+                    <a key={mod} href={`#${categoryAnchor(mod)}`}>
+                      {categoryName(mod)}
+                    </a>
+                  ))}
+                </nav>
+              )}
+
               {visibleCount > 0 && (
                 <div className={styles.colHeader} aria-hidden="true">
                   <span>{tr("Beatmap · Rounds · Skillset")}</span>
-                  <span className={styles.colRight}>
-                    {tr("Stats · CS / AR / OD / HP")}
-                  </span>
+                  <span className={styles.colRight}>{tr("Beatmap stats")}</span>
                   <span className={styles.colRight}>
                     {tr("Comments & actions")}
                   </span>
@@ -1876,13 +1886,13 @@ export function SelectionWorkbench({
               )}
 
               <ul className={styles.candidates}>
-                {orderedCandidates.map((c) => {
+                {orderedCandidates.flatMap((c) => {
                   const isVisible = matchesFilters(c);
                   const isSelected = showDrawer && activeCandidate?.id === c.id;
                   const assignedRounds = data.rounds.filter((round) =>
                     c.roundIds.includes(round.id),
                   );
-                  return (
+                  const row = (
                     <li key={c.id} hidden={!isVisible}>
                       <article
                         id={`candidate-row-${c.id}`}
@@ -2031,7 +2041,7 @@ export function SelectionWorkbench({
 
                         <div className={styles.denseStats}>
                           <CandidateStats
-                            difficulties={stats.get(c.id)!.difficulties}
+                            difficulty={stats.get(c.id)!.difficulty}
                           />
                         </div>
 
@@ -2118,6 +2128,19 @@ export function SelectionWorkbench({
                       </article>
                     </li>
                   );
+                  if (
+                    category !== "all" ||
+                    groupStarts.get(c.category) !== c.id
+                  )
+                    return row;
+                  return [
+                    <li key={c.category} className={styles.modHeading}>
+                      <h3 id={categoryAnchor(c.category)} tabIndex={-1}>
+                        {categoryName(c.category)}
+                      </h3>
+                    </li>,
+                    row,
+                  ];
                 })}
               </ul>
             </section>
@@ -2129,7 +2152,7 @@ export function SelectionWorkbench({
             key={activeCandidate.id}
             slug={slug}
             candidate={activeCandidate}
-            difficulties={stats.get(activeCandidate.id)!.difficulties}
+            difficulty={stats.get(activeCandidate.id)!.difficulty}
             writable={writable}
             viewerId={viewerId}
             draft={draftsByCandidate[activeCandidate.id] ?? ""}
