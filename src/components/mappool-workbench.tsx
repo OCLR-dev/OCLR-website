@@ -4,12 +4,12 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { useSlideOverMotion } from "./use-slide-over-motion";
 import { useDeveloperReadOnlyNotice } from "./staff-read-only";
 import type { SelectionWorkspace } from "@/lib/mappool-workbench-reads";
 import type { CandidatePreview } from "@/lib/mappool-write-contracts";
@@ -716,18 +716,9 @@ export function SelectionWorkbench({
     null;
   const showDrawer = drawerOpen && Boolean(activeCandidate);
 
-  useLayoutEffect(() => {
-    if (!showDrawer || matchMedia("(prefers-reduced-motion: reduce)").matches)
-      return;
-
-    const motion = document
-      .getElementById(discussionId)
-      ?.animate(
-        [{ transform: "translateX(100%)" }, { transform: "translateX(0)" }],
-        { duration: 220, easing: "ease-out" },
-      );
-    return () => motion?.cancel();
-  }, [discussionId, showDrawer]);
+  const closeDrawer = useSlideOverMotion(discussionId, showDrawer, () =>
+    setDrawerOpen(false),
+  );
 
   function openCandidateDiscussion(
     candidateId: string,
@@ -1275,7 +1266,9 @@ export function SelectionWorkbench({
                   type="button"
                   className={`secondary ${styles.drawerToggleBtn}`}
                   aria-pressed={showDrawer}
-                  onClick={() => setDrawerOpen((open) => !open)}
+                  onClick={() =>
+                    showDrawer ? closeDrawer() : setDrawerOpen(true)
+                  }
                 >
                   {showDrawer ? tr("Hide comments") : tr("Show comments")}
                 </button>
@@ -1734,7 +1727,7 @@ export function SelectionWorkbench({
             onStep={
               visibleCandidates.length > 1 ? stepActiveCandidate : undefined
             }
-            onClose={() => setDrawerOpen(false)}
+            onClose={closeDrawer}
             onSelectBid={handleSelectBid}
           />
         )}
