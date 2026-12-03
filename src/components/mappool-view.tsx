@@ -1,7 +1,16 @@
+"use client";
+
 import { useAppTranslations } from "@/i18n/shared";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import type { publicMappools } from "@/lib/mappool-reads";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import {
   mappoolSlotOrder,
   type DifficultyValues,
@@ -17,7 +26,6 @@ import {
   baseDifficulty,
   type DifficultyDisplay,
 } from "@/lib/difficulty-display";
-import { DifficultyStatus } from "./difficulty-display";
 import { MarqueeText } from "./marquee-text";
 import styles from "./mappool-view.module.css";
 
@@ -39,16 +47,106 @@ export type CompactMappoolEntry = {
     "stars" | "bpm" | "duration" | "cs" | "ar" | "od"
   >;
   display?: DifficultyDisplay;
-  status?: ReactNode;
   note?: ReactNode;
 };
+
+type SortKey =
+  "slot" | "title" | "mapper" | "bid" | keyof CompactMappoolEntry["values"];
+export type CompactMappoolSort = { key: SortKey; dir: "desc" | "asc" };
+
+const alphabeticOrder = new Intl.Collator("en", { sensitivity: "base" });
+const slotOrder = new Intl.Collator("en", {
+  numeric: true,
+  sensitivity: "base",
+});
+
+function compareEntries(
+  a: CompactMappoolEntry,
+  b: CompactMappoolEntry,
+  { key, dir }: CompactMappoolSort,
+) {
+  const direction = dir === "desc" ? -1 : 1;
+  if (key === "slot") {
+    const categoryOrder =
+      mappoolSlotOrder.findIndex((category) => category === a.category) -
+      mappoolSlotOrder.findIndex((category) => category === b.category);
+    // Slot descending follows the standard pool order (NM1, NM2, …, TB).
+    const comparison = categoryOrder || slotOrder.compare(a.slot, b.slot);
+    return dir === "desc" ? comparison : -comparison;
+  }
+  const av =
+    key === "title" || key === "mapper"
+      ? a[key]
+      : key === "bid"
+        ? a.actions.beatmapId
+        : a.values[key];
+  const bv =
+    key === "title" || key === "mapper"
+      ? b[key]
+      : key === "bid"
+        ? b.actions.beatmapId
+        : b.values[key];
+  // Missing metadata stays at the end in either direction.
+  if (av == null || av === "") return bv == null || bv === "" ? 0 : 1;
+  if (bv == null || bv === "") return -1;
+  const comparison =
+    typeof av === "string" && typeof bv === "string"
+      ? alphabeticOrder.compare(av, bv)
+      : Number(av) - Number(bv);
+  return direction * comparison;
+}
+
+function BidCopyButton({ bid }: { bid: number }) {
+  const tr = useAppTranslations();
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  useEffect(() => {
+    if (copyState === "idle") return;
+    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  const feedback =
+    copyState === "copied"
+      ? tr("Beatmap ID copied.")
+      : copyState === "failed"
+        ? tr("Could not copy the beatmap ID.")
+        : "";
+
+  async function copyBid() {
+    try {
+      await copyTextToClipboard(String(bid));
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.bidLink}
+        title={feedback || tr("Copy beatmap ID")}
+        aria-label={`${tr("Copy beatmap ID")}: ${bid}`}
+        onClick={() => void copyBid()}
+      >
+        {copyState === "copied" ? tr("Copied") : bid}
+      </button>
+      <span role="status" className="sr-only">
+        {feedback}
+      </span>
+      {copyState === "failed" && <span className="small">{feedback}</span>}
+    </>
+  );
+}
 
 function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
   const tr = useAppTranslations();
   const {
     actions,
     artist,
-    category,
     difficulty,
     display,
     id,
@@ -58,20 +156,20 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
     values,
   } = entry;
   const bid = actions.beatmapId;
-  const url = bid ? `https://osu.ppy.sh/beatmaps/${bid}` : undefined;
   const titleLinks = beatmapActionLinks(actions);
-  const isModdedSr = display?.status === "adjusted";
-  const status = !display ? (
-    entry.status
-  ) : isModdedSr ||
-    display.status === "recorded" ||
-    (category === "FM" && display.status === "variable") ? null : (
-    <DifficultyStatus display={display} showRecordedFallback={false} />
-  );
+  const artistCharacters = Array.from(artist ?? "");
+  const displayArtist =
+    artistCharacters.length > 23
+      ? `${artistCharacters.slice(0, 20).join("")}...`
+      : artist;
   const fullTitle = `${artist ? `${artist} - ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
   const titleNode = (
     <MarqueeText className={styles.mapTitleText} text={fullTitle} hoverOnly>
-      {artist && <span className={styles.artist}>{artist} - </span>}
+      {artist && (
+        <span className={styles.artist} title={artist}>
+          {displayArtist} -{" "}
+        </span>
+      )}
       <strong className={styles.title}>{title}</strong>
       {difficulty && <span className={styles.diff}> [{difficulty}]</span>}
     </MarqueeText>
@@ -116,7 +214,12 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
         <details className="mappool-mobile-details">
           <summary>
             <span>
-              {formatBeatmapNumber(values.stars, 2)}{" "}
+              <span
+                className="mappool-base-sr"
+                data-star-change={display?.starChange}
+              >
+                {formatBeatmapNumber(values.stars, 2)}
+              </span>
               {display ? " ★ · " : tr(" ★ base ·")}{" "}
               {formatBeatmapNumber(values.bpm)} {tr(" BPM ·")}{" "}
               {formatBeatmapDuration(values.duration)}
@@ -127,13 +230,12 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
             <div>
               <dt>{tr(display ? "SR" : "Base SR")}</dt>
               <dd>
-                {formatBeatmapNumber(values.stars, 2)} ★
-                {display && status && (
-                  <>
-                    {" · "}
-                    {status}
-                  </>
-                )}
+                <span
+                  className="mappool-base-sr"
+                  data-star-change={display?.starChange}
+                >
+                  {formatBeatmapNumber(values.stars, 2)} ★
+                </span>
               </dd>
             </div>
             <div>
@@ -162,9 +264,7 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
               <dt>{tr("BID")}</dt>
               <dd>
                 {bid ? (
-                  <a href={url} target="_blank" rel="noreferrer">
-                    {bid}
-                  </a>
+                  <BidCopyButton bid={bid} />
                 ) : (
                   tr("Beatmap ID unresolved")
                 )}
@@ -175,37 +275,18 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
       </td>
 
       <td className={`${styles.metadataColumn} ${styles.leftNum}`}>
-        {bid ? (
-          <a
-            className={styles.bidLink}
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {bid}
-          </a>
-        ) : (
-          "—"
-        )}
+        {bid ? <BidCopyButton bid={bid} /> : "—"}
       </td>
 
       <td className={`mappool-extra ${styles.num}`}>
         <div className={styles.srCell}>
           <span
             className="mappool-base-sr"
-            data-modded={isModdedSr ? "true" : undefined}
+            data-star-change={display?.starChange}
           >
             {formatBeatmapNumber(values.stars, 2)}
             <span aria-hidden="true"> ★</span>
           </span>
-          {status && (
-            <span
-              className={styles.srStatusWrap}
-              data-base={display?.status === "base" ? "true" : undefined}
-            >
-              {status}
-            </span>
-          )}
         </div>
       </td>
 
@@ -253,6 +334,8 @@ export function MappoolView({
   preserveEntryOrder = false,
   getDifficulty,
   replayAction,
+  sort,
+  onSortChange,
 }: {
   pool: Pool;
   headingLevel?: 2 | 4 | 5;
@@ -260,9 +343,9 @@ export function MappoolView({
   preserveEntryOrder?: boolean;
   getDifficulty?: (entry: Entry) => DifficultyDisplay;
   replayAction?: (entry: Entry) => ReactNode;
+  sort?: CompactMappoolSort;
+  onSortChange?: (sort: CompactMappoolSort) => void;
 }) {
-  const tr = useAppTranslations();
-
   const entries = preserveEntryOrder
     ? pool.entries
     : mappoolSlotOrder.flatMap((category) =>
@@ -298,18 +381,14 @@ export function MappoolView({
           },
           display,
           values: display?.values ?? baseDifficulty(m),
-          status:
-            !display && (entry.category === "FM" || entry.category === "TB")
-              ? tr("Variable")
-              : !display && entry.category !== "NM" && !m.attributes
-                ? tr("Not calculated")
-                : undefined,
         };
       })}
       categoryName={categoryName}
       headingLevel={headingLevel}
       showCategoryLinks={showCategoryLinks}
       baseOnly={!getDifficulty}
+      sort={sort}
+      onSortChange={onSortChange}
     />
   );
 }
@@ -322,6 +401,8 @@ export function CompactMappoolTable({
   headingLevel = 2,
   showCategoryLinks = false,
   baseOnly = false,
+  sort: controlledSort,
+  onSortChange,
 }: {
   poolId: string;
   name: string;
@@ -330,8 +411,50 @@ export function CompactMappoolTable({
   headingLevel?: 2 | 4 | 5;
   showCategoryLinks?: boolean;
   baseOnly?: boolean;
+  sort?: CompactMappoolSort;
+  onSortChange?: (sort: CompactMappoolSort) => void;
 }) {
   const tr = useAppTranslations();
+  const [localSort, setLocalSort] = useState<CompactMappoolSort>({
+    key: "slot",
+    dir: "desc",
+  });
+  const sort = controlledSort ?? localSort;
+  const sortedEntries = useMemo(
+    () => [...entries].sort((a, b) => compareEntries(a, b, sort)),
+    [entries, sort],
+  );
+  const toggleSort = (key: SortKey) => {
+    const next: CompactMappoolSort = {
+      key,
+      dir: sort.key === key && sort.dir === "desc" ? "asc" : "desc",
+    };
+    setLocalSort(next);
+    onSortChange?.(next);
+  };
+  const ariaSort = (key: SortKey) =>
+    sort?.key === key
+      ? sort.dir === "desc"
+        ? ("descending" as const)
+        : ("ascending" as const)
+      : undefined;
+  const sortButton = (key: SortKey, label: string) => (
+    <button
+      type="button"
+      className={styles.sortButton}
+      onClick={() => toggleSort(key)}
+      aria-pressed={sort?.key === key}
+    >
+      <span>{label}</span>
+      <span
+        className={styles.sortIndicator}
+        data-active={sort?.key === key || undefined}
+        aria-hidden="true"
+      >
+        {sort?.key === key ? (sort.dir === "desc" ? "▼" : "▲") : "↕"}
+      </span>
+    </button>
+  );
   // Sorting can interleave mods. Keep runs together without changing row order.
   const groups: {
     id: string;
@@ -339,7 +462,7 @@ export function CompactMappoolTable({
     entries: CompactMappoolEntry[];
   }[] = [];
   const firstGroups = new Map<string, (typeof groups)[number]>();
-  for (const entry of entries) {
+  for (const entry of sortedEntries) {
     const previous = groups.at(-1);
     if (previous?.category === entry.category) {
       previous.entries.push(entry);
@@ -426,41 +549,72 @@ export function CompactMappoolTable({
                 <th
                   scope="col"
                   className={`mappool-slot-cell ${styles.center}`}
+                  aria-sort={ariaSort("slot")}
                 >
-                  {tr("Slot")}
+                  {sortButton("slot", tr("Slot"))}
                 </th>
                 <th scope="col" className={styles.thBanner}>
                   <span className="sr-only">{tr("Artwork")}</span>
                 </th>
-                <th scope="col">
+                <th
+                  scope="col"
+                  aria-sort={ariaSort("title") ?? ariaSort("mapper")}
+                >
                   <div className={styles.mapHeader}>
-                    <span>{tr("Beatmap / Difficulty")}</span>
-                    <span className={styles.mapperHeader}>Mapper</span>
+                    {sortButton("title", tr("Beatmap / Difficulty"))}
+                    <span className={styles.mapperHeader}>
+                      {sortButton("mapper", "Mapper")}
+                    </span>
                   </div>
                 </th>
                 <th
                   className={`${styles.metadataColumn} ${styles.leftNum}`}
                   scope="col"
+                  aria-sort={ariaSort("bid")}
                 >
-                  {tr("BID")}
+                  {sortButton("bid", tr("BID"))}
                 </th>
-                <th className={`mappool-extra ${styles.num}`} scope="col">
-                  {tr(baseOnly ? "Base SR" : "SR")}
+                <th
+                  className={`mappool-extra ${styles.num}`}
+                  scope="col"
+                  aria-sort={ariaSort("stars")}
+                >
+                  {sortButton("stars", tr(baseOnly ? "Base SR" : "SR"))}
                 </th>
-                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
-                  {tr("BPM")}
+                <th
+                  className={`mappool-extra ${styles.leftNum}`}
+                  scope="col"
+                  aria-sort={ariaSort("bpm")}
+                >
+                  {sortButton("bpm", tr("BPM"))}
                 </th>
-                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
-                  Time
+                <th
+                  className={`mappool-extra ${styles.leftNum}`}
+                  scope="col"
+                  aria-sort={ariaSort("duration")}
+                >
+                  {sortButton("duration", "Time")}
                 </th>
-                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
-                  {tr("CS")}
+                <th
+                  className={`mappool-extra ${styles.leftNum}`}
+                  scope="col"
+                  aria-sort={ariaSort("cs")}
+                >
+                  {sortButton("cs", tr("CS"))}
                 </th>
-                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
-                  {tr("AR")}
+                <th
+                  className={`mappool-extra ${styles.leftNum}`}
+                  scope="col"
+                  aria-sort={ariaSort("ar")}
+                >
+                  {sortButton("ar", tr("AR"))}
                 </th>
-                <th className={`mappool-extra ${styles.leftNum}`} scope="col">
-                  {tr("OD")}
+                <th
+                  className={`mappool-extra ${styles.leftNum}`}
+                  scope="col"
+                  aria-sort={ariaSort("od")}
+                >
+                  {sortButton("od", tr("OD"))}
                 </th>
                 <th scope="col" className="mappool-actions-cell">
                   <span className="sr-only">{tr("Actions")}</span>

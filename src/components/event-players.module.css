@@ -966,9 +966,7 @@
 .drawerId {
   font-size: 0.72rem;
   color: var(--site-muted, var(--color-muted));
-  font-family:
-    var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas,
-    monospace;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 

@@ -167,7 +167,7 @@ export function poolUrl(slot: Pick<Slot, "edition" | "poolId">) {
     publicOrigin +
     "/tournaments/" +
     slot.edition +
-    "/mappools/" +
+    "/mappools?pool=" +
     encodeURIComponent(slot.poolId)
   );
 }

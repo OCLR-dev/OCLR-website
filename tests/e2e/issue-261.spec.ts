@@ -35,7 +35,7 @@ test("S10 corrected names are stored literally and preserve pool navigation", as
   ]);
   await page.goto(`/tournaments/${slug}/mappools`);
   const stages = page.getByRole("navigation", { name: "Mappool stages" });
-  await expect(stages.locator("a > span:first-child")).toHaveText([
+  await expect(stages.getByRole("button")).toHaveText([
     "Group Stage 1",
     "Group Stage 2",
     "Semifinals",
@@ -43,15 +43,14 @@ test("S10 corrected names are stored literally and preserve pool navigation", as
     "Grand Finals",
   ]);
   for (const pool of archive.pools) {
-    const link = stages.locator(
-      `a[href="/tournaments/${slug}/mappools/${pool.id}"]`,
+    const stage = stages.getByRole("button", { name: pool.name, exact: true });
+    await stage.click();
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === `/tournaments/${slug}/mappools` &&
+        url.searchParams.get("pool") === pool.id,
     );
-    await expect(link.locator(".archive-pool-count")).toHaveText(
-      String(pool.maps.length),
-    );
-    await link.click();
-    await expect(page).toHaveURL(new RegExp(`/mappools/${pool.id}$`));
-    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(stage).toHaveAttribute("aria-pressed", "true");
     await expect(
       page.getByRole("group", {
         name: `${pool.name}: map view`,

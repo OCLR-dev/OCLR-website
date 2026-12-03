@@ -108,7 +108,7 @@ async function mappoolCard(
   if (archive) {
     pools = archive.pools.map(({ id, name, maps }) => ({
       name,
-      path: `${base}/${encodeURIComponent(id)}`,
+      path: `${base}?pool=${encodeURIComponent(id)}`,
       maps: maps.map(
         ({
           slot,
@@ -142,7 +142,7 @@ async function mappoolCard(
     pools = (await reads.mappools(edition.slug)).map((pool) => ({
       name: pool.name,
       round: pool.roundName,
-      path: `${base}/${pool.id}`,
+      path: `${base}?pool=${encodeURIComponent(pool.id)}`,
       maps: pool.entries.map(({ category, position, beatmapId, metadata }) => ({
         slot: slotLabel(category, position),
         beatmapId,

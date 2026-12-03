@@ -21,6 +21,7 @@ export type DifficultyDisplay = {
   ruleset?: BeatmapMetadata["mode"];
   attributes?: BeatmapAttributes;
   fallback?: "base" | "recorded";
+  starChange?: "increased" | "decreased";
 };
 export const emptyDifficulty: DifficultyValues = {
   stars: null,
@@ -219,5 +220,32 @@ export function displayDifficulty(
     rate: difficultyRate(configuration),
     ruleset,
     fetchedAt: attributes.fetchedAt,
+  };
+}
+
+/** Pool SR keeps its base value until an official Mod measurement is available. */
+export function displayMappoolDifficulty(
+  input: Parameters<typeof displayDifficulty>[0],
+  choice: DifficultyChoice,
+): DifficultyDisplay {
+  const display = displayDifficulty(input, choice);
+  const baseStars = displayDifficulty(input, {
+    adjusted: false,
+    fm: "",
+  }).values.stars;
+  const stars =
+    display.status === "adjusted" ? display.values.stars : baseStars;
+  const starChange =
+    display.status !== "adjusted" || stars == null || baseStars == null
+      ? undefined
+      : stars > baseStars
+        ? "increased"
+        : stars < baseStars
+          ? "decreased"
+          : undefined;
+  return {
+    ...display,
+    values: { ...display.values, stars },
+    starChange,
   };
 }

@@ -14,12 +14,15 @@ export async function generateMetadata() {
 }
 async function Issue271Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ edition: string }>;
+  searchParams: Promise<{ pool?: string | string[] }>;
 }) {
   const tr = await getAppTranslations();
-  const { edition } = await params;
-  const archivePage = await historicalPage(edition, "mappools");
+  const [{ edition }, query] = await Promise.all([params, searchParams]);
+  const poolId = Array.isArray(query.pool) ? query.pool[0] : query.pool;
+  const archivePage = await historicalPage(edition, "mappools", poolId);
   if (archivePage) return archivePage;
   const localReviews = !remoteMode();
   const [pools, replays, viewer, reviewSummaries] = await Promise.all([
@@ -34,6 +37,7 @@ async function Issue271Page({
       {pools.length ? (
         <PublicMappools
           pools={pools}
+          initialPoolId={poolId}
           slug={edition}
           replays={replays}
           reviewViewer={localReviews ? { id: viewer?.osuId } : undefined}

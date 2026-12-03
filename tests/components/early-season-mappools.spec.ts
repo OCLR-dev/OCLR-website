@@ -43,11 +43,29 @@ test("early saved maps share enriched titles, difficulty and missing states in e
   await page.goto("/public-mappools?archive&early-season=s2");
   await expect(page.locator(".archive-map-item")).toHaveCount(18);
   await expect(page.locator("#map-DT5, #map-TB1")).toHaveCount(0);
-  await expect(
-    page.locator('.archive-pool-stages a[aria-current="page"]'),
-  ).toHaveAttribute("href", /[?&]pool=gs$/);
-  await page.goto("/public-mappools?archive&early-season=s2&pool=final");
+  const stages = page.locator(".archive-pool-stages");
+  await expect(stages.getByRole("button", { pressed: true })).toContainText(
+    "小组赛",
+  );
+  await page.evaluate(() => {
+    document.documentElement.dataset.mappoolNavigation = "preserved";
+  });
+  const final = stages.getByRole("button", { name: /Final/ });
+  await final.click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("pool") === "final" &&
+      url.searchParams.get("early-season") === "s2" &&
+      url.searchParams.has("archive"),
+  );
+  await expect(final).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-mappool-navigation",
+    "preserved",
+  );
   await expect(page.locator(".archive-map-item")).toHaveCount(20);
+  await page.reload();
+  await expect(final).toHaveAttribute("aria-pressed", "true");
   for (const [slot, bid] of [
     ["NM1", 950963],
     ["DT5", 804387],

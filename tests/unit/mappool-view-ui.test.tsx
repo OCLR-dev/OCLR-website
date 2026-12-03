@@ -50,7 +50,14 @@ describe("MappoolView compact table", () => {
     const header = html.match(/<thead>([\s\S]*?)<\/thead>/)![1];
     expect(header).toContain(">Mapper</span>");
     expect(header).not.toMatch(/<th[^>]*>Mapper<\/th>/);
-    expect(html).toMatch(/<th[^>]*>BID<\/th>/);
+    const columns = [...header.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)];
+    for (const label of ["BID", "CS", "AR", "OD"]) {
+      expect(
+        columns.some(([, content]) =>
+          new RegExp(`<button\\b[^>]*><span>${label}</span>`).test(content),
+        ),
+      ).toBe(true);
+    }
     const firstRow = html.match(/<tr id="map-[^"]+">([\s\S]*?)<\/tr>/)![1];
     const cells = [...firstRow.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)];
     expect(cells).toHaveLength(10);
@@ -61,8 +68,10 @@ describe("MappoolView compact table", () => {
     expect(html).not.toMatch(/<img[^>]*src="[^"]*fullsize/);
     expect(cells[1][1]).toContain(pool.entries[0].metadata.mapper);
     expect(cells[2][1]).toContain(
-      `https://osu.ppy.sh/beatmaps/${pool.entries[0].beatmapId}`,
+      `aria-label="Copy beatmap ID: ${pool.entries[0].beatmapId}"`,
     );
+    expect(cells[2][1]).toContain(`<button type="button"`);
+    expect(cells[2][1]).not.toContain("https://osu.ppy.sh/");
     expect(cells[1][1]).toMatch(
       /<a class="map-open-button mappool-map-title"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
     );
@@ -70,9 +79,6 @@ describe("MappoolView compact table", () => {
     expect(html).not.toContain("map-dialog");
 
     // Keep Max combo and HP out of both the table and its mobile details.
-    expect(html).toContain(">CS</th>");
-    expect(html).toContain(">AR</th>");
-    expect(html).toContain(">OD</th>");
     expect(html).not.toContain(">Max combo<");
     expect(html).not.toContain("mappool-fm-note");
     expect(html).not.toContain(">HP</th>");

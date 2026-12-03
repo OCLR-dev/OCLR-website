@@ -245,13 +245,16 @@ test("the map review dialog submits a star rating and signed text", async ({
   await expect.poll(scrollPositions).toEqual(before);
 });
 
-test("pool fragments restore the selected public pool across navigation", async ({
+test("pool queries restore the selected public pool across navigation", async ({
   page,
   isMobile,
 }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 800 });
   const overview = `/public-mappools?duplicates&theme=${isMobile ? "dark" : "light"}`;
-  const finalPool = `${overview}#pool-pool-2`;
+  const finalPool = (url: URL) =>
+    url.searchParams.get("pool") === "pool-2" &&
+    !url.searchParams.has("compact") &&
+    url.hash === "";
   const groupMap = page.locator("#map-entry-0-0");
   const finalMap = page.locator("#map-entry-1-0");
   const showcase = page.getByRole("link", { name: "Showcase video" });
@@ -279,9 +282,16 @@ test("pool fragments restore the selected public pool across navigation", async 
   expect(
     await header.evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
+  await page.evaluate(() => {
+    document.documentElement.dataset.mappoolNavigation = "preserved";
+  });
   await page.getByRole("tab", { name: /Final round/ }).click();
   await expect(page).toHaveURL(finalPool);
   await expect(finalMap).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-mappool-navigation",
+    "preserved",
+  );
   await expect(showcase).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Download Mappack" }),
@@ -299,17 +309,83 @@ test("pool fragments restore the selected public pool across navigation", async 
   await expect(finalMap).toBeVisible();
 
   const compact = page.getByRole("button", { name: "Compact table" });
+  await page.evaluate(() => {
+    document.documentElement.dataset.mappoolNavigation = "preserved";
+  });
   await compact.click();
-  await expect(page).toHaveURL(`${finalPool}/compact`);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("compact") === "true" &&
+      url.searchParams.get("pool") === "pool-2" &&
+      url.hash === "",
+  );
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-mappool-navigation",
+    "preserved",
+  );
   await expect(page.locator("tr#map-entry-1-0")).toBeVisible();
   await page.reload();
   await expect(compact).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => {
+    document.documentElement.dataset.mappoolNavigation = "preserved";
+  });
+  await page.getByRole("tab", { name: /Group round/ }).click();
+  await expect(page.locator("tr#map-entry-0-0")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-mappool-navigation",
+    "preserved",
+  );
+  await expect(compact).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("compact") === "true" &&
+      url.searchParams.get("pool") === "pool-1" &&
+      url.hash === "",
+  );
+  await page.getByRole("tab", { name: /Final round/ }).click();
+  await expect(page.locator("tr#map-entry-1-0")).toBeVisible();
 
   await page.getByRole("button", { name: "Map cards" }).click();
-  await expect(page).toHaveURL(`${finalPool}/cards`);
+  await expect(page).toHaveURL(
+    (url) =>
+      !url.searchParams.has("compact") &&
+      url.searchParams.get("pool") === "pool-2" &&
+      url.hash === "",
+  );
   await expect(page.locator(".map-card-grid #map-entry-1-0")).toBeVisible();
   await page.goBack();
   await expect(page.locator("tr#map-entry-1-0")).toBeVisible();
+
+  for (const pool of ["", "missing"]) {
+    const historyLength = await page.evaluate((pool) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("pool", pool);
+      url.searchParams.set("compact", "true");
+      window.history.pushState(window.history.state, "", url);
+      const length = window.history.length;
+      window.dispatchEvent(new Event("popstate"));
+      return length;
+    }, pool);
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === "/public-mappools" &&
+        url.searchParams.get("pool") === "pool-1" &&
+        url.searchParams.get("compact") === "true" &&
+        url.searchParams.has("duplicates") &&
+        url.searchParams.get("theme") === (isMobile ? "dark" : "light"),
+    );
+    await expect(page.getByRole("tab", { name: /Group round/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.locator("tr#map-entry-0-0")).toBeVisible();
+    await expect(compact).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-mappool-navigation",
+      "preserved",
+    );
+    expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+  }
 
   await page.goto("/public-mappools?single#pool-pool-2");
   await expect(groupMap).toBeVisible();
@@ -360,7 +436,12 @@ test("mirror dropdown fits the compact list and Escape dismisses it inside Detai
   await expect(mirror).toBeVisible();
 
   await page.getByRole("button", { name: "Compact table" }).click();
-  await expect(page).toHaveURL(/#pool-captain-qualifier\/compact$/);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.searchParams.get("compact") === "true" &&
+      url.searchParams.get("pool") === "captain-qualifier" &&
+      url.hash === "",
+  );
   await page.reload();
   await expect(page.locator(".mappool-sheet tbody tr#map-NM2")).toBeVisible();
   await mirror.click();
@@ -437,7 +518,7 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
       await page.keyboard.press("Escape");
       await expect(opener).toBeFocused();
       await expect(
-        page.locator('a[href="/tournaments/synthetic/mappools/pool-1"]'),
+        page.locator('a[href="/tournaments/synthetic/mappools?pool=pool-1"]'),
       ).toBeVisible();
       const card = page.locator(".map-browse-card").first();
       const bounds = await card.evaluate((node) => {

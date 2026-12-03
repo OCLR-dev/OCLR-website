@@ -178,7 +178,7 @@ export function CandidateHistory({
                       >
                         <a
                           className="text-link"
-                          href={`/tournaments/${match.editionSlug}/mappools/${match.poolId}`}
+                          href={`/tournaments/${match.editionSlug}/mappools?pool=${encodeURIComponent(match.poolId)}`}
                           target="_blank"
                           rel="noopener noreferrer"
                         >

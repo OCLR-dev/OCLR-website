@@ -47,7 +47,7 @@ function MapResultSummary({
           {slot && (
             <Link
               className={styles.poolSlot}
-              href={`/tournaments/${slug}/mappools/${encodeURIComponent(slot.poolId)}#${encodeURIComponent(slot.anchor)}`}
+              href={`/tournaments/${slug}/mappools?pool=${encodeURIComponent(slot.poolId)}#${encodeURIComponent(slot.anchor)}`}
             >
               <strong>{slot.slot}</strong>{" "}
               {historical

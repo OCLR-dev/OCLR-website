@@ -1371,7 +1371,7 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
     const card = JSON.parse(String(init?.body));
     expect(card.embeds[0]).toMatchObject({
       title: "Mappool published",
-      url: `${origin}/tournaments/${edition.slug}/mappools/${pool.id}`,
+      url: `${origin}/tournaments/${edition.slug}/mappools?pool=${pool.id}`,
       thumbnail: { url: "https://assets.ppy.sh/beatmaps/1/covers/list@2x.jpg" },
     });
     expect(JSON.stringify(card.embeds)).toContain(pack);

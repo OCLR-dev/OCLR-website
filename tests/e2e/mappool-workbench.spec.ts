@@ -193,7 +193,10 @@ test.describe("private Pooler/Tester selection workbench", () => {
           name: "Synthetic historical cup",
           exact: true,
         }),
-      ).toHaveAttribute("href", "/tournaments/test-map-history/mappools/final");
+      ).toHaveAttribute(
+        "href",
+        "/tournaments/test-map-history/mappools?pool=final",
+      );
       await expect(
         historyDialog.getByText("NM1", { exact: true }),
       ).toBeVisible();

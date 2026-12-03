@@ -14,7 +14,7 @@ import {
   formatBeatmapNumber as number,
 } from "@/lib/mappool-model";
 import { MapCardBand } from "./map-card-band";
-import { MappoolView } from "./mappool-view";
+import { MappoolView, type CompactMappoolSort } from "./mappool-view";
 import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
 import {
   MappoolReviewButton,
@@ -25,10 +25,10 @@ import { WorkspaceTabs } from "./workspace-tabs";
 import styles from "./public-mappools.module.css";
 import {
   baseDifficulty,
-  displayDifficulty,
+  displayMappoolDifficulty,
   type DifficultyChoice,
 } from "@/lib/difficulty-display";
-import { DifficultyControls, DifficultyStatus } from "./difficulty-display";
+import { DifficultyControls } from "./difficulty-display";
 
 type Pool = Awaited<ReturnType<typeof publicMappools>>[number];
 type Entry = Pool["entries"][number];
@@ -90,13 +90,17 @@ export function MappoolBrowser({
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("slot");
+  const [compactSort, setCompactSort] = useState<CompactMappoolSort>({
+    key: "slot",
+    dir: "desc",
+  });
   const view = useMappoolView(pool.id);
   const [choice, setChoice] = useState<DifficultyChoice>({
     adjusted: false,
     fm: "",
   });
   const difficulty = (e: Entry) =>
-    displayDifficulty(
+    displayMappoolDifficulty(
       {
         beatmapId: e.beatmapId,
         category: e.category,
@@ -178,7 +182,11 @@ export function MappoolBrowser({
           <select
             value={sort}
             onChange={(e) => {
-              setSort(e.target.value);
+              const key = e.target.value;
+              setSort(key);
+              if (key === "slot" || key === "title" || key === "stars") {
+                setCompactSort({ key, dir: "desc" });
+              }
             }}
           >
             <option value="slot">{tr("Slot order")}</option>
@@ -223,6 +231,8 @@ export function MappoolBrowser({
             headingLevel={headingLevel}
             showCategoryLinks={false}
             preserveEntryOrder={sort !== "slot"}
+            sort={compactSort}
+            onSortChange={setCompactSort}
             getDifficulty={difficulty}
             replayAction={(entry) => (
               <>
@@ -262,6 +272,7 @@ export function MappoolBrowser({
                     downloadMirror={e.downloadMirror}
                     setId={e.metadata.setId}
                     stars={values.stars}
+                    starChange={d.starChange}
                     bpm={values.bpm}
                     durationSeconds={values.duration}
                     cs={values.cs}
@@ -276,7 +287,6 @@ export function MappoolBrowser({
                     })}
                     actions={replay}
                     bottomAction={reviewAction(e, true)}
-                    chips={<DifficultyStatus display={d} />}
                     note={
                       e.category === "FM" && (
                         <p className="map-fm-policy muted small">

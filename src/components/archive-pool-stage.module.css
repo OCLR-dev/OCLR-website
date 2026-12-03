@@ -26,8 +26,13 @@
 }
 
 .current {
-  /* Keep shrinking through the 5s hold and the following 1s crossfade. */
-  animation: stage-zoom-out 6s linear both;
+  /* One uninterrupted zoom: 1s fade-in, 5s hold, then 1s fade-out. */
+  animation: stage-zoom-out 7s linear both;
+}
+
+.initial {
+  /* The first image has no fade-in, only the hold and fade-out. */
+  animation-duration: 6s;
 }
 
 @keyframes stage-zoom-out {
@@ -40,7 +45,9 @@
 }
 
 .incoming {
-  animation: stage-fade-in 1s ease-in-out both;
+  animation:
+    stage-zoom-out 7s linear both,
+    stage-fade-in 1s ease-in-out both;
 }
 
 @keyframes stage-fade-in {

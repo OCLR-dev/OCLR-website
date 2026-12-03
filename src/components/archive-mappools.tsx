@@ -16,38 +16,61 @@ import {
   type ArchiveDisplayPool,
 } from "@/lib/archive-map-metadata";
 import { MapCardBand } from "./map-card-band";
-import { CompactMappoolTable } from "./mappool-view";
-import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
+import { CompactMappoolTable, type CompactMappoolSort } from "./mappool-view";
+import {
+  MappoolViewToggle,
+  selectMappool,
+  useMappoolSelection,
+  useMappoolView,
+} from "./mappool-view-toggle";
 import { PublicMappoolReplayButton } from "./public-mappool-replay-button";
 import styles from "./public-mappools.module.css";
 import { WorkspaceTabs } from "./workspace-tabs";
 import {
-  displayDifficulty,
+  displayMappoolDifficulty,
   type DifficultyChoice,
 } from "@/lib/difficulty-display";
-import { DifficultyControls, DifficultyStatus } from "./difficulty-display";
+import { DifficultyControls } from "./difficulty-display";
 
 type MapEntry = ArchiveDisplayMap;
 type Pool = ArchiveDisplayPool;
+type ArchiveMappoolProps = {
+  pool: Pool;
+  artworkSetIds: Record<number, number | null>;
+  missingBeatmapIds?: number[];
+  stages: { id: string; name: string; artwork: string[] }[];
+};
+
+/** All published archive pools are already loaded; selection only changes the URL. */
+export function ArchiveMappoolCollection({
+  pools,
+  initialPoolId,
+  ...props
+}: Omit<ArchiveMappoolProps, "pool" | "missingBeatmapIds"> & {
+  pools: { pool: Pool; missingBeatmapIds: number[] }[];
+  initialPoolId?: string;
+}) {
+  const selectedPool = useMappoolSelection(
+    pools.map(({ pool }) => pool.id),
+    initialPoolId,
+  );
+  const active = pools.find(({ pool }) => pool.id === selectedPool) ?? pools[0];
+  return active ? <ArchiveMappools {...props} {...active} /> : null;
+}
 
 export function ArchiveMappools({
   pool,
   stages,
   artworkSetIds,
   missingBeatmapIds = [],
-}: {
-  pool: Pool;
-  artworkSetIds: Record<number, number | null>;
-  missingBeatmapIds?: number[];
-  stages: { id: string; name: string; artwork: string[]; href: string }[];
-}) {
+}: ArchiveMappoolProps) {
   const tr = useAppTranslations(),
     tabId = useId();
   const nav = useRef<HTMLElement>(null);
   const stageFrames = useArchivePoolStageFrames(stages);
   useEffect(() => {
     const strip = nav.current;
-    const active = strip?.querySelector('[aria-current="page"]');
+    const active = strip?.querySelector('[aria-pressed="true"]');
     if (!strip || !active) return;
     const item = active.getBoundingClientRect(),
       bounds = strip.getBoundingClientRect();
@@ -59,6 +82,10 @@ export function ArchiveMappools({
   const [mod, setMod] = useState("all"),
     [search, setSearch] = useState(""),
     [sort, setSort] = useState("slot");
+  const [compactSort, setCompactSort] = useState<CompactMappoolSort>({
+    key: "slot",
+    dir: "desc",
+  });
   const [choice, setChoice] = useState<DifficultyChoice>({
     adjusted: false,
     fm: "",
@@ -71,7 +98,7 @@ export function ArchiveMappools({
     />
   );
   const difficulty = (m: MapEntry) =>
-    displayDifficulty(
+    displayMappoolDifficulty(
       {
         beatmapId: m.beatmapId,
         category: m.slot.replace(/\d+$/, ""),
@@ -207,7 +234,7 @@ export function ArchiveMappools({
           <ArchivePoolStage
             key={s.id}
             name={s.name}
-            href={s.href}
+            onSelect={() => selectMappool(s.id, view)}
             frame={stageFrames.get(s.id)}
             current={s.id === pool.id}
           />
@@ -232,7 +259,11 @@ export function ArchiveMappools({
             aria-label={`${tr("Sort ")}${pool.name}`}
             value={sort}
             onChange={(e) => {
-              setSort(e.target.value);
+              const key = e.target.value;
+              setSort(key);
+              if (key === "slot" || key === "title" || key === "stars") {
+                setCompactSort({ key, dir: "desc" });
+              }
             }}
           >
             <option value="slot">{tr("Slot order")}</option>
@@ -271,6 +302,8 @@ export function ArchiveMappools({
           <p className="notice">{tr("No maps match these filters.")}</p>
         ) : view === "compact" ? (
           <CompactMappoolTable
+            sort={compactSort}
+            onSortChange={setCompactSort}
             poolId={pool.id}
             name={pool.name}
             entries={maps.map((m) => {
@@ -338,13 +371,13 @@ export function ArchiveMappools({
                   beatmapMissing={beatmapMissing}
                   preferOriginal={m.preferOriginal}
                   stars={values.stars}
+                  starChange={d.starChange}
                   bpm={values.bpm}
                   durationSeconds={values.duration}
                   cs={values.cs}
                   ar={values.ar}
                   od={values.od}
                   hp={values.hp}
-                  chips={<DifficultyStatus display={d} />}
                   headingLevel={3}
                   openLabel={tr("View {value0}: {value1}", {
                     value0: m.slot,

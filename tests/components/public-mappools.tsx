@@ -6,7 +6,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { PublicMappools } from "../../src/components/public-mappools";
 import { MappoolBrowser } from "../../src/components/mappool-browser";
-import { ArchiveMappools } from "../../src/components/archive-mappools";
+import { ArchiveMappoolCollection } from "../../src/components/archive-mappools";
 import { PageHeading } from "../../src/components/ui";
 import { syntheticPublicPools } from "../fixtures/public-mappools";
 import { legacyS5Mappool } from "../fixtures/legacy-s5-mappool";
@@ -49,8 +49,11 @@ const earlyPools = params.has("early-season")
       }).pools
     : earlyInventory.seasons[earlySeason]
   : null;
-const earlyPool = earlyPools?.find(
-  (pool) => pool.id === (params.get("pool") ?? "gs"),
+const earlyDisplays = earlyPools?.map((pool) =>
+  archivePoolMetadata(pool, earlySeason),
+);
+const earlyDisplay = earlyDisplays?.find(
+  ({ pool }) => pool.id === (params.get("pool") ?? "gs"),
 );
 const recoveredS6 = params.has("s6-file")
   ? archivePoolMetadata(
@@ -79,11 +82,10 @@ const recoveredS6 = params.has("s6-file")
   : null;
 const legacy =
   recoveredS6 ??
-  (earlyPool
-    ? archivePoolMetadata(earlyPool, earlySeason)
-    : params.has("legacy-s5")
-      ? archivePoolMetadata(legacyS5Mappool, "s5")
-      : null);
+  earlyDisplay ??
+  (params.has("legacy-s5")
+    ? archivePoolMetadata(legacyS5Mappool, "s5")
+    : null);
 type Pool = (typeof syntheticPublicPools)[number];
 const difficultyPools: Pool[] = syntheticPublicPools.map((pool) => ({
   ...pool,
@@ -176,71 +178,78 @@ createRoot(document.getElementById("root")!).render(
       <PageHeading title={translated("Mappools")} />
       {params.has("archive") ? (
         <div className="historical-archive">
-          <ArchiveMappools
-            pool={
-              params.has("difficulty")
-                ? {
-                    id: "archive",
-                    name: "Synthetic archive",
-                    source: "Synthetic browser fixture",
-                    maps: difficultyPools[0].entries
-                      .filter((e) => ["DT", "FM"].includes(e.category))
-                      .map((e) => ({
-                        slot: `${e.category}1`,
-                        beatmapId: e.beatmapId,
-                        title: e.metadata.title,
-                        mapper: e.metadata.mapper,
-                        stars: 8.8,
-                        bpm: 270,
-                        drainSeconds: 80,
-                        cs: 4,
-                        ar: 9,
-                        od: 8.5,
+          <ArchiveMappoolCollection
+            initialPoolId={legacy?.pool.id}
+            pools={
+              earlyDisplays ?? [
+                {
+                  pool: params.has("difficulty")
+                    ? {
+                        id: "archive",
+                        name: "Synthetic archive",
                         source: "Synthetic browser fixture",
-                        difficultySnapshot: e.metadata.difficultySnapshot,
-                      })),
-                  }
-                : (legacy?.pool ?? {
-                    id: "archive",
-                    name: "Synthetic archive",
-                    source: "Synthetic browser fixture",
-                    maps: [
-                      {
-                        slot: "NM1",
-                        beatmapId: 880000,
-                        title:
-                          "Synthetic artist - Synthetic archive song [Expert] (Synthetic mapper)",
-                        mapper: "Synthetic mapper",
-                        stars: 6.5,
-                        bpm: 180,
-                        drainSeconds: 194,
-                        cs: 4,
-                        ar: 9.5,
-                        od: 8.5,
+                        maps: difficultyPools[0].entries
+                          .filter((e) => ["DT", "FM"].includes(e.category))
+                          .map((e) => ({
+                            slot: `${e.category}1`,
+                            beatmapId: e.beatmapId,
+                            title: e.metadata.title,
+                            mapper: e.metadata.mapper,
+                            stars: 8.8,
+                            bpm: 270,
+                            drainSeconds: 80,
+                            cs: 4,
+                            ar: 9,
+                            od: 8.5,
+                            source: "Synthetic browser fixture",
+                            difficultySnapshot: e.metadata.difficultySnapshot,
+                          })),
+                      }
+                    : (legacy?.pool ?? {
+                        id: "archive",
+                        name: "Synthetic archive",
                         source: "Synthetic browser fixture",
-                      },
-                    ],
-                  })
+                        maps: [
+                          {
+                            slot: "NM1",
+                            beatmapId: 880000,
+                            title:
+                              "Synthetic artist - Synthetic archive song [Expert] (Synthetic mapper)",
+                            mapper: "Synthetic mapper",
+                            stars: 6.5,
+                            bpm: 180,
+                            drainSeconds: 194,
+                            cs: 4,
+                            ar: 9.5,
+                            od: 8.5,
+                            source: "Synthetic browser fixture",
+                          },
+                        ],
+                      }),
+                  missingBeatmapIds: legacy?.missingBeatmapIds ?? [],
+                },
+              ]
             }
-            artworkSetIds={legacy?.setIds ?? {}}
-            missingBeatmapIds={legacy?.missingBeatmapIds}
+            artworkSetIds={
+              earlyDisplays
+                ? Object.assign(
+                    {},
+                    ...earlyDisplays.map(({ setIds }) => setIds),
+                  )
+                : (legacy?.setIds ?? {})
+            }
             stages={
-              earlyPools?.map((pool) => ({
+              earlyDisplays?.map(({ pool, setIds }) => ({
                 id: pool.id,
                 name: pool.name,
-                artwork: (() => {
-                  const display = archivePoolMetadata(pool, earlySeason);
-                  return archivePoolListArtwork(display.pool, display.setIds);
-                })(),
-                href: `/public-mappools?archive&early-season=${earlySeason}&pool=${pool.id}`,
+                artwork: archivePoolListArtwork(pool, setIds),
               })) ?? [
                 {
-                  id: "archive",
-                  name: "Synthetic archive",
+                  id: legacy?.pool.id ?? "archive",
+                  name: legacy?.pool.name ?? "Synthetic archive",
                   artwork: legacy
                     ? archivePoolListArtwork(legacy.pool, legacy.setIds)
                     : [],
-                  href: "#archive",
                 },
               ]
             }

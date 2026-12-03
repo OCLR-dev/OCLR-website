@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppTranslations } from "@/i18n/shared";
-import { selectFragment, useUrlFragment } from "./url-fragment";
+import { useEffect, useSyncExternalStore } from "react";
 import styles from "./public-mappools.module.css";
 
 const views = ["cards", "compact"] as const;
@@ -12,10 +12,97 @@ export function mappoolFragment(poolId: string, view?: View) {
   return view ? `${pool}/${view}` : pool;
 }
 
+const VIEW_CHANGE_EVENT = "mappoolviewchange";
+
+function subscribeToView(onChange: () => void) {
+  window.addEventListener(VIEW_CHANGE_EVENT, onChange);
+  window.addEventListener("popstate", onChange);
+  window.addEventListener("hashchange", onChange);
+  return () => {
+    window.removeEventListener(VIEW_CHANGE_EVENT, onChange);
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener("hashchange", onChange);
+  };
+}
+
+const readViewLocation = () =>
+  `${window.location.search}\n${window.location.hash}`;
+function useMappoolLocation(initialPoolId?: string) {
+  const serverLocation = initialPoolId
+    ? `?pool=${encodeURIComponent(initialPoolId)}\n`
+    : "\n";
+  return useSyncExternalStore(
+    subscribeToView,
+    readViewLocation,
+    () => serverLocation,
+  ).split("\n");
+}
+
+export function useMappoolSelection(poolIds: string[], initialPoolId?: string) {
+  const [search, hash] = useMappoolLocation(initialPoolId);
+  const requestedPool = new URLSearchParams(search).get("pool");
+  const invalidPool =
+    requestedPool !== null && !poolIds.includes(requestedPool);
+  const firstPool = poolIds[0];
+
+  useEffect(() => {
+    if (!invalidPool || !firstPool) return;
+    const url = new URL(window.location.href);
+    // Ignore a stale effect if another selection already changed the address.
+    if (url.searchParams.get("pool") !== requestedPool) return;
+    url.searchParams.set("pool", firstPool);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+    window.dispatchEvent(new Event(VIEW_CHANGE_EVENT));
+  }, [invalidPool, firstPool, requestedPool]);
+
+  return invalidPool
+    ? firstPool
+    : (requestedPool ??
+        poolIds.find((id) => mappoolFragment(id) === hash.split("/")[0]));
+}
+
 export function useMappoolView(poolId: string): View {
-  return useUrlFragment() === mappoolFragment(poolId, "compact")
+  const [search, hash] = useMappoolLocation();
+  const compact = new URLSearchParams(search).get("compact");
+  // Keep existing shared links readable; new links use the query parameter.
+  return compact === "true" ||
+    (compact === null && hash === mappoolFragment(poolId, "compact"))
     ? "compact"
     : "cards";
+}
+
+export function mappoolViewHref(href: string, view: View) {
+  const url = new URL(href, "https://oclr.invalid");
+  if (view === "compact") url.searchParams.set("compact", "true");
+  else url.searchParams.delete("compact");
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+function selectLocation(url: URL) {
+  const oldURL = window.location.href;
+  if (url.href === oldURL) return;
+  // Native history updates the view without navigation or anchor scrolling.
+  window.history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  window.dispatchEvent(new Event(VIEW_CHANGE_EVENT));
+  if (new URL(oldURL).hash !== url.hash) {
+    window.dispatchEvent(
+      new HashChangeEvent("hashchange", { oldURL, newURL: url.href }),
+    );
+  }
+}
+
+export function selectMappool(poolId: string, view: View) {
+  const url = new URL(
+    mappoolViewHref(window.location.href, view),
+    window.location.origin,
+  );
+  url.searchParams.set("pool", poolId);
+  if (url.hash.startsWith("#pool-")) url.hash = "";
+  selectLocation(url);
 }
 
 export function MappoolViewToggle({
@@ -36,15 +123,13 @@ export function MappoolViewToggle({
       aria-label={tr("{value0}: map view", { value0: name })}
     >
       {views.map((value) => {
-        const fragment = mappoolFragment(poolId, value);
         return (
           <button
             className="secondary"
             key={value}
-            id={fragment.slice(1)}
             type="button"
             aria-pressed={view === value}
-            onClick={() => selectFragment(fragment)}
+            onClick={() => selectMappool(poolId, value)}
           >
             <svg
               width="16"

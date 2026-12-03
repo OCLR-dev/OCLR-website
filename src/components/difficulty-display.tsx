@@ -52,34 +52,6 @@ export function DifficultyControls({
     </div>
   );
 }
-export function DifficultyStatus({
-  display: d,
-  showRecordedFallback = true,
-}: {
-  display: DifficultyDisplay;
-  showRecordedFallback?: boolean;
-}) {
-  const tr = useAppTranslations();
-  return (
-    <span className="map-difficulty-status muted small" role="status">
-      {d.fallback && (d.fallback !== "recorded" || showRecordedFallback)
-        ? `${d.fallback === "recorded" ? tr("Recorded historical values") : tr("Base values")} · `
-        : ""}
-      {d.status === "base"
-        ? tr("Base values")
-        : d.status === "recorded"
-          ? tr("Recorded historical values")
-          : d.status === "adjusted"
-            ? tr("Official Mod SR")
-            : d.status === "variable"
-              ? tr("Variable")
-              : `${tr("Official Mod SR")} · ${tr("Not calculated")}`}
-      {d.configuration && d.status !== "base" && d.status !== "recorded"
-        ? ` · ${d.configuration}${d.fallback ? "" : ` · ${d.rate}×`}`
-        : ""}
-    </span>
-  );
-}
 export function DifficultyReadout({
   display: d,
 }: {
@@ -89,7 +61,6 @@ export function DifficultyReadout({
   const v = d.values;
   return (
     <>
-      <DifficultyStatus display={d} />
       <dl className="map-detail-grid">
         {[
           [tr("SR"), `${formatBeatmapNumber(v.stars, 2)} ★`],

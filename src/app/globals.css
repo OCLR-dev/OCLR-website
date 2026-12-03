@@ -1,3 +1,20 @@
+/* Torus is selected only inside mappool beatmap cards and sheets. */
+@font-face {
+  font-family: "Torus";
+  src: url("/fonts/Torus-SemiBold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 600;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+1E00-1EFF;
+}
+@font-face {
+  font-family: "Torus";
+  src: url("/fonts/Torus-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+1E00-1EFF;
+}
 /* UI scale: labels 12, supporting copy 13, small 14, body 16, headings 20.
  * Display artwork and appearance-specific large titles retain their own scale. */
 :root {
