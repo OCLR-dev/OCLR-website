@@ -1,6 +1,6 @@
 /* One site-wide appearance, rendered from a non-sensitive preference cookie. */
 :root {
-  --site-background: #f1edf5;
+  --site-background: #fcfbfd;
   --site-surface: #fff;
   --site-raised: #f7f3fb;
   --site-tint: #e9e0f2;
@@ -11,7 +11,7 @@
   --site-accent-strong: #4d1b6c;
   --site-border: #c9bcd7;
   --site-control-border: #877799;
-  --site-header: #fcfafd;
+  --site-header: #fff;
   --site-success: #145e46;
   --site-warning: #7d4d00;
   --site-danger: #9e1f44;

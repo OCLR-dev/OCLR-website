@@ -73,15 +73,25 @@
   border-radius: 22px;
   background: color-mix(
     in srgb,
-    var(--site-raised, var(--color-raised)) 82%,
-    var(--site-border, var(--color-border)) 18%
+    var(--site-raised, var(--color-raised)) 62%,
+    var(--site-border, var(--color-border)) 38%
   );
-  box-shadow: 0 8px 24px -16px var(--site-shadow, rgba(49, 17, 59, 0.22));
+  box-shadow:
+    0 10px 26px -16px var(--site-shadow, rgba(49, 17, 59, 0.24)),
+    0 1px 3px var(--site-soft-shadow, rgba(49, 17, 59, 0.08));
   min-width: 0;
   overflow: visible;
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease;
+}
+
+:global(html[data-theme="dark"]) .root.root.root article.card {
+  background: color-mix(
+    in srgb,
+    var(--site-surface, #171c31) 66%,
+    var(--site-background, #0a0d17) 34%
+  );
 }
 
 .root.root.root article.card:hover {
