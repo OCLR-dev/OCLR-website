@@ -9,7 +9,6 @@ import type { ExplicitReadData } from "@/lib/explicit-read-contracts";
 import { ReadOnlyFields } from "./staff-read-only";
 import { Avatar } from "./avatar";
 import { CountryFlag } from "./country-flag";
-import Link from "./pending-link";
 import styles from "./contributor-manager.module.css";
 
 type Draft = Omit<Contributor, "osuId"> & { osuId: string };
@@ -177,17 +176,6 @@ export function ContributorManager({
         onSubmit={save}
         aria-busy={busy}
       >
-        <div className={styles.introBar}>
-          <p className={`muted contributor-intro ${styles.introText}`}>
-            {tr(
-              "Changes take effect only when you save. Public entries appear on About. Contributor entries do not grant staff access.",
-            )}
-          </p>
-          <Link className={styles.aboutLink} href="/about#contributors">
-            {tr("View About page")} ↗
-          </Link>
-        </div>
-
         {/* 1. KPI Summary Strip */}
         <section
           className={styles.kpiGrid}
