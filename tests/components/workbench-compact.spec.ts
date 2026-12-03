@@ -25,8 +25,19 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   await expect(second.getByTitle("Max combo")).toContainText("1200×");
   const allMods = page.getByRole("tab", { name: "All mods (2)", exact: true });
   await expect(allMods).toHaveAttribute("aria-selected", "true");
+  const jumpButton = page.getByRole("button", { name: "Jump to Mod" });
   const jump = page.getByRole("navigation", { name: "Jump to Mod" });
+  await expect(jumpButton).toHaveCSS("position", "fixed");
+  await expect(jump).toBeHidden();
+  await jumpButton.click();
+  await expect(jump).toBeVisible();
+  await jump.getByRole("link", { name: "HD", exact: true }).focus();
+  await page.keyboard.press("Escape");
+  await expect(jump).toBeHidden();
+  await expect(jumpButton).toBeFocused();
+  await jumpButton.click();
   await jump.getByRole("link", { name: "HD", exact: true }).click();
+  await expect(jump).toBeHidden();
   await expect(page).toHaveURL(/#candidate-mod-hd$/);
   const hdHeading = page.getByRole("heading", { name: "HD", exact: true });
   await expect(hdHeading).toBeInViewport();
@@ -66,6 +77,7 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   await expect(page).toHaveURL(/#candidate-mods-HD$/);
   await expect(first).toHaveCount(0);
   await expect(second).toBeVisible();
+  await expect(jumpButton).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/#candidate-mod-hd$/);
   await expect(allMods).toHaveAttribute("aria-selected", "true");
@@ -302,6 +314,11 @@ test("places search on its own row and groups the other filters to fit the pane"
   expect(new Set(yPositions).size).toBe(info.project.name === "mobile" ? 2 : 1);
   const search = filter.getByRole("searchbox");
   expect((await search.boundingBox())!.y).toBeLessThan(yPositions[0]);
+  const filterBounds = (await filter.boundingBox())!;
+  const tabs = page.getByRole("tablist", { name: "Mod category" });
+  expect((await tabs.boundingBox())!.y).toBeGreaterThanOrEqual(
+    filterBounds.y + filterBounds.height,
+  );
   await search.fill("5722292");
   await expect(page.getByRole("article", { name: /^BID / })).toHaveCount(1);
   await expect(

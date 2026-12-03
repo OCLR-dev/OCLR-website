@@ -488,6 +488,7 @@ export function SelectionWorkbench({
 }) {
   const tr = useAppTranslations();
   const discussionId = useId();
+  const modJumpId = useId();
   const [data, setData] = useState(initialData);
   const fragment = useUrlFragment();
   const category =
@@ -1078,8 +1079,125 @@ export function SelectionWorkbench({
         </p>
       )}
 
+      {category === "all" && groupStarts.size > 1 && (
+        <div className={styles.modJump}>
+          <button
+            type="button"
+            className={`secondary ${styles.modJumpTrigger}`}
+            popoverTarget={modJumpId}
+          >
+            {tr("Jump to Mod")}
+          </button>
+          <nav
+            id={modJumpId}
+            className={styles.modAnchors}
+            aria-label={tr("Jump to Mod")}
+            popover="auto"
+          >
+            {[...groupStarts.keys()].map((mod) => (
+              <a
+                key={mod}
+                href={`#${categoryAnchor(mod)}`}
+                onClick={(event) =>
+                  event.currentTarget.parentElement?.hidePopover()
+                }
+              >
+                {categoryName(mod)}
+              </a>
+            ))}
+          </nav>
+        </div>
+      )}
+
       <div className={styles.workbenchSplit} data-drawer-open={showDrawer}>
         <section className={styles.workspaceFrame}>
+          {categoryCandidates.length > 0 && (
+            <div
+              className={styles.filterBar}
+              role="region"
+              aria-label={tr("Filter and sort")}
+            >
+              <input
+                type="search"
+                className={styles.filterSearch}
+                aria-label={tr("Search title, artist, mapper, BID…")}
+                placeholder={tr("Search title, artist, mapper, BID…")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <select
+                className={styles.filterSelect}
+                aria-label={tr("Filter by round")}
+                value={activeRoundFilter}
+                onChange={(e) => setRoundFilter(e.target.value)}
+              >
+                <option value="">{tr("All rounds")}</option>
+                <option value="__unassigned__">{tr("Unassigned")}</option>
+                {data.rounds.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                className={styles.filterSelect}
+                aria-label={tr("Filter by skillset")}
+                value={activeSkillsetFilter}
+                disabled={availableSkillsets.length === 0}
+                onChange={(e) => setSkillsetFilter(e.target.value)}
+              >
+                <option value="">{tr("All skillset tags")}</option>
+                {availableSkillsets.map(([tag, count]) => (
+                  <option key={tag} value={tag}>
+                    {skillsetLabels[tag]} ({count})
+                  </option>
+                ))}
+              </select>
+              <select
+                className={styles.filterSelect}
+                aria-label={tr("Filter by contributor")}
+                value={activeAuthorFilter}
+                disabled={availableAuthors.length === 0}
+                onChange={(e) => setAuthorFilter(e.target.value)}
+              >
+                <option value="">{tr("All contributors")}</option>
+                {availableAuthors.map(([authorId, info]) => (
+                  <option key={authorId} value={String(authorId)}>
+                    {info.name} ({info.count})
+                  </option>
+                ))}
+              </select>
+              <select
+                className={styles.filterSelect}
+                aria-label={tr("Sort candidates")}
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as WorkbenchSort)}
+              >
+                <option value="recent">{tr("Newest first")}</option>
+                <option value="sr_desc">{tr("Stars: high to low")}</option>
+                <option value="sr_asc">{tr("Stars: low to high")}</option>
+                <option value="comments_desc">{tr("Most comments")}</option>
+              </select>
+              {hasActiveFilters && (
+                <div className={styles.filterMeta}>
+                  <span className="small muted">
+                    {tr("Showing {shown} of {total}", {
+                      shown: visibleCount,
+                      total: categoryCandidates.length,
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    className={`secondary ${styles.filterClearBtn}`}
+                    onClick={clearFilters}
+                  >
+                    {tr("Clear filters")}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className={styles.modStrip}>
             <WorkspaceTabs
               id={categoryTabsId}
@@ -1150,111 +1268,10 @@ export function SelectionWorkbench({
             aria-labelledby={`${categoryTabsId}-${category}`}
             className={styles.panelBody}
           >
-            {categoryCandidates.length > 0 && (
-              <div
-                className={styles.filterBar}
-                role="region"
-                aria-label={tr("Filter and sort")}
-              >
-                <input
-                  type="search"
-                  className={styles.filterSearch}
-                  aria-label={tr("Search title, artist, mapper, BID…")}
-                  placeholder={tr("Search title, artist, mapper, BID…")}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <select
-                  className={styles.filterSelect}
-                  aria-label={tr("Filter by round")}
-                  value={activeRoundFilter}
-                  onChange={(e) => setRoundFilter(e.target.value)}
-                >
-                  <option value="">{tr("All rounds")}</option>
-                  <option value="__unassigned__">{tr("Unassigned")}</option>
-                  {data.rounds.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className={styles.filterSelect}
-                  aria-label={tr("Filter by skillset")}
-                  value={activeSkillsetFilter}
-                  disabled={availableSkillsets.length === 0}
-                  onChange={(e) => setSkillsetFilter(e.target.value)}
-                >
-                  <option value="">{tr("All skillset tags")}</option>
-                  {availableSkillsets.map(([tag, count]) => (
-                    <option key={tag} value={tag}>
-                      {skillsetLabels[tag]} ({count})
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className={styles.filterSelect}
-                  aria-label={tr("Filter by contributor")}
-                  value={activeAuthorFilter}
-                  disabled={availableAuthors.length === 0}
-                  onChange={(e) => setAuthorFilter(e.target.value)}
-                >
-                  <option value="">{tr("All contributors")}</option>
-                  {availableAuthors.map(([authorId, info]) => (
-                    <option key={authorId} value={String(authorId)}>
-                      {info.name} ({info.count})
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className={styles.filterSelect}
-                  aria-label={tr("Sort candidates")}
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as WorkbenchSort)}
-                >
-                  <option value="recent">{tr("Newest first")}</option>
-                  <option value="sr_desc">{tr("Stars: high to low")}</option>
-                  <option value="sr_asc">{tr("Stars: low to high")}</option>
-                  <option value="comments_desc">{tr("Most comments")}</option>
-                </select>
-                {hasActiveFilters && (
-                  <div className={styles.filterMeta}>
-                    <span className="small muted">
-                      {tr("Showing {shown} of {total}", {
-                        shown: visibleCount,
-                        total: categoryCandidates.length,
-                      })}
-                    </span>
-                    <button
-                      type="button"
-                      className={`secondary ${styles.filterClearBtn}`}
-                      onClick={clearFilters}
-                    >
-                      {tr("Clear filters")}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
             <section
               aria-labelledby="candidate-list-heading"
               className={styles.listCanvas}
             >
-              {category === "all" && groupStarts.size > 1 && (
-                <nav
-                  className={styles.modAnchors}
-                  aria-label={tr("Jump to Mod")}
-                >
-                  <span aria-hidden="true">{tr("Jump to Mod")}</span>
-                  {[...groupStarts.keys()].map((mod) => (
-                    <a key={mod} href={`#${categoryAnchor(mod)}`}>
-                      {categoryName(mod)}
-                    </a>
-                  ))}
-                </nav>
-              )}
-
               {visibleCount > 0 && (
                 <div className={styles.colHeader} aria-hidden="true">
                   <span>{tr("Beatmap · Rounds · Skillset")}</span>
