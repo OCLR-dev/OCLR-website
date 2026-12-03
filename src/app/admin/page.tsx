@@ -73,7 +73,7 @@ async function Issue271Page({
     const isAdmin = access.some(
       (g) => g.role === "admin" || g.role === "developer",
     );
-    const developerReadOnly = isDeveloper(access);
+    const developer = isDeveloper(access);
     const isGlobalAdmin = access.some(
       (g) => g.role === "admin" && !g.editionSlug,
     );
@@ -101,18 +101,13 @@ async function Issue271Page({
 
     const reviewQueueTotal =
       pending && deferred ? pending.total + deferred.total : null;
-    const roleSummaryLabel = developerReadOnly
-      ? tr("Read-only Developer")
+    const roleSummaryLabel = developer
+      ? tr("Developer")
       : isGlobalAdmin
         ? tr("Global Admin")
         : isAdmin
           ? tr("Edition Admin")
           : tr("Tournament staff");
-    const roleSummarySub = developerReadOnly
-      ? tr("Saved-data read access only")
-      : data.canCreate
-        ? tr("Can create and manage editions")
-        : tr("Scoped to assigned editions");
 
     return (
       <div className={styles.overviewStack}>
@@ -176,7 +171,13 @@ async function Issue271Page({
             <div className={`${styles.kpiValue} ${styles.kpiValueCompact}`}>
               {roleSummaryLabel}
             </div>
-            <span className={styles.kpiSub}>{roleSummarySub}</span>
+            {!developer && (
+              <span className={styles.kpiSub}>
+                {data.canCreate
+                  ? tr("Can create and manage editions")
+                  : tr("Scoped to assigned editions")}
+              </span>
+            )}
           </div>
         </section>
 

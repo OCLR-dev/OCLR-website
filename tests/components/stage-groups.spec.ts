@@ -228,6 +228,12 @@ test("keeps read-only controls and drag sources disabled", async ({ page }) => {
   expect(await page.locator('.group-team-card[draggable="true"]').count()).toBe(
     0,
   );
+  await page.goto("/stage-groups?saved=1&readonly=1&schedule#schedule");
+  await expect(
+    page.getByText(
+      "Schedule previews require permission to manage group assignments.",
+    ),
+  ).toBeVisible();
 });
 test("randomizes a balanced draft and saves it only after confirmation", async ({
   page,

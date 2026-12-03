@@ -3,7 +3,10 @@
 import { useAppTranslations } from "@/i18n/shared";
 
 import { LoadingOverlay } from "./loading-overlay";
-import { StaffReadOnlyContext } from "./staff-read-only";
+import {
+  DeveloperReadOnlyNoticeContext,
+  StaffReadOnlyContext,
+} from "./staff-read-only";
 import Link from "./pending-link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ReactNode } from "react";
@@ -238,7 +241,9 @@ export function StaffNavigation({
               )}
             </p>
           )}
-          {children}
+          <DeveloperReadOnlyNoticeContext value={readOnly}>
+            {children}
+          </DeveloperReadOnlyNoticeContext>
         </div>
       </div>
     </StaffReadOnlyContext>

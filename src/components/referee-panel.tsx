@@ -1,7 +1,10 @@
 "use client";
 import { RefereeMp, type RefereeMpStatus } from "./referee-mp";
 import { useSnapshotUpdates } from "./use-poll";
-import { useStaffReadOnly } from "./staff-read-only";
+import {
+  useDeveloperReadOnlyNotice,
+  useStaffReadOnly,
+} from "./staff-read-only";
 import Link from "next/link";
 import { refereeMessage, refereeMpIssueLabel } from "@/i18n/referee";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -53,6 +56,7 @@ export function RefereePanel({
 }) {
   const tr = useAppTranslations();
   const readOnly = useStaffReadOnly();
+  const developerReadOnlyNotice = useDeveloperReadOnlyNotice();
   const newestSession = useRef(initial.session);
   const controlId = useId();
   const [data, setData] = useState(initial);
@@ -1010,6 +1014,11 @@ export function RefereePanel({
         ))}
       </nav>
       <div className={styles.stageContent}>
+        {(!data.canRecord || readOnly) && !developerReadOnlyNotice && (
+          <p className="notice">
+            {tr("Read-only access. Referee records cannot be changed.")}
+          </p>
+        )}
         {simulation && (
           <p className="notice">
             {tr(
@@ -1049,11 +1058,6 @@ export function RefereePanel({
                       tr,
                       "Withdraw recorded steps before confirming changed dependencies.",
                     )}
-                  </p>
-                )}
-                {(!data.canRecord || readOnly) && (
-                  <p>
-                    {tr("Read-only access. Referee records cannot be changed.")}
                   </p>
                 )}
               </>
@@ -1118,11 +1122,6 @@ export function RefereePanel({
             <h2 id="referee-bp-title">{tr("BP stage")}</h2>
           </header>
           <div className={`panel ${styles.orderSettings}`}>
-            {!data.canRecord && (
-              <p className="notice">
-                {tr("Read-only access. Referee records cannot be changed.")}
-              </p>
-            )}
             {readiness.length > 0 && (
               <ul className="notice">
                 {readiness.map((message, i) => (
