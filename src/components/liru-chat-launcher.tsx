@@ -1,6 +1,14 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { chatEditionForPage, type ChatEdition } from "@/lib/chat-edition";
 import type { User } from "@/lib/auth/sessions";
@@ -49,6 +57,15 @@ function LiruChatLauncher({
   const id = useId();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const panel = useRef<HTMLElement>(null);
+  const [position, setPosition] = useState<{ left: number; top: number }>();
+  const drag = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const moved = useRef(false);
   useEffect(() => {
     const openChat = () => {
       if (window.location.hash !== "#ask-liru" || !panel.current) return;
@@ -73,6 +90,44 @@ function LiruChatLauncher({
         aria-haspopup="dialog"
         aria-label={label}
         title={label}
+        style={
+          position &&
+          ({
+            "--launcher-x": `${position.left}px`,
+            "--launcher-y": `${position.top}px`,
+          } as CSSProperties)
+        }
+        onPointerDown={(event) => {
+          if (!event.isPrimary || event.button !== 0) return;
+          moved.current = false;
+          if (event.pointerType !== "mouse") return;
+
+          const { left, top } = event.currentTarget.getBoundingClientRect();
+          drag.current = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            left,
+            top,
+          };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const active = drag.current;
+          if (!active || active.pointerId !== event.pointerId) return;
+          const dx = event.clientX - active.startX;
+          const dy = event.clientY - active.startY;
+          if (!moved.current && Math.hypot(dx, dy) < 5) return;
+
+          moved.current = true;
+          setPosition({ left: active.left + dx, top: active.top + dy });
+        }}
+        onLostPointerCapture={(event) => {
+          if (drag.current?.pointerId === event.pointerId) drag.current = null;
+        }}
+        onClick={(event) => {
+          if (event.detail > 0 && moved.current) event.preventDefault();
+        }}
       >
         <LiruChatIcon size={36} />
       </button>
