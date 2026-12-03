@@ -116,8 +116,8 @@ html[data-appearance="retro-arcade"] .themed-site {
     transparent 8px 12px
   );
   --arcade-pixel: "Fusion Pixel 12px SC";
-  --arcade-display: "Press Start 2P", var(--arcade-pixel), var(--font-sans);
-  --arcade-label-font: var(--arcade-pixel), var(--font-sans);
+  --arcade-display: var(--font-latin), "Press Start 2P", var(--arcade-pixel), var(--font-sans);
+  --arcade-label-font: var(--font-latin), var(--arcade-pixel), var(--font-sans);
   --button-radius: 0;
   --radius-panel: 0;
   color-scheme: dark;

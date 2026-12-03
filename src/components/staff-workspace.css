@@ -462,7 +462,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .staff-uid-chip {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-latin), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--site-muted);
