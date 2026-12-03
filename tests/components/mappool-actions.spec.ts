@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("opens a shared beatmap discussion in a draft and hides its entry when published", async ({
+test("keeps the same staff discussion available in draft and published pools", async ({
   page,
   isMobile,
 }) => {
@@ -87,23 +87,30 @@ test("opens a shared beatmap discussion in a draft and hides its entry when publ
   await expect(updatedTrigger).toBeFocused();
   await updatedTrigger.press("Enter");
   await expect(panel).toBeVisible();
-  const mapUrl = "https://osu.ppy.sh/beatmaps/101";
-  await page.context().route(mapUrl, (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: "<title>Synthetic osu!</title>",
-    }),
+  const mapLink = firstRow.getByRole("link", { name: /Synthetic map 1/ });
+  await expect(mapLink).toHaveAttribute(
+    "href",
+    "https://osu.ppy.sh/beatmaps/101",
   );
-  const popupPromise = page.waitForEvent("popup");
-  await firstRow.getByRole("link", { name: /Synthetic map 1/ }).click();
-  const popup = await popupPromise;
-  await expect(popup).toHaveURL(mapUrl);
-  await popup.close();
-  await expect(panel).toBeVisible();
+  await expect(mapLink).toHaveAttribute("target", "_blank");
   await page.goto("/mappool-actions?discussion&published");
-  await expect(page.getByRole("button", { name: /^Comments/ })).toHaveCount(0);
-  await firstRow.locator(".beatmap-cover").dblclick();
-  await expect(panel).toHaveCount(0);
+  await expect(firstRow.locator(".mappool-media-tray-card")).toHaveCount(0);
+  await firstRow
+    .getByRole("button", { name: "Comments (1)", exact: true })
+    .click();
+  await expect(panel.getByText("Reply from the draft")).toBeVisible();
+  await expect(
+    panel.getByRole("textbox", { name: "Your comment" }),
+  ).toBeVisible();
+
+  await page.goto("/mappool-actions?discussion&published&readonly");
+  await firstRow
+    .getByRole("button", { name: "Comments (1)", exact: true })
+    .click();
+  await expect(panel.getByText("Reply from the draft")).toBeVisible();
+  await expect(
+    panel.getByRole("textbox", { name: "Your comment" }),
+  ).toHaveCount(0);
 });
 
 test("keeps the current Mod identifiable and the map actions within their row", async ({
@@ -112,7 +119,7 @@ test("keeps the current Mod identifiable and the map actions within their row", 
 }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 820 });
   await page.goto(
-    `/mappool-actions?published&playback&manage&theme=${isMobile ? "dark" : "light"}`,
+    `/mappool-actions?published&discussion&playback&manage&theme=${isMobile ? "dark" : "light"}`,
   );
   const mods = page.getByRole("tablist", { name: "Mod categories" });
   const selected = mods.getByRole("tab", { name: "NM (2)", exact: true });

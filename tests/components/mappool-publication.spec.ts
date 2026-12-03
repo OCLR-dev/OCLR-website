@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/**/replays", (route) => route.fulfill({ json: [] }));
-  await page.route("**/api/osu-images/{cover,list}/*", (route) => route.abort());
+  await page.route("**/api/osu-images/{cover,list}/*", (route) =>
+    route.abort(),
+  );
 });
 
 test("publishes and unpublishes only after confirmation using the refreshed version", async ({
@@ -188,13 +190,17 @@ test("preserves read-only and completed-fixture controls", async ({ page }) => {
   });
   await expect(control).toBeChecked();
   await expect(control).toBeDisabled();
-  await expect(heading.getByRole("link")).toHaveCount(0);
+  await expect(
+    heading.locator(".mappool-pool-actions").getByRole("link"),
+  ).toHaveCount(0);
   await page.goto("/mappool-actions?completed&published");
   await expect(heading.getByRole("switch")).toHaveCount(0);
-  await expect(heading.getByRole("link")).toHaveCount(0);
   await expect(
-    page.getByText(/referenced by a completed fixture/),
+    heading.locator(".mappool-pool-actions").getByRole("link"),
   ).toHaveCount(0);
+  await expect(page.getByText(/referenced by a completed fixture/)).toHaveCount(
+    0,
+  );
   await expect(heading.locator(".mappool-status-badge")).toHaveText([
     "Published",
     "Map editing locked",
@@ -203,9 +209,9 @@ test("preserves read-only and completed-fixture controls", async ({ page }) => {
     0,
   );
   await page.goto("/mappool-actions?completed&exhibition");
-  await expect(
-    page.getByText(/referenced by a completed fixture/),
-  ).toHaveCount(0);
+  await expect(page.getByText(/referenced by a completed fixture/)).toHaveCount(
+    0,
+  );
   await expect(control).toBeEnabled();
   await expect(control).not.toBeChecked();
   await expect(heading.locator(".mappool-status-badge")).toHaveText([

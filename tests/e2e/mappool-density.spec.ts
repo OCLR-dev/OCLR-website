@@ -144,7 +144,7 @@ test.describe("dense Admin mappool workspace", () => {
       .where(eq(mappools.id, pool.id));
     await page.reload();
     await expect(
-      page.getByText(/referenced by a completed fixture/),
+      page.getByText("Map editing locked", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Move NM1 down", exact: true }),

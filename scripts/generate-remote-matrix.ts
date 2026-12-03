@@ -291,15 +291,15 @@ const rows = files.map((file) => {
       authority: "denied",
       operations: [],
       commands: "Browser-session discussion changes only",
-      metadata: "Private draft beatmap discussion",
+      metadata: "Private mappool beatmap discussion",
       services: ["src/lib/mappool-discussion.ts"],
       test: "integration/mappool-workbench.test.ts + components/mappool-actions.spec.ts",
       authorization:
-        "Edition-scoped selection access and a saved draft slot; author-only changes",
+        "Edition-scoped selection access and a saved slot; author-only changes",
       adapter: "Native staff workspace",
       media: "Beatmap cover",
       requiredVerification:
-        "Shared BID, draft status, current slot identity and edition isolation",
+        "Shared BID across draft and published pools, current slot identity and edition isolation",
     };
   }
   const beatmapCacheRoute = file.endsWith("/beatmap-cache/route.ts");

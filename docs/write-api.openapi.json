@@ -27232,8 +27232,8 @@
     "/api/admin/tournaments/{edition}/mappools/entries/{entryId}/beatmaps/{beatmapId}/comments": {
       "post": {
         "operationId": "changeDraftMappoolDiscussion",
-        "summary": "Comment on a beatmap in a draft mappool",
-        "description": "Requires select_mappools and a saved slot with this beatmap in a draft pool. Comments are shared with selection candidates with the same beatmap ID in this edition. Authors can edit and delete their own comments using the current version.",
+        "summary": "Comment on a beatmap in a managed mappool",
+        "description": "Requires select_mappools and a saved slot with this beatmap in the edition. Draft and published pools share the same private discussion. Comments are shared with selection candidates with the same beatmap ID in this edition. Authors can edit and delete their own comments using the current version.",
         "security": [
           {
             "browserSession": []
@@ -27430,7 +27430,7 @@
             }
           },
           "404": {
-            "description": "The draft slot or owned comment was not found.",
+            "description": "The slot or owned comment was not found.",
             "content": {
               "application/json": {
                 "schema": {

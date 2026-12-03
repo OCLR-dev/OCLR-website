@@ -460,6 +460,11 @@ pools show a warning that additions become visible immediately; draft pools stay
 draft. Candidates and discussions remain private and are not removed or copied
 to the published entry. Refresh the pool after a conflict or uncertain response.
 
+Authorized staff can open the same private discussion from saved slots in
+draft and published pools in the management workspace. The discussion follows
+the edition and beatmap ID, including when the same beatmap is reused in
+multiple pools. The public pool page does not render these comments.
+
 Candidate metadata, comments and authors remain private even after an edition
 or official pool is published. The browser-session API is
 `/api/admin/tournaments/{edition}/mappool-workbench`: GET saved candidates or

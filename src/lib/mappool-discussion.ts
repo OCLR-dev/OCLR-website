@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -216,7 +216,7 @@ export async function mutateMapDiscussion(
   return { added: 1, skipped: 0 };
 }
 
-async function draftTarget(
+async function mappoolEntryTarget(
   reader: Reader,
   slug: string,
   entryId: string,
@@ -233,13 +233,7 @@ async function draftTarget(
     .select({ beatmapId: mappoolEntries.beatmapId })
     .from(mappoolEntries)
     .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
-    .where(
-      and(
-        eq(mappoolEntries.id, entryId),
-        eq(mappools.editionSlug, slug),
-        isNull(mappools.publishedAt),
-      ),
-    );
+    .where(and(eq(mappoolEntries.id, entryId), eq(mappools.editionSlug, slug)));
   if (!entry || entry.beatmapId !== beatmapId)
     throw new HttpError(404, "Map slot not found.");
   return entry.beatmapId;
@@ -325,7 +319,7 @@ export async function draftMapComments(
   return db().transaction(
     async (tx) => {
       await assertReadCapability(actor, "select_mappools", slug, tx);
-      const beatmapId = await draftTarget(tx, slug, entryId, bid);
+      const beatmapId = await mappoolEntryTarget(tx, slug, entryId, bid);
       return readMapDiscussion(tx, slug, beatmapId);
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
@@ -352,7 +346,7 @@ export async function changeDraftMapComments(
       .for("update");
     await assertCapability(actor, "select_mappools", slug, tx);
     await assertOperationalEdition(slug, tx);
-    const beatmapId = await draftTarget(tx, slug, entryId, bid);
+    const beatmapId = await mappoolEntryTarget(tx, slug, entryId, bid);
     return mutateMapDiscussion(tx, actor, slug, beatmapId, command.data, {
       entryId,
     });

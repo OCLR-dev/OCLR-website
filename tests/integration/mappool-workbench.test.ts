@@ -1197,7 +1197,7 @@ describe.skipIf(!url)("private selection collaboration", () => {
       await db().select().from(editionState).where(eq(editionState.slug, slug)),
     ).toHaveLength(1);
   });
-  it("shares new draft comments for the same BID and guards entry and publication boundaries", async () => {
+  it("keeps private comments shared across publication and checks edition, slot and author permissions", async () => {
     const [stage] = await db()
       .insert(tournamentStages)
       .values({ editionSlug: slug, kind: "knockout" })
@@ -1292,17 +1292,29 @@ describe.skipIf(!url)("private selection collaboration", () => {
       .update(mappools)
       .set({ publishedAt: new Date() })
       .where(eq(mappools.id, pool.id));
+    const publishedThread = await draftDiscussionGet(
+      new Request(entryUrl),
+      context,
+    );
+    expect(publishedThread.status).toBe(200);
+    expect(await publishedThread.json()).toMatchObject([{ body: edit.body }]);
     await expect(
-      draftMapComments(tester, slug, entry.id, 75),
-    ).rejects.toMatchObject({ status: 404 });
+      changeDraftMapComments(developer, slug, entry.id, 75, postComment),
+    ).rejects.toMatchObject({ status: 403 });
     expect(
-      (await draftDiscussionGet(new Request(entryUrl), context)).status,
-    ).toBe(404);
-    await expect(
-      changeDraftMapComments(tester, slug, entry.id, 75, postComment),
-    ).rejects.toMatchObject({ status: 404 });
+      await changeDraftMapComments(tester, slug, entry.id, 75, postComment),
+    ).toMatchObject({ added: 0, skipped: 1 });
+    const publishedReply = {
+      ...postComment,
+      requestId: randomUUID(),
+      body: "Feedback after publication",
+    };
+    expect(
+      await changeDraftMapComments(tester, slug, entry.id, 75, publishedReply),
+    ).toMatchObject({ added: 1 });
     expect(await candidateComments(tester, slug, candidate.id)).toMatchObject([
       { body: edit.body },
+      { body: publishedReply.body },
     ]);
   });
   it("validates comment bodies and candidate IDs without creating records", async () => {

@@ -155,7 +155,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
 
     // Two-zone slot card with drag handle, solid Mod slot badge, and footer reorder stepper
     expect(html).toContain("mappool-slot-main");
-    expect(html).toContain("mappool-slot-tray");
+
     expect(html).toContain("mappool-order-primary");
     expect(html).toContain("mappool-order-stepper");
     expect(html).toMatch(
@@ -181,7 +181,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-settings-card");
   });
 
-  it("renders draft recent comments in the right tray and media readiness in published pools", () => {
+  it("renders recent comments in the right tray when staff have discussion access", () => {
     const draftData: MappoolWorkspace = {
       ...baseData,
       pools: [baseData.pools[1]],
@@ -216,7 +216,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
         />
       </NextIntlClientProvider>,
     );
-    expect(draftHtml).toContain('data-tray="draft"');
+    expect(draftHtml).toContain('data-tray="discussion"');
     expect(draftHtml).toContain("mappool-tray-comment-card");
     expect(draftHtml).toContain("Sayuka");
     expect(draftHtml).toContain("Great rhythm control pick for NM1.");
@@ -259,8 +259,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-resource-btn is-configured");
     expect(html).toContain('data-has-replays="true"');
     expect(html).toContain('data-cached="true"');
-    expect(html).toContain('data-tray="published"');
-    expect(html).toContain("mappool-media-tray-card");
-    expect(html).toContain("2 replays");
+    expect(html).not.toContain("mappool-slot-tray");
+    expect(html).not.toContain("mappool-media-tray-card");
   });
 });

@@ -185,7 +185,6 @@ export function MappoolOrder({
   editable,
   actionsHost,
   fmModeLabel,
-  trayKind,
   onFeedback,
   renderActions,
   renderNote,
@@ -199,7 +198,6 @@ export function MappoolOrder({
   editable: boolean;
   actionsHost: HTMLElement | null;
   fmModeLabel?: string | null;
-  trayKind?: "draft" | "published";
   onFeedback: (message: string, failed?: boolean) => void;
   renderActions: (entry: Entry, disabled: boolean) => ReactNode;
   renderNote?: (entry: Entry) => ReactNode;
@@ -467,7 +465,7 @@ export function MappoolOrder({
               data-beatmap-id={entry.beatmapId}
               data-category={category}
               data-fm={category === "FM" ? "true" : undefined}
-              data-tray={tray ? (trayKind ?? "draft") : undefined}
+              data-tray={tray ? "discussion" : undefined}
               data-discussion-trigger={onEntryClick ? "" : undefined}
               className={`mappool-entry-controls${dragging === entry.id ? " is-dragging" : ""}${dropClass}`}
               onClick={
