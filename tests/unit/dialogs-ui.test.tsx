@@ -10,6 +10,7 @@ import { ManualRegistration } from "../../src/components/manual-registration";
 import { BulkManualRegistration } from "../../src/components/bulk-manual-registration";
 import { TeamEditor } from "../../src/components/team-editor";
 import { RefereeAssignment } from "../../src/components/referee-assignment";
+import { SignedMessageBoard } from "../../src/components/player-message-board";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
@@ -166,5 +167,70 @@ describe("unified OCLR dialog UI", () => {
       // Header X is the sole Close button so role queries stay unambiguous.
       expect(html).not.toContain(">Close<");
     }
+  });
+
+  it("renders SignedMessageBoard in pinned review drawer mode", () => {
+    const sampleReviews = [
+      {
+        id: "rev-1",
+        authorId: 501,
+        author: "PlayerOne",
+        text: "Crisp jump rhythm.",
+        rating: 4,
+        version: "1",
+        createdAt: "2026-11-20T10:00:00.000Z",
+        updatedAt: "2026-11-20T10:00:00.000Z",
+      },
+    ];
+
+    const canReview = renderToStaticMarkup(
+      <SignedMessageBoard
+        endpoint="/api/tournaments/s11/mappools/entries/e1/beatmaps/123/reviews"
+        name="Kingslayer"
+        signedIn
+        viewerId={999}
+        showAll
+        pinnedComposer
+        review
+        headerSlot={<div className="map-review-summary">Summary</div>}
+        initialMessages={sampleReviews}
+      />,
+    );
+    expect(canReview).toContain("event-drawer-board");
+    expect(canReview).toContain("event-drawer-scroll");
+    expect(canReview).toContain("event-message-entry is-threaded");
+    expect(canReview).toContain('aria-label="Rating: 4 out of 5"');
+    expect(canReview).toContain("event-drawer-composer");
+    expect(canReview).toContain("map-review-stars-inline");
+    expect(canReview).toContain("Post review");
+
+    const alreadyReviewed = renderToStaticMarkup(
+      <SignedMessageBoard
+        endpoint="/api/tournaments/s11/mappools/entries/e1/beatmaps/123/reviews"
+        name="Kingslayer"
+        signedIn
+        viewerId={501}
+        showAll
+        pinnedComposer
+        review
+        initialMessages={sampleReviews}
+      />,
+    );
+    expect(alreadyReviewed).toContain('data-own="true"');
+    expect(alreadyReviewed).not.toContain("event-drawer-composer");
+
+    const signedOut = renderToStaticMarkup(
+      <SignedMessageBoard
+        endpoint="/api/tournaments/s11/mappools/entries/e1/beatmaps/123/reviews"
+        name="Kingslayer"
+        signedIn={false}
+        showAll
+        pinnedComposer
+        review
+        initialMessages={sampleReviews}
+      />,
+    );
+    expect(signedOut).toContain("event-signed-out-bar");
+    expect(signedOut).toContain("Sign in with osu! to review this map");
   });
 });

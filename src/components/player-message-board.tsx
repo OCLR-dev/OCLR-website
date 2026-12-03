@@ -267,11 +267,13 @@ export function SignedMessageBoard({
   );
   const current = messages[index];
   const draft = editing ? editText : replyTo ? replyText : text;
-  const drawerMode = showAll && pinnedComposer && !review;
+  const drawerMode = showAll && pinnedComposer;
+  const hasOwnReview =
+    review &&
+    viewerId !== undefined &&
+    messages.some((message) => message.authorId === viewerId);
   const composing =
-    open ||
-    drawerMode ||
-    (review && !messages.some((message) => message.authorId === viewerId));
+    open || (drawerMode && !review) || (review && !hasOwnReview);
   function close(messageId = editing?.id ?? deleting?.id ?? replyTo) {
     setOpen(false);
     setEditing(null);
@@ -566,27 +568,41 @@ export function SignedMessageBoard({
       onSubmit={submit}
     >
       {review && (
-        <fieldset className="map-review-stars" disabled={pending || !loaded}>
+        <fieldset
+          className={
+            drawerMode && !editing && !replyTo
+              ? "map-review-stars map-review-stars-inline"
+              : "map-review-stars"
+          }
+          disabled={pending || !loaded}
+        >
           <legend>{tr("Map rating")}</legend>
-          {[1, 2, 3, 4, 5].map((value) => (
-            <label key={value} data-selected={value <= stars}>
-              <input
-                className="sr-only"
-                type="radio"
-                name={`${id}-rating`}
-                checked={stars === value}
-                aria-label={tr("Rating: {value0} out of 5", { value0: value })}
-                onChange={() => {
-                  setStars(value);
-                  if (!editing) requestId.current = null;
-                }}
-              />
-              <span aria-hidden="true">{value <= stars ? "★" : "☆"}</span>
-            </label>
-          ))}
+          <div className="map-review-star-options">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <label key={value} data-selected={value <= stars}>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name={`${id}-rating`}
+                  checked={stars === value}
+                  aria-label={tr("Rating: {value0} out of 5", {
+                    value0: value,
+                  })}
+                  onChange={() => {
+                    setStars(value);
+                    if (!editing) requestId.current = null;
+                  }}
+                />
+                <span aria-hidden="true">{value <= stars ? "★" : "☆"}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
       )}
-      <label className={review ? undefined : "sr-only"} htmlFor={id}>
+      <label
+        className={drawerMode || !review ? "sr-only" : undefined}
+        htmlFor={id}
+      >
         {review
           ? tr("Your review")
           : editing
@@ -601,7 +617,9 @@ export function SignedMessageBoard({
         value={draft}
         placeholder={
           drawerMode && !editing && !replyTo
-            ? tr("Leave a signed message for {name}", { name })
+            ? review
+              ? tr("Your review")
+              : tr("Leave a signed message for {name}", { name })
             : undefined
         }
         onChange={(e) => {
@@ -620,7 +638,8 @@ export function SignedMessageBoard({
                 if (
                   (e.metaKey || e.ctrlKey) &&
                   e.key === "Enter" &&
-                  draft.trim()
+                  draft.trim() &&
+                  (!review || (loaded && stars > 0))
                 ) {
                   e.preventDefault();
                   e.currentTarget.form?.requestSubmit();
@@ -809,11 +828,28 @@ export function SignedMessageBoard({
                   {formattedTime}
                 </time>
               </div>
-              {isOwn && !open && !deleting && (
-                <div className="event-message-inline-actions">
-                  {messageActions(message)}
-                </div>
-              )}
+              <div className="event-message-meta-right">
+                {review && message.rating !== undefined && (
+                  <span
+                    className="map-review-score"
+                    role="img"
+                    aria-label={tr("Rating: {value0} out of 5", {
+                      value0: message.rating,
+                    })}
+                  >
+                    <span aria-hidden="true">
+                      {"★ "}
+                      {message.rating}
+                      {" / 5"}
+                    </span>
+                  </span>
+                )}
+                {isOwn && !open && !deleting && (
+                  <div className="event-message-inline-actions">
+                    {messageActions(message)}
+                  </div>
+                )}
+              </div>
             </div>
             {!isEditing && <p className="preserve-lines">{message.text}</p>}
             {isEditing && form}
@@ -955,13 +991,20 @@ export function SignedMessageBoard({
     </>
   );
   if (drawerMode) {
+    const showBottomForm = signedIn && !editing && !replyTo && composing;
+    const showSignedOut = !signedIn && !readOnly;
+    const showDrawerComposer =
+      showBottomForm ||
+      showSignedOut ||
+      Boolean(draftRecovery) ||
+      Boolean(!editing && !deleting && !replyTo && errorPanel);
     return (
       <div className="event-drawer-board">
         <div className="event-drawer-scroll">
           {headerSlot}
           <div className="event-thread-head">
             <div className="event-thread-title">
-              <h3>{tr("Message board")}</h3>
+              <h3>{review ? tr("Map reviews") : tr("Message board")}</h3>
               <span className="event-thread-count">{messages.length}</span>
             </div>
             {loaded && (
@@ -973,7 +1016,7 @@ export function SignedMessageBoard({
                 aria-label={tr("Reload messages")}
                 title={tr("Reload messages")}
               >
-                <span aria-hidden="true">↻</span>
+                <span aria-hidden="true">{"↻"}</span>
               </button>
             )}
           </div>
@@ -1001,21 +1044,31 @@ export function SignedMessageBoard({
               <div className="event-empty-board">
                 <p>{tr("No comments yet.")}</p>
               </div>
-            ) : (
+            ) : !review ? (
               <p className="small muted">{tr("Loading…")}</p>
-            )}
+            ) : !error ? (
+              <p
+                className="event-empty-board"
+                role="status"
+                aria-label={tr("Loading…")}
+              >
+                <Spinner compact />
+              </p>
+            ) : null}
           </div>
         </div>
-        {(signedIn || !readOnly || draftRecovery || errorPanel) && (
+        {showDrawerComposer && (
           <div className="event-drawer-composer">
             {draftRecovery}
             {!editing && !deleting && !replyTo && errorPanel}
-            {signedIn ? (
-              !editing && !replyTo && form
-            ) : !readOnly ? (
+            {showBottomForm ? (
+              form
+            ) : showSignedOut ? (
               <div className="event-signed-out-bar">
                 <Link className="text-link small" href="/login">
-                  {tr("Sign in with osu! to leave a signed message")}
+                  {review
+                    ? tr("Sign in with osu! to review this map")
+                    : tr("Sign in with osu! to leave a signed message")}
                 </Link>
               </div>
             ) : null}
