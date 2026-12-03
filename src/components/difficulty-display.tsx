@@ -54,13 +54,15 @@ export function DifficultyControls({
 }
 export function DifficultyStatus({
   display: d,
+  showRecordedFallback = true,
 }: {
   display: DifficultyDisplay;
+  showRecordedFallback?: boolean;
 }) {
   const tr = useAppTranslations();
   return (
     <span className="map-difficulty-status muted small" role="status">
-      {d.fallback
+      {d.fallback && (d.fallback !== "recorded" || showRecordedFallback)
         ? `${d.fallback === "recorded" ? tr("Recorded historical values") : tr("Base values")} · `
         : ""}
       {d.status === "base"
