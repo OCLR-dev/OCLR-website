@@ -221,17 +221,23 @@ function RoundChoices({
   onChange,
   disabled,
   showClear = true,
+  labelledBy,
 }: {
   rounds: SelectionWorkspace["rounds"];
   value: string[];
   onChange: (ids: string[]) => void;
   disabled?: boolean;
   showClear?: boolean;
+  labelledBy?: string;
 }) {
   const tr = useAppTranslations();
   return (
-    <fieldset className={styles.roundChoices} disabled={disabled}>
-      <legend>{tr("Intended rounds (multiple)")}</legend>
+    <fieldset
+      className={styles.roundChoices}
+      disabled={disabled}
+      aria-labelledby={labelledBy}
+    >
+      {!labelledBy && <legend>{tr("Intended rounds (multiple)")}</legend>}
       {!rounds.length && (
         <p className="small muted">{tr("No rounds configured.")}</p>
       )}
@@ -859,28 +865,21 @@ export function SelectionWorkbench({
     <div className={`mappool-selection-workbench ${styles.workbench}`}>
       <section className={styles.commandCard}>
         <div className={styles.commandTop}>
-          <div className={styles.commandIntro}>
-            <div className={styles.commandMeta}>
-              <span className={styles.privateBadge}>
-                {tr("Internal workspace")}
+          <div className={styles.commandMeta}>
+            <span className={styles.privateBadge}>
+              {tr("Internal workspace")}
+            </span>
+            <span className={styles.capacityMeter}>
+              <span>
+                {tr("{count} / {limit} maps", {
+                  count: data.candidates.length,
+                  limit: candidateLimit,
+                })}
               </span>
-              <span className={styles.capacityMeter}>
-                <span>
-                  {tr("{count} / {limit} maps", {
-                    count: data.candidates.length,
-                    limit: candidateLimit,
-                  })}
-                </span>
-                <span className={styles.capacityTrack} aria-hidden="true">
-                  <span style={{ width: `${capacityPct}%` }} />
-                </span>
+              <span className={styles.capacityTrack} aria-hidden="true">
+                <span style={{ width: `${capacityPct}%` }} />
               </span>
-            </div>
-            <p className={`muted small ${styles.introCopy}`}>
-              {tr(
-                "Collect candidate maps and discuss test feedback. Candidates and comments remain private to authorized staff.",
-              )}
-            </p>
+            </span>
           </div>
           <div className={styles.commandActions}>
             <CandidateHistory slug={slug} />
@@ -994,49 +993,55 @@ export function SelectionWorkbench({
                 }
               }}
             >
-              <div className={styles.importerInputCol}>
-                <label className="field">
-                  <span>{tr("Beatmap IDs or difficulty URLs")}</span>
-                  <textarea
-                    rows={4}
-                    required
-                    maxLength={16000}
-                    value={text}
-                    disabled={busy}
-                    onChange={(e) => {
-                      setText(e.target.value);
-                      setImportIssues([]);
-                    }}
-                    placeholder={"4184799\nhttps://osu.ppy.sh/beatmaps/75"}
-                    aria-describedby={
-                      importIssues.length
-                        ? "candidate-input-help candidate-import-issues"
-                        : "candidate-input-help"
-                    }
-                  />
+              <div className={styles.importerInputLabel}>
+                <label htmlFor="candidate-input">
+                  {tr("Beatmap IDs or difficulty URLs")}
                 </label>
-                <p className="small muted" id="candidate-input-help">
+                <span className={styles.importerHint} id="candidate-input-help">
                   {tr(
                     "One BID or official difficulty URL per line, up to 50 maps. Blank lines are ignored; set-only URLs are not supported.",
                   )}
-                </p>
+                </span>
               </div>
-              <div className={styles.importerSideCol}>
-                <RoundChoices
-                  rounds={importRounds}
-                  value={importRoundIds}
-                  onChange={setImportRoundIds}
-                  disabled={busy}
-                />
-                <div className={styles.importerSubmitRow}>
-                  <button
-                    type="submit"
-                    className="primary"
-                    disabled={busy || !text.trim()}
-                  >
-                    {tr("Add candidate maps")}
-                  </button>
-                </div>
+              <textarea
+                id="candidate-input"
+                rows={4}
+                required
+                maxLength={16000}
+                value={text}
+                disabled={busy}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setImportIssues([]);
+                }}
+                placeholder={"4184799\nhttps://osu.ppy.sh/beatmaps/75"}
+                aria-describedby={
+                  importIssues.length
+                    ? "candidate-input-help candidate-import-issues"
+                    : "candidate-input-help"
+                }
+              />
+              <span
+                className={styles.importerRoundLabel}
+                id="candidate-round-label"
+              >
+                {tr("Intended rounds (multiple)")}
+              </span>
+              <RoundChoices
+                rounds={importRounds}
+                value={importRoundIds}
+                onChange={setImportRoundIds}
+                disabled={busy}
+                labelledBy="candidate-round-label"
+              />
+              <div className={styles.importerSubmitRow}>
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={busy || !text.trim()}
+                >
+                  {tr("Add candidate maps")}
+                </button>
               </div>
               {importIssues.length > 0 && (
                 <ul
@@ -1236,15 +1241,6 @@ export function SelectionWorkbench({
               aria-labelledby="candidate-list-heading"
               className={styles.listCanvas}
             >
-              <div className={styles.listSubbar}>
-                <p className={`small muted ${styles.limitNote}`}>
-                  {tr(
-                    "Up to {count} candidates per edition. Adding candidates does not change or publish an official pool.",
-                    { count: candidateLimit },
-                  )}
-                </p>
-              </div>
-
               {category === "all" && groupStarts.size > 1 && (
                 <nav
                   className={styles.modAnchors}

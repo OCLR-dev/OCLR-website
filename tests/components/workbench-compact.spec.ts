@@ -198,7 +198,7 @@ test("selects a candidate without scrolling and reveals stacked comments on expl
 
 test("adds candidates in one submit, keeps invalid rows and excludes exhibition from import", async ({
   page,
-}) => {
+}, info) => {
   const lookup = Promise.withResolvers<void>();
   const writes: unknown[] = [];
   await page.route(
@@ -247,6 +247,17 @@ test("adds candidates in one submit, keeps invalid rows and excludes exhibition 
   const input = importer.getByRole("textbox", {
     name: "Beatmap IDs or difficulty URLs",
   });
+  await expect(input).toHaveAccessibleDescription(
+    /One BID or official difficulty URL per line/,
+  );
+  const inputBox = (await input.boundingBox())!;
+  const roundsBox = (await rounds.boundingBox())!;
+  if (info.project.name === "mobile") {
+    expect(roundsBox.y).toBeGreaterThan(inputBox.y + inputBox.height);
+  } else {
+    expect(Math.abs(roundsBox.y - inputBox.y)).toBeLessThan(1);
+    expect(Math.abs(roundsBox.height - inputBox.height)).toBeLessThan(1);
+  }
   const submit = importer.getByRole("button", {
     name: "Add candidate maps",
     exact: true,
