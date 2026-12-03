@@ -194,6 +194,7 @@ test("preserves read-only and completed-fixture controls", async ({ page }) => {
     heading.locator(".mappool-pool-actions").getByRole("link"),
   ).toHaveCount(0);
   await page.goto("/mappool-actions?completed&published");
+  await expect(heading.getByRole("heading")).not.toContainText("2 maps");
   await expect(heading.getByRole("switch")).toHaveCount(0);
   await expect(
     heading.locator(".mappool-pool-actions").getByRole("link"),

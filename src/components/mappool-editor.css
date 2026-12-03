@@ -368,13 +368,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .mappool-pool-submeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 0.55rem;
-}
-
-.mappool-mod-distribution {
   font-variant-numeric: tabular-nums;
 }
 
@@ -394,11 +387,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   background: var(--mp-warn-fill);
   border: 1px solid var(--mp-warn-border);
   color: var(--mp-warn-ink);
-}
-
-.mappool-count-tag {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .mappool-workbench .mappool-pool-actions {

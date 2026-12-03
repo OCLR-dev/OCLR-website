@@ -141,6 +141,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-pool-count");
     expect(html).toContain("mappool-pool-submeta");
     expect(html).toContain("NM 1 · HD 1");
+    expect(html).not.toContain("Public changes appear on Save.");
     expect(html).toContain("mappool-resource-actions");
     expect(html).toContain("mappool-publish-actions");
     expect(html).toContain("mappool-tool-nav");
