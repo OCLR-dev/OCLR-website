@@ -16,29 +16,29 @@
   --wb-un-bd: rgba(100, 116, 139, 0.36);
   --wb-un-fg: #475569;
 
-  --wb-nm-bg: rgba(37, 99, 235, 0.1);
-  --wb-nm-bd: rgba(37, 99, 235, 0.36);
-  --wb-nm-fg: #1d4ed8;
+  --wb-nm-bg: rgba(94, 100, 112, 0.11);
+  --wb-nm-bd: rgba(94, 100, 112, 0.42);
+  --wb-nm-fg: #454b57;
 
-  --wb-hd-bg: rgba(217, 119, 6, 0.12);
-  --wb-hd-bd: rgba(217, 119, 6, 0.4);
-  --wb-hd-fg: #854d0e;
+  --wb-hd-bg: rgba(196, 143, 0, 0.12);
+  --wb-hd-bd: rgba(168, 120, 0, 0.45);
+  --wb-hd-fg: #7a5500;
 
-  --wb-hr-bg: rgba(225, 29, 72, 0.1);
-  --wb-hr-bd: rgba(225, 29, 72, 0.36);
-  --wb-hr-fg: #ae1337;
+  --wb-hr-bg: rgba(200, 30, 34, 0.1);
+  --wb-hr-bd: rgba(176, 23, 26, 0.4);
+  --wb-hr-fg: #991114;
 
-  --wb-dt-bg: rgba(124, 58, 237, 0.11);
-  --wb-dt-bd: rgba(124, 58, 237, 0.36);
-  --wb-dt-fg: #5b21b6;
+  --wb-dt-bg: rgba(99, 59, 184, 0.1);
+  --wb-dt-bd: rgba(89, 53, 168, 0.4);
+  --wb-dt-fg: #47258f;
 
-  --wb-fm-bg: rgba(5, 150, 105, 0.11);
-  --wb-fm-bd: rgba(5, 150, 105, 0.36);
-  --wb-fm-fg: #046c4e;
+  --wb-fm-bg: rgba(22, 104, 176, 0.1);
+  --wb-fm-bd: rgba(19, 93, 158, 0.4);
+  --wb-fm-fg: #0e4c85;
 
-  --wb-tb-bg: rgba(219, 39, 119, 0.11);
-  --wb-tb-bd: rgba(219, 39, 119, 0.36);
-  --wb-tb-fg: #a81554;
+  --wb-tb-bg: rgba(52, 115, 31, 0.11);
+  --wb-tb-bd: rgba(46, 102, 27, 0.4);
+  --wb-tb-fg: #245214;
 }
 
 :global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
@@ -55,29 +55,29 @@
   --wb-un-bd: rgba(148, 163, 184, 0.42);
   --wb-un-fg: #cbd5e1;
 
-  --wb-nm-bg: rgba(96, 165, 250, 0.18);
-  --wb-nm-bd: rgba(147, 197, 253, 0.44);
-  --wb-nm-fg: #c7e0ff;
+  --wb-nm-bg: rgba(148, 163, 184, 0.2);
+  --wb-nm-bd: rgba(148, 163, 184, 0.48);
+  --wb-nm-fg: #d3d8e2;
 
-  --wb-hd-bg: rgba(251, 191, 36, 0.18);
-  --wb-hd-bd: rgba(252, 211, 77, 0.45);
-  --wb-hd-fg: #fef0a8;
+  --wb-hd-bg: rgba(229, 180, 41, 0.2);
+  --wb-hd-bd: rgba(242, 200, 75, 0.48);
+  --wb-hd-fg: #f9d976;
 
-  --wb-hr-bg: rgba(251, 113, 133, 0.18);
-  --wb-hr-bd: rgba(253, 164, 175, 0.44);
-  --wb-hr-fg: #ffd2da;
+  --wb-hr-bg: rgba(240, 86, 90, 0.2);
+  --wb-hr-bd: rgba(255, 138, 141, 0.46);
+  --wb-hr-fg: #ffb0b2;
 
-  --wb-dt-bg: rgba(167, 139, 250, 0.19);
-  --wb-dt-bd: rgba(196, 181, 253, 0.45);
-  --wb-dt-fg: #e2dcff;
+  --wb-dt-bg: rgba(148, 116, 232, 0.22);
+  --wb-dt-bd: rgba(180, 155, 248, 0.48);
+  --wb-dt-fg: #d4c2ff;
 
-  --wb-fm-bg: rgba(52, 211, 153, 0.18);
-  --wb-fm-bd: rgba(110, 231, 183, 0.42);
-  --wb-fm-fg: #b2f7dc;
+  --wb-fm-bg: rgba(77, 163, 240, 0.2);
+  --wb-fm-bd: rgba(115, 184, 248, 0.46);
+  --wb-fm-fg: #9ed0ff;
 
-  --wb-tb-bg: rgba(244, 114, 182, 0.18);
-  --wb-tb-bd: rgba(249, 168, 212, 0.44);
-  --wb-tb-fg: #ffd6ec;
+  --wb-tb-bg: rgba(93, 184, 68, 0.2);
+  --wb-tb-bd: rgba(128, 212, 104, 0.46);
+  --wb-tb-fg: #a8e695;
 }
 
 .workbench h2 {
