@@ -1054,27 +1054,10 @@ function MappoolEditorContent({
                     {tr("Map editing locked")}
                   </span>
                 )}
-                <span className="muted small mappool-count-tag">
-                  {poolEntries.length}{" "}
-                  {poolEntries.length === 1 ? tr("map") : tr("maps")}
-                </span>
               </h2>
-              {((!pool.lockedAt && pool.publishedAt) ||
-                poolSummaryParts.length > 0) && (
+              {poolSummaryParts.length > 0 && (
                 <div className="mappool-pool-submeta small muted">
-                  {!pool.lockedAt && pool.publishedAt && (
-                    <span>{tr("Public changes appear on Save.")}</span>
-                  )}
-                  {!pool.lockedAt &&
-                    pool.publishedAt &&
-                    poolSummaryParts.length > 0 && (
-                      <span aria-hidden="true">·</span>
-                    )}
-                  {poolSummaryParts.length > 0 && (
-                    <span className="mappool-mod-distribution">
-                      {poolSummaryParts.join(" · ")}
-                    </span>
-                  )}
+                  {poolSummaryParts.join(" · ")}
                 </div>
               )}
             </div>

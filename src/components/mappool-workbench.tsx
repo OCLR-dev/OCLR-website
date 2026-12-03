@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -714,6 +715,19 @@ export function SelectionWorkbench({
     visibleCandidates[0] ??
     null;
   const showDrawer = drawerOpen && Boolean(activeCandidate);
+
+  useLayoutEffect(() => {
+    if (!showDrawer || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+
+    const motion = document
+      .getElementById(discussionId)
+      ?.animate(
+        [{ transform: "translateX(100%)" }, { transform: "translateX(0)" }],
+        { duration: 220, easing: "ease-out" },
+      );
+    return () => motion?.cancel();
+  }, [discussionId, showDrawer]);
 
   function openCandidateDiscussion(
     candidateId: string,

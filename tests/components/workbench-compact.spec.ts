@@ -138,6 +138,44 @@ test("renders uniform mod-tinted stat tiles and compares FM base stats with HD a
   await expect(dt.getByTitle("Not calculated")).toBeVisible();
 });
 
+test("slides the toolbar discussion in from the right and respects reduced motion", async ({
+  page,
+}) => {
+  await page.goto("/workbench-compact?locale=en");
+  const toggle = page.getByRole("button", { name: "Show comments" });
+  const drawer = page.getByRole("complementary", { name: "Comments (0)" });
+  const slide = await toggle.evaluate(async (button: HTMLButtonElement) => {
+    button.click();
+    await new Promise(requestAnimationFrame);
+    const panel = document.querySelector("[data-drawer-open='true'] aside");
+    const motion = panel?.getAnimations()[0];
+    if (!panel || !motion)
+      throw new Error("Discussion entrance did not animate.");
+
+    motion.currentTime = 0;
+    const start = panel.getBoundingClientRect().left;
+    motion.finish();
+    const settled = panel.getBoundingClientRect();
+    return { distance: start - settled.left, width: settled.width };
+  });
+
+  expect(slide.distance).toBeCloseTo(slide.width);
+  await expect(drawer).toBeInViewport();
+  await drawer.getByRole("button", { name: "Next candidate" }).click();
+  await expect(drawer.getByText("BID 5722292", { exact: true })).toBeVisible();
+  expect(
+    await drawer.evaluate((element) => element.getAnimations().length),
+  ).toBe(0);
+
+  await drawer.getByRole("button", { name: "Hide comments" }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toggle.click();
+  await expect(drawer).toBeInViewport();
+  expect(
+    await drawer.evaluate((element) => element.getAnimations().length),
+  ).toBe(0);
+});
+
 test("opens slide-over discussion drawer without scrolling on card or comment tray activation", async ({
   page,
 }, info) => {
