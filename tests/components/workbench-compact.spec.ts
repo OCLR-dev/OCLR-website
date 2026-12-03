@@ -118,9 +118,9 @@ test("aligns timing to the right and compares FM base stats with HD and HR", asy
   await expect(dt.getByTitle("Not calculated")).toBeVisible();
 });
 
-test("clicking a candidate row opens its discussion and leaves row controls independent", async ({
+test("selects a candidate without scrolling and reveals stacked comments on explicit activation", async ({
   page,
-}) => {
+}, info) => {
   await page.goto("/workbench-compact?locale=en");
   const first = page.getByRole("article", { name: "BID 5722291" });
   const second = page.getByRole("article", { name: "BID 5722292" });
@@ -131,14 +131,29 @@ test("clicking a candidate row opens its discussion and leaves row controls inde
   const drawer = page.getByRole("complementary", { name: "Comments (0)" });
   await expect(drawer).toHaveCount(0);
 
-  await second.locator("time").click();
+  const stacked = await page.evaluate(
+    () => matchMedia("(max-width: 1220px)").matches,
+  );
+  const stamp = second.locator("time");
+  await stamp.scrollIntoViewIfNeeded();
+  const originalScroll = await page.evaluate(() => window.scrollY);
+  if (info.project.name === "mobile") await stamp.tap();
+  else await stamp.click();
   await expect(drawer.getByText("BID 5722292", { exact: true })).toBeVisible();
   await expect(
     second.getByRole("button", { name: "Comments (0)" }),
   ).toHaveAttribute("aria-pressed", "true");
-  if (await page.evaluate(() => matchMedia("(max-width: 1220px)").matches)) {
-    await expect(drawer).toBeInViewport();
-    await expect(drawer).toBeFocused();
+  if (stacked) {
+    const scrollAfterSelection = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => resolve(window.scrollY)),
+          );
+        }),
+    );
+    expect(scrollAfterSelection).toBe(originalScroll);
+    await expect(drawer).not.toBeFocused();
   }
 
   await first.getByRole("button", { name: "Edit tags", exact: true }).click();
@@ -147,8 +162,14 @@ test("clicking a candidate row opens its discussion and leaves row controls inde
   ).toBeVisible();
   await expect(drawer.getByText("BID 5722292", { exact: true })).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await first.getByRole("button", { name: "Comments (0)" }).press("Enter");
+  const comments = first.getByRole("button", { name: "Comments (0)" });
+  if (info.project.name === "mobile") await comments.tap();
+  else await comments.press("Enter");
   await expect(drawer.getByText("BID 5722291", { exact: true })).toBeVisible();
+  if (stacked) {
+    await expect(drawer).toBeInViewport();
+    await expect(drawer).toBeFocused();
+  }
 });
 
 test("places search on its own row and groups the other filters to fit the pane", async ({
