@@ -205,7 +205,9 @@
   width: 2rem;
 }
 .event-match-summary {
-  margin-top: 3rem;
+  margin-block-start: 2rem;
+  border-block-start: 1px solid var(--site-border);
+  padding-block-start: 1.5rem;
 }
 .event-schedule[data-match-tools] .event-section-heading {
   display: flex;

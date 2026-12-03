@@ -1,4 +1,6 @@
 .standings {
+  border-block-start: 1px solid var(--site-border);
+  padding-block-start: 1.5rem;
   display: grid;
   gap: 1rem;
   min-width: 0;

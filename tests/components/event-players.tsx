@@ -45,6 +45,7 @@ createRoot(document.getElementById("root")!).render(
             edition="synthetic"
             players={directoryPlayers}
             remote
+            showImportedRatings
             preview={params.has("preview")}
           />
         </main>

@@ -53,17 +53,15 @@ describe("ContributorManager redesigned UI", () => {
   it("renders KPI summary strip, filter controls, structured contributor cards, and preserved E2E contracts", () => {
     const html = render(sampleDirectory());
 
-    // KPI summary & About link
-    expect(html).toContain("View About page");
-    expect(html).toContain("/about#contributors");
+    // KPI summary
+    expect(html).not.toContain("/about#contributors");
     expect(html).toContain("2 / 100");
     expect(html).toContain("Shown on About");
     expect(html).toContain("Hidden entries");
     expect(html).toContain("#4");
     expect(html).toContain("1 with description");
 
-    // Search & visibility filter bar (selected uses primary style; unselected uses secondary)
-    expect(html).toContain('aria-label="Search contributors"');
+    expect(html).not.toContain('type="search"');
     expect(html).toContain('aria-label="Filter contributor visibility"');
     expect(html).toMatch(
       /<button[^>]*aria-pressed="true"[^>]*><span>All<\/span>/,

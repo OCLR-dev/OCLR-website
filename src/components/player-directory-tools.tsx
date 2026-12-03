@@ -36,10 +36,12 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
     grouping = false,
     otrLoading = false,
     teamOrder,
+    teamFilters = true,
   }: {
     grouping?: boolean;
     otrLoading?: boolean;
     teamOrder?: string[];
+    teamFilters?: boolean;
   } = {},
 ) {
   const params = useSearchParams();
@@ -51,7 +53,7 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
     () => params?.toString() ?? "",
   );
   const searchParams = new URLSearchParams(query);
-  const state = directoryState(searchParams, { grouping });
+  const state = directoryState(searchParams, { grouping, teamFilters });
   const view: "cards" | "list" =
     searchParams.get("view") === "list" ? "list" : "cards";
   const errors = directoryErrors(state);
@@ -82,6 +84,10 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
       else next.delete(key);
     }
     if (!grouping) next.delete("group");
+    if (!teamFilters) {
+      next.delete("team");
+      next.delete("role");
+    }
     next.delete("ranked");
     next.delete("hasPp");
     next.delete("page");
@@ -97,10 +103,11 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
     state,
     view,
     setView,
+    teamFilters,
     update,
     rows: waitingForRating
       ? []
-      : selectDirectoryPlayers(players, state, teamOrder),
+      : selectDirectoryPlayers(players, state, teamOrder, { teamFilters }),
     options: directoryOptions(players, teamOrder),
     errors,
     total: new Set(players.map((p) => p.id)).size,
@@ -119,8 +126,16 @@ export function PlayerDirectoryTools({
 }) {
   const tr = useAppTranslations();
   const id = useId();
-  const { state, update, rows, total, options, errors, waitingForRating } =
-    directory;
+  const {
+    state,
+    update,
+    rows,
+    total,
+    options,
+    errors,
+    waitingForRating,
+    teamFilters,
+  } = directory;
   const teamLabels = new Map(options.teams.map((team) => [team.id, team.name]));
   if (options.freeAgent || state.team === "free_agent")
     teamLabels.set("free_agent", tr("Free agent"));
@@ -214,7 +229,10 @@ export function PlayerDirectoryTools({
   return (
     <div className={styles.tools}>
       <div className={styles.panel}>
-        <div className={styles.controls}>
+        <div
+          className={styles.controls}
+          data-registration-only={!teamFilters || undefined}
+        >
           <form onSubmit={(e) => e.preventDefault()} className={styles.search}>
             <label className={`field ${styles.searchField}`}>
               <span className="sr-only">{tr("Search players")}</span>
@@ -223,7 +241,11 @@ export function PlayerDirectoryTools({
                 maxLength={200}
                 value={state.q}
                 onChange={(e) => update({ q: e.target.value })}
-                placeholder={tr("Username, osu! ID or team")}
+                placeholder={
+                  teamFilters
+                    ? tr("Username, osu! ID or team")
+                    : tr("Username or osu! ID")
+                }
               />
             </label>
             <button
@@ -269,156 +291,157 @@ export function PlayerDirectoryTools({
                 ))}
             </select>
           </label>
-          <button
-            type="button"
-            className={`secondary ${styles.toggle}`}
-            aria-expanded={expanded}
-            aria-controls={
-              visibleMetrics.length > 0
-                ? `${id}-filters ${id}-advanced`
-                : `${id}-filters`
-            }
-            onClick={() => setExpanded(!expanded)}
-          >
-            {tr("Filters")} ({active.length})
-          </button>
-          <div
-            id={`${id}-filters`}
-            className={`${styles.filters} ${expanded ? styles.expanded : ""}`}
-          >
-            {teamLabels.size > 0 && (
-              <label className={`field ${styles.selectField}`}>
-                <span className="sr-only">{tr("Team")}</span>
-                <select
-                  aria-label={tr("Team")}
-                  value={state.team}
-                  onChange={(e) => update({ team: e.target.value })}
+          {teamFilters &&
+            (teamLabels.size > 0 || roles.size > 1 || state.role) && (
+              <>
+                <button
+                  type="button"
+                  className={`secondary ${styles.toggle}`}
+                  aria-expanded={expanded}
+                  aria-controls={`${id}-filters`}
+                  onClick={() => setExpanded(!expanded)}
                 >
-                  <option value="">{tr("All teams")}</option>
-                  {[...teamLabels].map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {(roles.size > 1 || state.role !== "") && (
-              <label className={`field ${styles.selectField}`}>
-                <span className="sr-only">{tr("Role")}</span>
-                <select
-                  aria-label={tr("Role")}
-                  value={state.role}
-                  onChange={(e) => update({ role: e.target.value })}
+                  {tr("Filters")} ({active.length})
+                </button>
+                <div
+                  id={`${id}-filters`}
+                  className={`${styles.filters} ${expanded ? styles.expanded : ""}`}
                 >
-                  <option value="">{tr("All roles")}</option>
-                  {[...roles].map((role) => (
-                    <option key={role} value={role}>
-                      {roleLabel(role)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-          {actions && <div className={styles.actions}>{actions}</div>}
-        </div>
-        <div className={styles.secondary}>
-          {visibleMetrics.length > 0 && (
-            <details
-              id={`${id}-advanced`}
-              className={`${styles.advanced} ${expanded ? styles.expanded : ""}`}
-              open={advancedOpen}
-              onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
-            >
-              <summary>
-                <svg
-                  className={styles.filterIcon}
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6" />
-                </svg>
-                <span>{tr("Advanced filters")}</span>
-                {rangeActive > 0 && (
-                  <span className={styles.count}>{rangeActive}</span>
-                )}
-                <svg
-                  className={styles.chevron}
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </summary>
-              <div className={styles.ranges}>
-                {visibleMetrics.map((metric) => (
-                  <fieldset
-                    key={metric}
-                    className={styles.rangeGroup}
-                    onFocus={() => setEditingMetric(metric)}
-                    onBlur={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget))
-                        setEditingMetric(null);
-                    }}
-                  >
-                    <legend>{metricLabels[metric]}</legend>
-                    <div className={styles.rangeFields}>
-                      {field(metric, "Min")}
-                      <span
-                        className={styles.rangeSeparator}
-                        aria-hidden="true"
+                  {teamLabels.size > 0 && (
+                    <label className={`field ${styles.selectField}`}>
+                      <span className="sr-only">{tr("Team")}</span>
+                      <select
+                        aria-label={tr("Team")}
+                        value={state.team}
+                        onChange={(e) => update({ team: e.target.value })}
                       >
-                        –
-                      </span>
-                      {field(metric, "Max")}
-                    </div>
-                  </fieldset>
-                ))}
-                <InfoNote>
-                  <p className="muted small">
-                    {tr(
-                      "Ranges include both endpoints. A smaller global rank number is better.",
-                    )}
-                  </p>
-                </InfoNote>
-              </div>
-            </details>
-          )}
-          <div className={styles.status}>
-            <p
-              className="muted"
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              {waitingForRating
-                ? tr("Loading o!TR ratings…")
-                : `${rows.length} / ${total} ${tr("Players")}`}
-            </p>
-            {canClear && (
-              <button
-                type="button"
-                className={`secondary ${styles.clearBtn}`}
-                onClick={reset}
-              >
-                {tr("Clear filters")}
-              </button>
+                        <option value="">{tr("All teams")}</option>
+                        {[...teamLabels].map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {(roles.size > 1 || state.role !== "") && (
+                    <label className={`field ${styles.selectField}`}>
+                      <span className="sr-only">{tr("Role")}</span>
+                      <select
+                        aria-label={tr("Role")}
+                        value={state.role}
+                        onChange={(e) => update({ role: e.target.value })}
+                      >
+                        <option value="">{tr("All roles")}</option>
+                        {[...roles].map((role) => (
+                          <option key={role} value={role}>
+                            {roleLabel(role)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+              </>
             )}
+          {actions && <div className={styles.actions}>{actions}</div>}
+          {visibleMetrics.length > 0 && (
+            <button
+              type="button"
+              className={`secondary ${styles.advanced}`}
+              aria-expanded={advancedOpen}
+              aria-controls={`${id}-advanced`}
+              onClick={() => setAdvancedOpen(!advancedOpen)}
+            >
+              <svg
+                className={styles.filterIcon}
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6" />
+              </svg>
+              <span>{tr("Advanced filters")}</span>
+              {rangeActive > 0 && (
+                <span className={styles.count}>{rangeActive}</span>
+              )}
+              <svg
+                className={styles.chevron}
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+          )}
+        </div>
+        {visibleMetrics.length > 0 && (
+          <div
+            id={`${id}-advanced`}
+            className={styles.ranges}
+            hidden={!advancedOpen}
+          >
+            {visibleMetrics.map((metric) => (
+              <fieldset
+                key={metric}
+                className={styles.rangeGroup}
+                onFocus={() => setEditingMetric(metric)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    setEditingMetric(null);
+                }}
+              >
+                <legend>{metricLabels[metric]}</legend>
+                <div className={styles.rangeFields}>
+                  {field(metric, "Min")}
+                  <span className={styles.rangeSeparator} aria-hidden="true">
+                    –
+                  </span>
+                  {field(metric, "Max")}
+                </div>
+              </fieldset>
+            ))}
+            <InfoNote>
+              <p className="muted small">
+                {tr(
+                  "Ranges include both endpoints. A smaller global rank number is better.",
+                )}
+              </p>
+            </InfoNote>
           </div>
+        )}
+        <div className={styles.status}>
+          <p
+            className="muted"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {waitingForRating
+              ? tr("Loading o!TR ratings…")
+              : `${rows.length} / ${total} ${tr("Players")}`}
+          </p>
+          {canClear && (
+            <button
+              type="button"
+              className={`secondary ${styles.clearBtn}`}
+              onClick={reset}
+            >
+              {tr("Clear filters")}
+            </button>
+          )}
         </div>
         {active.length > 0 && (
           <ul className={styles.applied} aria-label={tr("Applied filters")}>

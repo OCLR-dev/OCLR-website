@@ -38,7 +38,6 @@ export function EventPlayers({
   players,
   edition,
   remote = false,
-  teamOrder,
   preview = false,
   signedIn = false,
   viewerId,
@@ -55,7 +54,6 @@ export function EventPlayers({
       etxOutdated?: boolean;
     })[];
   edition: string;
-  teamOrder?: string[];
   preview?: boolean;
   signedIn?: boolean;
   viewerId?: number;
@@ -121,7 +119,7 @@ export function EventPlayers({
   }));
   const directory = usePlayerDirectory(directoryPlayers, {
     otrLoading,
-    teamOrder,
+    teamFilters: false,
   });
   const { rows, view, setView } = directory;
   // Keep the first paint bounded for large directories; filters reset the window.

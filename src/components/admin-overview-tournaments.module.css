@@ -54,13 +54,11 @@
 }
 
 .overview .cards > .card:global(.panel) {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 0.8rem;
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
   min-width: 0;
-  padding: 0.95rem 1rem;
+  padding: 0.65rem 0.9rem;
   overflow: hidden;
   transition: border-color 140ms ease;
 }
@@ -71,7 +69,9 @@
 
 .cardHeader {
   display: grid;
-  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
   min-width: 0;
 }
 
@@ -112,29 +112,18 @@
   color: var(--site-muted);
 }
 
-.cardDetails {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.55rem 0.75rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--site-border);
-  width: 100%;
-  min-width: 0;
+.overview .card a.cardAction {
+  min-height: 36px;
+  min-block-size: 36px;
+  padding: 0.3rem 0.65rem;
+  white-space: nowrap;
 }
 
-.cardSlug {
-  font-size: var(--text-label);
-  font-variant-numeric: tabular-nums;
-  color: var(--site-muted);
-  overflow-wrap: anywhere;
-}
-
-.cardDetails > a {
-  min-height: 44px;
-  max-width: 100%;
-  white-space: normal;
+@media (pointer: coarse) {
+  .overview .card a.cardAction {
+    min-height: 44px;
+    min-block-size: 44px;
+  }
 }
 
 .pagination {
@@ -177,13 +166,6 @@
 }
 
 @media (max-width: 400px) {
-  .cardDetails {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .cardDetails > a {
-    width: 100%;
-  }
   .filters {
     grid-template-columns: minmax(0, 1fr);
   }

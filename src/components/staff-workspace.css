@@ -314,6 +314,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 /* Pillar 2: Roster Frame & Multi-Dimensional Filter Bar */
 .staff-assignments.staff-roster-frame {
+  container: staff-assignments / inline-size;
   margin-top: 0;
   border: 1px solid var(--site-border);
   border-radius: 0.95rem;
@@ -355,8 +356,8 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .staff-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(10rem, 2fr) repeat(3, minmax(0, 1fr)) auto;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.15rem;
@@ -366,7 +367,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .staff-filter-search {
-  flex: 1 1 13rem;
   min-width: 0;
   min-height: 2.35rem;
   padding: 0.25rem 0.7rem;
@@ -375,7 +375,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .staff-filter-select {
-  flex: 0 1 auto;
+  min-width: 0;
   max-width: 100%;
   min-height: 2.35rem;
   padding: 0.25rem 0.6rem;
@@ -387,8 +387,8 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin-inline-start: auto;
-  flex-wrap: wrap;
+  justify-self: end;
+  white-space: nowrap;
   font-size: var(--text-label);
   color: var(--site-muted);
 }
@@ -771,9 +771,20 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   .staff-drawer-body {
     padding-inline: 0.75rem;
   }
+}
 
-  .staff-filter-select {
-    flex: 1 1 8rem;
+@container staff-assignments (max-width: 52rem) {
+  .staff-filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .staff-filter-search {
+    grid-column: 1 / -1;
+  }
+
+  .staff-filter-meta {
+    flex-wrap: wrap;
+    justify-content: end;
   }
 }
 

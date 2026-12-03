@@ -79,7 +79,9 @@ function ScoreFields({
               );
             }}
           >
-            {fixedHome === null && <option value="">{tr("Map wins")}</option>}
+            {fixedHome === null && (
+              <option value="">{tr("Select map wins")}</option>
+            )}
             {availableHome.map((wins) => (
               <option key={wins} value={wins}>
                 {wins}
@@ -101,7 +103,9 @@ function ScoreFields({
               });
             }}
           >
-            {fixedAway === null && <option value="">{tr("Map wins")}</option>}
+            {fixedAway === null && (
+              <option value="">{tr("Select map wins")}</option>
+            )}
             {availableAway.map((wins) => (
               <option key={wins} value={wins}>
                 {wins}
