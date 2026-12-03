@@ -1,22 +1,24 @@
 # Torus
 
 `Torus-SemiBold.woff2` and `Torus-Bold.woff2` were supplied from the owner's
-`newbie-doc` project. Mappool beatmap cards and the public compact beatmap sheet
-use these local files for Latin text and numbers, with `font-display: swap` and a
+`newbie-doc` project. Mappool beatmap cards and compact table slot labels use
+these local files for Latin text and numbers with `font-display: swap` and a
 Latin-only `unicode-range`. SemiBold intentionally supplies weights 100–600
-(including regular 400); Bold supplies weights 700–900. Intermediate weights use
-the browser's normal font-weight matching. These card/sheet roots locally define
-the larger type scale: labels 14px, supporting copy 15px, small text 16px,
-body text 18px and headings 24px. Torus has no font-face size adjustment.
-
-Torus is selected only within those beatmap cards/sheets. Page navigation,
-filters, comment drawers, other UI and appearance fonts keep their original
-stacks and type scale. CJK text retains its existing locale system font fallback.
-No runtime font service is requested.
+(including regular 400). Bold supplies weights 700–900. Intermediate weights use
+the browser's normal font-weight matching. CJK text uses the locale-aware system
+font stack.
 
 No Torus license was included with the supplied files. The OFL notices below do
 not apply to Torus; verify its web embedding and redistribution permissions
 before public distribution.
+
+# Source Sans 3
+
+`source-sans-3-variable.woff2` is the unmodified upright variable WOFF2 from the
+[Adobe Source Sans 3.052 release](https://github.com/adobe-fonts/source-sans/releases/tag/3.052R)
+(`WOFF2/VF/SourceSans3VF-Upright.ttf.woff2`). The compact mappool table uses it
+with `font-display: swap` and the locale-aware system font stack for CJK text.
+Licensed under SIL Open Font License 1.1. See `SourceSans3-OFL.txt`.
 
 # Quicksand
 
