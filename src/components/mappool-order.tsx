@@ -184,7 +184,6 @@ export function MappoolOrder({
   entries,
   editable,
   actionsHost,
-  fmModeLabel,
   onFeedback,
   renderActions,
   renderNote,
@@ -197,7 +196,6 @@ export function MappoolOrder({
   entries: Entry[];
   editable: boolean;
   actionsHost: HTMLElement | null;
-  fmModeLabel?: string | null;
   onFeedback: (message: string, failed?: boolean) => void;
   renderActions: (entry: Entry, disabled: boolean) => ReactNode;
   renderNote?: (entry: Entry) => ReactNode;
@@ -456,7 +454,7 @@ export function MappoolOrder({
           );
           const m = entry.metadata;
           const note = renderNote?.(entry);
-          const hasChips = Boolean(note || fmModeLabel || entry.downloadMirror);
+          const hasChips = Boolean(note || entry.downloadMirror);
           const tray = renderTray?.(entry);
           return (
             <li
@@ -572,11 +570,6 @@ export function MappoolOrder({
                         {hasChips && (
                           <div className="mappool-slot-chips-row">
                             {note}
-                            {fmModeLabel && (
-                              <span className="mappool-calc-chip">
-                                {fmModeLabel}
-                              </span>
-                            )}
                             {entry.downloadMirror && (
                               <span className="mappool-calc-chip">
                                 {tr("Download mirror")}
