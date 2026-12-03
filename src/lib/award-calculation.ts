@@ -234,6 +234,9 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
     version: stored?.version ?? 0,
     ...configuration,
     tiers,
+    selectedPlayerIds: [
+      ...new Set([...captainIds, ...picks.map((pick) => pick.playerId)]),
+    ],
     participants,
     reports,
     releases,

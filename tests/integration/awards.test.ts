@@ -151,6 +151,10 @@ describe.skipIf(!url)("edition weekly award review and publication", () => {
       })
       .returning();
     let data = await awardWorkspace(admin, "test-cup");
+    expect(data.selectedPlayerIds).toEqual(
+      expect.arrayContaining([seeded.home.captainId, seeded.home.memberId]),
+    );
+    expect(data.selectedPlayerIds).not.toContain(seeded.away.memberId);
     expect(data.tiers).toContainEqual({
       userId: seeded.home.memberId,
       tier: 1,
@@ -211,6 +215,7 @@ describe.skipIf(!url)("edition weekly award review and publication", () => {
       .set({ voidedAt: new Date() })
       .where(eq(draftPicks.id, pick.id));
     data = await awardWorkspace(admin, "test-cup");
+    expect(data.selectedPlayerIds).not.toContain(seeded.home.memberId);
     expect(data.tiers.filter((t) => t.tier > 0)).toEqual([]);
     expect(data.reports[0].rookie).toEqual([]);
     expect((await publicAwards("test-cup"))![0]).toMatchObject({

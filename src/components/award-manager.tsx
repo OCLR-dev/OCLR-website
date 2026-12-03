@@ -62,9 +62,14 @@ export function AwardManager({ initial }: { initial: Data }) {
     () => new Map(data.tiers.map((entry) => [entry.userId, entry.tier])),
     [data.tiers],
   );
+  const tierParticipants = useMemo(() => {
+    // Older saved-read responses only identify players with a known Tier.
+    const selectedIds = new Set(data.selectedPlayerIds ?? tierByUser.keys());
+    return data.participants.filter(({ userId }) => selectedIds.has(userId));
+  }, [data.participants, data.selectedPlayerIds, tierByUser]);
   const tierOptions = useMemo(() => {
     const labels = new Set<string>();
-    for (const participant of data.participants) {
+    for (const participant of tierParticipants) {
       labels.add(awardTierLabel(tierByUser.get(participant.userId)));
     }
     return [...labels].sort((a, b) => {
@@ -74,10 +79,10 @@ export function AwardManager({ initial }: { initial: Data }) {
       if (b === "—") return -1;
       return a.localeCompare(b, "en", { numeric: true });
     });
-  }, [data.participants, tierByUser]);
+  }, [tierParticipants, tierByUser]);
   const filteredParticipants = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return data.participants.filter((participant) => {
+    return tierParticipants.filter((participant) => {
       if (
         needle &&
         !`${participant.username} ${participant.userId}`
@@ -93,7 +98,7 @@ export function AwardManager({ initial }: { initial: Data }) {
       }
       return true;
     });
-  }, [data.participants, query, tierByUser, tierFilter]);
+  }, [tierParticipants, query, tierByUser, tierFilter]);
 
   const dirty =
     JSON.stringify(weeks) !== JSON.stringify(data.weeks) ||
@@ -656,7 +661,7 @@ export function AwardManager({ initial }: { initial: Data }) {
               {tr("{value0} weeks", { value0: weeks.length })}
             </span>
             <span className={styles.summaryBadge}>
-              {data.participants.length} {tr("Players")}
+              {tierParticipants.length} {tr("Players")}
             </span>
             {dirty && (
               <span className={styles.summaryBadge} data-tone="warning">
@@ -816,7 +821,7 @@ export function AwardManager({ initial }: { initial: Data }) {
                 )}
               </div>
               <span className={styles.playerCount}>
-                {filteredParticipants.length} / {data.participants.length}
+                {filteredParticipants.length} / {tierParticipants.length}
               </span>
             </div>
             <div className={styles.playerScroll}>

@@ -166,6 +166,7 @@ export type StaffWorkspaceReadContracts = {
   } & DraftRecords;
   awardWorkspace: {
     tiers: AwardTier[];
+    selectedPlayerIds?: number[];
     participants: {
       userId: number;
       username: string;
