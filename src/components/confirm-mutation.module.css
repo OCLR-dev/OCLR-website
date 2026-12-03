@@ -1,37 +1,197 @@
-dialog.dialog[open] {
-  display: grid;
-  gap: 1rem;
-  width: min(29rem, calc(100% - 2rem));
-  padding: clamp(1rem, 4vw, 1.5rem);
+dialog.dialog {
+  width: min(29rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 2.5rem);
+  padding: 0;
+  border: 1px solid var(--site-border);
+  border-top: 3px solid var(--site-accent);
+  border-radius: 1.05rem;
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  box-shadow: 0 22px 54px var(--site-dialog-shadow, rgba(24, 18, 31, 0.24));
+  overflow: hidden;
+  text-align: start;
 }
 
-.heading,
-.content {
-  display: grid;
-  gap: 0.5rem;
+dialog.dialog[data-tone="danger"] {
+  border-top-color: var(--site-danger, #be2640);
+}
+
+dialog.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: var(--site-raised);
+  border-bottom: 1px solid var(--site-border);
+  flex-shrink: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.heading > :is(h2, p),
+.titleWrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.iconBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 0.6rem;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--site-tint);
+  color: var(--site-accent);
+  border: 1px solid
+    color-mix(in srgb, var(--site-accent) 22%, var(--site-border));
+}
+
+dialog.dialog[data-tone="danger"] .iconBadge {
+  background: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 11%,
+    var(--site-surface)
+  );
+  color: var(--site-danger, #be2640);
+  border-color: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 32%,
+    var(--site-border)
+  );
+}
+
+.titleStack {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.titleStack > :is(h2, p),
 .content > p {
   margin: 0;
 }
 
-.heading h2 {
-  font-size: var(--text-heading);
+.titleStack h2 {
+  font-size: 0.96rem;
+  font-weight: 850;
   line-height: 1.3;
+  color: var(--site-foreground);
+}
+
+.titleStack p {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--site-muted);
+}
+
+.dialog button.closeBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid var(--site-border);
+  border-radius: 0.5rem;
+  background: var(--site-surface);
+  color: var(--site-secondary-text, var(--site-foreground));
+  box-shadow: none;
+  transform: none;
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.dialog button.closeBtn:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+.content {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 0.88rem 1rem;
+  background: var(--site-background);
+  overflow-wrap: anywhere;
 }
 
 .dialog .footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
   margin: 0;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--site-border, currentColor);
+  padding: 0.72rem 1rem;
+  background: var(--site-surface);
+  border-top: 1px solid var(--site-border);
+  flex-shrink: 0;
 }
 
 .dialog .footer > button {
-  min-height: 2.75rem;
-  padding-inline: 0.875rem;
+  min-height: 2.35rem;
+  padding: 0.38rem 0.92rem;
+  border-radius: 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.dialog .footer > button.dangerConfirm {
+  background: var(--site-danger, #be2640);
+  border-color: var(--site-danger, #be2640);
+  color: #ffffff;
+}
+
+:global(html[data-theme="dark"]) .dialog .footer > button.dangerConfirm {
+  background: #c42843;
+  border-color: #d93b56;
+  color: #ffffff;
+}
+
+.dialog .footer > button.dangerConfirm:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--site-danger, #be2640) 86%, #000000);
+  border-color: color-mix(in srgb, var(--site-danger, #be2640) 86%, #000000);
+  color: #ffffff;
+}
+
+:global(html[data-theme="dark"])
+  .dialog
+  .footer
+  > button.dangerConfirm:hover:not(:disabled) {
+  background: #d93652;
+  border-color: #e84b66;
+  color: #ffffff;
+}
+
+.dialog .footer > button.dangerConfirm:disabled {
+  opacity: 0.48;
+}
+
+@media (pointer: coarse) {
+  .dialog button.closeBtn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
 }

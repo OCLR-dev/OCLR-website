@@ -27,6 +27,7 @@ export function ConfirmMutation({
   requireConfirmation = true,
   canConfirm = true,
   confirmLabel,
+  destructive,
   disabled = false,
   loadingFeedback = "region",
   icon,
@@ -47,6 +48,7 @@ export function ConfirmMutation({
   requireConfirmation?: boolean;
   canConfirm?: boolean;
   confirmLabel?: string;
+  destructive?: boolean;
   disabled?: boolean;
   loadingFeedback?: "region" | "button";
   icon?: ReactNode;
@@ -63,6 +65,12 @@ export function ConfirmMutation({
   const [requestPending, setPending] = useState(false);
   const [error, setError] = useState("");
   const pending = requestPending || refreshing;
+  const isDestructive =
+    destructive ??
+    (/\b(destructive-action|role-revoke)\b/.test(className) ||
+      /(?:^|_)(delete|remove|revoke|purge|reset|withdraw|clear|discard)(?:$|_)/i.test(
+        String(payload.action ?? ""),
+      ));
   const inlineLoading =
     loadingFeedback === "button" || (!!icon && !requireConfirmation);
   useEffect(() => {
@@ -151,6 +159,7 @@ export function ConfirmMutation({
         <dialog
           ref={dialog}
           className={styles.dialog}
+          data-tone={isDestructive ? "danger" : "neutral"}
           aria-labelledby={`${id}-title`}
           aria-describedby={description ? `${id}-description` : undefined}
           onCancel={(event) => {
@@ -159,12 +168,57 @@ export function ConfirmMutation({
         >
           {(requestPending || (refreshing && !!error)) && <LoadingRegion />}
           <header className={styles.heading}>
-            <h2 id={`${id}-title`}>{tr(title)}</h2>
-            {description && (
-              <p id={`${id}-description`} className="muted">
-                {tr(description)}
-              </p>
-            )}
+            <div className={styles.titleWrap}>
+              <span className={styles.iconBadge} aria-hidden="true">
+                {isDestructive ? (
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                ) : (
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                )}
+              </span>
+              <div className={styles.titleStack}>
+                <h2 id={`${id}-title`}>{tr(title)}</h2>
+                {description && (
+                  <p id={`${id}-description`} className="muted">
+                    {tr(description)}
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`secondary ${styles.closeBtn}`}
+              aria-label={tr("Close")}
+              disabled={pending}
+              onClick={() => dialog.current?.close()}
+            >
+              {"×"}
+            </button>
           </header>
           {(children || error) && (
             <div className={styles.content}>
@@ -187,6 +241,7 @@ export function ConfirmMutation({
             </button>
             <button
               type="button"
+              className={isDestructive ? styles.dangerConfirm : undefined}
               aria-busy={pending}
               disabled={readOnly || disabled || pending || !canConfirm}
               onClick={confirm}

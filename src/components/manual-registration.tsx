@@ -122,194 +122,222 @@ export function ManualRegistration({
       )}
       <dialog
         ref={dialog}
+        className="oclr-dialog oclr-dialog--md"
         aria-labelledby={`${id}-title`}
         onClose={reset}
         onCancel={(event) => {
           if (pending === "save") event.preventDefault();
         }}
       >
-        <h2 id={`${id}-title`}>{tr("Add registrant")}</h2>
-        <p className="manual-edition">
-          <strong>{edition.name}</strong>
-        </p>
-        <form className="form-stack" onSubmit={submit}>
-          {preview?.verification && (
-            <>
-              <EligibilitySummary value={preview.verification} />
-              {preview.verification.status !== "pass" && (
-                <label className="check-field">
-                  <input
-                    required
-                    type="checkbox"
-                    checked={eligibilityOverride}
-                    onChange={(e) => setEligibilityOverride(e.target.checked)}
-                  />
-                  <span>
-                    {tr(
-                      "I approve a staff exception to the automatic eligibility limits.",
-                    )}
-                  </span>
-                </label>
-              )}
-            </>
-          )}
-          <label className="field">
-            <span>{tr("Input type")}</span>
-            <select
-              value={inputType}
-              disabled={!!pending}
-              onChange={(event) => {
-                setInputType(event.target.value as typeof inputType);
-                setPreview(null);
-                setError("");
-                setPublished(false);
-                setOverride(false);
-                setEligibilityOverride(false);
-                setReason("");
-              }}
-            >
-              <option value="id">{tr("Numeric ID or profile URL")}</option>
-              <option value="username">
-                {tr("osu! username (including numeric names)")}
-              </option>
-            </select>
-          </label>
-          <label className="field">
-            <span>
-              {inputType === "username"
-                ? tr("Current osu! username")
-                : tr("osu! profile ID or URL")}
-            </span>
-            <input
-              required
-              maxLength={300}
-              value={input}
-              disabled={pending === "save"}
-              onChange={(event) => {
-                generation.current++;
-                request.current?.abort();
-                setPending(null);
-                setPreview(null);
-                setError("");
-                setPublished(false);
-                setOverride(false);
-                setEligibilityOverride(false);
-                setReason("");
-                setInput(event.target.value);
-              }}
-            />
-          </label>
-          {preview && (
-            <>
-              <div className="registration-player manual-identity">
-                <Avatar
-                  osuId={preview.profile.osuId}
-                  username={preview.profile.username}
-                  avatarUrl={preview.profile.avatarUrl ?? undefined}
-                />
-                <div>
-                  <a
-                    href={preview.profile.canonicalUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {preview.profile.username}
-                  </a>
-                  <p className="small muted">
-                    {tr("osu! ID")} {preview.profile.osuId}
-                  </p>
-                </div>
+        <form className="oclr-dialog-form" onSubmit={submit}>
+          <header className="oclr-dialog-header">
+            <div className="oclr-dialog-title-stack">
+              <div className="oclr-dialog-title-row">
+                <h2 id={`${id}-title`}>{tr("Add registrant")}</h2>
+                <span className="oclr-dialog-pill manual-edition">
+                  {edition.name}
+                </span>
               </div>
-              {preview.existing && (
-                <p className="notice">
-                  {tr(
-                    "This player already has a registration for this tournament. Review the existing entry.",
-                  )}{" "}
-                  <a
-                    href={`/admin/tournaments/${edition.slug}/registrations?status=&q=${preview.profile.osuId}`}
-                  >
-                    {tr("View existing registration")}
-                  </a>
-                </p>
-              )}
-              <p className="small muted">
-                {tr(
-                  "Staff-assisted entry. No player answers or acknowledgments are recorded.",
-                )}
-              </p>
-              <label className="field">
-                <span>{tr("Initial status")}</span>
-                <select
-                  value={status}
-                  disabled={pending === "save"}
-                  onChange={(e) => {
-                    setStatus(e.target.value as typeof status);
-                    setPublished(false);
-                  }}
-                >
-                  <option value="pending">{tr("Pending")}</option>
-                  <option value="accepted">{tr("Accepted")}</option>
-                </select>
-              </label>
-              {status === "accepted" && (
-                <label className="check-field">
-                  <input
-                    type="checkbox"
-                    checked={published}
-                    disabled={pending === "save"}
-                    onChange={(e) => setPublished(e.target.checked)}
-                  />
-                  <span>
-                    {tr(
-                      "I approve acceptance and publication of this player's basic identity in this tournament's public Players directory. No team or captain is assigned.",
-                    )}
-                  </span>
-                </label>
-              )}
-              {preview.edition.outsideWindow && (
-                <section className="notice form-stack">
-                  <strong>{tr("Registration-window exception")}</strong>
+            </div>
+            <button
+              type="button"
+              className="secondary oclr-dialog-close"
+              aria-label={tr("Close")}
+              disabled={pending === "save"}
+              onClick={() => dialog.current?.close()}
+            >
+              {"×"}
+            </button>
+          </header>
+          <div className="oclr-dialog-body">
+            {preview?.verification && (
+              <div className="oclr-dialog-card">
+                <EligibilitySummary value={preview.verification} />
+                {preview.verification.status !== "pass" && (
                   <label className="check-field">
                     <input
+                      required
                       type="checkbox"
-                      checked={override}
-                      disabled={pending === "save"}
-                      onChange={(e) => setOverride(e.target.checked)}
+                      checked={eligibilityOverride}
+                      onChange={(e) => setEligibilityOverride(e.target.checked)}
                     />
                     <span>
                       {tr(
-                        "I authorize this enrollment outside the public registration window. Public registration stays unchanged.",
+                        "I approve a staff exception to the automatic eligibility limits.",
                       )}
                     </span>
                   </label>
-                  <label className="field">
-                    <span>{tr("Enrollment exception explanation")}</span>
-                    <textarea
-                      maxLength={1000}
-                      value={reason}
-                      disabled={pending === "save"}
-                      onChange={(e) => setReason(e.target.value)}
-                    />
-                  </label>
-                </section>
-              )}
-            </>
-          )}
-          {inputType === "username" && (
-            <InfoNote>
-              <p className="small muted">
-                {tr(
-                  "Use the current official username. Previous names are not accepted; use the numeric ID if the name changed.",
                 )}
+              </div>
+            )}
+            <div className="oclr-dialog-card">
+              <label className="field">
+                <span>{tr("Input type")}</span>
+                <select
+                  value={inputType}
+                  disabled={!!pending}
+                  onChange={(event) => {
+                    setInputType(event.target.value as typeof inputType);
+                    setPreview(null);
+                    setError("");
+                    setPublished(false);
+                    setOverride(false);
+                    setEligibilityOverride(false);
+                    setReason("");
+                  }}
+                >
+                  <option value="id">{tr("Numeric ID or profile URL")}</option>
+                  <option value="username">
+                    {tr("osu! username (including numeric names)")}
+                  </option>
+                </select>
+              </label>
+              <label className="field">
+                <span>
+                  {inputType === "username"
+                    ? tr("Current osu! username")
+                    : tr("osu! profile ID or URL")}
+                </span>
+                <input
+                  required
+                  maxLength={300}
+                  value={input}
+                  disabled={pending === "save"}
+                  onChange={(event) => {
+                    generation.current++;
+                    request.current?.abort();
+                    setPending(null);
+                    setPreview(null);
+                    setError("");
+                    setPublished(false);
+                    setOverride(false);
+                    setEligibilityOverride(false);
+                    setReason("");
+                    setInput(event.target.value);
+                  }}
+                />
+              </label>
+              {inputType === "username" && (
+                <InfoNote>
+                  <p className="small muted">
+                    {tr(
+                      "Use the current official username. Previous names are not accepted; use the numeric ID if the name changed.",
+                    )}
+                  </p>
+                </InfoNote>
+              )}
+            </div>
+            {preview && (
+              <div className="oclr-dialog-card">
+                <div className="registration-player manual-identity">
+                  <Avatar
+                    osuId={preview.profile.osuId}
+                    username={preview.profile.username}
+                    avatarUrl={preview.profile.avatarUrl ?? undefined}
+                  />
+                  <div>
+                    <a
+                      href={preview.profile.canonicalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {preview.profile.username}
+                    </a>
+                    <p className="small muted">
+                      {tr("osu! ID")} {preview.profile.osuId}
+                    </p>
+                  </div>
+                </div>
+                {preview.existing && (
+                  <p className="notice">
+                    {tr(
+                      "This player already has a registration for this tournament. Review the existing entry.",
+                    )}{" "}
+                    <a
+                      href={`/admin/tournaments/${edition.slug}/registrations?status=&q=${preview.profile.osuId}`}
+                    >
+                      {tr("View existing registration")}
+                    </a>
+                  </p>
+                )}
+                <p className="small muted">
+                  {tr(
+                    "Staff-assisted entry. No player answers or acknowledgments are recorded.",
+                  )}
+                </p>
+                <label className="field">
+                  <span>{tr("Initial status")}</span>
+                  <select
+                    value={status}
+                    disabled={pending === "save"}
+                    onChange={(e) => {
+                      setStatus(e.target.value as typeof status);
+                      setPublished(false);
+                    }}
+                  >
+                    <option value="pending">{tr("Pending")}</option>
+                    <option value="accepted">{tr("Accepted")}</option>
+                  </select>
+                </label>
+                {status === "accepted" && (
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={published}
+                      disabled={pending === "save"}
+                      onChange={(e) => setPublished(e.target.checked)}
+                    />
+                    <span>
+                      {tr(
+                        "I approve acceptance and publication of this player's basic identity in this tournament's public Players directory. No team or captain is assigned.",
+                      )}
+                    </span>
+                  </label>
+                )}
+                {preview.edition.outsideWindow && (
+                  <section className="notice form-stack">
+                    <strong>{tr("Registration-window exception")}</strong>
+                    <label className="check-field">
+                      <input
+                        type="checkbox"
+                        checked={override}
+                        disabled={pending === "save"}
+                        onChange={(e) => setOverride(e.target.checked)}
+                      />
+                      <span>
+                        {tr(
+                          "I authorize this enrollment outside the public registration window. Public registration stays unchanged.",
+                        )}
+                      </span>
+                    </label>
+                    <label className="field">
+                      <span>{tr("Enrollment exception explanation")}</span>
+                      <textarea
+                        maxLength={1000}
+                        value={reason}
+                        disabled={pending === "save"}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </label>
+                  </section>
+                )}
+              </div>
+            )}
+            {error && (
+              <p role="alert" className="notice error-text">
+                {tr(error)}
               </p>
-            </InfoNote>
-          )}
-          {error && (
-            <p role="alert" className="notice error-text">
-              {tr(error)}
-            </p>
-          )}
-          <div className="actions">
+            )}
+          </div>
+          <footer className="actions oclr-dialog-footer">
+            <button
+              type="button"
+              className="secondary"
+              disabled={pending === "save"}
+              onClick={() => dialog.current?.close()}
+            >
+              {tr("Cancel")}
+            </button>
             <button
               disabled={
                 !!pending ||
@@ -329,15 +357,7 @@ export function ManualRegistration({
                     ? tr("Add registrant")
                     : tr("Verify player")}
             </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={pending === "save"}
-              onClick={() => dialog.current?.close()}
-            >
-              {tr("Cancel")}
-            </button>
-          </div>
+          </footer>
         </form>
       </dialog>
     </>

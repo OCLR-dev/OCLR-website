@@ -10,6 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
+import { slotCategory } from "@/lib/mappool-model";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import { SignedMessageBoard } from "./player-message-board";
 
@@ -41,6 +42,7 @@ export function MappoolReviewButton({
   const dialog = useRef<HTMLDialogElement>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const open = host !== null;
+  const category = slotCategory(slot) ?? undefined;
   const average = summary?.average.toLocaleString(tr.locale, {
     maximumFractionDigits: 2,
   });
@@ -94,24 +96,34 @@ export function MappoolReviewButton({
               trigger.current?.focus({ preventScroll: true });
             }}
           >
-            <header>
-              <div>
-                <p className="map-review-kicker">
-                  {tr("Review map {value0}", { value0: slot })}
-                </p>
-                <h2 id={`${id}-title`} title={title}>
-                  {title}
-                </h2>
-                <p id={`${id}-map`} className="muted" title={difficulty}>
-                  {difficulty}
-                </p>
+            <header className="map-review-header">
+              <div className="map-review-title-wrap">
+                <span
+                  className="map-review-slot-badge"
+                  data-category={category}
+                  aria-hidden="true"
+                >
+                  {slot}
+                </span>
+                <div className="map-review-title-stack">
+                  <p className="map-review-kicker">
+                    {tr("Review map {value0}", { value0: slot })}
+                  </p>
+                  <h2 id={`${id}-title`} title={title}>
+                    {title}
+                  </h2>
+                  <p id={`${id}-map`} className="muted" title={difficulty}>
+                    {difficulty}
+                  </p>
+                </div>
               </div>
               <button
-                className="secondary"
+                className="secondary map-review-close"
                 type="button"
+                aria-label={tr("Close")}
                 onClick={() => dialog.current?.close()}
               >
-                {tr("Close")}
+                {"×"}
               </button>
             </header>
             <div className="map-review-content">
