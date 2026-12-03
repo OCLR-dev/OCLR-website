@@ -408,7 +408,6 @@ async function seed() {
       editionSlug: slug,
       roundId,
       name: "半决赛 · 演示图池",
-      fmMode: "free_mod",
       publishedAt: day(-3),
     });
     const slots = [

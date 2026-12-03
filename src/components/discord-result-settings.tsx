@@ -362,11 +362,11 @@ export function DiscordResultSettingsForm({
         </div>
       )}
       {saved.recent.length > 0 && (
-        <section className="settings-card form-stack">
-          <div className={styles.cardHeader}>
-            <h3 className={styles.cardTitle}>
+        <details className="settings-card">
+          <summary className={styles.deliverySummary}>
+            <span className={styles.cardTitle}>
               {tr("Recent Discord deliveries")}
-            </h3>
+            </span>
             {saved.attentionCount > 0 && (
               <span className={styles.metaPill} data-tone="warn">
                 {tr("{count} Discord deliveries need review", {
@@ -374,7 +374,7 @@ export function DiscordResultSettingsForm({
                 })}
               </span>
             )}
-          </div>
+          </summary>
           <ul className={styles.deliveryList}>
             {saved.recent.map((delivery, index) => (
               <li
@@ -425,7 +425,7 @@ export function DiscordResultSettingsForm({
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
     </form>
   );

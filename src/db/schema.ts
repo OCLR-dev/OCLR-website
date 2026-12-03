@@ -412,8 +412,11 @@ export const registrationStatus = pgEnum("registration_status", [
   "rejected",
   "withdrawn",
 ]);
+export const fmMode = pgEnum("fm_mode", ["free_mod", "force_mod"]);
 export const editionState = pgTable("edition_state", {
   slug: text("slug").primaryKey(),
+  fmMode: fmMode("fm_mode").notNull().default("free_mod"),
+  fmRestrictions: text("fm_restrictions").notNull().default(""),
   configuration:
     jsonb("configuration").$type<
       import("../lib/editions").EditionConfiguration
@@ -1093,7 +1096,6 @@ export const mappoolCategory = pgEnum("mappool_category", [
   "FM",
   "TB",
 ]);
-export const fmMode = pgEnum("fm_mode", ["free_mod", "force_mod"]);
 export const mappools = pgTable(
   "mappools",
   {
@@ -1101,6 +1103,7 @@ export const mappools = pgTable(
     editionSlug: text("edition_slug").notNull(),
     roundId: uuid("round_id").notNull(),
     name: text("name").notNull(),
+    // Kept for legacy practice records and migration history.
     fmMode: fmMode("fm_mode"),
     fmRestrictions: text("fm_restrictions").notNull().default(""),
     mappackUrl: text("mappack_url"),

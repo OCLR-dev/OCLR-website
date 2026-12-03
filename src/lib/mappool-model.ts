@@ -36,6 +36,11 @@ export const fmModeNames = {
   free_mod: "Free Mod",
   force_mod: "Force Mod",
 } as const;
+export type FmPolicy = {
+  fmMode: keyof typeof fmModeNames;
+  fmRestrictions: string;
+};
+
 export function fmPolicyName(mode: string | null | undefined) {
   return mode === "free_mod"
     ? fmModeNames.free_mod

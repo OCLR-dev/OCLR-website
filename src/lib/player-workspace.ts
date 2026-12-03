@@ -204,8 +204,21 @@ export async function playerPracticeWorkspace(
               ),
             )
         : [];
+    const [legacyPoolPolicy] =
+      selected && records.length
+        ? await db()
+            .select({
+              fmMode: mappools.fmMode,
+              fmRestrictions: mappools.fmRestrictions,
+            })
+            .from(mappools)
+            .where(
+              and(eq(mappools.id, selected.id), eq(mappools.editionSlug, slug)),
+            )
+        : [];
     const policies = [
       selected,
+      legacyPoolPolicy,
       ...legacyPolicies.flatMap((event) => [event.before, event.after]),
     ].flatMap((value) => {
       const parsed = z
@@ -365,9 +378,14 @@ export async function playerPracticeCommand(
     checkWritable(c);
     assertUserWriteChannel();
     const [entry] = await tx
-      .select({ entry: mappoolEntries, pool: mappools })
+      .select({
+        entry: mappoolEntries,
+        fmMode: editionState.fmMode,
+        fmRestrictions: editionState.fmRestrictions,
+      })
       .from(mappoolEntries)
       .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
+      .innerJoin(editionState, eq(editionState.slug, mappools.editionSlug))
       .where(
         and(
           eq(mappoolEntries.id, p.entryId),
@@ -406,8 +424,8 @@ export async function playerPracticeCommand(
     const key = digest(
       practiceContextValue({
         ...entry.entry,
-        fmMode: entry.pool.fmMode,
-        fmRestrictions: entry.pool.fmRestrictions,
+        fmMode: entry.fmMode,
+        fmRestrictions: entry.fmRestrictions,
       }),
     );
     if (key !== p.expectedContext)

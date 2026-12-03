@@ -11672,6 +11672,39 @@
       "tournamentForAdmin": {
         "type": "object",
         "properties": {
+          "fmPolicy": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fmMode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "free_mod"
+                      },
+                      {
+                        "type": "string",
+                        "const": "force_mod"
+                      }
+                    ]
+                  },
+                  "fmRestrictions": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fmMode",
+                  "fmRestrictions"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
           "applications": {
             "type": "number"
           },
@@ -24534,24 +24567,6 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 80
-                      },
-                      "fmMode": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "enum": [
-                              "free_mod",
-                              "force_mod"
-                            ]
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "fmRestrictions": {
-                        "type": "string",
-                        "maxLength": 2000
                       }
                     },
                     "required": [
@@ -24559,9 +24574,7 @@
                       "poolId",
                       "expectedVersion",
                       "action",
-                      "name",
-                      "fmMode",
-                      "fmRestrictions"
+                      "name"
                     ],
                     "additionalProperties": false
                   },
@@ -37167,6 +37180,27 @@
                           "live",
                           "completed"
                         ]
+                      },
+                      "fmPolicy": {
+                        "type": "object",
+                        "properties": {
+                          "fmMode": {
+                            "type": "string",
+                            "enum": [
+                              "free_mod",
+                              "force_mod"
+                            ]
+                          },
+                          "fmRestrictions": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "fmMode",
+                          "fmRestrictions"
+                        ],
+                        "additionalProperties": false
                       },
                       "coachesEnabled": {
                         "type": "boolean"

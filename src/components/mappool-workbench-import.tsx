@@ -104,7 +104,6 @@ export function buildWorkbenchImportPlan(
     "category" | "position" | "beatmapId"
   >[],
   targetModOverrides: Readonly<Record<string, MappoolCategory>>,
-  fmEnabled: boolean,
 ) {
   const maxByMod: Record<MappoolCategory, number> = {
     NM: 0,
@@ -127,7 +126,6 @@ export function buildWorkbenchImportPlan(
     { category: MappoolCategory; position: number; slot: string }
   >();
   const rows: string[] = [];
-  let hasBlockedFm = false;
 
   for (const id of selectedIds.slice(0, mappoolBatchSelectionLimit)) {
     const candidate = candidateById.get(id);
@@ -136,10 +134,6 @@ export function buildWorkbenchImportPlan(
       candidate.category === "unassigned"
         ? (targetModOverrides[candidate.id] ?? "NM")
         : candidate.category;
-    if (category === "FM" && !fmEnabled) {
-      hasBlockedFm = true;
-      continue;
-    }
     maxByMod[category] += 1;
     const position = maxByMod[category];
     const slot = slotLabel(category, position);
@@ -147,7 +141,7 @@ export function buildWorkbenchImportPlan(
     rows.push(`${slot} ${candidate.beatmapId}`);
   }
 
-  return { assignments, text: rows.join("\n"), hasBlockedFm };
+  return { assignments, text: rows.join("\n") };
 }
 
 function candidatePrimaryDisplay(candidate: Candidate) {
@@ -263,8 +257,6 @@ export function MappoolWorkbenchImport({
       ? "all"
       : stageFilter;
 
-  const fmEnabled = Boolean(pool.fmMode);
-
   const { visible, counts } = useMemo(
     () =>
       filterWorkbenchCandidates(workspace?.candidates ?? [], {
@@ -291,23 +283,14 @@ export function MappoolWorkbenchImport({
         workspace?.candidates ?? [],
         entries,
         overrides,
-        fmEnabled,
       ),
-    [selectedIds, workspace, entries, overrides, fmEnabled],
+    [selectedIds, workspace, entries, overrides],
   );
 
   const selectableVisible = useMemo(
     () =>
-      visible.filter((candidate) => {
-        if (existingBeatmaps.has(candidate.beatmapId)) return false;
-        const targetMod: MappoolCategory =
-          candidate.category === "unassigned"
-            ? (overrides[candidate.id] ?? "NM")
-            : candidate.category;
-        if (targetMod === "FM" && !fmEnabled) return false;
-        return true;
-      }),
-    [visible, existingBeatmaps, overrides, fmEnabled],
+      visible.filter((candidate) => !existingBeatmaps.has(candidate.beatmapId)),
+    [visible, existingBeatmaps],
   );
 
   const activeStageLabel =
@@ -318,9 +301,6 @@ export function MappoolWorkbenchImport({
         : (roundNameById.get(effectiveStageFilter) ?? roundName);
 
   const assignedCount = plan.assignments.size;
-  const availableTargetMods = mappoolSlotOrder.filter(
-    (category) => category !== "FM" || fmEnabled,
-  );
 
   return (
     <ReadOnlyFields>
@@ -436,13 +416,6 @@ export function MappoolWorkbenchImport({
               {tr("Reset filters")}
             </button>
           </div>
-          {!fmEnabled && (
-            <p className="muted small mappool-wb-fm-note">
-              {tr(
-                "FM is disabled for this pool. Enable Free Mod or Force Mod in pool settings before importing FM candidates.",
-              )}
-            </p>
-          )}
         </div>
 
         <div className="mappool-wb-list-toolbar">
@@ -519,10 +492,8 @@ export function MappoolWorkbenchImport({
                   candidate.category === "unassigned"
                     ? (overrides[candidate.id] ?? "NM")
                     : candidate.category;
-                const blockedFm = targetMod === "FM" && !fmEnabled;
                 const disabled =
                   Boolean(existingSlot) ||
-                  blockedFm ||
                   (!selected &&
                     selectedIds.length >= mappoolBatchSelectionLimit);
                 const display = candidatePrimaryDisplay(candidate);
@@ -590,11 +561,6 @@ export function MappoolWorkbenchImport({
                         {existingSlot && (
                           <span className="mappool-wb-inpool-badge">
                             {tr("In pool · {slot}", { slot: existingSlot })}
-                          </span>
-                        )}
-                        {blockedFm && !existingSlot && (
-                          <span className="mappool-wb-warn-badge">
-                            {tr("FM disabled")}
                           </span>
                         )}
                       </div>
@@ -677,7 +643,7 @@ export function MappoolWorkbenchImport({
                                 }))
                               }
                             >
-                              {availableTargetMods.map((category) => (
+                              {mappoolSlotOrder.map((category) => (
                                 <option key={category} value={category}>
                                   {tr("Import as {mod}", { mod: category })}
                                 </option>

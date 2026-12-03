@@ -198,19 +198,29 @@ async function databaseTournamentForAdmin(
   actor: User,
   slug: string,
 ): Promise<TournamentForAdmin> {
-  await assertReadCapability(actor, "configure_tournament", slug);
-  const row = await readTournament(slug);
-  if (!row) throw new HttpError(404, "Tournament not found.");
-  const [applications] = await db()
-    .select({ count: sql<number>`count(*)::int` })
-    .from(registrations)
-    .where(eq(registrations.editionSlug, slug));
-  return {
-    ...row,
-    applications: applications.count,
-    readiness: tournamentReadiness(row.edition, row.registrationPaused),
-    links: tournamentLinks(await staffAccess(actor), slug),
-  };
+  return db().transaction(
+    async (tx) => {
+      await assertReadCapability(actor, "configure_tournament", slug, tx);
+      const [state] = await archiveEditionStates(tx, false, slug);
+      const row = state && storedEdition(state);
+      if (!row) throw new HttpError(404, "Tournament not found.");
+      const [applications] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(registrations)
+        .where(eq(registrations.editionSlug, slug));
+      return {
+        ...row,
+        fmPolicy: {
+          fmMode: state.fmMode,
+          fmRestrictions: state.fmRestrictions,
+        },
+        applications: applications.count,
+        readiness: tournamentReadiness(row.edition, row.registrationPaused),
+        links: tournamentLinks(await staffAccess(actor, tx), slug),
+      };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
 }
 export async function tournamentForAdmin(
   actor: User,

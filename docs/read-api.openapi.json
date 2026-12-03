@@ -26741,6 +26741,25 @@
       "tournamentForAdmin": {
         "type": "object",
         "properties": {
+          "fmPolicy": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              {
+                "type": "object",
+                "properties": {
+                  "fmMode": {
+                    "anyOf": [
+                      { "type": "string", "const": "free_mod" },
+                      { "type": "string", "const": "force_mod" }
+                    ]
+                  },
+                  "fmRestrictions": { "type": "string" }
+                },
+                "required": ["fmMode", "fmRestrictions"],
+                "additionalProperties": false
+              }
+            ]
+          },
           "applications": { "type": "number" },
           "readiness": {
             "type": "array",

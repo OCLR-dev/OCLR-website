@@ -110,12 +110,13 @@ function streamSummary(stream: Stream, tr: AppTranslator): MatchSummary {
 function MatchBadge({ group, label }: Pick<MatchSummary, "group" | "label">) {
   return (
     <span className={styles.matchBadge}>
-      {group && (
+      {group ? (
         <span className={styles.groupBadge} data-group-tone={group.tone}>
-          {group.name}
+          {group.name} {label}
         </span>
+      ) : (
+        <span>{label}</span>
       )}
-      <span>{label}</span>
     </span>
   );
 }

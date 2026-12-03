@@ -18,6 +18,8 @@ import { statisticsArchiveKey } from "../../src/lib/archive-statistics-key";
 export function state(archive = statisticsArchive): ArchiveState {
   return {
     slug: archive.editionSlug,
+    fmMode: "free_mod",
+    fmRestrictions: "",
     configuration: {
       archive,
       ezScoreMultiplier: 1,

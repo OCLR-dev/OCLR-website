@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import {
   captains,
+  editionState,
   fixtureReferees,
   fixtures,
   mappoolEntries,
@@ -391,8 +392,15 @@ async function databaseFixtureForReview(
       );
     const [pool] = fixture.mappoolId
       ? await tx
-          .select()
+          .select({
+            id: mappools.id,
+            name: mappools.name,
+            version: mappools.version,
+            fmMode: editionState.fmMode,
+            fmRestrictions: editionState.fmRestrictions,
+          })
           .from(mappools)
+          .innerJoin(editionState, eq(editionState.slug, mappools.editionSlug))
           .where(eq(mappools.id, fixture.mappoolId))
       : [];
     const maps = pool

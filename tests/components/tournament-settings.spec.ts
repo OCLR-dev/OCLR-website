@@ -388,3 +388,43 @@ test("read-only save row keeps the action disabled", async ({ page }) => {
     page.locator(".general-settings .settings-save").getByRole("button"),
   ).toBeDisabled();
 });
+
+test("sends the edition FM policy with General settings", async ({ page }) => {
+  await page.route("**/api/admin/tournaments/test-cup", (route) =>
+    route.fulfill({ json: {} }),
+  );
+  await page.goto("/tournament-settings");
+  const mode = page.getByRole("combobox", { name: /^FM mode/ });
+  await expect(mode).toHaveValue("free_mod");
+  await mode.selectOption("force_mod");
+  await page.getByLabel("FM restrictions (optional)").fill("HD or HR");
+  const [request] = await Promise.all([
+    page.waitForRequest(
+      (r) =>
+        r.url().endsWith("/api/admin/tournaments/test-cup") &&
+        r.method() === "POST",
+    ),
+    page
+      .getByRole("button", { name: "Save general settings", exact: true })
+      .click(),
+  ]);
+  expect(request.postDataJSON()).toMatchObject({
+    action: "general",
+    expectedRevision: 4,
+    fmPolicy: { fmMode: "force_mod", fmRestrictions: "HD or HR" },
+  });
+});
+
+test("keeps delivery details closed while showing the attention count", async ({
+  page,
+}) => {
+  await page.goto("/tournament-settings?section=discord&deliveries");
+  const summary = page
+    .locator("summary")
+    .filter({ hasText: "Recent Discord deliveries" });
+  const delivery = page.getByRole("link", { name: /Synthetic delivery/ });
+  await expect(summary).toContainText("1 Discord deliveries need review");
+  await expect(delivery).toBeHidden();
+  await summary.press("Enter");
+  await expect(delivery).toBeVisible();
+});

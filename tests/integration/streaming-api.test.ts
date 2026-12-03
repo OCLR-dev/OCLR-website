@@ -733,8 +733,6 @@ describe.skipIf(!url)("streaming read channel #540", () => {
         poolId: pool.id,
         expectedVersion: 1,
         name: "Unreviewed change",
-        fmMode: null,
-        fmRestrictions: "",
         confirmed: true,
       }),
     ).rejects.toMatchObject({ status: 409 });

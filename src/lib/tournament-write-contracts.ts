@@ -104,6 +104,12 @@ const commandSchema = z.discriminatedUnion("action", [
       action: z.literal("general"),
       ...identity,
       status: shape.status,
+      fmPolicy: z
+        .strictObject({
+          fmMode: z.enum(["free_mod", "force_mod"]),
+          fmRestrictions: z.string().trim().max(2000),
+        })
+        .optional(),
       coachesEnabled: shape.coachesEnabled,
       ezScoreMultiplier: shape.ezScoreMultiplier,
       rosterCapacity: shape.rosterCapacity,

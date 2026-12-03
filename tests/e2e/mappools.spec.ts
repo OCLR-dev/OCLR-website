@@ -7,6 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { seedSession } from "./session";
 import { db, closeDb } from "../../src/db";
 import {
+  editionState,
   mappools,
   mappoolEntries,
   mappoolEvents,
@@ -15,7 +16,7 @@ import {
 test.describe("published mappools and restricted editing", () => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires isolated PostgreSQL");
   test.afterAll(async () => closeDb());
-  test("Mappooler configures FM and slots, anonymous visitors see only released maps", async ({
+  test("Mappooler edits slots with the edition FM policy, anonymous visitors see only released maps", async ({
     page,
     context,
     browser,
@@ -25,6 +26,13 @@ test.describe("published mappools and restricted editing", () => {
     const adminId = isMobile ? 70001 : 60001;
     const cookie = await seedSession(id);
     await db().execute(sql`TRUNCATE tournament_stages CASCADE`);
+    await db()
+      .update(editionState)
+      .set({
+        fmMode: "force_mod",
+        fmRestrictions: "Synthetic test restrictions — not tournament rules",
+      })
+      .where(eq(editionState.slug, "test-cup"));
     await seedSession(adminId);
     await db().insert(staffRoles).values({
       userId: id,
@@ -85,22 +93,6 @@ test.describe("published mappools and restricted editing", () => {
       await expect(
         page.getByRole("heading", { name: "Synthetic Browser Pool" }),
       ).toBeVisible();
-      await page
-        .getByRole("tab", { name: "Pool settings", exact: true })
-        .click();
-      await page
-        .getByRole("combobox", { name: /^FM policy/ })
-        .selectOption("force_mod");
-      await page
-        .getByLabel("Approved FM restrictions")
-        .fill("Synthetic test restrictions — not tournament rules");
-      const [savedSettings] = await Promise.all([
-        page.waitForResponse(
-          (r) => r.url().endsWith(url) && r.request().method() === "POST",
-        ),
-        page.getByRole("button", { name: "Save pool settings" }).click(),
-      ]);
-      expect(savedSettings.status()).toBe(200);
       await expect(page.locator(".mappool-pool-heading")).not.toContainText(
         /\bv\d+/,
       );
@@ -412,13 +404,13 @@ test.describe("published mappools and restricted editing", () => {
       page.getByRole("tab", { name: "Pool settings", exact: true }),
     ).toBeFocused();
     await expect(
-      page.getByRole("combobox", { name: "FM policy", exact: true }),
+      page.getByRole("textbox", { name: "Pool name", exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("Map rows", { exact: true })).toBeHidden();
     await page.keyboard.press("Home");
     await expect(maps).toBeFocused();
     await expect(
-      page.getByRole("combobox", { name: "FM policy", exact: true }),
+      page.getByRole("textbox", { name: "Pool name", exact: true }),
     ).toBeHidden();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole("tab", { name: "Bulk import", exact: true }).click();
@@ -427,7 +419,7 @@ test.describe("published mappools and restricted editing", () => {
     await expectWorkflowFits(page);
 
     await expect(
-      page.getByRole("combobox", { name: "FM policy", exact: true }),
+      page.getByRole("textbox", { name: "Pool name", exact: true }),
     ).toBeHidden();
     await page
       .getByRole("group", { name: "Mappools", exact: true })

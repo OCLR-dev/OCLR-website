@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import {
   fixtureReferees,
+  editionState,
   fixtureStreams,
   fixtures,
   mappoolEntries,
@@ -192,8 +193,14 @@ export async function readRefereeWorkspace(
       });
   const [pool] = fixture.mappoolId
     ? await reader
-        .select()
+        .select({
+          id: mappools.id,
+          version: mappools.version,
+          fmMode: editionState.fmMode,
+          fmRestrictions: editionState.fmRestrictions,
+        })
         .from(mappools)
+        .innerJoin(editionState, eq(editionState.slug, mappools.editionSlug))
         .where(
           and(
             eq(mappools.id, fixture.mappoolId),

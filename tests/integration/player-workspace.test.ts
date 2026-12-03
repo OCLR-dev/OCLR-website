@@ -246,7 +246,10 @@ describe.skipIf(!url)("private player workspace #671", () => {
       fmRestrictions: "HD allowed",
     };
     const newPolicy = { ...oldPolicy, fmRestrictions: "HD or HR allowed" };
-    await db().update(mappools).set(oldPolicy).where(eq(mappools.id, pool));
+    await db()
+      .update(editionState)
+      .set(oldPolicy)
+      .where(eq(editionState.slug, slug));
     await db()
       .insert(mappoolEntries)
       .values(
@@ -287,7 +290,10 @@ describe.skipIf(!url)("private player workspace #671", () => {
         before: { pool: oldPolicy },
         after: { pool: newPolicy },
       });
-    await db().update(mappools).set(newPolicy).where(eq(mappools.id, pool));
+    await db()
+      .update(editionState)
+      .set(newPolicy)
+      .where(eq(editionState.slug, slug));
     const after = (await playerPracticeWorkspace(q, slug, pool)).pool!;
     for (const map of after.entries) {
       expect(map.records[0].stale).toBe(map.category === "FM");
@@ -473,10 +479,6 @@ describe.skipIf(!url)("private player workspace #671", () => {
         await practice(p, { variant: 2, mods: "HR" }),
       ),
     ).rejects.toMatchObject({ status: 400 });
-    await db()
-      .update(mappools)
-      .set({ fmMode: "free_mod" })
-      .where(eq(mappools.id, pool));
     await db()
       .update(mappoolEntries)
       .set({ category: "FM" })
@@ -777,9 +779,9 @@ describe.skipIf(!url)("private player workspace #671", () => {
       456,
     );
     await db()
-      .update(mappools)
+      .update(editionState)
       .set({ fmMode: "force_mod", fmRestrictions: "HD required" })
-      .where(eq(mappools.id, pool));
+      .where(eq(editionState.slug, slug));
     expect(
       (await playerPracticeWorkspace(p, slug)).pool!.entries[0].records[0]
         .stale,

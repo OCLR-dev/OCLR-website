@@ -418,19 +418,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
       candidates,
       baseData.entries,
       { "cand-unassigned": "HD" },
-      true,
     );
-    expect(planWithFm.hasBlockedFm).toBe(false);
     expect(planWithFm.text).toBe("NM2 5000001\nFM1 5000002\nHD4 5000003");
-
-    const planWithoutFm = buildWorkbenchImportPlan(
-      ["cand-nm", "cand-fm"],
-      candidates,
-      baseData.entries,
-      {},
-      false,
-    );
-    expect(planWithoutFm.hasBlockedFm).toBe(true);
-    expect(planWithoutFm.text).toBe("NM2 5000001");
   });
 });

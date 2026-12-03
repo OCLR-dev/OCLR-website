@@ -1,4 +1,5 @@
 "use client";
+import { fmModeNames, type FmPolicy } from "@/lib/mappool-model";
 import { ezScoreMultiplierSchema } from "@/lib/statistics-score";
 import { coachingEnabled } from "@/lib/editions";
 import {
@@ -50,7 +51,12 @@ import styles from "./tournament-editor.module.css";
 
 type Workspace = Pick<
   Awaited<ReturnType<typeof tournamentForAdmin>>,
-  "edition" | "revision" | "applications" | "registrationPaused" | "readiness"
+  | "edition"
+  | "revision"
+  | "applications"
+  | "registrationPaused"
+  | "readiness"
+  | "fmPolicy"
 >;
 type Identity = Pick<
   Edition,
@@ -417,6 +423,8 @@ function Save({
   );
 }
 
+const defaultFmPolicy: FmPolicy = { fmMode: "free_mod", fmRestrictions: "" };
+
 function General({ data, saved }: EditorProps) {
   const tr = useAppTranslations();
 
@@ -450,6 +458,16 @@ function General({ data, saved }: EditorProps) {
   const [appearance, setAppearance] = useState(
     data.edition.defaultAppearance ?? "site",
   );
+  const savedFmPolicy = data.fmPolicy ?? defaultFmPolicy;
+  const [fmPolicy, setFmPolicy] = useState(savedFmPolicy);
+  const [previousFmPolicy, setPreviousFmPolicy] = useState(savedFmPolicy);
+  if (
+    previousFmPolicy.fmMode !== savedFmPolicy.fmMode ||
+    previousFmPolicy.fmRestrictions !== savedFmPolicy.fmRestrictions
+  ) {
+    setPreviousFmPolicy(savedFmPolicy);
+    setFmPolicy(savedFmPolicy);
+  }
   return (
     <ReadOnlyFields>
       <section className={`general-settings form-stack ${styles.sectionStack}`}>
@@ -503,6 +521,46 @@ function General({ data, saved }: EditorProps) {
             </select>
           </label>
         </IdentityFields>
+
+        <fieldset className="settings-card form-stack">
+          <legend className={styles.visuallyHiddenLegend}>
+            {tr("Mappool FM policy")}
+          </legend>
+          <div className={styles.cardHeader}>
+            <h2 className={styles.cardTitle}>{tr("Mappool FM policy")}</h2>
+          </div>
+          <div className={styles.grid2}>
+            <label className="field">
+              <span>{tr("FM mode")}</span>
+              <select
+                value={fmPolicy.fmMode}
+                onChange={(e) =>
+                  setFmPolicy({
+                    ...fmPolicy,
+                    fmMode: e.target.value as FmPolicy["fmMode"],
+                  })
+                }
+              >
+                <option value="free_mod">{fmModeNames.free_mod}</option>
+                <option value="force_mod">{fmModeNames.force_mod}</option>
+              </select>
+              <span className="muted small">
+                {tr("Applies to all mappools in this tournament.")}
+              </span>
+            </label>
+            <label className="field">
+              <span>{tr("FM restrictions (optional)")}</span>
+              <textarea
+                rows={2}
+                value={fmPolicy.fmRestrictions}
+                onChange={(e) =>
+                  setFmPolicy({ ...fmPolicy, fmRestrictions: e.target.value })
+                }
+                maxLength={2000}
+              />
+            </label>
+          </div>
+        </fieldset>
 
         <div className={`${styles.grid2} ${styles.generalCards}`}>
           <fieldset className="settings-card form-stack">
@@ -589,6 +647,7 @@ function General({ data, saved }: EditorProps) {
             ...value,
             status,
             coachesEnabled,
+            fmPolicy,
             ezScoreMultiplier:
               ezMultiplier === ""
                 ? data.edition.ezScoreMultiplier === undefined
@@ -648,14 +707,6 @@ function Rules({ data, saved }: EditorProps) {
             {configured && version.trim() ? version.trim() : tr("Optional")}
           </span>
         </div>
-
-        <InfoNote>
-          <p className="muted small">
-            {tr(
-              "Optional. Use a new version when rules change; past acknowledgments are preserved.",
-            )}
-          </p>
-        </InfoNote>
 
         <fieldset className="settings-card form-stack">
           <legend className={styles.visuallyHiddenLegend}>
@@ -1053,14 +1104,6 @@ function Registration({ data, saved }: EditorProps) {
           </div>
         )}
 
-        <InfoNote>
-          <p className="muted small">
-            {tr(
-              "Enable ahead of time; applications are accepted only within this window.",
-            )}
-          </p>
-        </InfoNote>
-
         <div className={styles.grid2}>
           <fieldset className="settings-card form-stack">
             <legend className={styles.visuallyHiddenLegend}>
@@ -1177,20 +1220,6 @@ function Registration({ data, saved }: EditorProps) {
             </span>
           </div>
           <div className="form-stack">
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Collect only necessary information. Saved applications retain their original answers.",
-                )}
-              </p>
-            </InfoNote>
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Changes to question types, options or labels only affect future applications. Submitted answers retain their original version.",
-                )}
-              </p>
-            </InfoNote>
             {questions.map((q, i) => (
               <fieldset
                 className={`application-question ${styles.itemCard}`}
@@ -1320,20 +1349,12 @@ function Schedule({ data, saved }: EditorProps) {
           <span className={styles.metaPill}>{schedule.length} / 64</span>
         </div>
 
-        <div className={styles.grid2}>
-          <InfoNote>
-            <p className="muted small">
-              {tr(
-                "Registration dates are maintained in Registration settings.",
-              )}
-            </p>
-          </InfoNote>
-          <InfoNote>
-            <p className="muted small">
-              {tr("Leave unconfirmed dates blank for TBA.")}
-            </p>
-          </InfoNote>
-        </div>
+        <InfoNote>
+          <p className="muted small">
+            {tr("Registration dates are maintained in Registration settings.")}{" "}
+            {tr("Leave unconfirmed dates blank for TBA.")}
+          </p>
+        </InfoNote>
 
         {schedule.map((s, i) => (
           <fieldset key={s.id} className={styles.itemCard}>
@@ -1618,15 +1639,21 @@ function Publication({
             </span>
           </div>
 
-          <p className="notice">
-            {data.edition.published
-              ? tr(
+          {data.edition.published ? (
+            <div className={styles.pausedBanner}>
+              <p>
+                {tr(
                   "Unpublishing hides tournament information and pauses registration. Existing competition records are preserved.",
-                )
-              : tr(
-                  "Publishing makes approved information public. Registration stays paused until explicitly enabled in Registration settings.",
                 )}
-          </p>
+              </p>
+            </div>
+          ) : (
+            <p className="notice">
+              {tr(
+                "Publishing makes approved information public. Registration stays paused until explicitly enabled in Registration settings.",
+              )}
+            </p>
+          )}
 
           {data.readiness.length > 0 && (
             <div className="form-stack">
@@ -1655,13 +1682,6 @@ function Publication({
           )}
 
           <div className={styles.publicationFooter}>
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Historical tournaments are retained. Mark an edition Completed in General settings; use visibility controls to archive it privately.",
-                )}
-              </p>
-            </InfoNote>
             <ConfirmMutation
               label={
                 data.edition.published

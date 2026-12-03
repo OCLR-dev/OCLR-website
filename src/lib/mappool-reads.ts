@@ -1,5 +1,6 @@
 import { db } from "@/db";
 import {
+  editionState,
   mappoolBeatmapCache,
   mappoolEntries,
   mappoolReplays,
@@ -56,8 +57,8 @@ const poolFields = {
   id: mappools.id,
   name: mappools.name,
   roundId: mappools.roundId,
-  fmMode: mappools.fmMode,
-  fmRestrictions: mappools.fmRestrictions,
+  fmMode: editionState.fmMode,
+  fmRestrictions: editionState.fmRestrictions,
   version: mappools.version,
   publishedAt: mappools.publishedAt,
   lockedAt: mappools.lockedAt,
@@ -87,6 +88,7 @@ async function databaseMappoolWorkspace(
       const pools = await tx
         .select(poolFields)
         .from(mappools)
+        .innerJoin(editionState, eq(editionState.slug, mappools.editionSlug))
         .leftJoin(
           mappoolShowcaseRecordings,
           eq(mappoolShowcaseRecordings.poolId, mappools.id),
@@ -246,8 +248,8 @@ async function databasePublicMappools(
           id: mappools.id,
           name: mappools.name,
           roundId: mappools.roundId,
-          fmMode: mappools.fmMode,
-          fmRestrictions: mappools.fmRestrictions,
+          fmMode: editionState.fmMode,
+          fmRestrictions: editionState.fmRestrictions,
           showcaseVodUrl: mappoolShowcaseRecordings.vodUrl,
           mappackUrl: mappools.mappackUrl,
           publishedAt: mappools.publishedAt,
@@ -257,6 +259,7 @@ async function databasePublicMappools(
           stage: tournamentStages.kind,
         })
         .from(mappools)
+        .innerJoin(editionState, eq(editionState.slug, mappools.editionSlug))
         .leftJoin(
           mappoolShowcaseRecordings,
           eq(mappoolShowcaseRecordings.poolId, mappools.id),

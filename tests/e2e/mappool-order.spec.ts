@@ -79,8 +79,6 @@ test.describe("quick paste and mappool ordering", () => {
         poolId: pool.id,
         expectedVersion: pool.version,
         name: pool.name,
-        fmMode: null,
-        fmRestrictions: "",
         confirmed: true,
       },
     });
