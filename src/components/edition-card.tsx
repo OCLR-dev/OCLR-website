@@ -44,7 +44,7 @@ export async function EditionCard({
   const links = [
     { path: "teams", label: tr("Teams") },
     { path: "players", label: tr("Players") },
-    { path: "schedule", label: tr("Matches") },
+    { path: "schedule", label: tr("Schedule") },
     { path: "mappools", label: tr("Pools") },
     { path: "statistics", label: tr("Statistics") },
   ];
