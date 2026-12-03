@@ -75,28 +75,31 @@ export function MappoolReplayViewer({
     return () => controller.abort();
   }, [listUrl, listRevision]);
 
+  const replayPicker =
+    Array.isArray(replays) && replays.length > 1 ? (
+      <label className={styles.selection}>
+        <span className="sr-only">{tr("Replay file")}</span>
+        <select
+          value={selected?.id ?? ""}
+          onChange={(event) => setSelectedId(event.target.value)}
+        >
+          {replays.map((replay) => (
+            <option key={replay.id} value={replay.id}>
+              {replay.filename}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null;
+
   return (
     <MappoolReplayDialog
       id={id}
       slot={slot}
       map={`${entry.metadata.title} · ${entry.metadata.difficulty}`}
+      headerActions={replayPicker}
       onClose={onClose}
     >
-      {Array.isArray(replays) && replays.length > 1 && (
-        <label className={styles.selection}>
-          <span className="sr-only">{tr("Replay file")}</span>
-          <select
-            value={selected?.id ?? ""}
-            onChange={(event) => setSelectedId(event.target.value)}
-          >
-            {replays.map((replay) => (
-              <option key={replay.id} value={replay.id}>
-                {replay.filename}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       {selected &&
         (selected.summary.mode === "osu" ? (
           <MappoolReplayPlayer

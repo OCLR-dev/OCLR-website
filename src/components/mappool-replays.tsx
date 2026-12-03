@@ -412,7 +412,9 @@ export function MappoolReplays({
               className="secondary mappool-labeled-action mappool-replay-action"
               disabled={!hasReplays}
               title={
-                hasReplays ? tr("Open replay player") : tr("No replays attached.")
+                hasReplays
+                  ? tr("Open replay player")
+                  : tr("No replays attached.")
               }
               aria-haspopup="dialog"
               aria-expanded={playbackOpen}
@@ -461,15 +463,29 @@ export function MappoolReplays({
           }}
         >
           <header className="replay-dialog-heading">
-            <div>
-              <h3 id={`${id}-cache-title`}>{tr("Server beatmap cache")}</h3>
-              <p id={`${id}-cache-map`} className="small muted">
-                {slot} · {tr("Beatmap ID")} {entry.beatmapId}
-              </p>
+            <div className="replay-dialog-title-wrap">
+              <span
+                className="mappool-slot-badge"
+                data-category={entry.category}
+                aria-hidden="true"
+              >
+                {slot}
+              </span>
+              <div className="replay-dialog-title-stack">
+                <div className="replay-dialog-title-row">
+                  <h3 id={`${id}-cache-title`}>{tr("Server beatmap cache")}</h3>
+                  <span className="replay-meta-pill">
+                    {tr("BID")} {entry.beatmapId}
+                  </span>
+                </div>
+                <p id={`${id}-cache-map`} className="small muted">
+                  {slot} · {tr("Beatmap ID")} {entry.beatmapId}
+                </p>
+              </div>
             </div>
             <button
               type="button"
-              className="secondary mappool-icon-action"
+              className="secondary mappool-icon-action replay-dialog-icon-btn"
               aria-label={tr("Close")}
               title={tr("Close")}
               disabled={cacheSaving}
@@ -478,24 +494,26 @@ export function MappoolReplays({
               <span aria-hidden="true">×</span>
             </button>
           </header>
-          {cacheOpen && (
-            <MappoolBeatmapCache
-              url={beatmapCacheWrite.path
-                .replace("{edition}", slug)
-                .replace("{entryId}", entry.id)}
-              version={version}
-              officialUrl={
-                beatmapLinks(entry.beatmapId, entry.metadata.setId).web
-              }
-              disabled={pending}
-              onSavingChange={setCacheSaving}
-              onStatus={observeCache}
-              onChanged={(newVersion) => {
-                setKnownVersion(newVersion);
-                refresh();
-              }}
-            />
-          )}
+          <div className="mappool-cache-body">
+            {cacheOpen && (
+              <MappoolBeatmapCache
+                url={beatmapCacheWrite.path
+                  .replace("{edition}", slug)
+                  .replace("{entryId}", entry.id)}
+                version={version}
+                officialUrl={
+                  beatmapLinks(entry.beatmapId, entry.metadata.setId).web
+                }
+                disabled={pending}
+                onSavingChange={setCacheSaving}
+                onStatus={observeCache}
+                onChanged={(newVersion) => {
+                  setKnownVersion(newVersion);
+                  refresh();
+                }}
+              />
+            )}
+          </div>
         </dialog>
       )}
       <dialog
@@ -516,20 +534,38 @@ export function MappoolReplays({
         }}
       >
         <header className="replay-dialog-heading">
-          <div>
-            <h3 id={`${id}-title`}>
-              {tr("Replays for {value0}", { value0: slot })}
-            </h3>
-            <p id={`${id}-map`} className="small muted">
-              {tr("Beatmap ID")} {entry.beatmapId}
-              {count !== undefined && ` · ${count} / ${REPLAY_ENTRY_LIMIT}`}
-            </p>
+          <div className="replay-dialog-title-wrap">
+            <span
+              className="mappool-slot-badge"
+              data-category={entry.category}
+              aria-hidden="true"
+            >
+              {slot}
+            </span>
+            <div className="replay-dialog-title-stack">
+              <div className="replay-dialog-title-row">
+                <h3 id={`${id}-title`}>
+                  {tr("Replays for {value0}", { value0: slot })}
+                </h3>
+                <span className="replay-meta-pill">
+                  {tr("BID")} {entry.beatmapId}
+                </span>
+                {count !== undefined && (
+                  <span className="replay-count-pill">
+                    {`${count} / ${REPLAY_ENTRY_LIMIT}`}
+                  </span>
+                )}
+              </div>
+              <p id={`${id}-map`} className="small muted">
+                {entry.metadata.title} [{entry.metadata.difficulty}]
+              </p>
+            </div>
           </div>
           <div className="replay-toolbar">
             <button
               type="button"
               ref={reload}
-              className="secondary mappool-icon-action"
+              className="secondary mappool-icon-action replay-dialog-icon-btn"
               aria-label={tr("Reload replay list")}
               title={tr("Reload replay list")}
               aria-busy={reloading}
@@ -543,7 +579,7 @@ export function MappoolReplays({
             </button>
             <button
               type="button"
-              className="secondary mappool-icon-action"
+              className="secondary mappool-icon-action replay-dialog-icon-btn"
               aria-label={tr("Close")}
               title={tr("Close")}
               disabled={pending}
@@ -555,148 +591,224 @@ export function MappoolReplays({
         </header>
         <div className="replay-content">
           {loaded && !items.length && (
-            <p className="small muted">{tr("No replays attached.")}</p>
+            <div className="replay-empty-card">
+              <p className="small muted">{tr("No replays attached.")}</p>
+            </div>
           )}
           {!!items.length && (
             <ul className="replay-list">
-              {items.map((item) => (
-                <li key={item.id} className="replay-item">
-                  <div>
-                    <strong className="replay-filename">{item.filename}</strong>
-                    {item.preferred && (
-                      <p className="small muted">{tr("Preferred replay")}</p>
-                    )}
-                    <p className="muted small replay-item-meta">
-                      <bdi>{item.uploaderName}</bdi> ·{" "}
-                      <time dateTime={new Date(item.createdAt).toISOString()}>
-                        {format.dateTime(new Date(item.createdAt), {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          timeZone: "UTC",
-                        })}
-                        {" (UTC)"}
-                      </time>
-                      {" · "}
-                      {tr("{value0} KiB", {
-                        value0: format.number(item.size / 1024, {
-                          maximumFractionDigits: 1,
-                        }),
-                      })}
-                    </p>
-                  </div>
-                  {item.summary.performance ? (
-                    <dl className="replay-performance small">
-                      <div>
-                        <dt>{tr("Accuracy")}</dt>
-                        <dd>
-                          {item.summary.performance.accuracy === null
-                            ? tr("Unavailable")
-                            : format.number(item.summary.performance.accuracy, {
-                                style: "percent",
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{tr("Score")}</dt>
-                        <dd>{format.number(item.summary.performance.score)}</dd>
-                      </div>
-                      <div>
-                        <dt>{tr("Grade")}</dt>
-                        <dd>
-                          {item.summary.performance.grade ?? tr("Unavailable")}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{tr("Max combo")}</dt>
-                        <dd>{comboText(item.summary)}</dd>
-                      </div>
-                      <div>
-                        <dt>{tr("Full combo (FC)")}</dt>
-                        <dd>
-                          {item.summary.performance.fullCombo
-                            ? tr("Yes")
-                            : tr("No")}
-                        </dd>
-                      </div>
-                    </dl>
-                  ) : (
-                    <p className="small muted">
-                      {tr("Replay score analysis unavailable.")}
-                    </p>
-                  )}
-                  {item.description && <p>{item.description}</p>}
-                  <div className="actions">
-                    <a className="button secondary" href={`${url}/${item.id}`}>
-                      {tr("Download replay")}
-                    </a>
-                    {writable && item.summary.mode === "osu" && (
-                      <button
-                        type="button"
-                        className="secondary"
-                        disabled={pending}
-                        onClick={() => void changePreference(item)}
+              {items.map((item) => {
+                const grade = item.summary.performance?.grade ?? null;
+                return (
+                  <li
+                    key={item.id}
+                    className="replay-item"
+                    data-preferred={item.preferred ? "true" : undefined}
+                  >
+                    <div className="replay-item-top">
+                      <span
+                        className="replay-grade-badge"
+                        data-grade={grade ?? "none"}
+                        aria-hidden="true"
                       >
-                        {item.preferred
-                          ? tr("Clear preferred replay")
-                          : tr("Set as preferred replay")}
-                      </button>
-                    )}
-                    {writable && (
-                      <button
-                        type="button"
-                        className="secondary"
-                        disabled={pending}
-                        onClick={() => {
-                          setError("");
-                          setDeleting(item);
-                          dialog.current?.showModal();
-                        }}
-                      >
-                        {tr("Delete replay")}
-                      </button>
-                    )}
-                  </div>
-                  <details className="replay-technical small muted">
-                    <summary>
-                      {tr("Replay details")} ·{" "}
-                      <span>
-                        {item.verification === "matched"
-                          ? tr("Beatmap checksum matched")
-                          : tr(
-                              "Unverified: official beatmap checksum unavailable",
-                            )}
+                        {grade ?? "—"}
                       </span>
-                    </summary>
-                    <p>
-                      {tr("Player name in file")} ·{" "}
-                      <bdi>{item.summary.playerName}</bdi>
-                      {" · "}
-                      {item.summary.mode} · {tr("Mods")} {item.summary.mods} ·{" "}
-                      {`stable ${item.summary.version}`}
-                    </p>
-                    <p>
-                      <bdi>{item.uploaderName}</bdi> (ID {item.uploaderId}) ·{" "}
-                      <code>MD5 {item.summary.beatmapMd5}</code>
-                    </p>
-                  </details>
-                </li>
-              ))}
+                      <div className="replay-item-id">
+                        <div className="replay-item-title-row">
+                          <strong className="replay-filename">
+                            {item.filename}
+                          </strong>
+                          {item.preferred && (
+                            <span className="replay-pref-badge">
+                              <svg
+                                viewBox="0 0 16 16"
+                                width="11"
+                                height="11"
+                                fill="currentColor"
+                                aria-hidden="true"
+                              >
+                                <path d="m8 1.5 2.02 4.1 4.52.66-3.27 3.19.77 4.5L8 11.82l-4.04 2.13.77-4.5L1.46 6.26l4.52-.66L8 1.5Z" />
+                              </svg>
+                              <span>{tr("Preferred replay")}</span>
+                            </span>
+                          )}
+                        </div>
+                        <p className="muted small replay-item-meta">
+                          <bdi>{item.uploaderName}</bdi> ·{" "}
+                          <time
+                            dateTime={new Date(item.createdAt).toISOString()}
+                          >
+                            {format.dateTime(new Date(item.createdAt), {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              timeZone: "UTC",
+                            })}
+                            {" (UTC)"}
+                          </time>
+                          {" · "}
+                          {tr("{value0} KiB", {
+                            value0: format.number(item.size / 1024, {
+                              maximumFractionDigits: 1,
+                            }),
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                    {item.summary.performance ? (
+                      <dl className="replay-performance small">
+                        <div className="replay-tele-cell">
+                          <dt>{tr("Accuracy")}</dt>
+                          <dd>
+                            {item.summary.performance.accuracy === null
+                              ? tr("Unavailable")
+                              : format.number(
+                                  item.summary.performance.accuracy,
+                                  {
+                                    style: "percent",
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  },
+                                )}
+                          </dd>
+                        </div>
+                        <div className="replay-tele-cell">
+                          <dt>{tr("Score")}</dt>
+                          <dd>
+                            {format.number(item.summary.performance.score)}
+                          </dd>
+                        </div>
+                        <div className="replay-tele-cell">
+                          <dt>{tr("Grade")}</dt>
+                          <dd>{grade ?? tr("Unavailable")}</dd>
+                        </div>
+                        <div className="replay-tele-cell">
+                          <dt>{tr("Max combo")}</dt>
+                          <dd>{comboText(item.summary)}</dd>
+                        </div>
+                        <div
+                          className="replay-tele-cell"
+                          data-fc={
+                            item.summary.performance.fullCombo
+                              ? "true"
+                              : undefined
+                          }
+                        >
+                          <dt>{tr("Full combo (FC)")}</dt>
+                          <dd>
+                            {item.summary.performance.fullCombo
+                              ? tr("Yes")
+                              : tr("No")}
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p className="small muted">
+                        {tr("Replay score analysis unavailable.")}
+                      </p>
+                    )}
+                    {item.description && (
+                      <p className="replay-item-desc">{item.description}</p>
+                    )}
+                    <div className="replay-item-foot">
+                      <div className="actions">
+                        <a
+                          className="button secondary replay-btn"
+                          href={`${url}/${item.id}`}
+                        >
+                          {tr("Download replay")}
+                        </a>
+                        {writable && item.summary.mode === "osu" && (
+                          <button
+                            type="button"
+                            className="secondary replay-btn"
+                            disabled={pending}
+                            onClick={() => void changePreference(item)}
+                          >
+                            {item.preferred
+                              ? tr("Clear preferred replay")
+                              : tr("Set as preferred replay")}
+                          </button>
+                        )}
+                        {writable && (
+                          <button
+                            type="button"
+                            className="secondary destructive-action replay-btn"
+                            disabled={pending}
+                            onClick={() => {
+                              setError("");
+                              setDeleting(item);
+                              dialog.current?.showModal();
+                            }}
+                          >
+                            {tr("Delete replay")}
+                          </button>
+                        )}
+                      </div>
+                      <details
+                        className="replay-technical small muted"
+                        data-verified={
+                          item.verification === "matched" ? "true" : undefined
+                        }
+                      >
+                        <summary>
+                          {tr("Replay details")} ·{" "}
+                          <span>
+                            {item.verification === "matched"
+                              ? tr("Beatmap checksum matched")
+                              : tr(
+                                  "Unverified: official beatmap checksum unavailable",
+                                )}
+                          </span>
+                        </summary>
+                        <div className="replay-technical-body">
+                          <p>
+                            {tr("Player name in file")} ·{" "}
+                            <bdi>{item.summary.playerName}</bdi>
+                            {" · "}
+                            {item.summary.mode} · {tr("Mods")}{" "}
+                            {item.summary.mods} ·{" "}
+                            {`stable ${item.summary.version}`}
+                          </p>
+                          <p>
+                            <bdi>{item.uploaderName}</bdi> (ID {item.uploaderId}
+                            ) · <code>MD5 {item.summary.beatmapMd5}</code>
+                          </p>
+                        </div>
+                      </details>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
-          {canManage && (
-            <form
-              onSubmit={upload}
-              className="replay-upload"
-              aria-busy={pending}
-            >
+          {status && (
+            <p className="replay-status-banner" role="status">
+              {tr(status)}
+            </p>
+          )}
+          {listError && (
+            <p role="alert" className="error-text">
+              {tr(listError)}
+            </p>
+          )}
+          {error && !deleting && (
+            <p id={`${id}-error`} role="alert" className="error-text">
+              {tr(error)}
+            </p>
+          )}
+        </div>
+        {canManage && (
+          <form onSubmit={upload} className="replay-upload" aria-busy={pending}>
+            <div className="replay-upload-head">
+              <strong>{tr("Upload replay")}</strong>
               <p id={`${id}-help`} className="small muted replay-upload-help">
                 {tr("Choose a stable .osr replay up to 8 MiB.")}
               </p>
+            </div>
+            <div className="replay-upload-grid">
               <label className="field">
                 <span>{tr("Replay file")}</span>
                 <input
@@ -720,8 +832,12 @@ export function MappoolReplays({
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </label>
-              <div className="actions">
-                <button type="submit" disabled={!writable || !file || pending}>
+              <div className="actions replay-upload-actions">
+                <button
+                  type="submit"
+                  className="primary replay-btn-primary"
+                  disabled={!writable || !file || pending}
+                >
                   {uploading
                     ? progress === 100
                       ? tr("Validating and saving…")
@@ -731,34 +847,23 @@ export function MappoolReplays({
                 {uploading && (
                   <button
                     type="button"
-                    className="secondary"
+                    className="secondary replay-btn"
                     onClick={() => request.current?.abort()}
                   >
                     {tr("Cancel upload")}
                   </button>
                 )}
               </div>
-              {uploading && (
-                <progress
-                  aria-label={tr("Replay upload progress")}
-                  max={100}
-                  value={progress}
-                />
-              )}
-            </form>
-          )}
-          {status && <p role="status">{tr(status)}</p>}
-          {listError && (
-            <p role="alert" className="error-text">
-              {tr(listError)}
-            </p>
-          )}
-          {error && !deleting && (
-            <p id={`${id}-error`} role="alert" className="error-text">
-              {tr(error)}
-            </p>
-          )}
-        </div>
+            </div>
+            {uploading && (
+              <progress
+                aria-label={tr("Replay upload progress")}
+                max={100}
+                value={progress}
+              />
+            )}
+          </form>
+        )}
       </dialog>
       <dialog
         ref={dialog}

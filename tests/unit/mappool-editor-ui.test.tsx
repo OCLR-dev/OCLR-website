@@ -4,6 +4,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import { EntryForm, MappoolEditor } from "../../src/components/mappool-editor";
+import { MappoolBeatmapCache } from "../../src/components/mappool-beatmap-cache";
+import { MappoolReplayDialog } from "../../src/components/mappool-replay-dialog";
+import { MappoolReplayPlayer } from "../../src/components/mappool-replay-player";
+import { MappoolReplays } from "../../src/components/mappool-replays";
 import {
   buildWorkbenchImportPlan,
   filterWorkbenchCandidates,
@@ -420,5 +424,61 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
       { "cand-unassigned": "HD" },
     );
     expect(planWithFm.text).toBe("NM2 5000001\nFM1 5000002\nHD4 5000003");
+  });
+
+  it("renders redesigned replay upload, replay player, and beatmap cache dialogs", () => {
+    const replaysHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReplays
+          slug="s11"
+          pool={baseData.pools[0]}
+          entry={baseData.entries[0]}
+          canManage
+          canPlay
+          canManageCache
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(replaysHtml).toContain("replay-dialog-title-wrap");
+    expect(replaysHtml).toContain("replay-meta-pill");
+    expect(replaysHtml).toContain("replay-upload-grid");
+    expect(replaysHtml).toContain("mappool-cache-body");
+
+    const playerHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReplayDialog
+          id="replay-test"
+          slot="NM1"
+          map="Hoshizora no Ima · Luminous"
+          onClose={vi.fn()}
+        >
+          <MappoolReplayPlayer
+            replayUrl="/api/replays/1"
+            beatmapMd5={"a".repeat(32)}
+            filename="Player - Map [Diff].osr"
+          />
+        </MappoolReplayDialog>
+      </NextIntlClientProvider>,
+    );
+    expect(playerHtml).toContain('data-category="NM"');
+    expect(playerHtml).toContain("Replay player for NM1");
+    expect(playerHtml).toContain("Click stage or play button to load and play");
+    expect(playerHtml).toContain("70%");
+
+    const cacheHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolBeatmapCache
+          url="/api/cache/1"
+          version={1}
+          officialUrl="https://osu.ppy.sh/beatmaps/4821034"
+          disabled={false}
+          onSavingChange={vi.fn()}
+          onStatus={vi.fn()}
+          onChanged={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(cacheHtml).toContain("mappool-cache-status");
+    expect(cacheHtml).toContain("Checking beatmap cache…");
   });
 });

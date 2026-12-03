@@ -62,6 +62,7 @@
   "m1aa3ee863640": "Bulk import",
   "m1ab0570b645f": "Picks and bans count the map's appearances in published fixtures. Plays count every counted score on the map, and the averages only include scores that recorded that value.",
   "m1b1657fefc49": "Lock the saved slots before granting Showcase access. The pool stays unpublished.",
+  "m1b4286871b68": "Click stage or play button to load and play",
   "m1bd532a5c54a": "Only unpublished pools outside approved fixtures can change selection lock.",
   "m1bd6419aa407": "Beatmap ID",
   "m1c9989c93057": "Candidate preview",
