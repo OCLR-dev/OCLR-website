@@ -101,17 +101,12 @@ test.describe("player identity, introduction and signed messages", () => {
     await page.reload();
     await openBoard.click();
     const message = "Literal signed message <script>text</script>";
-    const compose = drawer.getByRole("button", {
-      name: "Leave a message",
-      exact: true,
-    });
-    await expect(drawer.locator(".player-message-form")).toHaveCount(0);
-    await compose.click();
-    await drawer
-      .getByLabel("Leave a signed message for Synthetic Introduction Player", {
-        exact: true,
-      })
-      .fill(message);
+    const composerBox = drawer.getByLabel(
+      "Leave a signed message for Synthetic Introduction Player",
+      { exact: true },
+    );
+    await expect(composerBox).toBeVisible();
+    await composerBox.fill(message);
     await drawer
       .getByRole("button", { name: "Post message", exact: true })
       .click();
@@ -120,24 +115,8 @@ test.describe("player identity, introduction and signed messages", () => {
       `Synthetic Player ${base}`,
     );
     await expect(page.locator(".event-message-scroll")).toContainText(message);
-    await expect(drawer.locator(".player-message-form")).toHaveCount(0);
-    await compose.click();
-    await drawer
-      .getByRole("textbox", {
-        name: "Leave a signed message for Synthetic Introduction Player",
-        exact: true,
-      })
-      .fill("retained draft");
-    await drawer.getByRole("button", { name: "Cancel", exact: true }).click();
-    await expect(compose).toBeFocused();
-    await compose.click();
-    await expect(
-      drawer.getByRole("textbox", {
-        name: "Leave a signed message for Synthetic Introduction Player",
-        exact: true,
-      }),
-    ).toHaveValue("retained draft");
-    await drawer.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(composerBox).toHaveValue("");
+    await composerBox.fill("retained draft");
     const original = (await (await context.request.get(endpoint)).json())[0];
     await drawer
       .getByRole("button", { name: "Edit message", exact: true })
@@ -161,7 +140,7 @@ test.describe("player identity, introduction and signed messages", () => {
     await drawer
       .getByRole("button", { name: "Save message", exact: true })
       .click();
-    await expect(drawer.locator(".player-message-form")).toHaveCount(0);
+    await expect(composerBox).toHaveValue("retained draft");
     await expect(drawer.locator(".event-message-list")).toContainText(
       "Edited literal message",
     );
@@ -189,13 +168,7 @@ test.describe("player identity, introduction and signed messages", () => {
     await expect(drawer.locator(".event-message-list")).toContainText(
       "No comments yet.",
     );
-    await compose.click();
-    await drawer
-      .getByRole("textbox", {
-        name: "Leave a signed message for Synthetic Introduction Player",
-        exact: true,
-      })
-      .fill(message);
+    await composerBox.fill(message);
     await drawer
       .getByRole("button", { name: "Post message", exact: true })
       .click();
