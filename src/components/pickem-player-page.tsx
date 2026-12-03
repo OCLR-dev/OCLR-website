@@ -605,7 +605,6 @@ export async function PickemPlayerPage({
           )}
         </nav>
       )}
-      {view !== "matches" && <Rules tr={tr} />}
     </div>
   );
 }
