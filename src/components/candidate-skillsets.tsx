@@ -38,6 +38,7 @@ export function CandidateSkillsets({
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState<SkillsetTag[]>([]);
   const [expectedVersion, setVersion] = useState(version);
   const [busy, setBusy] = useState(false);
@@ -222,6 +223,9 @@ export function CandidateSkillsets({
   );
 
   if (inline) {
+    const toggleLabel = expanded
+      ? tr("Collapse skillset tags")
+      : tr("Expand skillset tags");
     return (
       <div
         className={styles.inlineSkillsets}
@@ -234,13 +238,23 @@ export function CandidateSkillsets({
           </span>
         ))}
         {hiddenTags.length > 0 && (
-          <span
-            className={styles.inlineSkillMore}
-            title={hiddenTags.map((tag) => skillsetLabels[tag]).join(", ")}
+          <button
+            type="button"
+            className={`secondary ${styles.inlineSkillMore}`}
+            aria-expanded={expanded}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            onClick={() => setExpanded((value) => !value)}
           >
-            +{hiddenTags.length}
-          </span>
+            {expanded ? "−" : `+${hiddenTags.length}`}
+          </button>
         )}
+        {expanded &&
+          hiddenTags.map((tag) => (
+            <span key={tag} className={styles.inlineSkillChip}>
+              {skillsetLabels[tag]}
+            </span>
+          ))}
         {writable && (
           <button
             type="button"

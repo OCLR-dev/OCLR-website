@@ -778,8 +778,7 @@
   grid-column: 2 / -1;
   grid-row: 1;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0.16rem 0.42rem;
   min-width: 0;
 }
@@ -882,30 +881,47 @@
 }
 
 .denseIdentity {
-  flex: 1 1 12rem;
+  flex: 1 1 0;
   min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  container-type: inline-size;
+  white-space: nowrap;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+  color: var(--site-foreground);
+  text-decoration: none;
+}
+
+.denseIdentity:is(:hover, :focus-visible) {
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.denseIdentityTrack {
+  display: block;
+  width: max-content;
+}
+
+@keyframes revealIdentity {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(min(0px, calc(100cqi - 100%)));
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .denseIdentity:is(:hover, :focus-visible) .denseIdentityTrack {
+    animation: revealIdentity 3s ease-in-out 0.3s both;
+  }
 }
 
 .denseTitleArtist {
   font-weight: 550;
-}
-
-.denseTitleLink {
-  font-size: 0.88rem;
-  font-weight: 750;
-  line-height: 1.3;
-  color: var(--site-foreground);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
-.denseTitleLink:is(:hover, :focus-visible) {
-  color: var(--site-accent-strong, var(--site-accent));
-  text-decoration: underline;
-  text-underline-offset: 0.16em;
 }
 
 .denseDiff {
@@ -961,7 +977,7 @@
 }
 
 .inlineSkillChip,
-.inlineSkillMore {
+.workbench.workbench.workbench.workbench button.inlineSkillMore {
   display: inline-flex;
   align-items: center;
   padding: 0.04rem 0.4rem;
@@ -974,9 +990,26 @@
   white-space: nowrap;
 }
 
-.inlineSkillMore {
-  color: var(--site-muted);
+.workbench.workbench.workbench.workbench button.inlineSkillMore {
+  justify-content: center;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  border-color: var(--site-control-border, var(--site-border));
+  color: var(--site-foreground);
+  box-shadow: none;
+  transform: none;
   font-variant-numeric: tabular-nums;
+}
+
+.workbench.workbench.workbench.workbench
+  button.inlineSkillMore:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+}
+
+.workbench.workbench.workbench.workbench button.inlineSkillMore:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
 }
 
 .workbench.workbench.workbench.workbench button.inlineSkillEdit {
@@ -1008,10 +1041,8 @@
 }
 
 .denseMetaLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
+  display: grid;
+  gap: 0.1rem;
   font-size: 0.71rem;
   color: var(--site-muted);
 }
@@ -1062,6 +1093,41 @@
   font-size: 0.67rem;
   color: var(--site-muted);
   white-space: nowrap;
+}
+
+.freeModStats {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.workbench .freeModStats table {
+  width: auto;
+  min-width: 0;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.workbench.workbench.workbench .freeModStats :is(th, td) {
+  padding: 0.02rem 0.18rem;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+  letter-spacing: normal;
+  text-align: right;
+}
+
+.workbench.workbench.workbench .freeModStats th {
+  color: var(--site-muted);
+  font-weight: 700;
+}
+
+.workbench .freeModStats thead {
+  border-bottom: 1px solid var(--site-border);
+}
+
+.workbench .freeModStats tr:hover {
+  background: transparent;
 }
 
 /* Column 3: Comment Trigger + Compact Action Icons */

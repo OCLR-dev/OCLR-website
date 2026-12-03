@@ -82,7 +82,9 @@ const data: SelectionWorkspace = {
       : params.has("multipleRounds")
         ? ["round-extra", "round"]
         : ["round"],
-    skillsetTags: ["jump", "tech"],
+    skillsetTags: params.has("extraSkillsets")
+      ? ["jump", "tech", "burst", "stamina"]
+      : ["jump", "tech"],
     skillsetVersion: 1,
     authorId: 1,
     authorName: "Synthetic Pooler With A Long Name",
