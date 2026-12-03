@@ -152,18 +152,13 @@
   min-width: 0;
 }
 
-.commandIntro {
-  display: grid;
-  gap: 0.22rem;
-  flex: 1 1 17rem;
-  min-width: 0;
-}
-
 .commandMeta {
   display: flex;
+  flex: 1 1 17rem;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem 0.65rem;
+  min-width: 0;
 }
 
 .privateBadge {
@@ -201,11 +196,6 @@
   height: 100%;
   border-radius: inherit;
   background: var(--site-accent);
-}
-
-.introCopy {
-  margin: 0;
-  line-height: 1.4;
 }
 
 .commandActions {
@@ -297,32 +287,51 @@
 .importerForm {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 1fr);
-  gap: 0.85rem 1rem;
-  align-items: start;
+  grid-template-areas:
+    "input-label round-label"
+    "input rounds";
+  gap: 0.5rem 1rem;
   min-width: 0;
 }
 
-.importerInputCol,
-.importerSideCol {
-  display: grid;
-  gap: 0.6rem;
-  min-width: 0;
+.importerInputLabel,
+.importerRoundLabel {
+  font-size: var(--text-label);
+  font-weight: 700;
+  color: var(--site-secondary-text);
 }
 
-.importerInputCol > p {
-  margin: 0;
+.importerInputLabel {
+  grid-area: input-label;
 }
 
-.importer textarea {
+.importerHint {
+  margin-inline-start: 0.5rem;
+  font-weight: 400;
+  color: var(--site-muted);
+}
+
+.importerRoundLabel {
+  grid-area: round-label;
+}
+
+.importerForm > textarea {
+  grid-area: input;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: var(--text-support);
   resize: vertical;
   background: var(--site-surface);
 }
 
+.importerForm > .roundChoices {
+  grid-area: rounds;
+}
+
 .importerSubmitRow {
+  grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
+  margin-block-start: 0.25rem;
 }
 
 .importerSubmitRow > button {
@@ -535,22 +544,6 @@
   gap: 0;
   background: var(--site-surface);
   min-width: 0;
-}
-
-.listSubbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem 0.75rem;
-  padding: 0.42rem 0.9rem;
-  background: var(--site-raised);
-  border-bottom: 1px solid var(--site-border);
-}
-
-.limitNote {
-  margin: 0;
-  font-size: 0.72rem;
 }
 
 .colHeader {
@@ -2159,6 +2152,20 @@
 
   .importerForm {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "input-label"
+      "input"
+      "round-label"
+      "rounds";
+  }
+
+  .importerHint {
+    display: block;
+    margin-inline-start: 0;
+  }
+
+  .importerRoundLabel {
+    margin-block-start: 0.25rem;
   }
 
   .importerSubmitRow > button {
