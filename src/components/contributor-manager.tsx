@@ -48,7 +48,6 @@ export function ContributorManager({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
-  const [query, setQuery] = useState("");
   const [visibility, setVisibility] = useState<VisibilityFilter>("all");
 
   const values = entries.map((entry) => ({
@@ -90,26 +89,13 @@ export function ContributorManager({
     };
   }, [entries, duplicateOsuIds]);
 
-  const isFiltered = query.trim().length > 0 || visibility !== "all";
-
-  const indexedEntries = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return entries
-      .map((entry, index) => ({ entry, index }))
-      .filter(({ entry }) => {
-        if (visibility === "public" && !entry.published) return false;
-        if (visibility === "hidden" && entry.published) return false;
-        if (needle) {
-          const descLabel = entry.description
-            ? (descriptionOptions.get(entry.description) ?? entry.description)
-            : "";
-          const haystack =
-            `${entry.name} ${entry.osuId} ${descLabel}`.toLowerCase();
-          if (!haystack.includes(needle)) return false;
-        }
-        return true;
-      });
-  }, [entries, query, visibility, descriptionOptions]);
+  const isFiltered = visibility !== "all";
+  const indexedEntries = entries
+    .map((entry, index) => ({ entry, index }))
+    .filter(
+      ({ entry }) =>
+        !isFiltered || (visibility === "public") === entry.published,
+    );
 
   function descriptionChoices(id: string) {
     const savedDescription = savedDescriptions.get(id);
@@ -232,18 +218,9 @@ export function ContributorManager({
           </div>
         </section>
 
-        {/* 2. Search & Visibility Filter Bar */}
+        {/* 2. Visibility filters */}
         {entries.length > 0 && (
           <div className={styles.filterBar}>
-            <div className={styles.filterSearch}>
-              <input
-                type="search"
-                aria-label={tr("Search contributors")}
-                placeholder={tr("Search by display name, osu! ID or role…")}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </div>
             <div
               className={styles.filterTabs}
               role="group"
@@ -275,10 +252,7 @@ export function ContributorManager({
                 <button
                   type="button"
                   className={`secondary ${styles.filterBtn}`}
-                  onClick={() => {
-                    setQuery("");
-                    setVisibility("all");
-                  }}
+                  onClick={() => setVisibility("all")}
                 >
                   {tr("Clear filters")}
                 </button>
@@ -544,7 +518,6 @@ export function ContributorManager({
                 className="secondary"
                 disabled={entries.length >= 100}
                 onClick={() => {
-                  setQuery("");
                   setVisibility("all");
                   setEntries((rows) => [
                     ...rows,

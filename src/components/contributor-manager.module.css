@@ -65,30 +65,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 2. Search & Visibility Filter Bar (relies on native theme primary vs .secondary button contrast) */
 .filterBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.65rem 0.85rem;
-  padding: 0.75rem 0.95rem;
+  padding: 0.55rem 0.75rem;
   border: 1px solid var(--site-border);
   border-radius: var(--panel-radius, 0.85rem);
   background: var(--site-surface);
   min-width: 0;
-}
-
-.filterSearch {
-  flex: 1 1 13rem;
-  min-width: 0;
-}
-
-.filterSearch input {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.45rem 0.75rem;
 }
 
 .filterTabs {

@@ -61,8 +61,7 @@ describe("ContributorManager redesigned UI", () => {
     expect(html).toContain("#4");
     expect(html).toContain("1 with description");
 
-    // Search & visibility filter bar (selected uses primary style; unselected uses secondary)
-    expect(html).toContain('aria-label="Search contributors"');
+    expect(html).not.toContain('type="search"');
     expect(html).toContain('aria-label="Filter contributor visibility"');
     expect(html).toMatch(
       /<button[^>]*aria-pressed="true"[^>]*><span>All<\/span>/,
