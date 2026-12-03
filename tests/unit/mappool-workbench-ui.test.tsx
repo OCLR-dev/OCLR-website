@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import { SelectionWorkbench } from "../../src/components/mappool-workbench";
 import { CommentBodyWithBids } from "../../src/components/comment-bid-preview";
-import { StaffReadOnlyContext } from "../../src/components/staff-read-only";
+import { DeveloperReadOnlyNoticeContext } from "../../src/components/staff-read-only";
 import {
   hasCommentBidRef,
   parseCommentBidRefs,
@@ -93,10 +93,10 @@ describe("SelectionWorkbench redesigned UI", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("omits the generic read-only notice when staff navigation already shows it", () => {
-    const render = (staffReadOnly: boolean, archived = false) =>
+    const render = (developerNotice: boolean, archived = false) =>
       renderToStaticMarkup(
         <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-          <StaffReadOnlyContext value={staffReadOnly}>
+          <DeveloperReadOnlyNoticeContext value={developerNotice}>
             <SelectionWorkbench
               slug="s11"
               initialData={{ ...populatedData, archived }}
@@ -104,7 +104,7 @@ describe("SelectionWorkbench redesigned UI", () => {
               viewerId={1001}
               officialPools={null}
             />
-          </StaffReadOnlyContext>
+          </DeveloperReadOnlyNoticeContext>
         </NextIntlClientProvider>,
       );
 

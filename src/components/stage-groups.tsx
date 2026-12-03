@@ -641,7 +641,9 @@ export function StageGroups({
             view === "schedule" && (
               <p className="notice small">
                 {readOnly
-                  ? tr("Read only")
+                  ? tr(
+                      "Schedule previews require permission to manage group assignments.",
+                    )
                   : tr(
                       "Save a group with at least two teams to preview its schedule.",
                     )}

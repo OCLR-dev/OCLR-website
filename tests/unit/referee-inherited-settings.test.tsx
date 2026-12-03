@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { RefereePanel } from "../../src/components/referee-panel";
 import { RefereeCommands } from "../../src/components/referee-commands";
 import { RefereeIrc } from "../../src/components/referee-irc";
-import { workspace } from "../components/referee-panel-data";
+import { DeveloperReadOnlyNoticeContext } from "../../src/components/staff-read-only";
+import { changedWorkspace, workspace } from "../components/referee-panel-data";
 vi.mock("../../src/i18n/shared", () => ({
   useAppTranslations: () => (text: string) => text,
 }));
@@ -13,6 +14,20 @@ vi.mock("../../src/components/referee-reconciliation", () => ({
 }));
 
 describe("inherited referee room settings", () => {
+  it("shows one local read-only notice unless staff navigation already explains the restriction", () => {
+    const data = changedWorkspace(false);
+    data.canRecord = false;
+    const render = (developerNotice: boolean) =>
+      renderToStaticMarkup(
+        <DeveloperReadOnlyNoticeContext value={developerNotice}>
+          <RefereePanel data={data} slug="synthetic" />
+        </DeveloperReadOnlyNoticeContext>,
+      );
+    const localNotice = /Read-only access\. Referee records cannot be changed\./g;
+    expect(render(false).match(localNotice)).toHaveLength(1);
+    expect(render(true)).not.toMatch(localNotice);
+  });
+
   it("renders inherited command values and a read-only summary, with no session override controls or round shortcut", () => {
     const data = workspace();
     data.canConfigure = true;

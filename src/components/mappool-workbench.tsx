@@ -2,7 +2,6 @@
 import { competitionStageLabel } from "@/lib/competition-stage";
 import {
   useCallback,
-  useContext,
   useEffect,
   useId,
   useMemo,
@@ -10,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { StaffReadOnlyContext } from "./staff-read-only";
+import { useDeveloperReadOnlyNotice } from "./staff-read-only";
 import type { SelectionWorkspace } from "@/lib/mappool-workbench-reads";
 import type { CandidatePreview } from "@/lib/mappool-write-contracts";
 import {
@@ -491,7 +490,7 @@ export function SelectionWorkbench({
   const tr = useAppTranslations();
   const discussionId = useId();
   const modJumpId = useId();
-  const staffReadOnly = useContext(StaffReadOnlyContext);
+  const developerReadOnlyNotice = useDeveloperReadOnlyNotice();
   const [data, setData] = useState(initialData);
   const fragment = useUrlFragment();
   const category =
@@ -902,7 +901,7 @@ export function SelectionWorkbench({
             )}
           </div>
         </div>
-        {!writable && (data.archived || !staffReadOnly) && (
+        {!writable && (data.archived || !developerReadOnlyNotice) && (
           <div className={styles.commandNotice}>
             <p className="notice">
               {data.archived

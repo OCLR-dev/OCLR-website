@@ -9,6 +9,11 @@ import {
 
 export const StaffReadOnlyContext = createContext(false);
 export const RemoteReadOnlyContext = createContext(false);
+export const DeveloperReadOnlyNoticeContext = createContext(false);
+
+export function useDeveloperReadOnlyNotice() {
+  return useContext(DeveloperReadOnlyNoticeContext);
+}
 export function useStaffReadOnly() {
   const staff = useContext(StaffReadOnlyContext);
   const remote = useContext(RemoteReadOnlyContext);
