@@ -31,7 +31,7 @@ async function Issue271Page({
         {tr("All teams")}
       </Link>
       <TeamAvatar team={team} />
-      <PageHeading eyebrow={tr("PUBLISHED TEAM")} title={team.name} />
+      <PageHeading title={team.name} />
       {team.members ? (
         <section aria-labelledby="roster-heading">
           <h2 id="roster-heading">{tr("Published roster")}</h2>
