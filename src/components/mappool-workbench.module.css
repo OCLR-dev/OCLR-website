@@ -385,6 +385,7 @@
 }
 
 .workspaceFrame {
+  container: workbench-panel / inline-size;
   border: 1px solid var(--site-border);
   border-radius: 0.9rem;
   background: var(--site-surface);
@@ -479,7 +480,6 @@
   display: grid;
   gap: 0;
   min-width: 0;
-  container: workbench-panel / inline-size;
 }
 
 .filterBar {
@@ -599,24 +599,49 @@
   border-top: 1px solid var(--site-border);
 }
 
+.modJump {
+  --jump-left: calc(1rem + env(safe-area-inset-left, 0px));
+  --jump-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.modJumpTrigger {
+  position: fixed;
+  z-index: 10;
+  inset-inline-start: var(--jump-left);
+  inset-block-end: var(--jump-bottom);
+  min-block-size: 44px;
+  box-shadow: 0 4px 16px var(--site-shadow);
+}
+
 .modAnchors {
+  position: fixed;
+  inset: auto;
+  inset-inline-start: var(--jump-left);
+  inset-block-end: calc(var(--jump-bottom) + 3.25rem);
+  max-inline-size: calc(100% - var(--jump-left) - 1rem);
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.65rem;
+  background: var(--site-surface);
+  box-shadow: 0 4px 16px var(--site-shadow);
+  font-size: var(--text-label);
+}
+
+.modAnchors:popover-open {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.24rem 0.4rem;
-  padding: 0.35rem 0.9rem;
-  border-bottom: 1px solid var(--site-border);
-  font-size: 0.74rem;
-  color: var(--site-muted);
+  gap: 0.4rem;
 }
 
 .modAnchors a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 2.25rem;
-  min-block-size: 1.5rem;
-  padding-inline: 0.4rem;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: 0.65rem;
   border-radius: 0.36rem;
   background: var(--site-raised);
   color: var(--site-foreground);
