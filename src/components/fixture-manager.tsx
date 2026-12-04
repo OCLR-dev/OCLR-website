@@ -1,7 +1,6 @@
 "use client";
 import { competitionStageLabel } from "@/lib/competition-stage";
 
-import { InfoNote } from "@/components/info-note";
 import { ForceFixtureDelete } from "./force-fixture-delete";
 
 import {
@@ -13,7 +12,14 @@ import {
 import { useAppTranslations } from "@/i18n/shared";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LoadingRegion } from "./loading-region";
 import { WorkspaceTabs } from "./workspace-tabs";
@@ -34,16 +40,24 @@ import { ConfirmMutation } from "./confirm-mutation";
 import "./fixture-manager.css";
 type Fixture = FixtureWorkspace["fixtures"][number];
 type QuickFilter = "all" | "no_ref" | "review" | "scheduled" | "ended";
-function FixtureForm({
+export function FixtureForm({
   slug,
   data,
   fixture,
   onSaved,
+  onCancel,
+  readOnly = false,
+  topSlot,
+  bottomSlot,
 }: {
   slug: string;
   data: FixtureWorkspace;
   fixture?: Fixture;
   onSaved?: () => void;
+  onCancel?: () => void;
+  readOnly?: boolean;
+  topSlot?: ReactNode;
+  bottomSlot?: ReactNode;
 }) {
   const tr = useAppTranslations();
 
@@ -89,6 +103,7 @@ function FixtureForm({
   const [awaySourceOutcome, setAwayOutcome] = useState(
     fixture?.awaySourceOutcome ?? "winner",
   );
+  const [errorHost, setErrorHost] = useState<HTMLDivElement | null>(null);
   const round = data.rounds.find((r) => r.round.id === roundId);
   const exhibition = round?.stage === "exhibition";
   const knockout = round?.stage === "knockout";
@@ -99,6 +114,22 @@ function FixtureForm({
     Boolean(fixture?.homeTeamId || fixture?.awayTeamId) &&
     redName === data.teams.find((t) => t.id === fixture?.homeTeamId)?.name &&
     blueName === data.teams.find((t) => t.id === fixture?.awayTeamId)?.name;
+  const sameTeam =
+    !exhibition && Boolean(homeTeamId) && homeTeamId === awayTeamId;
+  const missingLabel = !label.trim();
+  const missingExhibitionSide =
+    exhibition && (!redName.trim() || !blueName.trim());
+  const validPosition =
+    Number.isInteger(Number(position)) &&
+    Number(position) >= 1 &&
+    Number(position) <= 999;
+  const canConfirm =
+    Boolean(roundId) &&
+    !missingLabel &&
+    !missingExhibitionSide &&
+    !sameTeam &&
+    validPosition;
+
   const payload = {
     label,
     roundId,
@@ -132,13 +163,30 @@ function FixtureForm({
       {t.unpublished ? ` · ${tr("Unpublished")}` : ""}
     </option>
   ));
+
+  function swapSides() {
+    if (exhibition) {
+      setRedName(blueName);
+      setBlueName(redName);
+      return;
+    }
+    setHome(awayTeamId);
+    setAway(homeTeamId);
+    if (knockout) {
+      setHomeSource(awaySourceId);
+      setAwaySource(homeSourceId);
+      setHomeOutcome(awaySourceOutcome);
+      setAwayOutcome(homeSourceOutcome);
+    }
+  }
+
   function sourceSelect(side: "home" | "away") {
     const id = side === "home" ? homeSourceId : awaySourceId;
     const setId = side === "home" ? setHomeSource : setAwaySource;
     const outcome = side === "home" ? homeSourceOutcome : awaySourceOutcome;
     const setOutcome = side === "home" ? setHomeOutcome : setAwayOutcome;
     return (
-      <div className="form-stack">
+      <div className="fixture-dlg-source-col">
         <label className="field">
           <span>
             {side === "home" ? tr("Home") : tr("Away")} {tr(" bracket source")}
@@ -179,201 +227,321 @@ function FixtureForm({
       </div>
     );
   }
-  return (
-    <ReadOnlyFields>
-      <div className="form-stack fixture-form">
-        <div className="form-grid">
-          <label className="field">
-            <span>{tr("Fixture label")}</span>
-            <input
-              value={label}
-              maxLength={100}
-              onChange={(e) => setLabel(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>{tr("Competition round")}</span>
-            <select
-              value={roundId}
-              onChange={(e) => {
-                setRound(e.target.value);
-                setPool("");
-                if (!fixture) setPosition(nextPosition(e.target.value));
-              }}
-            >
-              {!data.rounds.length && (
-                <option value="">{tr("No rounds configured")}</option>
-              )}
-              {data.rounds.map((r) => (
-                <option key={r.round.id} value={r.round.id}>
-                  {tr(competitionStageLabel(r.stage))} / {r.round.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <fieldset className="fixture-form-section">
-          <legend>{tr("Teams")}</legend>
-          {exhibition && (
-            <p className="muted small">
-              {tr(
-                "Open participation; sides follow each game’s recorded red and blue colors.",
-              )}
-            </p>
-          )}
-          <div className="form-grid">
-            <label className="field">
-              <span>{tr("Red Team")}</span>
-              {exhibition ? (
-                <input
-                  value={redName}
-                  onChange={(e) => setRedName(e.target.value)}
-                  maxLength={100}
-                  required
-                />
-              ) : (
-                <select
-                  value={homeTeamId}
-                  onChange={(e) => setHome(e.target.value)}
-                >
-                  <option value="">{tr("Team TBD")}</option>
-                  {teamOptions}
-                </select>
-              )}
-            </label>
-            <label className="field">
-              <span>{tr("Blue Team")}</span>
-              {exhibition ? (
-                <input
-                  value={blueName}
-                  onChange={(e) => setBlueName(e.target.value)}
-                  maxLength={100}
-                  required
-                />
-              ) : (
-                <select
-                  value={awayTeamId}
-                  onChange={(e) => setAway(e.target.value)}
-                >
-                  <option value="">{tr("Team TBD")}</option>
-                  {teamOptions}
-                </select>
-              )}
-            </label>
-          </div>
-        </fieldset>
-        {!exhibition &&
-          (!homeTeamId ||
-            !awayTeamId ||
-            data.teams.some(
-              (t) =>
-                t.unpublished && (t.id === homeTeamId || t.id === awayTeamId),
-            )) && (
-            <p className="muted small">
-              {tr(
-                "Unpublished teams can be saved in private fixtures for testing. Reporting and publication still require finalized, published teams.",
-              )}
-            </p>
-          )}
-        <ZonedDateInput
-          label={tr("Scheduled date and time")}
-          value={time}
-          timeZone={timeZone}
-          onChange={setTime}
-          onValidityChange={setTimeValid}
-          optional
-        />
-        <fieldset className="fixture-form-section">
-          <legend>{tr("Match options")}</legend>
-          <div className="form-grid">
-            <label className="field">
-              <span>{tr("Fixture order within round")}</span>
-              <input
-                type="number"
-                min={1}
-                max={999}
-                value={position}
-                onChange={(e) => setPosition(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>{tr("Associated mappool")}</span>
-              <select
-                value={mappoolId}
-                onChange={(e) => setPool(e.target.value)}
-              >
-                <option value="">{tr("No pool associated")}</option>
-                {data.pools
-                  .filter((p) => p.roundId === roundId)
-                  .map((p) => (
-                    <option value={p.id} key={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <TimeZonePicker value={timeZone} onChange={setZone} />
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Changing the time zone keeps the scheduled instant and updates the displayed local time.",
-                )}
-              </p>
-            </InfoNote>
 
-            <label className="field">
-              <span>{tr("Fixture status")}</span>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as Fixture["status"])}
-              >
-                <option value="scheduled">{tr("Scheduled")}</option>
-                <option value="in_progress">{tr("In progress")}</option>
-                <option value="ended">{tr("Ended")}</option>
-                <option value="cancelled">{tr("Cancelled")}</option>
-              </select>
-            </label>
-            {round?.stage === "knockout" && (
-              <fieldset className="settings-card form-stack">
-                <legend>{tr("Explicit bracket progression")}</legend>
-                <InfoNote>
-                  <p className="muted">
-                    {tr(
-                      "Link planned slots to a previous match. Confirm the official teams before reporting results.",
-                    )}
+  const footerMessage = sameTeam
+    ? tr("Red Team and Blue Team cannot be the same team.")
+    : missingLabel
+      ? tr("Enter a fixture label to continue.")
+      : !validPosition
+        ? tr("Fixture order must be between 1 and 999.")
+        : fixture
+          ? tr("Changes will be saved to this fixture.")
+          : tr("Creates a private draft fixture in the selected round.");
+  const footerHasError = sameTeam || missingLabel || !validPosition;
+
+  return (
+    <>
+      <div className="oclr-dialog-body fixture-dlg-body">
+        {topSlot}
+        <StaffReadOnlyContext value={readOnly}>
+          <ReadOnlyFields>
+            <div className="fixture-form">
+              <section className="fixture-dlg-section">
+                <div className="fixture-dlg-section-head">
+                  <span className="fixture-dlg-section-title">
+                    {tr("Basic info")}
+                  </span>
+                  {round && (
+                    <span className="fixture-dlg-stage-pill">
+                      {tr(competitionStageLabel(round.stage))}
+                    </span>
+                  )}
+                </div>
+                <div className="fixture-dlg-grid-2">
+                  <label className="field">
+                    <span>{tr("Fixture label")}</span>
+                    <input
+                      value={label}
+                      maxLength={100}
+                      onChange={(e) => setLabel(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>{tr("Competition round")}</span>
+                    <select
+                      value={roundId}
+                      onChange={(e) => {
+                        setRound(e.target.value);
+                        setPool("");
+                        if (!fixture) setPosition(nextPosition(e.target.value));
+                      }}
+                    >
+                      {!data.rounds.length && (
+                        <option value="">{tr("No rounds configured")}</option>
+                      )}
+                      {data.rounds.map((r) => (
+                        <option key={r.round.id} value={r.round.id}>
+                          {tr(competitionStageLabel(r.stage))} / {r.round.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </section>
+
+              <fieldset className="fixture-dlg-section fixture-dlg-fieldset">
+                <legend className="sr-only">{tr("Teams")}</legend>
+                <div className="fixture-dlg-section-head">
+                  <span className="fixture-dlg-section-title">
+                    {tr("Teams")}
+                  </span>
+                  {exhibition && (
+                    <span className="fixture-dlg-section-note">
+                      {tr(
+                        "Open participation; sides follow each game’s recorded red and blue colors.",
+                      )}
+                    </span>
+                  )}
+                </div>
+                <div className="fixture-dlg-matchup">
+                  <div className="fixture-dlg-side is-red">
+                    <label className="field">
+                      <span className="fixture-dlg-side-label">
+                        <span
+                          className="fixture-dlg-side-dot"
+                          aria-hidden="true"
+                        />
+                        {tr("Red Team")}
+                      </span>
+                      {exhibition ? (
+                        <input
+                          value={redName}
+                          onChange={(e) => setRedName(e.target.value)}
+                          maxLength={100}
+                          required
+                        />
+                      ) : (
+                        <select
+                          value={homeTeamId}
+                          onChange={(e) => setHome(e.target.value)}
+                        >
+                          <option value="">{tr("Team TBD")}</option>
+                          {teamOptions}
+                        </select>
+                      )}
+                    </label>
+                  </div>
+
+                  <div className="fixture-dlg-swap-col">
+                    <button
+                      type="button"
+                      className="secondary fixture-dlg-swap-btn"
+                      onClick={swapSides}
+                      aria-label={tr("Swap Red and Blue sides")}
+                      title={tr("Swap Red and Blue sides")}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m17 2 4 4-4 4" />
+                        <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+                        <path d="m7 22-4-4 4-4" />
+                        <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div className="fixture-dlg-side is-blue">
+                    <label className="field">
+                      <span className="fixture-dlg-side-label">
+                        <span
+                          className="fixture-dlg-side-dot"
+                          aria-hidden="true"
+                        />
+                        {tr("Blue Team")}
+                      </span>
+                      {exhibition ? (
+                        <input
+                          value={blueName}
+                          onChange={(e) => setBlueName(e.target.value)}
+                          maxLength={100}
+                          required
+                        />
+                      ) : (
+                        <select
+                          value={awayTeamId}
+                          onChange={(e) => setAway(e.target.value)}
+                        >
+                          <option value="">{tr("Team TBD")}</option>
+                          {teamOptions}
+                        </select>
+                      )}
+                    </label>
+                  </div>
+                </div>
+
+                {sameTeam && (
+                  <p className="fixture-dlg-inline-error" role="alert">
+                    {tr("Red Team and Blue Team cannot be the same team.")}
                   </p>
-                </InfoNote>
-                {sourceSelect("home")}
-                {sourceSelect("away")}
+                )}
+
+                {!exhibition &&
+                  !sameTeam &&
+                  (!homeTeamId ||
+                    !awayTeamId ||
+                    data.teams.some(
+                      (t) =>
+                        t.unpublished &&
+                        (t.id === homeTeamId || t.id === awayTeamId),
+                    )) && (
+                    <p className="fixture-dlg-inline-info">
+                      {tr(
+                        "Unpublished teams can be saved in private fixtures for testing. Reporting and publication still require finalized, published teams.",
+                      )}
+                    </p>
+                  )}
+
+                {knockout && (
+                  <fieldset className="fixture-dlg-progression">
+                    <legend className="sr-only">
+                      {tr("Explicit bracket progression")}
+                    </legend>
+                    <div className="fixture-dlg-progression-head">
+                      <span className="fixture-dlg-progression-title">
+                        {tr("Explicit bracket progression")}
+                      </span>
+                      <span className="fixture-dlg-section-note">
+                        {tr(
+                          "Link planned slots to a previous match. Confirm the official teams before reporting results.",
+                        )}
+                      </span>
+                    </div>
+                    <div className="fixture-dlg-grid-2">
+                      {sourceSelect("home")}
+                      {sourceSelect("away")}
+                    </div>
+                  </fieldset>
+                )}
               </fieldset>
-            )}
-          </div>
-        </fieldset>
-        <ConfirmMutation
-          requireConfirmation={false}
-          onSuccess={onSaved}
-          disabled={!timeValid}
-          canConfirm={
-            Boolean(
-              label.trim() &&
-              roundId &&
-              (!exhibition || (redName.trim() && blueName.trim())),
-            ) &&
-            (exhibition ||
-              !homeTeamId ||
-              !awayTeamId ||
-              homeTeamId !== awayTeamId) &&
-            Number.isInteger(Number(position)) &&
-            Number(position) >= 1 &&
-            Number(position) <= 999
-          }
-          label={fixture ? tr("Save fixture amendment") : tr("Create fixture")}
-          title={fixture ? tr("Amend fixture?") : tr("Create fixture?")}
-          url={`/api/admin/tournaments/${slug}/matches`}
-          payload={payload}
-        />
+
+              <section className="fixture-dlg-section">
+                <div className="fixture-dlg-section-head">
+                  <span className="fixture-dlg-section-title">
+                    {tr("Schedule & time zone")}
+                  </span>
+                </div>
+                <div className="fixture-dlg-schedule-grid">
+                  <ZonedDateInput
+                    label={tr("Scheduled date and time")}
+                    value={time}
+                    timeZone={timeZone}
+                    onChange={setTime}
+                    onValidityChange={setTimeValid}
+                    optional
+                  />
+                  <TimeZonePicker value={timeZone} onChange={setZone} />
+                </div>
+                <p className="fixture-dlg-section-note">
+                  {tr(
+                    "Changing the time zone keeps the scheduled instant and updates the displayed local time.",
+                  )}
+                </p>
+              </section>
+
+              <fieldset className="fixture-dlg-section fixture-dlg-fieldset">
+                <legend className="sr-only">{tr("Match options")}</legend>
+                <div className="fixture-dlg-section-head">
+                  <span className="fixture-dlg-section-title">
+                    {tr("Match options")}
+                  </span>
+                </div>
+                <div className="fixture-dlg-grid-3">
+                  <label className="field">
+                    <span>{tr("Fixture order within round")}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={999}
+                      value={position}
+                      onChange={(e) => setPosition(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>{tr("Associated mappool")}</span>
+                    <select
+                      value={mappoolId}
+                      onChange={(e) => setPool(e.target.value)}
+                    >
+                      <option value="">{tr("No pool associated")}</option>
+                      {data.pools
+                        .filter((p) => p.roundId === roundId)
+                        .map((p) => (
+                          <option value={p.id} key={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>{tr("Fixture status")}</span>
+                    <select
+                      value={status}
+                      onChange={(e) =>
+                        setStatus(e.target.value as Fixture["status"])
+                      }
+                    >
+                      <option value="scheduled">{tr("Scheduled")}</option>
+                      <option value="in_progress">{tr("In progress")}</option>
+                      <option value="ended">{tr("Ended")}</option>
+                      <option value="cancelled">{tr("Cancelled")}</option>
+                    </select>
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+          </ReadOnlyFields>
+          {bottomSlot}
+        </StaffReadOnlyContext>
+        <div ref={setErrorHost} />
       </div>
-    </ReadOnlyFields>
+      <footer className="oclr-dialog-footer oclr-dialog-footer--split fixture-dlg-footer">
+        <p
+          className={`oclr-dialog-footer-summary${footerHasError ? " is-error" : ""}`}
+        >
+          {footerMessage}
+        </p>
+        <div className="oclr-dialog-footer-group">
+          {onCancel && (
+            <button type="button" className="secondary" onClick={onCancel}>
+              {tr("Cancel")}
+            </button>
+          )}
+          <StaffReadOnlyContext value={readOnly}>
+            <ConfirmMutation
+              requireConfirmation={false}
+              className="fixture-dlg-submit"
+              onSuccess={onSaved}
+              disabled={!timeValid}
+              canConfirm={canConfirm}
+              errorTarget={errorHost}
+              label={
+                fixture ? tr("Save fixture amendment") : tr("Create fixture")
+              }
+              title={fixture ? tr("Amend fixture?") : tr("Create fixture?")}
+              url={`/api/admin/tournaments/${slug}/matches`}
+              payload={payload}
+            />
+          </StaffReadOnlyContext>
+        </div>
+      </footer>
+    </>
   );
 }
 export function FixtureManager({
@@ -1022,9 +1190,32 @@ export function FixtureManager({
           >
             <header className="oclr-dialog-header" aria-busy={navigating}>
               <div className="oclr-dialog-title-stack">
-                <h2 id={`${id}-editor`}>
-                  {editing === "new" ? tr("Create a fixture") : editing?.label}
-                </h2>
+                <div className="fixture-dlg-header-row">
+                  <h2 id={`${id}-editor`}>
+                    {editing === "new"
+                      ? tr("Create a fixture")
+                      : editing?.label}
+                  </h2>
+                  {editing && editing !== "new" && (
+                    <span
+                      className="fixture-dlg-pub-pill"
+                      data-live={Boolean(editing.publishedAt) || undefined}
+                    >
+                      {editing.publishedAt
+                        ? tr("Published")
+                        : tr("Private draft")}
+                    </span>
+                  )}
+                </div>
+                <p className="oclr-dialog-subtitle">
+                  {editing === "new"
+                    ? tr(
+                        "Configure round, sides, schedule, and mappool; new fixtures start as private drafts.",
+                      )
+                    : tr(
+                        "Amend matchup sides, schedule, and mappool settings.",
+                      )}
+                </p>
               </div>
               <button
                 type="button"
@@ -1035,171 +1226,188 @@ export function FixtureManager({
                 {"×"}
               </button>
             </header>
-            <div className="oclr-dialog-body">
-              {stale && (
-                <div
-                  className="notice form-stack"
-                  role="alert"
-                  tabIndex={-1}
-                  ref={recoveryNotice}
-                >
-                  <p>
-                    {latest
-                      ? tr(
-                          "This fixture has changed. Your unsaved draft is still shown. Copy any changes you want to keep before loading the latest version; loading it will discard this draft.",
-                        )
-                      : tr("This fixture is no longer available.")}
-                  </p>
-                  {latest && (
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={readOnly || !data.canManage}
-                      onClick={() => setEditing(latest)}
-                    >
-                      {tr("Load latest fixture version")}
-                    </button>
-                  )}
-                </div>
-              )}
-              <StaffReadOnlyContext
+            {editing && (
+              <FixtureForm
                 key={
-                  editing && editing !== "new"
-                    ? `${editing.id}-${editing.version}-${editing.assignmentRevision}`
-                    : "new"
+                  editing === "new"
+                    ? "new"
+                    : `${editing.id}-${editing.version}-${editing.assignmentRevision}`
                 }
-                value={readOnly || !data.canManage || stale}
-              >
-                {editing && editing !== "new" && (
-                  <div className="oclr-dialog-card">
-                    <p className="small muted">
-                      {editing.publishedAt
-                        ? tr(
-                            "Saved changes update this public fixture immediately.",
-                          )
-                        : tr("Changes are private until publication.")}
-                    </p>
-                    <ConfirmMutation
-                      label={
-                        editing.publishedAt
-                          ? tr("Unpublish fixture")
-                          : tr("Publish fixture")
-                      }
-                      title={
-                        editing.publishedAt
-                          ? tr("Withdraw fixture publication?")
-                          : tr("Publish fixture schedule?")
-                      }
-                      description={tr(
-                        "This controls fixture visibility. Scores still require a separately approved and published result.",
-                      )}
-                      url={`/api/admin/tournaments/${slug}/matches`}
-                      payload={{
-                        action: "publish",
-                        fixtureId: editing.id,
-                        expectedVersion: editing.version,
-                        published: !editing.publishedAt,
-                        confirmed: true,
-                      }}
-                      onSuccess={() => {
-                        editor.current?.close();
-                        setEditing(null);
-                      }}
-                    />
-                  </div>
-                )}
-                {editing && (
-                  <div className="oclr-dialog-card">
-                    <FixtureForm
-                      key={
-                        editing === "new"
-                          ? "new"
-                          : `${editing.id}-${editing.version}`
-                      }
-                      slug={slug}
-                      data={data}
-                      fixture={editing === "new" ? undefined : editing}
-                      onSaved={() => {
-                        editor.current?.close();
-                        setEditing(null);
-                      }}
-                    />
-                  </div>
-                )}
-                {editing && editing !== "new" && (
-                  <div className="oclr-dialog-card fixture-delete-section">
-                    <ConfirmMutation
-                      label={tr("Delete fixture")}
-                      className="secondary destructive-action"
-                      title={tr("Delete fixture {label}?", {
-                        label: editing.label,
-                      })}
-                      description={tr(
-                        "Delete an incorrect, unused setup fixture and its referee assignments. Match records, results and bracket dependencies cannot be deleted. This is separate from cancelling a match.",
-                      )}
-                      disabled={Boolean(editing.publishedAt)}
-                      url={`/api/admin/tournaments/${slug}/matches`}
-                      payload={{
-                        action: "delete",
-                        fixtureId: editing.id,
-                        expectedVersion: editing.version,
-                        expectedAssignmentRevision: editing.assignmentRevision,
-                        confirmed: true,
-                      }}
-                      onSuccess={() => {
-                        editor.current?.close();
-                        setEditing(null);
-                        setNotice(tr("Fixture deleted."));
-                        requestAnimationFrame(() =>
-                          createButton.current?.focus(),
-                        );
-                      }}
-                    >
-                      <dl className="detail-list">
-                        <div>
-                          <dt>{tr("Round")}</dt>
-                          <dd>
-                            {
-                              data.rounds.find(
-                                (r) => r.round.id === editing.roundId,
-                              )?.round.name
-                            }
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{tr("Teams")}</dt>
-                          <dd>
-                            {fixtureSlot(data, editing, "home").label}
-                            {" · "}
-                            {fixtureSlot(data, editing, "away").label}
-                          </dd>
-                        </div>
-                      </dl>
-                    </ConfirmMutation>
-                    <ForceFixtureDelete
-                      key={editing.id}
-                      slug={slug}
-                      fixtureId={editing.id}
-                      onDeleted={() => {
-                        editor.current?.close();
-                        setEditing(null);
-                        setNotice(tr("Fixture deleted."));
-                        requestAnimationFrame(() =>
-                          createButton.current?.focus(),
-                        );
-                      }}
-                    />
-                    {editing.publishedAt && (
-                      <p className="muted small">
-                        {tr(
-                          "Unpublish this fixture before deleting it from the schedule.",
+                slug={slug}
+                data={data}
+                fixture={editing === "new" ? undefined : editing}
+                readOnly={readOnly || !data.canManage || stale}
+                onCancel={() => {
+                  editor.current?.close();
+                  setEditing(null);
+                }}
+                onSaved={() => {
+                  editor.current?.close();
+                  setEditing(null);
+                }}
+                topSlot={
+                  <>
+                    {stale && (
+                      <div
+                        className="notice form-stack"
+                        role="alert"
+                        tabIndex={-1}
+                        ref={recoveryNotice}
+                      >
+                        <p>
+                          {latest
+                            ? tr(
+                                "This fixture has changed. Your unsaved draft is still shown. Copy any changes you want to keep before loading the latest version; loading it will discard this draft.",
+                              )
+                            : tr("This fixture is no longer available.")}
+                        </p>
+                        {latest && (
+                          <button
+                            type="button"
+                            className="secondary"
+                            disabled={readOnly || !data.canManage}
+                            onClick={() => setEditing(latest)}
+                          >
+                            {tr("Load latest fixture version")}
+                          </button>
                         )}
-                      </p>
+                      </div>
                     )}
-                  </div>
-                )}
-              </StaffReadOnlyContext>
-            </div>
+                    {editing !== "new" && (
+                      <StaffReadOnlyContext
+                        value={readOnly || !data.canManage || stale}
+                      >
+                        <div className="fixture-dlg-visibility">
+                          <div className="fixture-dlg-visibility-copy">
+                            <strong>
+                              {editing.publishedAt
+                                ? tr("Published on schedule")
+                                : tr("Private draft")}
+                            </strong>
+                            <p className="small muted">
+                              {editing.publishedAt
+                                ? tr(
+                                    "Saved changes update this public fixture immediately.",
+                                  )
+                                : tr("Changes are private until publication.")}
+                            </p>
+                          </div>
+                          <ConfirmMutation
+                            label={
+                              editing.publishedAt
+                                ? tr("Unpublish fixture")
+                                : tr("Publish fixture")
+                            }
+                            title={
+                              editing.publishedAt
+                                ? tr("Withdraw fixture publication?")
+                                : tr("Publish fixture schedule?")
+                            }
+                            description={tr(
+                              "This controls fixture visibility. Scores still require a separately approved and published result.",
+                            )}
+                            url={`/api/admin/tournaments/${slug}/matches`}
+                            payload={{
+                              action: "publish",
+                              fixtureId: editing.id,
+                              expectedVersion: editing.version,
+                              published: !editing.publishedAt,
+                              confirmed: true,
+                            }}
+                            onSuccess={() => {
+                              editor.current?.close();
+                              setEditing(null);
+                            }}
+                          />
+                        </div>
+                      </StaffReadOnlyContext>
+                    )}
+                  </>
+                }
+                bottomSlot={
+                  editing !== "new" ? (
+                    <div className="fixture-dlg-danger fixture-delete-section">
+                      <div className="fixture-dlg-danger-copy">
+                        <strong>{tr("Delete fixture")}</strong>
+                        <p className="small muted">
+                          {editing.publishedAt
+                            ? tr(
+                                "Unpublish this fixture before deleting it from the schedule.",
+                              )
+                            : tr(
+                                "Delete an incorrect, unused setup fixture and its referee assignments.",
+                              )}
+                        </p>
+                      </div>
+                      <div className="fixture-dlg-danger-actions">
+                        <ConfirmMutation
+                          label={tr("Delete fixture")}
+                          className="secondary destructive-action"
+                          title={tr("Delete fixture {label}?", {
+                            label: editing.label,
+                          })}
+                          description={tr(
+                            "Delete an incorrect, unused setup fixture and its referee assignments. Match records, results and bracket dependencies cannot be deleted. This is separate from cancelling a match.",
+                          )}
+                          disabled={Boolean(editing.publishedAt)}
+                          url={`/api/admin/tournaments/${slug}/matches`}
+                          payload={{
+                            action: "delete",
+                            fixtureId: editing.id,
+                            expectedVersion: editing.version,
+                            expectedAssignmentRevision:
+                              editing.assignmentRevision,
+                            confirmed: true,
+                          }}
+                          onSuccess={() => {
+                            editor.current?.close();
+                            setEditing(null);
+                            setNotice(tr("Fixture deleted."));
+                            requestAnimationFrame(() =>
+                              createButton.current?.focus(),
+                            );
+                          }}
+                        >
+                          <dl className="detail-list">
+                            <div>
+                              <dt>{tr("Round")}</dt>
+                              <dd>
+                                {
+                                  data.rounds.find(
+                                    (r) => r.round.id === editing.roundId,
+                                  )?.round.name
+                                }
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>{tr("Teams")}</dt>
+                              <dd>
+                                {fixtureSlot(data, editing, "home").label}
+                                {" · "}
+                                {fixtureSlot(data, editing, "away").label}
+                              </dd>
+                            </div>
+                          </dl>
+                        </ConfirmMutation>
+                        <ForceFixtureDelete
+                          key={editing.id}
+                          slug={slug}
+                          fixtureId={editing.id}
+                          onDeleted={() => {
+                            editor.current?.close();
+                            setEditing(null);
+                            setNotice(tr("Fixture deleted."));
+                            requestAnimationFrame(() =>
+                              createButton.current?.focus(),
+                            );
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ) : null
+                }
+              />
+            )}
           </dialog>
         </>
       )}
