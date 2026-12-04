@@ -4,11 +4,11 @@
   gap: 0.6rem;
   min-width: 0;
   --practice-map-width: 15.75rem;
-  --practice-own-width: 15rem;
-  --practice-record-row-height: 1.7rem;
+  --practice-own-width: 15.5rem;
+  --practice-record-row-height: 1.78rem;
   --practice-score-size: clamp(0.86rem, 1.1vw, 1.02rem);
   --practice-score-label-width: 1.75rem;
-  --practice-teammate-width: 9.25rem;
+  --practice-teammate-width: 10rem;
   --practice-vote-width: 5.35rem;
   --practice-lineup-width: 9rem;
   --practice-solo-width: 6.4rem;
@@ -804,6 +804,21 @@
   color: var(--site-on-primary);
 }
 
+.memberTierTag {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  padding: 0.02rem 0.34rem;
+  border-radius: 4px;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  font-size: 0.6rem;
+  font-weight: 750;
+  color: var(--site-muted);
+  line-height: 1.35;
+}
+
 .memberProgress {
   display: flex;
   align-items: center;
@@ -1228,47 +1243,72 @@
 .inlineRecord {
   --practice-inline-border: color-mix(
     in srgb,
-    var(--site-border) 82%,
+    var(--site-border) 86%,
     var(--site-control-border)
   );
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  grid-auto-rows: var(--practice-record-row-height);
-  gap: 0.22rem 0.4rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows:
+    var(--practice-record-row-height)
+    var(--practice-record-row-height)
+    minmax(1.55rem, auto);
+  gap: 0.26rem 0.35rem;
   align-items: stretch;
 }
 
 .inlineRecord[data-fm] {
-  grid-template-columns: minmax(0, 1fr) max-content max-content;
-  column-gap: 0.28rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 0.26rem;
 }
 
 .practiceSheet:has(.inlineRecord[data-fm]) {
-  --practice-own-width: 16rem;
-}
-
-.inlineField,
-.inlineFeel {
-  display: grid;
-  align-items: center;
-  gap: 0.24rem;
-  min-width: 0;
-  font-size: var(--text-label);
-  font-weight: 600;
-  white-space: nowrap;
+  --practice-own-width: 16.5rem;
 }
 
 .inlineField {
-  grid-template-columns: var(--practice-score-label-width) minmax(0, 1fr);
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 100%;
+}
+
+.inlineInnerLabel {
+  position: absolute;
+  inset-inline-start: 0.44rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  pointer-events: none;
+  color: var(--site-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .inlineFeel {
-  grid-template-columns: max-content 1.65rem;
-  justify-self: end;
+  display: flex;
+  align-items: stretch;
+  justify-self: stretch;
+  min-width: 0;
 }
 
 .inlineComment {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--site-raised) 72%, transparent);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.inlineComment:hover {
+  background: var(--site-surface);
+  border-color: var(--site-border);
 }
 
 :global(.themed-site.private-site)
@@ -1294,6 +1334,13 @@
 :global(.themed-site.private-site)
   .workspace
   .inlineRecord
+  :is(input[type="number"], select):hover {
+  border-color: var(--site-control-border);
+}
+
+:global(.themed-site.private-site)
+  .workspace
+  .inlineRecord
   :is(input[type="number"], select):focus {
   border-color: var(--site-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--site-accent) 18%, transparent);
@@ -1310,14 +1357,18 @@
   .workspace
   .inlineRecord
   input[type="number"] {
+  padding: 0.08rem 0.44rem 0.08rem 2.1rem;
   appearance: textfield;
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
 
-:global(.themed-site.private-site) .workspace .inlineRecord .inlineModSelect {
+:global(.themed-site.private-site)
+  .workspace
+  .inlineRecord
+  select.inlineModSelect {
   width: 3.55rem;
-  padding-inline: 0.23rem 0.9rem;
+  padding-inline: 0.26rem 0.92rem;
   appearance: none;
   -webkit-appearance: none;
   background-image: var(--select-chevron);
@@ -1328,29 +1379,31 @@
 }
 
 .inlineScoreBox {
-  --inline-score-weight: 500;
+  --inline-score-weight: 600;
   position: relative;
   min-width: 0;
   height: 100%;
-  font-size: var(--practice-score-size);
+  font-size: 0.8rem;
   font-weight: var(--inline-score-weight);
 }
 
 .inlineScoreBox[data-score-kind="average"] {
   --inline-score-weight: 750;
+  font-size: 0.88rem;
 }
 
 :global(.themed-site.private-site) .practiceSheet .inlineSoloScore {
   display: block;
   width: 100%;
+  height: 100%;
   min-height: 0;
-  padding: 0.08rem 0.32rem;
+  padding: 0.08rem 0.44rem 0.08rem 2.1rem;
   border: 1px solid var(--practice-inline-border);
-  border-radius: 0.25rem;
+  border-radius: 0.375rem;
   background: transparent;
   box-shadow: none;
   color: var(--site-foreground);
-  font-size: var(--practice-score-size);
+  font-size: inherit;
   font-weight: var(--inline-score-weight);
   line-height: 1.3;
   text-align: end;
@@ -1378,7 +1431,7 @@
 
 .inlineScoreText {
   position: absolute;
-  inset: 1px 0.34rem;
+  inset: 1px 0.44rem 1px 2.1rem;
   display: grid;
   align-items: center;
   text-align: end;
@@ -1393,46 +1446,78 @@
 }
 
 :global(.themed-site.private-site) .practiceSheet .inlineNoteOpen {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
   width: 100%;
   min-width: 0;
   height: 100%;
-  min-height: 0;
-  padding: 0.08rem 0.36rem;
-  border: 1px solid var(--practice-inline-border);
+  min-height: 1.55rem;
+  padding: 0.16rem 0.42rem;
+  border: 0;
   border-radius: 0.375rem;
   background: transparent;
-  color: var(--site-foreground);
+  color: var(--site-secondary-text, var(--site-foreground));
   box-shadow: none;
-  font-size: var(--text-support);
-  font-weight: 400;
+  font-size: 0.7rem;
+  font-weight: 450;
+  line-height: 1.35;
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
   transform: none;
-  transition: border-color 120ms ease;
 }
 
-:global(.themed-site.private-site) .practiceSheet .inlineNoteOpen:hover {
-  border-color: var(--site-accent);
+.inlineNoteOpen svg {
+  width: 0.78rem;
+  height: 0.78rem;
+  flex: none;
+  color: var(--site-muted);
+}
+
+.inlineNoteText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practiceSheet[data-notes-expanded="true"] .inlineNoteOpen {
+  align-items: flex-start;
+  padding-block: 0.22rem;
+}
+
+.practiceSheet[data-notes-expanded="true"] .inlineNoteText {
+  white-space: pre-wrap;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.38;
 }
 
 :global(.themed-site.private-site) .practiceSheet .inlineFeelOpen {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
   width: 100%;
+  min-width: 3rem;
   height: 100%;
   min-height: 0;
-  padding: 0;
+  padding: 0 0.42rem;
   border: 1px solid var(--feel-score-border, var(--practice-inline-border));
   border-radius: 0.375rem;
   background: var(--feel-score-bg, var(--site-surface));
-  color: var(--feel-score-ink, var(--site-foreground));
+  color: var(--feel-score-ink, var(--site-muted));
   box-shadow: none;
-  font-size: var(--text-support);
+  font-size: 0.74rem;
   font-weight: 800;
+  white-space: nowrap;
   transform: none;
+}
+
+.inlineFeelOpen::before {
+  content: attr(data-feel-prefix);
+  font-size: 0.62rem;
+  font-weight: 650;
+  opacity: 0.82;
 }
 
 :global(.themed-site.private-site)
@@ -1566,60 +1651,86 @@
 
 :global(.themed-site.private-site) .practiceSheet .inlineAddRecord {
   grid-column: 2 / -1;
-  justify-self: end;
-  display: flex;
+  justify-self: stretch;
+  display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
+  justify-content: center;
+  gap: 0.22rem;
   min-width: 0;
+  height: 100%;
   min-height: 0;
-  padding: 0.05rem 0.38rem;
-  border-style: dashed;
+  padding: 0 0.46rem;
+  border: 1px dashed var(--site-control-border, var(--site-border));
   border-radius: 0.375rem;
-  font-size: var(--text-label);
+  background: transparent;
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.68rem;
   font-weight: 700;
+  line-height: 1;
   white-space: nowrap;
+  box-shadow: none;
+  transform: none;
 }
 
 :global(.themed-site.private-site) .practiceSheet .inlineAddRecord:hover {
   border-style: solid;
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
 }
 
 .inlineAddRecord > span {
-  font-size: 1rem;
+  font-size: 0.85rem;
   line-height: 1;
 }
 
 .compactRecordCard {
-  grid-template-rows:
-    calc(var(--practice-record-row-height) * 2 + 0.18rem)
-    minmax(var(--practice-record-row-height), auto);
-  gap: 0.18rem;
+  display: grid;
+  gap: 0.24rem;
+  min-width: 0;
 }
 
 .compactRecordCard > .recordNote {
-  align-self: center;
+  align-self: stretch;
 }
 
 :global(.themed-site.private-site)
   .practiceSheet
   .compactRecordCard
   .recordOpen {
-  grid-template-rows: repeat(2, var(--practice-record-row-height));
-  justify-items: stretch;
-  gap: 0.18rem;
-  padding: 0;
-}
-
-.compactScoreRow {
   display: grid;
-  grid-template-columns: 2.05rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.22rem;
+  gap: 0.24rem;
+  justify-items: stretch;
+  padding: 0.1rem 0.14rem;
 }
 
-.compactScoreAside {
+.tmBadges {
   display: flex;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  min-height: 1.15rem;
+}
+
+.tmBadgesLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.tmScores {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.tmScores .scoreLine {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.tmScores .scoreLine[data-with-mod] {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
 }
 
 .modText {
@@ -1664,14 +1775,14 @@
 
 .scoreLabel {
   color: var(--site-muted);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 650;
 }
 
 .scoreFigure {
   min-width: 0;
-  font-size: var(--practice-score-size);
-  font-weight: 500;
+  font-size: 0.76rem;
+  font-weight: 600;
   line-height: 1.2;
   text-align: end;
   overflow: hidden;
@@ -1679,7 +1790,13 @@
 }
 
 .scoreLine[data-score-kind="average"] .scoreFigure {
-  font-weight: 750;
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.scoreLine[data-score-kind="best"] .scoreFigure {
+  opacity: 0.84;
 }
 
 .scoreMod[data-empty] {
@@ -2173,7 +2290,8 @@
 .feelPill {
   display: inline-flex;
   align-items: center;
-  padding: 0.04rem 0.4rem;
+  gap: 0.18rem;
+  padding: 0.03rem 0.4rem;
   border-radius: 999px;
   border: 1px solid var(--feel-score-border);
   font-size: 0.64rem;
@@ -2183,6 +2301,12 @@
   flex: none;
   background: var(--feel-score-bg);
   color: var(--feel-score-ink);
+}
+
+.feelPillLabel {
+  font-size: 0.6rem;
+  font-weight: 650;
+  opacity: 0.84;
 }
 
 .noRecord {
