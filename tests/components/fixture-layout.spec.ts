@@ -48,3 +48,34 @@ test("gives the matchup space when the fixture list is narrow", async ({
   expect(actions!.y).toBeGreaterThanOrEqual(matchup!.y + matchup!.height);
   expect(actions!.x + actions!.width).toBeLessThanOrEqual(row!.x + row!.width);
 });
+
+test("shows success on the repost button only after Discord confirms delivery", async ({
+  page,
+}) => {
+  let delivered = false;
+  let posts = 0;
+  await page.route("**/matches/*/results*", (route) => {
+    if (route.request().method() === "POST") {
+      posts++;
+      return route.fulfill({ json: {} });
+    }
+    return route.fulfill({
+      json: { status: delivered ? "sent" : "pending", failure: null },
+    });
+  });
+  await page.goto("/fixture-manager?published");
+  const card = page.getByRole("article", { name: "Synthetic source" });
+  const button = card.locator(".fixture-btn-repost");
+  await expect(button).toHaveAccessibleName("Update result");
+  await expect(button.locator("svg")).toBeVisible();
+  await button.click();
+  await expect(button).toHaveAccessibleName("Sending result…");
+  await expect(button).toBeDisabled();
+  delivered = true;
+  await expect(button).toHaveAccessibleName("Sent successfully", {
+    timeout: 10000,
+  });
+  await expect(button).toHaveAttribute("data-sent", "true");
+  await expect(button).toBeEnabled();
+  expect(posts).toBe(1);
+});

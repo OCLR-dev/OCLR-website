@@ -46,8 +46,10 @@ export function discordResultTestMessage(
   };
 }
 
+const singleLine = (text: string) => text.replace(/[\s\p{Cc}]+/gu, " ").trim();
+
 const plain = (text: string, max: number) =>
-  Array.from(text.replace(/[\s\p{Cc}]+/gu, " ").trim())
+  Array.from(singleLine(text))
     .slice(0, max)
     .join("")
     .replace(/[\\`*_~|[\]<>()]/g, "\\$&");
@@ -540,8 +542,8 @@ export function discordResultMessage({
       ],
     };
 
-  const red = plain(fixture.home.team.name, 70);
-  const blue = plain(fixture.away.team.name, 70);
+  const red = plain(fixture.home.team.name, 100);
+  const blue = plain(fixture.away.team.name, 100);
   const title = correcting
     ? tr("Corrected match result")
     : tr("Published match result");
@@ -572,11 +574,15 @@ export function discordResultMessage({
   if (rundown && !rundown.hasSelections)
     lines.unshift(tr("Ban and pick order was not recorded."));
   const full = lines.join("\n");
-  const overflow = full.length > 3800;
+  const teamNames = (redName: string, blueName: string) =>
+    `${team("red")} · ${redName}\n${team("blue")} · ${blueName}`;
+  const legend = teamNames(red, blue);
+  const inlineRundown = full && `${legend}\n\n${full}`;
+  const overflow = inlineRundown.length > 3800;
   const rundownTitle = tr("Match rundown");
   const rundownDescription = overflow
-    ? tr("See the attachment for the full match rundown.")
-    : full;
+    ? `${legend}\n\n${tr("See the attachment for the full match rundown.")}`
+    : inlineRundown;
   return {
     allowed_mentions,
     attachments: [],
@@ -584,7 +590,13 @@ export function discordResultMessage({
     ...(overflow && {
       textAttachment: {
         name: "match-rundown.txt",
-        text: full.replaceAll("**", "").replaceAll("`", ""),
+        text: [
+          teamNames(
+            singleLine(fixture.home.team.name),
+            singleLine(fixture.away.team.name),
+          ),
+          full.replaceAll("**", "").replaceAll("`", ""),
+        ].join("\n\n"),
       },
     }),
     embeds: [

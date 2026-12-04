@@ -13,7 +13,7 @@ Once a reviewed match result is published, the website queues a Discord message
 with a PNG scoreboard, a random full-body Liru gallery portrait, and a link to the public match. S11 uses the official season logo. The text lists the recorded bans and picks in order, each counted map’s winner (or draw), and the running red–blue score. MP-only results show the reviewed maps and disclose when the selection order is unavailable. A long rundown is attached in full. The site
 process polls for committed work every ten seconds. It edits the same message
 when a correction is published. A result withdrawal removes the score from
-the message, including its attachments. In **Manage fixtures**, a publishing admin can use **Update Discord result** to render and post the current published result again. The previous message becomes a link to the latest result. An enabled results webhook is required. A newly enabled destination starts receiving future publications.
+the message, including its attachments. In **Manage fixtures**, a publishing admin can use the Discord **Update result** button to render and post the current published result again. The button shows **Sent successfully** in green once Discord confirms delivery. The previous message becomes a link to the latest result. An enabled results webhook is required. A newly enabled destination starts receiving future publications.
 
 The image renderer uses local sans-serif fonts. On a minimal Rocky Linux 10 host, install `google-noto-sans-cjk-fonts` for Chinese team names. If artwork rendering fails, the worker still sends the text rundown.
 

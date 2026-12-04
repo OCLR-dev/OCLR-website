@@ -9,11 +9,13 @@ import {
   discordResultSettings,
   discordScheduleDeliveries,
   scheduleRequests,
+  resultAuditEvents,
   editionEvents,
   editionState,
   fixtures,
 } from "@/db/schema";
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { defaultLocale } from "../i18n/config";
 import type { User } from "./auth/sessions";
@@ -481,6 +483,46 @@ export async function queueDiscordResultRepost(
         nextAttemptAt: sql`case when ${delivery.failure} = 'rate_limited' then ${delivery.nextAttemptAt} else now() end`,
       },
     });
+  return setting.id;
+}
+
+export async function discordResultRepostStatus(
+  actor: User,
+  slug: string,
+  fixtureId: string,
+  requestKey: string,
+) {
+  assertUserWriteChannel();
+  await assertCapability(actor, "publish_results", slug);
+  if (
+    !z.uuid().safeParse(fixtureId).success ||
+    !z.uuid().safeParse(requestKey).success
+  )
+    throw new HttpError(404, "Fixture not found.");
+  const deliveries = discordResultDeliveries;
+  const audit = resultAuditEvents;
+  const [delivery] = await db()
+    .select({ status: deliveries.status, failure: deliveries.failure })
+    .from(deliveries)
+    .innerJoin(
+      audit,
+      and(
+        eq(audit.fixtureId, deliveries.fixtureId),
+        sql`${audit.detail}->>'destinationId' = ${deliveries.destinationId}::text`,
+        sql`${audit.detail}->'after'->>'version' = ${deliveries.resultVersion}::text`,
+      ),
+    )
+    .where(
+      and(
+        eq(deliveries.editionSlug, slug),
+        eq(deliveries.fixtureId, fixtureId),
+        eq(audit.action, "result_repost_discord"),
+        eq(audit.actorId, actor.osuId),
+        eq(audit.requestKey, requestKey),
+      ),
+    );
+  if (!delivery) throw new HttpError(404, "Fixture not found.");
+  return delivery;
 }
 
 export async function queueDiscordResult(
