@@ -969,3 +969,101 @@ test("public cards match the S10 archive card geometry at each breakpoint", asyn
     }
   }
 });
+
+test("copies the filtered spreadsheet as HTML and tab-separated text", async ({
+  page,
+  context,
+}, info) => {
+  const mobile = info.project.name === "mobile";
+  if (mobile) await page.setViewportSize({ width: 320, height: 710 });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/public-mappools?difficulty&theme=${mobile ? "dark" : "light"}`);
+  await page.getByRole("button", { name: "Spreadsheet" }).press("Enter");
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get("view") === "spreadsheet",
+  );
+  const table = page.getByRole("table", { name: "Exhibition 1" });
+  const scroll = page.getByRole("region", { name: "Spreadsheet" });
+  expect(
+    await scroll.evaluate(
+      (element) => element.getBoundingClientRect().right <= innerWidth,
+    ),
+  ).toBe(true);
+  if (mobile) {
+    expect(
+      await scroll.evaluate(
+        (element) => element.scrollWidth > element.clientWidth,
+      ),
+    ).toBe(true);
+  }
+
+  await page.getByRole("switch", { name: "Enable modded difficulty" }).click();
+  await page
+    .getByRole("combobox", { name: "Sort Exhibition 1" })
+    .selectOption("stars");
+  await page
+    .getByRole("searchbox", { name: "Search Exhibition 1" })
+    .fill("Synthetic 1 song");
+  await expect(table.getByRole("row").nth(1).getByRole("rowheader")).toHaveText(
+    "DT1",
+  );
+  const copy = page.getByRole("button", { name: "Copy table" });
+  await copy.press("Enter");
+  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
+  await expect(copy).toBeFocused();
+
+  const clipboard = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    const html = await (await item.getType("text/html")).text();
+    const plain = await (await item.getType("text/plain")).text();
+    const document = new DOMParser().parseFromString(html, "text/html");
+    return {
+      plain: plain.split(/\r?\n/).map((row) => row.split("\t")),
+      rows: Array.from(document.querySelectorAll("tr"), (row) =>
+        Array.from(row.cells, (cell) => cell.textContent),
+      ),
+    };
+  });
+  expect(clipboard.rows).toEqual(clipboard.plain);
+  expect(clipboard.plain.map((row) => row[0])).toEqual([
+    "Mod#",
+    "DT1",
+    "HD1",
+    "NM2",
+    "FM1",
+    "TB",
+  ]);
+  expect(clipboard.plain[1].slice(0, 7)).toEqual([
+    "DT1",
+    "Synthetic artist with a long authored name - Synthetic 1 song 4 [Synthetic Expert Difficulty With Long Credits]",
+    "880003",
+    "Synthetic mapper with a long authored name",
+    "7.12",
+    "270",
+    "129.33",
+  ]);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, "write", { value: undefined });
+  });
+  await page.getByRole("tab", { name: "DT", exact: true }).click();
+  await copy.press("Enter");
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(
+      clipboard.plain.slice(0, 2).map((row) => row.join("\t")).join("\n"),
+    );
+});
+
+test("an archive spreadsheet link preserves the archived title and leaves the absent HP blank", async ({
+  page,
+}) => {
+  await page.goto("/public-mappools?archive&view=spreadsheet");
+  const table = page.getByRole("table", { name: "Synthetic archive" });
+  const cells = table.getByRole("row").nth(1).getByRole("cell");
+  await expect(cells.nth(0)).toHaveText(
+    "Synthetic artist - Synthetic archive song [Expert]",
+  );
+  await expect(cells.nth(1)).toHaveText("880000");
+  await expect(cells.nth(9)).toBeEmpty();
+});

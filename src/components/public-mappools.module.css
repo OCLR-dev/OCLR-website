@@ -197,13 +197,15 @@
     display: none;
   }
 }
-@media (max-width: 400px) {
+@media (max-width: 520px) {
   .browse .toolbar {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .browse .viewControl:global(.map-view-control) button {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
   }
 }
 
@@ -211,4 +213,59 @@
   .withReplay :global(.map-card-title-row) {
     padding-inline-end: 13.5rem;
   }
+}
+
+.spreadsheet {
+  min-width: 0;
+}
+
+.spreadsheetActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.spreadsheetActions button {
+  min-height: 44px;
+}
+
+.spreadsheetActions span {
+  color: var(--site-secondary-text);
+  font-size: var(--text-support);
+}
+
+.spreadsheet :global(.table-scroll) {
+  border-color: var(--site-border);
+  background: var(--site-surface);
+}
+
+.spreadsheet :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  border-color: var(--site-border);
+  vertical-align: top;
+}
+
+.spreadsheet :is(thead th, tbody th) {
+  color: var(--site-secondary-text);
+  background: var(--site-raised);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.spreadsheet tbody th {
+  color: var(--site-accent);
+  background: transparent;
+}
+
+.spreadsheet tr > :nth-child(2) {
+  min-width: 16rem;
+  overflow-wrap: anywhere;
+}
+
+.spreadsheet tr > :is(:nth-child(3), :nth-child(n + 5)) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }

@@ -16,6 +16,7 @@ import {
   type ArchiveDisplayPool,
 } from "@/lib/archive-map-metadata";
 import { MapCardBand } from "./map-card-band";
+import { MappoolSpreadsheet } from "./mappool-spreadsheet";
 import { CompactMappoolTable, type CompactMappoolSort } from "./mappool-view";
 import {
   MappoolViewToggle,
@@ -34,6 +35,17 @@ import { DifficultyControls } from "./difficulty-display";
 
 type MapEntry = ArchiveDisplayMap;
 type Pool = ArchiveDisplayPool;
+
+function archiveMapLabels(map: MapEntry) {
+  const parsed = parseArchiveTitle(map.title);
+  return {
+    title: parsed?.title ?? map.title,
+    artist: parsed?.artist ?? map.artist,
+    difficulty: parsed?.difficulty ?? map.difficulty,
+    mapper: parsed?.mapper ?? map.mapper,
+  };
+}
+
 type ArchiveMappoolProps = {
   pool: Pool;
   artworkSetIds: Record<number, number | null>;
@@ -300,6 +312,18 @@ export function ArchiveMappools({
         <h2 className="sr-only">{pool.name}</h2>
         {maps.length === 0 ? (
           <p className="notice">{tr("No maps match these filters.")}</p>
+        ) : view === "spreadsheet" ? (
+          <MappoolSpreadsheet
+            key={pool.id}
+            name={pool.name}
+            entries={maps.map((map) => ({
+              id: map.slot,
+              slot: map.slot,
+              beatmapId: map.beatmapId,
+              ...archiveMapLabels(map),
+              values: difficulty(map).values,
+            }))}
+          />
         ) : view === "compact" ? (
           <CompactMappoolTable
             sort={compactSort}
@@ -309,15 +333,13 @@ export function ArchiveMappools({
             entries={maps.map((m) => {
               const { setId, originalSetId, beatmapMissing } = artwork(m);
               const display = difficulty(m);
-              const parsed = parseArchiveTitle(m.title);
+              const labels = archiveMapLabels(m);
               return {
                 id: m.slot,
                 slot: m.slot,
                 category: m.slot.replace(/\d+$/, ""),
-                title: parsed?.title ?? m.title ?? tr("Not recorded"),
-                artist: parsed?.artist ?? m.artist,
-                difficulty: parsed?.difficulty ?? m.difficulty,
-                mapper: parsed?.mapper ?? m.mapper,
+                ...labels,
+                title: labels.title ?? tr("Not recorded"),
                 cover: {
                   setId,
                   coverPath: m.coverPath,
@@ -328,7 +350,7 @@ export function ArchiveMappools({
                   beatmapId: m.beatmapId,
                   downloadMirror: m.downloadMirror,
                   setId,
-                  searchTitle: parsed?.title ?? m.title,
+                  searchTitle: labels.title,
                   originalBeatmapId: m.originalId,
                   originalSetId,
                   beatmapMissing,
@@ -347,7 +369,7 @@ export function ArchiveMappools({
               const { setId, originalSetId, beatmapMissing } = artwork(m);
               const d = difficulty(m),
                 values = d.values;
-              const parsed = parseArchiveTitle(m.title);
+              const labels = archiveMapLabels(m);
               return (
                 <MapCardBand
                   as="li"
@@ -356,11 +378,9 @@ export function ArchiveMappools({
                   id={`map-${m.slot}`}
                   dataCategory={m.slot.replace(/\d+$/, "")}
                   slot={m.slot}
-                  title={parsed?.title ?? m.title ?? tr("Not recorded")}
-                  searchTitle={parsed?.title ?? m.title}
-                  artist={parsed?.artist ?? m.artist}
-                  difficulty={parsed?.difficulty ?? m.difficulty}
-                  mapper={parsed?.mapper ?? m.mapper}
+                  {...labels}
+                  title={labels.title ?? tr("Not recorded")}
+                  searchTitle={labels.title}
                   beatmapId={m.beatmapId}
                   downloadMirror={m.downloadMirror}
                   setId={setId}
