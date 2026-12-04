@@ -1327,7 +1327,7 @@ export function PlayerPractice({
         ? tr("Unsaved changes")
         : saveState === "saved"
           ? tr("Saved")
-          : tr("Practice changes save automatically.");
+          : tr("Auto-saved");
   useUnsavedWorkspace(dirty);
   const proceed = () =>
     !dirty || window.confirm(tr("Discard your unsaved changes?"));
@@ -1599,12 +1599,54 @@ export function PlayerPractice({
     ).length;
   }
 
+  const ownPoolFilledCount = practiceEntries.filter(({ variants }) =>
+    variants.some(({ records }) =>
+      records.some(
+        (record) =>
+          record.userId === data.actorId && hasSubmittedRecord(record, solo),
+      ),
+    ),
+  ).length;
+  const zhMapUnit =
+    tr.locale === "zh-Hans" ? "张" : tr.locale === "zh-Hant" ? "張" : null;
+
   return (
     <div
       className={`${styles.workspace} ${styles.practiceSheet}`}
       data-mode={mode}
       data-notes-expanded={notesExpanded || undefined}
     >
+      {(data.team || data.pool) && (
+        <div className={styles.summaryBar}>
+          {data.team && (
+            <span className={styles.metaPill}>
+              <span className={styles.metaStatusDot} aria-hidden="true" />
+              <span>{tr("Team")}</span>
+              <strong>{data.team.name}</strong>
+              <span aria-hidden="true">·</span>
+              <span>
+                {tr("{count} members", { count: data.participants.length })}
+              </span>
+            </span>
+          )}
+          {data.pool && (
+            <span className={styles.metaPill}>
+              <span>{tr("Filled in pool")}</span>
+              <strong>
+                {ownPoolFilledCount} / {practiceEntries.length}
+              </strong>
+              <span>{tr("maps")}</span>
+            </span>
+          )}
+          {!solo && data.pool && (
+            <span className={styles.metaPill}>
+              <span>{tr("EX enabled")}</span>
+              <strong>{poolExCount}</strong>
+              {zhMapUnit && <span>{zhMapUnit}</span>}
+            </span>
+          )}
+        </div>
+      )}
       {/* Strip 1: Pool tabs + compact utility controls */}
       <div className={styles.topStrip}>
         <div
@@ -1689,7 +1731,7 @@ export function PlayerPractice({
               type="button"
               onClick={() => void exportWorkbook()}
             >
-              <SheetIcon kind="download" />
+              <SheetIcon kind="export" />
               <span>{tr("Export Excel")}</span>
             </button>
           )}
@@ -1776,9 +1818,9 @@ export function PlayerPractice({
                       kind={
                         saveState === "saving"
                           ? "reload"
-                          : saveState === "saved"
-                            ? "check"
-                            : "save"
+                          : saveState === "unsaved"
+                            ? "save"
+                            : "check"
                       }
                     />
                     <span>{saveStatusText}</span>

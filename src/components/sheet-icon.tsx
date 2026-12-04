@@ -16,6 +16,7 @@ export function SheetIcon({
     | "copy"
     | "upload"
     | "download"
+    | "export"
     | "shield"
     | "note"
     | "comment"
@@ -49,6 +50,11 @@ export function SheetIcon({
         <>
           <path d="M4 16v4h16v-4M12 4v11" />
           <path d={kind === "upload" ? "m7 9 5-5 5 5" : "m7 10 5 5 5-5"} />
+        </>
+      ) : kind === "export" ? (
+        <>
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+          <path d="M14 3v5h5M12 11v6m-2.5-2.5L12 17l2.5-2.5" />
         </>
       ) : kind === "reload" ? (
         <>
