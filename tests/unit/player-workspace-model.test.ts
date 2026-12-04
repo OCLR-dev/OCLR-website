@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  practiceFeels,
   practiceValueSchema,
   seasonAvailabilitySchema,
   normalizeSeasonAvailability,
@@ -26,7 +27,13 @@ describe("player workspace values", () => {
       { rating: 5 },
       { rating: null },
       { feel: "excellent" },
-      { feel: 3 },
+      { feel: 0 },
+      { feel: 11 },
+      { feel: 3.5 },
+      { feel: "5" },
+      { teamScores: { best: 400, average: 500 } },
+      { teamScores: { best: 400, average: 0.5 } },
+      { teamScores: { best: -1, average: null } },
       { comment: "x".repeat(2001) },
       { userId: 1 },
     ])
@@ -34,10 +41,25 @@ describe("player workspace values", () => {
         practiceValueSchema.safeParse({ ...value, ...extra }).success,
       ).toBe(false);
   });
+  it("accepts independent and cleared Team scores", () => {
+    const value = { score: 1000, comment: "" };
+    for (const teamScores of [
+      { best: 900, average: 800 },
+      { best: 900, average: null },
+      { best: null, average: 800 },
+      { best: null, average: null },
+      null,
+    ]) {
+      expect(practiceValueSchema.parse({ ...value, teamScores })).toEqual({
+        ...value,
+        teamScores,
+      });
+    }
+  });
   it("supports optional feel while preserving older score/comment payloads", () => {
     const value = { score: null, comment: "" };
     expect(practiceValueSchema.parse(value)).toEqual(value);
-    for (const feel of ["bad", "normal", "good", null])
+    for (const feel of [...practiceFeels, null])
       expect(practiceValueSchema.parse({ ...value, feel })).toEqual({
         ...value,
         feel,

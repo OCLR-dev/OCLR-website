@@ -2,6 +2,8 @@ import { z } from "zod";
 import { captainStrategyCommandSchema } from "./captain-strategy-model";
 import {
   fmPracticeMods,
+  practiceAttemptLimit,
+  practiceAttemptSchema,
   practiceCommandSchema,
   practiceVariants,
   timetableCommandSchema,
@@ -40,8 +42,9 @@ export const practiceWrite = {
   id: "writePlayerPractice",
   path: "/api/tournaments/{edition}/player/practice",
   request: practiceCommandSchema,
-  summary: "Save or delete the signed-in player's own practice record",
-  description: `The mappool entry must be published. expectedContext must match the current chart and mod policy. FM entries support three independently versioned variants and an optional mod combination per record. Omitting variant targets variant 1. Deletion returns the same versioned receipt as a save. ${workspacePolicy}`,
+  summary:
+    "Save or delete the signed-in player's practice record, or vote on a team map",
+  description: `The mappool entry must be published and expectedContext must match its chart and mod policy. Save commands can retain up to 100 Solo practice attempts. Optional teamScores sets the Team best and average independently of Solo. Either score may be null and a supplied average cannot exceed a supplied best. A null teamScores uses the Solo calculation. Omitting teamScores preserves the current setting for the same map context. Feel is an optional integer from 1 to 10 and accepts the legacy inputs bad, normal and good as 1, 5 and 10. FM entries support three independently versioned variants. Omitting variant targets variant 1. Team members can cast, switch or clear their own Ban or Pick vote. ${workspacePolicy}`,
   errors: {
     ...errors,
     400: "Invalid practice input or an FM variant on a non-FM entry.",
@@ -85,6 +88,10 @@ export const practiceImportWrite = {
         variant: z.literal(practiceVariants),
         mods: z.enum(fmPracticeMods).nullable(),
         score: z.number().int().nonnegative(),
+        attempts: z
+          .array(practiceAttemptSchema)
+          .max(practiceAttemptLimit)
+          .optional(),
         expectedVersion: z.number().int().nonnegative(),
         expectedContext: z.string().regex(/^[a-f0-9]{64}$/),
       }),

@@ -124,7 +124,7 @@ export function PracticeMatchImport({
       </form>
       <p className="muted small">
         {tr(
-          "Your highest score for each matching beatmap and mod is kept. Your feel and notes are preserved.",
+          "Matching plays are recorded once per game. Your feel and notes are preserved.",
         )}
       </p>
       <div role="status">{message}</div>

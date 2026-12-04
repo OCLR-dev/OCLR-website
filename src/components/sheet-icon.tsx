@@ -18,6 +18,7 @@ export function SheetIcon({
     | "download"
     | "shield"
     | "note"
+    | "comment"
     | "lineup";
 }) {
   return (
@@ -35,6 +36,8 @@ export function SheetIcon({
     >
       {kind === "note" ? (
         <path d="M13.5 5.5 18 10m-13 5L15.6 4.4a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4ZM13 20h7" />
+      ) : kind === "comment" ? (
+        <path d="M4 5h16v11H9l-5 4V5Zm4 4h8m-8 3h5" />
       ) : kind === "lineup" ? (
         <>
           <circle cx="9" cy="8" r="3" />

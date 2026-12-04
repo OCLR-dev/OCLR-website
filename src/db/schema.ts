@@ -2340,10 +2340,17 @@ export const playerPracticeRecords = pgTable(
     beatmapId: bigint("beatmap_id", { mode: "number" }).notNull(),
     contextKey: text("context_key").notNull(),
     score: bigint("score", { mode: "number" }),
+    scoreAttempts: jsonb("score_attempts")
+      .$type<import("@/lib/player-workspace-model").PracticeAttempt[]>()
+      .notNull()
+      .default([]),
+    teamScores: jsonb("team_scores").$type<
+      import("@/lib/player-workspace-model").PracticeTeamScores
+    >(),
     // Legacy storage only; current practice commands and projections omit ACC.
     accuracy: doublePrecision("accuracy"),
     rating: integer("rating"),
-    feel: text("feel").$type<
+    feel: integer("feel").$type<
       import("@/lib/player-workspace-model").PracticeFeel
     >(),
     comment: text("comment").notNull().default(""),
@@ -2367,6 +2374,25 @@ export const playerPracticeRecords = pgTable(
       sql`${t.score} IS NULL OR ${t.score} BETWEEN 0 AND 9007199254740991`,
     ),
     check(
+      "player_practice_team_scores_valid",
+      sql`${t.teamScores} IS NULL OR (
+        jsonb_typeof(${t.teamScores}) = 'object'
+        AND ${t.teamScores} ?& ARRAY['best', 'average']
+        AND (${t.teamScores}->>'best' IS NULL OR (
+          jsonb_typeof(${t.teamScores}->'best') = 'number'
+          AND ${t.teamScores}->>'best' ~ '^[0-9]+$'
+          AND (${t.teamScores}->>'best')::numeric <= 9007199254740991
+        ))
+        AND (${t.teamScores}->>'average' IS NULL OR (
+          jsonb_typeof(${t.teamScores}->'average') = 'number'
+          AND ${t.teamScores}->>'average' ~ '^[0-9]+$'
+          AND (${t.teamScores}->>'average')::numeric <= 9007199254740991
+        ))
+        AND (${t.teamScores}->>'best' IS NULL OR ${t.teamScores}->>'average' IS NULL
+          OR (${t.teamScores}->>'average')::numeric <= (${t.teamScores}->>'best')::numeric)
+      )`,
+    ),
+    check(
       "player_practice_accuracy_valid",
       sql`${t.accuracy} IS NULL OR ${t.accuracy} BETWEEN 0 AND 100`,
     ),
@@ -2377,13 +2403,46 @@ export const playerPracticeRecords = pgTable(
     check("player_practice_comment_bounded", sql`length(${t.comment}) <= 2000`),
     check(
       "player_practice_feel_valid",
-      sql`${t.feel} IS NULL OR ${t.feel} IN ('bad', 'normal', 'good')`,
+      sql`${t.feel} IS NULL OR ${t.feel} BETWEEN 1 AND 10`,
     ),
     check("player_practice_version_valid", sql`${t.version} > 0`),
     check("player_practice_variant_valid", sql`${t.variant} BETWEEN 1 AND 3`),
     check(
       "player_practice_mods_valid",
       sql`${t.mods} IS NULL OR ${t.mods} IN ('NM', 'HD', 'HR', 'EZ', 'HD+HR', 'HD+EZ')`,
+    ),
+  ],
+);
+
+export const playerPracticeVotes = pgTable(
+  "player_practice_votes",
+  {
+    editionSlug: text("edition_slug")
+      .notNull()
+      .references(() => editionState.slug),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.osuId, { onDelete: "cascade" }),
+    entryId: uuid("entry_id").notNull(),
+    contextKey: text("context_key").notNull(),
+    vote: text("vote").$type<
+      import("@/lib/player-workspace-model").PracticeVote
+    >(),
+    version: integer("version").notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.editionSlug, t.teamId, t.userId, t.entryId] }),
+    index("player_practice_votes_team_entry_idx").on(
+      t.editionSlug,
+      t.teamId,
+      t.entryId,
+    ),
+    check(
+      "player_practice_vote_valid",
+      sql`${t.vote} IS NULL OR ${t.vote} IN ('ban', 'pick')`,
     ),
   ],
 );

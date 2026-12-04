@@ -372,6 +372,53 @@ describe.skipIf(!url)("private player workspace #671", () => {
       (await playerPracticeWorkspace(b, slug)).pool!.entries[0].records,
     ).toEqual([]);
   });
+  it("keeps practice votes team scoped and preserves attempts across compatible saves", async () => {
+    const saved = await practice();
+    const vote = {
+      action: "vote_practice",
+      entryId: saved.entryId,
+      expectedContext: saved.expectedContext,
+      requestKey: randomUUID(),
+      vote: "pick",
+    };
+    await expect(
+      playerPracticeCommand(unassigned, slug, vote),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(playerPracticeCommand(p, slug, vote)).resolves.toEqual({
+      saved: true,
+      version: 1,
+    });
+    await expect(playerPracticeCommand(p, slug, vote)).resolves.toEqual({
+      saved: true,
+      version: 1,
+    });
+    const read = async (user: typeof p) =>
+      (await playerPracticeWorkspace(user, slug, pool)).pool!.entries[0];
+    expect((await read(q)).votes).toEqual([{ userId: p.osuId, vote: "pick" }]);
+    expect((await read(b)).votes).toBeUndefined();
+    await playerPracticeCommand(p, slug, {
+      ...vote,
+      requestKey: randomUUID(),
+      vote: null,
+    });
+    expect((await read(q)).votes).toBeUndefined();
+
+    const scoreAttempts = [
+      { score: 700_000, mods: null },
+      { score: 800_000, mods: null },
+    ];
+    await playerPracticeCommand(p, slug, { ...saved, scoreAttempts });
+    await playerPracticeCommand(p, slug, {
+      ...saved,
+      expectedVersion: 1,
+      requestKey: randomUUID(),
+      comment: "Updated",
+    });
+    expect((await read(q)).records[0]).toMatchObject({
+      scoreAttempts,
+      comment: "Updated",
+    });
+  });
   it("allows only the owner to write, including when the captain knows the entry ID", async () => {
     await expect(
       playerPracticeCommand(a, slug, {
@@ -488,7 +535,7 @@ describe.skipIf(!url)("private player workspace #671", () => {
       variant: 2,
       mods: "HD+HR",
       score: 800000,
-      feel: "good",
+      feel: 7,
       comment: "Combination note",
     });
     const third = await practice(p, {
@@ -524,7 +571,7 @@ describe.skipIf(!url)("private player workspace #671", () => {
             userId: p.osuId,
             mods: "HD+HR",
             score: 800000,
-            feel: "good",
+            feel: 7,
             comment: "Combination note",
           },
         ],
@@ -566,7 +613,7 @@ describe.skipIf(!url)("private player workspace #671", () => {
       playerPracticeCommand(p, slug, { ...original, feel: "bad" }),
     ).rejects.toMatchObject({ status: 409 });
     const teamRead = (await playerPracticeWorkspace(q, slug)).pool!.entries[0];
-    expect(teamRead.records[0]).toMatchObject({ feel: "good", score: 900000 });
+    expect(teamRead.records[0]).toMatchObject({ feel: 10, score: 900000 });
     expect(
       (await playerPracticeWorkspace(b, slug)).pool!.entries[0].records,
     ).toEqual([]);
@@ -579,9 +626,7 @@ describe.skipIf(!url)("private player workspace #671", () => {
       saved: true,
       version: 2,
     });
-    expect((await db().select().from(playerPracticeRecords))[0].feel).toBe(
-      "good",
-    );
+    expect((await db().select().from(playerPracticeRecords))[0].feel).toBe(10);
     await playerPracticeCommand(
       p,
       slug,
@@ -591,7 +636,7 @@ describe.skipIf(!url)("private player workspace #671", () => {
     expect(cleared).toMatchObject({ feel: null, version: 3 });
     const events = await db().select().from(playerWorkspaceEvents);
     expect(events.find((event) => event.after.version === 3)).toMatchObject({
-      before: { feel: "good" },
+      before: { feel: 10 },
       after: { feel: null },
     });
     await playerPracticeCommand(
@@ -614,11 +659,59 @@ describe.skipIf(!url)("private player workspace #671", () => {
     ).rejects.toMatchObject({ status: 400 });
     await playerPracticeCommand(p, slug, await practice());
     await expect(
-      db().execute(sql`UPDATE player_practice_records SET feel = 'excellent'`),
+      db().execute(sql`UPDATE player_practice_records SET feel = 11`),
     ).rejects.toThrow();
     expect(
       (await db().select().from(playerPracticeRecords))[0].feel,
     ).toBeNull();
+  });
+  it("persists Team scores independently of Solo and preserves them for older saves", async () => {
+    const teamScores = { best: 820000, average: 720000 };
+    const command = await practice(p, {
+      teamScores,
+      scoreAttempts: [{ score: 1000000, mods: null }],
+    });
+    await playerPracticeCommand(p, slug, command);
+    await expect(playerPracticeCommand(p, slug, command)).resolves.toEqual({
+      saved: true,
+      version: 1,
+    });
+    await expect(
+      playerPracticeCommand(
+        p,
+        slug,
+        await practice(p, {
+          expectedVersion: 1,
+          teamScores: { best: 700000, average: 800000 },
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    await playerPracticeCommand(
+      p,
+      slug,
+      await practice(p, { expectedVersion: 1, score: 950000 }),
+    );
+    const record = (await playerPracticeWorkspace(q, slug)).pool!.entries[0]
+      .records[0];
+    expect(record).toMatchObject({
+      score: 950000,
+      scoreAttempts: [{ score: 1000000, mods: null }],
+      teamScores,
+    });
+    await playerPracticeCommand(
+      p,
+      slug,
+      await practice(p, {
+        expectedVersion: 2,
+        teamScores: { best: null, average: null },
+      }),
+    );
+    expect(
+      (await playerPracticeWorkspace(p, slug)).pool!.entries[0].records[0],
+    ).toMatchObject({
+      teamScores: { best: null, average: null },
+      scoreAttempts: [{ score: 1000000, mods: null }],
+    });
   });
   it("serializes competing creates instead of duplicating records", async () => {
     const cmd = await practice();

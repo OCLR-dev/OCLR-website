@@ -15057,6 +15057,48 @@
                             "minimum": 0,
                             "maximum": 9007199254740991
                           },
+                          "attempts": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "score": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "mods": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "NM",
+                                        "HD",
+                                        "HR",
+                                        "EZ",
+                                        "HD+HR",
+                                        "HD+EZ"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "gameId": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "score",
+                                "mods"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "expectedVersion": {
                             "type": "integer",
                             "minimum": 0,
@@ -15203,8 +15245,8 @@
     "/api/tournaments/{edition}/player/practice": {
       "post": {
         "operationId": "writePlayerPractice",
-        "summary": "Save or delete the signed-in player's own practice record",
-        "description": "The mappool entry must be published. expectedContext must match the current chart and mod policy. FM entries support three independently versioned variants and an optional mod combination per record. Omitting variant targets variant 1. Deletion returns the same versioned receipt as a save. Requires an accepted registration or captain appointment in a published, non-archived edition with a writable player workspace. Completed editions are read-only. The draft lock leaves personal workspace edits available. Send the last observed version as expectedVersion, or 0 for the first write. Reuse requestKey when retrying the same payload after an uncertain outcome.",
+        "summary": "Save or delete the signed-in player's practice record, or vote on a team map",
+        "description": "The mappool entry must be published and expectedContext must match its chart and mod policy. Save commands can retain up to 100 Solo practice attempts. Optional teamScores sets the Team best and average independently of Solo. Either score may be null and a supplied average cannot exceed a supplied best. A null teamScores uses the Solo calculation. Omitting teamScores preserves the current setting for the same map context. Feel is an optional integer from 1 to 10 and accepts the legacy inputs bad, normal and good as 1, 5 and 10. FM entries support three independently versioned variants. Omitting variant targets variant 1. Team members can cast, switch or clear their own Ban or Pick vote. Requires an accepted registration or captain appointment in a published, non-archived edition with a writable player workspace. Completed editions are read-only. The draft lock leaves personal workspace edits available. Send the last observed version as expectedVersion, or 0 for the first write. Reuse requestKey when retrying the same payload after an uncertain outcome.",
         "security": [
           {
             "browserSession": []
@@ -15257,11 +15299,30 @@
                       "feel": {
                         "anyOf": [
                           {
-                            "type": "string",
-                            "enum": [
-                              "bad",
-                              "normal",
-                              "good"
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  1,
+                                  2,
+                                  3,
+                                  4,
+                                  5,
+                                  6,
+                                  7,
+                                  8,
+                                  9,
+                                  10
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "bad",
+                                  "normal",
+                                  "good"
+                                ]
+                              }
                             ]
                           },
                           {
@@ -15285,6 +15346,89 @@
                               "HD+HR",
                               "HD+EZ"
                             ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "scoreAttempts": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "score": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "mods": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "NM",
+                                    "HD",
+                                    "HR",
+                                    "EZ",
+                                    "HD+HR",
+                                    "HD+EZ"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "gameId": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "score",
+                            "mods"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "teamScores": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "best": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "average": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "best",
+                              "average"
+                            ],
+                            "additionalProperties": false
                           },
                           {
                             "type": "null"
@@ -15375,6 +15519,51 @@
                       "expectedVersion",
                       "requestKey",
                       "action"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "entryId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedContext": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "requestKey": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "vote_practice"
+                      },
+                      "vote": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "ban",
+                              "pick"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "entryId",
+                      "expectedContext",
+                      "requestKey",
+                      "action",
+                      "vote"
                     ],
                     "additionalProperties": false
                   }

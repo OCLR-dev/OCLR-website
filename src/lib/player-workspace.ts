@@ -4,6 +4,7 @@ import { and, eq, inArray, isNull, isNotNull, or, sql } from "drizzle-orm";
 import { db, readOnlyData } from "@/db";
 import {
   captains,
+  draftSessions,
   editionState,
   memberships,
   teams,
@@ -13,6 +14,7 @@ import {
   mappoolEntries,
   mappoolEvents,
   playerPracticeRecords,
+  playerPracticeVotes,
   playerSeasonAvailability,
   playerWorkspaceEvents,
 } from "@/db/schema";
@@ -28,6 +30,7 @@ import {
 import { publicMappools } from "./mappool-reads";
 import {
   practiceCommandSchema,
+  legacyPracticeFeels,
   practiceContextValue,
   practiceVariants,
   legacyPracticeContextValue,
@@ -37,6 +40,7 @@ import {
 import { z } from "zod";
 import type { WorkspaceWriteReceipt } from "./player-workspace-contracts";
 import { playerWorkspaceAccess } from "./player-workspace-access";
+import { draftBoardTiers } from "./award-tiers";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 const digest = (value: unknown) =>
@@ -170,6 +174,37 @@ export async function playerPracticeWorkspace(
     const ownerIds = [
       ...new Set([actor.osuId, ...c.roster.map((p) => p.osuId)]),
     ];
+    const [draft] = c.team
+      ? await db()
+          .select({
+            board: draftSessions.publicSnapshot,
+            turnSequence: draftSessions.turnSequence,
+          })
+          .from(draftSessions)
+          .where(eq(draftSessions.editionSlug, slug))
+      : [];
+    const tiers = draft?.board
+      ? draftBoardTiers(draft.board, draft.turnSequence)
+      : new Map<number, number>();
+    const votes =
+      selected?.entries.length && c.team
+        ? await db()
+            .select()
+            .from(playerPracticeVotes)
+            .where(
+              and(
+                eq(playerPracticeVotes.editionSlug, slug),
+                eq(playerPracticeVotes.teamId, c.team.id),
+                inArray(playerPracticeVotes.userId, ownerIds),
+                inArray(
+                  playerPracticeVotes.entryId,
+                  selected.entries.map((entry) => entry.id),
+                ),
+                isNotNull(playerPracticeVotes.vote),
+              ),
+            )
+        : [];
+    const votesByEntry = Map.groupBy(votes, (vote) => vote.entryId);
     const records = selected?.entries.length
       ? await db()
           .select()
@@ -232,7 +267,11 @@ export async function playerPracticeWorkspace(
     return {
       actorId: actor.osuId,
       team: c.team ? { id: c.team.id, name: c.team.name } : null,
-      participants: c.roster,
+      participants: c.roster.map((player) => {
+        const tier =
+          c.team?.captainId === player.osuId ? 0 : tiers.get(player.osuId);
+        return { ...player, ...(tier === undefined ? {} : { tier }) };
+      }),
       readOnly: workspaceReadOnly(c),
       pools: pools.map((p) => ({
         id: p.id,
@@ -274,6 +313,10 @@ export async function playerPracticeWorkspace(
                     .map((r) => ({
                       userId: r.userId,
                       score: r.score,
+                      ...(r.scoreAttempts.length
+                        ? { scoreAttempts: r.scoreAttempts }
+                        : {}),
+                      ...(r.teamScores ? { teamScores: r.teamScores } : {}),
                       feel: r.feel,
                       comment: r.comment,
                       ...(e.category === "FM" && r.mods
@@ -286,11 +329,18 @@ export async function playerPracticeWorkspace(
                 };
               });
               const [first, ...additional] = variants;
+              const currentVotes = (votesByEntry.get(e.id) ?? []).flatMap(
+                (vote) =>
+                  vote.contextKey === key && vote.vote
+                    ? [{ userId: vote.userId, vote: vote.vote }]
+                    : [],
+              );
               return {
                 ...e,
                 context: key,
                 ownVersion: first.ownVersion,
                 records: first.records,
+                ...(currentVotes.length ? { votes: currentVotes } : {}),
                 ...(e.category === "FM" ? { fmVariants: additional } : {}),
               };
             }),
@@ -367,7 +417,6 @@ export async function playerPracticeCommand(
     throw new HttpError(400, "Enter a valid practice score, feel and comment.");
   const p = parsed.data,
     hash = digest(p);
-  const variant = p.variant ?? 1;
   return db().transaction(async (tx) => {
     await tx
       .select({ slug: editionState.slug })
@@ -412,15 +461,6 @@ export async function playerPracticeCommand(
         );
       return { saved: true, version: receipt.after.version };
     }
-    const fm = entry.entry.category === "FM";
-    if (
-      !fm &&
-      (variant !== 1 || (p.action === "save_practice" && p.mods != null))
-    )
-      throw new HttpError(
-        400,
-        "Mod combinations are only available for FM practice.",
-      );
     const key = digest(
       practiceContextValue({
         ...entry.entry,
@@ -432,6 +472,69 @@ export async function playerPracticeCommand(
       throw new HttpError(
         409,
         "The mappool entry changed. Reload before saving practice.",
+      );
+    if (p.action === "vote_practice") {
+      if (!c.team || !c.roster.some((player) => player.osuId === actor.osuId))
+        throw new HttpError(403, "Join a team before voting on practice maps.");
+      const target = {
+        editionSlug: slug,
+        teamId: c.team.id,
+        userId: actor.osuId,
+        entryId: p.entryId,
+      };
+      const [before] = await tx
+        .select()
+        .from(playerPracticeVotes)
+        .where(
+          and(
+            eq(playerPracticeVotes.editionSlug, target.editionSlug),
+            eq(playerPracticeVotes.teamId, target.teamId),
+            eq(playerPracticeVotes.userId, target.userId),
+            eq(playerPracticeVotes.entryId, target.entryId),
+          ),
+        );
+      const change = {
+        contextKey: key,
+        vote: p.vote,
+        version: (before?.version ?? 0) + 1,
+      };
+      const [after] = await tx
+        .insert(playerPracticeVotes)
+        .values({ ...target, ...change })
+        .onConflictDoUpdate({
+          target: [
+            playerPracticeVotes.editionSlug,
+            playerPracticeVotes.teamId,
+            playerPracticeVotes.userId,
+            playerPracticeVotes.entryId,
+          ],
+          set: change,
+        })
+        .returning();
+      await tx.insert(playerWorkspaceEvents).values({
+        editionSlug: slug,
+        actorId: actor.osuId,
+        resource: "practice",
+        entityId: p.entryId,
+        requestKey: p.requestKey,
+        payloadHash: hash,
+        before: before ?? null,
+        after,
+      });
+      return { saved: true, version: after.version };
+    }
+    const fm = entry.entry.category === "FM";
+    const variant = p.variant ?? 1;
+    if (
+      !fm &&
+      (variant !== 1 ||
+        (p.action === "save_practice" &&
+          (p.mods != null ||
+            p.scoreAttempts?.some((attempt) => attempt.mods !== null))))
+    )
+      throw new HttpError(
+        400,
+        "Mod combinations are only available for FM practice.",
       );
     const [before] = await tx
       .select()
@@ -456,7 +559,21 @@ export async function playerPracticeCommand(
       ...(p.action === "save_practice"
         ? {
             score: p.score,
-            feel: p.feel === undefined ? (before?.feel ?? null) : p.feel,
+            scoreAttempts:
+              p.scoreAttempts ??
+              (before?.contextKey === key ? before.scoreAttempts : []),
+            teamScores:
+              p.teamScores === undefined
+                ? before?.contextKey === key
+                  ? before.teamScores
+                  : null
+                : p.teamScores,
+            feel:
+              typeof p.feel === "string"
+                ? legacyPracticeFeels[p.feel]
+                : p.feel === undefined
+                  ? (before?.feel ?? null)
+                  : p.feel,
             comment: p.comment,
             mods: fm
               ? p.mods === undefined
@@ -464,7 +581,14 @@ export async function playerPracticeCommand(
                 : p.mods
               : null,
           }
-        : { score: null, feel: null, comment: "", mods: null }),
+        : {
+            score: null,
+            scoreAttempts: [],
+            teamScores: null,
+            feel: null,
+            comment: "",
+            mods: null,
+          }),
       rating: null,
       accuracy: null,
       deletedAt: p.action === "delete_practice" ? new Date() : null,
