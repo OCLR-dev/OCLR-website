@@ -90,11 +90,6 @@ export function SiteChatPromptForm({ initial }: { initial: ChatPrompt }) {
             <h2 id="heading-liru-chat" className={styles.panelTitle}>
               {tr("Liru chat settings")}
             </h2>
-            <p className={styles.panelSubtitle}>
-              {tr(
-                "Configure additional system prompt instructions and the per-reply output token limit.",
-              )}
-            </p>
           </div>
         </div>
         <div className={styles.panelHeaderMeta}>
