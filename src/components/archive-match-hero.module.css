@@ -1,0 +1,303 @@
+.matchHero {
+  --red-ink: light-dark(#8b2142, #ffd6df);
+  --red-solid: light-dark(#c8345d, #f46689);
+  --red-wash: light-dark(#fcf0f2, #392631);
+  --red-border: light-dark(#f2bfd0, #6d3b50);
+  --blue-ink: light-dark(#174d83, #d4eaff);
+  --blue-solid: light-dark(#2474c2, #60a9f6);
+  --blue-wash: light-dark(#edf6ff, #1c304a);
+  --blue-border: light-dark(#b7d7fa, #31547f);
+  --ok-ink: light-dark(#047857, #6ee7b7);
+  --ok-bg: light-dark(#ecfdf3, rgba(16, 185, 129, 0.14));
+  --ok-border: light-dark(#abeac6, rgba(52, 211, 153, 0.34));
+
+  padding: 0;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel, 0.95rem);
+  overflow: hidden;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+:global(html[data-theme="dark"]) .matchHero,
+:global(html[data-appearance="retro-arcade"]) .matchHero {
+  color-scheme: dark;
+}
+
+.heroTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  padding: 0.8rem 1.2rem;
+  border-bottom: 1px solid var(--site-border);
+  background: color-mix(in srgb, var(--site-raised) 65%, var(--site-surface));
+  margin: 0;
+}
+
+.heroMetaLeft {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+  min-width: 0;
+}
+
+.stageBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.56rem;
+  border-radius: 999px;
+  background: var(--site-tint);
+  color: var(--site-accent);
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.matchLabelLink {
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-muted);
+}
+
+.statusBadge[data-recorded="true"] {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-ink);
+}
+
+.heroTimeGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.heroBody {
+  padding: 1.05rem 1.2rem;
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.subLabel {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--site-muted);
+}
+
+.heroScoreboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.heroTeam {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.85rem 1.05rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--site-border);
+  min-width: 0;
+}
+
+.heroTeam[data-side="home"] {
+  background: var(--red-wash);
+  border-color: var(--red-border);
+  border-inline-start: 4px solid var(--red-solid);
+  color: var(--red-ink);
+}
+
+.heroTeam[data-side="away"] {
+  flex-direction: row-reverse;
+  background: var(--blue-wash);
+  border-color: var(--blue-border);
+  border-inline-end: 4px solid var(--blue-solid);
+  color: var(--blue-ink);
+}
+
+.heroTeamIdentity {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.heroTeam[data-side="away"] .heroTeamIdentity {
+  text-align: end;
+  justify-items: end;
+}
+
+.heroTeamName {
+  font-size: clamp(0.98rem, 2.2cqi, 1.25rem);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.heroTeamName a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.heroTeamName a:hover,
+.heroTeamName a:focus-visible {
+  text-decoration: underline;
+}
+
+.winnerPill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.1rem 0.46rem;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok-ink);
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.heroTeam strong {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.55rem;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  font-size: clamp(1.35rem, 3.5cqi, 1.9rem);
+  font-weight: 850;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}
+
+.heroLinksRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.heroLinkPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2rem;
+  padding: 0.22rem 0.68rem;
+  border-radius: 0.52rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-accent);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.heroLinkPill:hover,
+.heroLinkPill:focus-visible {
+  border-color: var(--site-accent);
+  background: var(--site-surface);
+}
+
+.metaGrid {
+  margin: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--site-border);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.metaCell {
+  padding: 0.55rem 0.72rem;
+  border-radius: 0.58rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  display: grid;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.metaCell[data-ban="red"] {
+  background: var(--red-wash);
+  border-color: var(--red-border);
+}
+
+.metaCell[data-ban="blue"] {
+  background: var(--blue-wash);
+  border-color: var(--blue-border);
+}
+
+.metaCell dt {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--site-muted);
+}
+
+.metaCell[data-ban="red"] dt {
+  color: var(--red-ink);
+}
+
+.metaCell[data-ban="blue"] dt {
+  color: var(--blue-ink);
+}
+
+.metaCell dd {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--site-foreground);
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 46rem) {
+  .metaGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 34rem) {
+  .heroTopBar,
+  .heroBody {
+    padding-inline: 0.9rem;
+  }
+
+  .heroScoreboard {
+    grid-template-columns: 1fr;
+  }
+
+  .heroTeam[data-side="away"] {
+    flex-direction: row;
+    border-inline-end-width: 1px;
+    border-inline-start: 4px solid var(--blue-solid);
+  }
+
+  .heroTeam[data-side="away"] .heroTeamIdentity {
+    text-align: start;
+    justify-items: start;
+  }
+}

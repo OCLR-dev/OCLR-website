@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MatchDetailsView } from "../../src/components/match-details";
 import { PlayerRatings } from "../../src/components/player-ratings";
 import { archiveMatchDetails } from "../../src/lib/match-details-model";
+import { modCategoryFromLabel } from "../../src/lib/mod-category";
 import { ratingSnapshot } from "../../src/lib/rating-snapshot";
 import {
   statisticsArchive,
@@ -199,5 +200,23 @@ describe("match-page presentation", () => {
     expect(match(data)).toContain(
       "Rating unavailable; approved score data needs review.",
     );
+  });
+
+  it("applies global mod categories across timeline, slot badges, and score mods", () => {
+    expect(modCategoryFromLabel("NM1")).toBe("NM");
+    expect(modCategoryFromLabel("HD2")).toBe("HD");
+    expect(modCategoryFromLabel("HR1")).toBe("HR");
+    expect(modCategoryFromLabel("DT3")).toBe("DT");
+    expect(modCategoryFromLabel("NC")).toBe("DT");
+    expect(modCategoryFromLabel("FM1")).toBe("FM");
+    expect(modCategoryFromLabel("TB")).toBe("TB");
+    expect(modCategoryFromLabel("NF")).toBeUndefined();
+
+    const data = details();
+    const html = match(data, true);
+    expect(html).toContain('aria-label="Played maps timeline"');
+    expect(html).toContain('data-mod="NM"');
+    expect(html).toContain('href="#section-match-rating"');
+    expect(html).toContain("Margin +");
   });
 });
