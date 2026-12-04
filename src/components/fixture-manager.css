@@ -535,7 +535,8 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .themed-site.private-site .fixture-workspace .fixture-actions > a.button,
-.themed-site.private-site .fixture-workspace .fixture-actions > button {
+.themed-site.private-site .fixture-workspace .fixture-actions > button,
+.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost {
   min-height: 2rem;
   padding: 0.25rem 0.65rem;
   border-radius: 0.5rem;
@@ -570,13 +571,15 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--site-accent);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-actions > button {
+.themed-site.private-site .fixture-workspace .fixture-actions > button,
+.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost {
   background: transparent;
   border: 1px solid transparent;
   color: var(--site-muted);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-actions > button:hover {
+.themed-site.private-site .fixture-workspace .fixture-actions > button:hover,
+.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost:hover {
   background: var(--site-raised);
   border-color: var(--site-border);
   color: var(--site-accent);
