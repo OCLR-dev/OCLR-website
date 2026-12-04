@@ -522,14 +522,14 @@ function General({ data, saved }: EditorProps) {
           </label>
         </IdentityFields>
 
-        <fieldset className="settings-card form-stack">
-          <legend className={styles.visuallyHiddenLegend}>
-            {tr("Mappool FM policy")}
-          </legend>
-          <div className={styles.cardHeader}>
-            <h2 className={styles.cardTitle}>{tr("Mappool FM policy")}</h2>
-          </div>
-          <div className={styles.grid2}>
+        <div className={styles.generalCards}>
+          <fieldset className="settings-card form-stack">
+            <legend className={styles.visuallyHiddenLegend}>
+              {tr("Mappool FM policy")}
+            </legend>
+            <div className={styles.cardHeader}>
+              <h2 className={styles.cardTitle}>{tr("Mappool FM policy")}</h2>
+            </div>
             <label className="field">
               <span>{tr("FM mode")}</span>
               <select
@@ -544,14 +544,12 @@ function General({ data, saved }: EditorProps) {
                 <option value="free_mod">{fmModeNames.free_mod}</option>
                 <option value="force_mod">{fmModeNames.force_mod}</option>
               </select>
-              <span className="muted small">
-                {tr("Applies to all mappools in this tournament.")}
-              </span>
             </label>
             <label className="field">
               <span>{tr("FM restrictions (optional)")}</span>
               <textarea
-                rows={2}
+                rows={1}
+                className={styles.fmRestrictions}
                 value={fmPolicy.fmRestrictions}
                 onChange={(e) =>
                   setFmPolicy({ ...fmPolicy, fmRestrictions: e.target.value })
@@ -559,10 +557,7 @@ function General({ data, saved }: EditorProps) {
                 maxLength={2000}
               />
             </label>
-          </div>
-        </fieldset>
-
-        <div className={`${styles.grid2} ${styles.generalCards}`}>
+          </fieldset>
           <fieldset className="settings-card form-stack">
             <legend className={styles.visuallyHiddenLegend}>
               {tr("Teams")}
@@ -594,11 +589,6 @@ function General({ data, saved }: EditorProps) {
                 />
                 <span>{tr("Enable coaches for this tournament")}</span>
               </label>
-              <p className="muted small">
-                {tr(
-                  "Disabling coaching hides and locks coach configuration. Existing assignments and their publication remain unchanged.",
-                )}
-              </p>
             </div>
           </fieldset>
 
