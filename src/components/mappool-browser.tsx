@@ -14,7 +14,6 @@ import {
   formatBeatmapNumber as number,
 } from "@/lib/mappool-model";
 import { MapCardBand } from "./map-card-band";
-import { MappoolSpreadsheet } from "./mappool-spreadsheet";
 import { MappoolView, type CompactMappoolSort } from "./mappool-view";
 import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
 import {
@@ -257,21 +256,6 @@ export function MappoolBrowser({
         role="tabpanel"
         aria-labelledby={`${tabId}-${category}`}
       >
-        {view === "spreadsheet" && entries.length > 0 && (
-          <MappoolSpreadsheet
-            name={pool.name}
-            entries={entries.map((entry) => ({
-              id: entry.id,
-              slot: slotLabel(entry.category, entry.position),
-              beatmapId: entry.beatmapId,
-              title: entry.metadata.title,
-              artist: entry.metadata.artist,
-              difficulty: entry.metadata.difficulty,
-              mapper: entry.metadata.mapper,
-              values: difficulty(entry).values,
-            }))}
-          />
-        )}
         {view === "compact" && entries.length > 0 && (
           <MappoolView
             pool={{ ...pool, entries }}

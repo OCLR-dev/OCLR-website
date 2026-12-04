@@ -8,6 +8,7 @@ import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
 import { MappoolBrowser } from "./mappool-browser";
+import { MappoolSpreadsheetDownload } from "./mappool-spreadsheet-download";
 import {
   mappoolViewHref,
   selectMappool,
@@ -87,6 +88,11 @@ export function PublicMappools({
           <PublicMappoolLinks
             showcaseVodUrl={active.showcaseVodUrl}
             mappackUrl={active.mappackUrl}
+          />
+          <MappoolSpreadsheetDownload
+            key={active.id}
+            slug={slug}
+            pool={active}
           />
           <Link
             className={styles.poolLink}
