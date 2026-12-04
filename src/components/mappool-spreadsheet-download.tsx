@@ -84,11 +84,12 @@ export function MappoolSpreadsheetDownload({
       <button
         className="button secondary"
         type="button"
+        aria-label={tr("Download spreadsheet")}
         aria-disabled={state === "downloading"}
         onClick={() => void download()}
       >
         <MappoolActionIcon kind="spreadsheet" />
-        {tr("Download spreadsheet")}
+        {tr("Spreadsheet")}
       </button>
       {state === "failed" && (
         <span role="status">{tr("Could not download the spreadsheet.")}</span>

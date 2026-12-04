@@ -17,9 +17,10 @@ export function PublicMappoolLinks({
           href={showcaseVodUrl}
           target="_blank"
           rel="noreferrer"
+          aria-label={tr("Showcase video")}
         >
           <MappoolActionIcon kind="play" />
-          {tr("Showcase video")}
+          {tr("Showcase")}
         </a>
       )}
       {mappackUrl && (
@@ -28,9 +29,10 @@ export function PublicMappoolLinks({
           href={mappackUrl}
           target="_blank"
           rel="noreferrer"
+          aria-label={tr("Download Mappack")}
         >
           <MappoolActionIcon kind="download" />
-          {tr("Download Mappack")}
+          {tr("Mappack")}
         </a>
       )}
     </>
