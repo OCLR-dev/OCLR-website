@@ -15,7 +15,10 @@ import {
   draftPicks,
   draftSessions,
   editionState,
+  etxRatingCache,
+  otrRatingCache,
   registrations,
+  sipRatingCache,
   staffRoles,
   teamCoaches,
   teams,
@@ -143,7 +146,7 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
   beforeEach(async () => {
     ownerId++;
     await db().execute(
-      sql`TRUNCATE users,edition_state,user_profile_cache CASCADE`,
+      sql`TRUNCATE users,edition_state,user_profile_cache,otr_rating_cache,sip_rating_cache,etx_rating_cache CASCADE`,
     );
     seeded = await seedPublicDirectory(base);
     await seedEditions(
@@ -570,6 +573,76 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
     });
     expect(player.body.data.snapshot).toBeNull();
     expect(player.body.data.bws).toBeNull();
+  });
+  it("reads current snapshots only for published historical directory players and only when requested", async () => {
+    const archive = { ...historicalArchive, editionSlug: "s10" };
+    const archived = {
+      ...edition,
+      slug: "s10",
+      status: "completed",
+      archive,
+      registration: null,
+    };
+    await seedEditions([
+      archived,
+      {
+        ...archived,
+        slug: "s9",
+        published: false,
+        archive: { ...archive, editionSlug: "s9" },
+      },
+    ]);
+    const [player, missing] = archive.players;
+    const saved = await cache(player.osuId, "osu", 0, true);
+    await db()
+      .insert(otrRatingCache)
+      .values({
+        osuId: player.osuId,
+        retryAt: new Date(),
+        rating: {
+          value: 482.5,
+          fetchedAt: saved.fetchedAt,
+          profileUrl: "https://otr.stagec.xyz/players/1",
+        },
+      });
+    await db()
+      .insert(sipRatingCache)
+      .values({ osuId: player.osuId, value: -12, fetchedAt: new Date() });
+    await db()
+      .insert(etxRatingCache)
+      .values({
+        osuId: player.osuId,
+        rating: { value: 6.15, provisional: null, outdated: null },
+        attemptedOn: "2026-12-04",
+        fetchedAt: new Date(),
+      });
+    const path = "/tournaments/s10/players";
+    const { body } = await get(`${path}?ratings=1`);
+    expect(body.data).toHaveLength(archive.players.length);
+    expect(body.data[0]).toMatchObject({
+      username: player.username,
+      tierLabel: "Captain",
+      statistics: {
+        globalRank: saved.statistics.globalRank,
+        pp: 0,
+        fetchedAt: saved.fetchedAt,
+        state: "stale",
+      },
+      currentRatings: { otr: 482.5, sip: -12, etx: 6.15 },
+    });
+    expect(body.data[1]).toMatchObject({
+      osuId: missing.osuId,
+      currentRatings: { otr: null, sip: null, etx: null },
+    });
+    expect((await get(path)).body.data[0]).not.toHaveProperty("currentRatings");
+    expect((await get(`${path}?ratings=1&q=Alpha`)).body.data).toEqual([]);
+    expect(
+      (await get(`${path}?ratings=1&q=${player.osuId}`)).body.data,
+    ).toHaveLength(1);
+    expect(
+      (await get("/tournaments/s9/players?ratings=1")).response.status,
+    ).toBe(404);
+    expect(provider).not.toHaveBeenCalled();
   });
   it("uses only explicit released valid draft rounds, with unknown Tier for withheld or irregular sources", async () => {
     await db()

@@ -519,6 +519,14 @@ reads never start a calculation or refresh. Remote pages use this resource on
 never rebuild it from downloaded statistics. See
 [background player analytics](background-player-analytics.md).
 
+Contract 1.57.0 accepts `ratings=1` on `/tournaments/{edition}/players`.
+For published S1–S10 archives, `statistics` then contains the latest saved
+osu!standard global rank and PP, and `currentRatings` contains nullable
+`otr`, `sip` and `etx` totals. This view searches player names, public
+aliases and osu! IDs. Keep `ratings=1` on subsequent collection pages.
+Omitting the parameter retains the archive-only statistics response. The
+individual edition player resource still returns the archive record.
+
 Contract 1.54.0 replaces the player-evaluation code vocabulary with the
 [current upstream names](yumu-rating.md#player-evaluation-194). The 11 base
 categories are now `BC`, `CA`, `MF`, `SP`, `WR`, `OR`, `CO`, `SU`, `LI`, `NO`

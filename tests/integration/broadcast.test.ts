@@ -49,7 +49,7 @@ describe.skipIf(!url)("public broadcast profile projection", () => {
   beforeEach(async () => {
     vi.mocked(getOsuUserProfile).mockReset();
     await db().execute(
-      sql`TRUNCATE edition_state,users,user_profile_cache,otr_rating_cache CASCADE`,
+      sql`TRUNCATE edition_state,users,user_profile_cache,otr_rating_cache,sip_rating_cache,etx_rating_cache CASCADE`,
     );
     f = await prepareDraft(slug, 110001, 4);
     const s = (await staffDraft(f.staff, slug)).session!;

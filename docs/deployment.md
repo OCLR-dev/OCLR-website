@@ -146,7 +146,12 @@ work through `scripts/production.sh start`. At **12:00 Asia/Taipei (04:00 UTC)**
 it runs the provider jobs in sequence as `oclr`. If the site starts after that
 time, it runs the work still due for the current UTC day. Each provider keeps
 its request pacing and database lock. A provider failure leaves the other jobs
-eligible to run.
+eligible to run. SIP and ETX include the published S1–S10 player lists in
+addition to S11. The best-score job refreshes saved osu!standard profiles
+for those archived players as it processes them, using the existing profile
+cache and retry schedule. o!TR already covers all published participants.
+Migration 0154 lets SIP and ETX store observations for published archive
+players without an OCLR website account.
 
 Keep `SIP_API_TOKEN` and `OTR_API_KEY` in the protected
 `/etc/oclr/runtime.env` to enable those providers. ETX uses its public

@@ -15,7 +15,13 @@ import { readSiteSettings } from "./site-settings";
 import { enrollmentState, type Edition } from "./editions";
 import { publicPlayerFilters, publicPlayersForEditions } from "./players";
 import { publicPlayerIntroductions } from "./player-messages";
-import { cachedDirectoryStatistics } from "./osu-profiles";
+import {
+  cachedDirectoryStatistics,
+  type DirectoryStatistics,
+} from "./osu-profiles";
+import { readCachedOtrRatings } from "./otr-rating-cache";
+import { readDirectoryEtxRatings } from "./etx-rating";
+import { historicalPlayerDirectorySeason } from "./historical-player-directory";
 import { parseOsuProfile, type ProfileMode } from "./osu-profile-model";
 import { readSavedPlayerProfile } from "./player-profiles";
 import { defaultLocale, locales } from "@/i18n/config";
@@ -330,20 +336,83 @@ async function releasedTiers(
     ]),
   );
 }
+function directoryStatistics(
+  saved: DirectoryStatistics | undefined,
+  unavailable: boolean,
+): PublicPlayer["statistics"] {
+  return {
+    globalRank:
+      saved?.globalRank && saved.globalRank > 0 ? saved.globalRank : null,
+    pp: saved?.pp ?? null,
+    fetchedAt: saved?.fetchedAt ?? null,
+    state: saved
+      ? saved.stale
+        ? "stale"
+        : "fresh"
+      : unavailable
+        ? "unavailable"
+        : "missing",
+  };
+}
+
+async function currentHistoricalRatings(osuIds: number[], asOf?: number) {
+  // Use serial savepoints so one unavailable cache leaves the roster and
+  // other providers readable within the same publication snapshot.
+  const statistics = await db()
+    .transaction(() => cachedDirectoryStatistics(osuIds, asOf))
+    .catch(() => undefined);
+  const otr = await db()
+    .transaction(() => readCachedOtrRatings(osuIds))
+    .catch(() => undefined);
+  const etx = await db()
+    .transaction(() => readDirectoryEtxRatings(osuIds))
+    .catch(() => undefined);
+  const sipRows = osuIds.length
+    ? await db()
+        .transaction(() =>
+          db()
+            .select({
+              osuId: sipRatingCache.osuId,
+              value: sipRatingCache.value,
+            })
+            .from(sipRatingCache)
+            .where(inArray(sipRatingCache.osuId, osuIds)),
+        )
+        .catch(() => [])
+    : [];
+  const sip = new Map(sipRows.map(({ osuId, value }) => [osuId, value]));
+  return (player: PublicPlayer): PublicPlayer => ({
+    ...player,
+    statistics: directoryStatistics(
+      statistics?.statistics.get(player.osuId),
+      !statistics,
+    ),
+    currentRatings: {
+      otr: otr?.get(player.osuId)?.value ?? null,
+      sip: sip.get(player.osuId) ?? null,
+      etx: etx?.get(player.osuId)?.value ?? null,
+    },
+  });
+}
+
 /** Full SSR list, with bounded saved-cache reads and no provider refresh/claims. */
 export async function publicPlayerDirectoryModel(
   slug: string,
   q = "",
   asOf?: number,
+  historicalRatings = false,
 ) {
   if (!process.env.DATABASE_URL)
     throw new DeveloperApiError(404, "NOT_FOUND", "Tournament not found.");
-  return readOnlyData(() => readPublicPlayerDirectory(slug, q, asOf));
+  return readOnlyData(() =>
+    readPublicPlayerDirectory(slug, q, asOf, historicalRatings),
+  );
 }
 async function readPublicPlayerDirectory(
   slug: string,
   q: string,
-  asOf?: number,
+  asOf: number | undefined,
+  historicalRatings: boolean,
 ) {
   const row = await publicEditionContext(slug);
   if (row.edition.archive) {
@@ -355,30 +424,37 @@ async function readPublicPlayerDirectory(
     const aliases = await (
       await import("./player-identity")
     ).visiblePlayerNames(all.map((p) => p.osuId));
+    const current = historicalRatings && historicalPlayerDirectorySeason(slug);
+    const query = q.trim().toLowerCase();
+    const players = all
+      .map((player) => ({
+        ...player,
+        previousUsernames: [
+          ...new Set(
+            aliases
+              .filter((n) => n.osuId === player.osuId)
+              .map((n) => n.username),
+          ),
+        ],
+      }))
+      .filter(
+        (player) =>
+          `${player.username} ${player.osuId} ${current ? "" : (player.team?.name ?? "")}`
+            .toLowerCase()
+            .includes(query) ||
+          player.previousUsernames.some((name) =>
+            name.toLowerCase().includes(query),
+          ),
+      );
+    const projectRatings = current
+      ? await currentHistoricalRatings(
+          players.map(({ osuId }) => osuId),
+          asOf,
+        )
+      : undefined;
     return {
       source: row.source,
-      rows: all
-        .map((player) => ({
-          ...player,
-          previousUsernames: [
-            ...new Set(
-              aliases
-                .filter((n) => n.osuId === player.osuId)
-                .map((n) => n.username),
-            ),
-          ],
-        }))
-        .filter(
-          (player) =>
-            `${player.username} ${player.osuId} ${player.team?.name ?? ""}`
-              .toLowerCase()
-              .includes(q.trim().toLowerCase()) ||
-            aliases.some(
-              (n) =>
-                n.osuId === player.osuId &&
-                n.username.toLowerCase().includes(q.trim().toLowerCase()),
-            ),
-        ),
+      rows: projectRatings ? players.map(projectRatings) : players,
       refreshIds: [] as number[],
       order: "archive-source" as const,
     };
@@ -498,19 +574,7 @@ async function readPublicPlayerDirectory(
         tier,
         tierLabel: tier === null ? null : awardTierLabel(tier),
         bio: introductions.get(player.osuId) ?? null,
-        statistics: {
-          globalRank:
-            saved?.globalRank && saved.globalRank > 0 ? saved.globalRank : null,
-          pp: saved?.pp ?? null,
-          fetchedAt: saved?.fetchedAt ?? null,
-          state: saved
-            ? saved.stale
-              ? "stale"
-              : "fresh"
-            : statisticsUnavailable
-              ? "unavailable"
-              : "missing",
-        },
+        statistics: directoryStatistics(saved, statisticsUnavailable),
       });
     }),
   };
