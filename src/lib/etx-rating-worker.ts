@@ -1,11 +1,12 @@
 import { setTimeout } from "node:timers/promises";
-import { eq, gte } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { db, getPool, readOnlyData } from "@/db";
 import { etxRatingCache } from "@/db/schema";
 import { fetchEtxRating } from "./etx-provider";
 import { importedRatingsEdition } from "./player-rating-import-contract";
 import { publicPlayerFilters, publicPlayersForEditions } from "./players";
+import { historicalDirectoryPlayerIds } from "./public-player-ids";
 import { readTournament } from "./tournament-reads";
 
 const requestIntervalMs = 1000;
@@ -31,24 +32,46 @@ export async function refreshEtxRatings() {
         db(),
         true,
       );
-      if (!tournament || tournament.edition.archive) return null;
-      return publicPlayersForEditions(
-        publicPlayerFilters({ edition: importedRatingsEdition }),
-        [tournament.edition],
-      );
+      const current =
+        tournament && !tournament.edition.archive
+          ? await publicPlayersForEditions(
+              publicPlayerFilters({ edition: importedRatingsEdition }),
+              [tournament.edition],
+            )
+          : null;
+      const historicalIds = await historicalDirectoryPlayerIds();
+      if (!current && !historicalIds.length) return null;
+      return {
+        current: new Set(current?.rows.map(({ osuId }) => osuId)),
+        historicalIds,
+      };
     });
     if (!directory) return { state: "unavailable" } as const;
 
     const database = drizzle(client);
     const attemptedOn = taipeiDate.format(new Date());
-    const attempted = new Set(
+    const { current, historicalIds } = directory;
+    const attempts = new Map(
       (
         await database
-          .select({ osuId: etxRatingCache.osuId })
+          .select({
+            osuId: etxRatingCache.osuId,
+            day: etxRatingCache.attemptedOn,
+          })
           .from(etxRatingCache)
-          .where(gte(etxRatingCache.attemptedOn, attemptedOn))
-      ).map(({ osuId }) => osuId),
+          .where(
+            inArray(etxRatingCache.osuId, [
+              ...new Set([...current, ...historicalIds]),
+            ]),
+          )
+      ).map(({ osuId, day }) => [osuId, day]),
     );
+    const historical = historicalIds.filter((id) => !current.has(id));
+    // Rotate the archived list so an interrupted refresh can reach old misses.
+    historical.sort((a, b) =>
+      (attempts.get(a) ?? "").localeCompare(attempts.get(b) ?? ""),
+    );
+    const ids = [...current, ...historical];
     const result = {
       state: "complete" as "complete" | "throttled",
       updated: 0,
@@ -56,8 +79,8 @@ export async function refreshEtxRatings() {
       failed: 0,
       skipped: 0,
     };
-    for (const { osuId } of directory.rows) {
-      if (attempted.has(osuId)) {
+    for (const osuId of ids) {
+      if ((attempts.get(osuId) ?? "") >= attemptedOn) {
         result.skipped++;
         continue;
       }

@@ -388,6 +388,13 @@ export const publicPlayerSchema = z
     tier: z.number().int().min(0).max(32).nullable(),
     tierLabel: text.nullable(),
     bio: text.nullable(),
+    currentRatings: z
+      .strictObject({
+        otr: z.number().nonnegative().nullable(),
+        sip: z.number().nullable(),
+        etx: z.number().nonnegative().nullable(),
+      })
+      .optional(),
     importedRatings: z
       .strictObject({
         sip: z.number().optional(),

@@ -275,13 +275,23 @@ export function readApiRoute(request: Request) {
         case "getPublicTournament":
           return { data: await publicTournamentModel(edition(params.edition)) };
         case "listPublicPlayers": {
-          const filters = collectionFilters(query);
+          const currentRatings = query.get("ratings") === "1";
+          const collection = new URLSearchParams(query);
+          collection.delete("ratings");
+          const filters = collectionFilters(collection);
           const slug = edition(params.edition);
           return savedCollectionPage(
-            JSON.stringify([operation.id, slug, filters.q]),
+            JSON.stringify([operation.id, slug, filters.q, currentRatings]),
             filters,
             async (asOf) =>
-              (await publicPlayerDirectoryModel(slug, filters.q, asOf)).rows,
+              (
+                await publicPlayerDirectoryModel(
+                  slug,
+                  filters.q,
+                  asOf,
+                  currentRatings,
+                )
+              ).rows,
             playerDeadline,
           );
         }

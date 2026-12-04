@@ -5,7 +5,10 @@ import { db, getPool } from "@/db";
 import { playerBestScoreCache, userProfileCache } from "@/db/schema";
 import { remoteMode } from "./data-source";
 import { getOsuUserProfile } from "./osu-profiles";
-import { publicPlayerIds } from "./public-player-ids";
+import {
+  historicalDirectoryPlayerIds,
+  publicPlayerIds,
+} from "./public-player-ids";
 import { fetchPlayerBestScores } from "./player-best-scores-provider";
 import { derivePlayerPp } from "./player-best-scores-model";
 
@@ -45,7 +48,11 @@ async function pendingPlayerIds(reader: Reader) {
   };
 }
 
-async function savedPlayCount(reader: Reader, osuId: number) {
+async function savedPlayCount(
+  reader: Reader,
+  osuId: number,
+  refreshProfile: boolean,
+) {
   const [row] = await reader
     .select({ profile: userProfileCache.profile })
     .from(userProfileCache)
@@ -54,10 +61,13 @@ async function savedPlayCount(reader: Reader, osuId: number) {
     )
     .limit(1);
   const saved = row?.profile?.statistics?.playCount;
-  if (typeof saved === "number" && Number.isSafeInteger(saved) && saved >= 0)
-    return saved;
-  // The BP endpoint has no play count. Fetch the profile only when the saved
-  // snapshot is missing; failures leave the bonus unknown instead of guessing.
+  const savedCount =
+    typeof saved === "number" && Number.isSafeInteger(saved) && saved >= 0
+      ? saved
+      : null;
+  if (!refreshProfile && savedCount !== null) return savedCount;
+  // The profile also supplies current rank and PP to historical directories.
+  // The normal profile freshness and retry checks still govern provider I/O.
   try {
     const snapshot = await getOsuUserProfile(osuId, "osu");
     const fetched = snapshot.profile.statistics.playCount;
@@ -65,7 +75,7 @@ async function savedPlayCount(reader: Reader, osuId: number) {
       ? fetched
       : null;
   } catch {
-    return null;
+    return savedCount;
   }
 }
 
@@ -118,11 +128,16 @@ export async function refreshPlayerBestScores(
     counts.tracked = pending.tracked;
     counts.pending = pending.ids.length;
     counts.state = "complete";
+    const historicalIds = new Set(await historicalDirectoryPlayerIds());
 
     for (const osuId of pending.ids) {
       // Pace even the first request so a restart cannot burst osu!.
       await wait(REQUEST_INTERVAL_MS);
-      const playCount = await savedPlayCount(database, osuId);
+      const playCount = await savedPlayCount(
+        database,
+        osuId,
+        historicalIds.has(osuId),
+      );
       const result = await fetchPlayerBestScores(osuId);
       counts.pending--;
 

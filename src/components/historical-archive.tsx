@@ -21,7 +21,8 @@ import {
 } from "@/lib/archive-progression";
 import { sameHistoricalMatches } from "@/lib/archive-progression-display";
 import { publicBracket } from "@/lib/brackets";
-import { frontendConnection } from "@/lib/frontend-data";
+import { frontendConnection, frontendPlayers } from "@/lib/frontend-data";
+import { historicalPlayerDirectorySeason } from "@/lib/historical-player-directory";
 import { archiveEventMatches } from "@/lib/archive-event-matches";
 import { archiveMatchLabel } from "@/lib/archive-match-label";
 import { mappoolDisplayName } from "@/lib/mappool-label";
@@ -858,6 +859,37 @@ async function HistoricalArchiveContent({
         ))}
       </div>
     );
+  } else if (
+    section === "players" &&
+    historicalPlayerDirectorySeason(edition.slug)
+  ) {
+    const players = preview
+      ? historicalPlayerModel(edition, a, {
+          kind: "historical_archive",
+          revision: null,
+          updatedAt: null,
+          capturedOn: a.capturedOn,
+        })
+      : (await frontendPlayers(edition.slug, "", true)).rows;
+    title = tr("Players");
+    content = (
+      <ArchivePlayerSearch
+        listOnly
+        players={players.map((p) => ({
+          id: p.osuId,
+          name: p.username,
+          aliases: p.previousUsernames,
+          teams: [],
+          roles: [],
+          rank: p.statistics.globalRank,
+          pp: p.statistics.pp,
+          otr: p.currentRatings?.otr ?? undefined,
+          sip: p.currentRatings?.sip ?? undefined,
+          etx: p.currentRatings?.etx ?? undefined,
+          profileHref: playerHref(p.osuId),
+        }))}
+      />
+    );
   } else if (section === "players" || section === "player") {
     const allPlayers = historicalPlayerModel(edition, a, {
       kind: "historical_archive",
@@ -873,11 +905,7 @@ async function HistoricalArchiveContent({
     const aliases = preview
       ? []
       : remoteMode()
-        ? (
-            await (
-              await import("@/lib/frontend-data")
-            ).frontendPlayers(edition.slug)
-          ).rows.flatMap((p) =>
+        ? (await frontendPlayers(edition.slug)).rows.flatMap((p) =>
             (p.previousUsernames ?? []).map((username) => ({
               osuId: p.osuId,
               username,

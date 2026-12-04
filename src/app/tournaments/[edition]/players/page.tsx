@@ -26,8 +26,16 @@ import { getDirectoryOtrRatings } from "@/lib/otr-rating";
 import { readDirectoryEtxRatings } from "@/lib/etx-rating";
 import { importedRatingsEdition } from "@/lib/player-rating-import-contract";
 import { playerReactionDirectory } from "@/lib/tournament-player-reactions";
-export async function generateMetadata() {
+import { historicalPlayerDirectorySeason } from "@/lib/historical-player-directory";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ edition: string }>;
+}) {
   const tr = await getAppTranslations();
+  if (historicalPlayerDirectorySeason((await params).edition))
+    return { title: tr("Players") };
   return {
     title: tr("Players"),
     description: tr(
