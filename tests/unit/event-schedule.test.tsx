@@ -216,6 +216,10 @@ describe("published schedule semantics", () => {
       const row = html.match(new RegExp(`<tr id="row-${id}".*?</tr>`, "s"));
       expect(card?.[0]).toContain(localTime);
       expect(row?.[0]).toContain(localTime);
+      const { scheduledAt } = [kathmandu, newYork, afterClockChange].find(
+        (match) => match.id === id,
+      )!;
+      expect(row?.[0]).toContain(`<time dateTime="${scheduledAt}">`);
     }
     expect(
       html.match(

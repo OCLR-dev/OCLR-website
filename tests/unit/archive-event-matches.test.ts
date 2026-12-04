@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { archiveEventMatches } from "../../src/lib/archive-event-matches";
+import {
+  archiveEventMatches,
+  archiveScheduleGroups,
+} from "../../src/lib/archive-event-matches";
+import { archiveBracket } from "../../src/lib/archive-bracket";
 import {
   historicalArchiveSchema,
   recordedArchiveMatch,
@@ -29,6 +33,15 @@ describe("historical schedule adapter", () => {
       expect(matches.map((m) => m.stage)).toEqual(source.map((m) => m.stage));
       expect(matches.map((m) => m.score)).toEqual(source.map((m) => m.score));
       expect(matches.map((m) => m.mps)).toEqual(source.map((m) => m.mpUrls));
+      expect(matches.map((m) => m.scheduledAt ?? null)).toEqual(
+        source.map((m) => m.scheduledAt),
+      );
+      const groups = archiveScheduleGroups(archive, null);
+      expect(
+        groups
+          .flatMap((group) => group.rows.map((row) => [group.key, row.team.id]))
+          .sort(),
+      ).toEqual(archive.standings.map((row) => [row.group, row.teamId]).sort());
       expect(matches.every((m) => m.sourceRed === undefined)).toBe(true);
       if (season === 7) {
         expect(matches.every((m) => m.poolHref === undefined)).toBe(true);
@@ -70,6 +83,35 @@ describe("historical schedule adapter", () => {
     expect(matches[0].time).toContain("UTC+8");
     expect(source.score).toBeNull();
   });
+});
+
+it("uses the early archive's recorded A/B matches for membership", () => {
+  const archive = {
+    ...historicalArchive,
+    sourceUrl:
+      "https://docs.google.com/spreadsheets/d/10OvY6V2_nJpmv3LekQJZw6Eo5Hy1V-ggSoOQIxIdm6I/edit",
+    standings: historicalArchive.standings.map((row) => ({
+      ...row,
+      group: "最終排名（全賽事戰績）",
+      scope: "final" as const,
+    })),
+    matches: historicalArchive.matches.map((row) => ({
+      ...row,
+      stage: "小组赛 A组",
+    })),
+  };
+  expect(
+    archiveScheduleGroups(
+      archive,
+      archiveBracket(archive, (id) => href("matches", id)),
+    ),
+  ).toEqual([
+    {
+      key: "A",
+      name: "A",
+      rows: archive.teams.map(({ id }) => ({ team: { id } })),
+    },
+  ]);
 });
 
 it("links verified pools within the edition and preserves unknown relationships", () => {

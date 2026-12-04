@@ -1,6 +1,10 @@
-import type { PublicGroup } from "./public-competition";
-
 export const GROUP_TONE_COUNT = 8;
+
+export type GroupMembership = {
+  key: string;
+  name: string;
+  rows: { team: { id: string } }[];
+};
 
 export type GroupIdentity = {
   key: string;
@@ -21,7 +25,7 @@ export function formatGroupDisplayName(
 }
 
 export function buildGroupLookup(
-  groups: PublicGroup[],
+  groups: GroupMembership[],
   formatNamed: (groupName: string) => string,
 ) {
   const identities: GroupIdentity[] = groups.map((group, index) => ({
@@ -56,5 +60,15 @@ export function buildGroupLookup(
     );
   }
 
-  return { groups: identities, forTeams };
+  return {
+    groups: identities,
+    forTeams,
+    hasTeam(groupKey: string, teamId?: string) {
+      return (
+        teamId !== undefined &&
+        (teamGroups.get(teamId)?.some((group) => group.key === groupKey) ??
+          false)
+      );
+    },
+  };
 }

@@ -25,9 +25,10 @@ function match(
   stage: string,
   side: number,
   mpId?: number,
+  awaySide = side + 1,
 ): EventMatch {
   const home = teams[side],
-    away = teams[side + 1];
+    away = teams[awaySide];
   const id = label.toLowerCase().replaceAll(" ", "-");
   return {
     id,
@@ -50,10 +51,19 @@ function match(
   };
 }
 const matches = [
-  match("Group A match", "group", 0, 12345),
-  match("Group B match", "group", 2),
-  match("Knockout rematch", "knockout", 0),
-  match("Exhibition rematch", "exhibition", 0, 67890),
+  {
+    ...match("Group A match", "group", 0, 12345),
+    scheduledAt: "2026-12-04T22:00:00+09:00",
+  },
+  {
+    ...match("Group B match", "group", 2),
+    scheduledAt: "2026-12-04T20:00:00+02:00",
+  },
+  { ...match("Knockout rematch", "knockout", 2, undefined, 0), time: "—" },
+  {
+    ...match("Exhibition rematch", "exhibition", 0, 67890),
+    scheduledAt: "2026-12-04T17:00:00Z",
+  },
 ];
 const groups = [0, 2].map((side, index) => ({
   key: `group-${index}`,

@@ -23,7 +23,10 @@ import { sameHistoricalMatches } from "@/lib/archive-progression-display";
 import { publicBracket } from "@/lib/brackets";
 import { frontendConnection, frontendPlayers } from "@/lib/frontend-data";
 import { historicalPlayerDirectorySeason } from "@/lib/historical-player-directory";
-import { archiveEventMatches } from "@/lib/archive-event-matches";
+import {
+  archiveEventMatches,
+  archiveScheduleGroups,
+} from "@/lib/archive-event-matches";
 import { archiveMatchLabel } from "@/lib/archive-match-label";
 import { mappoolDisplayName } from "@/lib/mappool-label";
 import { archiveStaff, archiveMatchStaffLabel } from "@/lib/archive-staff";
@@ -992,6 +995,7 @@ async function HistoricalArchiveContent({
         ? (statistics.matchDetails.find((m) => m.fixtureId === id)?.details ??
           null)
         : null;
+    const bracket = section === "match" ? null : await competitionBracket();
     content =
       section === "match" ? (
         <>
@@ -1014,7 +1018,8 @@ async function HistoricalArchiveContent({
           reviewMode={preview}
           initialStatus={statusFilter}
           timeZone={edition.timeZone}
-          competition={competition(await competitionBracket())}
+          competition={competition(bracket)}
+          summaryGroups={archiveScheduleGroups(a, bracket)}
           phases={[...new Set(matches.map((m) => m.stage))].map((stage) => ({
             id: stage,
             label: stage,
