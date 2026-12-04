@@ -105,13 +105,17 @@ describe("organizer directory publication", () => {
       {
         osuId: 4242,
         username: "Published Pooler",
-        countryCode: null,
+        countryCode: "JP",
         roles: [{ role: "mappooler", edition: null }],
       },
     ]);
     const html = await render();
-    expect(html).toContain("Published Pooler");
-    expect(html).toContain("https://osu.ppy.sh/users/4242");
+    const heading = html.match(/<h4>(.*?)<\/h4>/)?.[1] ?? "";
+    const flag = 'aria-label="Japan flag"';
+    const profile = '<a href="https://osu.ppy.sh/users/4242">Published Pooler</a>';
+    expect(heading).toContain(flag);
+    expect(heading).toContain(profile);
+    expect(heading.indexOf(flag)).toBeLessThan(heading.indexOf(profile));
     expect(html).not.toContain("Northwind");
     expect(html).not.toContain("Kite");
   });
