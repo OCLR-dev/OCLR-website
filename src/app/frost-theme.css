@@ -143,12 +143,6 @@ html[data-appearance="frost-waltz"] .themed-site .page-heading::after {
   content: none;
   display: none;
 }
-html[data-appearance="frost-waltz"]
-  .themed-site
-  .archive-overview-summary.has-visual {
-  align-items: center;
-  gap: 24px;
-}
 html[data-appearance="frost-waltz"] .themed-site .archive-key-visual {
   display: block;
   align-self: center;
@@ -159,21 +153,14 @@ html[data-appearance="frost-waltz"] .themed-site .archive-key-visual img {
   height: auto;
   object-fit: contain;
 }
-html[data-appearance="frost-waltz"]
-  .themed-site
-  .archive-overview-summary
-  .archive-counts {
+html[data-appearance="frost-waltz"] .themed-site .archive-counts {
   position: relative;
-  max-width: none;
   border: 1px solid var(--site-border);
   border-top-color: var(--frost-ice);
   border-radius: 12px;
   background: var(--site-surface);
 }
-html[data-appearance="frost-waltz"]
-  .themed-site
-  .archive-overview-summary
-  .archive-counts::before {
+html[data-appearance="frost-waltz"] .themed-site .archive-counts::before {
   content: "";
   position: absolute;
   inset: -1px -1px auto;
@@ -191,12 +178,6 @@ html[data-appearance="frost-waltz"] .themed-site .archive-counts > div {
   gap: 24px;
   padding: 12px 24px;
 }
-html[data-appearance="frost-waltz"]
-  .themed-site
-  .archive-counts
-  > div:last-child {
-  border-bottom: 0;
-}
 html[data-appearance="frost-waltz"] .themed-site .archive-counts dt {
   min-width: 0;
   font-size: var(--text-small);
@@ -205,10 +186,9 @@ html[data-appearance="frost-waltz"] .themed-site .archive-counts dt {
 html[data-appearance="frost-waltz"] .themed-site .archive-counts dd {
   flex: none;
   color: var(--frost-ice-ink);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 2rem;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 html[data-appearance="frost-waltz"]
