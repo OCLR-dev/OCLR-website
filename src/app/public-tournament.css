@@ -69,6 +69,33 @@ html[data-theme="dark"] {
   --color-warning: #f0cb83;
   --color-danger: #ff9eaf;
 }
+html:not([data-theme="dark"]) .broadcast-site .presenter-view {
+  --color-surface: var(--site-surface);
+  --color-border: var(--site-border);
+  --color-muted: var(--site-muted);
+  --color-accent: var(--site-accent);
+  color: var(--site-foreground);
+}
+html:not([data-theme="dark"]) .presenter-view :is(.draft-turn, .empty-state) {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+html:not([data-theme="dark"]) .presenter-view :is(.eyebrow, .text-link) {
+  color: var(--color-accent);
+}
+html:not([data-theme="dark"]) .presenter-view .connection-state {
+  color: var(--color-muted);
+}
+html:not([data-theme="dark"]) .presenter-view .draft-turn .badge {
+  border-color: color-mix(in srgb, currentColor 38%, var(--color-border));
+  background: color-mix(in srgb, currentColor 8%, var(--color-surface));
+}
+html:not([data-theme="dark"]) .presenter-view .status-accepted {
+  color: var(--site-success);
+}
+html:not([data-theme="dark"]) .presenter-view .status-pending {
+  color: var(--site-warning);
+}
 /* Document and ordinary pages share semantic aliases, including body portals. */
 :root,
 .themed-site {

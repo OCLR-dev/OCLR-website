@@ -145,3 +145,31 @@ test("public navigation and broadcast views retain their existing layout", async
     page.getByRole("navigation", { name: "PLAYER WORKSPACE" }),
   ).toHaveCount(0);
 });
+
+test("the draft presenter keeps its roster and turn readable within the viewport", async ({
+  page,
+  isMobile,
+}) => {
+  if (!isMobile) await page.setViewportSize({ width: 1110, height: 820 });
+  await page.goto("/player-sidebar?path=/tournaments/s11/draft&presenter=1");
+  const presenter = page.locator(".presenter-view");
+  const turn = presenter.getByRole("region", { name: "Current draft turn" });
+  await expect(
+    turn.getByRole("heading", { name: "The draft is complete." }),
+  ).toBeVisible();
+  const roster = presenter.locator(".captain-roster");
+  await expect(
+    roster.getByRole("heading", { name: "Synthetic team" }),
+  ).toBeVisible();
+  await expect(turn).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(roster).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(roster).toHaveCSS("color", "rgb(24, 18, 31)");
+  expect(
+    await presenter.evaluate((node) => node.getBoundingClientRect().right),
+  ).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+
+  await page
+    .locator("html")
+    .evaluate((root) => root.setAttribute("data-theme", "dark"));
+  await expect(roster).toHaveCSS("background-color", "rgb(18, 22, 38)");
+});
