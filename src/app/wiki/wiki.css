@@ -173,6 +173,7 @@
   .wiki-page
   .information-document
   > :is(.wiki-gallery, .wiki-gallery-comments) {
+  --site-background: #251a33;
   --site-foreground: var(--gallery-ink);
   --site-muted: var(--gallery-muted);
   --site-accent: var(--gallery-gilt);
