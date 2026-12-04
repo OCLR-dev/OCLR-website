@@ -198,4 +198,26 @@ describe("default theme WCAG 2.1 readability contrast", () => {
     expect(nebulaLight["--site-background"]).toBe("#f5f2fa");
     expect(nebulaLight["--site-accent"]).toBe("#70409c");
   });
+
+  it("keeps default secondary buttons readable inside dark embedded gallery panels", () => {
+    const wikiCss = readFileSync(
+      new URL("../../src/app/wiki/wiki.css", import.meta.url),
+      "utf8",
+    );
+    const defaultSecondaryBlock = publicCss.match(
+      /:where\(html\[data-appearance="default"\]\)\s+\.themed-site\s+:is\(button,\s*\.button\)\.secondary\s*\{([^}]+)\}/m,
+    );
+    expect(defaultSecondaryBlock).not.toBeNull();
+    expect(defaultSecondaryBlock![1]).toContain(
+      "background: var(--site-surface);",
+    );
+    expect(defaultSecondaryBlock![1]).not.toContain("var(--site-background)");
+
+    const galleryTokens = extractBlockTokens(
+      wikiCss,
+      /> :is\(\.wiki-gallery,\s*\.wiki-gallery-comments\)\s*\{([^}]+)\}/m,
+    );
+    expect(galleryTokens["--site-surface"]).toBe("#251a33");
+    expect(galleryTokens["--site-background"]).toBe("#251a33");
+  });
 });
