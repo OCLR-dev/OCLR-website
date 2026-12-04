@@ -1284,7 +1284,8 @@
         "access": "browser",
         "actions": [
           "save_practice",
-          "delete_practice"
+          "delete_practice",
+          "vote_practice"
         ],
         "consumers": [
           "src/components/player-practice.tsx"

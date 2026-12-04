@@ -9,6 +9,15 @@ import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 import { bundledSeasonThemes } from "../fixtures/theme-assets";
 import { playerReactionById } from "../../src/lib/player-reactions";
+import { practiceWrite } from "../../src/lib/player-workspace-contracts";
+
+const practicePreview = process.env.OCLR_PRACTICE_PREVIEW === "1";
+const practicePreviewPath = "/tournaments/synthetic/player/practice";
+const previewFonts = new Set([
+  "/fonts/Torus-SemiBold.woff2",
+  "/fonts/Torus-Bold.woff2",
+  "/fonts/source-sans-3-variable.woff2",
+]);
 
 const reactionAssets = new Set(
   [...playerReactionById.values()].flatMap((reaction) =>
@@ -22,6 +31,8 @@ const themeAssets = new Set([
 ]);
 const tournamentArtwork = new Set([
   "/oclr-s11-square-logo.webp",
+  "/branding/home-s11/header-wordmark-light.svg",
+  "/branding/home-s11/header-wordmark-dark.svg",
   "/oclr-s11-website-background.webp",
   "/oclr-s11-key-visual.webp",
 ]);
@@ -82,7 +93,10 @@ const bundle = await build({
     "tests/components/player-profile-no-cover.tsx",
     "tests/components/backup-manager.tsx",
     "tests/components/archive-importer.tsx",
-  ],
+  ].filter(
+    (entry) =>
+      !practicePreview || entry === "tests/components/practice-records.tsx",
+  ),
   alias: { "next/image": resolve("tests/components/next-image.ts") },
   external: [
     "/lighting.png",
@@ -122,18 +136,73 @@ const themedStyles = new Map(
       "round-referee-policy.css",
       "captain-manager.css",
       "tournament-settings.css",
-    ].map(async (name) => {
-      const file = bundle.outputFiles.find(
-        (file) => basename(file.path) === name,
-      )!;
-      const result = await postcss([tailwind()]).process(file.text, {
-        from: file.path,
-      });
-      return [file, result.css] as const;
-    }),
+    ]
+      .filter((name) => !practicePreview || name === "practice-records.css")
+      .map(async (name) => {
+        const file = bundle.outputFiles.find(
+          (file) => basename(file.path) === name,
+        )!;
+        const result = await postcss([tailwind()]).process(file.text, {
+          from: file.path,
+        });
+        return [file, result.css] as const;
+      }),
   ),
 );
-createServer((request, response) => {
+createServer(async (request, response) => {
+  const path = request.url?.split("?")[0];
+  if (practicePreview && path && previewFonts.has(path)) {
+    response.setHeader("Content-Type", "font/woff2");
+    response.end(readFileSync(resolve("public", `.${path}`)));
+    return;
+  }
+  const previewCover = practicePreview
+    ? /^\/api\/osu-images\/(?:cover|list)\/(2314568|1009329)$/.exec(
+        path ?? "",
+      )?.[1]
+    : undefined;
+  if (previewCover) {
+    response.setHeader("Content-Type", "image/jpeg");
+    response.end(
+      readFileSync(
+        resolve("public", "archive", "beatmaps", previewCover, "cover.jpg"),
+      ),
+    );
+    return;
+  }
+  if (
+    practicePreview &&
+    request.method === "POST" &&
+    path === `/api${practicePreviewPath}`
+  ) {
+    try {
+      const chunks: Buffer[] = [];
+      let bytes = 0;
+      for await (const chunk of request) {
+        bytes += chunk.length;
+        if (bytes > practiceWrite.maxBodyBytes) {
+          response.writeHead(413).end();
+          return;
+        }
+        chunks.push(chunk);
+      }
+      const command = practiceWrite.request.parse(
+        JSON.parse(Buffer.concat(chunks).toString()),
+      );
+      response.setHeader("Content-Type", "application/json");
+      response.end(
+        JSON.stringify({
+          saved: true,
+          version:
+            "expectedVersion" in command ? command.expectedVersion + 1 : 1,
+        }),
+      );
+    } catch {
+      response.writeHead(400).end();
+    }
+    return;
+  }
+
   const file = bundle.outputFiles.find(
     (output) => `/${basename(output.path)}` === request.url,
   );
@@ -286,14 +355,13 @@ createServer((request, response) => {
                       : request.url?.startsWith("/player-leaderboard")
                         ? "player-leaderboard"
                         : entry;
-    const path = request.url?.split("?")[0];
     const directFixture =
       path === "/pickem-match" ||
       path === "/pickem-admin" ||
       path === "/captain-strategy" ||
       path === "/liru-chat" ||
       path === "/player-dominance";
-    const fixtureName = directFixture
+    const defaultFixtureName = directFixture
       ? path.slice(1)
       : request.url?.startsWith("/wiki-gallery")
         ? "wiki-gallery"
@@ -322,6 +390,10 @@ createServer((request, response) => {
                               : request.url?.startsWith("/archive-importer")
                                 ? "archive-importer"
                                 : fixture;
+    const fixtureName =
+      practicePreview && path === practicePreviewPath
+        ? "practice-records"
+        : defaultFixtureName;
     response.end(
       `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/${fixtureName}.css"></head><body><div id="root"></div><script nonce="${nonce}" src="/${fixtureName}.js"></script></body></html>`,
     );

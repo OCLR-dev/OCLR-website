@@ -38,14 +38,14 @@ opponent and pool. Changing the Mod filter keeps edits for the other maps.
 published mappool, with tabs for other published pools and each available Mod.
 Changing Mod keeps each map's inputs and save progress. Changing pools asks
 before discarding pending changes. Hidden pools and historical archives are unavailable.
-Each map has an optional score, an optional **Feel** selection
-(Poor / Okay / Good), and a compact, vertically resizable comment field (up to
-2,000 characters). Players edit their own record cell directly. Score, Feel and
-comment stack vertically. Each FM map has three tabs with independently saved
+Each map has optional practice scores, an optional **Feel** score from 1 to 10,
+and a compact, vertically resizable comment field (up to
+2,000 characters). Select your record card to edit these fields in a dialog.
+Select a teammate's card to view the saved record. Each FM map has three tabs with independently saved
 mod combinations, scores, Feel and comments. Defaults are HD, HR and NM, with
 HD+HR, EZ and HD+EZ also available. Earlier FM records remain in the first tab with
 their combination unset. Edits continue saving when switching tabs, and the
-comparison highlights scores within the same tab and mod combination. Clearing any field saves
+comparison updates the recommended lineup after a save. Clearing an editable field saves
 its empty value. The actor's column appears first beside the fixed map column,
 including when saved roster order differs. Pool and Mod selectors use compact
 underlined tabs, with a labelled reload control.
@@ -59,24 +59,63 @@ failure. Reload the sheet to resolve a conflict with a changed map or record.
 Players can paste an official osu! multiplayer link or match ID into **Import
 from osu! match**. The sheet matches their osu! user ID, difficulty ID and
 effective game/player mods against the selected published pool, including maps
-hidden by the current Mod filter. It keeps the highest matching score per
-record and saves improvements through the same versioned editor. An import
+hidden by the current Mod filter. Matching plays are saved once per game through
+the same versioned editor. An import
 preserves current Feel and comments and skips cells with pending edits or
 a changed version. The result reports how many records were saved. The
 lookup uses the site’s existing osu! API connection.
+
+Team and Solo open the same scrollable editor. At the bottom, **Solo scores**
+lists every attempt in the current variant. The **+** button accepts one or
+more scores such as `88220 +HD`, and selecting an entry lets you edit it.
+FM attempts can specify NM, HD, HR, HDHR, EZ or EZHD. A bare score uses the
+selected Mod, and a fixed-Mod slot accepts its matching suffix. Summaries
+use only attempts matching the selected Mod. The original single
+score counts as one attempt, and each variant can retain up to 100 additional
+attempts. Solo displays each attempt in a separate column beside its summary.
+Both views use the same layout and share the FM, feel and note controls.
+Edit the Team average and highest score in its column. Solo shows the calculated
+scores, which open the attempt editor when selected. Select the feel value
+to open a slider from 1 to 10.
+Select the note preview to edit it in a popover, or **Add record** to open the
+Solo attempts and score entry form. Team scores
+are saved independently of the Solo attempts.
+Select **Use Solo scores** to fill both from the current map and Mod.
+Team displays the Solo calculation until Team scores are first saved. Once
+entered, Team scores stay editable and can be refreshed using the same button.
+Team members can cast,
+switch, or clear one Ban or Pick vote per map. Votes stay within the active
+team and the map version used when voting.
+
+Team view shows the maximum total from four distinct teammates' best scores.
+The team average is the sum of the same lineup's individual averages when all
+selected players have an average.
+The `avg.` row appears above `best`, with equal-sized, right-aligned scores.
+Score text uses a saturated red, green and blue scale anchored at 0, 500,000
+and 1,000,000, with separate readable light and dark colors. Team totals use the same scale
+relative to the lineup's full score. Teammate ranks include all recorded
+scores for the active tab. Only the selected lineup has tinted cells, with
+the strongest theme-color gradient on the first lineup position. FM
+scores show their Mod alongside the number with the site's Mod colors.
+FM requires one player on HD alone and a different player with HR in their
+combination. EX previews three players and excludes the captain and Tier 1
+using published draft tiers. The toggle is unavailable on TB. The sheet has
+no fixture context, so EX is a lineup preview. Use the Team score header to
+switch all eligible maps in the selected pool, including those hidden by a Mod filter.
+Export Excel downloads the selected pool. Team includes the roster's practice
+scores and a lineup worksheet, and Solo includes your personal scores.
 
 Team records use a map-by-player comparison table with fixed map and player
 headers. Each player header shows their avatar beside their name. The map identity
 column reuses the official beatmapset cover as a subdued decorative background
 behind the title and metadata.
-It follows the MainSheet surface in light/dark, has no pointer targets or extra
-screen-reader text, and falls back to the original surface when unavailable.
-Scores, saved Feel and comments are visible together. Feel is independent
-of the score and never enters the highest-score comparison. Long comments initially show
-three literal lines and expand through a keyboard-accessible disclosure; the
-complete text is retained. The current context's highest saved score is
-emphasized (ties share the emphasis). Missing scores and outdated map contexts
-never enter that comparison. Only the owner's cell is editable; read-only
+Table headers, the map column, lineup highlights and borders follow the active
+site appearance. The cover has no pointer targets or extra screen-reader text
+and falls back to the themed surface when unavailable.
+Scores, saved Feel and comments are visible together. Notes open a full-text
+dialog and show a tooltip on hover. The toolbar can expand every note inline.
+Feel, missing scores, and outdated map contexts are excluded from lineup totals.
+Only the owner's record is editable. Read-only
 workspaces retain the saved-value display. Outdated own records remain available
 in a Previous map context disclosure beside the fresh form. The table scrolls
 horizontally with fixed map identity and player headers.
@@ -93,11 +132,12 @@ commands accept score/feel/comment and reject the retired rating field; read
 projections omit it. The legacy nullable database column and existing private
 audit history remain intact. Reading old records does not rewrite them; a later
 owner save/delete clears the retired value, with the previous value retained in
-the normal private before/after audit. Feel has separate nullable storage added by
-migration `0072_practice_feel.sql`, constrained to `bad`, `normal`, `good` or NULL.
-Existing records start unset; old ratings are never converted into Feel.
-Omitted Feel in an older score/comment command preserves the stored value and
-the original retry payload hash. Current forms explicitly send NULL to clear it.
+the normal private before/after audit. Feel has separate nullable storage.
+Migration `0156_practice_feel_scores.sql` converts `bad`, `normal` and `good`
+to 1, 5 and 10, respectively, and keeps unset values empty. Old star ratings
+are never converted into Feel. Older score/comment commands can still send the
+former labels and retain their original retry payload hash. Omitted Feel preserves
+the stored value. Current forms explicitly send NULL to clear it.
 Deletion clears Feel together with score/comment in the same private audit.
 
 Each player edits only their own record. Current active teammates can read each

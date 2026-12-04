@@ -9,7 +9,9 @@ import {
 import {
   defaultFmMods,
   fmPracticeMods,
+  practiceAttemptLimit,
   type FmPracticeMod,
+  type PracticeAttempt,
   type PracticeVariant,
 } from "./player-workspace-model";
 
@@ -18,6 +20,7 @@ type PracticeSlot = {
   records: readonly {
     userId: number;
     score: number | null;
+    scoreAttempts?: readonly PracticeAttempt[];
     mods?: FmPracticeMod;
     stale: boolean;
   }[];
@@ -42,6 +45,7 @@ export type PracticeMatchCandidate = {
   variant: PracticeVariant;
   mods: FmPracticeMod | null;
   score: number;
+  attempts?: PracticeAttempt[];
 };
 
 const modKey = (mods: readonly string[]) => [...new Set(mods)].sort().join("+");
@@ -63,13 +67,16 @@ function matchesSlot(entry: PracticeMatchEntry, key: string) {
   return modKey(difficultyMods[configured]) === key;
 }
 
-function bestScoresByEntry(
+function attemptsByEntry(
   source: Pick<MatchSource, "games">,
   actorId: number,
   entries: readonly PracticeMatchEntry[],
 ) {
   const byBid = Map.groupBy(entries, (entry) => entry.beatmapId);
-  const best = new Map<PracticeMatchEntry, Map<FmPracticeMod | null, number>>();
+  const grouped = new Map<
+    PracticeMatchEntry,
+    Map<FmPracticeMod | null, Map<number, PracticeAttempt>>
+  >();
   for (const game of source.games) {
     if (!game.beatmapId || !game.endTime || game.problems.length) continue;
     const poolSlots = byBid.get(game.beatmapId);
@@ -91,11 +98,15 @@ function bestScoresByEntry(
     if (matches.length !== 1) continue;
     const [entry] = matches;
     const mods = entry.category === "FM" ? fmByKey.get(key)! : null;
-    const scores = best.get(entry) ?? new Map<FmPracticeMod | null, number>();
-    scores.set(mods, Math.max(scores.get(mods) ?? 0, play.total));
-    best.set(entry, scores);
+    const byMod = grouped.get(entry) ?? new Map();
+    const attempts = byMod.get(mods) ?? new Map<number, PracticeAttempt>();
+    const previous = attempts.get(game.id);
+    if (!previous || previous.score < play.total)
+      attempts.set(game.id, { gameId: game.id, score: play.total, mods });
+    byMod.set(mods, attempts);
+    grouped.set(entry, byMod);
   }
-  return best;
+  return grouped;
 }
 
 export function matchPracticeScores(
@@ -104,7 +115,7 @@ export function matchPracticeScores(
   entries: readonly PracticeMatchEntry[],
 ): PracticeMatchCandidate[] {
   const candidates: PracticeMatchCandidate[] = [];
-  for (const [entry, scores] of bestScoresByEntry(source, actorId, entries)) {
+  for (const [entry, scores] of attemptsByEntry(source, actorId, entries)) {
     const slots = [
       {
         variant: 1 as const,
@@ -121,17 +132,25 @@ export function matchPracticeScores(
     function add(
       slot: (typeof slots)[number],
       mods: FmPracticeMod | null,
-      score: number,
+      samples: ReadonlyMap<number, PracticeAttempt>,
     ) {
       available.delete(slot);
-      if (slot.own?.stale || (slot.own?.score ?? -1) >= score) return;
+      if (slot.own?.stale) return;
+      const saved = slot.own?.scoreAttempts ?? [];
+      const known = new Set(saved.map((attempt) => attempt.gameId));
+      const attempts = [...samples.entries()]
+        .filter(([gameId]) => !known.has(gameId))
+        .map(([, sample]) => sample)
+        .slice(0, Math.max(0, practiceAttemptLimit - saved.length));
+      if (!attempts.length) return;
       candidates.push({
         entryId: entry.id,
         expectedContext: entry.context,
         expectedVersion: slot.version,
         variant: slot.variant,
         mods,
-        score,
+        score: Math.max(...attempts.map((attempt) => attempt.score)),
+        attempts,
       });
     }
     if (entry.category !== "FM") {

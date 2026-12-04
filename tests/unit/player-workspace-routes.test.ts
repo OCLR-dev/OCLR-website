@@ -207,6 +207,7 @@ describe("personal workspace API transport", () => {
           expectedVersion: 0,
           expectedContext: "a".repeat(64),
           score: 260000,
+          attempts: [{ score: 260000, mods: null, gameId: 1 }],
           mods: null,
         },
       ],

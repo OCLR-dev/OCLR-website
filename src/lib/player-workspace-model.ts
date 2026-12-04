@@ -30,8 +30,10 @@ export const seasonAvailabilitySchema = z
       ),
     "Conflicting availability states",
   );
-export const practiceFeels = ["bad", "normal", "good"] as const;
+export const practiceFeels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export type PracticeFeel = (typeof practiceFeels)[number];
+export const legacyPracticeFeels = { bad: 1, normal: 5, good: 10 } as const;
+const practiceFeelSchema = z.literal(practiceFeels);
 export const practiceVariants = [1, 2, 3] as const;
 export type PracticeVariant = (typeof practiceVariants)[number];
 export const fmPracticeMods = [
@@ -44,12 +46,47 @@ export const fmPracticeMods = [
 ] as const;
 export type FmPracticeMod = (typeof fmPracticeMods)[number];
 export const defaultFmMods = { 1: "HD", 2: "HR", 3: "NM" } as const;
+const practiceScoreSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(Number.MAX_SAFE_INTEGER);
+export type PracticeTeamScores = {
+  best: number | null;
+  average: number | null;
+};
+export function validPracticeScoreOrder({ best, average }: PracticeTeamScores) {
+  return best === null || average === null || average <= best;
+}
+const practiceTeamScoresSchema = z
+  .strictObject({
+    best: practiceScoreSchema.nullable(),
+    average: practiceScoreSchema.nullable(),
+  })
+  .refine(
+    validPracticeScoreOrder,
+    "Average score cannot exceed highest score.",
+  );
+export const practiceAttemptLimit = 100;
+export const practiceAttemptSchema = z.strictObject({
+  score: practiceScoreSchema,
+  mods: z.enum(fmPracticeMods).nullable(),
+  gameId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+});
+export type PracticeAttempt = z.infer<typeof practiceAttemptSchema>;
+export const practiceVotes = ["ban", "pick"] as const;
+export type PracticeVote = (typeof practiceVotes)[number];
 export const practiceValueSchema = z
   .object({
-    score: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable(),
-    feel: z.enum(practiceFeels).nullable().optional(),
+    score: practiceScoreSchema.nullable(),
+    feel: practiceFeelSchema.nullable().optional(),
     comment: z.string().trim().max(2000),
     mods: z.enum(fmPracticeMods).nullable().optional(),
+    scoreAttempts: z
+      .array(practiceAttemptSchema)
+      .max(practiceAttemptLimit)
+      .optional(),
+    teamScores: practiceTeamScoresSchema.nullable().optional(),
   })
   .strict();
 export type PracticeValue = z.infer<typeof practiceValueSchema>;
@@ -65,11 +102,22 @@ export const practiceCommandSchema = z.discriminatedUnion("action", [
     .extend({
       ...practiceTarget,
       action: z.literal("save_practice"),
+      feel: z
+        .union([practiceFeelSchema, z.enum(["bad", "normal", "good"])])
+        .nullable()
+        .optional(),
     })
     .strict(),
   z
     .object({ ...practiceTarget, action: z.literal("delete_practice") })
     .strict(),
+  z.strictObject({
+    entryId: practiceTarget.entryId,
+    expectedContext: practiceTarget.expectedContext,
+    requestKey: practiceTarget.requestKey,
+    action: z.literal("vote_practice"),
+    vote: z.enum(practiceVotes).nullable(),
+  }),
 ]);
 export const timetableCommandSchema = z
   .object({
