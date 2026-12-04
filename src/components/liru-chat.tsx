@@ -30,6 +30,17 @@ import { Avatar } from "./avatar";
 import { LiruChatIcon } from "./liru-chat-icon";
 import styles from "./liru-chat.module.css";
 
+export function hasVisibleAssistantText(
+  parts: readonly { readonly type: string; readonly text?: unknown }[],
+): boolean {
+  return parts.some(
+    (part) =>
+      part.type === "text" &&
+      typeof part.text === "string" &&
+      part.text.trim().length > 0,
+  );
+}
+
 function useAnswerSources() {
   const parts = useAuiState((state) => state.message.parts);
   return parts
@@ -61,6 +72,7 @@ function AnswerSources() {
 
 function AnswerText({ text }: TextMessagePartProps) {
   const sources = useAnswerSources();
+  if (!text.trim()) return null;
   const ids = new Set(sources.map((part) => part.id));
   const urls = new Set(sources.map((part) => part.url));
   function formatAnswerProse() {
@@ -113,6 +125,8 @@ function AnswerText({ text }: TextMessagePartProps) {
 }
 
 function AssistantMessage() {
+  const parts = useAuiState((state) => state.message.parts);
+  if (!hasVisibleAssistantText(parts)) return null;
   return (
     <MessagePrimitive.Root className={styles.reply}>
       <Image
@@ -223,7 +237,7 @@ function LocalChat({
     busy &&
     (chat.status === "submitted" ||
       last?.role !== "assistant" ||
-      !last.parts.some((part) => part.type === "text" && part.text.trim()));
+      !hasVisibleAssistantText(last.parts));
   const hasMessages = chat.messages.length > 0;
   return (
     <AssistantRuntimeProvider runtime={runtime}>

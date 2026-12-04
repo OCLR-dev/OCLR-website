@@ -42,7 +42,8 @@ button.launcher.launcher {
   gap: 0.35rem;
   width: var(--launcher-width);
   height: var(--launcher-size);
-  padding: 0 calc((var(--launcher-size) - var(--launcher-avatar-size) - 2px) / 2);
+  padding: 0
+    calc((var(--launcher-size) - var(--launcher-avatar-size) - 2px) / 2);
   border: 1px solid var(--site-control-border, var(--site-border));
   border-radius: 999px;
   overflow: hidden;
@@ -692,7 +693,7 @@ button.launcher.launcher:focus-visible {
   --chat-avatar-size: 2rem;
   display: grid;
   grid-template-columns: var(--chat-avatar-size) minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 0.5rem;
   align-self: flex-start;
 }
@@ -701,10 +702,12 @@ button.launcher.launcher:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.48rem;
-  padding: 0.52rem 0.8rem;
+  min-block-size: 2.35rem;
+  padding: 0.52rem 0.85rem;
   border-radius: 0.25rem 1rem 1rem 1rem;
   border: 1px solid var(--site-border);
   background: var(--site-surface);
+  box-shadow: 0 2px 8px var(--site-soft-shadow, rgba(24, 18, 31, 0.05));
   color: var(--site-muted);
   font-size: 0.78rem;
   font-weight: 650;
