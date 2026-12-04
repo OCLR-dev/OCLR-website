@@ -1243,6 +1243,18 @@
   column-gap: 0.28rem;
 }
 
+.inlineSaveFeedback {
+  display: grid;
+  justify-items: start;
+  gap: 0.22rem;
+  margin-top: 0.4rem;
+}
+
+.inlineSaveFeedback > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .practiceSheet:has(.inlineRecord[data-fm]) {
   --practice-own-width: 16rem;
 }
@@ -1608,6 +1620,13 @@
   justify-items: stretch;
   gap: 0.18rem;
   padding: 0;
+}
+
+.stalePracticeRecord {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--site-muted);
+  font-size: var(--text-support);
 }
 
 .compactScoreRow {

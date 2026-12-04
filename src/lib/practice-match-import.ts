@@ -128,21 +128,26 @@ export function matchPracticeScores(
       version: slot.ownVersion,
       own: slot.records.find((record) => record.userId === actorId),
     }));
+    const known = new Set(
+      slots.flatMap(({ own }) =>
+        (own?.scoreAttempts ?? []).map(({ gameId }) => gameId),
+      ),
+    );
     const available = new Set(slots.filter((slot) => !slot.own));
     function add(
       slot: (typeof slots)[number],
       mods: FmPracticeMod | null,
       samples: ReadonlyMap<number, PracticeAttempt>,
     ) {
-      available.delete(slot);
       if (slot.own?.stale) return;
       const saved = slot.own?.scoreAttempts ?? [];
-      const known = new Set(saved.map((attempt) => attempt.gameId));
       const attempts = [...samples.entries()]
         .filter(([gameId]) => !known.has(gameId))
         .map(([, sample]) => sample)
         .slice(0, Math.max(0, practiceAttemptLimit - saved.length));
       if (!attempts.length) return;
+      available.delete(slot);
+      for (const { gameId } of attempts) known.add(gameId);
       candidates.push({
         entryId: entry.id,
         expectedContext: entry.context,

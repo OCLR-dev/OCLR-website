@@ -1,6 +1,6 @@
 import { editionOperationState } from "./archive-guard";
 import { createHash } from "node:crypto";
-import { and, eq, inArray, isNull, isNotNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db, readOnlyData } from "@/db";
 import {
   captains,
@@ -555,6 +555,51 @@ export async function playerPracticeCommand(
       );
     if (p.action === "delete_practice" && (!before || before.deletedAt))
       throw new HttpError(404, "Practice record not found.");
+    const mods =
+      fm && p.action === "save_practice"
+        ? p.mods === undefined
+          ? (before?.mods ?? null)
+          : p.mods
+        : null;
+    if (fm && p.action === "save_practice" && p.scoreAttempts) {
+      const previousGames = new Set(
+        before?.contextKey === key
+          ? before.scoreAttempts.map(({ gameId }) => gameId)
+          : [],
+      );
+      const addedGames = new Set(
+        p.scoreAttempts
+          .map(({ gameId }) => gameId)
+          .filter(
+            (gameId) => gameId !== undefined && !previousGames.has(gameId),
+          ),
+      );
+      if (addedGames.size) {
+        const otherVariants = await tx
+          .select({ scoreAttempts: playerPracticeRecords.scoreAttempts })
+          .from(playerPracticeRecords)
+          .where(
+            and(
+              eq(playerPracticeRecords.editionSlug, slug),
+              eq(playerPracticeRecords.userId, actor.osuId),
+              eq(playerPracticeRecords.entryId, p.entryId),
+              ne(playerPracticeRecords.variant, variant),
+              isNull(playerPracticeRecords.deletedAt),
+            ),
+          );
+        if (
+          otherVariants.some(({ scoreAttempts }) =>
+            scoreAttempts.some(
+              ({ gameId }) => gameId !== undefined && addedGames.has(gameId),
+            ),
+          )
+        )
+          throw new HttpError(
+            409,
+            "This game is already in another Mod tab. Reload before importing.",
+          );
+      }
+    }
     const values = {
       ...(p.action === "save_practice"
         ? {
@@ -564,7 +609,7 @@ export async function playerPracticeCommand(
               (before?.contextKey === key ? before.scoreAttempts : []),
             teamScores:
               p.teamScores === undefined
-                ? before?.contextKey === key
+                ? before?.contextKey === key && before.mods === mods
                   ? before.teamScores
                   : null
                 : p.teamScores,
@@ -575,11 +620,7 @@ export async function playerPracticeCommand(
                   ? (before?.feel ?? null)
                   : p.feel,
             comment: p.comment,
-            mods: fm
-              ? p.mods === undefined
-                ? (before?.mods ?? null)
-                : p.mods
-              : null,
+            mods,
           }
         : {
             score: null,
