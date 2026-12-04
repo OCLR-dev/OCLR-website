@@ -135,6 +135,9 @@ function LiruChatLauncher({
             <LiruChatIcon size={28} />
           </span>
         </span>
+        <span className={styles.launcherLabel} aria-hidden="true">
+          {label}
+        </span>
       </button>
       <section
         ref={panel}
