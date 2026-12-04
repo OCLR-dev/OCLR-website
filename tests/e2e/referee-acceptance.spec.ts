@@ -226,7 +226,12 @@ async function command(
 }
 async function irc(request: APIRequestContext, fixtureId: string) {
   return await json<{
-    commands: { id: string; text: string; status: string }[];
+    commands: {
+      id: string;
+      text: string;
+      status: string;
+      automation: { eventId: string } | null;
+    }[];
     connection: { connected: boolean };
   }>(await request.get(root + fixtureId + "/referee/irc"));
 }
@@ -496,10 +501,16 @@ test.describe("requested referee acceptance", () => {
             : w.maps.find(
                 (m) => !used.has(m.id) && !["FM", "TB"].includes(m.category),
               )!;
-        const row = page
-          .locator('[class*="poolRow"]')
-          .filter({ hasText: map.metadata.title });
-        await row.locator("button:enabled").first().click();
+        const pool = page.getByRole("region", { name: "Round mappool" });
+        const code = `${map.category}${map.position}`;
+        await pool.getByRole("button", { name: code, exact: true }).click();
+        await pool
+          .getByRole("group", {
+            name: `${code} · ${map.metadata.title}`,
+            exact: true,
+          })
+          .getByRole("button")
+          .click();
         await expect
           .poll(
             async () =>
@@ -510,24 +521,28 @@ test.describe("requested referee acceptance", () => {
         // Saved BP is authoritative before relay effects; the original request is never recorded twice.
         const current = await workspace(context.request, id),
           selection = current.projection.activeSelections.at(-1)!;
+        const nextIsBan = current.projection.nextStep?.kind === "ban";
+        const expected =
+          selection.kind === "ban"
+            ? [
+                "notified",
+                "confirmed",
+                "notified",
+                ...(nextIsBan ? ["confirmed"] : []),
+              ]
+            : ["notified", "confirmed", "confirmed", "confirmed"];
         await expect
           .poll(
             async () =>
-              (await irc(context.request, id)).commands.every(
-                (c) => !["queued", "sending", "sent"].includes(c.status),
-              ),
-            { timeout: 20000 },
+              (await irc(context.request, id)).commands
+                .filter((c) => c.automation?.eventId === selection.id)
+                .map((c) => c.status),
+            { timeout: 30000 },
           )
-          .toBe(true);
+          .toEqual(expected);
         expect(
           (await workspace(context.request, id)).projection.activeSelections,
         ).toHaveLength(used.size + 1);
-        if (selection.kind !== "ban")
-          expect(
-            (await irc(context.request, id)).commands
-              .slice(-3)
-              .map((c) => c.status),
-          ).toEqual(["notified", "confirmed", "confirmed"]);
         return selection;
       }
       await select();

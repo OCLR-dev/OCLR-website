@@ -3,11 +3,10 @@ import {
   editionState,
   fixtures,
   refereeEvents,
-  refereeIrcCommands,
   refereeSessions,
   resultAuditEvents,
 } from "@/db/schema";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
@@ -22,7 +21,8 @@ import {
   validateRefereeAction,
   type RefereeEventPayload,
 } from "./referee-model";
-import { scoreNoticeSource } from "./referee-sync";
+import { queueBpPlan } from "./referee-irc-transaction";
+import { bpFollowUp, type BpPlanItem, scoreNoticeSource } from "./referee-sync";
 import { assertRefereeAccess, readRefereeWorkspace } from "./referee-workspace";
 import {
   changeRefereeWorkspaceWrite,
@@ -270,52 +270,44 @@ export async function refereeCommand(
       },
     });
     const updated = await readRefereeWorkspace(tx, actor, slug, fixtureId);
-    if (payload.type === "attempt_resolved") {
+    const event = updated.events.find((item) => item.id === eventId)!;
+    const plan: BpPlanItem[] = [];
+    if (
+      payload.type === "order_set" &&
+      (workspace.session?.firstBanTeamId !== payload.firstBanTeamId ||
+        workspace.session?.firstPickTeamId !== payload.firstPickTeamId ||
+        Boolean(workspace.session?.basis.skipBans) !==
+          Boolean(payload.skipBans))
+    ) {
+      plan.push(...bpFollowUp(updated, event));
+    } else if (payload.type === "attempt_resolved") {
       const previous = workspace.projection.activeSelections
         .find((selection) => selection.id === payload.pickId)
         ?.attempts.at(-1);
-      const event = updated.events.find((item) => item.id === eventId);
+      const text = scoreNoticeSource(updated, event);
       if (
-        event &&
+        text &&
         (previous?.status !== payload.status ||
           previous.winnerTeamId !== payload.winnerTeamId)
       ) {
-        const text = scoreNoticeSource(updated, event);
-        const connection =
-          text && (await readLatestIrcConnection(tx, fixtureId));
-        if (
-          text &&
-          connection &&
-          connection.roomId &&
-          connection.bpSync &&
-          isIrcConnected(connection)
-        ) {
-          const [last] = await tx
-            .select({ createdAt: refereeIrcCommands.createdAt })
-            .from(refereeIrcCommands)
-            .where(eq(refereeIrcCommands.connectionId, connection.id))
-            .orderBy(desc(refereeIrcCommands.createdAt))
-            .limit(1);
-          await tx.insert(refereeIrcCommands).values({
-            fixtureId,
-            actorId: actor.osuId,
-            connectionId: connection.id,
-            requestKey: eventId,
-            requestHash: hashToken(text),
-            text,
-            target: `#mp_${connection.roomId}`,
-            createdAt: new Date(
-              Math.max(Date.now(), (last?.createdAt.getTime() ?? 0) + 1),
-            ),
-            automation: {
-              eventId,
-              selectionId: payload.pickId,
-              withdrawn: false,
-              step: "notice",
-              predecessorId: null,
-            },
-          });
-        }
+        plan.push({ step: "notice", text }, ...bpFollowUp(updated, event));
+      }
+    }
+    if (plan.length) {
+      const c = await readLatestIrcConnection(tx, fixtureId);
+      if (c?.roomId && c.bpSync && isIrcConnected(c)) {
+        await queueBpPlan(
+          tx,
+          c,
+          actor.osuId,
+          {
+            eventId,
+            selectionId:
+              payload.type === "attempt_resolved" ? payload.pickId : eventId,
+            withdrawn: false,
+          },
+          plan,
+        );
       }
     }
     return {

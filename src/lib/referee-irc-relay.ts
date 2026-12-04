@@ -1,4 +1,4 @@
-import { and, eq, inArray, notLike } from "drizzle-orm";
+import { and, eq, inArray, notLike, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   fixtureReferees,
@@ -31,6 +31,8 @@ import {
 } from "./referee-relay-contract";
 import {
   bpSyncSource,
+  bpFollowUp,
+  isSavedTurnNotice,
   selectionSyncSuperseded,
   isBpNotice,
   isScoreNotice,
@@ -207,8 +209,13 @@ export async function refereeIrcRelay(
       if (!command || !["sending", "sent"].includes(command.status)) continue;
       if (receipt.status === "notified") {
         if (
-          command.automation?.step !== "notice" ||
-          !(isBpNotice(command.text) || isScoreNotice(command.text)) ||
+          !(
+            (command.automation?.step === "notice" &&
+              isBpNotice(command.text)) ||
+            (isScoreNotice(command.text) &&
+              (!command.automation ||
+                ["notice", "turn"].includes(command.automation.step)))
+          ) ||
           command.selection
         )
           continue;
@@ -355,7 +362,10 @@ export async function refereeIrcRelay(
             eq(commands.status, "queued"),
             action.scoreNotices && action.bpSync
               ? undefined
-              : notLike(commands.text, `${scoreNoticePrefix}%`),
+              : and(
+                  notLike(commands.text, `${scoreNoticePrefix}%`),
+                  sql`${commands.automation}->>'step' IS DISTINCT FROM 'turn_timer'`,
+                ),
           ),
         )
         .orderBy(commands.createdAt)
@@ -373,15 +383,10 @@ export async function refereeIrcRelay(
             assertRefereeRoomClosable(
               await readRefereeWorkspace(tx, issuer, slug, fixtureId),
             );
-          if (queued.automation && isScoreNotice(queued.text)) {
+          if (queued.automation || isScoreNotice(queued.text)) {
             const w = await readRefereeWorkspace(tx, issuer, slug, fixtureId);
-            const event = w.events.find(
-              (item) => item.id === queued.automation?.eventId,
-            );
-            const text =
-              event && scoreNoticeSource(w, event, action.namedScoreNotices);
+            const a = queued.automation;
             if (
-              !text ||
               !w.canRecord ||
               w.session?.dependencyFingerprint !== w.dependencyFingerprint
             )
@@ -389,48 +394,64 @@ export async function refereeIrcRelay(
                 409,
                 "The saved BP event changed. Reload before syncing.",
               );
-            dispatchText = text;
-          } else if (queued.automation) {
-            const w = await readRefereeWorkspace(tx, issuer, slug, fixtureId);
-            const a = queued.automation;
-            const source = bpSyncSource(w, a.eventId);
-            const [predecessor] = a.predecessorId
-              ? await tx
-                  .select()
-                  .from(commands)
-                  .where(eq(commands.id, a.predecessorId))
-              : [];
-            if (
-              !source ||
-              !w.canRecord ||
-              source.selection.voided !== a.withdrawn ||
-              selectionSyncSuperseded(w, source.event, source.selectionId) ||
-              // Ban maps were checked when queued. Deliver them in room order
-              // even if the referee has already saved the next selection.
-              (a.step !== "notice" &&
-                source.selection.kind !== "ban" &&
-                w.projection.lastSelectionId !== a.selectionId) ||
-              (w.session &&
-                w.session.dependencyFingerprint !== w.dependencyFingerprint) ||
-              (a.predecessorId &&
-                (!predecessor ||
-                  !["notified", "confirmed"].includes(predecessor.status)))
-            )
-              throw new HttpError(
-                409,
-                "Automatic BP sync stopped. Check the saved BP event and preceding IRC step.",
-              );
-            const text =
-              a.step === "notice"
-                ? source.text
-                : refereeCommands({
-                    settings: w.defaultSettings,
-                    policy: w.policy?.commands ?? null,
-                    rules: w.rules,
-                    teams: w.teams,
-                    selectedMap: source.map,
-                  }).find((c) => c.kind === a.step)?.text;
-            if (text !== queued.text)
+            if (a?.predecessorId) {
+              const [previous] = await tx
+                .select({ status: commands.status })
+                .from(commands)
+                .where(eq(commands.id, a.predecessorId));
+              if (
+                !previous ||
+                !["notified", "confirmed"].includes(previous.status)
+              )
+                throw new HttpError(
+                  409,
+                  "Automatic BP sync stopped. Check the saved BP event and preceding IRC step.",
+                );
+            }
+            const event = a && w.events.find((item) => item.id === a.eventId);
+            let expected: string | null | undefined;
+            if (!a) {
+              if (isSavedTurnNotice(w, queued.text)) expected = queued.text;
+            } else if (event) {
+              if (a.step === "notice" && isScoreNotice(queued.text)) {
+                expected = scoreNoticeSource(
+                  w,
+                  event,
+                  action.namedScoreNotices,
+                );
+                if (expected) dispatchText = expected;
+              } else if (
+                a.step === "turn" ||
+                a.step === "turn_timer" ||
+                a.step === "prepare_timer"
+              ) {
+                expected = bpFollowUp(w, event).find(
+                  (item) => item.step === a.step,
+                )?.text;
+              } else {
+                const source = bpSyncSource(w, event.id);
+                if (
+                  source &&
+                  source.selection.voided === a.withdrawn &&
+                  !selectionSyncSuperseded(w, event, source.selectionId) &&
+                  (a.step === "notice" ||
+                    source.selection.kind === "ban" ||
+                    w.projection.lastSelectionId === a.selectionId)
+                ) {
+                  expected =
+                    a.step === "notice"
+                      ? source.text
+                      : refereeCommands({
+                          settings: w.defaultSettings,
+                          policy: w.policy?.commands ?? null,
+                          rules: w.rules,
+                          teams: w.teams,
+                          selectedMap: source.map,
+                        }).find((c) => c.kind === a.step)?.text;
+                }
+              }
+            }
+            if (expected !== dispatchText)
               throw new HttpError(
                 409,
                 "The saved BP event changed. Reload before syncing.",

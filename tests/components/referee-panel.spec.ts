@@ -351,6 +351,17 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"] as const) {
         ),
       ).toBe(true);
     }
+    const opening = rows.first();
+    const turn = opening.locator("code").first();
+    await expect(turn).toContainText("Next: BAN RED");
+    await expect(opening.locator("code").last()).toHaveText("!mp timer 60");
+    await expect(rows.nth(1).locator("code").last()).toHaveText(
+      "!mp timer 120",
+    );
+    await opening.getByRole("button").first().click();
+    await expect(
+      page.getByLabel(text("IRC command"), { exact: true }),
+    ).toHaveValue(await turn.innerText());
     // Consecutive steps by the same team must each occupy their own row.
     await checkRows(["red", "red", "blue", "blue", "neutral"]);
     const accessibility = await new AxeBuilder({ page })

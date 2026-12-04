@@ -188,6 +188,29 @@
   font-size: var(--text-small);
   line-height: 1.5;
 }
+.sequenceMessages {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.25rem;
+  color: var(--site-muted);
+}
+.sequenceMessage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.5rem;
+  align-items: baseline;
+}
+.sequenceMessage code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.sequenceMessage button {
+  font-size: var(--text-small);
+  padding: 0.25rem 0.5rem;
+}
+.sequenceMessage > small {
+  grid-column: 1 / -1;
+}
 .sequenceNumber {
   font-variant-numeric: tabular-nums;
 }
