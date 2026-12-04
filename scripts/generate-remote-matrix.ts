@@ -112,6 +112,7 @@ function hasReadHandler(file: string) {
 const showcaseReplayDownloadRoute =
   "src/pages/api/internal/streaming/tournaments/[edition]/showcase/pools/[poolId]/replays/[replayId].ts";
 const localRolePreviewPage = "src/app/dev/roles/page.tsx";
+const accountPreviewPage = "src/app/account-preview/page.tsx";
 const clientsUsingSharedRequests = new Set([
   "src/components/mappool-workbench.tsx",
   "src/components/draft-mappool-discussion.tsx",
@@ -154,6 +155,22 @@ const rows = files.map((file) => {
       media: "None",
       requiredVerification:
         "Opponent and edition isolation, publication checks, stale versions and idempotent saves",
+    };
+  }
+  if (file === accountPreviewPage) {
+    return {
+      file,
+      kind: "page",
+      authority: "denied",
+      operations: [],
+      commands: "Read-only account preview through a direct browser session",
+      metadata: "Static, noindex",
+      services: ["src/lib/auth/account-preview.ts"],
+      test: "unit/account-preview.test.ts + integration/account-preview.test.ts",
+      authorization: "Opt-in runtime allowlist of bootstrap Admins over HTTPS",
+      adapter: "Disabled in remote development",
+      media: "None",
+      requiredVerification: "Original session binding, expiry, revocation and write denial",
     };
   }
   if (file === localRolePreviewPage) {
@@ -566,6 +583,7 @@ const pages = files
   .filter(
     (p) =>
       p.endsWith("/page.tsx") &&
+      p !== accountPreviewPage &&
       p !== localRolePreviewPage &&
       !p.includes("/streaming/[edition]/") &&
       p !== "src/app/streaming/page.tsx" &&

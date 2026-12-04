@@ -251,6 +251,27 @@ export const sessions = pgTable(
     index("sessions_user_idx").on(table.userId),
   ],
 );
+export const accountPreviews = pgTable(
+  "account_previews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull().unique(),
+    sessionHash: text("session_hash").references(() => sessions.tokenHash, {
+      onDelete: "set null",
+    }),
+    operatorId: bigint("operator_id", { mode: "number" }).notNull(),
+    targetId: bigint("target_id", { mode: "number" }).notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("account_previews_session_idx").on(table.sessionHash),
+    uniqueIndex("account_previews_active_session_idx")
+      .on(table.sessionHash)
+      .where(sql`${table.endedAt} IS NULL`),
+  ],
+);
 export const oauthStates = pgTable(
   "oauth_states",
   {

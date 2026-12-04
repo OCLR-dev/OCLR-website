@@ -140,6 +140,12 @@ const projection = sql`
   SELECT 'developer_api', id, NULL::text, actor_id, 'developer_api_' || action, 'developer_api', 'developer API access', access_id::text,
     detail->'before', detail->'after', '{}'::jsonb, created_at FROM developer_api_events
   UNION ALL
+  SELECT event.action, p.id, NULL::text, p.operator_id, event.action, 'site', 'account preview', p.target_id::text,
+    NULL::jsonb, NULL::jsonb, jsonb_build_object('targetOsuId', p.target_id, 'expiresAt', p.expires_at), event.created_at
+  FROM account_previews p CROSS JOIN LATERAL (VALUES
+    ('account_preview_started', p.started_at), ('account_preview_ended', p.ended_at)
+  ) AS event(action, created_at) WHERE event.created_at IS NOT NULL
+  UNION ALL
   SELECT 'contributors', id, NULL::text, actor_id, 'contributors_updated', 'site', 'contributors', '1',
     jsonb_build_object('entries', before, 'revision', revision - 1),
     jsonb_build_object('entries', after, 'revision', revision), '{}'::jsonb, created_at FROM contributor_events`;

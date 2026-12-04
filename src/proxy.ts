@@ -8,6 +8,13 @@ import {
 import { appUrl } from "@/lib/http";
 import { isDevelopmentNetworkRequest } from "@/lib/site-origin";
 import { localeCookie, readLocale } from "@/i18n/config";
+import {
+  accountPreviewAction,
+  accountPreviewCookie,
+  accountPreviewReadMethod,
+  accountPreviewReadOnlyMessage,
+  requestMethodHeader,
+} from "@/lib/account-preview-model";
 
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -100,6 +107,20 @@ export function proxy(request: NextRequest) {
     }
     return NextResponse.redirect(canonical, 308);
   }
+  const preview = request.cookies.has(accountPreviewCookie);
+  if (
+    preview &&
+    (!accountPreviewReadMethod(request.method) || path.startsWith("/auth/")) &&
+    !(
+      request.method === "POST" &&
+      [accountPreviewAction, "/auth/logout"].includes(path)
+    )
+  ) {
+    return NextResponse.json(
+      { error: accountPreviewReadOnlyMessage },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = [
     "default-src 'self'",
@@ -124,6 +145,7 @@ export function proxy(request: NextRequest) {
   // Overwrite inbound values; layouts never trust caller-supplied route context.
   headers.set("x-oclr-pathname", request.nextUrl.pathname);
   headers.set("x-oclr-search", request.nextUrl.search);
+  headers.set(requestMethodHeader, request.method);
   const response =
     remote &&
     !path.startsWith("/api/") &&
@@ -150,6 +172,7 @@ export function proxy(request: NextRequest) {
   if (canonical?.protocol === "https:")
     response.headers.set("Strict-Transport-Security", "max-age=31536000");
   if (
+    preview ||
     remote ||
     request.nextUrl.pathname.startsWith("/api/") ||
     request.nextUrl.pathname.startsWith("/auth/")

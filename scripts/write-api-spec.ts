@@ -69,6 +69,7 @@ import {
   changeRemoteConnectionWrite,
   disconnectRemoteWrite,
   switchLocalRolePreviewWrite,
+  accountPreviewWrite,
   logoutWrite,
 } from "../src/lib/browser-connection-write-contracts";
 import {
@@ -234,6 +235,7 @@ const operations: readonly WriteApiOperation[] = [
   changeRemoteConnectionWrite,
   disconnectRemoteWrite,
   switchLocalRolePreviewWrite,
+  accountPreviewWrite,
   logoutWrite,
   queueAdminBackupWrite,
   refreshStaffProfileWrite,

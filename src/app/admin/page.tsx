@@ -3,6 +3,8 @@ import { AdminOverviewTournaments } from "@/components/admin-overview-tournament
 import { registrationStateLabel } from "@/i18n/registration-state";
 import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
+import { canPreviewAccounts } from "@/lib/auth/account-preview";
+import { accountPreviewPath } from "@/lib/account-preview-model";
 import { isDeveloper, staffAccess } from "@/lib/auth/staff";
 import { requireStaff } from "@/lib/auth/staff-request";
 import { remotePage } from "@/lib/remote-page";
@@ -114,7 +116,13 @@ async function Issue271Page({
         <PageHeading
           eyebrow={tr("OCLR OPERATIONS")}
           title={tr("Administration overview")}
-        />
+        >
+          {canPreviewAccounts(actor.osuId) && (
+            <a href={accountPreviewPath} className="context-link">
+              {tr("Preview a user account")}
+            </a>
+          )}
+        </PageHeading>
 
         {/* 1. Operations KPI Strip */}
         <section

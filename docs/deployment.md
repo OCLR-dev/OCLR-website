@@ -80,6 +80,7 @@ See `.env.example`. All variables are server-only; never add a `NEXT_PUBLIC_` pr
 | `DATABASE_URL`                       | PostgreSQL connection; explicitly select internal plaintext or verified TLS, with separate least-privilege runtime/migration roles    |
 | `OSU_CLIENT_ID`, `OSU_CLIENT_SECRET` | Organizer-owned OAuth application, exact callback `APP_URL/auth/osu/callback`                                                         |
 | `ADMIN_OSU_IDS`                      | Explicitly verified bootstrap global Admin IDs; legacy STAFF_OSU_IDS grants no access. Persistent grants are managed at /admin/staff  |
+| `OCLR_ACCOUNT_PREVIEW_ADMIN_OSU_IDS` | Optional comma-separated subset of `ADMIN_OSU_IDS` permitted to preview saved user accounts in an HTTPS browser session. |
 | `PRIVACY_CONTACT_OSU_ID`             | Explicit single approved public osu! Admin ID (positive safe integer)                                                                 |
 | `OCLR_BRACKETS_FILE`                 | Optional absolute path to legacy bracket JSON (ignored for editions with DB fixtures); default is bundled `src/content/brackets.json` |
 | `OCLR_ANNOUNCEMENTS_FILE`            | Optional absolute path to approved announcement JSON; default is bundled `src/content/announcements.json`                             |
@@ -266,6 +267,12 @@ Apply migration `0015` before deploying quick referee assignment. It adds a sepa
 Migration `0016` makes fixture participant IDs nullable, retaining all foreign keys, existing fixtures and result history. Apply it before deploying planned/TBD fixture controls. Plan matches and assign referees without dummy teams; confirm two finalized, published teams before MP reporting. Published planned fixtures may expose their approved schedule and TBD/progression labels, never private team identities or referee assignments. To roll back, retain the nullable columns and history; do not restore `NOT NULL` unless every unresolved slot has been legitimately confirmed and checked. Back up before migrations.
 
 Use verified `ADMIN_OSU_IDS` only to bootstrap the first global Admin; legacy `STAFF_OSU_IDS` grants nothing. Sign in with the organizer-confirmed osu! account, grant persistent Admin assignments through `/admin/staff`, verify a second authorized account, then remove the temporary environment bootstrap if desired. Role grants can be global or edition-scoped. Mappoolers receive only mappool capabilities; Referees receive only assigned-fixture reporting. Captains have no staff powers through captain status. Test direct requests with each role, not just navigation visibility.
+
+### Read-only account preview
+
+To enable account preview, set `OCLR_ACCOUNT_PREVIEW_ADMIN_OSU_IDS` in the protected `/etc/oclr/runtime.env` to the numeric IDs of the approved operators. Each ID must also appear in `ADMIN_OSU_IDS`. Leaving the preview allowlist empty disables access. The feature requires the configured HTTPS origin and uses the existing site database.
+
+An allowlisted Admin can open **Preview a user account** from the administration overview and enter a saved osu! user ID. The browser uses that user's read permissions for up to 15 minutes, bounded by the original login expiry. The banner identifies the account and offers **Return to my account**. If the preview expires while the browser is still open, use the same button to resume the original session. Start and end events appear under **Site** in the Admin audit log, attributed to the original operator with the target ID. Only apply runtime configuration through the normal reviewed release process.
 
 Before reporting matches, publish finalized official rosters, configure actual Group/Knockout rounds and their approved scoring policies, create/release mappools and schedule fixtures with referee assignments. Publish group membership and point/tiebreak rules explicitly if standings are required. Unconfirmed match times, rules or grouping remain TBA/pending. Do not import a lobby until its two fixture teams are verified.
 

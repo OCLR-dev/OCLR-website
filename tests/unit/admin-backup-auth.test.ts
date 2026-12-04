@@ -9,12 +9,12 @@ const actor = vi.hoisted(() => ({
   username: "Synthetic backup Admin",
 }));
 const mock = vi.hoisted(() => ({
-  requireUser: vi.fn(async () => actor),
+  requireBrowserSession: vi.fn(async () => actor),
   grants: [] as { role: string; editionSlug: string | null }[],
   remote: false,
   read: false,
 }));
-vi.mock("@/lib/auth/user", () => ({ requireUser: mock.requireUser }));
+vi.mock("@/lib/auth/user", () => ({ requireBrowserSession: mock.requireBrowserSession }));
 vi.mock("@/lib/auth/staff", () => ({ staffAccess: async () => mock.grants }));
 vi.mock("@/lib/data-source", () => ({ remoteMode: () => mock.remote }));
 vi.mock("@/lib/read-channel", () => ({ inReadChannel: () => mock.read }));
@@ -34,7 +34,7 @@ describe("global backup authorization", () => {
   });
   beforeEach(() => {
     mock.grants = [];
-    mock.requireUser.mockClear();
+    mock.requireBrowserSession.mockClear();
     mock.remote = false;
     mock.read = false;
   });
@@ -52,7 +52,7 @@ describe("global backup authorization", () => {
     await expect(authorizeBackupActor(actor)).resolves.toMatchObject({ osuId: 1 });
     mock.grants = [];
     await expect(authorizeBackupActor(actor)).rejects.toMatchObject({ status: 403 });
-    expect(mock.requireUser).not.toHaveBeenCalled();
+    expect(mock.requireBrowserSession).not.toHaveBeenCalled();
   });
   it("forwards raw backup requests and preserves the operator's 202 receipt", async () => {
     const path = mkdtempSync(join(tmpdir(), "b-"));
@@ -121,7 +121,7 @@ describe("global backup authorization", () => {
       const get = () => GET(new Request(origin + queueAdminBackupWrite.path, {
         headers: { "X-OCLR-Actor": "999" },
       }));
-      mock.requireUser.mockRejectedValueOnce(
+      mock.requireBrowserSession.mockRejectedValueOnce(
         new HttpError(401, "Sign in with osu! to continue."),
       );
       expect((await get()).status).toBe(401);
@@ -193,6 +193,6 @@ describe("global backup authorization", () => {
     mock.read = true;
     expect((await get()).status).toBe(403);
     await expect(authorizeBackupActor(actor)).rejects.toMatchObject({ status: 403 });
-    expect(mock.requireUser).not.toHaveBeenCalled();
+    expect(mock.requireBrowserSession).not.toHaveBeenCalled();
   });
 });
