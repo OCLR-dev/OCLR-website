@@ -4,7 +4,7 @@ import { useAppTranslations } from "@/i18n/shared";
 import { useEffect, useSyncExternalStore } from "react";
 import styles from "./public-mappools.module.css";
 
-const views = ["cards", "compact", "spreadsheet"] as const;
+const views = ["cards", "compact"] as const;
 type View = (typeof views)[number];
 
 export function mappoolFragment(poolId: string, view?: View) {
@@ -67,9 +67,7 @@ export function useMappoolSelection(poolIds: string[], initialPoolId?: string) {
 
 export function useMappoolView(poolId: string): View {
   const [search, hash] = useMappoolLocation();
-  const query = new URLSearchParams(search);
-  if (query.get("view") === "spreadsheet") return "spreadsheet";
-  const compact = query.get("compact");
+  const compact = new URLSearchParams(search).get("compact");
   // Keep existing shared links readable; new links use the query parameter.
   return compact === "true" ||
     (compact === null && hash === mappoolFragment(poolId, "compact"))
@@ -79,9 +77,6 @@ export function useMappoolView(poolId: string): View {
 
 export function mappoolViewHref(href: string, view: View) {
   const url = new URL(href, "https://oclr.invalid");
-  if (view === "spreadsheet") url.searchParams.set("view", "spreadsheet");
-  else if (url.searchParams.get("view") === "spreadsheet")
-    url.searchParams.delete("view");
   if (view === "compact") url.searchParams.set("compact", "true");
   else url.searchParams.delete("compact");
   return `${url.pathname}${url.search}${url.hash}`;
@@ -120,16 +115,6 @@ export function MappoolViewToggle({
   view: View;
 }) {
   const tr = useAppTranslations();
-  const labels = {
-    cards: tr("Map cards"),
-    compact: tr("Compact table"),
-    spreadsheet: tr("Spreadsheet"),
-  };
-  const iconPaths = {
-    cards: "M3 12h18",
-    compact: "M3 9h18M3 15h18M9 3v18",
-    spreadsheet: "M3 9h18M3 15h18M9 3v18M15 3v18",
-  };
 
   return (
     <div
@@ -157,9 +142,11 @@ export function MappoolViewToggle({
               focusable="false"
             >
               <rect x="3" y="3" width="18" height="18" rx="2" />
-              <path d={iconPaths[value]} />
+              <path
+                d={value === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
+              />
             </svg>
-            {labels[value]}
+            {value === "cards" ? tr("Map cards") : tr("Compact table")}
           </button>
         );
       })}

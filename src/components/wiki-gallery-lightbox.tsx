@@ -5,10 +5,8 @@ import Lightbox, { createIcon } from "yet-another-react-lightbox";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import { useAppTranslations } from "@/i18n/shared";
 import type { WikiGalleryFigure } from "@/lib/wiki-articles";
-import {
-  createGalleryCardPng,
-  saveGalleryCardPng,
-} from "./wiki-gallery-card-download";
+import { downloadBlob } from "@/lib/browser-download";
+import { createGalleryCardPng } from "./wiki-gallery-card-download";
 import "yet-another-react-lightbox/styles.css";
 import "./wiki-gallery-lightbox.css";
 
@@ -70,7 +68,7 @@ export default function WikiGalleryLightbox({
     setCardDownload("busy");
     try {
       const png = await createGalleryCardPng(card, figure.src);
-      saveGalleryCardPng(png, `${figure.caption} - ${figure.rarity}.png`);
+      downloadBlob(png, `${figure.caption} - ${figure.rarity}.png`);
       setCardDownload("idle");
     } catch {
       setCardDownload("error");

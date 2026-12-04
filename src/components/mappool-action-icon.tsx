@@ -10,6 +10,7 @@ export function MappoolActionIcon({
     | "review"
     | "play"
     | "download"
+    | "spreadsheet"
     | "cache"
     | "cached"
     | "suggester";
@@ -50,6 +51,12 @@ export function MappoolActionIcon({
         <>
           <rect x="3" y="3" width="18" height="18" rx="4" />
           <path d="m10 8 6 4-6 4Z" />
+        </>
+      )}
+      {kind === "spreadsheet" && (
+        <>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 9h18M3 14.5h18M9 4v16M15 4v16" />
         </>
       )}
       {(kind === "download" || kind === "cache" || kind === "cached") && (

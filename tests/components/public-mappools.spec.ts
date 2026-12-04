@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { strFromU8, unzipSync } from "fflate";
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -970,100 +972,68 @@ test("public cards match the S10 archive card geometry at each breakpoint", asyn
   }
 });
 
-test("copies the filtered spreadsheet as HTML and tab-separated text", async ({
+test("downloads the selected current pool beside Mappack and keeps archive browsing free of exports", async ({
   page,
-  context,
-}, info) => {
-  const mobile = info.project.name === "mobile";
-  if (mobile) await page.setViewportSize({ width: 320, height: 710 });
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto(`/public-mappools?difficulty&theme=${mobile ? "dark" : "light"}`);
-  await page.getByRole("button", { name: "Spreadsheet" }).press("Enter");
-  await expect(page).toHaveURL(
-    (url) => url.searchParams.get("view") === "spreadsheet",
-  );
-  const table = page.getByRole("table", { name: "Exhibition 1" });
-  const scroll = page.getByRole("region", { name: "Spreadsheet" });
-  expect(
-    await scroll.evaluate(
-      (element) => element.getBoundingClientRect().right <= innerWidth,
-    ),
-  ).toBe(true);
-  if (mobile) {
-    expect(
-      await scroll.evaluate(
-        (element) => element.scrollWidth > element.clientWidth,
-      ),
-    ).toBe(true);
-  }
-
-  await page.getByRole("switch", { name: "Enable modded difficulty" }).click();
-  await page
-    .getByRole("combobox", { name: "Sort Exhibition 1" })
-    .selectOption("stars");
-  await page
-    .getByRole("searchbox", { name: "Search Exhibition 1" })
-    .fill("Synthetic 1 song");
-  await expect(table.getByRole("row").nth(1).getByRole("rowheader")).toHaveText(
-    "DT1",
-  );
-  const copy = page.getByRole("button", { name: "Copy table" });
-  await copy.press("Enter");
-  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
-  await expect(copy).toBeFocused();
-
-  const clipboard = await page.evaluate(async () => {
-    const [item] = await navigator.clipboard.read();
-    const html = await (await item.getType("text/html")).text();
-    const plain = await (await item.getType("text/plain")).text();
-    const document = new DOMParser().parseFromString(html, "text/html");
-    return {
-      plain: plain.split(/\r?\n/).map((row) => row.split("\t")),
-      rows: Array.from(document.querySelectorAll("tr"), (row) =>
-        Array.from(row.cells, (cell) => cell.textContent),
-      ),
-    };
-  });
-  expect(clipboard.rows).toEqual(clipboard.plain);
-  expect(clipboard.plain.map((row) => row[0])).toEqual([
-    "Mod#",
-    "DT1",
-    "HD1",
-    "NM2",
-    "FM1",
-    "TB",
-  ]);
-  expect(clipboard.plain[1].slice(0, 7)).toEqual([
-    "DT1",
-    "Synthetic artist with a long authored name - Synthetic 1 song 4 [Synthetic Expert Difficulty With Long Credits]",
-    "880003",
-    "Synthetic mapper with a long authored name",
-    "7.12",
-    "270",
-    "129.33",
-  ]);
-
-  await page.evaluate(() => {
-    Object.defineProperty(navigator.clipboard, "write", { value: undefined });
-  });
-  await page.getByRole("tab", { name: "DT", exact: true }).click();
-  await copy.press("Enter");
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(
-      clipboard.plain.slice(0, 2).map((row) => row.join("\t")).join("\n"),
-    );
-});
-
-test("an archive spreadsheet link preserves the archived title and leaves the absent HP blank", async ({
-  page,
+  isMobile,
 }) => {
-  await page.goto("/public-mappools?archive&view=spreadsheet");
-  const table = page.getByRole("table", { name: "Synthetic archive" });
-  const cells = table.getByRole("row").nth(1).getByRole("cell");
-  await expect(cells.nth(0)).toHaveText(
-    "Synthetic artist - Synthetic archive song [Expert]",
+  if (isMobile) await page.setViewportSize({ width: 320, height: 710 });
+  await page.goto(
+    `/public-mappools?duplicates&theme=${isMobile ? "dark" : "light"}`,
   );
-  await expect(cells.nth(1)).toHaveText("880000");
-  await expect(cells.nth(9)).toBeEmpty();
+  const mappack = page.getByRole("link", { name: "Download Mappack" });
+  const header = page.locator("header").filter({ has: mappack });
+  const spreadsheet = header.getByRole("button", {
+    name: "Download spreadsheet",
+  });
+  await expect(spreadsheet.locator('svg[aria-hidden="true"]')).toBeVisible();
+  await expect(header.locator('a[href$=".osz"] + button')).toHaveAccessibleName(
+    "Download spreadsheet",
+  );
+  const packBox = (await mappack.boundingBox())!;
+  const exportBox = (await spreadsheet.boundingBox())!;
+  expect(exportBox.x + exportBox.width).toBeLessThanOrEqual(
+    await page.evaluate(() => innerWidth),
+  );
+  if (!isMobile)
+    expect(exportBox.x).toBeGreaterThanOrEqual(packBox.x + packBox.width);
+
+  // A filter on the page does not remove maps from the round's download.
+  await page.getByRole("searchbox").fill("880000");
+  const result = page.waitForEvent("download");
+  await spreadsheet.press("Enter");
+  const download = await result;
+  expect(download.suggestedFilename()).toBe(
+    "oclr-synthetic-Shared authored name.xlsx",
+  );
+  const files = unzipSync(await readFile(await download.path()));
+  const worksheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
+  const sharedStrings = strFromU8(files["xl/sharedStrings.xml"]);
+  expect(worksheet.match(/<row\b/g)).toHaveLength(7);
+  expect(worksheet).toContain('<c r="C2"><v>880000</v></c>');
+  expect(worksheet).toContain('<c r="C7"><v>880005</v></c>');
+  expect(worksheet).not.toContain("880010");
+  expect(sharedStrings).toContain("<t>Mod#</t>");
+  expect(sharedStrings).toContain("<t>Length (s)</t>");
+  expect(sharedStrings).toContain(
+    "[Synthetic Expert Difficulty With Long Credits]",
+  );
+
+  await page.getByRole("tab", { name: /Final round/ }).click();
+  await expect(mappack).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Download spreadsheet" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Spreadsheet", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy table" })).toHaveCount(0);
+
+  await page.goto("/public-mappools?archive&view=spreadsheet");
+  await expect(page.getByRole("button", { name: "Map cards" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    page.getByRole("button", { name: "Download spreadsheet" }),
+  ).toHaveCount(0);
 });
