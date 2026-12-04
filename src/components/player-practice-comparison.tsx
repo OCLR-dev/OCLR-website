@@ -22,6 +22,7 @@ import {
   type PracticeFeel,
   type PracticeVote,
 } from "@/lib/player-workspace-model";
+import { Avatar } from "./avatar";
 import { useWorkspaceSave } from "./player-workspace-save";
 import { SheetIcon } from "./sheet-icon";
 import styles from "./player-workspace.module.css";
@@ -615,6 +616,30 @@ export function PracticeLineupSummary({
           )
           .join(", ")}
       />
+      {result.lineup.length > 0 && (
+        <div
+          className={styles.lineupAvatars}
+          aria-hidden="true"
+          title={result.lineup
+            .map(({ userId, mods }) =>
+              [names.get(userId), mods].filter(Boolean).join(" · "),
+            )
+            .join(", ")}
+        >
+          {result.lineup.map(({ userId }) => {
+            const username = names.get(userId) ?? String(userId);
+            return (
+              <span
+                key={userId}
+                className={styles.lineupAvatar}
+                title={username}
+              >
+                <Avatar osuId={userId} username={username} />
+              </span>
+            );
+          })}
+        </div>
+      )}
       {result.total === null && (
         <span className={styles.lineupIncomplete}>
           {tr("No eligible lineup")}
