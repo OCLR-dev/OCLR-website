@@ -814,9 +814,7 @@ html[data-appearance="frutiger-aero"]
 }
 
 /* Tables and rules read as documents, not glass. */
-html[data-appearance="frutiger-aero"]
-  .themed-site
-  :is(table, .information-teams, .event-table) {
+html[data-appearance="frutiger-aero"] .themed-site :is(table, .event-table) {
   border-collapse: collapse;
   background: var(--site-surface);
   box-shadow: none;

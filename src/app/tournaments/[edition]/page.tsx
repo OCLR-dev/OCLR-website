@@ -91,7 +91,6 @@ async function OverviewContent({
   if (edition.overview.kind !== "database") notFound();
   const ruleSections = tournamentRuleSections(edition, tr("Eligibility"));
   const {
-    teams,
     draft,
     nextFixture: fixture,
     unavailable,
@@ -102,7 +101,7 @@ async function OverviewContent({
     edition.overview.organization.map((entry) => [entry.role, entry.members]),
   );
   const timeline = tournamentTimeline(edition, tr, tr.locale);
-  const document: TournamentInformation = {
+  const document: Omit<TournamentInformation, "teams"> = {
     name: edition.name,
     intro: publicEditionSummary(edition.summary) ?? "",
     banner: winterBanner ?? edition.branding.background,
@@ -124,14 +123,6 @@ async function OverviewContent({
         ? [{ label: tr("Bracket"), href: `${base}/bracket` }]
         : []),
     ],
-    teams: teams.map((team) => ({
-      name: team.name,
-      captain: team.captainName,
-      members: (team.members ?? [])
-        .filter((member) => member.osuId !== team.captainId)
-        .map((member) => member.username),
-      href: `${base}/teams/${team.id}`,
-    })),
     pools: [], // Published pools stay on the mappool page (#862).
     rules: [], // Published rules render directly from this edition below.
   };

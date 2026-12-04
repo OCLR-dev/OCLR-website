@@ -199,14 +199,6 @@
   color: var(--site-muted);
   margin-inline: 0.25rem;
 }
-.information-document .information-teams td:first-child {
-  width: 22%;
-  font-weight: 600;
-}
-.information-teams td:nth-child(2) {
-  width: 22%;
-  color: var(--site-accent);
-}
 .information-document .information-links {
   columns: 2;
 }
@@ -344,9 +336,6 @@ html[data-appearance="swiss-minimal"]
   }
   .information-document td:first-child {
     min-width: 6rem;
-  }
-  .information-document .information-teams {
-    min-width: 600px;
   }
   .information-document .information-links {
     columns: 1;

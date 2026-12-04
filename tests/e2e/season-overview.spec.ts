@@ -97,25 +97,24 @@ test.describe("season overview composition", () => {
       ).violations,
     ).toEqual([]);
   });
-  test("only published teams enter the information document", async ({
-    page,
-  }) => {
-    await seedEditions([edition]);
+  test("the separate teams page displays published rosters", async ({ page }) => {
+    await seedPublicDirectory(970000);
+    const teamName = "Synthetic Directory Team 970000";
     await page.goto("/tournaments/test-cup");
-    await expect(page.locator(".information-teams tbody tr")).toHaveCount(0);
-    for (let i = 0; i < 3; i++) {
-      await seedPublicDirectory(970000 + i * 10);
-      await page.reload();
-      await expect(page.locator(".information-teams tbody tr")).toHaveCount(
-        i + 1,
-      );
-    }
+    await expect(
+      page.locator('#participants, a[href="#participants"]'),
+    ).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText(teamName);
+
+    await page.goto("/tournaments/test-cup/teams");
+    const teamLink = page.getByRole("link", { name: teamName, exact: true });
+    await expect(teamLink).toBeVisible();
     await expect(page.locator("main")).not.toContainText(
       /PRIVATE_CONTACT|INTERNAL_REASON|Private Applicant|Unpublished Captain/,
     );
     await db().update(teams).set({ identityPublished: false });
     await page.reload();
-    await expect(page.locator(".information-teams tbody tr")).toHaveCount(0);
+    await expect(teamLink).toHaveCount(0);
     expect((await page.goto("/tournaments/private-test-cup"))?.status()).toBe(
       404,
     );

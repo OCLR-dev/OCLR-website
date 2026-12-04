@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { RulesHandbook } from "./rules-handbook";
 import { TournamentStageScroll } from "@/components/tournament-stage-scroll";
 import type { TournamentStage } from "@/lib/tournament-stages";
@@ -24,7 +23,7 @@ export async function InformationDocument({
   ruleSections?: { id: string; heading: string }[];
   stages?: TournamentStage[];
   nextStageChangeAt?: number;
-  document: TournamentInformation;
+  document: Omit<TournamentInformation, "teams">;
   active: { label: string; detail?: string; href: string; action: string };
 }) {
   const tr = await getAppTranslations();
@@ -41,9 +40,6 @@ export async function InformationDocument({
       : []),
     ...(document.prizes.length > 0
       ? [{ id: "prizes", label: tr("Prizes") }]
-      : []),
-    ...(document.teams.length > 0
-      ? [{ id: "participants", label: tr("Participants") }]
       : []),
     // Published pools stay on the tournament mappool page (#862).
     ...(hasRules
@@ -165,39 +161,6 @@ export async function InformationDocument({
                               {row.placing}
                             </td>
                             <td>{row.reward}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              )}
-              {document.teams.length > 0 && (
-                <section id="participants" tabIndex={-1}>
-                  <h2>{tr("Participants")}</h2>
-                  <div className="information-table-scroll" tabIndex={0}>
-                    <table className="information-teams">
-                      <thead>
-                        <tr>
-                          <th scope="col">{tr("Team")}</th>
-                          <th scope="col">{"Captain"}</th>
-                          <th scope="col">{tr("Members")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {document.teams.map((team) => (
-                          <tr key={team.name}>
-                            <td>
-                              {team.href ? (
-                                <Link href={team.href}>{team.name}</Link>
-                              ) : (
-                                team.name
-                              )}
-                            </td>
-                            <td>
-                              <strong>{team.captain}</strong>
-                            </td>
-                            <td>{team.members.join(" / ")}</td>
                           </tr>
                         ))}
                       </tbody>
