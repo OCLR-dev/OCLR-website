@@ -13,14 +13,14 @@ import { matchReviewMessage } from "@/i18n/match-review";
 import { formatDate } from "@/lib/editions";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { MatchReview } from "@/lib/result-review";
 import {
   hasMatchClosureEvent,
   OPEN_MATCH_WARNING,
   type GameDecision,
 } from "@/lib/match-model";
-import { previewMatch } from "@/lib/match-scoring";
+import { gameReviewBlockers, previewMatch } from "@/lib/match-scoring";
 import { ConfirmMutation } from "./confirm-mutation";
 import styles from "./match-review.module.css";
 
@@ -30,6 +30,7 @@ function Operation({
   data,
   slug,
   extra = {},
+  disabled = false,
   onError,
 }: {
   label: string;
@@ -37,6 +38,7 @@ function Operation({
   data: MatchReview;
   slug: string;
   extra?: Record<string, unknown>;
+  disabled?: boolean;
   onError: (message: string) => void;
 }) {
   const tr = useAppTranslations();
@@ -47,6 +49,7 @@ function Operation({
   return (
     <ConfirmMutation
       loadingFeedback="button"
+      disabled={disabled}
       canConfirm={!needsExplanation || Boolean(decisionNote.trim())}
       label={label}
       title={label}
@@ -119,8 +122,22 @@ function SourceReview({
   const [rulesConfirmed, setRules] = useState(false);
   const [sourceConfirmed, setSource] = useState(false);
   const [publicNote, setNote] = useState("");
+  const reviewGamesId = useId();
   const list = Object.values(decisions);
   const preview = previewMatch(source, data.context, list);
+  const nextGameIndex = preview.games.findIndex(
+    (game) => !game.decision || gameReviewBlockers(game, exhibition).length > 0,
+  );
+  const nextGame = nextGameIndex < 0 ? undefined : preview.games[nextGameIndex];
+  const confirmed = (exhibition || rulesConfirmed) && sourceConfirmed;
+  function openReviewGame(gameId: number) {
+    const details = document.getElementById(`${reviewGamesId}-${gameId}`);
+    if (!(details instanceof HTMLDetailsElement)) return;
+    details.open = true;
+    const summary = details.querySelector("summary");
+    summary?.scrollIntoView({ block: "center" });
+    summary?.focus({ preventScroll: true });
+  }
   const teamName = (id: string | null) =>
     data.context.teams.find((t) => t.id === id)?.name ?? tr("Unresolved");
   const eligible = preview.games.filter(
@@ -274,7 +291,10 @@ function SourceReview({
                     }}
                   />
                 </label>
-                <details className={styles.gameDetails}>
+                <details
+                  className={styles.gameDetails}
+                  id={`${reviewGamesId}-${g.game.id}`}
+                >
                   <summary>
                     <strong className={styles.gameTitle}>
                       {tr("Game ")}
@@ -578,6 +598,18 @@ function SourceReview({
               ))}
             </ul>
           )}
+          {nextGame && (
+            <div className="actions">
+              <button
+                className="secondary"
+                type="button"
+                aria-controls={`${reviewGamesId}-${nextGame.game.id}`}
+                onClick={() => openReviewGame(nextGame.game.id)}
+              >
+                {tr("Review game {value0}", { value0: nextGameIndex + 1 })}
+              </button>
+            </div>
+          )}
           <label className="field">
             <span>
               {tr("Public result note (optional, visible after publication)")}
@@ -611,28 +643,26 @@ function SourceReview({
               "I reviewed the current source snapshot and all reported changes",
             )}
           </label>
-          {preview.canSubmit &&
-          (exhibition || rulesConfirmed) &&
-          sourceConfirmed ? (
-            <Operation
-              label={tr("Submit proposed result")}
-              action="submit"
-              data={data}
-              slug={slug}
-              extra={{
-                importId: data.importId,
-                decisions: list,
-                ...(exhibition ? {} : { rulesConfirmed: true }),
-                sourceChangesConfirmed: true,
-                publicNote,
-              }}
-              onError={onError}
-            />
-          ) : preview.canSubmit ? (
+          {preview.canSubmit && !confirmed && (
             <p className="small muted">
               {tr("Confirm the review to submit a proposed result.")}
             </p>
-          ) : null}
+          )}
+          <Operation
+            label={tr("Submit proposed result")}
+            action="submit"
+            data={data}
+            slug={slug}
+            disabled={!preview.canSubmit || !confirmed}
+            extra={{
+              importId: data.importId,
+              decisions: list,
+              ...(exhibition ? {} : { rulesConfirmed }),
+              sourceChangesConfirmed: sourceConfirmed,
+              publicNote,
+            }}
+            onError={onError}
+          />
         </section>
       </section>
     </ReadOnlyFields>
