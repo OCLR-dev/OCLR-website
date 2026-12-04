@@ -96,11 +96,6 @@ export function SiteAppearanceForm({
             <h2 id="heading-site-appearance" className={styles.panelTitle}>
               {tr("Default website appearance")}
             </h2>
-            <p className={styles.panelSubtitle}>
-              {tr(
-                "Only cross-season public designs are available here; season themes are set inside each edition.",
-              )}
-            </p>
           </div>
         </div>
         <div className={styles.panelHeaderMeta}>
@@ -241,13 +236,7 @@ export function SiteAppearanceForm({
                       {tr("Refresh")}
                     </button>
                   </div>
-                ) : (
-                  <p className={styles.footerHint}>
-                    {tr(
-                      "Select a different design and save to update the sitewide default.",
-                    )}
-                  </p>
-                )}
+                ) : null}
               </div>
 
               <button

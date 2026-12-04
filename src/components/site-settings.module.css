@@ -269,7 +269,7 @@
 .panelFooter {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
   padding: 0.85rem 1.25rem;
@@ -622,7 +622,7 @@
 
 .cacheCardTop {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.65rem;
@@ -662,13 +662,6 @@
   line-height: 1.25;
 }
 
-.cacheSummary {
-  margin-top: 0.12rem;
-  font-size: 0.76rem;
-  color: var(--site-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .cacheCardBody {
   padding: 0.95rem 1rem;
   display: flex;
@@ -688,7 +681,7 @@
 .cacheCardFooter {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.65rem;
   margin-top: auto;
@@ -729,6 +722,10 @@
   min-width: 0;
 }
 
+.feedbackSlot:empty {
+  display: none;
+}
+
 .noticeSuccess,
 .noticeError {
   display: inline-flex;
@@ -764,12 +761,6 @@
   padding: 0.2rem 0.6rem;
   font-size: 0.78rem;
   border-radius: 0.45rem;
-}
-
-.footerHint {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--site-muted);
 }
 
 @media (max-width: 48rem) {

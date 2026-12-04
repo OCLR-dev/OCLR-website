@@ -90,17 +90,9 @@ export function OsuImageSettings({ initial }: { initial: OsuImagePolicy }) {
               </svg>
             )}
           </div>
-          <div>
-            <h3 id={`cache-${initial.kind}`}>
-              {avatar ? tr("osu! avatars") : tr("Beatmap backgrounds")}
-            </h3>
-            <div className={styles.cacheSummary}>
-              {tr("Current: {hours} h · {mib} MiB", {
-                hours: policy.ttlHours,
-                mib: policy.capacityMiB,
-              })}
-            </div>
-          </div>
+          <h3 id={`cache-${initial.kind}`}>
+            {avatar ? tr("osu! avatars") : tr("Beatmap backgrounds")}
+          </h3>
         </div>
         <button
           className={`secondary ${styles.refreshBtn}`}
@@ -198,11 +190,7 @@ export function OsuImageSettings({ initial }: { initial: OsuImagePolicy }) {
               <p className={styles.noticeError} role="alert">
                 {error}
               </p>
-            ) : (
-              <p className={styles.footerHint}>
-                {tr("1–8,760 h · 8–2,048 MiB")}
-              </p>
-            )}
+            ) : null}
           </div>
           <button
             type="submit"
