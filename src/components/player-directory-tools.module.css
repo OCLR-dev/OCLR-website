@@ -28,11 +28,14 @@
 
 .controls,
 .filters {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
 }
 
 .tools.tools.tools .controls :is(input, select, button) {
@@ -111,16 +114,13 @@
 }
 
 .filters {
-  flex: 0 1 auto;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 10rem;
 }
 
 .filters:empty {
   display: none;
-}
-
-.filters > .selectField {
-  flex: 0 1 10rem;
-  min-width: 8rem;
 }
 
 .actions {
@@ -331,6 +331,7 @@
   }
   .filters.expanded:not(:empty) {
     display: flex;
+    flex-wrap: wrap;
     flex-basis: 100%;
   }
   .filters > .selectField {

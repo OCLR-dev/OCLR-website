@@ -75,6 +75,43 @@ test("registration search ignores legacy team and role filters", async ({
   await expect(page).not.toHaveURL(/[?&](team|role|group)=/);
 });
 
+test("historical team and role filters share the toolbar on wide screens", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/event-players?archive");
+  const team = page.getByRole("combobox", { name: "Team", exact: true });
+  const role = page.getByRole("combobox", { name: "Role", exact: true });
+  const count = page.getByRole("status").filter({ hasText: "6 / 6 Players" });
+  await expect(count).toBeVisible();
+  if (isMobile) {
+    await expect(team).toBeHidden();
+    await page.getByRole("button", { name: "Filters (0)" }).click();
+    await expect(team).toBeVisible();
+    await expect(role).toBeVisible();
+  } else {
+    const controlBoxes = await Promise.all([
+      page.getByRole("searchbox", { name: "Search players" }).boundingBox(),
+      page.getByRole("combobox", { name: "Sort players" }).boundingBox(),
+      team.boundingBox(),
+      role.boundingBox(),
+    ]);
+    expect(controlBoxes.every((box) => box !== null)).toBe(true);
+    const tops = controlBoxes.map((box) => box!.y);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
+    const last = controlBoxes.at(-1)!;
+    const countBox = (await count.boundingBox())!;
+    expect(
+      Math.abs(last.x + last.width - countBox.x - countBox.width),
+    ).toBeLessThan(2);
+  }
+  await team.selectOption("team-b");
+  await role.selectOption("captain");
+  await expect(
+    page.getByRole("status").filter({ hasText: "1 / 6 Players" }),
+  ).toBeVisible();
+});
+
 test("a shared range stays editable when its last digit is erased", async ({
   page,
   isMobile,
