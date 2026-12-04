@@ -145,12 +145,15 @@ describe("overview partial data failures", () => {
       expect(await render()).toContain(`Date (${label})`);
     },
   );
-  it("keeps the S11 preview pool off the overview", async () => {
+  it("keeps the S11 preview rosters and pool off the overview", async () => {
     const html = await render("dev-s11");
     expect(html).toContain("OCLR S11");
     expect(html).toContain("Date (UTC+8)");
     expect(html).toContain("报名阶段");
     expect(html).toContain("赛事规则");
+    expect(html).not.toContain("琉璃海岸");
+    expect(html).not.toContain('id="participants"');
+    expect(html).not.toContain('href="#participants"');
     expect(html).not.toContain("Asteria — Summer Orbit");
     expect(html).not.toContain('id="mappools"');
     expect(html).not.toContain('href="#mappools"');
@@ -185,7 +188,6 @@ describe("overview partial data failures", () => {
             prizes: [],
             organization: [],
             links: [],
-            teams: [],
             pools: [
               {
                 name: "Exhibition",
