@@ -102,7 +102,8 @@ describe("admin site settings UI", () => {
       />,
     );
     expect(avatarHtml).toContain("osu! avatars");
-    expect(avatarHtml).toContain("Current: 168 h · 256 MiB");
+    expect(avatarHtml).toMatch(/<input[^>]*min="1" max="8760"[^>]*value="168"/);
+    expect(avatarHtml).toMatch(/<input[^>]*min="8" max="2048"[^>]*value="256"/);
     expect(avatarHtml).toContain("Refresh all avatars");
     expect(avatarHtml).toContain("Cache lifetime (hours)");
     expect(avatarHtml).toContain("Capacity limit (MiB)");
@@ -121,7 +122,8 @@ describe("admin site settings UI", () => {
       />,
     );
     expect(backgroundHtml).toContain("Beatmap backgrounds");
-    expect(backgroundHtml).toContain("Current: 72 h · 512 MiB");
+    expect(backgroundHtml).toMatch(/<input[^>]*min="1" max="8760"[^>]*value="72"/);
+    expect(backgroundHtml).toMatch(/<input[^>]*min="8" max="2048"[^>]*value="512"/);
     expect(backgroundHtml).toContain("Refresh all backgrounds");
   });
 });

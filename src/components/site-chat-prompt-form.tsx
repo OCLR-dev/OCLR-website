@@ -173,7 +173,6 @@ export function SiteChatPromptForm({ initial }: { initial: ChatPrompt }) {
                       step={1}
                       required
                       value={tokens}
-                      aria-describedby="liru-output-help"
                       onChange={(event) => setTokens(event.target.value)}
                     />
                     <span className={styles.inputUnit} aria-hidden="true">
@@ -207,12 +206,6 @@ export function SiteChatPromptForm({ initial }: { initial: ChatPrompt }) {
                   </div>
                 </div>
               </div>
-
-              <p id="liru-output-help" className={styles.helpText}>
-                {tr(
-                  "Choose 1 to 16,384. The default is 2,048. Changes apply to the next question. Choose a limit supported by your model.",
-                )}
-              </p>
             </div>
 
             <div className={styles.panelFooter}>
@@ -234,11 +227,7 @@ export function SiteChatPromptForm({ initial }: { initial: ChatPrompt }) {
                       </button>
                     )}
                   </div>
-                ) : (
-                  <p className={styles.footerHint}>
-                    {tr("Range 1–16,384 tokens.")}
-                  </p>
-                )}
+                ) : null}
               </div>
 
               <button
