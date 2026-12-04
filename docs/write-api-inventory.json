@@ -1575,6 +1575,25 @@
     }
   },
   {
+    "route": "/auth/account-preview",
+    "source": "src/app/auth/account-preview/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "changeAccountPreview",
+        "access": "same-origin",
+        "actions": [
+          "start",
+          "stop"
+        ],
+        "consumers": [
+          "src/app/account-preview/page.tsx",
+          "src/app/layout.tsx"
+        ]
+      }
+    }
+  },
+  {
     "route": "/auth/dev-role",
     "source": "src/app/auth/dev-role/route.ts",
     "methods": {

@@ -20,6 +20,20 @@
       "requiredVerification": "Desktop/mobile direct load, reload/navigation; authorized denial where applicable"
     },
     {
+      "file": "src/app/account-preview/page.tsx",
+      "kind": "page",
+      "authority": "denied",
+      "operations": [],
+      "commands": "Read-only account preview through a direct browser session",
+      "metadata": "Static, noindex",
+      "services": ["src/lib/auth/account-preview.ts"],
+      "test": "unit/account-preview.test.ts + integration/account-preview.test.ts",
+      "authorization": "Opt-in runtime allowlist of bootstrap Admins over HTTPS",
+      "adapter": "Disabled in remote development",
+      "media": "None",
+      "requiredVerification": "Original session binding, expiry, revocation and write denial"
+    },
+    {
       "file": "src/app/admin/audit/page.tsx",
       "kind": "page",
       "authority": "saved-read",
@@ -408,7 +422,7 @@
       "authority": "denied",
       "operations": ["getApiIdentity"],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
-      "metadata": "Inherited or static",
+      "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
         "src/lib/public-read-models.ts / frontend-data.ts (getApiIdentity)"
       ],

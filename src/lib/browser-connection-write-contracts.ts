@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { localRolePreviewAction } from "./local-role-preview-model";
+import {
+  accountPreviewAction,
+  accountPreviewCommand,
+} from "./account-preview-model";
 import type { WriteApiOperation } from "./write-api-contract";
 
 const remotePath = "/api/remote/connection";
@@ -150,6 +154,43 @@ export const switchLocalRolePreviewWrite = {
   consumers: ["src/app/dev/roles/page.tsx"],
 } as const satisfies WriteApiOperation;
 
+export const accountPreviewWrite = {
+  id: "changeAccountPreview",
+  path: accountPreviewAction,
+  method: "POST",
+  access: "same-origin",
+  requestMediaType: "application/x-www-form-urlencoded",
+  maxBodyBytes: 128,
+  request: accountPreviewCommand,
+  actionField: "action",
+  summary: "Start or end a read-only account preview",
+  description:
+    "An explicitly allowlisted bootstrap Admin can preview a saved user over HTTPS. Preview authentication is bound to the original browser login and expires server-side after at most 15 minutes.",
+  successStatus: 303,
+  successDescription:
+    "Redirects to the dashboard when starting a preview or to administration when ending one.",
+  successHeaders: {
+    ...noStore,
+    Location: z.url(),
+    "Set-Cookie": z
+      .string()
+      .describe(
+        "Sets or clears the opaque, Secure and HttpOnly account preview cookie.",
+      ),
+  },
+  response: null,
+  errors: {
+    400: "Invalid form fields.",
+    401: "The original browser session is missing or expired.",
+    403: "Origin or authentication channel rejected.",
+    404: "Account preview is unavailable or the requested user was not found.",
+    413: "The form body exceeds the byte limit.",
+    415: "Content-Type must be application/x-www-form-urlencoded.",
+    500: "Unexpected failure.",
+  },
+  consumers: ["src/app/account-preview/page.tsx", "src/app/layout.tsx"],
+} as const satisfies WriteApiOperation;
+
 export const logoutWrite = {
   id: "logout",
   path: "/auth/logout",
@@ -157,17 +198,17 @@ export const logoutWrite = {
   access: "same-origin",
   summary: "Sign out of the browser session",
   description:
-    "Revokes the current site session from its cookie when present. No request fields are read. A missing session still clears the cookie and redirects to the login confirmation page. An active local role preview exits to /dev/roles and preserves the osu! session.",
+    "Revokes the current site session from its cookie when present. No request fields are read. A missing session still clears the cookie and redirects to the login confirmation page. Local role preview or read-only account preview ends first and preserves the osu! session.",
   successStatus: 303,
   successDescription:
-    "Empty redirect to /login?loggedOut=1 or /dev/roles when exiting a local role preview.",
+    "Empty redirect to /login?loggedOut=1, /dev/roles when exiting a local role preview, or /admin when ending an account preview.",
   successHeaders: {
     ...noStore,
     Location: z.url(),
     "Set-Cookie": z
       .string()
       .describe(
-        "Clears the current site or local role preview cookie with Max-Age=0.",
+        "Clears the current site, local role preview or account preview cookie with Max-Age=0.",
       ),
   },
   response: null,

@@ -29,6 +29,7 @@ import {
 } from "@/lib/auth/local-role-preview-config";
 import { localRolePreviewPath } from "@/lib/local-role-preview-model";
 import { SiteFrame } from "@/components/site-frame";
+import { accountPreviewAction, accountPreviewCookie } from "@/lib/account-preview-model";
 import { Header } from "@/components/header";
 import { AppearanceProvider } from "@/components/appearance-provider";
 import { inheritedAppearance } from "@/lib/appearance-scope";
@@ -178,6 +179,7 @@ async function RootLayoutContent({
     ));
   }
   const previewUser = preferences.has(localRolePreviewCookie) ? user : null;
+  const accountPreview = !remote && preferences.has(accountPreviewCookie);
   const inherited = inheritedAppearance(
     route.get("x-oclr-pathname") ?? "/",
     new URLSearchParams(route.get("x-oclr-search") ?? ""),
@@ -242,6 +244,27 @@ async function RootLayoutContent({
                     : null
                 }
               />
+              {accountPreview && (
+                <div className="container">
+                  <div className={rolePreviewStyles.banner}>
+                    <div className={rolePreviewStyles.identity}>
+                      <strong role="status">
+                        {user
+                          ? tr("Viewing as {username} · Read-only", {
+                              username: user.username,
+                            })
+                          : tr("Account preview ended. Return to your account to continue.")}
+                      </strong>
+                    </div>
+                    <form action={accountPreviewAction} method="post">
+                      <input type="hidden" name="action" value="stop" />
+                      <button className="secondary" type="submit">
+                        {tr("Return to my account")}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
               {rolePreviewAvailable && (
                 <div className="container">
                   <div className={rolePreviewStyles.banner}>

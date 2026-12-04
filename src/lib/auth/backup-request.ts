@@ -1,7 +1,7 @@
 import { authorizeBackupActor, backupChannelAllowed } from "../admin-backups";
-import { requireUser } from "./user";
+import { requireBrowserSession } from "./user";
 
 export async function requireBackupActor() {
-  const actor = backupChannelAllowed() ? await requireUser() : null;
+  const actor = backupChannelAllowed() ? await requireBrowserSession() : null;
   return authorizeBackupActor(actor);
 }
