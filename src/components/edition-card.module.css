@@ -259,169 +259,19 @@
   }
 }
 
-/* Default appearance (Ink Mist Violet): soft lavender card surfaces, serif
- * editorial season titles and pill shortcut links; vertical 3-column grid
- * cards on the homepage archive section. */
+/* Default appearance (Ink Mist Violet): keep the original horizontal card
+ * layout and sans-serif typography with crisp lavender surfaces and borders. */
 :global(html[data-appearance="default"]) .card:global(.edition-card) {
   background: var(--site-surface);
   border: 1px solid var(--site-border);
   border-radius: var(--radius-panel);
 }
 :global(html[data-appearance="default"]) .card::before {
-  opacity: 0;
-}
-:global(html[data-appearance="default"]) .brand {
-  padding-left: 0;
-  border-left: 0;
+  opacity: 0.05;
 }
 :global(html[data-appearance="default"]) .brand strong {
   color: var(--site-accent-strong);
-  font-weight: 700;
 }
 :global(html[data-appearance="default"]) .card .heading {
   border-bottom-color: var(--site-border);
-}
-:global(html[data-appearance="default"]) .card .heading h2 {
-  font-family: var(--font-editorial);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card) {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  gap: 0;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .artwork {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  padding: 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f0eafb;
-  border-bottom: 1px solid var(--site-border);
-  border-radius: calc(var(--radius-panel) - 1px) calc(var(--radius-panel) - 1px)
-    0 0;
-  overflow: hidden;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card):nth-child(3n + 2)
-  .artwork {
-  background: #f3effa;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card):nth-child(3n + 3)
-  .artwork {
-  background: #e6ddf8;
-}
-:global(html[data-appearance="default"][data-theme="dark"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .artwork {
-  background: #261e42;
-}
-:global(html[data-appearance="default"][data-theme="dark"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card):nth-child(3n + 2)
-  .artwork {
-  background: #2b214a;
-}
-:global(html[data-appearance="default"][data-theme="dark"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card):nth-child(3n + 3)
-  .artwork {
-  background: #221b3a;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .content {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1.15rem 1.25rem 1.25rem;
-  gap: 0.9rem;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .heading {
-  gap: 0.3rem;
-  padding: 0;
-  border: 0;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .brand
-  span {
-  display: none;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .heading
-  h2 {
-  font-size: 1.45rem;
-  line-height: 1.2;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: auto;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .links
-  a {
-  min-height: 36px;
-  padding: 0.35rem 0.78rem;
-  border-radius: 999px;
-  background: var(--site-tint);
-  color: var(--site-accent-strong);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .links
-  a
-  + a::before,
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .links
-  a::after {
-  display: none;
-}
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .links
-  a:hover,
-:global(html[data-appearance="default"])
-  :global(.home-archive-grid)
-  .card:global(.edition-card)
-  .links
-  a:focus-visible {
-  background: var(--site-primary);
-  color: var(--site-on-primary);
 }
