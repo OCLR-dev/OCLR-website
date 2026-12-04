@@ -1,3 +1,7 @@
+import {
+  officialProfileTarget,
+  officialProfileSource,
+} from "./chat-osu-profile";
 import { draftFollowupEvidence } from "./chat-draft-followup";
 import { chatAnalysisIntent } from "./chat-analysis-intent";
 import { chatTechnicalAnalysis } from "./chat-technical-analysis";
@@ -58,6 +62,7 @@ type ChatEvidence = {
   draftFollowup?: true;
   draftRecommendation?: true;
   playerProfile?: true;
+  officialProfile?: "available" | "unavailable";
   selfRequest?: NonNullable<ReturnType<typeof selfPlayerRequest>>;
   playerDirectory?: true;
   mappoolDirectory?: true;
@@ -201,6 +206,33 @@ export async function chatEvidence(
       sources: target
         ? await draftCandidateSources(target, question, draft.previous)
         : [],
+    };
+  }
+  const official =
+    !scope && officialProfileTarget(question, previous, requesterId);
+  if (official) {
+    const result = await officialProfileSource(official);
+    signal?.throwIfAborted();
+    // Tie both sources to the same identity, including when a player has renamed.
+    const savedTarget =
+      result?.osuId ?? ("id" in official ? official.id : official.username);
+    // A numeric username with a failed official lookup cannot identify an OCLR account by ID.
+    const unresolvedNumericName =
+      typeof savedTarget === "string" && /^\d+$/.test(savedTarget);
+    const saved = unresolvedNumericName
+      ? null
+      : await chatPlayerProfile(
+          selected,
+          "/players/" + encodeURIComponent(savedTarget),
+          "",
+        );
+    return {
+      edition: selected.name,
+      playerProfile: true,
+      officialProfile: result ? "available" : "unavailable",
+      sources: [result?.source ?? null, saved].filter(
+        (s): s is ChatSource => s !== null,
+      ),
     };
   }
   if (selfRequest === "profile" && requesterId !== undefined) {

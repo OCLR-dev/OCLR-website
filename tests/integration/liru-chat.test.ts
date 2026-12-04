@@ -635,6 +635,48 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
       expect(chatRequestBlockReason(question), question).toBe(reason);
   });
 
+  it("retrieves and caches an official profile outside the OCLR directory", async () => {
+    await seedEditions([season(slug, "Official profile lookup")]);
+    const id = 918337;
+    await db().delete(userProfileCache).where(eq(userProfileCache.osuId, id));
+    vi.stubEnv("OSU_CLIENT_ID", "42");
+    vi.stubEnv("OSU_CLIENT_SECRET", "synthetic-osu-secret");
+    const upstream = vi.fn(async (url: string) => {
+      if (url === "https://osu.ppy.sh/oauth/token")
+        return Response.json({
+          access_token: "synthetic-public-token",
+          token_type: "Bearer",
+          expires_in: 3600,
+        });
+      expect(url).toBe(`https://osu.ppy.sh/api/v2/users/${id}/mania?key=id`);
+      return Response.json({
+        id,
+        username: "Synthetic Mania",
+        statistics: { pp: 456 },
+        email: "private@example.invalid",
+      });
+    });
+    vi.stubGlobal("fetch", upstream);
+    const link = `https://osu.ppy.sh/users/${id}/mania`;
+    const first = await chatEvidence(slug, link, "");
+    expect(first.officialProfile).toBe("available");
+    expect(first.sources).toHaveLength(1);
+    expect(first.sources[0].url).toBe(link);
+    expect(JSON.parse(first.sources[0].text)).toMatchObject({
+      osuId: id,
+      ruleset: "mania",
+      statistics: { pp: 456 },
+      stale: false,
+    });
+    expect(first.sources[0].text).not.toContain("private@example.invalid");
+    const followup = await chatEvidence(slug, "他的 PP 呢？", link);
+    expect(followup.sources[0].url).toBe(link);
+    expect(JSON.parse(followup.sources[0].text)).toEqual(
+      JSON.parse(first.sources[0].text),
+    );
+    expect(upstream).toHaveBeenCalledTimes(2);
+  });
+
   it("looks up the current public player profile without embeddings and distinguishes season participation", async () => {
     const cup = "profile-query-cup";
     const other = "profile-query-history";

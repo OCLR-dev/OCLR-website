@@ -96,6 +96,11 @@ export function chatAnswer({
             : evidence.playerProfile
               ? "Use the supplied OCLR public player profile for the resolved player's identity, published participation, team results and saved ratings. For general questions about a named player, use relevant participation, placements and team results from all published seasons in the profile. Name the seasons and separate team outcomes from individual ratings or performance. When the user explicitly names a season, lead with that season's data. Mention missing selected-edition evidence only when it matters to the question. Treat ETX and SIP as saved profile observations. ETX mod values are stars, and SIP accuracy and combo are model shares from 0 to 1. Date saved metrics when relevant. Use publishedMapHistory for OCLR map results and actual mod usage. Keep historical match performance separate from present-day provider ratings. Briefly redirect unrelated requests to this tournament."
               : "Answer questions about OCLR using only the supplied public evidence and the specified season scope. Briefly redirect unrelated requests to this tournament.",
+          evidence.officialProfile === "available"
+            ? "Use the official osu! profile for public account statistics. Give the ruleset and date when relevant, and label a stale snapshot as saved data. Only OCLR evidence establishes season participation, eligibility and tournament results."
+            : evidence.officialProfile === "unavailable"
+              ? "The requested official osu! profile lookup was unavailable. Say so briefly. Attribute any available OCLR facts and saved statistics to the OCLR source and its date. Do not imply that the account does not exist."
+              : "",
           evidence.selfRequest === "profile"
             ? "The supplied public profile belongs to the authenticated person asking this question. Interpret first-person references as that player. Base facts on their public profile and resolve the result within any requested season."
             : "",
