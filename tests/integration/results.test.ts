@@ -599,6 +599,10 @@ describe.skipIf(!url)(
           { description: expect.stringContaining("**2–1**") },
         ],
       });
+      expect(firstBody.embeds[1].description.split("\n").slice(0, 2)).toEqual([
+        "🟥 Red Team · Synthetic Directory Team 291001",
+        "🟦 Blue Team · Synthetic Directory Team 292001",
+      ]);
       expect(JSON.stringify(firstBody)).not.toContain(
         "Synthetic public result note",
       );
