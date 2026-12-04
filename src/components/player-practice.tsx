@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type Ref,
   type RefObject,
 } from "react";
@@ -42,7 +43,7 @@ import {
   slotLabel,
 } from "@/lib/mappool-model";
 import { beatmapLinks } from "@/lib/beatmap-links";
-import { slotModInfo } from "@/lib/mod-colors";
+import { getModInfo, slotModInfo } from "@/lib/mod-colors";
 import { Avatar } from "./avatar";
 import { BeatmapCover } from "./beatmap-cover";
 import { EmptyState } from "./ui";
@@ -158,6 +159,7 @@ function PracticeTabs({
     label: string;
     accessibleLabel?: string;
     count?: number;
+    accentColor?: string;
   }[];
   value: string;
   panel: (id: string) => string;
@@ -208,6 +210,12 @@ function PracticeTabs({
           aria-selected={value === item.id}
           aria-controls={panel(item.id)}
           data-count={item.count !== undefined ? String(item.count) : undefined}
+          data-mod-pill={item.accentColor ? "true" : undefined}
+          style={
+            item.accentColor
+              ? ({ "--pill-mod": item.accentColor } as CSSProperties)
+              : undefined
+          }
           tabIndex={tabStop === item.id ? 0 : -1}
           onFocus={() => setFocusedId(item.id)}
           onBlur={() => setFocusedId(null)}
@@ -867,7 +875,11 @@ function PracticeEntry({
       aria-labelledby={`map-${entry.id}`}
     >
       <tr>
-        <th scope="row" className={styles.mapColumn}>
+        <th
+          scope="row"
+          className={styles.mapColumn}
+          style={{ "--row-mod-color": slotMod.bg } as CSSProperties}
+        >
           <div className={styles.mapArtwork} aria-hidden="true">
             <BeatmapCover setId={entry.metadata.setId} compact />
           </div>
@@ -1353,6 +1365,7 @@ export function PlayerPractice({
       id: category,
       label: category,
       count: entries.filter((entry) => entry.category === category).length,
+      accentColor: getModInfo(category).bg,
     })),
   ];
   const [selectedMod, setSelectedMod] = useState("all");
@@ -1581,6 +1594,7 @@ export function PlayerPractice({
             {tr("Solo")}
           </button>
         </div>
+        <span className={styles.stripDivider} aria-hidden="true" />
         <div className={styles.poolTabs}>
           {data.pools.length ? (
             <PracticeTabs
@@ -1875,50 +1889,111 @@ export function PlayerPractice({
                     </tr>
                   </thead>
                   {practiceEntries.map(
-                    ({ entry, key, variants, votes, lineup }) => (
-                      <PracticeEntry
-                        importEditors={importEditors}
-                        key={`${key}-${variants.map(({ ownVersion }) => ownVersion).join("-")}`}
-                        slug={slug}
-                        data={data}
-                        entry={entry}
-                        variants={variants}
-                        solo={solo}
-                        soloScoreColumns={soloScoreColumns}
-                        notesExpanded={notesExpanded}
-                        votes={votes}
-                        lineup={lineup}
-                        onVote={(vote) =>
-                          setOwnVotes((previous) => ({
-                            ...previous,
-                            [key]: vote,
-                          }))
-                        }
-                        onToggleEx={() =>
-                          setExChoices((previous) => ({
-                            ...previous,
-                            [key]: !previous[key],
-                          }))
-                        }
-                        onStatusChange={onStatusChange}
-                        onRecordSaved={(variant, record) =>
-                          setSavedRecords((previous) => {
-                            const saved = previous[key];
-                            if (
-                              (saved?.[variant]?.version ?? 0) >= record.version
-                            )
-                              return previous;
-                            return {
-                              ...previous,
-                              [key]: { ...saved, [variant]: record },
-                            };
-                          })
-                        }
-                        hidden={
-                          filter.id !== "all" && entry.category !== filter.id
-                        }
-                      />
-                    ),
+                    ({ entry, key, variants, votes, lineup }, index) => {
+                      const prevCategory =
+                        index > 0
+                          ? practiceEntries[index - 1]?.entry.category
+                          : null;
+                      const showCategoryDivider =
+                        filter.id === "all" &&
+                        mods.length > 1 &&
+                        entry.category !== prevCategory;
+                      const categoryMod = showCategoryDivider
+                        ? getModInfo(entry.category)
+                        : null;
+                      const categoryCount = showCategoryDivider
+                        ? entries.filter((e) => e.category === entry.category)
+                            .length
+                        : 0;
+                      const totalColumnCount =
+                        1 +
+                        (solo ? soloScoreColumns.length : 2) +
+                        players.length;
+                      return (
+                        <Fragment
+                          key={`${key}-${variants.map(({ ownVersion }) => ownVersion).join("-")}`}
+                        >
+                          {showCategoryDivider && categoryMod && (
+                            <tbody
+                              className={styles.categoryDividerGroup}
+                              aria-hidden="true"
+                            >
+                              <tr
+                                className={styles.categoryDividerRow}
+                                style={
+                                  {
+                                    "--cat-color": categoryMod.bg,
+                                  } as CSSProperties
+                                }
+                              >
+                                <td colSpan={totalColumnCount}>
+                                  <span className={styles.categoryDividerInner}>
+                                    <span
+                                      className={styles.categoryChip}
+                                      style={{
+                                        background: categoryMod.bg,
+                                        color: categoryMod.color,
+                                      }}
+                                    >
+                                      {entry.category}
+                                    </span>
+                                    <span className={styles.categoryName}>
+                                      {categoryMod.name}
+                                    </span>
+                                    <span className={styles.categoryCount}>
+                                      · {categoryCount}
+                                    </span>
+                                  </span>
+                                </td>
+                              </tr>
+                            </tbody>
+                          )}
+                          <PracticeEntry
+                            importEditors={importEditors}
+                            slug={slug}
+                            data={data}
+                            entry={entry}
+                            variants={variants}
+                            solo={solo}
+                            soloScoreColumns={soloScoreColumns}
+                            notesExpanded={notesExpanded}
+                            votes={votes}
+                            lineup={lineup}
+                            onVote={(vote) =>
+                              setOwnVotes((previous) => ({
+                                ...previous,
+                                [key]: vote,
+                              }))
+                            }
+                            onToggleEx={() =>
+                              setExChoices((previous) => ({
+                                ...previous,
+                                [key]: !previous[key],
+                              }))
+                            }
+                            onStatusChange={onStatusChange}
+                            onRecordSaved={(variant, record) =>
+                              setSavedRecords((previous) => {
+                                const saved = previous[key];
+                                if (
+                                  (saved?.[variant]?.version ?? 0) >=
+                                  record.version
+                                )
+                                  return previous;
+                                return {
+                                  ...previous,
+                                  [key]: { ...saved, [variant]: record },
+                                };
+                              })
+                            }
+                            hidden={
+                              filter.id !== "all" &&
+                              entry.category !== filter.id
+                            }
+                          />
+                        </Fragment>
+                      );
+                    },
                   )}
                 </table>
               </div>
