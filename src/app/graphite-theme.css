@@ -201,18 +201,6 @@ html[data-appearance="graphite-arena"]
     display: block;
   }
 }
-html[data-appearance="graphite-arena"]
-  .themed-site
-  .archive-overview-summary.has-visual {
-  align-items: center;
-  gap: 24px;
-}
-html[data-appearance="graphite-arena"]
-  .themed-site
-  .archive-overview-summary
-  .archive-counts {
-  max-width: none;
-}
 html[data-appearance="graphite-arena"] .themed-site .archive-key-visual {
   display: block;
   align-self: center;
@@ -235,12 +223,6 @@ html[data-appearance="graphite-arena"] .themed-site .archive-counts > div {
   gap: 24px;
   padding: 12px 24px;
 }
-html[data-appearance="graphite-arena"]
-  .themed-site
-  .archive-counts
-  > div:last-child {
-  border-bottom: 0;
-}
 html[data-appearance="graphite-arena"] .themed-site .archive-counts dt {
   min-width: 0;
   font-weight: 600;
@@ -249,10 +231,9 @@ html[data-appearance="graphite-arena"] .themed-site .archive-counts dt {
 html[data-appearance="graphite-arena"] .themed-site .archive-counts dd {
   flex: none;
   color: var(--site-foreground);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 2rem;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 html[data-appearance="graphite-arena"]
