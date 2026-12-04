@@ -8,6 +8,9 @@ import { MatchDetailsView } from "@/components/match-details";
 import { MappoolActionIcon } from "@/components/mappool-action-icon";
 import { RefreshAt } from "@/components/refresh-at";
 import { SheetIcon } from "@/components/sheet-icon";
+import { uniqueBeatmap } from "@/lib/match-details-model";
+import { slotLabel } from "@/lib/mappool-model";
+import { publicMappools } from "@/lib/mappool-reads";
 import { modCategoryFromLabel } from "@/lib/mod-category";
 import styles from "./match-summary.module.css";
 import { PageHeading } from "@/components/ui";
@@ -36,6 +39,12 @@ async function Issue271Page({
   const f = await publicFixture(slug, fixtureId);
   if (!f) notFound();
   const result = f.result;
+  const refereePoolId = result?.refereeGames?.length ? f.pool?.id : undefined;
+  const refereePool = refereePoolId
+    ? (await publicMappools(slug, refereePoolId)).find(
+        (pool) => pool.id === refereePoolId,
+      )
+    : undefined;
   const nextStart = nextFixtureStart([f]);
   function teamLabel(
     { team, label }: NonNullable<typeof f>["home"],
@@ -150,6 +159,22 @@ async function Issue271Page({
                 <h2>{tr("Referee-recorded map outcomes")}</h2>
                 <ol>
                   {result.refereeGames.map((game, index) => {
+                    const entry = uniqueBeatmap(
+                      refereePool?.entries.filter(
+                        (e) => e.category === game.category,
+                      ) ?? [],
+                      game.beatmapId,
+                    );
+                    const slot = entry
+                      ? slotLabel(entry.category, entry.position)
+                      : game.category;
+                    const title =
+                      entry?.metadata.title ||
+                      f.details?.games.find(
+                        (recorded) =>
+                          recorded.beatmapId === game.beatmapId &&
+                          recorded.beatmap?.title,
+                      )?.beatmap?.title;
                     const side =
                       game.winnerTeamId === f.home.team?.id
                         ? "home"
@@ -168,13 +193,16 @@ async function Issue271Page({
                             className={styles.mod}
                             data-mod={modCategoryFromLabel(game.category)}
                           >
-                            {game.category}
+                            {slot}
                           </span>
                           {game.exMode && (
                             <span className="badge">{tr("EX mode")}</span>
                           )}
                           <span>
-                            {tr("Beatmap {value0}", { value0: game.beatmapId })}
+                            {title ||
+                              tr("Beatmap {value0}", {
+                                value0: game.beatmapId,
+                              })}
                           </span>
                         </a>
                         <span className={styles.outcome} data-side={side}>

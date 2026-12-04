@@ -204,6 +204,7 @@
   overflow-wrap: anywhere;
 }
 .mod {
+  flex: none;
   min-width: 2.35rem;
   padding: 0.14rem 0.35rem;
   border-radius: 0.35rem;
