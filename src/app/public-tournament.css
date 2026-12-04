@@ -1,60 +1,60 @@
 /* One site-wide appearance, rendered from a non-sensitive preference cookie. */
 :root {
-  --site-background: #fcfbfd;
-  --site-surface: #fff;
-  --site-raised: #f7f3fb;
-  --site-tint: #e9e0f2;
-  --site-foreground: #18121f;
-  --site-muted: #5b4f68;
-  --site-secondary-text: #3f344b;
-  --site-accent: #68298e;
-  --site-accent-strong: #4d1b6c;
-  --site-border: #c9bcd7;
-  --site-control-border: #877799;
-  --site-header: #fff;
-  --site-success: #145e46;
-  --site-warning: #7d4d00;
-  --site-danger: #9e1f44;
-  --site-focus: #9c1e6b;
-  --site-selection: #e6c4e2;
-  --site-highlight: #a32070;
-  --site-connector: #877799;
-  --site-shadow: #31113b18;
-  --site-soft-shadow: #31113b0a;
-  --site-panel-shadow: #411e5a80;
-  --site-dialog-shadow: #31113b33;
-  --site-backdrop: #1b142266;
-  --site-on-primary: #fff;
-  --site-primary: #68298e;
-  --site-primary-hover: #511d72;
+  --site-background: #ffffff;
+  --site-surface: #faf8fd;
+  --site-raised: #f3effa;
+  --site-tint: #f0eafb;
+  --site-foreground: #1b1530;
+  --site-muted: #5b5470;
+  --site-secondary-text: #3a3154;
+  --site-accent: #6b3fd1;
+  --site-accent-strong: #3e1f85;
+  --site-border: #e7e2f0;
+  --site-control-border: #8a7fa3;
+  --site-header: #ffffff;
+  --site-success: #13644b;
+  --site-warning: #854d0e;
+  --site-danger: #b41e4b;
+  --site-focus: #6b3fd1;
+  --site-selection: #e6ddf8;
+  --site-highlight: #c4245f;
+  --site-connector: #8a7fa3;
+  --site-shadow: #1b153014;
+  --site-soft-shadow: #1b15300a;
+  --site-panel-shadow: #1b15301f;
+  --site-dialog-shadow: #1b15302e;
+  --site-backdrop: #1b153066;
+  --site-on-primary: #ffffff;
+  --site-primary: #6b3fd1;
+  --site-primary-hover: #562cb5;
 }
 html[data-theme="dark"] {
-  --site-background: #0a0d17;
-  --site-surface: #171c31;
-  --site-raised: #212744;
-  --site-tint: #2e2549;
-  --site-foreground: #f4f2fb;
-  --site-muted: #bbb4ce;
-  --site-accent: #dfb2fb;
-  --site-border: #484162;
-  --site-header: #0e1220;
-  --site-success: #72e3bc;
-  --site-warning: #f2cf88;
-  --site-danger: #ffa3b3;
-  --site-focus: #e6aef5;
-  --site-selection: #57376b;
-  --site-highlight: #f2aad9;
-  --site-connector: #9b7cb8;
-  --site-shadow: #0004;
-  --site-backdrop: #0009;
-  --site-primary: #7a38a6;
-  --site-secondary-text: #d8d1e6;
-  --site-accent-strong: #eed1ff;
-  --site-primary-hover: #8d47bc;
-  --site-control-border: #87769d;
-  --site-soft-shadow: #0002;
-  --site-panel-shadow: #0009;
-  --site-dialog-shadow: #0009;
+  --site-background: #0d0a17;
+  --site-surface: #1e1935;
+  --site-raised: #272144;
+  --site-tint: #312754;
+  --site-foreground: #f4f1fc;
+  --site-muted: #b8add0;
+  --site-accent: #cab0ff;
+  --site-border: #3a3159;
+  --site-header: #120e21;
+  --site-success: #6ee7b7;
+  --site-warning: #f6d07a;
+  --site-danger: #ff9eb5;
+  --site-focus: #d6beff;
+  --site-selection: #47327a;
+  --site-highlight: #ff85b3;
+  --site-connector: #9285b8;
+  --site-shadow: #05030b59;
+  --site-backdrop: #05030bb3;
+  --site-primary: #7d52e0;
+  --site-secondary-text: #d7cfe8;
+  --site-accent-strong: #e4d6ff;
+  --site-primary-hover: #6b3fd1;
+  --site-control-border: #8a7eb0;
+  --site-soft-shadow: #05030b33;
+  --site-panel-shadow: #05030b80;
+  --site-dialog-shadow: #05030ba6;
 }
 /* Broadcast components keep the original independent palette. */
 .broadcast-site {
@@ -112,7 +112,7 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
 }
 .themed-site {
   --button-radius: 999px;
-  --radius-panel: 1.375rem;
+  --radius-panel: 1.25rem;
   color-scheme: light;
   font-family: var(--font-sans);
   background: var(--site-background);
@@ -1689,7 +1689,11 @@ dialog.map-review-dialog {
 }
 .map-review-stat-chip.is-star {
   color: var(--review-mod-text);
-  border-color: color-mix(in srgb, var(--review-mod-text) 28%, var(--site-border));
+  border-color: color-mix(
+    in srgb,
+    var(--review-mod-text) 28%,
+    var(--site-border)
+  );
   background: var(--review-mod-tint);
 }
 .map-review-body {
@@ -1880,11 +1884,16 @@ dialog.map-review-dialog {
   border-color: var(--site-control-border, var(--site-border));
 }
 .map-review-body .event-message-entry.is-threaded[data-own="true"] {
-  background: color-mix(in srgb, var(--review-mod-tint) 28%, var(--site-surface));
+  background: color-mix(
+    in srgb,
+    var(--review-mod-tint) 28%,
+    var(--site-surface)
+  );
 }
 .map-review-body .event-message-entry.is-threaded[data-editing="true"] {
   border-color: var(--review-mod-text);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--review-mod-text) 18%, transparent);
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--review-mod-text) 18%, transparent);
 }
 .map-review-body .event-message-avatar-link {
   display: inline-flex;
@@ -2115,9 +2124,7 @@ dialog.map-review-dialog {
   .map-review-dialog
   .event-composer-foot
   button.primary:hover:not(:disabled),
-.map-review-dialog
-  .event-composer-foot
-  button.primary:hover:not(:disabled) {
+.map-review-dialog .event-composer-foot button.primary:hover:not(:disabled) {
   box-shadow: inset 0 0 0 1px var(--review-mod-ink);
 }
 .map-review-body .event-signed-out-bar {
@@ -3607,10 +3614,101 @@ html[data-theme="dark"] .brand .oclr-wordmark {
  * control's own padding. Cute Pastel and Frutiger Aero keep their own arrows.
  * Compact badges set data-select-compact and draw a smaller chevron. */
 :root {
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235b4f68' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235b5470' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }
 html[data-theme="dark"] {
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23bbb4ce' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23b8add0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+/* Default appearance (Ink Mist Violet): white paper canvas, soft lavender
+ * surfaces, royal violet primary accents, crisp outlined secondary pills and
+ * calm editorial serif headings. Scoped strictly to default so S11 Nebula
+ * Bloom and every other registered appearance remain independent. */
+html[data-appearance="default"] {
+  --font-editorial:
+    "Songti SC", "STSong", "Noto Serif CJK SC", "Noto Serif SC",
+    "Source Han Serif SC", Georgia, serif;
+}
+html[data-appearance="default"] .themed-site .site-header {
+  background: var(--site-header);
+  border-bottom: 1px solid var(--site-border);
+  box-shadow: none;
+}
+html[data-appearance="default"] .themed-site .main-nav > a {
+  color: var(--site-muted);
+  font-weight: 550;
+}
+html[data-appearance="default"] .themed-site .main-nav > a:hover,
+html[data-appearance="default"] .themed-site .main-nav > a[aria-current] {
+  color: var(--site-accent);
+  border-color: var(--site-accent);
+}
+html[data-appearance="default"] .themed-site .site-header .nav-login {
+  border-radius: 999px;
+  padding-inline: 1.15rem;
+  font-weight: 600;
+  background: var(--site-primary);
+  border-color: var(--site-primary);
+  color: var(--site-on-primary);
+}
+html[data-appearance="default"] .themed-site .site-header .nav-login:hover {
+  background: var(--site-primary-hover);
+  border-color: var(--site-primary-hover);
+}
+html[data-appearance="default"] .themed-site :is(button, .button).secondary {
+  color: var(--site-foreground);
+  background: var(--site-background);
+  border: 1.5px solid var(--site-control-border);
+}
+html[data-appearance="default"]
+  .themed-site
+  :is(button, .button).secondary:hover {
+  color: var(--site-accent-strong);
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+}
+html[data-appearance="default"] .public-tournament .page-heading h1 {
+  font-family: var(--font-editorial);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+html[data-appearance="default"] .public-tournament .badge {
+  background: var(--site-tint);
+  color: var(--site-accent-strong);
+  border-color: var(--site-border);
+  font-weight: 600;
+}
+html[data-appearance="default"] .public-tournament .panel {
+  background: var(--site-surface);
+  border-color: var(--site-border);
+  box-shadow: 0 10px 28px -22px var(--site-panel-shadow);
+}
+html[data-appearance="default"] .public-tournament .tournament-navigation nav {
+  background: var(--site-tint);
+  border: 1px solid var(--site-border);
+}
+html[data-appearance="default"]
+  .public-tournament
+  .tournament-navigation
+  nav
+  a[aria-current] {
+  background: var(--site-background);
+  color: var(--site-accent-strong);
+  box-shadow: 0 2px 8px -2px var(--site-shadow);
+}
+html[data-appearance="default"][data-theme="dark"]
+  .public-tournament
+  .tournament-navigation
+  nav
+  a[aria-current] {
+  background: var(--site-surface);
+}
+html[data-appearance="default"] .public-tournament .notice {
+  background: var(--site-raised);
+  border-color: var(--site-highlight);
+}
+html[data-appearance="default"] .themed-site .site-footer {
+  background: var(--site-surface);
+  border-top: 1px solid var(--site-border);
 }
 html[data-appearance]:not([data-appearance="cute-pastel"]):not(
     [data-appearance="frutiger-aero"]

@@ -5,10 +5,10 @@ export const appearanceSwatches: Record<
   { bg: string; accent: string; chip1: string; chip2: string }
 > = {
   default: {
-    bg: "#f8f9fc",
-    accent: "#5b4ee6",
-    chip1: "#e6e8f5",
-    chip2: "#d8dcf0",
+    bg: "#ffffff",
+    accent: "#6b3fd1",
+    chip1: "#f0eafb",
+    chip2: "#c4245f",
   },
   "cute-pastel": {
     bg: "#fff5f8",

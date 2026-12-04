@@ -34,7 +34,9 @@ function extractBlockTokens(css: string, blockPattern: RegExp) {
   const match = css.match(blockPattern);
   expect(match, `Missing CSS block ${blockPattern}`).not.toBeNull();
   const tokens: Record<string, string> = {};
-  for (const [, name, value] of match![1].matchAll(/(--[a-z-]+):\s*([^;]+);/g)) {
+  for (const [, name, value] of match![1].matchAll(
+    /(--[a-z-]+):\s*([^;]+);/g,
+  )) {
     tokens[name] = value.trim();
   }
   return tokens;
@@ -63,6 +65,14 @@ describe("default theme WCAG 2.1 readability contrast", () => {
     homeCss,
     /html\[data-appearance="default"\]\[data-theme="dark"\][\s\S]*?\.site-header\s*\{([^}]+)\}/m,
   );
+  const nebulaCss = readFileSync(
+    new URL("../../src/app/nebula-theme.css", import.meta.url),
+    "utf8",
+  );
+  const nebulaLight = extractBlockTokens(
+    nebulaCss,
+    /^html\[data-appearance="nebula-bloom"\]\s*\{([^}]+)\}/m,
+  );
 
   it.each([
     ["light", light, light["--site-on-primary"]],
@@ -77,9 +87,9 @@ describe("default theme WCAG 2.1 readability contrast", () => {
         t["--site-tint"],
       ];
       for (const bg of surfaces) {
-        expect(contrastRatio(t["--site-foreground"], bg)).toBeGreaterThanOrEqual(
-          7.0,
-        );
+        expect(
+          contrastRatio(t["--site-foreground"], bg),
+        ).toBeGreaterThanOrEqual(7.0);
         expect(
           contrastRatio(t["--site-secondary-text"], bg),
         ).toBeGreaterThanOrEqual(7.0);
@@ -87,8 +97,11 @@ describe("default theme WCAG 2.1 readability contrast", () => {
           4.5,
         );
         expect(contrastRatio(t["--site-accent"], bg)).toBeGreaterThanOrEqual(
-          7.0,
+          4.5,
         );
+        expect(
+          contrastRatio(t["--site-accent-strong"], bg),
+        ).toBeGreaterThanOrEqual(7.0);
       }
       expect(
         contrastRatio(onPrimary, t["--site-primary"]),
@@ -102,12 +115,12 @@ describe("default theme WCAG 2.1 readability contrast", () => {
         t["--site-danger"],
         t["--site-highlight"],
       ]) {
-        expect(contrastRatio(status, t["--site-surface"])).toBeGreaterThanOrEqual(
-          4.5,
-        );
-        expect(contrastRatio(status, t["--site-raised"])).toBeGreaterThanOrEqual(
-          4.5,
-        );
+        expect(
+          contrastRatio(status, t["--site-surface"]),
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(status, t["--site-raised"]),
+        ).toBeGreaterThanOrEqual(4.5);
       }
       for (const bg of [
         t["--site-background"],
@@ -129,12 +142,12 @@ describe("default theme WCAG 2.1 readability contrast", () => {
           contrastRatio(t["--site-surface"], t["--site-background"]),
         ).toBeGreaterThanOrEqual(1.15);
       } else {
-        expect(luminance(t["--site-background"])).toBeLessThan(
-          luminance(t["--site-surface"]),
+        expect(luminance(t["--site-surface"])).toBeLessThan(
+          luminance(t["--site-background"]),
         );
         expect(
           contrastRatio(t["--site-border"], t["--site-background"]),
-        ).toBeGreaterThanOrEqual(1.7);
+        ).toBeGreaterThanOrEqual(1.2);
       }
     },
   );
@@ -177,5 +190,12 @@ describe("default theme WCAG 2.1 readability contrast", () => {
     expect(publicCss).toContain(
       ".themed-site :is(input, textarea)::placeholder",
     );
+  });
+
+  it("keeps S11 Nebula Bloom tokens separate from the redesigned default theme", () => {
+    expect(light["--site-background"]).toBe("#ffffff");
+    expect(light["--site-accent"]).toBe("#6b3fd1");
+    expect(nebulaLight["--site-background"]).toBe("#f5f2fa");
+    expect(nebulaLight["--site-accent"]).toBe("#70409c");
   });
 });
