@@ -21,6 +21,13 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   const second = page.getByRole("article", { name: "BID 5722292" });
   await expect(first).toBeVisible();
   await expect(second).toBeVisible();
+  const firstCardGap = (card: typeof first) =>
+    card.evaluate(
+      (element) =>
+        element.getBoundingClientRect().top -
+        element.closest('[role="tabpanel"]')!.getBoundingClientRect().top,
+    );
+  const allModsCardGap = await firstCardGap(first);
   await expect(first.getByTitle("Max combo")).toContainText("1150×");
   await expect(second.getByTitle("Max combo")).toContainText("1200×");
   const allMods = page.getByRole("tab", { name: "All mods (2)", exact: true });
@@ -77,6 +84,7 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   await expect(page).toHaveURL(/#candidate-mods-HD$/);
   await expect(first).toHaveCount(0);
   await expect(second).toBeVisible();
+  expect(await firstCardGap(second)).toBeCloseTo(allModsCardGap, 0);
   await expect(jumpButton).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/#candidate-mod-hd$/);
