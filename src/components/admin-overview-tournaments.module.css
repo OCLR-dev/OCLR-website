@@ -94,22 +94,38 @@
   align-items: center;
   padding: 0.12rem 0.52rem;
   border-radius: 999px;
-  border: 1px solid var(--site-border);
-  background: var(--site-raised);
-  color: var(--site-foreground);
+  --badge-accent: var(--site-muted);
+  border: 1px solid color-mix(in srgb, var(--badge-accent) 32%, var(--site-border));
+  background: color-mix(in srgb, var(--badge-accent) 10%, var(--site-surface));
+  color: color-mix(in srgb, var(--badge-accent) 78%, var(--site-foreground));
   font-size: var(--text-label);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.badge[data-tone="accent"] {
-  background: var(--site-tint);
-  border-color: var(--site-control-border, var(--site-accent));
+.seasonBadge {
+  --badge-accent: var(--season-accent-light, var(--site-accent));
 }
 
-.badge[data-tone="muted"] {
-  color: var(--site-muted);
+:global(html[data-theme="dark"]) .seasonBadge {
+  --badge-accent: var(--season-accent-dark, var(--site-accent));
+}
+
+.badge[data-status="live"] {
+  --badge-accent: var(--site-success);
+}
+
+.badge[data-status="upcoming"] {
+  --badge-accent: var(--site-warning);
+}
+
+.badge[data-published="true"] {
+  --badge-accent: var(--site-accent-strong);
+}
+
+.badge[data-published="false"] {
+  --badge-accent: var(--site-highlight);
 }
 
 .overview .card a.cardAction {

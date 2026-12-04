@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { getAppTranslations } from "@/i18n/server";
 import {
@@ -6,6 +7,8 @@ import {
   overviewTournamentStatuses,
   type OverviewParams,
 } from "@/lib/admin-overview-tournaments";
+import { seasonAppearanceFor } from "@/lib/player-timeline";
+import { seasonAccentPair } from "@/lib/season-accent";
 import type { tournamentList } from "@/lib/tournament-reads";
 import styles from "./admin-overview-tournaments.module.css";
 
@@ -88,11 +91,7 @@ export async function AdminOverviewTournaments({
         <>
           <div className={styles.cards}>
             {list.rows.map((row) => {
-              const statusTone = !row.published
-                ? undefined
-                : row.status === "completed"
-                  ? "muted"
-                  : "accent";
+              const accent = seasonAccentPair(seasonAppearanceFor(row.season));
               return (
                 <article className={`panel ${styles.card}`} key={row.slug}>
                   <div className={styles.cardHeader}>
@@ -107,18 +106,28 @@ export async function AdminOverviewTournaments({
                   </div>
                   <div className={styles.badgeRow}>
                     {row.season && (
-                      <span className={styles.badge}>
+                      <span
+                        className={`${styles.badge} ${styles.seasonBadge}`}
+                        style={
+                          accent
+                            ? ({
+                                "--season-accent-light": accent.light,
+                                "--season-accent-dark": accent.dark,
+                              } as CSSProperties)
+                            : undefined
+                        }
+                      >
                         {tr("Season {value0}", { value0: row.season })}
                       </span>
                     )}
-                    <span className={styles.badge} data-tone={statusTone}>
+                    <span className={styles.badge} data-status={row.status}>
                       {tr(row.status)}
                     </span>
                     <span
                       className={styles.badge}
-                      data-tone={row.published ? undefined : "muted"}
+                      data-published={row.published}
                     >
-                      {row.published ? tr("Published") : tr("Draft")}
+                      {row.published ? tr("Published") : tr("Unpublished")}
                     </span>
                   </div>
                 </article>

@@ -12,6 +12,8 @@ import {
   PathnameContext,
   SearchParamsContext,
 } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { DraftBoardView } from "../../src/components/draft-board";
+import type { BroadcastBoard } from "../../src/lib/draft-types";
 import { TournamentShell } from "../../src/components/tournament-navigation";
 import en from "../../messages/en";
 import hans from "../../messages/zh-Hans";
@@ -22,6 +24,21 @@ const locale = (params.get("locale") || "en") as "en" | "zh-Hans" | "zh-Hant";
 document.documentElement.lang = locale;
 document.documentElement.dataset.theme = params.get("theme") || "light";
 document.documentElement.dataset.appearance = "default";
+
+const captain = { osuId: 10001, username: "Synthetic captain" };
+const player = { osuId: 10002, username: "Synthetic pick" };
+const team = { id: "team", name: "Synthetic team", captain };
+const board: BroadcastBoard = {
+  sessionId: "synthetic",
+  version: 1,
+  state: "finalized",
+  turnIndex: 1,
+  turnCount: 1,
+  activeTeam: null,
+  picks: [{ id: "pick", turnIndex: 0, team, player, tier: 1 }],
+  rosters: [{ team, players: [player] }],
+  pool: null,
+};
 
 function Preview() {
   const [path, setPath] = useState(
@@ -46,7 +63,11 @@ function Preview() {
             timeZone="UTC"
           >
             <div
-              className="themed-site private-site"
+              className={
+                params.has("presenter")
+                  ? "broadcast-site private-site"
+                  : "themed-site private-site"
+              }
               onClickCapture={(event) => {
                 // Simulate client routing without Next's complete browser runtime.
                 const link = (event.target as Element).closest("a[href]");
@@ -86,7 +107,11 @@ function Preview() {
                 >
                   Simulate client navigation
                 </button>
-                {params.has("presenter") && <div className="presenter-view" />}
+                {params.has("presenter") && (
+                  <div className="presenter-view">
+                    <DraftBoardView board={board} slug="s11" />
+                  </div>
+                )}
                 {path.endsWith("/draft/overlay") && <div data-broadcast />}
               </TournamentShell>
             </div>

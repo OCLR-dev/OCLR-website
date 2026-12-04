@@ -12,11 +12,18 @@
 }
 
 .generalCards {
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
 }
 
 .generalCards > fieldset {
   align-content: start;
+}
+
+.fmRestrictions {
+  min-block-size: 3rem;
+  resize: vertical;
 }
 
 .grid3 {

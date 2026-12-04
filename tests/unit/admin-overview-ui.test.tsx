@@ -85,9 +85,14 @@ describe("AdminOverviewTournaments redesigned UI", () => {
     expect(html).toContain('id="accessible-tournaments"');
     expect(html).toContain("Accessible tournaments");
     expect(html).toContain("3 tournaments");
-    expect(html).toContain(">live</span>");
-    expect(html).toContain(">Draft</span>");
-    expect(html).toContain(">completed</span>");
+    expect(html).toContain('data-status="live">live</span>');
+    expect(html).toContain('data-status="upcoming">upcoming</span>');
+    expect(html).toContain('data-status="completed">completed</span>');
+    expect(html).toContain('data-published="true">Published</span>');
+    expect(html).toContain('data-published="false">Unpublished</span>');
+    expect(html).toContain(
+      "--season-accent-light:#70409c;--season-accent-dark:#d5b4f5",
+    );
 
     // Exactly 3 articles, and exactly 1 <a> link per article pointing to /admin/tournaments/<slug>
     const articles = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
