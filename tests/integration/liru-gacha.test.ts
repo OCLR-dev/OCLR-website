@@ -12,15 +12,14 @@ import {
   liruGachaStatusSchema,
 } from "../../src/lib/liru-gacha-model";
 import { assertTestDatabase } from "../database";
+import { browserSessionCookies } from "../fixtures/browser-session";
 
 const browser = vi.hoisted(() => ({
   token: undefined as string | undefined,
   bearer: false,
 }));
 vi.mock("next/headers.js", () => ({
-  cookies: async () => ({
-    get: () => (browser.token ? { value: browser.token } : undefined),
-  }),
+  cookies: async () => browserSessionCookies(browser.token),
   headers: async () =>
     new Headers(browser.bearer ? { authorization: "Bearer test" } : {}),
 }));

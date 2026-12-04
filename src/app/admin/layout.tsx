@@ -2,6 +2,8 @@ import { withFrontendReadRequest } from "@/lib/next-frontend-request";
 import { StaffNavigation } from "@/components/staff-navigation";
 import { getAppTranslations } from "@/i18n/server";
 import { globalNavigation, tournamentNavigation } from "@/lib/admin-navigation";
+import { accountPreviewPath } from "@/lib/account-preview-model";
+import { canPreviewAccounts } from "@/lib/auth/account-preview";
 import { canRead, isDeveloper, permits, staffAccess } from "@/lib/auth/staff";
 import { currentUser } from "@/lib/auth/user";
 import { tournamentList } from "@/lib/tournament-reads";
@@ -69,6 +71,13 @@ async function StaffLayoutContent({
             canRead([grant], link.capability!, grant.editionSlug ?? undefined),
           )),
   );
+  if (canPreviewAccounts(user.osuId)) {
+    globalLinks.push({
+      href: accountPreviewPath,
+      label: "Preview a user account",
+      group: "Administration",
+    });
+  }
   return (
     <StaffNavigation
       globalLinks={globalLinks}

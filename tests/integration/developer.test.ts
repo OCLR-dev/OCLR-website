@@ -59,14 +59,18 @@ import { HttpError } from "../../src/lib/http";
 const session = vi.hoisted(() => ({
   user: null as { osuId: number; username: string } | null,
 }));
-vi.mock("@/lib/auth/user", () => ({
-  currentUser: async () => session.user,
-  requireUser: async () => {
+vi.mock("@/lib/auth/user", () => {
+  async function browserActor() {
     if (!session.user)
       throw new HttpError(401, "Sign in with osu! to continue.");
     return session.user;
-  },
-}));
+  }
+  return {
+    currentUser: async () => session.user,
+    requireUser: browserActor,
+    requireBrowserSession: browserActor,
+  };
+});
 const url = process.env.TEST_DATABASE_URL;
 const admin = { osuId: 1860001, username: "Synthetic Admin" };
 const developer = { osuId: 1860002, username: "Synthetic Developer" };

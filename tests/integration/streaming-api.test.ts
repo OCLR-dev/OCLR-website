@@ -73,6 +73,7 @@ import {
 } from "../../src/lib/streaming-write-contract";
 import { readApiRoute } from "../../src/lib/read-api";
 import { assertTestDatabase } from "../database";
+import { browserSessionCookies } from "../fixtures/browser-session";
 import { seedEditions } from "../fixtures/editions";
 import { edition } from "../fixtures/edition";
 import { syntheticReplay } from "../fixtures/replay";
@@ -89,10 +90,7 @@ let subject: Awaited<ReturnType<typeof readSessionContext>>,
   second: string,
   roundId: string;
 vi.mock("next/headers.js", () => ({
-  cookies: async () => ({
-    get: (name: string) =>
-      name === "__Host-oclr_session" ? { value: browserToken } : undefined,
-  }),
+  cookies: async () => browserSessionCookies(browserToken),
   headers: async () => new Headers(),
 }));
 const request = (
