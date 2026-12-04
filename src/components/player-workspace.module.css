@@ -1479,6 +1479,8 @@
 .inlineScoreBox {
   --inline-score-weight: 600;
   position: relative;
+  display: block;
+  width: 100%;
   min-width: 0;
   height: 100%;
   font-size: 0.8rem;
@@ -1530,8 +1532,10 @@
 .inlineScoreText {
   position: absolute;
   inset: 1px 0.44rem 1px 2.1rem;
-  display: grid;
+  display: flex;
   align-items: center;
+  justify-content: flex-end;
+  line-height: 1;
   text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1546,6 +1550,7 @@
 :global(.themed-site.private-site) .practiceSheet .inlineNoteOpen {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.32rem;
   width: 100%;
   min-width: 0;

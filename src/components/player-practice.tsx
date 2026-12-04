@@ -636,7 +636,7 @@ function PracticeEditor({
               aria-label={`${tr("Add record")} · ${label}`}
               onClick={onOpenSoloScores}
             >
-              <span aria-hidden="true">+</span> {tr("Add record")}
+              <span aria-hidden="true">+</span> {tr("Record")}
             </button>
             <div className={styles.inlineComment}>
               <PracticeEditableNote
