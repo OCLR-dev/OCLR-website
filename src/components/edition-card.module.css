@@ -1,19 +1,28 @@
 .card:global(.edition-card) {
   --edition-accent: var(--edition-accent-light, var(--site-accent));
+  --edition-surface: var(--edition-surface-light, var(--site-surface));
+  --edition-border: var(--edition-border-light, var(--site-border));
   --edition-artwork-size: 200px;
   isolation: isolate;
   grid-template-columns: min(28%, var(--edition-artwork-size)) minmax(0, 1fr);
   align-items: stretch;
   gap: 0;
   padding: 8px 12px;
-  background: var(--site-surface);
-  border-color: var(--site-border);
+  background: var(--edition-surface);
+  border-color: var(--edition-border);
   border-radius: var(--radius-panel);
   color: var(--site-foreground);
 }
 
-:global(html[data-theme="dark"]) .card {
+:global(.themed-site) .card:global(.edition-card) {
+  background: var(--edition-surface);
+  border-color: var(--edition-border);
+}
+
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"])) .card {
   --edition-accent: var(--edition-accent-dark, var(--site-accent));
+  --edition-surface: var(--edition-surface-dark, var(--site-surface));
+  --edition-border: var(--edition-border-dark, var(--site-border));
 }
 
 .card::before {
@@ -257,21 +266,4 @@
   .facts {
     flex: 1 1 180px;
   }
-}
-
-/* Default appearance (Ink Mist Violet): keep the original horizontal card
- * layout and sans-serif typography with crisp lavender surfaces and borders. */
-:global(html[data-appearance="default"]) .card:global(.edition-card) {
-  background: var(--site-surface);
-  border: 1px solid var(--site-border);
-  border-radius: var(--radius-panel);
-}
-:global(html[data-appearance="default"]) .card::before {
-  opacity: 0.05;
-}
-:global(html[data-appearance="default"]) .brand strong {
-  color: var(--site-accent-strong);
-}
-:global(html[data-appearance="default"]) .card .heading {
-  border-bottom-color: var(--site-border);
 }

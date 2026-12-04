@@ -29,3 +29,91 @@ export function seasonAccentPair(
 ): SeasonAccent | null {
   return appearance ? seasonAccents[appearance] : null;
 }
+
+/**
+ * Card surface and border colours of the registered season themes, mirroring
+ * `--site-raised` (light) / `--site-surface` (dark) and `--site-border`
+ * (light & dark) in each shipped season stylesheet. Verified by
+ * `tests/unit/season-accent.test.ts`.
+ */
+export type SeasonCardSurface = {
+  light: string;
+  dark: string;
+  borderLight: string;
+  borderDark: string;
+};
+
+export const seasonCardSurfaces: Record<SeasonAppearance, SeasonCardSurface> = {
+  "nebula-bloom": {
+    light: "#f0eaf7",
+    dark: "#20192f",
+    borderLight: "#ded3e9",
+    borderDark: "#49395e",
+  },
+  "chromatic-origins": {
+    light: "#eee8f8",
+    dark: "#2c2535",
+    borderLight: "#d9d0e7",
+    borderDark: "#4d4166",
+  },
+  "verdant-prelude": {
+    light: "#e8f3ed",
+    dark: "#1b302a",
+    borderLight: "#d4e5db",
+    borderDark: "#3e5b4e",
+  },
+  "frost-waltz": {
+    light: "#e5f3fa",
+    dark: "#172b39",
+    borderLight: "#c9dfe9",
+    borderDark: "#345262",
+  },
+  "azure-brush": {
+    light: "#e3eef2",
+    dark: "#172e42",
+    borderLight: "#c4d5de",
+    borderDark: "#38566c",
+  },
+  "prism-overture": {
+    light: "#eee8f8",
+    dark: "#26203e",
+    borderLight: "#d9d0e7",
+    borderDark: "#4d4166",
+  },
+  "orbital-pulse": {
+    light: "#e9eef9",
+    dark: "#14213b",
+    borderLight: "#ccd6e8",
+    borderDark: "#344462",
+  },
+  "graphite-arena": {
+    light: "#e9eceb",
+    dark: "#22292f",
+    borderLight: "#cdd2d0",
+    borderDark: "#485158",
+  },
+  "sakura-circuit": {
+    light: "#fff0f5",
+    dark: "#30212b",
+    borderLight: "#ecd0db",
+    borderDark: "#634352",
+  },
+  "glacier-blue": {
+    light: "#edf5ff",
+    dark: "#14223b",
+    borderLight: "#ccdced",
+    borderDark: "#304869",
+  },
+  "skyline-pop": {
+    light: "#eef7ff",
+    dark: "#1b2e50",
+    borderLight: "#cbdced",
+    borderDark: "#405d83",
+  },
+};
+
+export function seasonCardSurfacePair(
+  appearance: SeasonAppearance | null | undefined,
+): SeasonCardSurface | null {
+  return appearance ? seasonCardSurfaces[appearance] : null;
+}

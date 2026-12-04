@@ -51,10 +51,44 @@ it("shows the historical shortcuts on a live edition once the registration deadl
         (path) => `href="/tournaments/${edition.slug}/${path}"`,
       ),
     );
-    expect(shortcuts).toMatch(/<a\b[^>]*href="[^"]*\/schedule"[^>]*>Schedule<\/a>/);
+    expect(shortcuts).toMatch(
+      /<a\b[^>]*href="[^"]*\/schedule"[^>]*>Schedule<\/a>/,
+    );
     expect(html).not.toContain("Registration closes");
   } finally {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("applies the season theme surface and border tokens to the card", async () => {
+  vi.stubGlobal("React", React);
+  const season8: PublicTournamentSummary = {
+    ...edition,
+    slug: "s8",
+    name: "OCLR S8",
+    season: "8",
+    status: "completed",
+    source: {
+      kind: "historical_archive",
+      revision: 1,
+      updatedAt: null,
+      capturedOn: null,
+    },
+    defaultAppearance: "sakura-circuit",
+    registration: null,
+  };
+  try {
+    const html = await new Response(
+      await renderToReadableStream(await EditionCard({ edition: season8 })),
+    ).text();
+    expect(html).toContain("--edition-surface-light:#fff0f5");
+    expect(html).toContain("--edition-surface-dark:#30212b");
+    expect(html).toContain("--edition-border-light:#ecd0db");
+    expect(html).toContain("--edition-border-dark:#634352");
+    expect(html).toContain("--edition-accent-light:#a92e62");
+    expect(html).toContain("--edition-accent-dark:#ffa6cf");
+  } finally {
     vi.unstubAllGlobals();
   }
 });

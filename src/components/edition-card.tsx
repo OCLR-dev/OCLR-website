@@ -4,7 +4,7 @@ import { getAppTranslations } from "@/i18n/server";
 import { registrationAvailability } from "@/lib/registration-reads";
 import { archiveKeyVisual } from "@/lib/archive-key-visual";
 import { seasonAppearanceFor, seasonNumber } from "@/lib/player-timeline";
-import { seasonAccentPair } from "@/lib/season-accent";
+import { seasonAccentPair, seasonCardSurfacePair } from "@/lib/season-accent";
 import { Action, Badge } from "./ui";
 import { EditionArtwork } from "./edition-artwork";
 import PendingLink from "./pending-link";
@@ -38,7 +38,9 @@ export async function EditionCard({
     edition.branding.logo ??
     (archive ? (archiveKeyVisual(archive, null)?.src ?? null) : null);
   const tournamentHref = href ?? `/tournaments/${edition.slug}`;
-  const accent = seasonAccentPair(seasonAppearanceFor(edition.season));
+  const appearance = seasonAppearanceFor(edition.season);
+  const accent = seasonAccentPair(appearance);
+  const surface = seasonCardSurfacePair(appearance);
   const season = seasonNumber(edition.season);
   const title = season === null ? edition.name : `Season ${season}`;
   const links = [
@@ -48,17 +50,29 @@ export async function EditionCard({
     { path: "mappools", label: tr("Pools") },
     { path: "statistics", label: tr("Statistics") },
   ];
+  const cardStyle: CSSProperties | undefined =
+    accent || surface
+      ? ({
+          ...(accent
+            ? {
+                "--edition-accent-light": accent.light,
+                "--edition-accent-dark": accent.dark,
+              }
+            : {}),
+          ...(surface
+            ? {
+                "--edition-surface-light": surface.light,
+                "--edition-surface-dark": surface.dark,
+                "--edition-border-light": surface.borderLight,
+                "--edition-border-dark": surface.borderDark,
+              }
+            : {}),
+        } as CSSProperties)
+      : undefined;
   return (
     <article
       className={`edition-card ${styles.card}${historical ? ` ${styles.historical}` : ` ${styles.current}`}`}
-      style={
-        accent
-          ? ({
-              "--edition-accent-light": accent.light,
-              "--edition-accent-dark": accent.dark,
-            } as CSSProperties)
-          : undefined
-      }
+      style={cardStyle}
     >
       <PendingLink
         className="edition-card-link"
