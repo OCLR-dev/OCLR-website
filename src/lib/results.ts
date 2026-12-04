@@ -37,6 +37,11 @@ import { matchReview, type MatchReview } from "./result-review";
 import { previewRefereeResult } from "./referee-result";
 import { readRefereeWorkspace } from "./referee-workspace";
 
+const retiredLineupWarnings = new Set([
+  "Home team is understrength under the explicitly configured rule.",
+  "Away team is understrength under the explicitly configured rule.",
+]);
+
 function proposalContext(context: FixtureReviewContext) {
   return {
     schemaVersion: 1 as const,
@@ -388,7 +393,20 @@ export async function resultCommand(
               fixtureVersion: p.fixtureVersion,
               poolVersion: p.poolVersion,
             },
-            p,
+            {
+              ...p,
+              // Older proposals retain these notices in their saved evidence.
+              games: p.games.map((game) =>
+                game.warnings
+                  ? {
+                      ...game,
+                      warnings: game.warnings.filter(
+                        (warning) => !retiredLineupWarnings.has(warning),
+                      ),
+                    }
+                  : game,
+              ),
+            },
           )
         )
           throw new HttpError(

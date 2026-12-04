@@ -44,6 +44,7 @@ import {
 } from "./exhibition-sides";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import type { RefereeBasis } from "./fixture-read-contracts";
+import { fixtureHasApprovedResult } from "./fixture-result-status";
 import { HttpError } from "./http-error";
 import {
   defaultRefereeRoomName,
@@ -71,7 +72,10 @@ export async function assertRefereeAccess(
   if (write) await assertCapability(actor, "record_results", slug, reader);
   else await assertReadCapability(actor, "record_results", slug, reader);
   const [fixture] = await reader
-    .select()
+    .select({
+      ...getTableColumns(fixtures),
+      hasApprovedResult: fixtureHasApprovedResult,
+    })
     .from(fixtures)
     .where(and(eq(fixtures.id, fixtureId), eq(fixtures.editionSlug, slug)));
   if (!fixture) throw new HttpError(404, "Fixture not found.");
@@ -396,6 +400,9 @@ export async function readRefereeWorkspace(
       label: fixture.label,
       roundId: fixture.roundId,
       status: fixture.status,
+      ...(fixture.hasApprovedResult
+        ? { hasApprovedResult: true as const }
+        : {}),
       homeTeamId: sides?.redId ?? fixture.homeTeamId,
       awayTeamId: sides?.blueId ?? fixture.awayTeamId,
       ...(sides ? { openExhibition: true as const } : {}),

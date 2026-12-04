@@ -10205,6 +10205,18 @@
                   }
                 ]
               },
+              "hasApprovedResult": {
+                "anyOf": [
+                  {
+                    "type": "null",
+                    "x-oclr-undefined": true
+                  },
+                  {
+                    "type": "boolean",
+                    "const": true
+                  }
+                ]
+              },
               "id": {
                 "type": "string"
               },

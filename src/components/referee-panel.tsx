@@ -253,6 +253,8 @@ export function RefereePanel({
     data.session &&
     data.session.dependencyFingerprint !== data.dependencyFingerprint,
   );
+  const hasApprovedResult = Boolean(data.fixture.hasApprovedResult);
+  const needsDependencyReview = stale && !hasApprovedResult;
   const readiness = data.readiness.filter(
     (message) => message !== dependencyChangedMessage,
   );
@@ -836,8 +838,12 @@ export function RefereePanel({
     >
       <div className={styles.summaryHeading}>
         <h3>{tr("Referee temporary score")}</h3>
-        {state.complete && (
-          <span className="badge">{tr("Temporary series complete")}</span>
+        {(hasApprovedResult || state.complete) && (
+          <span className="badge">
+            {hasApprovedResult
+              ? tr("Approved result")
+              : tr("Temporary series complete")}
+          </span>
         )}
         <div className={styles.summaryActions}>
           {exPick &&
@@ -1076,15 +1082,19 @@ export function RefereePanel({
             )}
           </p>
         )}
-        {(stale || dependencyTargeted) && (
+        {(needsDependencyReview || dependencyTargeted) && (
           <section
             id="referee-dependencies"
             ref={dependencyCheck}
             tabIndex={-1}
-            aria-label={tr("Recheck fixture dependencies")}
+            aria-label={
+              hasApprovedResult
+                ? tr("Approved result")
+                : tr("Recheck fixture dependencies")
+            }
             className={`notice ${styles.dependencyCheck}`}
           >
-            {stale ? (
+            {needsDependencyReview ? (
               <>
                 <p>{refereeMessage(tr, dependencyChangedMessage)}</p>
                 <button
@@ -1112,7 +1122,11 @@ export function RefereePanel({
                 )}
               </>
             ) : (
-              <p role="status">{tr("Reloaded saved referee state.")}</p>
+              <p role="status">
+                {hasApprovedResult
+                  ? tr("Approved result")
+                  : tr("Reloaded saved referee state.")}
+              </p>
             )}
           </section>
         )}

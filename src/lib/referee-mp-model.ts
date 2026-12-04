@@ -98,6 +98,9 @@ export function planMpResults(
     let reason: MpIssue["reason"] | null = null;
     const game = games[0];
     const preview = previews.find((p) => p.game.id === game?.id);
+    const expectedPlayers = preview?.exMode
+      ? w.rules?.exPlayersPerTeam
+      : w.rules?.playersPerTeam;
     if (selection.attempts.length > 1 || games.length > 1) reason = "replay";
     else if (!game) {
       if (receipt) reason = "source_changed";
@@ -128,6 +131,12 @@ export function planMpResults(
         !preview?.winnerTeamId ||
         preview.problems.length ||
         preview.warnings.length ||
+        // The referee decides whether to keep a game with a different lineup.
+        [context.fixture.homeTeamId, context.fixture.awayTeamId].some(
+          (teamId) =>
+            preview.players.filter((player) => player.teamId === teamId)
+              .length !== expectedPlayers,
+        ) ||
         (preview.confidence !== "roster" &&
           !(w.fixture.openExhibition && preview.confidence === "provider")) ||
         game.scores.some((s) => s.passed !== true)

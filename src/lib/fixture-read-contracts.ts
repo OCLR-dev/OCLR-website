@@ -188,6 +188,7 @@ export type FixtureReadContracts = {
     fixture: {
       version: number;
       openExhibition?: true;
+      hasApprovedResult?: true;
       id: string;
       label: string;
       roundId: string;
