@@ -2,7 +2,10 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { english } from "../../src/i18n/translate";
-import { ScheduleManager } from "../../src/components/schedule-manager";
+import {
+  filterScheduleFixtures,
+  ScheduleManager,
+} from "../../src/components/schedule-manager";
 import {
   buildQuickDates,
   countAvailableAt,
@@ -244,7 +247,9 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
       )?.[0];
     const selector = render(data);
     expect(selector).toContain("Active reschedule requests");
-    expect(render({ ...data, admin: true })).toContain("Awaiting your response");
+    expect(render({ ...data, admin: true })).toContain(
+      "Awaiting your response",
+    );
     expect(selector).toMatch(
       /value="incoming"[^>]*>Awaiting your response · SF 2 · Snowfield vs Dawn</,
     );
@@ -368,5 +373,137 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     expect(html).toContain("schedule-review-arrow");
     expect(html).toContain("Approve schedule change");
     expect(html).toContain("Reject schedule change");
+    expect(html).toContain('aria-label="Request queue summary"');
+    expect(html).toContain('data-request-status="pending"');
+  });
+
+  it("shows only fixtures with schedule requests in admin review mode even when status is all", () => {
+    const base = baseWorkspace.fixtures[0];
+    const noReqFixture = {
+      ...base,
+      id: "fixture-no-req",
+      roundId: "round-empty",
+      roundName: "Quarterfinals",
+      label: "QF 1",
+      home: "Silent A",
+      away: "Silent B",
+    };
+    const waitingFixture = {
+      ...base,
+      id: "fixture-waiting",
+      roundId: "round-sf",
+      roundName: "Semifinals",
+      label: "SF 1",
+    };
+    const pendingFixture = {
+      ...base,
+      id: "fixture-pending",
+      roundId: "round-sf",
+      roundName: "Semifinals",
+      label: "SF 2",
+    };
+    const approvedFixture = {
+      ...base,
+      id: "fixture-approved",
+      roundId: "round-sf",
+      roundName: "Semifinals",
+      label: "SF 3",
+    };
+    const makeReq = (
+      id: string,
+      fixtureId: string,
+      status: ScheduleWorkspace["requests"][number]["status"],
+      updatedAt: string,
+    ): ScheduleWorkspace["requests"][number] => ({
+      id,
+      fixtureId,
+      label: fixtureId,
+      basis: {
+        scheduledAt: "2026-12-02T12:00:00.000Z",
+        timeZone: "Asia/Shanghai",
+        homeTeamId: "team-a",
+        awayTeamId: "team-b",
+        homeCaptainId: 1001,
+        awayCaptainId: 2001,
+      },
+      proposedAt: "2026-12-03T12:00:00.000Z",
+      proposedTimes: ["2026-12-03T12:00:00.000Z"],
+      availableProposedTimes: ["2026-12-03T12:00:00.000Z"],
+      proposerId: 1001,
+      proposerName: "CaptainA",
+      status,
+      version: 1,
+      decisionNote: null,
+      updatedAt,
+      canReview: status === "pending",
+      history: [],
+    });
+
+    const fixtures = [
+      noReqFixture,
+      approvedFixture,
+      waitingFixture,
+      pendingFixture,
+    ];
+    const requests = [
+      makeReq("r-app", approvedFixture.id, "approved", "2026-12-01T10:00:00Z"),
+      makeReq("r-wait", waitingFixture.id, "waiting", "2026-12-01T11:00:00Z"),
+      makeReq("r-pend", pendingFixture.id, "pending", "2026-12-01T09:00:00Z"),
+    ];
+    const byFixture = Map.groupBy(requests, (r) => r.fixtureId);
+
+    const reviewAll = filterScheduleFixtures(fixtures, byFixture, {
+      review: true,
+      round: "",
+      status: "all",
+    });
+    expect(reviewAll.map((f) => f.id)).toEqual([
+      "fixture-pending",
+      "fixture-waiting",
+      "fixture-approved",
+    ]);
+
+    const captainAll = filterScheduleFixtures(fixtures, byFixture, {
+      review: false,
+      round: "",
+      status: "all",
+    });
+    expect(captainAll.map((f) => f.id)).toContain("fixture-no-req");
+
+    const reviewHtml = renderToStaticMarkup(
+      <ScheduleManager
+        slug="s11"
+        review
+        data={{
+          ...baseWorkspace,
+          admin: true,
+          captain: false,
+          timetable: [],
+          fixtures,
+          requests,
+        }}
+      />,
+    );
+    expect(reviewHtml).not.toContain("Silent A");
+    expect(reviewHtml).not.toContain("Quarterfinals");
+    expect(reviewHtml).toContain("Semifinals");
+
+    const emptyPendingHtml = renderToStaticMarkup(
+      <ScheduleManager
+        slug="s11"
+        review
+        data={{
+          ...baseWorkspace,
+          admin: true,
+          captain: false,
+          timetable: [],
+          fixtures: [noReqFixture, approvedFixture],
+          requests: [requests[0]],
+        }}
+      />,
+    );
+    expect(emptyPendingHtml).toContain("No matching schedule requests.");
+    expect(emptyPendingHtml).toContain("Show all requests");
+    expect(emptyPendingHtml).not.toContain("Silent A");
   });
 });

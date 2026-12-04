@@ -1039,3 +1039,199 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
     --sched-official-dot: Highlight;
   }
 }
+
+/* Admin Schedule Requests Review Workspace Enhancements */
+.schedule-review-page {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.schedule-review-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  min-width: 0;
+}
+
+.schedule-review-page-head .page-heading {
+  margin: 0;
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.schedule-back-btn {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.58rem;
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.schedule-review-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.schedule-review button.schedule-summary-tile {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+  padding: 0.72rem 0.9rem;
+  min-height: 0;
+  border-radius: 0.78rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  text-align: left;
+  box-shadow: 0 2px 10px -8px var(--site-soft-shadow);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.schedule-review button.schedule-summary-tile:hover {
+  border-color: var(--site-accent);
+  background: var(--site-raised);
+}
+
+.schedule-review button.schedule-summary-tile[aria-pressed="true"] {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  box-shadow: 0 0 0 1px var(--site-accent);
+}
+
+.schedule-summary-label {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--site-muted);
+}
+
+.schedule-summary-count {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-foreground);
+}
+
+.schedule-review
+  button.schedule-summary-tile[data-tone="pending"][data-nonzero="true"]
+  .schedule-summary-count {
+  color: var(--site-accent);
+}
+
+.schedule-review
+  button.schedule-summary-tile[data-tone="approved"][data-nonzero="true"]
+  .schedule-summary-count {
+  color: var(--sched-avail-ink);
+}
+
+.schedule-result-count {
+  align-self: center;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.schedule-review .schedule-filters select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 0.85rem 0.85rem;
+  padding-inline-end: 2.1rem;
+}
+
+@media (forced-colors: active) {
+  .schedule-review .schedule-filters select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+  }
+}
+
+/* Status-coded left accent on review cards */
+.schedule-review .schedule-editor {
+  border-inline-start: 4px solid var(--site-border);
+}
+
+.schedule-review .schedule-editor[data-request-status="pending"] {
+  border-inline-start-color: var(--site-accent);
+}
+
+.schedule-review .schedule-editor[data-request-status="waiting"] {
+  border-inline-start-color: var(--sched-official-dot);
+}
+
+.schedule-review .schedule-editor[data-request-status="approved"] {
+  border-inline-start-color: var(--sched-avail-border);
+}
+
+.schedule-eyebrow-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.schedule-heading-aside {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.schedule-details-btn {
+  min-height: 2.1rem;
+  padding: 0.25rem 0.72rem;
+  border-radius: 0.52rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.schedule-empty-card {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  padding: 2rem 1.25rem;
+  border: 1px dashed var(--site-border);
+  border-radius: 0.875rem;
+  background: var(--site-surface);
+}
+
+.schedule-empty-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--site-foreground);
+}
+
+.schedule-empty-hint {
+  margin: 0;
+}
+
+@media (max-width: 44rem) {
+  .schedule-review-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .schedule-result-count {
+    margin-inline-start: 0;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 24rem) {
+  .schedule-review-summary {
+    grid-template-columns: 1fr;
+  }
+}
