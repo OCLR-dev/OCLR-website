@@ -50,6 +50,7 @@ async function Issue271Page({
                   profileHref={`/players/${member.osuId}?edition=${edition}`}
                   profile={profiles?.[member.osuId]}
                   draftTier={tier}
+                  badgesAboveName
                 />
               );
             })}
@@ -74,6 +75,7 @@ async function Issue271Page({
                 profileHref={`/players/${c.osuId}?edition=${edition}`}
                 profile={profiles?.[c.osuId]}
                 roleLabel={tr("Coach")}
+                badgesAboveName
               />
             ))}
           </ul>

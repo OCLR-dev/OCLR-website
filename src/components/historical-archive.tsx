@@ -45,6 +45,7 @@ import {
   historicalRulebookSeason,
 } from "@/lib/historical-rulebooks";
 import { HttpError } from "@/lib/http";
+import { cachedDirectoryStatistics } from "@/lib/osu-profiles";
 import {
   historicalPlayerModel,
   historicalTournamentOverview,
@@ -177,6 +178,7 @@ async function HistoricalArchiveContent({
   const rosterCard = (
     p: HistoricalArchive["players"][number] | PublicPlayer,
     showTeam = true,
+    countryCode?: string,
   ) => (
     <PlayerCard
       key={p.osuId}
@@ -185,6 +187,8 @@ async function HistoricalArchiveContent({
       profileHref={playerHref(p.osuId)}
       roleCode={p.role}
       roleLabel={role(p)}
+      badgesAboveName={section === "teams" || section === "team"}
+      countryCode={countryCode}
       team={
         showTeam && ("teamId" in p ? p.teamId : p.team?.id)
           ? teamLink(("teamId" in p ? p.teamId : p.team?.id)!)
@@ -195,9 +199,10 @@ async function HistoricalArchiveContent({
   const roster = (
     members: (HistoricalArchive["players"][number] | PublicPlayer)[],
     showTeam = true,
+    countries?: ReadonlyMap<number, string>,
   ) => (
     <ul className="archive-player-grid">
-      {members.map((p) => rosterCard(p, showTeam))}
+      {members.map((p) => rosterCard(p, showTeam, countries?.get(p.osuId)))}
     </ul>
   );
   const match = (m: HistoricalArchive["matches"][number]) => {
@@ -822,6 +827,17 @@ async function HistoricalArchiveContent({
         ? a.teams.filter((t) => t.id === id)
         : archiveTeamsInOrder(a);
     if (!teams.length) notFound();
+    const teamIds = new Set(teams.map((team) => team.id));
+    const countries =
+      !preview && !remoteMode()
+        ? (
+            await cachedDirectoryStatistics(
+              a.players
+                .filter((p) => p.teamId && teamIds.has(p.teamId))
+                .map((p) => p.osuId),
+            ).catch(() => null)
+          )?.countries
+        : undefined;
     title = section === "team" ? teams[0].name : tr("Teams");
     content = (
       <div className="stack">
@@ -831,6 +847,7 @@ async function HistoricalArchiveContent({
             {roster(
               a.players.filter((p) => p.teamId === t.id),
               false,
+              countries,
             )}
             <ArchiveRosterSources
               archive={a}
