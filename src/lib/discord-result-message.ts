@@ -307,7 +307,9 @@ export function discordMatchReminder(input: {
         color: proposalColor,
         description: [
           `${plain(input.roundName, 60)} · ${plain(input.label, 45)}`,
-          `**${plain(input.home, 70)} vs ${plain(input.away, 70)}**`,
+          `🟥 ${tr("Red team")} · **${plain(input.home, 70)}**`,
+          `🟦 ${tr("Blue team")} · **${plain(input.away, 70)}**`,
+          "Match in 15, Invites in 10",
         ].join("\n"),
         fields: [
           {
