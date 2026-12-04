@@ -56,7 +56,7 @@ export function DiscordResultRepost({
     <div>
       <button
         type="button"
-        className="secondary"
+        className="secondary fixture-btn-repost"
         disabled={busy}
         aria-busy={busy}
         onClick={repost}
