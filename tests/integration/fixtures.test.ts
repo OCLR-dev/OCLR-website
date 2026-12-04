@@ -160,6 +160,46 @@ describe.skipIf(!url)(
         ...(edit ? {} : { refereeIds: [referee.osuId] }),
       };
     }
+    it("projects the start on both workspaces without changing the saved schedule", async () => {
+      const slug = "test-cup";
+      const start = new Date("2030-02-01T12:00:00Z");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(start.getTime() - 1);
+        const fixture = (
+          await fixtureCommand(admin, slug, {
+            ...body(),
+            scheduledAt: start.toISOString(),
+          })
+        ).fixtures[0];
+        await fixtureCommand(admin, slug, {
+          ...confirm,
+          action: "publish",
+          fixtureId: fixture.id,
+          expectedVersion: fixture.version,
+          published: true,
+        });
+        expect((await publicFixture(slug, fixture.id))?.status).toBe(
+          "scheduled",
+        );
+        vi.setSystemTime(start);
+        expect((await publicFixture(slug, fixture.id))?.status).toBe(
+          "in_progress",
+        );
+        expect((await staffFixtures(admin, slug)).fixtures[0]).toMatchObject({
+          status: "in_progress",
+          configuredStatus: "scheduled",
+          version: fixture.version + 1,
+        });
+        const [stored] = await db()
+          .select()
+          .from(fixtures)
+          .where(eq(fixtures.id, fixture.id));
+        expect(stored.status).toBe("scheduled");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
     it("suppresses stale knockout opponents on retry and posts the current public pairing with its start and pool", async () => {
       const slug = "test-cup";
       vi.stubEnv("OCLR_DISCORD_RESULT_KEY", "12".repeat(32));

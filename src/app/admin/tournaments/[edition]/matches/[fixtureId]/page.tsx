@@ -3,6 +3,7 @@ import { competitionStageLabel } from "@/lib/competition-stage";
 import Link from "next/link";
 import { MatchReviewPanel } from "@/components/match-review";
 import { MatchSourceCompletion } from "@/components/match-source-completion";
+import { RefreshAt } from "@/components/refresh-at";
 import { StreamingManager } from "@/components/streaming-manager";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
@@ -12,6 +13,7 @@ import { requireUser } from "@/lib/auth/user";
 import { formatDate } from "@/lib/editions";
 import { fixtureSlot } from "@/lib/fixture-views";
 import { staffFixtures } from "@/lib/fixture-reads";
+import { fixtureStatusAt, nextFixtureStart } from "@/lib/fixture-status";
 import { HttpError } from "@/lib/http";
 import { remotePage } from "@/lib/remote-page";
 import { matchReview } from "@/lib/result-review";
@@ -73,8 +75,10 @@ async function Issue271Page({
     );
     if ("planned" in review) {
       const { fixture, workspace } = review.planned;
+      const nextStart = nextFixtureStart([fixture]);
       return (
         <>
+          {nextStart !== null && <RefreshAt time={nextStart} />}
           <PageHeading eyebrow={tr("PLANNED MATCH")} title={fixture.label}>
             {fixtureSlot(workspace, fixture, "home").label} {tr(" vs")}{" "}
             {fixtureSlot(workspace, fixture, "away").label}
@@ -114,8 +118,16 @@ async function Issue271Page({
       );
     }
     const data = review.context;
+    const status = fixtureStatusAt(
+      data.fixture,
+      Date.now(),
+      data.result?.state === "approved" ||
+        data.result?.publishedRevision != null,
+    );
+    const nextStart = nextFixtureStart([{ ...data.fixture, status }]);
     return (
       <>
+        {nextStart !== null && <RefreshAt time={nextStart} />}
         <PageHeading
           eyebrow={tr("{value0} STAGE / {value1}", {
             value0: tr(competitionStageLabel(data.round.stage)),
@@ -124,9 +136,11 @@ async function Issue271Page({
           title={data.fixture.label}
         >
           {data.teams.map((t) => t.name).join(" vs ")} ·{" "}
-          {data.fixture.status === "ended"
-            ? tr("Ended")
-            : tr(data.fixture.status)}
+          {status === "in_progress"
+            ? tr("In progress")
+            : status === "ended"
+              ? tr("Ended")
+              : tr(status)}
         </PageHeading>
         <div className={`panel ${styles.overview}`}>
           <div className={styles.layout}>

@@ -1,6 +1,37 @@
 import { expect, test } from "@playwright/test";
 
-test("gives the matchup space when the fixture list is narrow", async ({ page }) => {
+test("updates an open fixture editor at kickoff and preserves its saved setting", async ({
+  page,
+}) => {
+  const before = new Date("2030-02-01T11:59:00Z");
+  await page.clock.install({ time: before });
+  let submitted: { status: string; label: string } | undefined;
+  await page.route("**/api/admin/tournaments/synthetic/matches", (route) => {
+    submitted = route.request().postDataJSON();
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/fixture-manager?timed");
+  await page
+    .getByRole("article", { name: "Synthetic target", exact: true })
+    .getByRole("button", { name: "Manage fixture" })
+    .click();
+  const editor = page.getByRole("dialog");
+  const status = editor.getByRole("combobox", { name: "Fixture status" });
+  await expect(status).toHaveValue("scheduled");
+  await editor
+    .getByLabel("Fixture label", { exact: true })
+    .fill("Synthetic renamed target");
+  await page.clock.fastForward(60000);
+  await expect(status).toHaveValue("in_progress");
+  await editor.getByRole("button", { name: "Save fixture amendment" }).click();
+  await expect
+    .poll(() => submitted)
+    .toMatchObject({ status: "scheduled", label: "Synthetic renamed target" });
+});
+
+test("gives the matchup space when the fixture list is narrow", async ({
+  page,
+}) => {
   await page.goto("/fixture-manager");
   const card = page.getByRole("article", { name: "Synthetic source" });
   await expect(card).toBeVisible();

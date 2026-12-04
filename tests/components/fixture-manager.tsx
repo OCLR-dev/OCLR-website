@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import {
   AppRouterContext,
@@ -7,6 +8,7 @@ import {
 import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { FixtureManager } from "../../src/components/fixture-manager";
 import type { FixtureWorkspace } from "../../src/lib/fixture-reads";
+import { fixtureStatusAt } from "../../src/lib/fixture-status";
 import en from "../../messages/en";
 import "../../src/app/globals.css";
 import "../../src/app/public-tournament.css";
@@ -92,6 +94,9 @@ const data: FixtureWorkspace = {
       ...source,
       id: id(101),
       label: "Synthetic target",
+      scheduledAt: params.has("timed")
+        ? new Date("2030-02-01T12:00:00Z")
+        : null,
       position: 2,
       homeSourceId: source.id,
       homeSourceOutcome: "winner",
@@ -103,23 +108,38 @@ const data: FixtureWorkspace = {
   teams: [],
   pools: [],
 };
-const router = {
-  back() {},
-  forward() {},
-  refresh() {},
-  push() {},
-  replace() {},
-  prefetch() {},
-  bfcacheId: "synthetic",
-} as AppRouterInstance;
-createRoot(document.getElementById("root")!).render(
-  <AppRouterContext.Provider value={router}>
-    <SearchParamsContext.Provider value={params}>
-      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-        <main className="container themed-site private-site">
-          <FixtureManager slug="synthetic" data={data} />
-        </main>
-      </NextIntlClientProvider>
-    </SearchParamsContext.Provider>
-  </AppRouterContext.Provider>,
-);
+function Workspace() {
+  const [workspace, setWorkspace] = useState(data);
+  const router = {
+    back() {},
+    forward() {},
+    refresh() {
+      if (!params.has("timed")) return;
+      setWorkspace({
+        ...data,
+        fixtures: data.fixtures.map((f) => ({
+          ...f,
+          configuredStatus: f.status,
+          status: fixtureStatusAt(f, Date.now()),
+        })),
+      });
+    },
+    push() {},
+    replace() {},
+    prefetch() {},
+    bfcacheId: "synthetic",
+  } as AppRouterInstance;
+  return (
+    <AppRouterContext.Provider value={router}>
+      <SearchParamsContext.Provider value={params}>
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <main className="container themed-site private-site">
+            <FixtureManager slug="synthetic" data={workspace} />
+          </main>
+        </NextIntlClientProvider>
+      </SearchParamsContext.Provider>
+    </AppRouterContext.Provider>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<Workspace />);

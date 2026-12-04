@@ -1887,7 +1887,23 @@ describe.skipIf(!url)(
           progressionAcknowledged: true,
         }),
       ).rejects.toMatchObject({ status: 409 });
-      view = await approved(view);
+      await fixtureCommand(admin, "test-cup", {
+        ...confirm,
+        action: "publish",
+        fixtureId,
+        expectedVersion: view.context.fixture.version,
+        published: true,
+      });
+      expect(await publicFixture("test-cup", fixtureId)).toMatchObject({
+        status: "scheduled",
+        result: null,
+      });
+      view = await approved(await matchReview(admin, "test-cup", fixtureId));
+      expect(view.context.fixture.status).toBe("ended");
+      expect(await publicFixture("test-cup", fixtureId)).toMatchObject({
+        status: "ended",
+        result: null,
+      });
       expect(view.current?.approvedBy).toBe(admin.osuId);
       expect(view.context.result?.publishedRevision).toBeNull();
       view = await published(view);

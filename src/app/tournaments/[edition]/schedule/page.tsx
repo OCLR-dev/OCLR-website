@@ -1,10 +1,12 @@
 import { EventSchedule } from "@/components/event-schedule";
 import { historicalPage } from "@/components/historical-archive";
+import { RefreshAt } from "@/components/refresh-at";
 import { getAppTranslations } from "@/i18n/server";
 import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { getPublicEdition } from "@/lib/content";
 import { formatDate } from "@/lib/editions";
 import { eventPreview, type EventMatch } from "@/lib/event-preview";
+import { nextFixtureStart } from "@/lib/fixture-status";
 import { publicMappools } from "@/lib/mappool-reads";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
 import {
@@ -90,6 +92,7 @@ async function Issue271Page({
   ) as (keyof typeof stageArtwork)[])
     stageArtwork[stage] = [...new Set(stageArtwork[stage])];
   const fixtures = competition?.fixtures ?? [];
+  const nextStart = nextFixtureStart(fixtures);
   const matches: EventMatch[] = fixtures.map((f) => {
     const scheduledAt =
       f.confirmed || f.stage === "knockout"
@@ -126,16 +129,19 @@ async function Issue271Page({
     };
   });
   return (
-    <EventSchedule
-      key={statusFilter}
-      edition={slug}
-      matches={matches}
-      groups={competition?.groups}
-      defaultPhase={openingStage(fixtures)}
-      initialStatus={statusFilter}
-      stageArtwork={stageArtwork}
-      liveBracket
-    />
+    <>
+      {nextStart !== null && <RefreshAt time={nextStart} />}
+      <EventSchedule
+        key={statusFilter}
+        edition={slug}
+        matches={matches}
+        groups={competition?.groups}
+        defaultPhase={openingStage(fixtures)}
+        initialStatus={statusFilter}
+        stageArtwork={stageArtwork}
+        liveBracket
+      />
+    </>
   );
 }
 

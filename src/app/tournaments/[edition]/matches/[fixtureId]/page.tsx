@@ -6,6 +6,7 @@ import { InfoNote } from "@/components/info-note";
 import { historicalPage } from "@/components/historical-archive";
 import { MatchDetailsView } from "@/components/match-details";
 import { MappoolActionIcon } from "@/components/mappool-action-icon";
+import { RefreshAt } from "@/components/refresh-at";
 import { SheetIcon } from "@/components/sheet-icon";
 import { modCategoryFromLabel } from "@/lib/mod-category";
 import styles from "./match-summary.module.css";
@@ -13,6 +14,7 @@ import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { formatDate } from "@/lib/editions";
 import { publicFixture } from "@/lib/public-competition";
+import { nextFixtureStart } from "@/lib/fixture-status";
 import { remotePage } from "@/lib/remote-page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -34,6 +36,7 @@ async function Issue271Page({
   const f = await publicFixture(slug, fixtureId);
   if (!f) notFound();
   const result = f.result;
+  const nextStart = nextFixtureStart([f]);
   function teamLabel(
     { team, label }: NonNullable<typeof f>["home"],
     side: "home" | "away",
@@ -56,6 +59,7 @@ async function Issue271Page({
   }
   return (
     <>
+      {nextStart !== null && <RefreshAt time={nextStart} />}
       <Link
         className="text-link"
         href={`/tournaments/${slug}/schedule#row-${f.id}`}
@@ -76,6 +80,7 @@ async function Issue271Page({
         ) : (
           <>
             {f.status === "ended" && <>{tr("Ended")} · </>}
+            {f.status === "in_progress" && <>{tr("In progress")} · </>}
             {tr("Awaiting published result")}
           </>
         )}

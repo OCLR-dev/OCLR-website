@@ -34,6 +34,8 @@ import {
 } from "./competition-model";
 import { getPublicEdition } from "./content";
 import { remoteMode } from "./data-source";
+import { fixtureHasApprovedResult } from "./fixture-result-status";
+import { fixtureStatusAt } from "./fixture-status";
 import { frontendResource } from "./frontend-resource";
 import {
   matchGameSchema,
@@ -201,6 +203,7 @@ async function databasePublicCompetition(
     const rows = await tx
       .select({
         fixture: fixtures,
+        hasApprovedResult: fixtureHasApprovedResult,
         round: tournamentRounds,
         stage: tournamentStages.kind,
         proposal: resultRevisions.proposal,
@@ -260,6 +263,7 @@ async function databasePublicCompetition(
         asc(tournamentRounds.position),
         asc(fixtures.position),
       );
+    const now = Date.now();
     const proposals = new Map(
       rows.map((row) => {
         const parsed = reviewedResultSchema.safeParse(row.proposal);
@@ -406,6 +410,11 @@ async function databasePublicCompetition(
               updatedAt: row.resultPublishedAt.toISOString(),
             }
           : null;
+      // A stale team lineage hides its scheduled time and timing-derived status.
+      const scheduledAt =
+        confirmed || f.homeTeamId === null || f.awayTeamId === null
+          ? (f.scheduledAt?.toISOString() ?? null)
+          : null;
       const projected: PublicFixture = {
         pool:
           row.publicPoolId && row.publicPoolName
@@ -423,13 +432,13 @@ async function databasePublicCompetition(
         home,
         away,
         confirmed,
-        // Explicitly published TBD schedules are useful; stale confirmed-team lineage still withholds its time.
-        scheduledAt:
-          confirmed || f.homeTeamId === null || f.awayTeamId === null
-            ? (f.scheduledAt?.toISOString() ?? null)
-            : null,
+        scheduledAt,
         timeZone: f.timeZone,
-        status: f.status,
+        status: fixtureStatusAt(
+          { status: f.status, scheduledAt },
+          now,
+          row.hasApprovedResult,
+        ),
         result,
         updatedAt: (row.resultPublishedAt ?? f.updatedAt).toISOString(),
       };
@@ -501,7 +510,19 @@ export async function publicCompetition(
   reader?: RatingReader,
 ): Promise<PublicCompetition> {
   if (remoteMode()) {
-    return frontendResource<PublicCompetition>("publicCompetition", { slug });
+    const data = await frontendResource<PublicCompetition>(
+      "publicCompetition",
+      { slug },
+    );
+    if (!data) return null;
+    const now = Date.now();
+    return {
+      ...data,
+      fixtures: data.fixtures.map((f) => ({
+        ...f,
+        status: fixtureStatusAt(f, now, Boolean(f.result)),
+      })),
+    };
   }
   return databasePublicCompetition(slug, reader);
 }
@@ -654,7 +675,13 @@ export async function publicFixture(
   id: string,
 ): Promise<PublicFixtureRead> {
   if (remoteMode()) {
-    return frontendResource<PublicFixtureRead>("publicFixture", { slug, id });
+    const f = await frontendResource<PublicFixtureRead>("publicFixture", {
+      slug,
+      id,
+    });
+    return (
+      f && { ...f, status: fixtureStatusAt(f, Date.now(), Boolean(f.result)) }
+    );
   }
   return databasePublicFixture(slug, id);
 }

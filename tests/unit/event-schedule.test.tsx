@@ -20,6 +20,11 @@ vi.mock("../../src/lib/content", () => ({
 vi.mock("../../src/components/historical-archive", () => ({
   historicalPage: async () => null,
 }));
+vi.mock("../../src/components/refresh-at", () => ({
+  RefreshAt: ({ time }: { time: number }) => (
+    <span hidden data-refresh-at={time} />
+  ),
+}));
 vi.mock("../../src/lib/public-competition", () => ({
   publicCompetition: vi.fn(),
 }));
@@ -108,6 +113,20 @@ describe("published schedule semantics", () => {
     vi.mocked(publicCompetition).mockResolvedValue(competition([], policy));
     const html = await render();
     expect(html).toContain('<header class="page-heading"><h1>Schedule</h1>');
+  });
+  it("refreshes at the next kickoff and labels a started fixture in the table", async () => {
+    const live = { ...fixture(), status: "in_progress" as const, result: null };
+    const next = {
+      ...fixture(teams[1], teams[2]),
+      scheduledAt: "2030-02-01T12:00:00Z",
+      result: null,
+    };
+    vi.mocked(publicCompetition).mockResolvedValue(
+      competition([live, next], policy),
+    );
+    const html = await render();
+    expect(html).toContain(`data-refresh-at="${Date.parse(next.scheduledAt)}"`);
+    expect(html).toContain("<small>In progress</small>");
   });
   it("lists a published group result while the bracket is showing a live knockout match", async () => {
     const group = fixture();
