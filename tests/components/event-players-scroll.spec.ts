@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
 test("clearing filters keeps a flat directory and its browser history", async ({
   page,
 }) => {
+  await page.goto("/event-statistics");
   await page.goto("/event-players?theme=light&group=team#players");
   const search = page.getByRole("searchbox", { name: "Search players" });
   const listUrl = "/event-players?theme=light#players";
@@ -17,10 +18,19 @@ test("clearing filters keeps a flat directory and its browser history", async ({
     0,
   );
   for (const query of ["Subset", "missing-player-name"]) {
-    await search.fill(query);
+    await search.pressSequentially(query);
+    await expect(search).toHaveValue(query);
+    await expect(page).toHaveURL(
+      `/event-players?theme=light&q=${query}#players`,
+    );
     const filteredUrl = page.url();
     const clear = page.getByRole("button", { name: "Clear filters" });
     if (query === "Subset") {
+      await page.goBack();
+      await expect(page).toHaveURL("/event-statistics");
+      await page.goForward();
+      await expect(page).toHaveURL(filteredUrl);
+      await expect(search).toHaveValue(query);
       await clear.click();
     } else {
       await page
@@ -74,6 +84,7 @@ test("a shared range stays editable when its last digit is erased", async ({
     name: "Global rank minimum (number)",
   });
   const advanced = page.getByRole("button", { name: "Advanced filters" });
+  const historyLength = await page.evaluate(() => history.length);
   await expect(advanced).toHaveAttribute("aria-expanded", "true");
   const csv = page.getByRole("button", { name: "Export CSV" });
   await expect(csv).toBeVisible();
@@ -100,10 +111,8 @@ test("a shared range stays editable when its last digit is erased", async ({
   await expect(
     page.getByRole("status").filter({ hasText: "64 / 105 Players" }),
   ).toBeVisible();
-  await page.goBack();
-  await expect(minimum).toHaveValue("4");
-  await page.goForward();
-  await expect(minimum).toHaveValue("42");
+  await expect(page).toHaveURL(/rankMin=42$/);
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
   await advanced.press("Enter");
   await expect(minimum).toBeHidden();
   await advanced.press("Enter");

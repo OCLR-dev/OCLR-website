@@ -28,6 +28,21 @@ function subscribe(callback: () => void) {
 }
 const browserQuery = () => window.location.search.slice(1);
 
+function writeDirectoryQuery(
+  params: URLSearchParams,
+  history: "push" | "replace",
+) {
+  const query = params.toString();
+  const search = query ? `?${query}` : "";
+  const location = window.location;
+  if (search === location.search) return;
+
+  const href = `${location.pathname}${search}${location.hash}`;
+  if (history === "replace") window.history.replaceState(null, "", href);
+  else window.history.pushState(null, "", href);
+  window.dispatchEvent(new Event(changeEvent));
+}
+
 export function usePlayerDirectory<T extends DirectoryPlayer>(
   players: T[],
   {
@@ -59,19 +74,22 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
     otrLoading &&
     Boolean(state.otrMin || state.otrMax || state.sort.startsWith("otr-"));
   function setView(nextView: "cards" | "list") {
-    const next = new URLSearchParams(query);
+    const next = new URLSearchParams(window.location.search);
     if (nextView === "list") next.set("view", "list");
     else next.delete("view");
-    const nextQuery = next.toString();
-    window.history.pushState(
-      null,
-      "",
-      `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`,
-    );
-    window.dispatchEvent(new Event(changeEvent));
+    writeDirectoryQuery(next, "push");
   }
-  function update(values: Partial<typeof state>, reset = false) {
-    const next = new URLSearchParams(query);
+  function update(
+    values: Partial<typeof state>,
+    {
+      history = "push",
+      reset = false,
+    }: {
+      history?: "push" | "replace";
+      reset?: boolean;
+    } = {},
+  ) {
+    const next = new URLSearchParams(window.location.search);
     // Retain edition/preview context and unrelated legacy display parameters.
     if (reset) {
       filterKeys.forEach((key) => next.delete(key));
@@ -89,13 +107,7 @@ export function usePlayerDirectory<T extends DirectoryPlayer>(
     next.delete("ranked");
     next.delete("hasPp");
     next.delete("page");
-    const nextQuery = next.toString();
-    window.history.pushState(
-      null,
-      "",
-      `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`,
-    );
-    window.dispatchEvent(new Event(changeEvent));
+    writeDirectoryQuery(next, history);
   }
   return {
     state,
@@ -199,7 +211,7 @@ export function PlayerDirectoryTools({
       state[`${metric}Max`] ||
       metric === editingMetric,
   );
-  const reset = () => update({}, true);
+  const reset = () => update({}, { reset: true });
   const roleLabel = (role: string) =>
     Object.hasOwn(roleLabels, role) ? roleLabels[role] : role;
   const field = (
@@ -218,7 +230,12 @@ export function PlayerDirectoryTools({
         }
         placeholder={bound === "Min" ? tr("Min") : tr("Max")}
         value={state[`${metric}${bound}`]}
-        onChange={(e) => update({ [`${metric}${bound}`]: e.target.value })}
+        onChange={(e) =>
+          update(
+            { [`${metric}${bound}`]: e.target.value },
+            { history: "replace" },
+          )
+        }
         aria-invalid={errors.includes(metric) || undefined}
         aria-describedby={errors.length ? `${id}-errors` : undefined}
       />
@@ -235,7 +252,9 @@ export function PlayerDirectoryTools({
                 type="search"
                 maxLength={200}
                 value={state.q}
-                onChange={(e) => update({ q: e.target.value })}
+                onChange={(e) =>
+                  update({ q: e.target.value }, { history: "replace" })
+                }
                 placeholder={
                   teamFilters
                     ? tr("Username, osu! ID or team")
