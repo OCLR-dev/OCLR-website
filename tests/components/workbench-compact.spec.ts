@@ -89,6 +89,27 @@ test("opens all mods with jump links and keeps the BID beside the beatmap identi
   await expect(first).toHaveCount(0);
 });
 
+test("keeps search and sorting usable in an empty mod category", async ({
+  page,
+}) => {
+  await page.goto("/workbench-compact?locale=en&mixedMods");
+  const filter = page.getByRole("region", { name: "Filter and sort" });
+  const search = filter.getByRole("searchbox");
+  const sort = filter.getByRole("combobox", { name: "Sort candidates" });
+  await expect(search).toBeVisible();
+
+  await page.getByRole("tab", { name: "TB (0)", exact: true }).click();
+  await expect(page.getByText("No candidate maps yet.")).toBeVisible();
+  await search.fill("5722292");
+  await sort.selectOption("sr_desc");
+
+  await page.getByRole("tab", { name: "All mods (2)", exact: true }).click();
+  await expect(search).toHaveValue("5722292");
+  await expect(sort).toHaveValue("sr_desc");
+  await expect(page.getByRole("article", { name: "BID 5722292" })).toBeVisible();
+  await expect(page.getByRole("article", { name: "BID 5722291" })).toHaveCount(0);
+});
+
 test("renders uniform mod-tinted stat tiles and compares FM base stats with HD and HR", async ({
   page,
 }) => {
