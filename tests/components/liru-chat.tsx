@@ -1,4 +1,5 @@
 import "../../src/app/globals.css";
+import "../../src/app/public-tournament.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";

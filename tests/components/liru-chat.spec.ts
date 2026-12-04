@@ -256,6 +256,40 @@ test("stop a pending turn, retry with sources, and start fresh in another editio
   await expect(page.getByRole("log", { includeHidden: true })).toBeEmpty();
 });
 
+test("the avatar-only launcher animates the chat in both directions", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/liru-chat?guest");
+  const launcher = page.getByRole("button", { name: "Ask Liru" });
+  const popup = page.locator('[popover][role="dialog"]');
+  await expect(launcher).toBeEmpty();
+  await expect(launcher.locator("img")).toBeVisible();
+  await popup.evaluate((element: HTMLElement) => {
+    element.addEventListener("transitionrun", (event) => {
+      if (event.target !== element || event.propertyName !== "opacity") return;
+      element.dataset.motion = element.matches(":popover-open")
+        ? "opening"
+        : "closing";
+    });
+  });
+
+  await launcher.click();
+  await expect(popup).toHaveAttribute("data-motion", "opening");
+  await expect(popup).toHaveCSS("opacity", "1");
+  await popup.getByRole("button", { name: "Close" }).click();
+  await expect(popup).toHaveAttribute("data-motion", "closing");
+  await expect(popup).toBeHidden();
+  await expect(launcher).toBeFocused();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await launcher.press("Enter");
+  await expect(popup).toBeVisible();
+  await expect(popup).toHaveCSS("transition-duration", "0s");
+  await page.keyboard.press("Escape");
+  await expect(popup).toBeHidden();
+});
+
 test("dragging the launcher moves it within reach and leaves chat closed", async ({
   isMobile,
   page,
