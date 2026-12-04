@@ -6183,8 +6183,6 @@ body:has([data-broadcast]) .site-shell {
   width: 3.5rem;
   height: 3.5rem;
   flex-shrink: 0;
-  outline: 1px solid
-    color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
   box-shadow: 0 2px 5px rgb(0 0 0 / 13%);
 }
 .archive-player-id {
@@ -6211,11 +6209,9 @@ body:has([data-broadcast]) .site-shell {
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
   white-space: nowrap;
-  box-shadow: 0 0.15rem 0.45rem rgb(0 0 0 / 20%);
+  box-shadow: none;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    filter 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 .archive-player-id .profile-id-badge-icon {
   width: 0.65rem;
@@ -6229,12 +6225,11 @@ body:has([data-broadcast]) .site-shell {
   background: var(--archive-id-fill);
   border: 1px solid
     color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  box-shadow: 0 0.15rem 0.45rem rgb(0 0 0 / 20%);
+  box-shadow: none;
 }
 .archive-player-id:is(:hover, :focus-visible) {
   transform: none;
   border-color: var(--color-accent);
-  filter: brightness(1.08);
 }
 .themed-site
   .archive-player-card
