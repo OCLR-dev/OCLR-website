@@ -167,3 +167,135 @@
     display: none;
   }
 }
+
+/* Default appearance (Ink Mist Violet): solid violet primary CTA, crisp
+ * outlined social pills, soft lavender milestone chip with rose status dot. */
+:global(html[data-appearance="default"]) .entries {
+  --entry-line: var(--site-border);
+  --entry-accent: var(--site-accent);
+  border-left: 0;
+  padding-left: 0;
+  color: var(--site-foreground);
+}
+:global(html[data-appearance="default"]) .entries .overview {
+  background: var(--site-primary);
+  color: var(--site-on-primary);
+  border: 1.5px solid var(--site-primary);
+  border-radius: 999px;
+  padding: 10px 18px;
+  box-shadow: 0 10px 24px -14px #6b3fd199;
+}
+:global(html[data-appearance="default"]) .entries .overview .iconCell {
+  border-right-color: rgb(255 255 255 / 28%);
+}
+:global(html[data-appearance="default"]) .entries .overview .icon {
+  color: var(--site-on-primary);
+}
+:global(html[data-appearance="default"]) .entries .overview:hover {
+  background: var(--site-primary-hover);
+  border-color: var(--site-primary-hover);
+}
+:global(html[data-appearance="default"]) .entries .contact {
+  background: var(--site-background);
+  color: var(--site-foreground);
+  border: 1.5px solid var(--site-foreground);
+  border-radius: 999px;
+  padding: 9px 16px;
+}
+:global(html[data-appearance="default"]) .entries .contact .icon {
+  color: var(--site-accent);
+}
+:global(html[data-appearance="default"]) .entries .contact:hover {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+  color: var(--site-accent-strong);
+}
+:global(html[data-appearance="default"]) .entries .registration {
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  border: 1px solid var(--site-border);
+  border-radius: 14px;
+  padding: 10px 16px;
+}
+:global(html[data-appearance="default"]) .entries .registration .icon {
+  color: var(--site-accent);
+}
+:global(html[data-appearance="default"]) .entries .registration:hover {
+  background: var(--site-raised);
+  border-color: var(--site-accent);
+}
+:global(html[data-appearance="default"]) .deadline {
+  color: var(--site-muted);
+  border-left-color: var(--site-border);
+}
+:global(html[data-appearance="default"]) .status {
+  color: var(--site-accent-strong);
+}
+:global(html[data-appearance="default"]) .status[data-current="true"] {
+  color: var(--site-highlight);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:global(html[data-appearance="default"]) .status[data-current="true"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+:global(html[data-appearance="default"])
+  .entries
+  :is(.contact, .overview, .registration):focus-visible {
+  outline: 2px solid var(--site-focus);
+  outline-offset: 3px;
+}
+:global(html[data-appearance="default"][data-theme="dark"]) .entries .contact {
+  background: #1e1935cc;
+  border-color: var(--site-control-border);
+}
+:global(html[data-appearance="default"][data-theme="dark"])
+  .entries
+  .contact:hover {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+}
+:global(html[data-appearance="default"][data-theme="dark"]) .entries .overview {
+  box-shadow: 0 10px 24px -14px #05030bcc;
+}
+@media (max-width: 760px) {
+  /* Preserve identical 4-row mobile geometry while matching the light/dark
+   * Ink Mist Violet palette. */
+  :global(html[data-appearance="default"]) .entries .contact,
+  :global(html[data-appearance="default"]) .entries .overview,
+  :global(html[data-appearance="default"]) .entries .registration {
+    grid-template-columns: 16px minmax(0, 1fr);
+    min-height: 36px;
+    gap: 5px;
+    padding: 4px;
+    border-width: 1px;
+    border-radius: 0.65rem;
+    font-size: 0.75rem;
+    box-shadow: none;
+  }
+  :global(html[data-appearance="default"]) .entries .contact,
+  :global(html[data-appearance="default"]) .entries .registration {
+    background: #faf8fdeb;
+    border-color: #d6cbe8;
+    color: #1b1530;
+  }
+  :global(html[data-appearance="default"]) .entries .overview {
+    background: var(--site-primary);
+    border-color: var(--site-primary);
+    color: var(--site-on-primary);
+  }
+  :global(html[data-appearance="default"][data-theme="dark"]) .entries .contact,
+  :global(html[data-appearance="default"][data-theme="dark"])
+    .entries
+    .registration {
+    background: #1e1935eb;
+    border-color: #4b4070;
+    color: #f4f1fc;
+  }
+}
