@@ -194,7 +194,7 @@ describe("SelectionWorkbench redesigned UI", () => {
     expect(html).toContain('aria-label="Sort candidates"');
   });
 
-  it("shows the importer and omits filters when there are no candidates", () => {
+  it("shows the importer and filters when there are no candidates", () => {
     const emptyData: SelectionWorkspace = {
       ...populatedData,
       candidates: [],
@@ -212,7 +212,7 @@ describe("SelectionWorkbench redesigned UI", () => {
     );
 
     expect(html).toContain('id="candidate-import-panel"');
-    expect(html).not.toContain('aria-label="Filter and sort"');
+    expect(html).toContain('aria-label="Filter and sort"');
   });
 
   it("abbreviates standard stage names concisely for workbench round badges", () => {
