@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   isBpNotice,
   bpSyncSource,
+  bpFollowUp,
+  isSavedTurnNotice,
   selectionSyncSuperseded,
   isScoreNotice,
   scoreNoticeSource,
@@ -14,6 +16,77 @@ import {
 } from "../components/referee-panel-data";
 import { projectReferee } from "../../src/lib/referee-model";
 describe("BP notification and Mods evidence", () => {
+  it("prepares the next team's decision timer only for a live scored turn", () => {
+    const order = workspace().events[0];
+    const opening = workspace();
+    const plan = bpFollowUp(opening, order);
+    expect(plan.map((item) => item.text)).toEqual([
+      "[OCLR SCORE #1] BP1 | RED 0 - 0 BLUE | Next: BAN RED Red",
+      "!mp timer 60",
+    ]);
+    expect(isSavedTurnNotice(opening, plan[0].text)).toBe(true);
+    const ban = changedWorkspace(true).events.at(-1)!;
+    const consecutiveBans = workspace([order, ban]);
+    consecutiveBans.policy!.steps[1] = consecutiveBans.policy!.steps[2];
+    consecutiveBans.projection = projectReferee({
+      ...consecutiveBans.session!.basis,
+      orders: consecutiveBans.session!,
+      events: consecutiveBans.events,
+    });
+    expect(bpFollowUp(consecutiveBans, ban).map((item) => item.text)).toEqual([
+      "[OCLR SCORE #2] BP2 | RED 0 - 0 BLUE | Next: BAN BLUE Blue",
+      "!mp timer 60",
+    ]);
+    const pick = {
+      ...ban,
+      id: id(711),
+      ordinal: 3,
+      payload: {
+        type: "selection_recorded" as const,
+        kind: "pick" as const,
+        stepIndex: 1,
+        teamId: id(10),
+        entryId: id(101),
+        beatmapId: 10002,
+        category: "NM",
+      },
+    };
+    const win = {
+      ...pick,
+      id: id(712),
+      ordinal: 4,
+      payload: {
+        type: "attempt_resolved" as const,
+        pickId: pick.id,
+        attemptId: pick.id,
+        status: "completed" as const,
+        winnerTeamId: id(10),
+      },
+    };
+    const picked = workspace([order, ban, pick]);
+    expect(bpFollowUp(picked, pick)).toEqual([
+      { step: "prepare_timer", text: "!mp timer 120" },
+    ]);
+    const scored = workspace([order, ban, pick, win]);
+    expect(bpFollowUp(scored, pick)).toEqual([]);
+    expect(bpFollowUp(scored, win)).toEqual([
+      { step: "turn_timer", text: "!mp timer 60" },
+    ]);
+    scored.policy!.steps[2] = {
+      ...scored.policy!.steps[1],
+      actor: "secondPick",
+    };
+    scored.projection = projectReferee({
+      ...scored.session!.basis,
+      orders: scored.session!,
+      events: scored.events,
+    });
+    expect(bpFollowUp(scored, win)).toEqual([
+      { step: "turn_timer", text: "!mp timer 90" },
+    ]);
+    scored.projection.complete = true;
+    expect(bpFollowUp(scored, win)).toEqual([]);
+  });
   it("keeps the fixture's team order and fits safe team names inside the IRC byte limit", () => {
     const setup = changedWorkspace(true);
     const pickId = id(701);

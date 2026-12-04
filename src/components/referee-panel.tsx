@@ -21,7 +21,12 @@ import {
   type RefereeAttempt,
   type RefereeEvent,
 } from "@/lib/referee-model";
-import { bpSyncSource } from "@/lib/referee-sync";
+import {
+  bpSyncSource,
+  bpTurnNotice,
+  decisionTimer,
+  pickPreparationTimer,
+} from "@/lib/referee-sync";
 import { refereeTeamSide } from "@/lib/referee-team-side";
 import { refereeCommands } from "@/lib/referee-commands";
 import { RefereeIrc } from "./referee-irc";
@@ -45,6 +50,47 @@ type Action = RefereeCommand extends infer C
     ? Omit<C, "requestKey" | "expectedRevision" | "dependencyFingerprint">
     : never
   : never;
+function SequenceMessage({
+  text,
+  label,
+  prepare,
+}: {
+  text: string;
+  label?: string;
+  prepare: (text: string) => void;
+}) {
+  const tr = useAppTranslations();
+  const [feedback, setFeedback] = useState("");
+  async function copy() {
+    prepare(text);
+    try {
+      await navigator.clipboard.writeText(text);
+      setFeedback(tr("Copied"));
+    } catch {
+      setFeedback(
+        tr("Clipboard unavailable. Select the command and copy it manually."),
+      );
+    }
+  }
+  return (
+    <div className={styles.sequenceMessage}>
+      <span>
+        {label && <small>{label} · </small>}
+        <code>{text}</code>
+      </span>
+      <button
+        type="button"
+        className="secondary"
+        aria-label={`${tr("Copy command")} · ${text}`}
+        onClick={copy}
+      >
+        {tr("Copy command")}
+      </button>
+      {feedback && <small role="status">{feedback}</small>}
+    </div>
+  );
+}
+
 export function RefereePanel({
   data: initial,
   slug,
@@ -463,6 +509,10 @@ export function RefereePanel({
   const previewOrders = showOrderEditor
     ? { firstBanTeamId: banTeamId, firstPickTeamId: firstPick || null }
     : appliedOrders;
+  const previewSteps =
+    data.policy?.steps
+      .map((step, index) => ({ step, index }))
+      .filter(({ step }) => !previewSkipsBans || step.kind !== "ban") ?? [];
   const redTeam = data.teams.find(
     (team) => team.id === data.fixture.homeTeamId,
   );
@@ -1303,14 +1353,23 @@ export function RefereePanel({
                   role="list"
                   aria-label={tr("Preview Ban / Pick sequence")}
                 >
-                  {data.policy.steps.map((step, index) => {
-                    if (previewSkipsBans && step.kind === "ban") return null;
+                  {previewSteps.map(({step, index}, position) => {
                     const actor = resolveRefereeActor(
                       step.actor,
                       previewOrders,
                       data.teams.map((t) => t.id),
                     );
                     const side = refereeTeamSide(data.fixture, actor);
+                    const turn = bpTurnNotice(
+                      data,
+                      { index, kind: step.kind, teamId: actor },
+                      state.score,
+                    );
+                    const previous = previewSteps[position - 1]?.step;
+                    const timer = decisionTimer(
+                      step.kind,
+                      !!previous && previous.kind !== "ban",
+                    );
                     return (
                       <li
                         key={index}
@@ -1333,6 +1392,34 @@ export function RefereePanel({
                               ? ` · ${step.tiedAt}:${step.tiedAt}`
                               : ""}
                           </span>
+                          <div className={styles.sequenceMessages}>
+                            {turn && (
+                              <SequenceMessage
+                                key={turn}
+                                text={turn}
+                                prepare={prepareCommand}
+                              />
+                            )}
+                            {timer && (
+                              <SequenceMessage
+                                key={timer}
+                                text={timer}
+                                label={tr(
+                                  step.kind === "ban"
+                                    ? "Ban timer"
+                                    : "Pick timer",
+                                )}
+                                prepare={prepareCommand}
+                              />
+                            )}
+                            {step.kind !== "ban" && (
+                              <SequenceMessage
+                                text={pickPreparationTimer}
+                                label={tr("Preparation timer")}
+                                prepare={prepareCommand}
+                              />
+                            )}
+                          </div>
                         </div>
                       </li>
                     );

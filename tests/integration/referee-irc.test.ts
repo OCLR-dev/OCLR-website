@@ -396,6 +396,48 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, request);
     return { picked, request };
   }
+  it("announces the applied opening turn, starts one Ban timer and allows manual recovery from the preview", async () => {
+    bpSync = true;
+    scoreNotices = true;
+    await sync();
+    const w = await refereeWorkspace(referee, "test-cup", fixtureId);
+    const input = {
+      action: "set_order",
+      firstBanTeamId: w.teams[1].id,
+      firstPickTeamId: w.teams[0].id,
+      expectedRevision: w.session!.revision,
+      dependencyFingerprint: w.dependencyFingerprint,
+      requestKey: randomUUID(),
+    };
+    await refereeCommand(referee, "test-cup", fixtureId, input);
+    await refereeCommand(referee, "test-cup", fixtureId, input);
+    const turn = (await sync()).command!;
+    expect(turn.text).toContain(
+      `BP1 | RED 0 - 0 BLUE | Next: BAN BLUE ${w.teams[1].name}`,
+    );
+    const timer = (await sync([{ commandId: turn.id, status: "notified" }]))
+      .command!;
+    expect(timer).toMatchObject({ text: "!mp timer 60", target: "#mp_123" });
+    await sync([{ commandId: timer.id, status: "failed" }]);
+    const manual = (text: string) =>
+      refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {
+        action: "queue",
+        text,
+        requestKey: randomUUID(),
+      });
+    await expect(
+      manual(turn.text.replace("BAN BLUE", "BAN RED")),
+    ).rejects.toMatchObject({ status: 400 });
+    await manual(turn.text);
+    const replay = (await sync()).command!;
+    expect(replay.text).toBe(turn.text);
+    await sync([{ commandId: replay.id, status: "notified" }]);
+    expect(
+      (await refereeIrcView(referee, "test-cup", fixtureId)).commands.map(
+        (c) => c.status,
+      ),
+    ).toEqual(["notified", "failed", "notified"]);
+  });
   it.each([false, true])(
     "sends a saved score once and skips superseded outcomes (named: %s)",
     async (named) => {
@@ -428,6 +470,7 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
       scoreNotices = true;
       namedScoreNotices = named;
       expect((await sync()).command).toBeNull();
+      expect((await sync()).command).toBeNull(); // superseded timer
       const notice = (await sync()).command!;
       expect(notice.target).toBe("#mp_123");
       const red = named ? picked.teams[0].name : "RED";
@@ -437,23 +480,24 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
       );
       expect(
         (await sync([{ commandId: notice.id, status: "notified" }])).command,
-      ).toBeNull();
+      ).toMatchObject({ text: "!mp timer 60" });
       expect(
         (await refereeIrcView(referee, "test-cup", fixtureId)).commands.map(
           (c) => c.status,
         ),
-      ).toEqual(["failed", "notified"]);
+      ).toEqual(["failed", "failed", "notified", "sending"]);
     },
   );
   it("queues one ordered notice/map/Mods plan per saved Pick and never records BP twice", async () => {
     const { picked, request } = await autoPick();
     const replay = await parseIrcResponse(await post(fixtureId, request));
-    expect(replay.commands).toHaveLength(3);
+    expect(replay.commands).toHaveLength(4);
     let state = await refereeIrcView(referee, "test-cup", fixtureId);
     expect(state.commands.map((c) => c.text)).toEqual([
       expect.stringMatching(/^\[OCLR BP #/),
       "!mp map 10002 0",
       "!mp mods NF",
+      "!mp timer 120",
     ]);
     const notice = (await sync()).command!;
     const map = (await sync([{ commandId: notice.id, status: "notified" }]))
@@ -505,12 +549,13 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
           ],
         )
       ).command,
-    ).toBeNull();
+    ).toMatchObject({ text: "!mp timer 120" });
     state = await refereeIrcView(referee, "test-cup", fixtureId);
     expect(state.commands.map((c) => c.status)).toEqual([
       "notified",
       "confirmed",
       "confirmed",
+      "sending",
     ]);
     expect(state.workspace.events).toEqual(picked.workspace.events);
   });
@@ -534,6 +579,7 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
     expect(replay.commands.map((c) => c.text)).toEqual([
       notice.text,
       "!mp map 10001 0",
+      expect.stringContaining("Next: PICK"),
     ]);
     const picked = await saveSelection();
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {
@@ -578,9 +624,11 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
         ])
       ).command,
     ).toBeNull();
+    expect((await sync()).command).toBeNull();
     const state = await refereeIrcView(referee, "test-cup", fixtureId);
     expect(state.commands.map((c) => c.status)).toEqual([
       "notified",
+      "failed",
       "failed",
       "failed",
     ]);
@@ -598,7 +646,7 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
       action: "sync_selection",
       eventId: undone.receipt.eventId,
     });
-    for (let i = 0; i < 3; i++) expect((await sync()).command).toBeNull();
+    for (let i = 0; i < 4; i++) expect((await sync()).command).toBeNull();
     expect((await sync()).command!.text).toContain("WITHDRAW PICK NM2");
   });
   it("requires current-client capability, rejects forged notices and does not treat a notice receipt as a map receipt", async () => {

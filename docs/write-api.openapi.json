@@ -34497,7 +34497,10 @@
                                     "enum": [
                                       "notice",
                                       "map",
-                                      "mods"
+                                      "mods",
+                                      "turn",
+                                      "turn_timer",
+                                      "prepare_timer"
                                     ]
                                   },
                                   "predecessorId": {

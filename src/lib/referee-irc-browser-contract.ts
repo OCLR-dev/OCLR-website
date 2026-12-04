@@ -1,3 +1,4 @@
+import { bpSyncSteps } from "./referee-sync";
 import { z } from "zod";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import { ircMessageSchema, ircQueueSchema } from "./referee-irc-model";
@@ -38,7 +39,7 @@ const commands = z
         .object({
           eventId: z.uuid(),
           selectionId: z.uuid(),
-          step: z.enum(["notice", "map", "mods"]),
+          step: z.enum(bpSyncSteps),
           predecessorId: z.uuid().nullable(),
           withdrawn: z.boolean(),
         })

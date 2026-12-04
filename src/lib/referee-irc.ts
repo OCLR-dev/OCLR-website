@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, ne, notLike, or } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { and, eq, inArray, ne, notLike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   refereeIrcCommands as commands,
@@ -25,10 +25,15 @@ import {
   assertRefereeRoomClosable,
   expireIrcCommands,
   lockRefereeIrc,
+  queueBpPlan,
 } from "./referee-irc-transaction";
 import { validateRefereeAction } from "./referee-model";
 import {
   bpSyncSource,
+  bpFollowUp,
+  isSavedTurnNotice,
+  isScoreNotice,
+  type BpPlanItem,
   scoreNoticePrefix,
   selectionSyncSuperseded,
 } from "./referee-sync";
@@ -127,9 +132,7 @@ export async function refereeIrcBrowserCommand(
         teams: w.teams,
         selectedMap: source.map,
       });
-      const plan: { step: "notice" | "map" | "mods"; text: string }[] = [
-        { step: "notice", text: source.text },
-      ];
+      const plan: BpPlanItem[] = [{ step: "notice", text: source.text }];
       // A late Ban sync can announce history, but must not switch the room
       // back after the referee has moved on to another map.
       const isBan = source.selection.kind === "ban";
@@ -148,39 +151,18 @@ export async function refereeIrcBrowserCommand(
           plan.push({ step, text });
         }
       }
-      const [last] = await tx
-        .select({ createdAt: commands.createdAt })
-        .from(commands)
-        .where(eq(commands.connectionId, c.id))
-        .orderBy(desc(commands.createdAt))
-        .limit(1);
-      const baseTime = Math.max(
-        Date.now(),
-        (last?.createdAt.getTime() ?? 0) + 1,
+      plan.push(...bpFollowUp(w, source.event));
+      await queueBpPlan(
+        tx,
+        c,
+        actor.osuId,
+        {
+          eventId: source.event.id,
+          selectionId: source.selectionId,
+          withdrawn: source.withdrawn,
+        },
+        plan,
       );
-      let predecessorId: string | null = null;
-      for (const [index, item] of plan.entries()) {
-        const id = randomUUID();
-        await tx.insert(commands).values({
-          id,
-          fixtureId,
-          connectionId: c.id,
-          actorId: actor.osuId,
-          requestKey: index === 0 ? action.eventId : id,
-          requestHash: digest({ eventId: action.eventId, step: item.step }),
-          text: item.text,
-          target: `#mp_${c.roomId}`,
-          createdAt: new Date(baseTime + index),
-          automation: {
-            eventId: action.eventId,
-            selectionId: source.selectionId,
-            withdrawn: source.withdrawn,
-            step: item.step,
-            predecessorId,
-          },
-        });
-        predecessorId = id;
-      }
       return readRefereeIrcState(tx, actor, slug, fixtureId);
     }
     const [prior] = await tx
@@ -227,7 +209,10 @@ export async function refereeIrcBrowserCommand(
               inArray(commands.status, ["queued", "sending", "sent"]),
               or(
                 ne(commands.status, "queued"),
-                notLike(commands.text, `${scoreNoticePrefix}%`),
+                and(
+                  notLike(commands.text, `${scoreNoticePrefix}%`),
+                  sql`${commands.automation}->>'step' IS DISTINCT FROM 'turn_timer'`,
+                ),
               ),
             ),
           )
@@ -240,7 +225,14 @@ export async function refereeIrcBrowserCommand(
     if (
       !(c.roomId === 0
         ? allowedMakeCommand(action.text) && !action.selection
-        : allowedIrcCommand(action.text))
+        : allowedIrcCommand(action.text) ||
+          (!action.selection &&
+            c.bpSync &&
+            isScoreNotice(action.text) &&
+            isSavedTurnNotice(
+              await readRefereeWorkspace(tx, actor, slug, fixtureId),
+              action.text,
+            )))
     )
       throw new HttpError(
         400,
