@@ -130,6 +130,8 @@ the separate organizer/live-provider acceptance still tracked by #498 and IRC
 
 點擊後先以 no-store 取得目前工作區，再使用最新 revision／dependencyFingerprint 呼叫既有 `reconfirm_dependencies`。依賴已相符時只更新畫面，不新增核對事件。已有生效的選禁步驟時保留記錄並提示先撤銷，沒有批次撤銷或覆寫。只讀／模擬／不確定儲存結果時停用；未知結果沿用同一 requestKey 重試，版本衝突仍由伺服器拒絕。
 
+已有核准賽果的對局顯示已核准狀態，並可查看保存的 Ban／Pick 與逐圖紀錄。裁判頁只對仍需核對配置的對局提示撤回。
+
 沿用現有三語訊息及 MainSheet 明暗外觀。合成互動、隔離資料庫及畫面證據見 [#766 驗證](verification/issue-766/README.md)。真實網站部署／桌面瀏覽器聯調另行驗收。
 
 ## 復原撤回的選禁（#1281）

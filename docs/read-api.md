@@ -527,6 +527,10 @@ aliases and osu! IDs. Keep `ratings=1` on subsequent collection pages.
 Omitting the parameter retains the archive-only statistics response. The
 individual edition player resource still returns the archive record.
 
+Contract 1.58.0 adds `fixture.hasApprovedResult` to the referee workspace when
+the fixture has a saved approval. The referee panel uses this optional flag to
+show approved history without prompting for a configuration recheck.
+
 Contract 1.54.0 replaces the player-evaluation code vocabulary with the
 [current upstream names](yumu-rating.md#player-evaluation-194). The 11 base
 categories are now `BC`, `CA`, `MF`, `SP`, `WR`, `OR`, `CO`, `SU`, `LI`, `NO`

@@ -25,6 +25,7 @@ import {
   tournamentRounds,
   refereeSessions,
   resultAuditEvents,
+  resultRevisions,
   staffRoles,
   users,
 } from "../../src/db/schema";
@@ -623,6 +624,41 @@ describe.skipIf(!url)("private persistent referee workspace", () => {
     await expect(command({ action: "restore_last" })).rejects.toMatchObject({
       status: 409,
     });
+  });
+  it("reports approved result history without replacing stale referee evidence", async () => {
+    await configure();
+    await command({ action: "record_selection", entryId: w.maps[0].id });
+    const saved = w;
+    await db()
+      .insert(matchResults)
+      .values({ fixtureId, state: "submitted", currentRevision: 1 });
+    await db().insert(resultRevisions).values({
+      fixtureId,
+      revision: 1,
+      proposal: {},
+      createdBy: referee.osuId,
+    });
+    await db()
+      .update(tournamentRounds)
+      .set({ version: sql`${tournamentRounds.version} + 1` })
+      .where(eq(tournamentRounds.id, w.round.id));
+    w = await refereeWorkspace(referee, "test-cup", fixtureId);
+    expect(w.fixture.hasApprovedResult).toBeUndefined();
+    await db()
+      .update(resultRevisions)
+      .set({ approvedBy: admin.osuId, approvedAt: new Date() })
+      .where(eq(resultRevisions.fixtureId, fixtureId));
+
+    w = await refereeWorkspace(referee, "test-cup", fixtureId);
+    expect(w.fixture.hasApprovedResult).toBe(true);
+    expect(extendedSchemas.refereeWorkspace.parse(w)).toEqual(w);
+    expect(w.dependencyFingerprint).not.toBe(saved.dependencyFingerprint);
+    expect(w.session).toEqual(saved.session);
+    expect(w.events).toEqual(saved.events);
+    expect(w.projection).toEqual(saved.projection);
+    await expect(
+      command({ action: "reconfirm_dependencies" }),
+    ).rejects.toMatchObject({ status: 409 });
   });
   it("records multiphase selection, opposite-side wins, ties, replay, corrections and reverse undo without official writes", async () => {
     const before = await db()
