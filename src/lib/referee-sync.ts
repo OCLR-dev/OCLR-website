@@ -19,9 +19,9 @@ type Turn = {
   kind: "ban" | "pick" | "tb";
   teamId: string | null;
 };
-export function decisionTimer(kind: Turn["kind"], afterResult: boolean) {
+export function decisionTimer(kind: Turn["kind"], openingTurn: boolean) {
   if (kind === "ban") return "!mp timer 60";
-  return kind === "pick" && afterResult ? "!mp timer 90" : null;
+  return kind === "pick" && !openingTurn ? "!mp timer 90" : null;
 }
 
 function nextPrompt(w: RefereeWorkspace, step: Turn) {
@@ -125,7 +125,7 @@ export function bpFollowUp(
   const plan: BpPlanItem[] = afterResult
     ? []
     : [{ step: "turn", text: notice }];
-  const timer = decisionTimer(next.kind, afterResult);
+  const timer = decisionTimer(next.kind, p.type === "order_set");
   if (timer) plan.push({ step: "turn_timer", text: timer });
   return plan;
 }

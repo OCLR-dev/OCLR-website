@@ -1365,11 +1365,7 @@ export function RefereePanel({
                       { index, kind: step.kind, teamId: actor },
                       state.score,
                     );
-                    const previous = previewSteps[position - 1]?.step;
-                    const timer = decisionTimer(
-                      step.kind,
-                      !!previous && previous.kind !== "ban",
-                    );
+                    const timer = decisionTimer(step.kind, position === 0);
                     return (
                       <li
                         key={index}
