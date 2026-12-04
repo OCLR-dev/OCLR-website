@@ -575,19 +575,25 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
       await page.getByRole("searchbox").fill("");
       await mods.getByRole("tab", { name: "DT", exact: true }).click();
       await mods.getByRole("tab").first().click();
-      const opener = page.locator(".map-open-button").first();
-      await opener.click();
-      const dialog = page.getByRole("dialog");
+      const card = page.locator(".map-browse-card").first();
+      await expect(card.locator(".map-open-button")).toHaveAttribute(
+        "href",
+        "https://osu.ppy.sh/beatmaps/880000",
+      );
+      const preview = card.locator(".map-card-cover a");
+      await preview.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.locator("dialog[data-beatmap-image-preview]");
       await expect(dialog).toBeVisible();
-      await expect(
-        dialog.locator('a[href="https://osu.ppy.sh/beatmaps/880000"]'),
-      ).toBeVisible();
+      await expect(dialog.locator("img")).toHaveAttribute(
+        "src",
+        /\/covers\/fullsize\.jpg$/,
+      );
       await page.keyboard.press("Escape");
-      await expect(opener).toBeFocused();
+      await expect(preview).toBeFocused();
       await expect(
         page.locator('a[href="/tournaments/synthetic/mappools?pool=pool-1"]'),
       ).toBeVisible();
-      const card = page.locator(".map-browse-card").first();
       const bounds = await card.evaluate((node) => {
         const cover = node
           .querySelector(".map-card-cover")!
@@ -603,16 +609,26 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
           coverWidth: cover.width,
           coverHeight: cover.height,
           copyTop: copy.top,
+          copyBottom: copy.bottom,
         };
       });
+      expect(bounds.coverWidth / bounds.coverHeight).toBeCloseTo(16 / 9, 1);
       if (info.project.name === "mobile") {
         expect(bounds.copyTop).toBeGreaterThanOrEqual(bounds.coverBottom - 1);
-        expect(bounds.coverWidth / bounds.coverHeight).toBeCloseTo(16 / 9, 1);
       } else {
         expect(bounds.copyLeft).toBeGreaterThanOrEqual(bounds.coverRight - 1);
-        expect(bounds.copyTop).toBeCloseTo(bounds.coverTop, 0);
+        expect(bounds.coverTop + bounds.coverBottom).toBeCloseTo(
+          bounds.copyTop + bounds.copyBottom,
+          0,
+        );
         expect(bounds.coverWidth).toBeGreaterThanOrEqual(200);
       }
+      const coverImage = card.locator(".map-card-cover img");
+      await expect(coverImage).toHaveCSS("object-fit", "contain");
+      await expect(coverImage).toHaveAttribute(
+        "src",
+        /\/covers\/fullsize\.jpg$/,
+      );
       expect(
         await card.evaluate((node) =>
           parseFloat(getComputedStyle(node, "::before").width),

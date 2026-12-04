@@ -902,11 +902,12 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
   max-height: none;
   min-height: 0;
   background: var(--site-tint);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 .map-card-cover .beatmap-cover img {
   height: 100%;
   width: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .map-slot-badge,
 .map-card-id {
@@ -981,7 +982,7 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
 .map-browse-card--band {
   position: relative;
   isolation: isolate;
-  grid-template-columns: clamp(200px, 19.55%, 300px) minmax(0, 1fr);
+  grid-template-columns: clamp(200px, 24%, 300px) minmax(0, 1fr);
   align-items: stretch;
   gap: 0;
   min-height: 9.75rem;
@@ -1012,7 +1013,6 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
 }
 .map-browse-card--band .map-card-cover {
   z-index: 1;
-  align-self: stretch;
   overflow: visible;
   /* Take the radius from the outer card so themed radii stay in sync. */
   border-radius: inherit;
@@ -1033,10 +1033,6 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
   background: var(--map-star, var(--site-accent));
 }
 .map-browse-card--band .map-card-cover .beatmap-cover {
-  position: relative;
-  height: 100%;
-  aspect-ratio: auto;
-  overflow: hidden;
   /* Left corners stay rounded so the star plate shows through them. */
   border-radius: inherit;
 }
@@ -2493,10 +2489,6 @@ body:has(dialog[open].map-dialog) {
   }
   .map-browse-card--band .map-card-cover {
     min-height: 0;
-  }
-  .map-browse-card--band .map-card-cover .beatmap-cover {
-    height: auto;
-    aspect-ratio: 16 / 9;
   }
   .map-browse-card--band .map-card-copy {
     padding: 0.85rem 0.9rem 1rem;

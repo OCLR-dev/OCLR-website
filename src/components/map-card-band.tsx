@@ -161,6 +161,7 @@ export function MapCardBand({
           coverPath={coverPath}
           backgroundSetId={backgroundSetId}
           fallbackSetId={originalSetId}
+          variant="card"
           preview
         />
       )}
