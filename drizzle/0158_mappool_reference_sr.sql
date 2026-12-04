@@ -1,0 +1,2 @@
+ALTER TABLE "mappools" ADD COLUMN "reference_sr" double precision;--> statement-breakpoint
+ALTER TABLE "mappools" ADD CONSTRAINT "mappool_reference_sr_valid" CHECK ("mappools"."reference_sr" >= 0 AND "mappools"."reference_sr" < 'Infinity'::float8);

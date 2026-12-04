@@ -116,6 +116,7 @@ export type StaffWorkspaceReadContracts = {
     rounds: (RoundSummary & { version: number })[];
     pools: (LabelledId & { roundId: string } & PoolRules & {
         version: number;
+        referenceSr?: number | null;
         publishedAt: Date | null;
         lockedAt: Date | null;
         selectionLockedAt: Date | null;

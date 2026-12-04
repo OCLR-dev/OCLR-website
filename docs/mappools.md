@@ -89,6 +89,8 @@ Published maps appear directly at `/tournaments/[edition]/mappools`. Following t
 
 Admin and Mappooler assignments grant access to `/admin/tournaments/[edition]/mappools`. Create independently named/ordered rounds under Group Stage or Knockout Stage, then draft pools. NM/HD/HR/DT/FM/TB slots have database-unique category/index positions. Changing category/index, replacing/removing a map, reordering, refreshing metadata and publishing are automatically audited and require the current pool version. Routine saves apply directly; publication and removal retain explicit confirmation. Conflicting edits return 409 and refresh the editor.
 
+**Pool settings** accepts an optional reference star rating (SR) for each pool. Enter a nonnegative number, or clear the field and save to remove the rating. The saved value is visible in the staff workspace and follows the pool's settings lock and audit rules. Apply migration `0158_mappool_reference_sr` before serving the updated editor.
+
 Set **Free Mod** or **Force Mod** and any approved restrictions in **Tournament
 settings → General → Mappool FM policy**. The policy applies to every saved pool
 in the edition and to practice and result review. A tournament administrator

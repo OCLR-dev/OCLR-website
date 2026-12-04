@@ -6559,6 +6559,13 @@
               },
               "fmRestrictions": { "type": "string" },
               "version": { "type": "number" },
+              "referenceSr": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "null" },
+                  { "type": "number" }
+                ]
+              },
               "publishedAt": {
                 "anyOf": [
                   { "type": "null" },

@@ -1120,6 +1120,7 @@ export const mappools = pgTable(
     editionSlug: text("edition_slug").notNull(),
     roundId: uuid("round_id").notNull(),
     name: text("name").notNull(),
+    referenceSr: doublePrecision("reference_sr"),
     // Kept for legacy practice records and migration history.
     fmMode: fmMode("fm_mode"),
     fmRestrictions: text("fm_restrictions").notNull().default(""),
@@ -1142,6 +1143,10 @@ export const mappools = pgTable(
     unique("pool_id_edition_unique").on(t.id, t.editionSlug),
     unique("pool_id_round_edition_unique").on(t.id, t.roundId, t.editionSlug),
     index("pool_public_edition_idx").on(t.editionSlug, t.publishedAt),
+    check(
+      "mappool_reference_sr_valid",
+      sql`${t.referenceSr} >= 0 AND ${t.referenceSr} < 'Infinity'::float8`,
+    ),
   ],
 );
 export const mappoolShowcaseRecordings = pgTable("mappool_showcase_recordings", {

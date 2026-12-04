@@ -7,6 +7,33 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("saves or clears an optional reference SR without submitting invalid input", async ({
+  page,
+}) => {
+  const saved: (number | null)[] = [];
+  await page.route("**/api/admin/tournaments/synthetic/mappools", (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.action).toBe("pool_settings");
+    saved.push(body.referenceSr);
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/mappool-actions");
+  await page.getByRole("tab", { name: "Pool settings" }).click();
+  const sr = page.getByRole("spinbutton", {
+    name: "Reference star rating (SR, optional)",
+  });
+  const save = page.getByRole("button", { name: "Save pool settings" });
+  await expect(sr).toHaveValue("");
+  await sr.fill("-1");
+  await expect(save).toBeDisabled();
+  await sr.fill("6.45");
+  await save.click();
+  await expect.poll(() => saved).toEqual([6.45]);
+  await sr.clear();
+  await save.click();
+  await expect.poll(() => saved).toEqual([6.45, null]);
+});
+
 test("publishes and unpublishes only after confirmation using the refreshed version", async ({
   page,
 }) => {

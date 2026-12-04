@@ -797,6 +797,56 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       (await mappoolWorkspace(mapper, edition.slug)).pools[0].version,
     ).toBe(1);
   });
+  it("sets and clears the optional reference SR through versioned pool settings", async () => {
+    const pool = await create();
+    expect(pool.referenceSr).toBeNull();
+    const settings = {
+      ...confirm,
+      action: "pool_settings",
+      poolId: pool.id,
+      expectedVersion: pool.version,
+      name: pool.name,
+    };
+    await expect(
+      mappoolCommand(mapper, edition.slug, { ...settings, referenceSr: -0.1 }),
+    ).rejects.toMatchObject({ status: 400 });
+    const saved = await mappoolCommand(mapper, edition.slug, {
+      ...settings,
+      referenceSr: 6.45,
+    });
+    expect(saved.pools[0].referenceSr).toBe(6.45);
+    await expect(
+      mappoolCommand(mapper, edition.slug, { ...settings, referenceSr: null }),
+    ).rejects.toMatchObject({ status: 409 });
+    const renamed = await mappoolCommand(mapper, edition.slug, {
+      ...settings,
+      expectedVersion: saved.pools[0].version,
+      name: "Synthetic SR pool",
+    });
+    expect(renamed.pools[0].referenceSr).toBe(6.45);
+    await mappoolCommand(mapper, edition.slug, {
+      ...settings,
+      expectedVersion: renamed.pools[0].version,
+      name: renamed.pools[0].name,
+      referenceSr: null,
+    });
+    expect(
+      (await mappoolWorkspace(mapper, edition.slug)).pools[0].referenceSr,
+    ).toBeNull();
+    expect(await auditEvents()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          action: "pool_settings",
+          before: expect.objectContaining({
+            pool: expect.objectContaining({ referenceSr: 6.45 }),
+          }),
+          after: expect.objectContaining({
+            pool: expect.objectContaining({ referenceSr: null }),
+          }),
+        }),
+      ]),
+    );
+  });
   it("inherits the audited edition FM policy and supports replacement, ordering and publication", async () => {
     const pool = await create();
     expect(pool.fmMode).toBe("free_mod");
