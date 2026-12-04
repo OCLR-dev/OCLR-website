@@ -630,8 +630,9 @@ describe.skipIf(!url)("private persistent referee workspace", () => {
     await command({ action: "record_selection", entryId: w.maps[0].id });
     const saved = w;
     await db()
-      .insert(matchResults)
-      .values({ fixtureId, state: "submitted", currentRevision: 1 });
+      .update(matchResults)
+      .set({ state: "submitted", currentRevision: 1 })
+      .where(eq(matchResults.fixtureId, fixtureId));
     await db().insert(resultRevisions).values({
       fixtureId,
       revision: 1,

@@ -1189,7 +1189,10 @@ describe.skipIf(!url)(
         ),
       ).toBe(true);
       await live({ action: "declare_ex", pickId, enabled: false }, referee);
-      await expect(approved(view)).rejects.toMatchObject({ status: 400 });
+      await expect(approved(view)).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringContaining("reviewed proposal"),
+      });
       expect(
         (await matchReview(admin, "test-cup", fixtureId)).current?.approvedAt,
       ).toBeNull();
