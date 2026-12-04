@@ -96,9 +96,7 @@ export function MappoolReplays({
     const achieved = summary.performance?.maxCombo;
     if (achieved === undefined) return tr("Unavailable");
     const maximum = replayBeatmapMaxCombo(entry, summary);
-    return maximum === undefined
-      ? format.number(achieved)
-      : `${format.number(achieved)} / ${format.number(maximum)}`;
+    return `${format.number(achieved)} / ${maximum === undefined ? "—" : format.number(maximum)}`;
   }
   const [loaded, setLoaded] = useState(false),
     [reloading, setReloading] = useState(false);
@@ -685,7 +683,7 @@ export function MappoolReplays({
                           <dd>{grade ?? tr("Unavailable")}</dd>
                         </div>
                         <div className="replay-tele-cell">
-                          <dt>{tr("Max combo")}</dt>
+                          <dt>{tr("Combo")}</dt>
                           <dd>{comboText(item.summary)}</dd>
                         </div>
                         <div

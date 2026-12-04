@@ -233,7 +233,7 @@ for (const operation of ["upload", "delete"] as const) {
         "1,234 / 1,275",
         "Yes",
       ]);
-      await expect(performance.locator("dt").nth(3)).toHaveText("Max combo");
+      await expect(performance.locator("dt").nth(3)).toHaveText("Combo");
     }
     const act = async () => {
       if (operation === "upload") {
