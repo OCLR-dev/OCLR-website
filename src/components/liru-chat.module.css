@@ -2,12 +2,24 @@
    Ask Liru AI Chatbot (Floating Launcher, Popup Dialog & Full-Page Workspace)
    ========================================================================== */
 
+@property --liru-launcher-extension {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 button.launcher.launcher {
   --launcher-size: 46px;
+  --launcher-avatar-size: 34px;
   --launcher-min-x: calc(1rem + env(safe-area-inset-left, 0px));
   --launcher-min-y: calc(1rem + env(safe-area-inset-top, 0px));
+  --launcher-right-inset: calc(1rem + env(safe-area-inset-right, 0px));
+  --launcher-width: min(
+    calc(var(--launcher-size) + var(--liru-launcher-extension, 0px)),
+    calc(100% - var(--launcher-min-x) - var(--launcher-right-inset))
+  );
   --launcher-max-x: calc(
-    100% - var(--launcher-size) - 1rem - env(safe-area-inset-right, 0px)
+    100% - var(--launcher-width) - var(--launcher-right-inset)
   );
   --launcher-max-y: calc(
     100dvh - var(--launcher-size) - 1rem - env(safe-area-inset-bottom, 0px)
@@ -24,22 +36,30 @@ button.launcher.launcher {
     var(--launcher-max-y)
   );
   z-index: 20;
-  display: grid;
-  place-items: center;
-  width: var(--launcher-size);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  width: var(--launcher-width);
   height: var(--launcher-size);
-  padding: 0;
+  padding: 0 calc((var(--launcher-size) - var(--launcher-avatar-size) - 2px) / 2);
   border: 1px solid var(--site-control-border, var(--site-border));
-  border-radius: 50%;
+  border-radius: 999px;
+  overflow: hidden;
   background: var(--site-surface);
   box-shadow: 0 8px 24px var(--site-shadow, rgba(24, 18, 31, 0.18));
   transform: none;
   cursor: pointer;
   user-select: none;
   transition:
+    --liru-launcher-extension 180ms ease,
     background-color 150ms ease,
     border-color 150ms ease,
     box-shadow 150ms ease;
+}
+
+button.launcher.launcher:has(+ .popup:popover-open) {
+  --liru-launcher-extension: 5rem;
 }
 
 button.launcher.launcher:is(:hover, :focus-visible) {
@@ -67,8 +87,9 @@ button.launcher.launcher:focus-visible {
 .launcherAvatar {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  flex: none;
+  width: var(--launcher-avatar-size);
+  height: var(--launcher-avatar-size);
   border-radius: 50%;
   padding: 2px;
   background: linear-gradient(
@@ -79,14 +100,25 @@ button.launcher.launcher:focus-visible {
   pointer-events: none;
 }
 
+.launcherLabel {
+  flex: none;
+  color: var(--site-foreground);
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.launcher:has(+ .popup:popover-open) .launcherLabel {
+  opacity: 1;
+}
+
 @media (max-width: 640px) {
   button.launcher.launcher {
     --launcher-size: 3.25rem;
-  }
-
-  .launcherAvatar {
-    width: 38px;
-    height: 38px;
+    --launcher-avatar-size: 38px;
   }
 }
 
@@ -1036,6 +1068,7 @@ button.launcher.launcher:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   button.launcher.launcher,
+  .launcherLabel,
   .popup.popup button.headerIconBtn,
   .popup.popup button.close,
   .sources summary,

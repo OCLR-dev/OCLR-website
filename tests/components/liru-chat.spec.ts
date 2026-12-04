@@ -256,15 +256,29 @@ test("stop a pending turn, retry with sources, and start fresh in another editio
   await expect(page.getByRole("log", { includeHidden: true })).toBeEmpty();
 });
 
-test("the avatar-only launcher animates the chat in both directions", async ({
+test("the launcher expands and collapses with the chat", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/liru-chat?guest");
   const launcher = page.getByRole("button", { name: "Ask Liru" });
+  const label = launcher.getByText("Ask Liru", { exact: true });
   const popup = page.locator('[popover][role="dialog"]');
-  await expect(launcher).toBeEmpty();
   await expect(launcher.locator("img")).toBeVisible();
+  await expect(label).toHaveCSS("opacity", "0");
+  const collapsed = (await launcher.boundingBox())!;
+  expect(collapsed.width).toBe(collapsed.height);
+  await launcher.evaluate((element: HTMLElement) => {
+    element.addEventListener("transitionrun", (event) => {
+      if (
+        event.target !== element ||
+        event.propertyName !== "--liru-launcher-extension"
+      ) return;
+      element.dataset.motion = element.nextElementSibling?.matches(":popover-open")
+        ? "expanding"
+        : "collapsing";
+    });
+  });
   await popup.evaluate((element: HTMLElement) => {
     element.addEventListener("transitionrun", (event) => {
       if (event.target !== element || event.propertyName !== "opacity") return;
@@ -275,19 +289,33 @@ test("the avatar-only launcher animates the chat in both directions", async ({
   });
 
   await launcher.click();
+  await expect(launcher).toHaveAttribute("data-motion", "expanding");
   await expect(popup).toHaveAttribute("data-motion", "opening");
   await expect(popup).toHaveCSS("opacity", "1");
+  await expect(label).toHaveCSS("opacity", "1");
+  const expanded = (await launcher.boundingBox())!;
+  expect(expanded.width).toBeGreaterThan(collapsed.width);
+  expect(expanded.x + expanded.width).toBeCloseTo(
+    collapsed.x + collapsed.width,
+    0,
+  );
   await popup.getByRole("button", { name: "Close" }).click();
+  await expect(launcher).toHaveAttribute("data-motion", "collapsing");
   await expect(popup).toHaveAttribute("data-motion", "closing");
   await expect(popup).toBeHidden();
+  await expect(label).toHaveCSS("opacity", "0");
+  await expect.poll(() => launcher.boundingBox()).toEqual(collapsed);
   await expect(launcher).toBeFocused();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await launcher.press("Enter");
   await expect(popup).toBeVisible();
   await expect(popup).toHaveCSS("transition-duration", "0s");
+  await expect(launcher).toHaveCSS("transition-duration", "0s");
+  await expect(label).toHaveCSS("opacity", "1");
   await page.keyboard.press("Escape");
   await expect(popup).toBeHidden();
+  await expect(label).toHaveCSS("opacity", "0");
 });
 
 test("dragging the launcher moves it within reach and leaves chat closed", async ({
