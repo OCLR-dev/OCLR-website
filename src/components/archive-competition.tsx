@@ -16,6 +16,7 @@ const EMPTY_ARTWORK = { group: [], knockout: [] };
 export function ArchiveCompetition({
   bracket,
   teamUrls,
+  captainIds,
   standings,
   finalStandings,
   stageArtwork = EMPTY_ARTWORK,
@@ -23,6 +24,7 @@ export function ArchiveCompetition({
   stageArtwork?: { group: string[]; knockout: string[] };
   bracket: BracketDisplay | null;
   teamUrls: Record<string, string>;
+  captainIds: ReadonlyMap<string, number>;
   standings?: ReactNode;
   finalStandings?: ReactNode;
 }) {
@@ -64,6 +66,7 @@ export function ArchiveCompetition({
           key={phase}
           bracket={{ ...bracket, groups }}
           teamUrls={teamUrls}
+          captainIds={captainIds}
         />
       ) : (
         <p className="muted">{tr("No recorded matches.")}</p>

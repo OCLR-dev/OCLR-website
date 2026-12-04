@@ -31,10 +31,12 @@ export function BracketCanvas({
   group,
   editionSlug,
   teamUrls,
+  captainIds,
 }: {
   group: ResolvedBracket["groups"][number];
   editionSlug: string;
   teamUrls?: Record<string, string>;
+  captainIds?: ReadonlyMap<string, number>;
 }) {
   const tr = useAppTranslations();
   // Recorded appearances are not a conventional double-elimination tree.
@@ -66,6 +68,7 @@ export function BracketCanvas({
       <BracketColumns
         bracket={{ editionSlug, groups: [group] }}
         teamUrls={teamUrls}
+        captainIds={captainIds}
         hideGroupTabs
       />
     );
@@ -87,6 +90,7 @@ export function BracketCanvas({
         <BracketColumns
           bracket={{ editionSlug, groups: [group] }}
           teamUrls={teamUrls}
+          captainIds={captainIds}
           hideGroupTabs
         />
       </div>
@@ -144,7 +148,8 @@ export function BracketCanvas({
                       team={{
                         id: slot.teamId,
                         name: slot.label,
-                        avatarKey: slot.avatarKey,
+                        avatarKey: captainIds ? undefined : slot.avatarKey,
+                        captainId: captainIds?.get(slot.teamId),
                       }}
                     />
                     <span className="match-team-name">{slot.label}</span>

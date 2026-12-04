@@ -33,6 +33,7 @@ import {
 import { remoteMode } from "@/lib/data-source";
 import { formatDate, type Edition } from "@/lib/editions";
 import {
+  archiveCaptainIds,
   archiveWinner,
   historicalOverviewSummary,
   recordedArchiveMatch,
@@ -514,6 +515,7 @@ async function HistoricalArchiveContent({
           artworkSetIds,
         )}
         bracket={bracket}
+        captainIds={archiveCaptainIds(a)}
         teamUrls={Object.fromEntries(
           a.teams.map((t) => [t.id, href("teams", t.id)]),
         )}

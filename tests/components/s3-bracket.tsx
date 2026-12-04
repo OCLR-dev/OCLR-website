@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { ArchiveCompetition } from "../../src/components/archive-competition";
 import { archiveBracket } from "../../src/lib/archive-bracket";
+import { archiveCaptainIds } from "../../src/lib/historical-archive";
 import { s3BracketFixture } from "../fixtures/s3-bracket";
 import en from "../../messages/en";
 import "../../src/app/globals.css";
@@ -14,6 +15,7 @@ createRoot(document.getElementById("root")!).render(
       <ArchiveCompetition
         bracket={archiveBracket(archive, (id) => `/matches/${id}`)}
         teamUrls={{}}
+        captainIds={archiveCaptainIds(archive)}
       />
     </div>
   </NextIntlClientProvider>,

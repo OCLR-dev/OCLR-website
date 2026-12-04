@@ -532,6 +532,15 @@ export const historicalArchiveSchema = z
   });
 export type HistoricalArchive = z.infer<typeof historicalArchiveSchema>;
 
+export function archiveCaptainIds(archive: Pick<HistoricalArchive, "players">) {
+  const captains = new Map<string, number>();
+  for (const player of archive.players) {
+    if (player.role === "captain" && player.teamId)
+      captains.set(player.teamId, player.osuId);
+  }
+  return captains;
+}
+
 /** Approval changes the authoritative score, never the retained provider evidence. */
 export function approveArchiveMatches(
   archive: HistoricalArchive,

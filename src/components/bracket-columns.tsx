@@ -38,11 +38,13 @@ export function BracketColumns({
   bracket,
   renderMatch,
   teamUrls,
+  captainIds,
   hideGroupTabs = false,
 }: {
   bracket: Pick<BracketDisplay, "editionSlug" | "groups">;
   hideGroupTabs?: boolean;
   teamUrls?: Record<string, string>;
+  captainIds?: ReadonlyMap<string, number>;
   renderMatch?: (match: ResolvedMatch) => ReactNode;
 }) {
   const tr = useAppTranslations();
@@ -451,7 +453,8 @@ export function BracketColumns({
                                   team={{
                                     id: slot.teamId,
                                     name: slot.label,
-                                    avatarKey: slot.avatarKey,
+                                    avatarKey: captainIds ? undefined : slot.avatarKey,
+                                    captainId: captainIds?.get(slot.teamId),
                                   }}
                                 />
                                 <span
