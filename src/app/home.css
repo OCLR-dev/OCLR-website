@@ -909,9 +909,10 @@ html[data-theme="dark"] .home-liru-bubble {
   }
 }
 
-/* Default appearance (Ink Mist Violet) homepage hero and 3-column seasons grid.
- * Scoped strictly to html[data-appearance="default"] so S11 Nebula Bloom and
- * every other appearance keep their own homepage artwork and layout. */
+/* Default appearance (Ink Mist Violet) homepage hero palette.
+ * Keeps the original homepage layout intact and scopes styles strictly to
+ * html[data-appearance="default"] so S11 Nebula Bloom and every other
+ * appearance remain independent. */
 html[data-appearance="default"] .home-layered-hero {
   background: #ffffff;
   --site-surface: #faf8fd;
@@ -1010,31 +1011,6 @@ html[data-appearance="default"]
   .home-liru
   .home-liru-hit:focus-visible {
   outline-color: #6b3fd1;
-}
-@media (min-width: 761px) {
-  html[data-appearance="default"]
-    .home-layered-hero
-    .home-feature-inner::before {
-    content: "";
-    position: absolute;
-    right: 4%;
-    top: 1.5rem;
-    bottom: calc(var(--home-hero-fade) * 0.55);
-    width: min(39%, 440px);
-    border-radius: 28px;
-    background: linear-gradient(160deg, #f6f2fc 0%, #f0eafb 100%);
-    border: 1px solid var(--site-border);
-    box-shadow: 0 22px 48px -32px var(--site-panel-shadow);
-    pointer-events: none;
-    z-index: 0;
-  }
-}
-@media (min-width: 761px) and (max-width: 1279px) {
-  html[data-appearance="default"]
-    .home-layered-hero
-    .home-feature-inner::before {
-    right: 0;
-  }
 }
 html[data-appearance="default"][data-theme="dark"] .home-layered-hero {
   background: #0d0a17;
@@ -1153,34 +1129,4 @@ html[data-appearance="default"][data-theme="dark"]
   .home-liru
   .home-liru-hit:focus-visible {
   outline-color: #d6beff;
-}
-@media (min-width: 761px) {
-  html[data-appearance="default"][data-theme="dark"]
-    .home-layered-hero
-    .home-feature-inner::before {
-    background: linear-gradient(160deg, #1f1938 0%, #17122b 100%);
-    border-color: #3a3159;
-    box-shadow: 0 22px 48px -28px #05030bcc;
-  }
-}
-html[data-appearance="default"] .home-archive-heading h2 {
-  font-family: var(--font-editorial);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-html[data-appearance="default"] .home-archive-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-}
-@media (max-width: 1023px) {
-  html[data-appearance="default"] .home-archive-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-}
-@media (max-width: 760px) {
-  html[data-appearance="default"] .home-archive-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
 }
