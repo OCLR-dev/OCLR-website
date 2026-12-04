@@ -108,7 +108,10 @@ function workspace(poolId: string): PracticeWorkspace {
         beatmapId: (params.has("long-bid") ? 3774074 : 100) + index,
         source: null,
         context: "a".repeat(64),
-        ownVersion: one && index === 0 ? 1 : 0,
+        ownVersion:
+          one && (index === 0 || (category === "FM" && params.has("fm-saved")))
+            ? 1
+            : 0,
         ...(category === "FM"
           ? {
               fmVariants: [
@@ -151,10 +154,24 @@ function workspace(poolId: string): PracticeWorkspace {
                     : "Visible teammate comment",
                   version: 1,
                   updatedAt: "2026-11-01T12:00:00Z",
-                  stale: false,
+                  stale: params.has("stale"),
                 },
               ]
-            : [],
+            : category === "FM" && params.has("fm-saved")
+              ? [
+                  {
+                    userId: actor.osuId,
+                    score: 900000,
+                    mods: "HD" as const,
+                    teamScores: { best: 950000, average: 750000 },
+                    feel: null,
+                    comment: "",
+                    version: 1,
+                    updatedAt: "2026-11-01T12:00:00Z",
+                    stale: false,
+                  },
+                ]
+              : [],
       })),
     },
   };

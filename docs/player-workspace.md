@@ -45,13 +45,17 @@ Select a teammate's card to view the saved record. Each FM map has three tabs wi
 mod combinations, scores, Feel and comments. Defaults are HD, HR and NM, with
 HD+HR, EZ and HD+EZ also available. Earlier FM records remain in the first tab with
 their combination unset. Edits continue saving when switching tabs, and the
-comparison updates the recommended lineup after a save. Clearing an editable field saves
+comparison updates the recommended lineup after a save. Changing a tab's Mod keeps
+its Solo scores under their original Mods and asks before clearing entered Team scores.
+If the legacy score and all 100 extra attempt slots are filled, remove an attempt to
+make room for the legacy score before changing the Mod. Clearing an editable field saves
 its empty value. The actor's column appears first beside the fixed map column,
 including when saved roster order differs. Pool and Mod selectors use compact
 underlined tabs, with a labelled reload control.
 Changes save after 750 ms of inactivity. Each map sends one save at a time, and
-players can keep typing while it is in progress. The cell shows when a save is
-pending, confirmed or needs a retry. The retry button appears when a save fails.
+players can keep typing while it is in progress. A failed save shows an error
+beside the record in the table or dialog. If the outcome is unknown, the same
+controls offer a retry.
 Retrying first confirms the previous attempt with the same request key
 so newer edits can save under the confirmed version. Inputs are retained on
 failure. Reload the sheet to resolve a conflict with a changed map or record.
@@ -70,9 +74,10 @@ lists every attempt in the current variant. The **+** button accepts one or
 more scores such as `88220 +HD`, and selecting an entry lets you edit it.
 FM attempts can specify NM, HD, HR, HDHR, EZ or EZHD. A bare score uses the
 selected Mod, and a fixed-Mod slot accepts its matching suffix. Summaries
-use only attempts matching the selected Mod. The original single
-score counts as one attempt, and each variant can retain up to 100 additional
-attempts. Solo displays each attempt in a separate column beside its summary.
+use only attempts matching the selected Mod. Open a Solo attempt to remove it.
+The original single score counts as one attempt, and each variant can retain up
+to 100 additional attempts. Solo displays each attempt in a separate column
+beside its summary.
 Both views use the same layout and share the FM, feel and note controls.
 Edit the Team average and highest score in its column. Solo shows the calculated
 scores, which open the attempt editor when selected. Select the feel value
@@ -116,8 +121,10 @@ Scores, saved Feel and comments are visible together. Notes open a full-text
 dialog and show a tooltip on hover. The toolbar can expand every note inline.
 Feel, missing scores, and outdated map contexts are excluded from lineup totals.
 Only the owner's record is editable. Read-only
-workspaces retain the saved-value display. Outdated own records remain available
-in a Previous map context disclosure beside the fresh form. The table scrolls
+workspaces retain the saved-value display. Rows with outdated teammate records
+show the previous-context label and keep their old values in the record dialog.
+Outdated own records remain available in a Previous map context disclosure beside
+the fresh form. The table scrolls
 horizontally with fixed map identity and player headers.
 
 Map titles link directly to their official difficulty page. The slot badge and

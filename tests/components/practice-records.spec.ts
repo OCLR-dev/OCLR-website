@@ -203,6 +203,41 @@ test("FM tabs keep edits and save each variant independently", async ({
   await expect(solo).toContainText("+EZ");
   expect(renderWarnings).toEqual([]);
 });
+test("changing FM Mod keeps previous Solo scores under their original Mod", async ({
+  page,
+}) => {
+  const writes: Record<string, unknown>[] = [];
+  await page.route("**/api/tournaments/synthetic/player/practice", (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { saved: true, version: 2 } });
+  });
+  await page.goto("/practice-records?fm&fm-saved");
+  await page.getByRole("tab", { name: /^FM \d+$/ }).click();
+  const combination = inlineRecord(page, "FM1").getByRole("combobox", {
+    name: "Mod combination",
+  });
+  const best = inlineScore(page, "FM1", "Highest score");
+  await expect(best).toHaveValue("950000");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await combination.selectOption("EZ");
+  await expect(combination).toHaveValue("HD");
+  await expect(best).toHaveValue("950000");
+  page.once("dialog", (dialog) => dialog.accept());
+  await combination.selectOption("EZ");
+  await expect(best).toHaveValue("");
+  await expect
+    .poll(() => writes)
+    .toEqual([
+      expect.objectContaining({
+        expectedVersion: 1,
+        mods: "EZ",
+        score: null,
+        scoreAttempts: [{ score: 900000, mods: "HD" }],
+        teamScores: null,
+      }),
+    ]);
+});
+
 test("MP import saves matching scores across filters and protects a changed record", async ({
   page,
 }) => {
@@ -359,6 +394,15 @@ for (const theme of ["light", "dark"]) {
       name: "Synthetic Artist — NM Signal",
       exact: true,
     });
+    const teammate = own.getByRole("button", {
+      name: "View practice record for Synthetic Teammate · NM1",
+    });
+    await expect(teammate).toHaveText("Previous map context");
+    await teammate.click();
+    await expect(
+      page.getByRole("dialog", { name: "NM1 · Synthetic Teammate" }),
+    ).toContainText("950,000");
+    await closeDialog(page);
     await openEditor(page, "NM1");
     const form = own.getByRole("form");
     await expect(
@@ -704,9 +748,13 @@ test("autosave keeps newer edits across Mods and confirms the same request after
   await comment.fill("Latest note");
   await page.clock.runFor(750);
   expect(writes).toHaveLength(2);
-  await form.getByRole("button", { name: "Retry" }).press("Enter");
+  await closeDialog(page);
+  const inline = inlineRecord(page, "NM1");
+  await expect(inline.getByRole("alert")).toBeVisible();
+  await inline.getByRole("button", { name: "Retry" }).press("Enter");
   await expect.poll(() => writes.length).toBe(3);
   expect(writes[2]).toEqual(writes[1]);
+  await openEditor(page, "NM1");
   await expect(comment).toHaveValue("Latest note");
   await expect(saveStatus).toHaveText("Unsaved changes");
   await page.clock.runFor(750);
@@ -885,6 +933,15 @@ test("Team scores can be edited inline or filled from saved Solo scores", async 
   await expect(feelPicker).toBeHidden();
   await expect(feelButton).toHaveText("—");
   await expect.poll(() => writes.at(-1)?.feel).toBeNull();
+  await openEditor(page, "NM1");
+  await soloScores.getByRole("button", { name: /^Edit Solo score 2/ }).click();
+  await soloScores.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(editor.getByRole("status")).toHaveText("Saved");
+  await expect(soloScores.getByRole("listitem")).toHaveCount(2);
+  expect(writes.at(-1)).toMatchObject({
+    score: 900000,
+    scoreAttempts: [{ score: 700000, mods: null }],
+  });
 });
 
 test("expands the same practice table and exits without losing its filter or edits", async ({
