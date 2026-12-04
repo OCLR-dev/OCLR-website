@@ -10,9 +10,11 @@ import { remotePage } from "@/lib/remote-page";
 import { tournamentForAdmin, tournamentList } from "@/lib/tournament-reads";
 import Link from "next/link";
 import { TournamentDashboardSummary } from "@/components/tournament-dashboard-summary";
+import { RefreshAt } from "@/components/refresh-at";
 import { staffTeams } from "@/lib/team-reads";
 import styles from "@/components/tournament-dashboard-summary.module.css";
 import { staffFixtures } from "@/lib/fixture-reads";
+import { nextFixtureStart } from "@/lib/fixture-status";
 import { mappoolWorkspace } from "@/lib/mappool-reads";
 import { streamingWorkspace } from "@/lib/streaming-workspace";
 export async function generateMetadata() {
@@ -51,6 +53,7 @@ async function Issue271Page({
         : null,
     ]);
     const now = new Date();
+    const nextStart = nextFixtureStart(fixtures?.fixtures ?? []);
     const primary = data
       ? row.links.find((link) => link.label === "Settings")
       : (row.links.find((link) => link.label === "Mappools") ??
@@ -58,6 +61,7 @@ async function Issue271Page({
         row.links.find((link) => link.group === "Competition"));
     return (
       <>
+        {nextStart !== null && <RefreshAt time={nextStart} />}
         <header
           className={styles.hero}
           data-season-art={

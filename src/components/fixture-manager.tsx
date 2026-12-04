@@ -32,11 +32,13 @@ import {
   groupedFixtures,
 } from "@/lib/fixture-views";
 import { formatDate } from "@/lib/editions";
+import { nextFixtureStart } from "@/lib/fixture-status";
 import type { FixtureWorkspace } from "@/lib/fixture-reads";
 import { RefereeAssignment } from "./referee-assignment";
 import { TimeZonePicker } from "./time-zone-picker";
 import { ZonedDateInput } from "./zoned-date-input";
 import { ConfirmMutation } from "./confirm-mutation";
+import { RefreshAt } from "./refresh-at";
 import "./fixture-manager.css";
 type Fixture = FixtureWorkspace["fixtures"][number];
 type QuickFilter = "all" | "no_ref" | "review" | "scheduled" | "ended";
@@ -94,7 +96,11 @@ export function FixtureForm({
   );
   const [timeValid, setTimeValid] = useState(true);
   const [timeZone, setZone] = useState(fixture?.timeZone ?? data.timeZone);
-  const [status, setStatus] = useState(fixture?.status ?? "scheduled");
+  const configuredStatus =
+    fixture?.configuredStatus ?? fixture?.status ?? "scheduled";
+  const [status, setStatus] = useState(configuredStatus);
+  const displayedStatus =
+    status === configuredStatus && fixture ? fixture.status : status;
   const [homeSourceId, setHomeSource] = useState(fixture?.homeSourceId ?? "");
   const [homeSourceOutcome, setHomeOutcome] = useState(
     fixture?.homeSourceOutcome ?? "winner",
@@ -492,7 +498,7 @@ export function FixtureForm({
                   <label className="field">
                     <span>{tr("Fixture status")}</span>
                     <select
-                      value={status}
+                      value={displayedStatus}
                       onChange={(e) =>
                         setStatus(e.target.value as Fixture["status"])
                       }
@@ -556,6 +562,7 @@ export function FixtureManager({
   const tr = useAppTranslations();
 
   const [navigating, startNavigation] = useTransition();
+  const nextStart = nextFixtureStart(data.fixtures);
   const router = useRouter(),
     query = useSearchParams();
   const requested = query?.get("view");
@@ -896,6 +903,7 @@ export function FixtureManager({
   }
   return (
     <div className="fixture-workspace stack">
+      {nextStart !== null && <RefreshAt time={nextStart} />}
       {navigating && <LoadingRegion />}
       {notice && (
         <p role="status" className="notice small">
@@ -1235,7 +1243,13 @@ export function FixtureManager({
                 }
                 slug={slug}
                 data={data}
-                fixture={editing === "new" ? undefined : editing}
+                fixture={
+                  editing === "new"
+                    ? undefined
+                    : !stale && latest
+                      ? latest
+                      : editing
+                }
                 readOnly={readOnly || !data.canManage || stale}
                 onCancel={() => {
                   editor.current?.close();

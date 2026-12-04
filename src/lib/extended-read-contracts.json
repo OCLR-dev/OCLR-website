@@ -6832,6 +6832,15 @@
               },
               "refereeIds": { "type": "array", "items": { "type": "number" } },
               "result": { "$ref": "#/$defs/Read4698e41ad379" },
+              "configuredStatus": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "string", "const": "scheduled" },
+                  { "type": "string", "const": "in_progress" },
+                  { "type": "string", "const": "cancelled" },
+                  { "type": "string", "const": "ended" }
+                ]
+              },
               "exhibitionSides": { "$ref": "#/$defs/Readc4bfb77cf821" },
               "groupSeeds": {
                 "anyOf": [

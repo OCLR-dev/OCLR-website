@@ -44,12 +44,31 @@ import {
 } from "./exhibition-sides";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import type { FixtureReviewContext } from "./fixture-read-contracts";
+import { fixtureHasApprovedResult } from "./fixture-result-status";
+import { fixtureStatusAt } from "./fixture-status";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
 import { projectRefereeSelections } from "./referee-model";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 export type { FixtureReviewContext } from "./fixture-read-contracts";
+
+function staffFixtureStatus(
+  fixture: Pick<
+    FixtureWorkspace["fixtures"][number],
+    "status" | "scheduledAt" | "configuredStatus"
+  >,
+  now: number,
+  approved: boolean,
+) {
+  const status = fixtureStatusAt(fixture, now, approved);
+  return {
+    status,
+    ...(status !== fixture.status && {
+      configuredStatus: fixture.configuredStatus ?? fixture.status,
+    }),
+  };
+}
 
 export async function officialTeams(reader: Reader, slug: string) {
   const rows = await reader
@@ -156,7 +175,10 @@ async function databaseStaffFixtures(
         .from(fixtureReferees)
         .where(eq(fixtureReferees.userId, actor.osuId));
       const rows = await tx
-        .select()
+        .select({
+          ...getTableColumns(fixtures),
+          approved: fixtureHasApprovedResult,
+        })
         .from(fixtures)
         .where(
           and(
@@ -267,29 +289,33 @@ async function databaseStaffFixtures(
               ),
             )
         : [];
+      const now = Date.now();
       return {
         eligibleReferees: viewAll ? await eligibleReferees(tx, slug) : [],
         stages,
         canManage,
         canViewAll: viewAll,
         timeZone: edition.timeZone,
-        fixtures: rows.map(({ exhibitionSides, groupSeeds, ...f }) => ({
-          ...f,
-          ...(exhibitionSides ? { exhibitionSides } : {}),
-          ...(groupSeeds ? { groupSeeds } : {}),
-          referees: assignments
-            .filter((a) => a.fixtureId === f.id)
-            .map((a) => ({
-              osuId: a.userId,
-              username:
-                refereeNames.find((u) => u.osuId === a.userId)?.username ??
-                String(a.userId),
-            })),
-          refereeIds: assignments
-            .filter((a) => a.fixtureId === f.id)
-            .map((a) => a.userId),
-          result: results.find((r) => r.fixtureId === f.id) ?? null,
-        })),
+        fixtures: rows.map(
+          ({ exhibitionSides, groupSeeds, approved, ...f }) => ({
+            ...f,
+            ...staffFixtureStatus(f, now, approved),
+            ...(exhibitionSides ? { exhibitionSides } : {}),
+            ...(groupSeeds ? { groupSeeds } : {}),
+            referees: assignments
+              .filter((a) => a.fixtureId === f.id)
+              .map((a) => ({
+                osuId: a.userId,
+                username:
+                  refereeNames.find((u) => u.osuId === a.userId)?.username ??
+                  String(a.userId),
+              })),
+            refereeIds: assignments
+              .filter((a) => a.fixtureId === f.id)
+              .map((a) => a.userId),
+            result: results.find((r) => r.fixtureId === f.id) ?? null,
+          }),
+        ),
         rounds,
         teams: viewAll
           ? await configurationTeams(tx, slug)
@@ -312,7 +338,21 @@ export async function staffFixtures(
 ): Promise<FixtureWorkspace> {
   if (remoteMode()) {
     await assertRemoteSubject(actor.osuId);
-    return frontendResource<FixtureWorkspace>("staffFixtures", { slug });
+    const data = await frontendResource<FixtureWorkspace>("staffFixtures", {
+      slug,
+    });
+    const now = Date.now();
+    return {
+      ...data,
+      fixtures: data.fixtures.map((f) => ({
+        ...f,
+        ...staffFixtureStatus(
+          f,
+          now,
+          f.result?.state === "approved" || f.result?.publishedRevision != null,
+        ),
+      })),
+    };
   }
   return databaseStaffFixtures(actor, slug);
 }
@@ -336,7 +376,10 @@ async function databaseFixtureForReview(
   const developer = readOnly && isDeveloper(await staffAccess(actor, reader));
   const read = async (tx: Reader) => {
     const [fixture] = await tx
-      .select()
+      .select({
+        ...getTableColumns(fixtures),
+        approved: fixtureHasApprovedResult,
+      })
       .from(fixtures)
       .where(and(eq(fixtures.id, id), eq(fixtures.editionSlug, slug)));
     if (!fixture) throw new HttpError(404, "Fixture not found.");
@@ -365,6 +408,7 @@ async function databaseFixtureForReview(
     const {
       exhibitionSides,
       groupSeeds: _groupSeeds,
+      approved,
       ...fixtureRecord
     } = fixture;
     void _groupSeeds;
@@ -433,6 +477,7 @@ async function databaseFixtureForReview(
       exDeclarations,
       fixture: {
         ...fixtureRecord,
+        status: fixtureStatusAt(fixtureRecord, Date.now(), approved),
         homeTeamId: home.id,
         awayTeamId: away.id,
         ...(sides

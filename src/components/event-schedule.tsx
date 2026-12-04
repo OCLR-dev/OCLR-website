@@ -575,6 +575,9 @@ export function EventSchedule({
                         {m.status === "cancelled" && (
                           <small>{tr("Cancelled")}</small>
                         )}
+                        {m.status === "in_progress" && (
+                          <small>{tr("In progress")}</small>
+                        )}
                         {m.status === "ended" && <small>{tr("Ended")}</small>}
                       </td>
                       <td>

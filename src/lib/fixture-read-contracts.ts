@@ -174,6 +174,7 @@ export type FixtureReadContracts = {
       referees: Identity[];
       refereeIds: number[];
       result: Result | null;
+      configuredStatus?: FixtureStatus;
       exhibitionSides?: ExhibitionSides;
       groupSeeds?: FixtureGroupSeeds;
     } & Fixture)[];

@@ -27786,6 +27786,15 @@
                   "items": { "type": "number" }
                 },
                 "result": { "$ref": "#/components/schemas/Read4698e41ad379" },
+                "configuredStatus": {
+                  "anyOf": [
+                    { "type": "null", "x-oclr-undefined": true },
+                    { "type": "string", "const": "scheduled" },
+                    { "type": "string", "const": "in_progress" },
+                    { "type": "string", "const": "cancelled" },
+                    { "type": "string", "const": "ended" }
+                  ]
+                },
                 "exhibitionSides": {
                   "$ref": "#/components/schemas/Readc4bfb77cf821"
                 },
