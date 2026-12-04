@@ -90,10 +90,10 @@ async function Issue271Page() {
             <Avatar osuId={person.osuId} username={person.username} />
             <div>
               <Heading>
+                <CountryFlag code={person.countryCode} />{" "}
                 <a href={`https://osu.ppy.sh/users/${person.osuId}`}>
                   {person.username}
-                </a>{" "}
-                <CountryFlag code={person.countryCode} />
+                </a>
               </Heading>
               {person.roles.map((grant) => (
                 <p key={`${grant.role}-${grant.edition?.slug ?? "global"}`}>
