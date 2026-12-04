@@ -29,6 +29,7 @@ export type EventMatch = {
   pool: string;
   poolHref?: string;
   time: string;
+  scheduledAt?: string;
   roomOpenedAt?: string;
   red: string;
   blue: string;
@@ -118,13 +119,16 @@ export function eventPreview(slug: string) {
       const score: [number, number] = redWins
         ? [5, (m + r) % 4]
         : [(m + r) % 4, 5];
+      const day = String(5 + r * 2 + Math.floor(m / 4)).padStart(2, "0");
+      const time = `2026-12-${day} ${18 + (m % 4)}:00`;
       matches.push({
         id: `S${r + 1}-${++m}`,
         round: `瑞士轮 · 第 ${r + 1} 轮`,
         stage: "group",
         record: `${red.wins}–${red.losses}`,
         pool: `SW${r + 1}`,
-        time: `2026-12-${String(5 + r * 2 + Math.floor((m - 1) / 4)).padStart(2, "0")} ${18 + ((m - 1) % 4)}:00`,
+        time,
+        scheduledAt: `${time.replace(" ", "T")}:00+08:00`,
         red: red.name,
         blue: blue.name,
         score,
@@ -194,13 +198,15 @@ export function eventPreview(slug: string) {
     ["GF", "总决赛", "#W3 胜者", "#L6 胜者", "W3", "L6"],
     ["GF2", "重置决赛", "#GF 红队", "#GF 蓝队", "GF", "GF"],
   ];
-  bracket.forEach(([id, round, red, blue, sourceRed, sourceBlue], i) =>
+  bracket.forEach(([id, round, red, blue, sourceRed, sourceBlue], i) => {
+    const time = `2026-12-${19 + Math.floor(i / 2)} ${i % 2 ? "21:00" : "20:00"}`;
     matches.push({
       id,
       round,
       stage: "knockout",
       pool: i < 6 ? "PO" : "F",
-      time: `2026-12-${19 + Math.floor(i / 2)} ${i % 2 ? "21:00" : "20:00"}`,
+      time,
+      scheduledAt: `${time.replace(" ", "T")}:00+08:00`,
       red,
       blue,
       sourceRed,
@@ -208,8 +214,8 @@ export function eventPreview(slug: string) {
       score: null,
       referee: "EchoLane",
       streamer: "AoiPulse",
-    }),
-  );
+    });
+  });
   return {
     players,
     matches,

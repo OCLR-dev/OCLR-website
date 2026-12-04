@@ -6,8 +6,12 @@ import { useAppTranslations } from "@/i18n/shared";
 import type { BracketDisplay, BracketDisplayMatch } from "@/lib/bracket-model";
 import { progressionColumns } from "@/lib/bracket-routing";
 import type { EventMatch } from "@/lib/event-preview";
-import { buildGroupLookup } from "@/lib/group-tone";
+import { buildGroupLookup, type GroupMembership } from "@/lib/group-tone";
 import type { PublicGroup } from "@/lib/public-competition";
+import {
+  orderScheduleMatches,
+  type MatchTimeOrder,
+} from "@/lib/schedule-summary";
 import { BracketColumns } from "./bracket-columns";
 import { GroupStandings } from "./public-matches";
 import { PageHeading } from "./ui";
@@ -22,6 +26,7 @@ const EMPTY_ARTWORK: Record<string, string[]> = {};
 export function EventSchedule({
   matches,
   groups = [],
+  summaryGroups,
   edition,
   phases,
   defaultPhase,
@@ -36,6 +41,7 @@ export function EventSchedule({
 }: {
   matches: EventMatch[];
   groups?: PublicGroup[];
+  summaryGroups?: GroupMembership[];
   edition: string;
   phases?: { id: string; label: string }[];
   defaultPhase?: string;
@@ -107,11 +113,20 @@ export function EventSchedule({
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
   const [selectedGroup, setSelectedGroup] = useState("");
+  const [summaryGroup, setSummaryGroup] = useState("");
+  const [timeOrder, setTimeOrder] = useState<MatchTimeOrder>("default");
   const selected = listed.filter((m) => m.stage === phase);
   const showGroupDistinction = groups.length >= 2;
-  const groupLookup = buildGroupLookup(groups, (name) =>
-    tr("Group {name}", { name }),
-  );
+  const formatGroup = (name: string) => tr("Group {name}", { name });
+  const groupLookup = buildGroupLookup(groups, formatGroup);
+  const summaryLookup = summaryGroups
+    ? buildGroupLookup(summaryGroups, formatGroup)
+    : groupLookup;
+  const activeSummaryGroup = summaryLookup.groups.some(
+    ({ key }) => key === summaryGroup,
+  )
+    ? summaryGroup
+    : "";
   function matchGroup(match: EventMatch) {
     if (!showGroupDistinction || match.stage !== "group") return null;
     return groupLookup.forTeams(
@@ -178,8 +193,15 @@ export function EventSchedule({
     return index === 0 ? match.red : match.blue;
   }
   const term = search.trim().toLocaleLowerCase();
-  const tableMatches = listed.filter((match) => {
+  const filteredMatches = listed.filter((match) => {
     if (filter && match.round !== filter) return false;
+    if (
+      activeSummaryGroup &&
+      !match.sides?.some((side) =>
+        summaryLookup.hasTeam(activeSummaryGroup, side.team?.id),
+      )
+    )
+      return false;
     if (!showMatchTools) return true;
     if (status === "recorded" && !match.recorded) return false;
     if (
@@ -205,6 +227,7 @@ export function EventSchedule({
       )
     );
   });
+  const tableMatches = orderScheduleMatches(filteredMatches, timeOrder);
 
   function matchRounds() {
     type Round = BracketDisplay["groups"][number]["rounds"][number];
@@ -304,7 +327,6 @@ export function EventSchedule({
   return (
     <div
       className={`event-schedule${liveBracket ? ` ${competitionStyles.competition}` : ""}`}
-      data-match-tools={showMatchTools || undefined}
     >
       {heading && <PageHeading title={tr("Schedule")}>{timeZone}</PageHeading>}
       {reviewMode && (
@@ -455,6 +477,37 @@ export function EventSchedule({
               ))}
             </select>
           </label>
+          {summaryLookup.groups.length > 0 && (
+            <label>
+              {tr("Team group")}
+              <select
+                value={activeSummaryGroup}
+                onChange={(event) => setSummaryGroup(event.target.value)}
+              >
+                <option value="">{tr("All groups")}</option>
+                {summaryLookup.groups.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>
+            {tr("Sort by")}
+            <select
+              value={timeOrder}
+              onChange={(event) =>
+                setTimeOrder(event.target.value as MatchTimeOrder)
+              }
+            >
+              <option value="default">{tr("Default order")}</option>
+              <option value="earliest">
+                {tr("Match time, earliest first")}
+              </option>
+              <option value="latest">{tr("Match time, latest first")}</option>
+            </select>
+          </label>
         </div>
         <div
           className="event-table-scroll"
@@ -473,7 +526,7 @@ export function EventSchedule({
               </tr>
             </thead>
             <tbody>
-              {showMatchTools && !tableMatches.length ? (
+              {!tableMatches.length ? (
                 <tr>
                   <td colSpan={columns.length}>
                     {tr("No matches in this view.")}
@@ -513,7 +566,7 @@ export function EventSchedule({
                         </small>
                       </td>
                       <td>
-                        <time>{m.time}</time>
+                        <time dateTime={m.scheduledAt}>{m.time}</time>
                         {m.roomOpenedAt && (
                           <small>
                             {tr("MP room opened")} · {m.roomOpenedAt}

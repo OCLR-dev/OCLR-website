@@ -52,6 +52,51 @@ test("recorded scores can be found by MP ID and narrowed by round", async ({
   await expect(rows).toHaveAttribute("id", "row-exhibition-rematch");
 });
 
+test("summary filters and time ordering work independently of the bracket", async ({
+  page,
+}) => {
+  await page.goto("/public-results");
+  const summary = page.locator("#match-information");
+  const rows = summary.locator("tr[id]");
+  const rowIds = () =>
+    rows.evaluateAll((elements) => elements.map((row) => row.id));
+  const sort = summary.getByRole("combobox", { name: "Sort by" });
+  const group = summary.getByRole("combobox", { name: "Team group" });
+
+  await sort.selectOption("latest");
+  await expect
+    .poll(rowIds)
+    .toEqual([
+      "row-group-b-match",
+      "row-exhibition-rematch",
+      "row-group-a-match",
+      "row-knockout-rematch",
+    ]);
+  await group.selectOption({ label: "Group A" });
+  await sort.selectOption("earliest");
+  await expect
+    .poll(rowIds)
+    .toEqual([
+      "row-group-a-match",
+      "row-exhibition-rematch",
+      "row-knockout-rematch",
+    ]);
+  await summary
+    .getByRole("combobox", { name: "Rounds" })
+    .selectOption("knockout");
+  await summary
+    .getByRole("combobox", { name: "Match publication status" })
+    .selectOption("unconfirmed");
+  await summary
+    .getByRole("searchbox", { name: "Search matches" })
+    .fill("Synthetic a");
+  await expect(rows).toHaveAttribute("id", "row-knockout-rematch");
+  await expect(page.locator("[data-match-id] h3")).toHaveText([
+    "Group A match",
+    "Group B match",
+  ]);
+});
+
 test("standings columns align across groups and only overflowing names animate", async ({
   page,
 }) => {
