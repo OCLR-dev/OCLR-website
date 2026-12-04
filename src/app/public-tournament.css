@@ -3705,7 +3705,6 @@ html[data-appearance="default"] .public-tournament .notice {
   border-color: var(--site-highlight);
 }
 html[data-appearance="default"] .themed-site .site-footer {
-  background: var(--site-surface);
   border-top: 1px solid var(--site-border);
 }
 html[data-appearance]:not([data-appearance="cute-pastel"]):not(
