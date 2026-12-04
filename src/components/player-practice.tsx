@@ -592,7 +592,7 @@ function PracticeEditor({
         createPortal(
           <div className={styles.inlineRecord} data-fm={fm || undefined}>
             <label className={styles.inlineField}>
-              <span className={styles.scoreLabel} aria-hidden="true">
+              <span className={styles.inlineInnerLabel} aria-hidden="true">
                 {tr("avg.")}
               </span>
               {inlineScore("average")}
@@ -618,14 +618,13 @@ function PracticeEditor({
               </select>
             )}
             <div className={styles.inlineFeel}>
-              <span>{tr("Feel")}</span>
               <PracticeFeelPicker
                 value={value.feel ?? null}
                 onChange={(feel) => updateValue({ feel })}
               />
             </div>
             <label className={styles.inlineField}>
-              <span className={styles.scoreLabel} aria-hidden="true">
+              <span className={styles.inlineInnerLabel} aria-hidden="true">
                 {tr("best")}
               </span>
               {inlineScore("best")}
@@ -637,10 +636,9 @@ function PracticeEditor({
               aria-label={`${tr("Add record")} · ${label}`}
               onClick={onOpenSoloScores}
             >
-              {tr("Add record")} <span aria-hidden="true">+</span>
+              <span aria-hidden="true">+</span> {tr("Add record")}
             </button>
-            <div className={`${styles.inlineField} ${styles.inlineComment}`}>
-              <span>{tr("Notes")}</span>
+            <div className={styles.inlineComment}>
               <PracticeEditableNote
                 comment={value.comment}
                 onChange={(comment) => updateValue({ comment })}
@@ -1605,6 +1603,7 @@ export function PlayerPractice({
     <div
       className={`${styles.workspace} ${styles.practiceSheet}`}
       data-mode={mode}
+      data-notes-expanded={notesExpanded || undefined}
     >
       {/* Strip 1: Pool tabs + compact utility controls */}
       <div className={styles.topStrip}>
@@ -1878,6 +1877,12 @@ export function PlayerPractice({
                           ? Math.round((filled / total) * 100)
                           : 0;
                         const isOwn = player.osuId === data.actorId;
+                        const tierBadge =
+                          player.tier === 0
+                            ? "Captain"
+                            : player.tier !== undefined
+                              ? `T${player.tier}`
+                              : null;
                         return (
                           <th scope="col" key={player.osuId} data-own={isOwn}>
                             <div className={styles.memberHeading}>
@@ -1890,7 +1895,15 @@ export function PlayerPractice({
                                   <strong title={player.username}>
                                     {player.username}
                                   </strong>
-                                  {isOwn && <small>{tr("My record")}</small>}
+                                  {isOwn ? (
+                                    <small>{tr("My record")}</small>
+                                  ) : (
+                                    tierBadge && (
+                                      <span className={styles.memberTierTag}>
+                                        {tierBadge}
+                                      </span>
+                                    )
+                                  )}
                                 </div>
                                 <div
                                   className={styles.memberProgress}

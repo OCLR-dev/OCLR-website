@@ -40,6 +40,10 @@ export function practiceFeelStyle(feel: PracticeFeel): CSSProperties {
   } as CSSProperties;
 }
 
+function feelShortLabel(locale: string, feelLabel: string): string {
+  return locale.startsWith("zh") ? "感" : feelLabel;
+}
+
 export function PracticeFeelPill({ feel }: { feel: PracticeFeel }) {
   const tr = useAppTranslations();
   return (
@@ -49,6 +53,9 @@ export function PracticeFeelPill({ feel }: { feel: PracticeFeel }) {
       style={practiceFeelStyle(feel)}
       title={tr("Feel {value0} out of 10", { value0: feel })}
     >
+      <span className={styles.feelPillLabel} aria-hidden="true">
+        {feelShortLabel(tr.locale, tr("Feel"))}
+      </span>
       {feel}
     </span>
   );
@@ -94,26 +101,13 @@ export function PracticeScoreValue({
   );
 }
 
-const ordinalRules = new Intl.PluralRules("en", { type: "ordinal" });
-const ordinalSuffixes = {
-  one: "st",
-  two: "nd",
-  few: "rd",
-  other: "th",
-  zero: "th",
-  many: "th",
-};
-
 function PracticeScoreRank({ rank, id }: { rank?: number; id?: string }) {
   const tr = useAppTranslations();
   if (rank === undefined) return null;
   const label = tr("Rank {value0}", { value0: rank });
   return (
     <span className={styles.lineupRank} data-rank={rank} title={label}>
-      <span aria-hidden="true">
-        {rank}
-        {ordinalSuffixes[ordinalRules.select(rank)]}
-      </span>
+      <span aria-hidden="true">#{rank}</span>
       <span className="sr-only" id={id}>
         {label}
       </span>
@@ -201,18 +195,19 @@ export function PracticeScorePair({
     ? practiceTeamScoreStats(record)
     : practiceScoreStats(record);
   if (compact) {
+    const hasBadges = rank !== undefined || feel != null;
     return (
       <>
-        <span className={styles.compactScoreRow}>
-          <span className={styles.compactScoreAside}>
-            <PracticeScoreRank rank={rank} id={rankId} />
-          </span>
-          <PracticeScoreLine kind="average" value={average} mods={mods} />
-        </span>
-        <span className={styles.compactScoreRow}>
-          <span className={styles.compactScoreAside}>
+        {hasBadges && (
+          <span className={styles.tmBadges}>
+            <span className={styles.tmBadgesLeft}>
+              <PracticeScoreRank rank={rank} id={rankId} />
+            </span>
             {feel != null && <PracticeFeelPill feel={feel} />}
           </span>
+        )}
+        <span className={styles.tmScores}>
+          <PracticeScoreLine kind="average" value={average} mods={mods} />
           <PracticeScoreLine kind="best" value={best} mods={mods} />
         </span>
       </>
@@ -375,6 +370,7 @@ export function PracticeFeelPicker({
         type="button"
         className={styles.inlineFeelOpen}
         style={value === null ? undefined : feelStyle}
+        data-feel-prefix={feelShortLabel(tr.locale, tr("Feel"))}
         popoverTarget={id}
         aria-haspopup="dialog"
         aria-label={tr("Feel")}
@@ -464,7 +460,8 @@ export function PracticeEditableNote({
         aria-haspopup="dialog"
         aria-label={tr("Edit note")}
       >
-        {comment || "—"}
+        <SheetIcon kind="comment" />
+        <span className={styles.inlineNoteText}>{comment || "—"}</span>
       </button>
       <div
         id={id}
