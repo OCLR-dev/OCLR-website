@@ -6,7 +6,10 @@ import {
 import { cache } from "react";
 import { remoteMode, remoteConfiguration } from "./data-source";
 import { cachePublicOperation } from "./remote-public-cache";
-import { readContractVersion } from "./read-api-version";
+import {
+  readContractVersion,
+  supportsHistoricalDirectoryRatings,
+} from "./read-api-version";
 import { disconnectRemote, verifiedConnection } from "./remote-sessions";
 import { remoteRead, remoteOperation } from "./remote-transport";
 import { RemoteDataError } from "./remote-errors";
@@ -71,6 +74,7 @@ async function completeCollection<T>(
   path: string,
   schema: z.ZodType<T>,
   q = "",
+  historicalRatings = false,
 ) {
   // Restart once after a concurrent public update, never merge different versions.
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -86,6 +90,7 @@ async function completeCollection<T>(
           pageSize: "100",
           q,
         });
+        if (historicalRatings) query.set("ratings", "1");
         if (version) query.set("version", version);
         // A restarted collection must also bypass request-local memoization of
         // its old first page / rejected page, not just the development snapshot.
@@ -172,20 +177,27 @@ export const frontendTournament = cache(async (slug: string) =>
       )
     : (await import("./public-read-models")).publicTournamentModel(slug),
 );
-export const frontendPlayers = cache(async (slug: string, q = "") =>
-  remoteMode()
-    ? {
-        rows: await completeCollection(
-          `/tournaments/${slug}/players`,
-          publicPlayerSchema,
+export const frontendPlayers = cache(
+  async (slug: string, q = "", historicalRatings = false) =>
+    remoteMode()
+      ? {
+          rows: await completeCollection(
+            `/tournaments/${slug}/players`,
+            publicPlayerSchema,
+            q,
+            historicalRatings &&
+              supportsHistoricalDirectoryRatings(
+                (await frontendConnection()).contractVersion,
+              ),
+          ),
+          refreshIds: [] as number[],
+        }
+      : (await import("./public-read-models")).publicPlayerDirectoryModel(
+          slug,
           q,
+          undefined,
+          historicalRatings,
         ),
-        refreshIds: [] as number[],
-      }
-    : (await import("./public-read-models")).publicPlayerDirectoryModel(
-        slug,
-        q,
-      ),
 );
 export const frontendPrivateTournaments = cache(async () => {
   if (!remoteMode()) throw new RemoteDataError("REMOTE_UNSUPPORTED", 404);

@@ -35,7 +35,9 @@ describe.skipIf(!url)("S11 imported player ratings", () => {
     vi.stubEnv("DATABASE_URL", url!);
     vi.stubEnv("APP_URL", "https://oclr.example.test");
     vi.stubEnv("ADMIN_OSU_IDS", String(admin.osuId));
-    await db().execute(sql`TRUNCATE edition_state, users CASCADE`);
+    await db().execute(
+      sql`TRUNCATE edition_state, users, etx_rating_cache, sip_rating_cache CASCADE`,
+    );
     await seedEditions([{ ...edition, slug }, edition]);
     await db().insert(users).values([admin, player, pending, same]);
     await db()

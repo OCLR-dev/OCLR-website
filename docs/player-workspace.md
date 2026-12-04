@@ -133,7 +133,7 @@ projections omit it. The legacy nullable database column and existing private
 audit history remain intact. Reading old records does not rewrite them; a later
 owner save/delete clears the retired value, with the previous value retained in
 the normal private before/after audit. Feel has separate nullable storage.
-Migration `0155_practice_feel_scores.sql` converts `bad`, `normal` and `good`
+Migration `0156_practice_feel_scores.sql` converts `bad`, `normal` and `good`
 to 1, 5 and 10, respectively, and keeps unset values empty. Old star ratings
 are never converted into Feel. Older score/comment commands can still send the
 former labels and retain their original retry payload hash. Omitted Feel preserves

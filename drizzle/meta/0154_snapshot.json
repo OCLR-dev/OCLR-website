@@ -1,5 +1,5 @@
 {
-  "id": "f1c544fa-f93d-49c3-b0eb-3cde5c225dd3",
+  "id": "ef1618ed-c6c9-4430-80ef-0aeda17dceae",
   "prevId": "b9dc06db-2cc4-4f9b-9c6b-060b0c30908c",
   "version": "7",
   "dialect": "postgresql",
@@ -6093,21 +6093,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "etx_rating_cache_osu_id_users_osu_id_fk": {
-          "name": "etx_rating_cache_osu_id_users_osu_id_fk",
-          "tableFrom": "etx_rating_cache",
-          "tableTo": "users",
-          "columnsFrom": [
-            "osu_id"
-          ],
-          "columnsTo": [
-            "osu_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -11048,13 +11034,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "score_attempts": {
-          "name": "score_attempts",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "accuracy": {
           "name": "accuracy",
           "type": "double precision",
@@ -11198,145 +11177,6 @@
         "player_practice_mods_valid": {
           "name": "player_practice_mods_valid",
           "value": "\"player_practice_records\".\"mods\" IS NULL OR \"player_practice_records\".\"mods\" IN ('NM', 'HD', 'HR', 'EZ', 'HD+HR', 'HD+EZ')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.player_practice_votes": {
-      "name": "player_practice_votes",
-      "schema": "",
-      "columns": {
-        "edition_slug": {
-          "name": "edition_slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "team_id": {
-          "name": "team_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entry_id": {
-          "name": "entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "context_key": {
-          "name": "context_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vote": {
-          "name": "vote",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "player_practice_votes_team_entry_idx": {
-          "name": "player_practice_votes_team_entry_idx",
-          "columns": [
-            {
-              "expression": "edition_slug",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "team_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "player_practice_votes_edition_slug_edition_state_slug_fk": {
-          "name": "player_practice_votes_edition_slug_edition_state_slug_fk",
-          "tableFrom": "player_practice_votes",
-          "tableTo": "edition_state",
-          "columnsFrom": [
-            "edition_slug"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "player_practice_votes_team_id_teams_id_fk": {
-          "name": "player_practice_votes_team_id_teams_id_fk",
-          "tableFrom": "player_practice_votes",
-          "tableTo": "teams",
-          "columnsFrom": [
-            "team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "player_practice_votes_user_id_users_osu_id_fk": {
-          "name": "player_practice_votes_user_id_users_osu_id_fk",
-          "tableFrom": "player_practice_votes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "osu_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "player_practice_votes_edition_slug_team_id_user_id_entry_id_pk": {
-          "name": "player_practice_votes_edition_slug_team_id_user_id_entry_id_pk",
-          "columns": [
-            "edition_slug",
-            "team_id",
-            "user_id",
-            "entry_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "player_practice_vote_valid": {
-          "name": "player_practice_vote_valid",
-          "value": "\"player_practice_votes\".\"vote\" IS NULL OR \"player_practice_votes\".\"vote\" IN ('ban', 'pick')"
         }
       },
       "isRLSEnabled": false
@@ -14258,21 +14098,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "sip_rating_cache_osu_id_users_osu_id_fk": {
-          "name": "sip_rating_cache_osu_id_users_osu_id_fk",
-          "tableFrom": "sip_rating_cache",
-          "tableTo": "users",
-          "columnsFrom": [
-            "osu_id"
-          ],
-          "columnsTo": [
-            "osu_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

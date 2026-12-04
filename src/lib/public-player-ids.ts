@@ -1,5 +1,20 @@
 import { readOnlyData } from "@/db";
 import { getPublicEditions } from "./content";
+import { historicalPlayerDirectorySeason } from "./historical-player-directory";
+
+/** IDs released in the official S1–S10 historical player directories. */
+export async function historicalDirectoryPlayerIds() {
+  const editions = await getPublicEditions();
+  return [
+    ...new Set(
+      editions
+        .filter(({ slug }) => historicalPlayerDirectorySeason(slug))
+        .flatMap(
+          ({ archive }) => archive?.players.map(({ osuId }) => osuId) ?? [],
+        ),
+    ),
+  ].sort((a, b) => a - b);
+}
 import { publicPlayersForEditions } from "./players";
 
 /**

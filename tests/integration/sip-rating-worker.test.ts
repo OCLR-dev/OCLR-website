@@ -12,6 +12,7 @@ import { publicPlayerDirectoryModel } from "../../src/lib/public-read-models";
 import { refreshSipRatings } from "../../src/lib/sip-rating-worker";
 import { assertTestDatabase } from "../database";
 import { edition } from "../fixtures/edition";
+import { historicalArchive } from "../fixtures/historical-archive";
 import { seedEditions } from "../fixtures/editions";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -34,7 +35,9 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
     assertTestDatabase(url);
     vi.stubEnv("DATABASE_URL", url!);
     vi.stubEnv("SIP_API_TOKEN", "synthetic-worker-token");
-    await db().execute(sql`TRUNCATE edition_state, users CASCADE`);
+    await db().execute(
+      sql`TRUNCATE edition_state, users, sip_rating_cache CASCADE`,
+    );
     await seedEditions([{ ...edition, slug }, edition]);
     await db()
       .insert(users)
@@ -168,5 +171,33 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
     ).toBeUndefined();
     expect(rows.some((row) => row.osuId === pending)).toBe(false);
     expect(calls).toHaveLength(7);
+  });
+
+  it("looks up a published historical player without a website account", async () => {
+    await seedEditions([
+      { ...edition, slug, published: false },
+      {
+        ...edition,
+        slug: "s10",
+        status: "completed",
+        registration: null,
+        archive: { ...historicalArchive, editionSlug: "s10" },
+      },
+    ]);
+    const [player, ...remaining] = historicalArchive.players;
+    await db()
+      .insert(sipRatingCache)
+      .values(remaining.map(({ osuId }) => ({ osuId, fetchedAt: new Date() })));
+    const fetchRating = vi.fn(async (input: string) => {
+      expect(input).toBe(`https://skillissue.app/ratings/${player.osuId}`);
+      return Response.json(sipResponse(player.osuId, 123));
+    });
+    vi.stubGlobal("fetch", fetchRating);
+    expect(await refreshSipRatings(true)).toMatchObject({
+      pending: 1,
+      updated: 1,
+      failed: 0,
+    });
+    expect(fetchRating).toHaveBeenCalledTimes(1);
   });
 });

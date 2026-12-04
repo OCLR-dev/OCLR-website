@@ -1,6 +1,6 @@
 {
-  "id": "0d2d6161-7499-4bb7-a861-0bc9ad49c35c",
-  "prevId": "6d4529be-4509-4141-b805-408145f341c8",
+  "id": "6d4529be-4509-4141-b805-408145f341c8",
+  "prevId": "f1c544fa-f93d-49c3-b0eb-3cde5c225dd3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6093,21 +6093,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "etx_rating_cache_osu_id_users_osu_id_fk": {
-          "name": "etx_rating_cache_osu_id_users_osu_id_fk",
-          "tableFrom": "etx_rating_cache",
-          "tableTo": "users",
-          "columnsFrom": [
-            "osu_id"
-          ],
-          "columnsTo": [
-            "osu_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -11055,12 +11041,6 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
-        "team_scores": {
-          "name": "team_scores",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "accuracy": {
           "name": "accuracy",
           "type": "double precision",
@@ -11176,10 +11156,6 @@
         "player_practice_score_valid": {
           "name": "player_practice_score_valid",
           "value": "\"player_practice_records\".\"score\" IS NULL OR \"player_practice_records\".\"score\" BETWEEN 0 AND 9007199254740991"
-        },
-        "player_practice_team_scores_valid": {
-          "name": "player_practice_team_scores_valid",
-          "value": "\"player_practice_records\".\"team_scores\" IS NULL OR (\n        jsonb_typeof(\"player_practice_records\".\"team_scores\") = 'object'\n        AND \"player_practice_records\".\"team_scores\" ?& ARRAY['best', 'average']\n        AND (\"player_practice_records\".\"team_scores\"->>'best' IS NULL OR (\n          jsonb_typeof(\"player_practice_records\".\"team_scores\"->'best') = 'number'\n          AND \"player_practice_records\".\"team_scores\"->>'best' ~ '^[0-9]+$'\n          AND (\"player_practice_records\".\"team_scores\"->>'best')::numeric <= 9007199254740991\n        ))\n        AND (\"player_practice_records\".\"team_scores\"->>'average' IS NULL OR (\n          jsonb_typeof(\"player_practice_records\".\"team_scores\"->'average') = 'number'\n          AND \"player_practice_records\".\"team_scores\"->>'average' ~ '^[0-9]+$'\n          AND (\"player_practice_records\".\"team_scores\"->>'average')::numeric <= 9007199254740991\n        ))\n        AND (\"player_practice_records\".\"team_scores\"->>'best' IS NULL OR \"player_practice_records\".\"team_scores\"->>'average' IS NULL\n          OR (\"player_practice_records\".\"team_scores\"->>'average')::numeric <= (\"player_practice_records\".\"team_scores\"->>'best')::numeric)\n      )"
         },
         "player_practice_accuracy_valid": {
           "name": "player_practice_accuracy_valid",
@@ -14268,21 +14244,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "sip_rating_cache_osu_id_users_osu_id_fk": {
-          "name": "sip_rating_cache_osu_id_users_osu_id_fk",
-          "tableFrom": "sip_rating_cache",
-          "tableTo": "users",
-          "columnsFrom": [
-            "osu_id"
-          ],
-          "columnsTo": [
-            "osu_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

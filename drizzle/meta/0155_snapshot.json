@@ -1,6 +1,6 @@
 {
-  "id": "6d4529be-4509-4141-b805-408145f341c8",
-  "prevId": "f1c544fa-f93d-49c3-b0eb-3cde5c225dd3",
+  "id": "f1c544fa-f93d-49c3-b0eb-3cde5c225dd3",
+  "prevId": "ef1618ed-c6c9-4430-80ef-0aeda17dceae",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6093,21 +6093,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "etx_rating_cache_osu_id_users_osu_id_fk": {
-          "name": "etx_rating_cache_osu_id_users_osu_id_fk",
-          "tableFrom": "etx_rating_cache",
-          "tableTo": "users",
-          "columnsFrom": [
-            "osu_id"
-          ],
-          "columnsTo": [
-            "osu_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -11069,7 +11055,7 @@
         },
         "feel": {
           "name": "feel",
-          "type": "integer",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -11185,7 +11171,7 @@
         },
         "player_practice_feel_valid": {
           "name": "player_practice_feel_valid",
-          "value": "\"player_practice_records\".\"feel\" IS NULL OR \"player_practice_records\".\"feel\" BETWEEN 1 AND 10"
+          "value": "\"player_practice_records\".\"feel\" IS NULL OR \"player_practice_records\".\"feel\" IN ('bad', 'normal', 'good')"
         },
         "player_practice_version_valid": {
           "name": "player_practice_version_valid",
@@ -14258,21 +14244,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "sip_rating_cache_osu_id_users_osu_id_fk": {
-          "name": "sip_rating_cache_osu_id_users_osu_id_fk",
-          "tableFrom": "sip_rating_cache",
-          "tableTo": "users",
-          "columnsFrom": [
-            "osu_id"
-          ],
-          "columnsTo": [
-            "osu_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

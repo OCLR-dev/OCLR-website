@@ -14,6 +14,7 @@ import {
 import { refreshEtxRatings } from "@/lib/etx-rating-worker";
 import { assertTestDatabase } from "../database";
 import { edition } from "../fixtures/edition";
+import { historicalArchive } from "../fixtures/historical-archive";
 import { seedEditions } from "../fixtures/editions";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -43,7 +44,9 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
   beforeAll(async () => {
     assertTestDatabase(url);
     vi.stubEnv("DATABASE_URL", url);
-    await db().execute(sql`TRUNCATE edition_state, users CASCADE`);
+    await db().execute(
+      sql`TRUNCATE edition_state, users, etx_rating_cache CASCADE`,
+    );
     await seedEditions([{ ...edition, slug }]);
     await db().insert(users).values(participants);
     await db()
@@ -162,5 +165,51 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
       .where(eq(editionState.slug, slug));
     expect(await refreshEtxRatings()).toEqual({ state: "unavailable" });
     expect(fetchRating).not.toHaveBeenCalled();
+  });
+
+  it("includes a published archive after S11 is unpublished", async () => {
+    const osuId = historicalArchive.players[0].osuId;
+    await seedEditions([{ ...edition, slug, published: false }]);
+    for (const [season, published] of [
+      ["s10", true],
+      ["s9", false],
+    ] as const) {
+      await seedEditions([
+        {
+          ...edition,
+          slug: season,
+          published,
+          status: "completed",
+          registration: null,
+          archive: {
+            ...historicalArchive,
+            editionSlug: season,
+            players: historicalArchive.players.map((player) =>
+              published ? player : { ...player, osuId: player.osuId + 100 },
+            ),
+            picks: historicalArchive.picks.map((pick) =>
+              published ? pick : { ...pick, osuId: pick.osuId + 100 },
+            ),
+          },
+        },
+      ]);
+    }
+    const fetchRating = vi.fn(async (url: URL) => {
+      expect(url.searchParams.get("u")).toBe(String(osuId));
+      return providerRating(osuId);
+    });
+    vi.stubGlobal("fetch", fetchRating);
+    // The first request verifies the archive candidate; the remaining published
+    // IDs already have confirmed daily attempts.
+    await db()
+      .insert(etxRatingCache)
+      .values(
+        historicalArchive.players.slice(1).map((player) => ({
+          osuId: player.osuId,
+          attemptedOn: "2099-01-01",
+        })),
+      );
+    expect(await refreshEtxRatings()).toMatchObject({ updated: 1, failed: 0 });
+    expect(fetchRating).toHaveBeenCalledTimes(1);
   });
 });

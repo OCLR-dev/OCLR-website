@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { ArchivePlayerSearch } from "../../src/components/archive-player-search";
 import Players from "../../src/app/tournaments/[edition]/players/page";
 import { publicPlayers, publicPlayersForEditions } from "../../src/lib/players";
 import { getPublicEdition } from "../../src/lib/content";
@@ -240,4 +241,61 @@ describe("cache-first edition player cards", () => {
     expect(page).not.toContain("* Provisional rating");
     expect(getDirectoryOtrRatings).toHaveBeenCalledExactlyOnceWith([1220001]);
   });
+});
+
+it("renders one historical list and ignores legacy team controls", () => {
+  vi.stubGlobal("React", React);
+  const player = {
+    id: 123,
+    name: "Zebra",
+    aliases: ["Former name"],
+    teams: [{ id: "alpha", name: "Hidden team label" }],
+    roles: ["captain"],
+    teamName: "Hidden team label",
+    roleLabel: "Captain",
+    profileHref: "/players/123?edition=s10",
+    rank: 4321,
+    pp: 0,
+    otr: 415.5,
+    sip: -12,
+    etx: 6.15,
+  };
+  const other = {
+    ...player,
+    id: 456,
+    name: "Ant",
+    aliases: [],
+    profileHref: "/players/456?edition=s10",
+    rank: null,
+    pp: null,
+    otr: undefined,
+    sip: undefined,
+    etx: undefined,
+  };
+  function render(query: string) {
+    directoryQuery.value = query;
+    return renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+        <ArchivePlayerSearch listOnly players={[player, other]} />
+      </NextIntlClientProvider>,
+    );
+  }
+  try {
+    const page = render("group=team&view=cards&team=missing&role=coach");
+    expect(page).toContain("<table");
+    expect(page).not.toContain("Hidden team label");
+    expect(page).not.toContain("Username, osu! ID or team");
+    expect(page).not.toContain("Captain");
+    expect(page.indexOf("Ant")).toBeLessThan(page.indexOf("Zebra"));
+    expect(page).toContain('href="/players/123?edition=s10"');
+    expect(page).toContain(
+      "<td>#4,321</td><td>0</td><td>415.5</td><td>-12</td><td>6.15</td>",
+    );
+    expect(page).toContain("<td>—</td>");
+    expect(render("q=Former+name")).toContain("Zebra");
+    expect(render("q=Hidden+team+label")).not.toContain("Zebra");
+  } finally {
+    directoryQuery.value = "";
+    vi.unstubAllGlobals();
+  }
 });

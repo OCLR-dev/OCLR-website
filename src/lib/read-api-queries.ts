@@ -104,14 +104,10 @@ export function readQuerySchema(id: string, keys: readonly string[]) {
     return z.object({ name: z.string().trim().min(1).max(64) }).strict();
   if (["publicPlayerParticipation", "playerDominanceGraph"].includes(id))
     return z.object({ edition: editionSchema.shape.slug.optional() }).strict();
-  if (
-    [
-      "listPublicTournaments",
-      "listPublicPlayers",
-      "listStaffTournaments",
-    ].includes(id)
-  )
+  if (["listPublicTournaments", "listStaffTournaments"].includes(id))
     return collectionQuery;
+  if (id === "listPublicPlayers")
+    return collectionQuery.extend({ ratings: z.literal("1").optional() });
   if (id === "staffBws")
     return z.object({ mode: z.literal("osu").default("osu") }).strict();
   if (id === "listApplications") return staffApplicationFilters;

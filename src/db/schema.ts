@@ -165,18 +165,14 @@ export const otrRatingCache = pgTable("otr_rating_cache", {
   retryAt: timestamp("retry_at", { withTimezone: true }).notNull(),
 });
 export const etxRatingCache = pgTable("etx_rating_cache", {
-  osuId: bigint("osu_id", { mode: "number" })
-    .primaryKey()
-    .references(() => users.osuId, { onDelete: "cascade" }),
+  osuId: bigint("osu_id", { mode: "number" }).primaryKey(),
   rating: jsonb("rating").$type<import("@/lib/etx-rating").EtxRating>(),
   attemptedOn: date("attempted_on").notNull(),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }),
 });
 // Only the daily Skill Issue worker writes this public rating projection.
 export const sipRatingCache = pgTable("sip_rating_cache", {
-  osuId: bigint("osu_id", { mode: "number" })
-    .primaryKey()
-    .references(() => users.osuId, { onDelete: "cascade" }),
+  osuId: bigint("osu_id", { mode: "number" }).primaryKey(),
   value: doublePrecision("value"),
   snapshot:
     jsonb("snapshot").$type<import("@/lib/sip-rating-model").SipSnapshot>(),

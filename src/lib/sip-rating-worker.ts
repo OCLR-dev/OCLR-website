@@ -1,10 +1,11 @@
 import { db, getPool, readOnlyData } from "@/db";
 import { registrations, sipRatingCache } from "@/db/schema";
-import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { setTimeout as wait } from "node:timers/promises";
 import { eventPreview } from "./event-preview";
 import { importedRatingsEdition as edition } from "./player-rating-import-contract";
+import { historicalDirectoryPlayerIds } from "./public-player-ids";
 import { fetchSipRating } from "./sip-provider";
 import { readTournament } from "./tournament-reads";
 
@@ -13,27 +14,45 @@ async function pendingPlayers() {
   day.setUTCHours(0, 0, 0, 0);
   return readOnlyData(async () => {
     const tournament = await readTournament(edition, db(), true);
-    if (!tournament || tournament.edition.archive || eventPreview(edition))
-      return [];
-    return db()
-      .select({ osuId: registrations.userId })
-      .from(registrations)
-      .leftJoin(sipRatingCache, eq(sipRatingCache.osuId, registrations.userId))
-      .where(
-        and(
-          eq(registrations.editionSlug, edition),
-          eq(registrations.status, "accepted"),
-          or(
-            isNull(sipRatingCache.fetchedAt),
-            lt(sipRatingCache.fetchedAt, day),
-          ),
-          or(
-            isNull(sipRatingCache.notFoundAt),
-            lt(sipRatingCache.notFoundAt, day),
-          ),
-        ),
-      )
-      .orderBy(asc(registrations.userId));
+    const accepted =
+      tournament && !tournament.edition.archive && !eventPreview(edition)
+        ? await db()
+            .select({ osuId: registrations.userId })
+            .from(registrations)
+            .where(
+              and(
+                eq(registrations.editionSlug, edition),
+                eq(registrations.status, "accepted"),
+              ),
+            )
+            .orderBy(asc(registrations.userId))
+        : [];
+    const current = new Set(accepted.map(({ osuId }) => osuId));
+    const historical = (await historicalDirectoryPlayerIds()).filter(
+      (id) => !current.has(id),
+    );
+    const ids = [...current, ...historical];
+    if (!ids.length) return [];
+    const attempts = new Map(
+      (
+        await db()
+          .select({
+            osuId: sipRatingCache.osuId,
+            fetchedAt: sipRatingCache.fetchedAt,
+            notFoundAt: sipRatingCache.notFoundAt,
+          })
+          .from(sipRatingCache)
+          .where(inArray(sipRatingCache.osuId, ids))
+      ).map(({ osuId, fetchedAt, notFoundAt }) => [
+        osuId,
+        Math.max(fetchedAt.getTime(), notFoundAt?.getTime() ?? 0),
+      ]),
+    );
+    // Give unvisited archive IDs priority when the provider stops a run early.
+    historical.sort((a, b) => (attempts.get(a) ?? 0) - (attempts.get(b) ?? 0));
+    return [...current, ...historical].filter(
+      (id) => (attempts.get(id) ?? 0) < day.getTime(),
+    );
   });
 }
 
@@ -69,7 +88,7 @@ export async function refreshSipRatings(apply: boolean) {
     const pending = await pendingPlayers();
     summary.pending = pending.length;
     const writer = drizzle(client);
-    for (const { osuId } of pending) {
+    for (const osuId of pending) {
       // Also pace the first call so consecutive runs cannot send a burst.
       await wait(1_000);
       if (connectionLost)

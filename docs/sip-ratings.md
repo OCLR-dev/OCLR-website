@@ -1,10 +1,11 @@
-# Daily S11 SIP ratings
+# Daily SIP ratings
 
 The S11 player directory and saved read API use the total `rating.value` from
 Skill Issue's `GET /ratings/{osuId}`. The worker checks the returned
 `playerId`, then stores the total, projected overall/mod/skillset Rating fields
 and the OCLR fetch time by osu! ID in PostgreSQL. It looks up accepted
-registrations in the published S11 edition. Page loads, filters and remote
+registrations in the published S11 edition and published S1–S10 archive
+players, with one lookup per osu! ID. Page loads, filters and remote
 frontend reads make no requests to Skill Issue. The directory still uses the
 cached total only. For profiles, a current public participant can have API
 details independently of an osu! snapshot. If the API total is unavailable,
@@ -31,8 +32,8 @@ The existing `oclr.service` runs SIP at the
 receives it in the `source` header on the fixed `https://skillissue.app`
 origin, and the client rejects redirects.
 
-The runtime database role needs read access to published S11 registrations
-and edition settings, plus SELECT, INSERT and UPDATE on `sip_rating_cache`.
+The runtime database role needs read access to published tournament and
+player sources, plus SELECT, INSERT and UPDATE on `sip_rating_cache`.
 Check the public S11 list after the first successful run. The job reports
 only counts for pending, updated, missing and failed lookups and whether it
 stopped early.
