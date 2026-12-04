@@ -362,6 +362,10 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"] as const) {
     await expect(
       page.getByLabel(text("IRC command"), { exact: true }),
     ).toHaveValue(await turn.innerText());
+    await rows.nth(1).getByRole("button", { name: /!mp timer 90$/ }).click();
+    await expect(
+      page.getByLabel(text("IRC command"), { exact: true }),
+    ).toHaveValue("!mp timer 90");
     // Consecutive steps by the same team must each occupy their own row.
     await checkRows(["red", "red", "blue", "blue", "neutral"]);
     const accessibility = await new AxeBuilder({ page })

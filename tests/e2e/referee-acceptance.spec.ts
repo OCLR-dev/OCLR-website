@@ -521,14 +521,16 @@ test.describe("requested referee acceptance", () => {
         // Saved BP is authoritative before relay effects; the original request is never recorded twice.
         const current = await workspace(context.request, id),
           selection = current.projection.activeSelections.at(-1)!;
-        const nextIsBan = current.projection.nextStep?.kind === "ban";
+        const nextKind = current.projection.nextStep?.kind;
         const expected =
           selection.kind === "ban"
             ? [
                 "notified",
                 "confirmed",
                 "notified",
-                ...(nextIsBan ? ["confirmed"] : []),
+                ...(nextKind === "ban" || nextKind === "pick"
+                  ? ["confirmed"]
+                  : []),
               ]
             : ["notified", "confirmed", "confirmed", "confirmed"];
         await expect

@@ -580,6 +580,7 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
       notice.text,
       "!mp map 10001 0",
       expect.stringContaining("Next: PICK"),
+      "!mp timer 90",
     ]);
     const picked = await saveSelection();
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {

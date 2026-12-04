@@ -26,6 +26,14 @@ describe("BP notification and Mods evidence", () => {
     ]);
     expect(isSavedTurnNotice(opening, plan[0].text)).toBe(true);
     const ban = changedWorkspace(true).events.at(-1)!;
+    const afterBan = workspace([order, ban]);
+    expect(bpFollowUp(afterBan, ban)).toEqual([
+      {
+        step: "turn",
+        text: "[OCLR SCORE #2] BP2 | RED 0 - 0 BLUE | Next: PICK RED Red",
+      },
+      { step: "turn_timer", text: "!mp timer 90" },
+    ]);
     const consecutiveBans = workspace([order, ban]);
     consecutiveBans.policy!.steps[1] = consecutiveBans.policy!.steps[2];
     consecutiveBans.projection = projectReferee({
