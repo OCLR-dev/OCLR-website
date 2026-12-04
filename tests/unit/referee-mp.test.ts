@@ -57,6 +57,21 @@ describe("automatic MP result plan", () => {
     source.warnings.push("Conflicting duplicate events were returned by osu!.");
     expect(planMpResults(w, source, [], new Set()).score).toHaveLength(0);
   });
+  it("leaves an uneven lineup for manual review", () => {
+    const w = prepared();
+    w.rules!.playersPerTeam = 2;
+    w.teams[1].members.push({ osuId: 2002, username: "Synthetic C" });
+    const source = mpSource(w);
+    source.games[0].scores.push({
+      ...source.games[0].scores[1],
+      osuId: 2002,
+      slot: 2,
+    });
+
+    const plan = planMpResults(w, source, [], new Set());
+    expect(plan.score).toEqual([]);
+    expect(plan.issues).toEqual([expect.objectContaining({ reason: "rules" })]);
+  });
   for (const scenario of [
     "replay",
     "tie",

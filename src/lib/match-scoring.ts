@@ -42,10 +42,7 @@ function gamePreview(
     problems.push(
       "EX declaration is ambiguous for this beatmap. Review the referee selections.",
     );
-  const requiredPlayers = exMode
-    ? rules?.exPlayersPerTeam
-    : rules?.playersPerTeam;
-  if (exMode && !requiredPlayers)
+  if (exMode && !rules?.exPlayersPerTeam)
     problems.push("EX player count is not configured for this round.");
 
   const roster = new Map(
@@ -167,29 +164,8 @@ function gamePreview(
   }
   const home = players.filter((p) => p.teamId === teamIds[0]);
   const away = players.filter((p) => p.teamId === teamIds[1]);
-  if (exhibitionMp && (!home.length || !away.length))
+  if (!home.length || !away.length)
     problems.push("Recorded scores are required for both sides.");
-  if (rules)
-    for (const [label, group] of [
-      ["Home", home],
-      ["Away", away],
-    ] as const) {
-      if (group.length !== requiredPlayers) {
-        if (
-          group.length > 0 &&
-          group.length < (requiredPlayers ?? 0) &&
-          !exMode &&
-          rules.allowShortHanded
-        )
-          warnings.push(
-            `${label} team is understrength under the explicitly configured rule.`,
-          );
-        else
-          problems.push(
-            `${label} player count does not match the approved rules.`,
-          );
-      }
-    }
   if (!exhibitionMp) {
     if (repeated)
       warnings.push(

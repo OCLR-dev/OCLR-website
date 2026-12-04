@@ -36,6 +36,7 @@ import {
   users,
   fixtureRecordings,
   fixtures,
+  tournamentRounds,
   tournamentStages,
   teams,
 } from "../../src/db/schema";
@@ -160,7 +161,11 @@ describe.skipIf(!url)(
         )
       ).fetchMatchSource;
     });
-    async function makeSource(changed = false, gameOffset = 0) {
+    async function makeSource(
+      changed = false,
+      gameOffset = 0,
+      homeDisconnect = false,
+    ) {
       const roster = (await fixtureForReview(admin, "test-cup", fixtureId))
         .teams;
       const ids = roster.flatMap((t) => t.members.map((m) => m.osuId));
@@ -173,6 +178,7 @@ describe.skipIf(!url)(
         id: g.id + gameOffset,
         scores: g.scores.map((s, i) => ({ ...s, user_id: ids[i] })),
       }));
+      if (homeDisconnect) games[1].scores.splice(1, 1);
       vi.mocked(osuApi).mockResolvedValue(
         syntheticPage(games.map((g, i) => syntheticEvent(i + 1, g))),
       );
@@ -2029,6 +2035,38 @@ describe.skipIf(!url)(
       expect(view.current).toBeNull();
       expect(view.diff?.changed).toEqual([1]);
       expect(view.context.result?.publishedRevision).toBeNull();
+    });
+    it("publishes an uneven map and preserves a lineup warning saved by an older reviewer", async () => {
+      const { fixture } = await fixtureForReview(admin, "test-cup", fixtureId);
+      await db()
+        .update(tournamentRounds)
+        .set({
+          scoringRules: { ...syntheticScoringRules, allowShortHanded: true },
+        })
+        .where(eq(tournamentRounds.id, fixture.roundId));
+      vi.mocked(fetchMatchSource).mockResolvedValue(
+        await makeSource(false, 0, true),
+      );
+      let view = await imported();
+      view = (
+        await resultCommand(referee, "test-cup", fixtureId, submission(view))
+      ).review;
+      const proposal = view.current!.proposal!;
+      expect(proposal.games[1]).toMatchObject({
+        homeScore: 100,
+        awayScore: 400,
+      });
+      proposal.games[1].warnings = [
+        ...(proposal.games[1].warnings ?? []),
+        "Home team is understrength under the explicitly configured rule.",
+      ];
+      await db()
+        .update(resultRevisions)
+        .set({ proposal })
+        .where(eq(resultRevisions.fixtureId, fixtureId));
+
+      view = await published(await approved(view));
+      expect(view.published?.proposal).toEqual(proposal);
     });
     it("detects changed upstream facts and preserves the published result until a new reviewed correction is approved/published", async () => {
       let view = await imported();

@@ -164,7 +164,7 @@ describe("fixture-bound candidate scoring and explicit game review", () => {
     };
     expect(previewMatch(source, c, choices([1, 2])).canSubmit).toBe(false);
   });
-  it("uses only saved EX declarations for reduced lineups and rejects ambiguous or unconfigured EX", async () => {
+  it("uses saved EX declarations and rejects ambiguous or unconfigured EX", async () => {
     const game = syntheticApiGame(1);
     game.scores = game.scores.filter((_, i) => i === 0 || i === 2);
     const source = await sourceOf([game]);
@@ -172,7 +172,9 @@ describe("fixture-bound candidate scoring and explicit game review", () => {
       exPlayersPerTeam: 1,
       series: { type: "first_to", wins: 1 },
     });
-    expect(previewMatch(source, c, choices([1])).canSubmit).toBe(false);
+    const withoutDeclaration = previewMatch(source, c, choices([1]));
+    expect(withoutDeclaration.canSubmit).toBe(true);
+    expect(withoutDeclaration.games[0].exMode).toBe(false);
     c.exDeclarations = [
       {
         id: "00000000-0000-4000-8000-000000000001",
@@ -420,17 +422,19 @@ describe("fixture-bound candidate scoring and explicit game review", () => {
       ).canSubmit,
     ).toBe(false);
   });
-  it("does not assume missing players are allowed and compares average scores exactly", async () => {
+  it("reviews games with unequal headcounts using only their recorded scores", async () => {
     const short = syntheticApiGame(2, 300, 100);
     short.scores.splice(1, 1);
     const source = await sourceOf([syntheticApiGame(1), short]);
-    expect(previewMatch(source, context(), choices([1, 2])).canSubmit).toBe(
-      false,
+    const reviewed = previewMatch(source, context(), choices([1, 2]));
+    expect(reviewed.canSubmit).toBe(true);
+    expect(reviewed.games[1]).toMatchObject({ homeScore: 300, awayScore: 200 });
+    source.games[1].scores = source.games[1].scores.slice(0, 1);
+    const oneSided = previewMatch(source, context(), choices([1, 2]));
+    expect(oneSided.canSubmit).toBe(false);
+    expect(oneSided.games[1].problems).toContain(
+      "Recorded scores are required for both sides.",
     );
-    expect(
-      previewMatch(source, context({ allowShortHanded: true }), choices([1, 2]))
-        .canSubmit,
-    ).toBe(true);
     const average = syntheticApiGame(1, 1, 1);
     average.scores.pop();
     const avgSource = await sourceOf([average]);
@@ -438,7 +442,6 @@ describe("fixture-bound candidate scoring and explicit game review", () => {
       avgSource,
       context({
         aggregation: "average",
-        allowShortHanded: true,
         series: { type: "fixed_maps", count: 1, allowDraw: true },
         tiedMapPolicy: "count_as_draw",
       }),
