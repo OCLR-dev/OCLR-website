@@ -1,6 +1,7 @@
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
 import { PageNotes } from "./page-notes";
 import { MatchDetailsView } from "./match-details";
+import matchHeroStyles from "./archive-match-hero.module.css";
 import { publicArchiveStatistics } from "@/lib/archive-statistics-reads";
 import { statisticsArchiveKey } from "@/lib/archive-statistics-key";
 import { supportsArchiveStatistics } from "@/lib/archive-statistics-model";
@@ -199,117 +200,245 @@ async function HistoricalArchiveContent({
       {members.map((p) => rosterCard(p, showTeam))}
     </ul>
   );
-  const match = (m: HistoricalArchive["matches"][number]) => (
-    <article
-      className="archive-match"
-      key={m.id}
-      data-recorded={recordedArchiveMatch(m)}
-      data-forfeit={m.forfeitWinner !== undefined || undefined}
-    >
-      <header className="archive-match-meta">
-        <Link className="text-link" href={href("matches", m.id)}>
-          {archiveMatchLabel(a, m)}
-        </Link>
-        <span>{m.stage}</span>
-        <span className="muted small">
-          {m.scheduledAt
-            ? formatDate(m.scheduledAt, edition.timeZone, tr.locale)
-            : tr("Not recorded")}
-        </span>
-      </header>
-      {section === "match" && archiveMatchLabel(a, m) !== m.label && (
-        <p className="muted small">{m.label}</p>
-      )}
-      {(m.roomOpenedAt ?? m.review?.startedAt) && (
-        <p className="muted small">
-          {tr("MP room opened")} ·{" "}
-          {formatDate(
-            (m.roomOpenedAt ?? m.review?.startedAt)!,
-            edition.timeZone,
-            tr.locale,
-          )}
-        </p>
-      )}
-      <div className="archive-scoreboard">
-        {[m.teamA, m.teamB].map((teamId, i) => {
-          const won = archiveWinner(m) === i;
-          return (
-            <div
-              className="archive-score-team"
-              key={teamId}
-              data-winner={won || undefined}
-            >
-              <span>
-                {teamLink(teamId)}
-                {won && <span className="sr-only">{tr(" (winner)")}</span>}
+  const match = (m: HistoricalArchive["matches"][number]) => {
+    const recorded = recordedArchiveMatch(m);
+    const openedAt = m.roomOpenedAt ?? m.review?.startedAt;
+    if (section === "match") {
+      return (
+        <article
+          className={`archive-match ${matchHeroStyles.matchHero}`}
+          key={m.id}
+          data-recorded={recorded}
+          data-forfeit={m.forfeitWinner !== undefined || undefined}
+        >
+          <header className={matchHeroStyles.heroTopBar}>
+            <div className={matchHeroStyles.heroMetaLeft}>
+              <span className={matchHeroStyles.stageBadge}>{m.stage}</span>
+              <Link
+                className={`text-link ${matchHeroStyles.matchLabelLink}`}
+                href={href("matches", m.id)}
+              >
+                {archiveMatchLabel(a, m)}
+              </Link>
+              <span
+                className={matchHeroStyles.statusBadge}
+                data-recorded={recorded || undefined}
+              >
+                {recorded ? tr("Recorded results") : tr("Unconfirmed records")}
               </span>
-              <strong>
-                {m.forfeitWinner !== undefined
-                  ? won
-                    ? tr("Winner")
-                    : tr("Forfeit")
-                  : ((preview && m.review?.status === "pending"
-                      ? m.review.workingScore
-                      : m.score)?.[i] ?? "—")}
-              </strong>
             </div>
-          );
-        })}
-      </div>
-      <footer className="archive-match-footer">
-        <span className="small muted">
-          {recordedArchiveMatch(m)
-            ? tr("Recorded results")
-            : tr("Unconfirmed records")}
-        </span>
-        <div className="archive-match-links">
-          {m.mpUrls.map((url, i) => (
-            <a className="text-link" key={url} href={url} rel="noreferrer">
-              MP {i + 1}
-            </a>
-          ))}
-          {m.vodUrl && (
-            <a className="text-link" href={m.vodUrl} rel="noreferrer">
-              {tr("Watch replay")}
-            </a>
-          )}
-        </div>
-      </footer>
-      {!recordedArchiveMatch(m) && (
-        <p className="muted small archive-unconfirmed">
-          {m.review
-            ? `${tr("Unconfirmed records")} · ${m.review.workingScore?.join(" : ") ?? "—"}`
-            : tr(
-                "Schedule record only; completion and result are not confirmed.",
+            <div className={matchHeroStyles.heroTimeGroup}>
+              <span>
+                {m.scheduledAt
+                  ? formatDate(m.scheduledAt, edition.timeZone, tr.locale)
+                  : tr("Not recorded")}
+              </span>
+              {openedAt && (
+                <span>
+                  {tr("MP room opened")} ·{" "}
+                  {formatDate(openedAt, edition.timeZone, tr.locale)}
+                </span>
               )}
-        </p>
-      )}
-      {section === "match" && (
-        <>
-          <dl className="detail-list">
-            {[
-              [tr("Referee"), archiveMatchStaffLabel(a, "referee", m.referee)],
-              [
-                tr("Streamer"),
-                archiveMatchStaffLabel(a, "streamer", m.streamer),
-              ],
-              [
-                tr("Commentators"),
-                archiveMatchStaffLabel(a, "commentators", m.commentators),
-              ],
-              [tr("Red bans"), m.bansA],
-              [tr("Blue bans"), m.bansB],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value ?? tr("Not recorded")}</dd>
+            </div>
+          </header>
+
+          <div className={matchHeroStyles.heroBody}>
+            {archiveMatchLabel(a, m) !== m.label && (
+              <p className={matchHeroStyles.subLabel}>{m.label}</p>
+            )}
+
+            <div
+              className={`archive-scoreboard ${matchHeroStyles.heroScoreboard}`}
+            >
+              {[m.teamA, m.teamB].map((teamId, i) => {
+                const won = archiveWinner(m) === i;
+                return (
+                  <div
+                    className={`archive-score-team ${matchHeroStyles.heroTeam}`}
+                    key={teamId}
+                    data-side={i === 0 ? "home" : "away"}
+                    data-winner={won || undefined}
+                  >
+                    <div className={matchHeroStyles.heroTeamIdentity}>
+                      <span className={matchHeroStyles.heroTeamName}>
+                        {teamLink(teamId)}
+                        {won && (
+                          <span className="sr-only">{tr(" (winner)")}</span>
+                        )}
+                      </span>
+                      {won && (
+                        <span
+                          className={matchHeroStyles.winnerPill}
+                          aria-hidden="true"
+                        >
+                          {tr("Winner")}
+                        </span>
+                      )}
+                    </div>
+                    <strong>
+                      {m.forfeitWinner !== undefined
+                        ? won
+                          ? tr("Winner")
+                          : tr("Forfeit")
+                        : ((preview && m.review?.status === "pending"
+                            ? m.review.workingScore
+                            : m.score)?.[i] ?? "—")}
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+
+            {(m.mpUrls.length > 0 || m.vodUrl) && (
+              <div className={matchHeroStyles.heroLinksRow}>
+                {m.mpUrls.map((url, i) => (
+                  <a
+                    className={matchHeroStyles.heroLinkPill}
+                    key={url}
+                    href={url}
+                    rel="noreferrer"
+                  >
+                    {"MP "}
+                    {i + 1} {"↗"}
+                  </a>
+                ))}
+                {m.vodUrl && (
+                  <a
+                    className={matchHeroStyles.heroLinkPill}
+                    href={m.vodUrl}
+                    rel="noreferrer"
+                  >
+                    {tr("Watch replay")} {"↗"}
+                  </a>
+                )}
               </div>
+            )}
+
+            {!recorded && (
+              <p className="muted small archive-unconfirmed">
+                {m.review
+                  ? `${tr("Unconfirmed records")} · ${m.review.workingScore?.join(" : ") ?? "—"}`
+                  : tr(
+                      "Schedule record only; completion and result are not confirmed.",
+                    )}
+              </p>
+            )}
+
+            <dl className={matchHeroStyles.metaGrid}>
+              {(
+                [
+                  [
+                    tr("Referee"),
+                    archiveMatchStaffLabel(a, "referee", m.referee),
+                    undefined,
+                  ],
+                  [
+                    tr("Streamer"),
+                    archiveMatchStaffLabel(a, "streamer", m.streamer),
+                    undefined,
+                  ],
+                  [
+                    tr("Commentators"),
+                    archiveMatchStaffLabel(a, "commentators", m.commentators),
+                    undefined,
+                  ],
+                  [tr("Red bans"), m.bansA, "red"],
+                  [tr("Blue bans"), m.bansB, "blue"],
+                ] as const
+              ).map(([label, value, ban]) => (
+                <div
+                  key={label}
+                  className={matchHeroStyles.metaCell}
+                  data-ban={ban}
+                >
+                  <dt>{label}</dt>
+                  <dd>{value ?? tr("Not recorded")}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </article>
+      );
+    }
+    return (
+      <article
+        className="archive-match"
+        key={m.id}
+        data-recorded={recorded}
+        data-forfeit={m.forfeitWinner !== undefined || undefined}
+      >
+        <header className="archive-match-meta">
+          <Link className="text-link" href={href("matches", m.id)}>
+            {archiveMatchLabel(a, m)}
+          </Link>
+          <span>{m.stage}</span>
+          <span className="muted small">
+            {m.scheduledAt
+              ? formatDate(m.scheduledAt, edition.timeZone, tr.locale)
+              : tr("Not recorded")}
+          </span>
+        </header>
+        {openedAt && (
+          <p className="muted small">
+            {tr("MP room opened")} ·{" "}
+            {formatDate(openedAt, edition.timeZone, tr.locale)}
+          </p>
+        )}
+        <div className="archive-scoreboard">
+          {[m.teamA, m.teamB].map((teamId, i) => {
+            const won = archiveWinner(m) === i;
+            return (
+              <div
+                className="archive-score-team"
+                key={teamId}
+                data-winner={won || undefined}
+              >
+                <span>
+                  {teamLink(teamId)}
+                  {won && <span className="sr-only">{tr(" (winner)")}</span>}
+                </span>
+                <strong>
+                  {m.forfeitWinner !== undefined
+                    ? won
+                      ? tr("Winner")
+                      : tr("Forfeit")
+                    : ((preview && m.review?.status === "pending"
+                        ? m.review.workingScore
+                        : m.score)?.[i] ?? "—")}
+                </strong>
+              </div>
+            );
+          })}
+        </div>
+        <footer className="archive-match-footer">
+          <span className="small muted">
+            {recorded ? tr("Recorded results") : tr("Unconfirmed records")}
+          </span>
+          <div className="archive-match-links">
+            {m.mpUrls.map((url, i) => (
+              <a className="text-link" key={url} href={url} rel="noreferrer">
+                MP {i + 1}
+              </a>
             ))}
-          </dl>
-        </>
-      )}
-    </article>
-  );
+            {m.vodUrl && (
+              <a className="text-link" href={m.vodUrl} rel="noreferrer">
+                {tr("Watch replay")}
+              </a>
+            )}
+          </div>
+        </footer>
+        {!recorded && (
+          <p className="muted small archive-unconfirmed">
+            {m.review
+              ? `${tr("Unconfirmed records")} · ${m.review.workingScore?.join(" : ") ?? "—"}`
+              : tr(
+                  "Schedule record only; completion and result are not confirmed.",
+                )}
+          </p>
+        )}
+      </article>
+    );
+  };
   function rulesContent() {
     const rules = historicalRulebook(a, edition.rules);
     if (!rules && a.sourceFacts?.some((f) => f.category === "rules")) {

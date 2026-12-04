@@ -7,6 +7,7 @@ import { historicalPage } from "@/components/historical-archive";
 import { MatchDetailsView } from "@/components/match-details";
 import { MappoolActionIcon } from "@/components/mappool-action-icon";
 import { SheetIcon } from "@/components/sheet-icon";
+import { modCategoryFromLabel } from "@/lib/mod-category";
 import styles from "./match-summary.module.css";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
@@ -158,7 +159,12 @@ async function Issue271Page({
                         <a
                           href={`https://osu.ppy.sh/beatmaps/${game.beatmapId}`}
                         >
-                          <span className={styles.mod}>{game.category}</span>
+                          <span
+                            className={styles.mod}
+                            data-mod={modCategoryFromLabel(game.category)}
+                          >
+                            {game.category}
+                          </span>
                           {game.exMode && (
                             <span className="badge">{tr("EX mode")}</span>
                           )}
