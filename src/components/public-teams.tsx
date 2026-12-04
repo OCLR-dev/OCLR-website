@@ -65,6 +65,7 @@ function TeamSection({
               profileHref={`/players/${person.osuId}?edition=${slug}`}
               roleCode={isCaptain ? "captain" : isCoach ? "coach" : "player"}
               draftTier={isCaptain ? 0 : tiers[person.osuId]}
+              badgesAboveName
               profile={profiles[person.osuId]}
               roleLabel={isCoach ? tr("Coach") : undefined}
             />

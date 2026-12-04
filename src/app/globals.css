@@ -6183,16 +6183,15 @@ body:has([data-broadcast]) .site-shell {
   width: 3.5rem;
   height: 3.5rem;
   flex-shrink: 0;
+  outline: 1px solid
+    color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  box-shadow: 0 2px 5px rgb(0 0 0 / 13%);
 }
-/* Compact copy of the profile id pill: the archive players have no current
-   rank tier, so the card tints it with the active appearance accent. The
-   mid-tone mix keeps the small text readable in both themes. */
 .archive-player-id {
-  --archive-id-gradient: linear-gradient(
-    105deg,
-    color-mix(in srgb, var(--color-accent) 55%, var(--color-raised)) 0%,
-    var(--color-raised) 50%,
-    color-mix(in srgb, var(--color-accent) 55%, var(--color-raised)) 100%
+  --archive-id-fill: color-mix(
+    in srgb,
+    var(--color-accent) 18%,
+    var(--color-raised)
   );
   display: inline-flex;
   align-items: center;
@@ -6204,8 +6203,7 @@ body:has([data-broadcast]) .site-shell {
   border: 1px solid
     color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
   border-radius: 999px;
-  background-color: var(--color-raised);
-  background-image: var(--archive-id-gradient);
+  background: var(--archive-id-fill);
   color: var(--color-foreground);
   font-family: inherit;
   font-size: var(--text-label);
@@ -6228,7 +6226,7 @@ body:has([data-broadcast]) .site-shell {
 .themed-site .archive-player-card .archive-player-id {
   min-height: 0;
   color: var(--color-foreground);
-  background: var(--archive-id-gradient);
+  background: var(--archive-id-fill);
   border: 1px solid
     color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
   box-shadow: 0 0.15rem 0.45rem rgb(0 0 0 / 20%);
@@ -6243,7 +6241,7 @@ body:has([data-broadcast]) .site-shell {
   .archive-player-id:is(:hover, :focus-visible) {
   transform: none;
   color: var(--color-foreground);
-  background: var(--archive-id-gradient);
+  background: var(--archive-id-fill);
   border-color: var(--color-accent);
 }
 .archive-player-id:focus-visible {
@@ -6265,6 +6263,12 @@ body:has([data-broadcast]) .site-shell {
   gap: 0.3rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.archive-player-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
 }
 .archive-player-name {
   display: flex;
