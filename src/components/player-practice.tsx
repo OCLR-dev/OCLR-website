@@ -905,6 +905,19 @@ function PracticeEntry({
                   {entry.metadata.artist} — {entry.metadata.title}
                 </a>
               </h2>
+            </div>
+            <div className={styles.mapLine2}>
+              <p
+                className={styles.mapMetadata}
+                title={`${entry.metadata.difficulty} · ${entry.metadata.mapper}`}
+              >
+                {entry.metadata.difficulty} · {entry.metadata.mapper}
+                {entry.category === "FM" && data.pool?.fmMode
+                  ? ` · ${fmPolicyName(data.pool.fmMode)}${data.pool.fmRestrictions ? ` (${data.pool.fmRestrictions})` : ""}`
+                  : ""}
+              </p>
+            </div>
+            <div className={styles.mapLine3}>
               <button
                 type="button"
                 className={`secondary ${styles.copyButton}`}
@@ -931,17 +944,6 @@ function PracticeEntry({
                 </span>
                 <SheetIcon kind={copyState === "copied" ? "check" : "copy"} />
               </button>
-            </div>
-            <div className={styles.mapLine2}>
-              <p
-                className={styles.mapMetadata}
-                title={`${entry.metadata.difficulty} · ${entry.metadata.mapper}`}
-              >
-                {entry.metadata.difficulty} · {entry.metadata.mapper}
-                {entry.category === "FM" && data.pool?.fmMode
-                  ? ` · ${fmPolicyName(data.pool.fmMode)}${data.pool.fmRestrictions ? ` (${data.pool.fmRestrictions})` : ""}`
-                  : ""}
-              </p>
               {fm && (
                 <PracticeTabs
                   id={tabsId}
