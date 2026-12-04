@@ -260,6 +260,27 @@ function gamePreview(
   };
 }
 /** Pure scoring: no database, network, clocks, hidden defaults or client-provided winners. */
+export function gameReviewBlockers(
+  game: GamePreview,
+  exhibitionMp: boolean,
+): string[] {
+  const { decision } = game;
+  if (!decision) return [];
+  const label = `Game ${game.game.id}:`;
+  if (!decision.included)
+    return decision.reason.trim()
+      ? []
+      : [`${label} document the exclusion reason.`];
+
+  const blockers: string[] = [];
+  if (!exhibitionMp && !decision.complianceConfirmed)
+    blockers.push(`${label} confirm mod and rule compliance.`);
+  if (!exhibitionMp && game.warnings.length && !decision.reason.trim())
+    blockers.push(`${label} document the warning or attribution resolution.`);
+  if (game.problems.length) blockers.push(`${label} ${game.problems.join(" ")}`);
+  return blockers;
+}
+
 export function previewMatch(
   source: MatchSource,
   context: MatchContext,
@@ -325,24 +346,10 @@ export function previewMatch(
   };
   let firstToReached = false;
   for (const g of games) {
-    const decision = g.decision;
-    if (!decision) continue;
-    if (!decision.included) {
-      if (!decision.reason.trim())
-        blockers.push(`Game ${g.game.id}: document the exclusion reason.`);
-      continue;
-    }
+    blockers.push(...gameReviewBlockers(g, exhibitionMp));
+    if (!g.decision?.included) continue;
     series.includedGames++;
-    if (!exhibitionMp && !decision.complianceConfirmed)
-      blockers.push(`Game ${g.game.id}: confirm mod and rule compliance.`);
-    if (!exhibitionMp && g.warnings.length && !decision.reason.trim())
-      blockers.push(
-        `Game ${g.game.id}: document the warning or attribution resolution.`,
-      );
-    if (g.problems.length) {
-      blockers.push(`Game ${g.game.id}: ${g.problems.join(" ")}`);
-      continue;
-    }
+    if (g.problems.length) continue;
     if (firstToReached)
       blockers.push(
         `Game ${g.game.id}: explicitly exclude games after the configured series has finished.`,
