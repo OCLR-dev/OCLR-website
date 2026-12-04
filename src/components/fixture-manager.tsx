@@ -34,6 +34,7 @@ import {
 import { formatDate } from "@/lib/editions";
 import { nextFixtureStart } from "@/lib/fixture-status";
 import type { FixtureWorkspace } from "@/lib/fixture-reads";
+import { DiscordResultRepost } from "./discord-result-repost";
 import { RefereeAssignment } from "./referee-assignment";
 import { TimeZonePicker } from "./time-zone-picker";
 import { ZonedDateInput } from "./zoned-date-input";
@@ -866,6 +867,17 @@ export function FixtureManager({
           >
             {tr("Open match")}
           </Link>
+          {!readOnly &&
+            data.canManage &&
+            f.publishedAt &&
+            f.result?.publishedRevision && (
+              <DiscordResultRepost
+                key={`${f.id}/${f.result.version}/${f.version}`}
+                url={`/api/admin/tournaments/${slug}/matches/${f.id}/results`}
+                fixtureVersion={f.version}
+                resultVersion={f.result.version}
+              />
+            )}
           {viewManagement && (
             <>
               <RefereeAssignment slug={slug} fixture={f} data={data} />

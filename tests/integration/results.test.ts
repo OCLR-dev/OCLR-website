@@ -550,7 +550,20 @@ describe.skipIf(!url)(
       ).toMatchObject({ configured: true, enabled: true });
     });
 
-    it("queues only published results and edits one Discord message for corrections and withdrawal", async () => {
+    it("sends the public image and rundown, corrects, reposts and withdraws the current message", async () => {
+      async function readImage(init?: RequestInit) {
+        const form = await new Response(init?.body, {
+          headers: init?.headers,
+        }).formData();
+        const file = form.get("files[0]") as File;
+        expect(file.type).toBe("image/png");
+        expect(
+          Buffer.from(await file.arrayBuffer())
+            .subarray(1, 4)
+            .toString(),
+        ).toBe("PNG");
+        return JSON.parse(String(form.get("payload_json")));
+      }
       await saveDiscordResultSettings(admin, "test-cup", enable);
       await saveDiscordResultSettings(admin, "private-test-cup", {
         ...enable,
@@ -573,7 +586,7 @@ describe.skipIf(!url)(
       await Promise.all([drainDiscordResults(send), drainDiscordResults(send)]);
       expect(send).toHaveBeenCalledTimes(1);
       expect(send.mock.calls[0][0]).toBe(`${canonical}?wait=true`);
-      const firstBody = JSON.parse(String(send.mock.calls[0][1]?.body));
+      const firstBody = await readImage(send.mock.calls[0][1]);
       expect(firstBody).toMatchObject({
         allowed_mentions: { parse: [] },
         embeds: [
@@ -581,7 +594,9 @@ describe.skipIf(!url)(
             title: "Published match result",
             url: `${origin}/tournaments/test-cup/matches/${fixtureId}`,
             description: expect.stringContaining("2–1"),
+            image: { url: "attachment://oclr-result.png" },
           },
+          { description: expect.stringContaining("**2–1**") },
         ],
       });
       expect(JSON.stringify(firstBody)).not.toContain(
@@ -603,23 +618,44 @@ describe.skipIf(!url)(
       expect(send).toHaveBeenCalledTimes(2);
       expect(send.mock.calls[1][0]).toBe(`${canonical}/messages/${messageId}`);
       expect(send.mock.calls[1][1]?.method).toBe("PATCH");
-      expect(JSON.parse(String(send.mock.calls[1][1]?.body))).toMatchObject({
+      expect(await readImage(send.mock.calls[1][1])).toMatchObject({
         embeds: [
           {
             title: "Corrected match result",
             description: expect.stringContaining("0–2"),
           },
+          { description: expect.stringContaining("**0–2**") },
         ],
       });
 
+      const repost = { ...base(view), action: "repost_discord" };
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, repost),
+      ).rejects.toMatchObject({ status: 403 });
+      await resultCommand(admin, "test-cup", fixtureId, repost);
+      await resultCommand(admin, "test-cup", fixtureId, repost);
+      const newId = "123456789012345688";
+      send
+        .mockResolvedValueOnce(Response.json({ id: messageId }))
+        .mockResolvedValueOnce(Response.json({ id: newId }));
+      await drainDiscordResults(send);
+      expect(send.mock.calls[2][1]?.method).toBe("PATCH");
+      expect(JSON.parse(String(send.mock.calls[2][1]?.body))).toMatchObject({
+        attachments: [],
+        embeds: [{ title: "Latest match result" }],
+      });
+      expect(send.mock.calls[3][1]?.method).toBe("POST");
+      await readImage(send.mock.calls[3][1]);
       await resultCommand(admin, "test-cup", fixtureId, {
         ...base(view),
         action: "unpublish",
       });
+      send.mockResolvedValueOnce(Response.json({ id: newId }));
       await drainDiscordResults(send);
-      expect(send).toHaveBeenCalledTimes(3);
-      expect(send.mock.calls[2][0]).toBe(send.mock.calls[1][0]);
-      expect(JSON.parse(String(send.mock.calls[2][1]?.body))).toEqual({
+      expect(send).toHaveBeenCalledTimes(5);
+      expect(send.mock.calls[4][0]).toBe(`${canonical}/messages/${newId}`);
+      expect(JSON.parse(String(send.mock.calls[4][1]?.body))).toEqual({
+        attachments: [],
         allowed_mentions: { parse: [] },
         embeds: [
           {
@@ -1189,7 +1225,10 @@ describe.skipIf(!url)(
         ),
       ).toBe(true);
       await live({ action: "declare_ex", pickId, enabled: false }, referee);
-      await expect(approved(view)).rejects.toMatchObject({ status: 400 });
+      await expect(approved(view)).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringContaining("reviewed proposal"),
+      });
       expect(
         (await matchReview(admin, "test-cup", fixtureId)).current?.approvedAt,
       ).toBeNull();

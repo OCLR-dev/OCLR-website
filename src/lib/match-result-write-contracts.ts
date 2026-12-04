@@ -76,6 +76,7 @@ const resultRequest = z.discriminatedUnion("action", [
       progressionAcknowledged: z.literal(true),
     })
     .strict(),
+  z.strictObject({ ...common, action: z.literal("repost_discord") }),
   z.object({ ...common, action: z.literal("unpublish") }).strict(),
   z
     .object({
@@ -229,13 +230,17 @@ export const changeMatchResultWrite = {
   request: resultRequest,
   summary: "Review, approve, publish, withdraw or void a result",
   description:
-    "Submitting requires record_results. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection and void require approve_results. Publishing or unpublishing requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
+    "Submitting requires record_results. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection and void require approve_results. Publishing, unpublishing or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
   successDescription: "The current private match review workspace.",
   response: { readResource: "matchReview" },
   errors: {
     ...commonErrors,
     400: "Invalid command, incomplete review, or invalid game decisions.",
-    409: "The fixture, result revision, reviewed evidence, publication dependencies, or request key conflicts with current state.",
+    409: "The fixture, result revision, reviewed evidence, publication dependencies, webhook configuration, or request key conflicts with current state.",
+    503: "The Discord notification service is unavailable.",
   },
-  consumers: ["src/components/match-review.tsx"],
+  consumers: [
+    "src/components/match-review.tsx",
+    "src/components/discord-result-repost.tsx",
+  ],
 } as const satisfies WriteApiOperation;

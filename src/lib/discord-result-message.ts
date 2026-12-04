@@ -3,6 +3,7 @@ import en from "../../messages/en";
 import hans from "../../messages/zh-Hans";
 import hant from "../../messages/zh-Hant";
 import type { DiscordMappoolSlotChange } from "@/db/schema";
+import type { resultRundown } from "./discord-result-rundown";
 import { brandImage } from "../discord-bot/presentation";
 import type { Locale } from "../i18n/config";
 import { appTranslator } from "../i18n/translate";
@@ -11,7 +12,7 @@ import type { PublicFixture } from "./public-competition";
 
 const catalogs = { en: en.ui, "zh-Hans": hans.ui, "zh-Hant": hant.ui };
 
-function discordTranslator(locale: Locale) {
+export function discordTranslator(locale: Locale) {
   const native = createTranslator({ locale, messages: catalogs[locale] });
   return appTranslator(
     (key, values) => native(key as keyof typeof en.ui, values),
@@ -307,7 +308,9 @@ export function discordMatchReminder(input: {
         color: proposalColor,
         description: [
           `${plain(input.roundName, 60)} · ${plain(input.label, 45)}`,
-          `**${plain(input.home, 70)} vs ${plain(input.away, 70)}**`,
+          `🟥 ${tr("Red Team")} · **${plain(input.home, 70)}**`,
+          `🟦 ${tr("Blue Team")} · **${plain(input.away, 70)}**`,
+          "Match in 15, Invites in 10",
         ].join("\n"),
         fields: [
           {
@@ -501,6 +504,9 @@ export function discordResultMessage({
   editionName,
   fixture,
   correcting,
+  rundown,
+  png,
+  replacing = false,
 }: {
   origin: string;
   locale: Locale;
@@ -509,6 +515,9 @@ export function discordResultMessage({
   editionName?: string;
   fixture?: PublicFixture;
   correcting: boolean;
+  rundown?: ReturnType<typeof resultRundown>;
+  png?: Buffer;
+  replacing?: boolean;
 }) {
   const tr = discordTranslator(locale);
   const url = new URL(
@@ -520,7 +529,15 @@ export function discordResultMessage({
   if (!result || !fixture?.home.team || !fixture.away.team)
     return {
       allowed_mentions,
-      embeds: [{ title: tr("Match result withdrawn"), url }],
+      attachments: [],
+      embeds: [
+        {
+          title: replacing
+            ? tr("Latest match result")
+            : tr("Match result withdrawn"),
+          url,
+        },
+      ],
     };
 
   const red = plain(fixture.home.team.name, 70);
@@ -535,12 +552,51 @@ export function discordResultMessage({
       : result.winnerTeamId === fixture.away.team.id
         ? `${tr("Winner")} · ${blue}`
         : null;
+  const team = (side: "red" | "blue") =>
+    side === "red" ? `🟥 ${tr("Red Team")}` : `🟦 ${tr("Blue Team")}`;
+  const lines = (rundown?.rows ?? []).map((row) => {
+    const slot = `\`${plain(row.slot, 35)}\``;
+    const actor = row.side ? `${team(row.side)} ` : "";
+    if (row.kind === "ban") return `${actor}Ban ${slot}`;
+    const action =
+      row.kind === "game" ? tr("Game") : row.kind === "tb" ? "TB" : "Pick";
+    const mapOutcome =
+      row.kind === "pick" && row.side && row.winner !== row.side
+        ? tr("Break pick")
+        : tr("Winner");
+    const outcome = row.winner
+      ? `${team(row.winner)} · ${mapOutcome}`
+      : tr("Draw");
+    return `${actor}${action} ${slot} → ${outcome} · **${row.score!.join("–")}**`;
+  });
+  if (rundown && !rundown.hasSelections)
+    lines.unshift(tr("Ban and pick order was not recorded."));
+  const full = lines.join("\n");
+  const overflow = full.length > 3800;
+  const rundownTitle = tr("Match rundown");
+  const rundownDescription = overflow
+    ? tr("See the attachment for the full match rundown.")
+    : full;
   return {
     allowed_mentions,
+    attachments: [],
+    ...(png && { imageAttachment: { name: "oclr-result.png", png } }),
+    ...(overflow && {
+      textAttachment: {
+        name: "match-rundown.txt",
+        text: full.replaceAll("**", "").replaceAll("`", ""),
+      },
+    }),
     embeds: [
       {
         title,
         url,
+        ...(png && { image: { url: "attachment://oclr-result.png" } }),
+        color: result.draw
+          ? proposalColor
+          : result.winnerTeamId === fixture.home.team.id
+            ? 0xe35568
+            : 0x497fd7,
         description: [
           [
             editionName && plain(editionName, 80),
@@ -551,10 +607,14 @@ export function discordResultMessage({
             .join(" · "),
           `**${red} ${result.homeWins}–${result.awayWins} ${blue}**`,
           outcome,
+          result.mpUrl && `[osu! MP](${result.mpUrl})`,
         ]
           .filter(Boolean)
           .join("\n"),
       },
+      ...(rundownDescription
+        ? [{ title: rundownTitle, description: rundownDescription }]
+        : []),
     ],
   };
 }

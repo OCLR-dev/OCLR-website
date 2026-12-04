@@ -19,7 +19,10 @@ import { assertCapability } from "./auth/staff";
 import { scoringRulesSchema } from "./competition-model";
 import { fixtureForReview, type FixtureReviewContext } from "./fixture-reads";
 import { HttpError } from "./http-error";
-import { queueDiscordResult } from "./discord-result-settings";
+import {
+  queueDiscordResult,
+  queueDiscordResultRepost,
+} from "./discord-result-settings";
 import {
   reviewedResultSchema,
   type GameDecision,
@@ -176,7 +179,9 @@ export async function resultCommand(
   const capability =
     c.action === "submit" || c.action === "submit_referee"
       ? "record_results"
-      : c.action === "publish" || c.action === "unpublish"
+      : c.action === "publish" ||
+          c.action === "unpublish" ||
+          c.action === "repost_discord"
         ? "publish_results"
         : "approve_results";
   await assertCapability(actor, capability, slug);
@@ -539,6 +544,21 @@ export async function resultCommand(
           .set({ state: "draft", version: state.version + 1 })
           .where(eq(matchResults.fixtureId, fixtureId));
         detail = { revision: c.revision };
+      } else if (c.action === "repost_discord") {
+        if (
+          !context.fixture.publishedAt ||
+          !state.publishedRevision ||
+          !state.publishedAt
+        )
+          throw new HttpError(409, "No result is currently published.");
+        await queueDiscordResultRepost(
+          tx,
+          slug,
+          fixtureId,
+          state.version,
+          state.publishedRevision,
+        );
+        detail = { revision: state.publishedRevision };
       } else if (c.action === "unpublish") {
         if (!state.publishedRevision)
           throw new HttpError(409, "No result is currently published.");

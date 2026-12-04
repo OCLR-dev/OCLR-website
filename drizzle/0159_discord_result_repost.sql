@@ -1,0 +1,1 @@
+ALTER TABLE "discord_result_deliveries" ADD COLUMN "repost_requested" boolean DEFAULT false NOT NULL;
