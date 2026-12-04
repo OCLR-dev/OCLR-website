@@ -3,8 +3,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
-import { BeatmapRankCard, type BeatmapRankCardData } from "./beatmap-rank-card";
+import {
+  BeatmapRankCard,
+  beatmapRankPoolLabel,
+  type BeatmapRankCardData,
+} from "./beatmap-rank-card";
+import { BeatmapCover } from "./beatmap-cover";
+import { formatStat } from "@/lib/stat-format";
 import styles from "./player-leaderboard-cards.module.css";
+import compactStyles from "./beatmap-leaderboard-cards.module.css";
 
 type SortKey =
   | "beatmapId"
@@ -71,6 +78,19 @@ function compareRows(left: Ranked, right: Ranked, sort: Sort) {
   return (a - b) * direction;
 }
 
+/** Keep the same precision, missing values and signed offset as the cards. */
+function compactValue(map: BeatmapRankCardData, key: SortKey) {
+  const value = numericValue(map, key);
+  if (value === null || !Number.isFinite(value)) return "—";
+  if (key === "fittedOffset") {
+    if (Math.abs(value) < 0.005) return "0";
+    return `${value > 0 ? "+" : "−"}${formatStat(Math.abs(value), 2).text}`;
+  }
+  if (key === "averageAccuracy") return formatStat(value * 100, 2, "%").text;
+  return formatStat(value, key === "stars" || key === "fittedStars" ? 2 : 0)
+    .text;
+}
+
 export function BeatmapLeaderboardCards({
   maps,
   columns: providedColumns,
@@ -83,6 +103,7 @@ export function BeatmapLeaderboardCards({
   ariaLabel?: string;
 }) {
   const tr = useAppTranslations();
+  const [view, setView] = useState<"cards" | "compact">("cards");
   const [sort, setSort] = useState<Sort | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -99,6 +120,11 @@ export function BeatmapLeaderboardCards({
     { key: "plays", label: tr("Plays") },
     { key: "averageAccuracy", label: tr("Average accuracy") },
     { key: "averageCombo", label: tr("Average combo") },
+  ];
+
+  const tableColumns: BeatmapLeaderboardColumn[] = [
+    { key: "beatmapId", label: tr("BID") },
+    ...columns.filter((column) => column.key !== "beatmapId"),
   ];
 
   const sorted = useMemo(() => {
@@ -132,7 +158,7 @@ export function BeatmapLeaderboardCards({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, sorted.length, visibleCount]);
+  }, [hasMore, sorted.length, visibleCount, view]);
 
   function toggle(key: SortKey) {
     setVisibleCount(PAGE_SIZE);
@@ -160,49 +186,229 @@ export function BeatmapLeaderboardCards({
           ? tr("Sorted ascending")
           : tr("Sorted descending")}
       </span>
-      <LeaderboardSortToolbar
-        columns={columns}
-        label={ariaLabel ?? tr("Beatmap leaderboard")}
-      >
-        {(column) => {
-          const active = activeSort.key === column.key;
-          const ascending = active && activeSort.dir === "asc";
-          const descending = active && activeSort.dir === "desc";
-          return (
+      <div className={styles.viewToolbar}>
+        <div
+          className={`event-pills ${styles.viewControl}`}
+          role="group"
+          aria-label={tr("Display mode")}
+        >
+          {(["cards", "compact"] as const).map((mode) => (
             <button
+              key={mode}
               type="button"
-              className={styles.sortButton}
-              data-active={active || undefined}
-              aria-pressed={active}
-              aria-describedby={active ? sortDescriptionId : undefined}
-              onClick={() => toggle(column.key)}
+              className="secondary"
+              aria-pressed={view === mode}
+              onClick={() => setView(mode)}
             >
-              <span
-                className={styles.arrow}
-                data-active={ascending || undefined}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
                 aria-hidden="true"
+                focusable="false"
               >
-                ▲
-              </span>
-              <span className={styles.label}>{column.label}</span>
-              <span
-                className={styles.arrow}
-                data-active={descending || undefined}
-                aria-hidden="true"
-              >
-                ▼
-              </span>
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path
+                  d={mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
+                />
+              </svg>
+              {mode === "cards" ? tr("Cards") : tr("Compact table")}
             </button>
-          );
-        }}
-      </LeaderboardSortToolbar>
-      <div className={styles.list}>
-        {shown.map(({ map }) => (
-          <BeatmapRankCard key={map.beatmapId} map={map} />
-        ))}
+          ))}
+        </div>
       </div>
+      {view === "cards" ? (
+        <>
+          <LeaderboardSortToolbar
+            columns={columns}
+            label={ariaLabel ?? tr("Beatmap leaderboard")}
+          >
+            {(column) => {
+              const active = activeSort.key === column.key;
+              const ascending = active && activeSort.dir === "asc";
+              const descending = active && activeSort.dir === "desc";
+              return (
+                <button
+                  type="button"
+                  className={styles.sortButton}
+                  data-active={active || undefined}
+                  aria-pressed={active}
+                  aria-describedby={active ? sortDescriptionId : undefined}
+                  onClick={() => toggle(column.key)}
+                >
+                  <span
+                    className={styles.arrow}
+                    data-active={ascending || undefined}
+                    aria-hidden="true"
+                  >
+                    ▲
+                  </span>
+                  <span className={styles.label}>{column.label}</span>
+                  <span
+                    className={styles.arrow}
+                    data-active={descending || undefined}
+                    aria-hidden="true"
+                  >
+                    ▼
+                  </span>
+                </button>
+              );
+            }}
+          </LeaderboardSortToolbar>
+          <div className={styles.list}>
+            {shown.map(({ map }) => (
+              <BeatmapRankCard key={map.beatmapId} map={map} />
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className={`table-scroll ${styles.tableScroll}`}>
+          <table
+            className={`${styles.table} ${compactStyles.table}`}
+            aria-label={ariaLabel ?? tr("Beatmap leaderboard")}
+          >
+            <colgroup>
+              <col className={styles.rankColumn} />
+              {tableColumns.map((column) => (
+                <col key={column.key} data-column={column.key} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" className={styles.rankCell}>
+                  #
+                </th>
+                {tableColumns.map((column) => {
+                  const active = activeSort.key === column.key;
+                  return (
+                    <th
+                      key={column.key}
+                      scope="col"
+                      data-column={column.key}
+                      className={
+                        column.key === "title" ? styles.playerCell : undefined
+                      }
+                      aria-sort={
+                        active
+                          ? activeSort.dir === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : undefined
+                      }
+                    >
+                      <button
+                        type="button"
+                        className={styles.tableSort}
+                        onClick={() => toggle(column.key)}
+                      >
+                        <span>{column.label}</span>
+                        {active && (
+                          <span
+                            className={styles.tableArrow}
+                            aria-hidden="true"
+                          >
+                            {activeSort.dir === "asc" ? "▲" : "▼"}
+                          </span>
+                        )}
+                      </button>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map(({ map, rank }) => (
+                <tr key={map.beatmapId}>
+                  <td className={styles.rankCell}>{rank}</td>
+                  {tableColumns.map((column) => {
+                    if (column.key === "title") {
+                      const poolLabel = beatmapRankPoolLabel(map, tr);
+                      const fullTitle = `${map.artist ? `${map.artist} - ` : ""}${map.title}${map.difficulty ? ` [${map.difficulty}]` : ""}`;
+                      return (
+                        <th
+                          key={column.key}
+                          scope="row"
+                          className={styles.playerCell}
+                          data-column={column.key}
+                        >
+                          <div className={compactStyles.identity}>
+                            <BeatmapCover
+                              setId={map.beatmapSetId}
+                              compact
+                              variant="thumbnail"
+                              preview
+                            />
+                            <div className={compactStyles.mapText}>
+                              <a
+                                href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={fullTitle}
+                              >
+                                {map.artist && (
+                                  <span className={compactStyles.artist}>
+                                    {map.artist} -{" "}
+                                  </span>
+                                )}
+                                <strong className={compactStyles.title}>
+                                  {map.title}
+                                </strong>
+                                {map.difficulty && (
+                                  <span className={compactStyles.diff}>
+                                    {" "}
+                                    [{map.difficulty}]
+                                  </span>
+                                )}
+                              </a>
+                              <span title={poolLabel}>{poolLabel}</span>
+                            </div>
+                          </div>
+                        </th>
+                      );
+                    }
+                    return (
+                      <td
+                        key={column.key}
+                        data-column={column.key}
+                        data-active={activeSort.key === column.key || undefined}
+                      >
+                        {column.key === "beatmapId" ? (
+                          <a
+                            href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {map.beatmapId}
+                          </a>
+                        ) : (
+                          compactValue(map, column.key)
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {hasMore ? (
-        <div ref={sentinelRef} className={styles.sentinel} aria-hidden="true" />
+        <div ref={sentinelRef} className={styles.loadMore}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() =>
+              setVisibleCount((count) =>
+                Math.min(count + PAGE_SIZE, sorted.length),
+              )
+            }
+          >
+            {tr("Load more")}
+          </button>
+        </div>
       ) : null}
     </div>
   );

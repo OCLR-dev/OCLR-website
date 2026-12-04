@@ -10890,6 +10890,13 @@
                 "anyOf": [{ "type": "number" }, { "type": "null" }]
               },
               "title": { "type": "string" },
+              "artist": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "string" },
+                  { "type": "null" }
+                ]
+              },
               "difficulty": {
                 "anyOf": [{ "type": "string" }, { "type": "null" }]
               },

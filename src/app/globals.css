@@ -260,6 +260,16 @@ button:hover {
 .page-heading h1 {
   margin-bottom: 1rem;
 }
+.page-heading-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.page-heading .page-heading-title > h1 {
+  min-width: 0;
+  margin-bottom: 0;
+}
 /* The profile card is a banner plus body, not a normal content panel: its
    first branch (the cover) sits flush against the card border, so the card
    uses one 20px inset instead of the panel's 1.5rem padding. */
@@ -3473,15 +3483,13 @@ html:not([data-theme="dark"])
 .bws-card-note {
   display: inline-flex;
   flex: none;
+  vertical-align: middle;
 }
 /* Bare glyph: shared and appearance-specific button material (gradient,
    purple glow, tall min-height, rounded box) must not leak into the note
    trigger, so this reset out-specifies the themed `button` rules. */
-:is(.bws-card, .archive-map-credits) .bws-card-note-trigger,
-html[data-appearance]
-  .themed-site
-  :is(.bws-card, .archive-map-credits)
-  button.bws-card-note-trigger {
+.bws-card-note .bws-card-note-trigger,
+html[data-appearance] .themed-site .bws-card-note button.bws-card-note-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3502,11 +3510,10 @@ html[data-appearance]
   transform: none;
   cursor: help;
 }
-:is(.bws-card, .archive-map-credits)
-  .bws-card-note-trigger:is(:hover, :focus-visible, :active),
+.bws-card-note .bws-card-note-trigger:is(:hover, :focus-visible, :active),
 html[data-appearance]
   .themed-site
-  :is(.bws-card, .archive-map-credits)
+  .bws-card-note
   button.bws-card-note-trigger:is(:hover, :focus-visible, :active) {
   border: 0;
   background: transparent;
@@ -3517,7 +3524,7 @@ html[data-appearance]
 }
 html[data-appearance]
   .themed-site
-  :is(.bws-card, .archive-map-credits)
+  .bws-card-note
   button.bws-card-note-trigger:focus-visible {
   outline: 2px solid var(--site-accent, var(--color-accent));
   outline-offset: 2px;
@@ -3542,6 +3549,11 @@ html[data-appearance]
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
   text-align: left;
+  font-size: var(--text-support);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: normal;
+  text-transform: none;
   visibility: hidden;
 }
 .bws-card-note-panel[data-positioned] {

@@ -22,6 +22,7 @@ type PoolMap = {
   beatmapId: number;
   beatmapSetId: number | null;
   title: string;
+  artist: string | null;
   difficulty: string | null;
   slot: string;
   round: string;
@@ -34,6 +35,7 @@ type BeatmapAccumulator = {
   beatmapId: number;
   beatmapSetId: number | null;
   title: string;
+  artist: string | null;
   difficulty: string | null;
   slot: string;
   season: string | null;
@@ -87,6 +89,7 @@ function archiveMaps(edition: Edition): PoolMap[] {
         beatmapId: map.beatmapId,
         beatmapSetId: map.beatmapSetId ?? null,
         title: parsed?.title ?? map.title ?? "",
+        artist: parsed?.artist ?? null,
         difficulty: parsed?.difficulty ?? null,
         slot: displaySlot(map.slot, tiebreakers),
         round: pool.name,
@@ -112,6 +115,7 @@ async function liveMaps(edition: Edition): Promise<PoolMap[]> {
         beatmapId: entry.beatmapId,
         beatmapSetId: entry.metadata.setId,
         title: entry.metadata.title,
+        artist: entry.metadata.artist ?? null,
         difficulty: entry.metadata.difficulty ?? null,
         slot: displaySlot(slot, tiebreakers),
         round: pool.roundName?.trim() || pool.name,
@@ -136,6 +140,7 @@ function accumulator(
     beatmapId,
     beatmapSetId: null,
     title: "",
+    artist: null,
     difficulty: null,
     slot: "",
     season: null,
@@ -169,7 +174,10 @@ function mergeMap(
   if (priority > row.priority) {
     row.priority = priority;
     if (map.beatmapSetId !== null) row.beatmapSetId = map.beatmapSetId;
-    if (map.title) row.title = map.title;
+    if (map.title) {
+      row.title = map.title;
+      row.artist = map.artist;
+    }
     if (map.difficulty) row.difficulty = map.difficulty;
     if (map.slot) {
       row.slot = map.slot;
@@ -188,7 +196,12 @@ function mergeMap(
   // fill metadata the first one lacked.
   if (row.beatmapSetId === null && map.beatmapSetId !== null)
     row.beatmapSetId = map.beatmapSetId;
-  if (!row.title && map.title) row.title = map.title;
+  if (!row.title && map.title) {
+    row.title = map.title;
+    row.artist = map.artist;
+  }
+  if (!row.artist && row.title === map.title && map.artist)
+    row.artist = map.artist;
   if (!row.difficulty && map.difficulty) row.difficulty = map.difficulty;
   if (!row.slot && map.slot) {
     row.slot = map.slot;
@@ -341,6 +354,7 @@ export async function projectBeatmapLeaderboard(
       beatmapId: row.beatmapId,
       beatmapSetId: row.beatmapSetId ?? savedMaps[row.beatmapId]?.setId ?? null,
       title: row.title || `#${row.beatmapId}`,
+      artist: row.artist,
       difficulty: row.difficulty,
       slot: row.slot || "—",
       season: row.season,

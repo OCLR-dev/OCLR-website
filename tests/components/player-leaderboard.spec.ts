@@ -69,4 +69,44 @@ test("beatmap sort controls expose the direction of the displayed order", async 
   await expect(plays).toHaveAccessibleDescription("Sorted descending");
   await expect(picks).toHaveAccessibleDescription("");
   await expect(first).toHaveAccessibleName("#1 Synthetic map 3");
+
+  // The same client state drives both views; table headers remain sortable.
+  await page
+    .getByRole("button", { name: "Compact table", exact: true })
+    .click();
+  const table = page.getByRole("table", { name: "Beatmap leaderboard" });
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(
+    rows.first().getByRole("link", {
+      name: "Synthetic artist - Synthetic map 3 [Synthetic difficulty]",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(rows.first().getByRole("rowheader")).toContainText(
+    "NM1 · Test edition Final",
+  );
+  await expect(rows.first().locator('[data-column="fittedStars"]')).toHaveText(
+    "—",
+  );
+  await expect(table.locator('th[data-column="plays"]')).toHaveAttribute(
+    "aria-sort",
+    "descending",
+  );
+  await table
+    .getByRole("button", { name: "Plays", exact: true })
+    .press("Enter");
+  await expect(table.locator('th[data-column="plays"]')).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  await expect(rows.first().getByRole("rowheader")).toContainText(
+    "Synthetic map 1",
+  );
+  await expect(
+    rows.first().locator('[data-column="beatmapId"] a'),
+  ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/990002");
+  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await expect(first).toHaveAccessibleName("#2 Synthetic map 1");
+  await expect(plays).toHaveAccessibleDescription("Sorted ascending");
 });

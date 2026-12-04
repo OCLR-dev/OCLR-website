@@ -1,5 +1,5 @@
 import { EmptyState, PageHeading } from "@/components/ui";
-import { InfoNote } from "@/components/info-note";
+import { InfoHint } from "@/components/info-hint";
 import {
   type PlayerRankCardData,
   type RankStatKey,
@@ -138,41 +138,45 @@ async function LeaderboardContent() {
   return (
     <div className={`container page ${styles.page}`}>
       <RankingContext />
-      <PageHeading title={tr("Player leaderboard")}>
+      <PageHeading
+        title={tr("Player leaderboard")}
+        info={
+          <InfoHint label={tr("Explanation")}>
+            <p className="muted small">
+              {tr(
+                "MRA v4 compares each score with a guidance score from the map's average combo and accuracy plus its verified maximum combo. Maps without a maximum combo are excluded.",
+              )}
+            </p>
+            <p className="muted small">
+              {tr(
+                "Player type is calculated from a player's career DRA, ERA and RWS percentile ranks. Participation is a player's counted maps divided by their team's maps.",
+              )}
+            </p>
+            <p className="muted small">
+              {tr(
+                "PP is the player's latest published osu! pp. Wins, losses, appearances and participation are counted per map.",
+              )}
+            </p>
+          </InfoHint>
+        }
+      >
         {tr(
           "Career YumuRating MRA v4 ranking built from published match statistics.",
         )}
       </PageHeading>
-      <InfoNote>
+      {data.state === "ready" && (
         <p className="muted small">
-          {tr(
-            "MRA v4 compares each score with a guidance score from the map's average combo and accuracy plus its verified maximum combo. Maps without a maximum combo are excluded.",
-          )}
+          {tr("{value0} players · {value1} editions · {value2} maps", {
+            value0: data.players.length,
+            value1: data.editions,
+            value2: data.maps,
+          })}
+          {data.skippedMaps > 0 &&
+            ` · ${tr("{value0} maps skipped for missing maximum combo", {
+              value0: data.skippedMaps,
+            })}`}
         </p>
-        <p className="muted small">
-          {tr(
-            "Player type is calculated from a player's career DRA, ERA and RWS percentile ranks. Participation is a player's counted maps divided by their team's maps.",
-          )}
-        </p>
-        <p className="muted small">
-          {tr(
-            "PP is the player's latest published osu! pp. Wins, losses, appearances and participation are counted per map.",
-          )}
-        </p>
-        {data.state === "ready" && (
-          <p className="muted small">
-            {tr("{value0} players · {value1} editions · {value2} maps", {
-              value0: data.players.length,
-              value1: data.editions,
-              value2: data.maps,
-            })}
-            {data.skippedMaps > 0 &&
-              ` · ${tr("{value0} maps skipped for missing maximum combo", {
-                value0: data.skippedMaps,
-              })}`}
-          </p>
-        )}
-      </InfoNote>
+      )}
       {data.state === "pending" ? (
         <EmptyState title={tr("Leaderboard calculation pending")}>
           {tr(

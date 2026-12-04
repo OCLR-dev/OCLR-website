@@ -31,6 +31,7 @@ export type BeatmapRankCardData = {
   beatmapId: number;
   beatmapSetId: number | null;
   title: string;
+  artist?: string | null;
   difficulty: string | null;
   slot: string;
   /** Season of the edition whose pool owns the slot. */
@@ -168,6 +169,20 @@ function seasonLabel(
   return name ? `S${number} ${name}` : `S${number}`;
 }
 
+/** Shared source label for the card and compact leaderboard row. */
+export function beatmapRankPoolLabel(
+  map: BeatmapRankCardData,
+  tr: (message: string) => string,
+) {
+  const origin = [
+    seasonLabel(map.season, map.editionName, map.appearance, tr),
+    map.archive ? mappoolDisplayName(tr, map.round, map.roundId) : map.round,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return origin ? `${map.slot} · ${origin}` : map.slot;
+}
+
 /**
  * One beatmap's ranking card. The pooled mod colour fills the left band, the
  * title replaces the player name, and every value below is aggregated across
@@ -186,13 +201,7 @@ export function BeatmapRankCard({ map }: { map: BeatmapRankCardData }) {
   const fittedColor = starStat(map.fittedStars);
   const starsColor = starStat(map.stars);
   const positions = map.statPositions;
-  const origin = [
-    seasonLabel(map.season, map.editionName, map.appearance, tr),
-    map.archive ? mappoolDisplayName(tr, map.round, map.roundId) : map.round,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const poolLine = origin ? `${map.slot} · ${origin}` : map.slot;
+  const poolLine = beatmapRankPoolLabel(map, tr);
 
   const box = (
     key: string,
