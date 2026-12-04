@@ -923,7 +923,11 @@ export async function mappoolCommand(
       } else if (c.action === "pool_settings") {
         await tx
           .update(mappools)
-          .set({ name: c.name })
+          .set({
+            name: c.name,
+            referenceSr:
+              c.referenceSr === undefined ? pool.referenceSr : c.referenceSr,
+          })
           .where(eq(mappools.id, pool.id));
       } else if (c.action === "pool_publish") {
         if (c.published && !entries.length)

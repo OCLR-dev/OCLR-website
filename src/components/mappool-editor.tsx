@@ -142,6 +142,9 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
   const tr = useAppTranslations();
 
   const [name, setName] = useState(pool.name);
+  const [referenceSr, setReferenceSr] = useState(pool.referenceSr ?? null);
+  const referenceSrErrorId = useId();
+  const invalidReferenceSr = Number.isNaN(referenceSr);
   return (
     <ReadOnlyFields>
       <div className="form-stack mappool-settings-card">
@@ -154,17 +157,44 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
               maxLength={80}
             />
           </label>
+          <label className="field">
+            <span>{tr("Reference star rating (SR, optional)")}</span>
+            <input
+              type="number"
+              min={0}
+              step="any"
+              defaultValue={pool.referenceSr ?? ""}
+              aria-invalid={invalidReferenceSr || undefined}
+              aria-describedby={
+                invalidReferenceSr ? referenceSrErrorId : undefined
+              }
+              onInput={({
+                currentTarget: { value, valueAsNumber, validity },
+              }) => {
+                setReferenceSr(
+                  validity.valid ? (value === "" ? null : valueAsNumber) : NaN,
+                );
+              }}
+            />
+          </label>
         </div>
+        {invalidReferenceSr && (
+          <p id={referenceSrErrorId} className="error small">
+            {tr("Enter a nonnegative star rating.")}
+          </p>
+        )}
         <div className="mappool-form-footer">
           <Save
             change={change}
             className="primary"
             label={tr("Save pool settings")}
+            disabled={invalidReferenceSr}
             payload={{
               action: "pool_settings",
               poolId: pool.id,
               expectedVersion: pool.version,
               name,
+              referenceSr,
             }}
           />
         </div>

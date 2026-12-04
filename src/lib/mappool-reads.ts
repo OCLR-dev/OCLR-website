@@ -56,6 +56,7 @@ const roundFields = {
 const poolFields = {
   id: mappools.id,
   name: mappools.name,
+  referenceSr: mappools.referenceSr,
   roundId: mappools.roundId,
   fmMode: editionState.fmMode,
   fmRestrictions: editionState.fmRestrictions,

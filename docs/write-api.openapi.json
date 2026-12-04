@@ -6275,6 +6275,20 @@
                 "version": {
                   "type": "number"
                 },
+                "referenceSr": {
+                  "anyOf": [
+                    {
+                      "type": "null",
+                      "x-oclr-undefined": true
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
                 "publishedAt": {
                   "anyOf": [
                     {
@@ -24756,6 +24770,17 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 80
+                      },
+                      "referenceSr": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [

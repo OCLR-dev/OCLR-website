@@ -129,6 +129,7 @@ const mappoolRequest = z.discriminatedUnion("action", [
       ...versioned,
       action: z.literal("pool_settings"),
       name,
+      referenceSr: z.number().nonnegative().nullable().optional(),
     })
     .strict(),
   z
