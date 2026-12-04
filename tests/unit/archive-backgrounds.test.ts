@@ -125,6 +125,25 @@ describe("background-only historical alternatives", () => {
       "https://assets.ppy.sh/beatmaps/3/covers/list@2x.jpg",
     ]);
   });
+  it("prefers full artwork on cards and retains each cover fallback", () => {
+    expect(
+      beatmapCoverSources({
+        setId: 1,
+        backgroundSetId: 2,
+        fallbackSetId: 3,
+        coverPath: "/archive/beatmaps/1/cover.jpg",
+        variant: "card",
+      }),
+    ).toEqual([
+      "/archive/beatmaps/1/cover.jpg",
+      "https://assets.ppy.sh/beatmaps/2/covers/fullsize.jpg",
+      "https://assets.ppy.sh/beatmaps/2/covers/cover.jpg",
+      "https://assets.ppy.sh/beatmaps/1/covers/fullsize.jpg",
+      "https://assets.ppy.sh/beatmaps/1/covers/cover.jpg",
+      "https://assets.ppy.sh/beatmaps/3/covers/fullsize.jpg",
+      "https://assets.ppy.sh/beatmaps/3/covers/cover.jpg",
+    ]);
+  });
   it("roundtrips the optional saved field and rejects invalid set identities", () => {
     const archive = structuredClone(statisticsArchive);
     archive.pools[0].maps[0].backgroundSetId = 743685;

@@ -26,6 +26,8 @@ export function beatmapFullsizeUrl(source: string) {
   );
 }
 
+export type BeatmapCoverVariant = "cover" | "list" | "thumbnail" | "card";
+
 /** A reviewed background alternative affects artwork only, never map identity. */
 export function beatmapCoverSources({
   setId,
@@ -38,9 +40,11 @@ export function beatmapCoverSources({
   coverPath?: string;
   backgroundSetId?: number | null;
   fallbackSetId?: number | null;
-  variant?: "cover" | "list" | "thumbnail";
+  variant?: BeatmapCoverVariant;
 }) {
-  const coverUrl = variant === "cover" ? beatmapCoverUrl : beatmapListCoverUrl;
+  const useList = variant === "list" || variant === "thumbnail";
+  const preferFullsize = variant === "card" || variant === "thumbnail";
+  const coverUrl = useList ? beatmapListCoverUrl : beatmapCoverUrl;
   const sources = [
     coverPath,
     coverUrl(backgroundSetId),
@@ -49,7 +53,7 @@ export function beatmapCoverSources({
   ].filter((value): value is string => typeof value === "string");
   return [
     ...new Set(
-      variant === "thumbnail"
+      preferFullsize
         ? sources.flatMap((source) => [beatmapFullsizeUrl(source), source])
         : sources,
     ),

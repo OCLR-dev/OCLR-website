@@ -5,10 +5,19 @@ import { useAppTranslations } from "@/i18n/shared";
 import {
   beatmapCoverSources,
   isOfficialBeatmapFullsize,
+  type BeatmapCoverVariant,
 } from "@/lib/beatmap-artwork";
 import Image from "next/image";
 import { useState } from "react";
 import { BeatmapImagePreview } from "./beatmap-image-preview";
+
+const coverDimensions = {
+  cover: { width: 180, height: 100 },
+  list: { width: 152, height: 80 },
+  thumbnail: { width: 96, height: 54 },
+  card: { width: 320, height: 180 },
+} satisfies Record<BeatmapCoverVariant, { width: number; height: number }>;
+
 export function BeatmapCover({
   setId,
   coverPath,
@@ -23,7 +32,7 @@ export function BeatmapCover({
   backgroundSetId?: number | null;
   fallbackSetId?: number | null;
   compact?: boolean;
-  variant?: "cover" | "list" | "thumbnail";
+  variant?: BeatmapCoverVariant;
   preview?: boolean;
 }) {
   const tr = useAppTranslations();
@@ -41,9 +50,12 @@ export function BeatmapCover({
     <Image
       src={cachedImageUrl(src)}
       alt=""
-      width={variant === "thumbnail" ? 96 : variant === "list" ? 152 : 180}
-      height={variant === "thumbnail" ? 54 : variant === "list" ? 80 : 100}
-      unoptimized={variant !== "thumbnail" || !isOfficialBeatmapFullsize(src)}
+      {...coverDimensions[variant]}
+      sizes={variant === "card" ? "(max-width: 640px) 100vw, 300px" : undefined}
+      unoptimized={
+        !isOfficialBeatmapFullsize(src) ||
+        (variant !== "card" && variant !== "thumbnail")
+      }
       onError={() =>
         setFailedSources((value) =>
           value.includes(src) ? value : [...value, src],

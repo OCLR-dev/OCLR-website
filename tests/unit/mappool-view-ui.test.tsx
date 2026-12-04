@@ -115,7 +115,9 @@ describe("MappoolView compact table", () => {
       'href="https://assets.ppy.sh/beatmaps/789/covers/fullsize.jpg"',
     );
     expect(html).toContain('aria-haspopup="dialog"');
-    expect(html).not.toMatch(/<img[^>]*src="[^"]*fullsize/);
+    expect(html).toContain(
+      `src="/_next/image?url=${encodeURIComponent("https://assets.ppy.sh/beatmaps/789/covers/fullsize.jpg")}`,
+    );
     expect(html).not.toContain("map-dialog");
   });
 });
