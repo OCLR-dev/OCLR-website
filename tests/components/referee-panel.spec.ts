@@ -1226,8 +1226,17 @@ test("BP columns keep the IRC log and composer visible while navigating", async 
         () => (window as Window & { copiedCommand?: string }).copiedCommand,
       ),
     ).toBe(command);
+    await expect(irc.getByLabel("IRC command")).toHaveValue(command);
   }
-  await expect(irc.getByLabel("IRC command")).toHaveValue("");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await preparation.getByRole("button", { name: "Copy Room rules" }).click();
+  await expect(irc.getByLabel("IRC command")).toHaveValue("!mp set 2 3 8");
+  await expect(
+    preparation.getByRole("textbox", { name: "Room rules" }),
+  ).toHaveValue("!mp set 2 3 8");
+  expect(state.queues).toHaveLength(0);
   await stages.getByRole("link", { name: "BP stage" }).click();
   await expect(page.locator("#referee-bp-title")).toBeInViewport();
   const maps = (await pool(page).boundingBox())!;

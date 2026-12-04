@@ -14,11 +14,13 @@ function CommandLine({
   command,
   compact = false,
   onPrepare,
+  onCopy,
   sent = false,
 }: {
   command: RefereeCommand;
   compact?: boolean;
   onPrepare?: (text: string) => void;
+  onCopy?: (text: string) => void;
   sent?: boolean;
 }) {
   const tr = useAppTranslations();
@@ -76,6 +78,7 @@ function CommandLine({
       onPrepare(command.text);
       return;
     }
+    onCopy?.(command.text);
     setStatus("copying");
     const next = await copyRefereeCommand(command.text, navigator.clipboard);
     setStatus(next);
@@ -284,6 +287,11 @@ export function RefereeCommands({
                           <CommandLine
                             key={`${command.id}:${command.text}`}
                             command={command}
+                            onCopy={
+                              stage === "preparation" && command.kind !== "invite"
+                                ? onPrepare
+                                : undefined
+                            }
                             onPrepare={
                               command.kind === "invite" ? onPrepare : undefined
                             }

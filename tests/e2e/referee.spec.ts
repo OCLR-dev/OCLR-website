@@ -231,7 +231,9 @@ test.describe("referee command workspace", () => {
         ),
       )
       .toBe(`!mp make ${seeded.workspace.defaultSettings.roomName}`);
-    await expect(ircCommand).toHaveValue("");
+    await expect(ircCommand).toHaveValue(
+      `!mp make ${seeded.workspace.defaultSettings.roomName}`,
+    );
 
     const captain = home.captainUsername!;
     await commandList
