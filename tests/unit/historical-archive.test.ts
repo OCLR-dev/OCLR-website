@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   approveArchiveMatches,
+  archiveCaptainIds,
   publicHistoricalArchive,
   historicalArchiveSchema,
   archiveCounts,
@@ -13,6 +14,18 @@ import { historicalSourceDetails } from "../fixtures/historical-source-details";
 import { archiveEventMatches } from "../../src/lib/archive-event-matches";
 import { archiveBracket } from "../../src/lib/archive-bracket";
 describe("historical evidence validation", () => {
+  it("uses the saved captain of each team as its only avatar identity", () => {
+    expect(archiveCaptainIds(historicalArchive)).toEqual(
+      new Map([
+        ["alpha", 91001],
+        ["beta", 91002],
+      ]),
+    );
+    const players = historicalArchive.players.filter(
+      (player) => player.osuId !== 91001,
+    );
+    expect(archiveCaptainIds({ players }).get("alpha")).toBeUndefined();
+  });
   it("approves a played draw without inventing a winner or exposing review evidence", () => {
     const pending = historicalSourceDetails();
     pending.matches = [pending.matches[0]];

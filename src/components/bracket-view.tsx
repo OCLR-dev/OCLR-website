@@ -9,11 +9,13 @@ export function BracketView({
   bracket,
   renderMatch,
   teamUrls,
+  captainIds,
   hideGroupTabs = false,
 }: {
   bracket: BracketDisplay;
   renderMatch?: (match: ResolvedMatch) => ReactNode;
   teamUrls?: Record<string, string>;
+  captainIds?: ReadonlyMap<string, number>;
   hideGroupTabs?: boolean;
 }) {
   const tr = useAppTranslations();
@@ -46,6 +48,7 @@ export function BracketView({
           bracket={{ ...bracket, groups: [group] }}
           renderMatch={renderMatch}
           teamUrls={teamUrls}
+          captainIds={captainIds}
           hideGroupTabs
         />
       ) : (
@@ -54,6 +57,7 @@ export function BracketView({
           group={group}
           editionSlug={bracket.editionSlug}
           teamUrls={teamUrls}
+          captainIds={captainIds}
         />
       )}
     </>
