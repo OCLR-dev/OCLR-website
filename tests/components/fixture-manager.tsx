@@ -89,7 +89,21 @@ const data: FixtureWorkspace = {
   canViewAll: true,
   timeZone: "UTC",
   fixtures: [
-    source,
+    {
+      ...source,
+      ...(params.has("published") && {
+        publishedAt: new Date("2026-01-01"),
+        result: {
+          fixtureId: source.id,
+          state: "approved" as const,
+          version: 3,
+          currentRevision: 1,
+          latestImportId: null,
+          publishedRevision: 1,
+          publishedAt: new Date("2026-01-01"),
+        },
+      }),
+    },
     {
       ...source,
       id: id(101),

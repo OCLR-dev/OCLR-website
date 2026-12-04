@@ -551,14 +551,14 @@ export async function resultCommand(
           !state.publishedAt
         )
           throw new HttpError(409, "No result is currently published.");
-        await queueDiscordResultRepost(
+        const destinationId = await queueDiscordResultRepost(
           tx,
           slug,
           fixtureId,
           state.version,
           state.publishedRevision,
         );
-        detail = { revision: state.publishedRevision };
+        detail = { revision: state.publishedRevision, destinationId };
       } else if (c.action === "unpublish") {
         if (!state.publishedRevision)
           throw new HttpError(409, "No result is currently published.");

@@ -585,6 +585,18 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--site-accent);
 }
 
+.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost[data-sent] {
+  color: var(--site-success);
+  background: color-mix(in srgb, var(--site-success) 10%, var(--site-surface));
+  border-color: color-mix(in srgb, var(--site-success) 35%, var(--site-border));
+}
+
 .fixture-workspace .bracket-round .match-card {
   display: grid;
   gap: 0.6rem;

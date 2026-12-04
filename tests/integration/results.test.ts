@@ -60,6 +60,7 @@ import { mappoolCommand } from "../../src/lib/mappools";
 import { resultCommand } from "../../src/lib/results";
 import {
   discordResultSettingsForAdmin,
+  discordResultRepostStatus,
   saveDiscordResultSettings,
 } from "../../src/lib/discord-result-settings";
 import { drainDiscordNextMatches } from "../../src/lib/discord-next-matches";
@@ -638,6 +639,14 @@ describe.skipIf(!url)(
       ).rejects.toMatchObject({ status: 403 });
       await resultCommand(admin, "test-cup", fixtureId, repost);
       await resultCommand(admin, "test-cup", fixtureId, repost);
+      const status = () =>
+        discordResultRepostStatus(
+          admin,
+          "test-cup",
+          fixtureId,
+          repost.requestKey,
+        );
+      expect(await status()).toMatchObject({ status: "pending" });
       const newId = "123456789012345688";
       send
         .mockResolvedValueOnce(Response.json({ id: messageId }))
@@ -650,6 +659,7 @@ describe.skipIf(!url)(
       });
       expect(send.mock.calls[3][1]?.method).toBe("POST");
       await readImage(send.mock.calls[3][1]);
+      expect(await status()).toMatchObject({ status: "sent" });
       await resultCommand(admin, "test-cup", fixtureId, {
         ...base(view),
         action: "unpublish",
