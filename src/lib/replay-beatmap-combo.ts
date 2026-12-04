@@ -54,7 +54,15 @@ export function replayBeatmapMaxCombo(
   );
   const sameOsuCombo =
     replay.mode === "osu" && (replay.mods & ~osuComboPreservingMods) === 0;
-  const maximum = (matching ?? (sameOsuCombo ? candidates[0] : undefined))
-    ?.maxCombo;
-  return maximum !== undefined && maximum >= achieved ? maximum : undefined;
+  const baseMaxCombo =
+    sameOsuCombo && checksum === replayChecksum ? metadata.maxCombo : undefined;
+  const maximum =
+    (matching ?? (sameOsuCombo ? candidates[0] : undefined))?.maxCombo ??
+    baseMaxCombo;
+  return typeof maximum === "number" &&
+    Number.isSafeInteger(maximum) &&
+    maximum > 0 &&
+    maximum >= achieved
+    ? maximum
+    : undefined;
 }

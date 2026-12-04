@@ -54,6 +54,20 @@ it("uses the map maximum for compatible stable osu! mods", () => {
   ).toBe(1275);
 });
 
+it("uses the saved base maximum when compatible osu! attributes lack a combo", () => {
+  const saved = {
+    ...entry,
+    metadata: { ...metadata, attributes: undefined, maxCombo: 1275 },
+  };
+  expect(replayBeatmapMaxCombo(saved, replay)).toBe(1275);
+  expect(
+    replayBeatmapMaxCombo(saved, { ...replay, mods: 1 << 23 }),
+  ).toBeUndefined();
+  expect(
+    replayBeatmapMaxCombo(saved, { ...replay, beatmapMd5: "b".repeat(32) }),
+  ).toBeUndefined();
+});
+
 it("prefers a matching saved Nightcore-equivalent variant for another ruleset", () => {
   const dt: BeatmapAttributes = {
     ...attributes,
