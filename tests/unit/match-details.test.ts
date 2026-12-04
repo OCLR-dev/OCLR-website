@@ -102,6 +102,30 @@ describe("public match detail projection", () => {
     expect(d.games.filter((g) => g.included)).toHaveLength(2);
     expect(d.games.find((g) => g.gameId === 4)?.included).toBe(false);
   });
+  it("displays omitted osu! MP zero judgements in saved score rows", () => {
+    const s = snapshot();
+    const game = s.source.games[0];
+    game.mode = "osu";
+    const counts = { great: 90, ok: 4, meh: null, miss: null };
+    game.scores[0].providerFields = { type: "legacy_match_score" };
+    game.scores[0].hitCounts = { ...counts };
+    game.scores[1].hitCounts = { ...counts };
+    game.scores[2].providerFields = { type: "legacy_match_score" };
+    game.scores[2].hitCounts = { great: null, ok: null, meh: null, miss: null };
+    const details = () =>
+      archiveMatchDetails(statisticsArchive, "one", [
+        { snapshot: s, revision: "1" },
+      ]);
+
+    const rows = details().games[0].scores;
+    expect(rows[0].hits).toEqual({ great: 90, ok: 4, meh: 0, miss: 0 });
+    expect(rows[1].hits).toEqual(counts);
+    expect(rows[2].hits).toEqual(game.scores[2].hitCounts);
+    expect(game.scores[0].hitCounts).toEqual(counts);
+
+    game.mode = "taiko";
+    expect(details().games[0].scores[0].hits).toEqual(counts);
+  });
   it("sorts offset timestamps by actual instant, keeping missing times last", () => {
     const g = statisticsSource().games[0];
     const make = (id: number, startTime: string | null) =>

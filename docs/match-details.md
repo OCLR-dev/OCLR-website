@@ -3,7 +3,9 @@
 Both ordinary fixture pages and historical match pages render saved records only.
 The shared projection is `src/lib/match-details-model.ts`; it never fetches osu!
 or writes business data. No migration or automatic production backfill is needed.
-Missing provider fields remain missing until a separately authorized import/review.
+The public match view reads omitted judgement counts as zero for osu!standard
+`legacy_match_score` rows with recorded hit data, matching osu!'s sparse format.
+Unavailable fields retain their missing-value label.
 Saved missing-mod validation flags project to `modsKnown: false`, rather than
 mislabeling unavailable game/player mods as NM.
 
@@ -40,6 +42,8 @@ with no saved games still has a public link. Subsequent imports and room changes
 do not change the published revision. The MP section shows the recorded games
 and player scores. Only reviewed contributions count toward results and ratings.
 Historical fixtures can publish several reviewed rooms together.
+The referee outcome list shows the full slot and song title from the fixture's
+released mappool. Saved MP metadata can supply a title for an unlisted map.
 
 ## Match-page presentation (#377)
 
@@ -104,8 +108,8 @@ returned HTTP 200. Its published `match-2` projection has official score 6:2,
 `technicalAdjudication: false`, MP 117474217, eight game IDs, 64 score rows and
 16 distinct players. Grouping the retained actual scores by game/team reproduces
 six wins for team-d and two for team-h. All 64 rows have score, accuracy, combo,
-pass/fail and a hits object; only 60 have a recorded `meh` count and 59 a `miss`
-count. Missing judgements must therefore remain unknown, rather than zero.
+pass/fail and a hits object. In the projection checked at the time, 60 rows had
+a recorded `meh` count and 59 had a recorded `miss` count.
 
 An offline, read-only call to the existing `yumu-mra-v1` core using those public
 retained rows reports eight games, 64 appearances and 16 players, no issues and

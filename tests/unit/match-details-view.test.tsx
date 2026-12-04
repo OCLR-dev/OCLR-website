@@ -2,16 +2,29 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import MatchPage from "../../src/app/tournaments/[edition]/matches/[fixtureId]/page";
 import { MatchDetailsView } from "../../src/components/match-details";
 import { PlayerRatings } from "../../src/components/player-ratings";
 import { archiveMatchDetails } from "../../src/lib/match-details-model";
+import { publicMappools } from "../../src/lib/mappool-reads";
 import { modCategoryFromLabel } from "../../src/lib/mod-category";
+import { publicFixture } from "../../src/lib/public-competition";
 import { ratingSnapshot } from "../../src/lib/rating-snapshot";
 import {
   statisticsArchive,
   statisticsSource,
 } from "../fixtures/archive-statistics";
 import en from "../../messages/en";
+
+vi.mock("../../src/components/historical-archive", () => ({
+  historicalPage: async () => null,
+}));
+vi.mock("../../src/i18n/server", async () => ({
+  getAppTranslations: async () =>
+    (await import("../../src/i18n/translate")).english,
+}));
+vi.mock("../../src/lib/mappool-reads", () => ({ publicMappools: vi.fn() }));
+vi.mock("../../src/lib/public-competition", () => ({ publicFixture: vi.fn() }));
 
 beforeEach(() => vi.stubGlobal("React", React));
 afterEach(() => vi.unstubAllGlobals());
@@ -73,6 +86,117 @@ function match(data: ReturnType<typeof details> | null, historical = false) {
 }
 
 describe("match-page presentation", () => {
+  it("shows referee outcome slots and titles from released map data", async () => {
+    const data = details();
+    const game = data.games[0];
+    game.beatmapId = 30002;
+    game.beatmap = {
+      setId: null,
+      title: "Saved MP Title",
+      artist: null,
+      difficulty: null,
+    };
+    const pool = { id: "released", name: "Group Pool" };
+    const publishedAt = "2026-01-01T00:00:00Z";
+    const [homeTeam, awayTeam] = statisticsArchive.teams;
+    vi.mocked(publicFixture).mockResolvedValue({
+      id: "fixture",
+      label: "Test match",
+      status: "ended",
+      stage: "group",
+      roundName: "Group Stage",
+      roundId: "round",
+      roundPosition: 1,
+      stageId: "group",
+      position: 1,
+      confirmed: true,
+      scheduledAt: null,
+      timeZone: "UTC",
+      publishedAt,
+      updatedAt: publishedAt,
+      home: {
+        team: homeTeam,
+        label: homeTeam.name,
+        sourceId: null,
+        outcome: null,
+      },
+      away: {
+        team: awayTeam,
+        label: awayTeam.name,
+        sourceId: null,
+        outcome: null,
+      },
+      pool,
+      details: data,
+      result: {
+        revision: 1,
+        homeWins: 2,
+        awayWins: 1,
+        tiedMaps: 0,
+        draw: false,
+        winnerTeamId: homeTeam.id,
+        mpId: null,
+        mpUrl: null,
+        publicNote: "",
+        updatedAt: publishedAt,
+        games: [],
+        refereeGames: [
+          { beatmapId: 30001, category: "NM", winnerTeamId: homeTeam.id },
+          { beatmapId: 30002, category: "FM", winnerTeamId: awayTeam.id },
+          { beatmapId: 30003, category: "HR", winnerTeamId: homeTeam.id },
+        ],
+      },
+    });
+    vi.mocked(publicMappools).mockResolvedValue([
+      {
+        ...pool,
+        entries: [
+          {
+            id: "entry",
+            poolId: pool.id,
+            category: "NM",
+            position: 6,
+            beatmapId: 30001,
+            metadata: {
+              title: "Released Song Title",
+              setId: 1,
+              artist: "Artist",
+              difficulty: "Extra",
+              mapper: "Mapper",
+              stars: 6,
+              bpm: 180,
+              duration: 120,
+            },
+          },
+        ],
+        fmMode: null,
+        fmRestrictions: "",
+        publishedAt: new Date(publishedAt),
+        updatedAt: new Date(publishedAt),
+        roundId: "round",
+        roundName: "Group Stage",
+        roundPosition: 1,
+        stage: "group",
+      },
+    ]);
+
+    const html = render(
+      await MatchPage({
+        params: Promise.resolve({ edition: "test", fixtureId: "fixture" }),
+      }),
+    );
+    expect(publicMappools).toHaveBeenCalledWith("test", pool.id);
+    expect(html).toMatch(
+      /beatmaps\/30001[^>]*><span[^>]*>NM6<\/span><span>Released Song Title<\/span>/,
+    );
+    expect(html).toMatch(
+      /beatmaps\/30002[^>]*><span[^>]*>FM<\/span><span>Saved MP Title<\/span>/,
+    );
+    expect(html).toMatch(
+      /beatmaps\/30003[^>]*><span[^>]*>HR<\/span><span>Beatmap 30003<\/span>/,
+    );
+  });
+
   for (const historical of [false, true])
     it(`keeps scores and rating without generic policy or source metadata (${historical ? "historical" : "ordinary"})`, () => {
       const data = details();
