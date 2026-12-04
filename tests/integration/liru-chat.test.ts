@@ -22,6 +22,7 @@ import {
 } from "@/db/schema";
 import { createSession, revokeSession } from "@/lib/auth/sessions";
 import { hashToken } from "@/lib/auth/tokens";
+import { browserSessionCookies } from "../fixtures/browser-session";
 import { english } from "@/i18n/translate";
 import { statisticsArchiveKey } from "@/lib/archive-statistics-key";
 import {
@@ -47,7 +48,7 @@ vi.mock("@/i18n/server", () => ({
 }));
 vi.mock("next/headers.js", () => ({
   headers: async () => new Headers(),
-  cookies: async () => ({ get: () => ({ value: context.token }) }),
+  cookies: async () => browserSessionCookies(context.token),
 }));
 const testUrl = process.env.TEST_DATABASE_URL;
 const origin = "https://oclr.example";

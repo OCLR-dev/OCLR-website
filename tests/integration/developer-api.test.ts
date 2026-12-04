@@ -54,13 +54,12 @@ import { PATCH as saveAppearance } from "../../src/app/api/admin/settings/route"
 import { GET as legacyProfile } from "../../src/app/api/players/[osuId]/route";
 import { auditLog } from "../../src/lib/audit";
 import { requireStaff } from "../../src/lib/auth/staff-request";
+import { browserSessionCookies } from "../fixtures/browser-session";
 
 const browser = vi.hoisted(() => ({ headers: new Headers(), token: "" }));
 vi.mock("next/headers.js", () => ({
   headers: async () => browser.headers,
-  cookies: async () => ({
-    get: () => (browser.token ? { value: browser.token } : undefined),
-  }),
+  cookies: async () => browserSessionCookies(browser.token),
 }));
 const url = process.env.TEST_DATABASE_URL;
 const backend = "https://oclr.example.test";

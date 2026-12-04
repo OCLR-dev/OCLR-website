@@ -26,12 +26,11 @@ import {
   moderateChessWrite,
   placeChessPixelWrite,
 } from "../../src/lib/ocl-chess-write-contracts";
+import { browserSessionCookies } from "../fixtures/browser-session";
 const browser = vi.hoisted(() => ({ headers: new Headers(), token: "" }));
 vi.mock("next/headers.js", () => ({
   headers: async () => browser.headers,
-  cookies: async () => ({
-    get: () => (browser.token ? { value: browser.token } : undefined),
-  }),
+  cookies: async () => browserSessionCookies(browser.token),
 }));
 const url = process.env.TEST_DATABASE_URL;
 const admin = { osuId: 9900001, username: "Synthetic Canvas Admin" },
