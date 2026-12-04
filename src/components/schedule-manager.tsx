@@ -1,12 +1,16 @@
 "use client";
-import { useEffect, useId, useMemo, useRef, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import { formatTimeZoneLabel } from "@/lib/edition-time";
-import {
-  countAvailableAt,
-  findBestOverlapSlots,
-} from "@/lib/schedule-overlap";
+import { countAvailableAt, findBestOverlapSlots } from "@/lib/schedule-overlap";
 import type { ScheduleWorkspace } from "@/lib/schedule-reads";
 import type { ScheduleStatus } from "@/lib/schedule-model";
 import { activeSchedule, maxScheduleProposalTimes } from "@/lib/schedule-model";
@@ -55,6 +59,47 @@ function receiveSchedule(data: ScheduleWorkspace) {
     serverNow,
     now: () => serverNow + (performance.now() - receivedAt),
   };
+}
+
+function statusPriority(
+  requests: ScheduleWorkspace["requests"] | undefined,
+): number {
+  if (!requests?.length) return 99;
+  if (requests.some((r) => r.status === "pending")) return 0;
+  if (requests.some((r) => r.status === "waiting")) return 1;
+  return 2;
+}
+
+function latestRequestTime(
+  requests: ScheduleWorkspace["requests"] | undefined,
+): number {
+  if (!requests?.length) return 0;
+  return Math.max(...requests.map((r) => Date.parse(r.updatedAt) || 0));
+}
+
+export function filterScheduleFixtures(
+  fixtures: ScheduleWorkspace["fixtures"],
+  requestsByFixture: Map<string | null, ScheduleWorkspace["requests"]>,
+  { review, round, status }: { review: boolean; round: string; status: string },
+) {
+  const pool = review
+    ? fixtures.filter((f) => (requestsByFixture.get(f.id)?.length ?? 0) > 0)
+    : fixtures;
+  const filtered = pool.filter(
+    (f) =>
+      (!round || f.roundId === round) &&
+      (status === "all" ||
+        requestsByFixture.get(f.id)?.some((r) => r.status === status)),
+  );
+  if (!review) return filtered;
+  return [...filtered].sort((a, b) => {
+    const reqA = requestsByFixture.get(a.id);
+    const reqB = requestsByFixture.get(b.id);
+    return (
+      statusPriority(reqA) - statusPriority(reqB) ||
+      latestRequestTime(reqB) - latestRequestTime(reqA)
+    );
+  });
 }
 
 function FixtureEditor({
@@ -265,7 +310,10 @@ function FixtureEditor({
     </div>
   );
 
-  const showStepper = f.eligible || Boolean(request);
+  const latestRequest = request ?? requests.at(-1);
+  const showStepper = review
+    ? Boolean(request)
+    : f.eligible || Boolean(request);
   const stepStates: ("done" | "active" | "pending")[] = !request
     ? ["active", "pending", "pending"]
     : request.status === "waiting"
@@ -275,24 +323,44 @@ function FixtureEditor({
         : ["done", "done", "done"];
 
   return (
-    <article className="schedule-editor panel">
+    <article
+      className="schedule-editor panel"
+      data-request-status={latestRequest?.status}
+    >
       <div className="schedule-heading">
         <div className="schedule-heading-main">
-          <p className="schedule-eyebrow">
-            {f.roundName} · {f.label}
-          </p>
+          <div className="schedule-eyebrow-row">
+            <p className="schedule-eyebrow">
+              {f.roundName} · {f.label}
+            </p>
+            {review && !request && latestRequest && (
+              <span
+                className="schedule-history-status"
+                data-status={latestRequest.status}
+              >
+                {statusLabel(latestRequest.status, tr)}
+              </span>
+            )}
+          </div>
           <h2>
             {f.home} {tr("vs")} {f.away}
           </h2>
         </div>
-        {(!review || !request) && officialStart}
+        <div className="schedule-heading-aside">
+          {(!review || !request) && officialStart}
+          {review && data.admin && (
+            <Link
+              className="button secondary schedule-details-btn"
+              href={`/admin/tournaments/${slug}/matches/${f.id}`}
+            >
+              {tr("Match details")} {"↗"}
+            </Link>
+          )}
+        </div>
       </div>
 
       {showStepper && (
-        <ol
-          className="schedule-stepper"
-          aria-label={tr("Reschedule progress")}
-        >
+        <ol className="schedule-stepper" aria-label={tr("Reschedule progress")}>
           <li data-state={stepStates[0]}>
             <span className="schedule-step-num" aria-hidden="true">
               {stepStates[0] === "done" ? "✓" : "1"}
@@ -336,10 +404,7 @@ function FixtureEditor({
       )}
 
       {request && (
-        <section
-          className="schedule-proposal-box"
-          data-status={request.status}
-        >
+        <section className="schedule-proposal-box" data-status={request.status}>
           <div className="schedule-request-meta">
             <span className="badge">{statusLabel(request.status, tr)}</span>
             <span className="muted small">
@@ -495,7 +560,9 @@ function FixtureEditor({
                   {request.discordDelivery && (
                     <span className="muted small" role="status">
                       {tr("Discord delivery: {status}", {
-                        status: tr(`discord_delivery_${request.discordDelivery.status}`),
+                        status: tr(
+                          `discord_delivery_${request.discordDelivery.status}`,
+                        ),
                       })}
                       {request.discordDelivery.failure && (
                         <>
@@ -530,6 +597,9 @@ function FixtureEditor({
                   rows={2}
                   value={note}
                   maxLength={1000}
+                  placeholder={tr(
+                    "Required when rejecting; optional when approving.",
+                  )}
                   onChange={(e) => setNote(e.target.value)}
                 />
               </label>
@@ -766,12 +836,14 @@ function FixtureEditor({
               "Referee and streaming bookings must be reconfirmed after a schedule change.",
             )}
           </p>
-          <a
-            className="text-link"
-            href={`/admin/tournaments/${slug}/matches/${f.id}`}
-          >
-            {tr("Match details")}
-          </a>
+          {!review && (
+            <a
+              className="text-link"
+              href={`/admin/tournaments/${slug}/matches/${f.id}`}
+            >
+              {tr("Match details")}
+            </a>
+          )}
         </div>
       )}
 
@@ -781,7 +853,10 @@ function FixtureEditor({
           {requests.toReversed().map((r) => (
             <details key={r.id}>
               <summary>
-                <span className="schedule-history-status" data-status={r.status}>
+                <span
+                  className="schedule-history-status"
+                  data-status={r.status}
+                >
                   {statusLabel(r.status, tr)}
                 </span>
                 <span className="schedule-history-times">
@@ -816,9 +891,7 @@ function FixtureEditor({
                       <span className="muted small">
                         {" · "}
                         {e.actor ??
-                          (e.action === "expired"
-                            ? tr("System")
-                            : tr("Staff"))}
+                          (e.action === "expired" ? tr("System") : tr("Staff"))}
                         {" · "}
                         {time(e.at)}
                         {e.proposedTimes.length
@@ -860,7 +933,7 @@ export function ScheduleManager({
   );
   const [selected, setSelected] = useState(
     linkedFixture?.id ??
-    initial.fixtures.find((fixture) => fixture.eligible)?.id ??
+      initial.fixtures.find((fixture) => fixture.eligible)?.id ??
       initial.fixtures[0]?.id ??
       "",
   );
@@ -898,12 +971,16 @@ export function ScheduleManager({
   }
 
   const requestsByFixture = Map.groupBy(data.requests, (r) => r.fixtureId);
-  const listed = data.fixtures.filter(
-    (f) =>
-      (!round || f.roundId === round) &&
-      (status === "all" ||
-        requestsByFixture.get(f.id)?.some((r) => r.status === status)),
-  );
+  const requestFixtures = review
+    ? data.fixtures.filter(
+        (f) => (requestsByFixture.get(f.id)?.length ?? 0) > 0,
+      )
+    : data.fixtures;
+  const listed = filterScheduleFixtures(data.fixtures, requestsByFixture, {
+    review,
+    round,
+    status,
+  });
   const f = listed.find((f) => f.id === selected) ?? listed[0];
   const visibleFixtures = review ? listed : f ? [f] : [];
   const matchRequestHints = new Map<string, string>();
@@ -918,7 +995,8 @@ export function ScheduleManager({
         !request.fixtureId ||
         !teamMatches.has(request.fixtureId) ||
         !activeSchedule(request.status)
-      ) continue;
+      )
+        continue;
       const hint =
         request.status === "waiting" && request.proposerId !== data.actorId
           ? tr("Awaiting your response")
@@ -926,14 +1004,85 @@ export function ScheduleManager({
       matchRequestHints.set(request.fixtureId, hint);
     }
   }
-  const deletedRequests = data.admin && (!review || !round)
-    ? (requestsByFixture.get(null) ?? []).filter(
-        (r) => status === "all" || r.status === status,
-      )
+  const allDeletedRequests =
+    data.admin && (!review || !round)
+      ? (requestsByFixture.get(null) ?? [])
+      : [];
+  const deletedRequests = allDeletedRequests.filter(
+    (r) => status === "all" || r.status === status,
+  );
+  const countMatchesWithStatus = (target: ScheduleStatus | "all") => {
+    const fixtureCount = requestFixtures.filter(
+      (item) =>
+        (!round || item.roundId === round) &&
+        (target === "all" ||
+          requestsByFixture.get(item.id)?.some((r) => r.status === target)),
+    ).length;
+    const deletedCount = allDeletedRequests.filter(
+      (r) => target === "all" || r.status === target,
+    ).length;
+    return fixtureCount + deletedCount;
+  };
+  const totalWithRequests = countMatchesWithStatus("all");
+  const reviewSummaryTiles = review
+    ? ([
+        {
+          value: "pending" as const,
+          label: tr("Awaiting staff review"),
+          count: countMatchesWithStatus("pending"),
+          tone: "pending",
+        },
+        {
+          value: "waiting" as const,
+          label: tr("Awaiting other captain"),
+          count: countMatchesWithStatus("waiting"),
+          tone: "waiting",
+        },
+        {
+          value: "approved" as const,
+          label: tr("Approved"),
+          count: countMatchesWithStatus("approved"),
+          tone: "approved",
+        },
+        {
+          value: "all" as const,
+          label: tr("All requests"),
+          count: totalWithRequests,
+          tone: "all",
+        },
+      ] as const)
     : [];
+  const roundOptions = [
+    ...new Map(
+      requestFixtures.map((fixture) => [fixture.roundId, fixture.roundName]),
+    ).entries(),
+  ];
 
   return (
     <div className={review ? "schedule-tool schedule-review" : "schedule-tool"}>
+      {review && (
+        <div
+          className="schedule-review-summary"
+          role="group"
+          aria-label={tr("Request queue summary")}
+        >
+          {reviewSummaryTiles.map((tile) => (
+            <button
+              key={tile.value}
+              type="button"
+              className="secondary schedule-summary-tile"
+              data-tone={tile.tone}
+              data-nonzero={tile.count > 0 || undefined}
+              aria-pressed={status === tile.value}
+              onClick={() => setStatus(tile.value)}
+            >
+              <span className="schedule-summary-label">{tile.label}</span>
+              <strong className="schedule-summary-count">{tile.count}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="schedule-toolbar">
         <div className="actions schedule-filters">
           <label className="field">
@@ -944,11 +1093,7 @@ export function ScheduleManager({
               onChange={(e) => setRound(e.target.value)}
             >
               <option value="">{tr("All rounds")}</option>
-              {[
-                ...new Map(
-                  data.fixtures.map((f) => [f.roundId, f.roundName]),
-                ).entries(),
-              ].map(([id, name]) => (
+              {roundOptions.map(([id, name]) => (
                 <option key={id} value={id}>
                   {name}
                 </option>
@@ -984,7 +1129,10 @@ export function ScheduleManager({
               <span className="schedule-match-label">
                 {tr("Match")}
                 {matchRequestHints.size > 0 && (
-                  <span className="schedule-match-hint" id={matchRequestsHintId}>
+                  <span
+                    className="schedule-match-hint"
+                    id={matchRequestsHintId}
+                  >
                     {tr("Active reschedule requests")}
                   </span>
                 )}
@@ -1006,6 +1154,16 @@ export function ScheduleManager({
                 ))}
               </select>
             </label>
+          )}
+          {review && (
+            <span className="schedule-result-count muted small">
+              {tr(
+                "{count, plural, one {# match shown} other {# matches shown}}",
+                {
+                  count: visibleFixtures.length + deletedRequests.length,
+                },
+              )}
+            </span>
           )}
           <button
             type="button"
@@ -1037,7 +1195,31 @@ export function ScheduleManager({
         );
       })}
       {visibleFixtures.length === 0 && deletedRequests.length === 0 && (
-        <p className="notice">{tr("No matching schedule requests.")}</p>
+        <div className="schedule-empty-card">
+          <p className="schedule-empty-title">
+            {tr("No matching schedule requests.")}
+          </p>
+          {review && (
+            <p className="muted small schedule-empty-hint">
+              {totalWithRequests > 0
+                ? tr(
+                    "Switch the status filter to view other schedule requests.",
+                  )
+                : tr(
+                    "Matches without schedule requests are not shown in this review queue.",
+                  )}
+            </p>
+          )}
+          {review && status !== "all" && totalWithRequests > 0 && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setStatus("all")}
+            >
+              {tr("Show all requests")}
+            </button>
+          )}
+        </div>
       )}
 
       {deletedRequests.map((r) => (
