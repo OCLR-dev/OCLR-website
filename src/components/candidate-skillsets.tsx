@@ -6,6 +6,7 @@ import {
   canonicalSkillsets,
   skillsetGroups,
   skillsetLabels,
+  skillsetTags,
   type SkillsetTag,
 } from "@/lib/mappool-skillsets";
 import { Spinner } from "./spinner";
@@ -13,6 +14,12 @@ import { WorkbenchActionIcon } from "./workbench-action-icon";
 import styles from "./mappool-workbench.module.css";
 
 const MAX_INLINE_TAGS = 3;
+
+const tagGroupByTag = new Map<SkillsetTag, string>(
+  skillsetGroups.flatMap((group) =>
+    group.tags.map((tag) => [tag, group.name] as const),
+  ),
+);
 
 export function CandidateSkillsets({
   candidateId,
@@ -37,9 +44,11 @@ export function CandidateSkillsets({
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState<SkillsetTag[]>([]);
+  const [query, setQuery] = useState("");
   const [expectedVersion, setVersion] = useState(version);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -100,11 +109,33 @@ export function CandidateSkillsets({
   }
 
   function openEditor() {
-    setDraft([...tags]);
+    setDraft(canonicalSkillsets(tags));
+    setQuery("");
     setVersion(version);
     setError("");
     setOpen(true);
   }
+
+  const orderedDraft = canonicalSkillsets(draft);
+  const savedCanonical = canonicalSkillsets(tags);
+  const isDirty =
+    orderedDraft.length !== savedCanonical.length ||
+    orderedDraft.some((tag, index) => tag !== savedCanonical[index]);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredGroups = skillsetGroups
+    .map((group) => {
+      const groupMatches =
+        !normalizedQuery || group.name.toLowerCase().includes(normalizedQuery);
+      const matchingTags = groupMatches
+        ? group.tags
+        : group.tags.filter(
+            (tag) =>
+              skillsetLabels[tag].toLowerCase().includes(normalizedQuery) ||
+              tag.includes(normalizedQuery),
+          );
+      return { ...group, matchingTags };
+    })
+    .filter((group) => group.matchingTags.length > 0);
 
   const visibleTags = inline ? tags.slice(0, MAX_INLINE_TAGS) : tags;
   const hiddenTags = inline ? tags.slice(MAX_INLINE_TAGS) : [];
@@ -133,52 +164,206 @@ export function CandidateSkillsets({
       }}
     >
       <header className={styles.skillsetHeading}>
-        <div>
-          <h2 id={`${id}-title`}>{tr("Edit skillset tags")}</h2>
-          <p id={`${id}-description`} className="small muted">
-            {title} · {tr("Select multiple tags.")}
-          </p>
+        <div className={styles.skillsetTitleWrap}>
+          <span className={styles.skillsetIconBadge} aria-hidden="true">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+              <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+            </svg>
+          </span>
+          <div className={styles.skillsetTitleStack}>
+            <div className={styles.skillsetTitleRow}>
+              <h2 id={`${id}-title`}>{tr("Edit skillset tags")}</h2>
+              <span className={styles.skillsetCountPill} aria-hidden="true">
+                {orderedDraft.length}
+                {" / "}
+                {skillsetTags.length}
+              </span>
+            </div>
+            <p id={`${id}-description`} className={styles.skillsetSubtitle}>
+              <span className={styles.skillsetMapChip}>{title}</span>
+              <span>{tr("Select multiple tags.")}</span>
+            </p>
+          </div>
         </div>
         <button
           type="button"
-          className="secondary"
+          className={`secondary ${styles.skillsetClose}`}
           aria-label={tr("Close")}
           onClick={close}
           disabled={busy}
         >
-          ×
+          {"×"}
         </button>
       </header>
       <div className={styles.skillsetBody}>
+        <div className={styles.skillsetToolbarCard}>
+          <div className={styles.skillsetSearchWrap}>
+            <span className={styles.skillsetSearchIcon} aria-hidden="true">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </span>
+            <input
+              ref={searchInput}
+              type="search"
+              className={styles.skillsetSearchInput}
+              aria-label={tr("Filter skillset tags")}
+              placeholder={tr("Filter skillset tags")}
+              value={query}
+              disabled={busy}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {query && (
+              <button
+                type="button"
+                className={`secondary ${styles.skillsetSearchClear}`}
+                aria-label={tr("Clear filters")}
+                disabled={busy}
+                onClick={() => {
+                  setQuery("");
+                  searchInput.current?.focus();
+                }}
+              >
+                {"×"}
+              </button>
+            )}
+          </div>
+          <div className={styles.skillsetSelectedTray}>
+            <span className={styles.skillsetTrayLabel}>{tr("Selected")}</span>
+            {orderedDraft.length > 0 ? (
+              orderedDraft.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`secondary ${styles.skillsetSelectedPill}`}
+                  data-group={tagGroupByTag.get(tag)}
+                  aria-label={tr("Remove {label}", {
+                    label: skillsetLabels[tag],
+                  })}
+                  disabled={busy}
+                  onClick={() =>
+                    setDraft((values) =>
+                      values.filter((value) => value !== tag),
+                    )
+                  }
+                >
+                  <span
+                    className={styles.skillsetSelectedDot}
+                    aria-hidden="true"
+                  />
+                  <span>{skillsetLabels[tag]}</span>
+                  <span className={styles.skillsetSelectedX} aria-hidden="true">
+                    {"×"}
+                  </span>
+                </button>
+              ))
+            ) : (
+              <span className={styles.skillsetEmptySelected}>
+                {tr("No skillset tags yet.")}
+              </span>
+            )}
+          </div>
+        </div>
         <fieldset disabled={busy} className={styles.skillsetFields}>
           <legend className="sr-only">{tr("Skillset Tags")}</legend>
-          {skillsetGroups.map((group) => (
-            <fieldset key={group.name} className={styles.skillsetGroup}>
-              <legend>{group.name}</legend>
-              <div className={styles.skillsetChoices}>
-                {group.tags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    className={`secondary ${styles.skillsetChoice}`}
-                    aria-pressed={draft.includes(tag)}
-                    onClick={() =>
-                      setDraft((values) =>
-                        values.includes(tag)
-                          ? values.filter((value) => value !== tag)
-                          : canonicalSkillsets([...values, tag]),
-                      )
-                    }
-                  >
-                    <span aria-hidden="true">
-                      {draft.includes(tag) ? "✓ " : ""}
+          {filteredGroups.length > 0 ? (
+            filteredGroups.map((group) => {
+              const selectedInGroup = group.tags.filter((tag) =>
+                orderedDraft.includes(tag),
+              ).length;
+              return (
+                <fieldset
+                  key={group.name}
+                  className={styles.skillsetGroup}
+                  data-group={group.name}
+                  data-has-selected={selectedInGroup > 0 ? "true" : undefined}
+                >
+                  <legend className={styles.skillsetGroupLegend}>
+                    <span className={styles.skillsetGroupTitle}>
+                      <span
+                        className={styles.skillsetGroupDot}
+                        aria-hidden="true"
+                      />
+                      {group.name}
                     </span>
-                    {skillsetLabels[tag]}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          ))}
+                    <span
+                      className={styles.skillsetGroupCount}
+                      aria-hidden="true"
+                    >
+                      {selectedInGroup}
+                      {" / "}
+                      {group.tags.length}
+                    </span>
+                  </legend>
+                  <div className={styles.skillsetChoices}>
+                    {group.matchingTags.map((tag) => {
+                      const active = orderedDraft.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          className={`secondary ${styles.skillsetChoice}`}
+                          aria-pressed={active}
+                          onClick={() =>
+                            setDraft((values) =>
+                              values.includes(tag)
+                                ? values.filter((value) => value !== tag)
+                                : canonicalSkillsets([...values, tag]),
+                            )
+                          }
+                        >
+                          {active && (
+                            <span
+                              className={styles.skillsetCheckIcon}
+                              aria-hidden="true"
+                            >
+                              <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="3"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M20 6 9 17l-5-5" />
+                              </svg>
+                            </span>
+                          )}
+                          {skillsetLabels[tag]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              );
+            })
+          ) : (
+            <p className={styles.skillsetNoMatch}>
+              {tr("No matching skillset tags.")}
+            </p>
+          )}
         </fieldset>
         {error && (
           <p role="alert" className="notice error-text">
@@ -187,23 +372,30 @@ export function CandidateSkillsets({
         )}
       </div>
       <footer className={styles.skillsetFooter}>
-        <span className="small muted" role="status">
-          {tr("{count} tags selected", { count: draft.length })}
-        </span>
+        <div className={styles.skillsetFooterStatus}>
+          <span className="small muted" role="status">
+            {tr("{count} tags selected", { count: orderedDraft.length })}
+          </span>
+          {isDirty && (
+            <span className={styles.skillsetDirtyBadge}>
+              {tr("Unsaved changes")}
+            </span>
+          )}
+        </div>
         <div className={styles.skillsetActions}>
           <button
             type="button"
-            className="secondary mappool-icon-action"
+            className={`secondary mappool-icon-action ${styles.skillsetClearBtn}`}
             aria-label={tr("Clear selection")}
             title={tr("Clear selection")}
-            disabled={busy || !draft.length}
+            disabled={busy || !orderedDraft.length}
             onClick={() => setDraft([])}
           >
             <WorkbenchActionIcon kind="clear" />
           </button>
           <button
             type="button"
-            className="secondary"
+            className={`secondary ${styles.skillsetCancelBtn}`}
             disabled={busy}
             onClick={close}
           >
@@ -211,6 +403,7 @@ export function CandidateSkillsets({
           </button>
           <button
             type="button"
+            className={styles.skillsetApplyBtn}
             disabled={busy || !writable}
             aria-busy={busy}
             onClick={() => void save()}
@@ -265,7 +458,8 @@ export function CandidateSkillsets({
             onClick={openEditor}
             disabled={busy}
           >
-            + {tr("Edit tags")}
+            {"+ "}
+            {tr("Edit tags")}
           </button>
         )}
         {!open && error && (

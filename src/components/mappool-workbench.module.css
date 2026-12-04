@@ -2828,105 +2828,562 @@
   font-weight: 650;
 }
 
-.skillsetDialog {
-  width: min(680px, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
+dialog.skillsetDialog {
+  --skill-aim: #2563eb;
+  --skill-tapping: #e11d48;
+  --skill-control: #059669;
+  --skill-technical: #7c3aed;
+  --skill-reading: #d97706;
+  --skill-special: #db2777;
+  width: min(740px, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 2.25rem);
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--site-border);
-  border-radius: 1rem;
+  border-top: 3px solid var(--site-accent);
+  border-radius: 1.05rem;
   color: var(--site-foreground);
   background: var(--site-surface);
-  box-shadow: 0 1.5rem 4rem var(--site-dialog-shadow);
+  box-shadow: 0 22px 54px var(--site-dialog-shadow, rgba(24, 18, 31, 0.24));
+  text-align: start;
 }
 
-.skillsetDialog[open] {
+:global(html[data-theme="dark"]) dialog.skillsetDialog {
+  --skill-aim: #60a5fa;
+  --skill-tapping: #fb7185;
+  --skill-control: #34d399;
+  --skill-technical: #a78bfa;
+  --skill-reading: #fbbf24;
+  --skill-special: #f472b6;
+}
+
+dialog.skillsetDialog[open] {
   display: flex;
   flex-direction: column;
 }
 
-.skillsetDialog::backdrop {
+dialog.skillsetDialog::backdrop {
   background: var(--site-backdrop);
-}
-
-.skillsetHeading,
-.skillsetFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  flex-shrink: 0;
+  backdrop-filter: blur(2px);
 }
 
 .skillsetHeading {
-  align-items: start;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--site-raised);
   border-bottom: 1px solid var(--site-border);
+  flex-shrink: 0;
 }
 
-.skillsetHeading > div {
+.skillsetTitleWrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.skillsetIconBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 0.6rem;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--site-tint);
+  color: var(--site-accent);
+  border: 1px solid
+    color-mix(in srgb, var(--site-accent) 22%, var(--site-border));
+}
+
+.skillsetTitleStack {
+  display: grid;
+  gap: 0.2rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.skillsetHeading h2,
-.skillsetHeading p {
-  margin: 0;
+.skillsetTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.42rem;
 }
 
-.skillsetHeading button {
+.skillsetHeading h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 850;
+  line-height: 1.28;
+  color: var(--site-foreground);
+}
+
+.skillsetCountPill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 0.48rem;
+  border-radius: 999px;
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.skillsetSubtitle {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--site-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.skillsetMapChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 19px;
+  padding: 0 0.4rem;
+  border-radius: 0.32rem;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  color: var(--site-foreground);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+dialog.skillsetDialog button.skillsetClose {
   flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  min-block-size: 30px;
+  padding: 0;
+  border: 1px solid var(--site-border);
+  border-radius: 0.5rem;
+  background: var(--site-surface);
+  color: var(--site-secondary-text, var(--site-foreground));
+  box-shadow: none;
+  transform: none;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+dialog.skillsetDialog button.skillsetClose:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
 }
 
 .skillsetBody {
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 0.75rem 1.25rem 1.25rem;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0.82rem 1rem 1rem;
+  background: var(--site-background);
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+}
+
+.skillsetToolbarCard {
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: 0.75rem;
+  padding: 0.62rem 0.75rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.skillsetSearchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.skillsetSearchIcon {
+  position: absolute;
+  inset-inline-start: 0.65rem;
+  color: var(--site-muted);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.skillsetSearchInput {
+  width: 100%;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 2rem 0 2rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  font-size: 0.82rem;
+}
+
+.skillsetSearchInput:focus-visible {
+  background: var(--site-surface);
+}
+
+dialog.skillsetDialog button.skillsetSearchClear {
+  position: absolute;
+  inset-inline-end: 0.35rem;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--site-muted);
+  box-shadow: none;
+  transform: none;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+dialog.skillsetDialog button.skillsetSearchClear:is(:hover, :focus-visible) {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+.skillsetSelectedTray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.36rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--site-border);
+}
+
+.skillsetTrayLabel {
+  font-size: 0.72rem;
+  font-weight: 750;
+  color: var(--site-muted);
+  margin-inline-end: 0.12rem;
+}
+
+.skillsetEmptySelected {
+  font-size: 0.76rem;
+  color: var(--site-muted);
+}
+
+dialog.skillsetDialog button.skillsetSelectedPill {
+  --group-color: var(--site-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  height: 24px;
+  min-height: 24px;
+  min-block-size: 24px;
+  padding: 0 0.42rem 0 0.5rem;
+  border-radius: 999px;
+  border: 1px solid
+    color-mix(in srgb, var(--group-color) 38%, var(--site-border));
+  background: color-mix(in srgb, var(--group-color) 11%, var(--site-surface));
+  color: var(--site-foreground);
+  font-size: 0.73rem;
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+
+dialog.skillsetDialog button.skillsetSelectedPill:is(:hover, :focus-visible) {
+  border-color: var(--site-danger, #be2640);
+  background: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 10%,
+    var(--site-surface)
+  );
+  color: var(--site-foreground);
+  transform: none;
+}
+
+.skillsetSelectedDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--group-color);
+  flex-shrink: 0;
+}
+
+.skillsetSelectedX {
+  color: var(--site-muted);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+dialog.skillsetDialog
+  button.skillsetSelectedPill:is(:hover, :focus-visible)
+  .skillsetSelectedX {
+  color: var(--site-danger, #be2640);
 }
 
 .skillsetFields {
   display: grid;
-  gap: 1rem;
-}
-
-.skillsetFields,
-.skillsetGroup {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.62rem;
   min-width: 0;
   padding: 0;
   border: 0;
   margin: 0;
 }
 
-.skillsetGroup legend {
-  margin-bottom: 0.5rem;
-  font-size: var(--text-support);
+.skillsetGroup {
+  --group-color: var(--site-accent);
+  min-width: 0;
+  margin: 0;
+  padding: 0.68rem 0.75rem 0.75rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.75rem;
+  background: var(--site-surface);
+  display: grid;
+  align-content: start;
+  gap: 0.52rem;
+  transition: border-color 140ms ease;
+}
+
+.skillsetGroup[data-group="Aim"],
+dialog.skillsetDialog button.skillsetSelectedPill[data-group="Aim"] {
+  --group-color: var(--skill-aim);
+}
+
+.skillsetGroup[data-group="Tapping"],
+dialog.skillsetDialog button.skillsetSelectedPill[data-group="Tapping"] {
+  --group-color: var(--skill-tapping);
+}
+
+.skillsetGroup[data-group="Control"],
+dialog.skillsetDialog button.skillsetSelectedPill[data-group="Control"] {
+  --group-color: var(--skill-control);
+}
+
+.skillsetGroup[data-group="Technical"],
+dialog.skillsetDialog button.skillsetSelectedPill[data-group="Technical"] {
+  --group-color: var(--skill-technical);
+}
+
+.skillsetGroup[data-group="Reading"],
+dialog.skillsetDialog button.skillsetSelectedPill[data-group="Reading"] {
+  --group-color: var(--skill-reading);
+}
+
+.skillsetGroup[data-group="Special"],
+dialog.skillsetDialog button.skillsetSelectedPill[data-group="Special"] {
+  --group-color: var(--skill-special);
+}
+
+.skillsetGroup[data-has-selected="true"] {
+  border-color: color-mix(in srgb, var(--group-color) 40%, var(--site-border));
+}
+
+.skillsetGroupLegend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.skillsetGroupTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.8rem;
+  font-weight: 850;
+  color: var(--site-foreground);
+}
+
+.skillsetGroupDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--group-color);
+  flex-shrink: 0;
+}
+
+.skillsetGroupCount {
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  background: var(--site-raised);
   color: var(--site-muted);
+  border: 1px solid var(--site-border);
+}
+
+.skillsetGroup[data-has-selected="true"] .skillsetGroupCount {
+  background: color-mix(in srgb, var(--group-color) 14%, var(--site-surface));
+  color: var(--group-color);
+  border-color: color-mix(in srgb, var(--group-color) 32%, var(--site-border));
 }
 
 .skillsetChoices {
-  padding: 0.5rem;
-  margin: -0.5rem;
+  clear: both;
+  padding: 0;
+  margin: 0;
+  gap: 0.38rem;
 }
 
-.skillsetDialog .skillsetChoice {
-  min-height: 36px;
-  padding: 0.35rem 0.75rem;
-  font-size: var(--text-support);
+dialog.skillsetDialog button.skillsetChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 30px;
+  min-block-size: 30px;
+  height: 30px;
+  padding: 0 0.62rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: 0.77rem;
+  font-weight: 650;
+  box-shadow: none;
+  transform: none;
 }
 
-.skillsetDialog .skillsetChoice[aria-pressed="true"] {
-  background: var(--site-primary);
-  color: var(--site-on-primary);
-  border-color: var(--site-primary);
+dialog.skillsetDialog
+  button.skillsetChoice:is(:hover, :focus-visible):not(:disabled) {
+  border-color: color-mix(in srgb, var(--group-color) 52%, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  transform: none;
+}
+
+dialog.skillsetDialog button.skillsetChoice[aria-pressed="true"] {
+  background: var(--group-color);
+  border-color: var(--group-color);
+  color: #ffffff;
+  font-weight: 750;
+}
+
+:global(html[data-theme="dark"])
+  dialog.skillsetDialog
+  button.skillsetChoice[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--group-color) 26%, var(--site-surface));
+  border-color: var(--group-color);
+  color: var(--site-foreground);
+}
+
+.skillsetCheckIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.skillsetNoMatch {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 1.2rem 1rem;
+  border: 1px dashed var(--site-border);
+  border-radius: 0.75rem;
+  background: var(--site-surface);
+  color: var(--site-muted);
+  text-align: center;
+  font-size: 0.82rem;
 }
 
 .skillsetFooter {
-  border-top: 1px solid var(--site-border);
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.7rem 1rem;
+  background: var(--site-surface);
+  border-top: 1px solid var(--site-border);
+  flex-shrink: 0;
+}
+
+.skillsetFooterStatus {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.skillsetDirtyBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.69rem;
+  font-weight: 750;
 }
 
 .skillsetActions {
   margin-inline-start: auto;
+  gap: 0.45rem;
+}
+
+dialog.skillsetDialog button.skillsetClearBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  min-block-size: 34px;
+  padding: 0;
+  border-radius: 0.5rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-secondary-text, var(--site-foreground));
+  box-shadow: none;
+  transform: none;
+}
+
+dialog.skillsetDialog
+  button.skillsetClearBtn:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--site-danger, #be2640);
+  background: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 8%,
+    var(--site-surface)
+  );
+  color: var(--site-danger, #be2640);
+  transform: none;
+}
+
+dialog.skillsetDialog button.skillsetCancelBtn,
+dialog.skillsetDialog button.skillsetApplyBtn {
+  min-height: 36px;
+  min-block-size: 36px;
+  padding: 0.35rem 0.92rem;
+  border-radius: 0.58rem;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .skillsetFields {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1080px) {
@@ -3068,7 +3525,9 @@
     .commentHeading
     .commentActions
     > :global(button.mappool-icon-action),
-  .skillsetDialog .skillsetChoice {
+  .skillsetDialog .skillsetChoice,
+  dialog.skillsetDialog button.skillsetClose,
+  dialog.skillsetDialog button.skillsetClearBtn {
     min-width: 44px;
     min-height: 44px;
   }
