@@ -1261,6 +1261,18 @@
   column-gap: 0.26rem;
 }
 
+.inlineSaveFeedback {
+  display: grid;
+  justify-items: start;
+  gap: 0.22rem;
+  margin-top: 0.4rem;
+}
+
+.inlineSaveFeedback > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .practiceSheet:has(.inlineRecord[data-fm]) {
   --practice-own-width: 16.5rem;
 }
@@ -1702,6 +1714,12 @@
   gap: 0.24rem;
   justify-items: stretch;
   padding: 0.1rem 0.14rem;
+}
+
+.stalePracticeRecord {
+  align-self: center;
+  color: var(--site-muted);
+  font-size: var(--text-support);
 }
 
 .tmBadges {

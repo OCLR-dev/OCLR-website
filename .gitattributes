@@ -1,0 +1,14 @@
+# These generated files are compared byte for byte during verification.
+/docs/historical-season.v1.schema.json text eol=lf
+/docs/read-api.openapi.json text eol=lf
+/docs/remote-coverage.json text eol=lf
+/docs/write-api-inventory.json text eol=lf
+/docs/write-api.openapi.json text eol=lf
+/messages/**/*.json text eol=lf
+/src/db/archive-relational-schema.ts text eol=lf
+/src/lib/archive-relational-layout.json text eol=lf
+/src/lib/extended-read-contracts.json text eol=lf
+/src/lib/remote-route-paths.json text eol=lf
+
+# The reaction manifest contains hashes of the published assets.
+/public/reactions/*.svg text eol=lf

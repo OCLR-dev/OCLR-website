@@ -34,6 +34,7 @@ export function PracticeSoloScores({
   const tr = useAppTranslations();
   const titleId = useId();
   const addId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
   const addInput = useRef<HTMLTextAreaElement>(null);
   const editInput = useRef<HTMLInputElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -102,6 +103,21 @@ export function PracticeSoloScores({
     (showAddForm ? addInput : addButton).current?.focus();
   }
 
+  function removeScore() {
+    if (!editing || composing) return;
+    onChange(
+      editing.index === null
+        ? { score: null }
+        : {
+            scoreAttempts: attempts.filter(
+              (_, index) => index !== editing.index,
+            ),
+          },
+    );
+    setEditing(null);
+    heading.current?.focus();
+  }
+
   return (
     <section
       aria-labelledby={titleId}
@@ -109,7 +125,9 @@ export function PracticeSoloScores({
       data-solo-scores
     >
       <div className={styles.soloScoresHeading}>
-        <h4 id={titleId}>{tr("Solo scores")}</h4>
+        <h4 id={titleId} ref={heading} tabIndex={-1}>
+          {tr("Solo scores")}
+        </h4>
         {!showAddForm && (
           <button
             ref={addButton}
@@ -210,6 +228,14 @@ export function PracticeSoloScores({
                     }
                   >
                     {tr("Apply")}
+                  </button>
+                  <button
+                    type="button"
+                    className={`secondary ${styles.scoreAction}`}
+                    disabled={composing}
+                    onClick={removeScore}
+                  >
+                    {tr("Remove")}
                   </button>
                   <button
                     type="button"

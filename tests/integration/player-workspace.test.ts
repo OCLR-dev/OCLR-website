@@ -602,6 +602,48 @@ describe.skipIf(!url)("private player workspace #671", () => {
     });
     expect(owner.fmVariants?.[1].ownVersion).toBe(1);
   });
+  it("prevents duplicate FM imports across variants and resets omitted Team scores on a Mod change", async () => {
+    await db()
+      .update(mappoolEntries)
+      .set({ category: "FM" })
+      .where(eq(mappoolEntries.id, entry));
+    const scoreAttempts = [{ gameId: 42, score: 900000, mods: "HD" }];
+    await playerPracticeCommand(
+      p,
+      slug,
+      await practice(p, {
+        mods: "HD",
+        score: null,
+        scoreAttempts,
+        teamScores: { best: 900000, average: 800000 },
+      }),
+    );
+    await playerPracticeCommand(
+      p,
+      slug,
+      await practice(p, {
+        expectedVersion: 1,
+        mods: "NM",
+        score: null,
+      }),
+    );
+    const record = (await playerPracticeWorkspace(p, slug, pool)).pool!
+      .entries[0].records[0];
+    expect(record).toMatchObject({ mods: "NM", scoreAttempts });
+    expect(record).not.toHaveProperty("teamScores");
+    await expect(
+      playerPracticeCommand(
+        p,
+        slug,
+        await practice(p, {
+          variant: 2,
+          mods: "HD",
+          score: null,
+          scoreAttempts,
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+  });
   it("saves, shares and clears feel with private audit and compatible retries", async () => {
     const original = await practice(p, { feel: "good" });
     await playerPracticeCommand(p, slug, original);

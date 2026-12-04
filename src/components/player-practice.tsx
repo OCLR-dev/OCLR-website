@@ -285,12 +285,16 @@ function PracticeEditor({
   const [pendingSave, setPendingSave] = useState<PracticeValue | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
   const [composing, setComposing] = useState(false);
-  const { save, busy, message, failed } = useWorkspaceSave(practiceWrite, slug);
+  const { save, busy, message, failed, unconfirmed } = useWorkspaceSave(
+    practiceWrite,
+    slug,
+  );
   const dirty = isValueDirty(value, saved);
+  const retrySnapshot = failed && !unconfirmed ? null : pendingSave;
   const badScoreInput = Object.values(invalidScores).some(Boolean);
   const invalidScoreOrder =
     value.teamScores != null && !validPracticeScoreOrder(value.teamScores);
-  const unsaved = dirty || pendingSave !== null || busy || badScoreInput;
+  const unsaved = dirty || retrySnapshot !== null || busy || badScoreInput;
   const problem = badScoreInput
     ? tr("Enter a valid practice score, feel and comment.")
     : invalidScoreOrder
@@ -329,7 +333,7 @@ function PracticeEditor({
     setValue(next);
     const nextDirty = isValueDirty(next, saved);
     onStatusChange(dirtyId, {
-      unsaved: nextDirty || pendingSave !== null || busy || badInput,
+      unsaved: nextDirty || retrySnapshot !== null || busy || badInput,
       dirty: nextDirty,
       busy,
       failed: Boolean(badInput || failed),
@@ -346,6 +350,11 @@ function PracticeEditor({
     average: tr("Average score"),
     best: tr("Highest score"),
   };
+  const canSave =
+    !data.readOnly &&
+    !busy &&
+    (retrySnapshot !== null ||
+      (dirty && !composing && !badScoreInput && !invalidScoreOrder));
   function changeScore(field: ScoreField, input: HTMLInputElement) {
     const nextInvalid = { ...invalidScores, [field]: !input.validity.valid };
     setInvalidScores(nextInvalid);
@@ -356,9 +365,36 @@ function PracticeEditor({
     );
   }
   function changeMods(selected: string) {
-    updateValue({
-      mods: fmPracticeMods.find((mods) => mods === selected) ?? null,
-    });
+    const mods = fmPracticeMods.find((mods) => mods === selected) ?? null;
+    const previousMods = value.mods ?? null;
+    if (mods === previousMods) return;
+    const attempts = value.scoreAttempts ?? [];
+    if (value.score !== null && attempts.length >= practiceAttemptLimit) {
+      setValidation(tr("Remove a Solo score before changing the Mod."));
+      return;
+    }
+    if (
+      (value.teamScores?.best != null || value.teamScores?.average != null) &&
+      !window.confirm(tr("Change the Mod and clear its entered Team scores?"))
+    )
+      return;
+    setInvalidScores({ best: false, average: false });
+    updateValue(
+      {
+        mods,
+        teamScores: null,
+        ...(value.score === null
+          ? {}
+          : {
+              score: null,
+              scoreAttempts: [
+                { score: value.score, mods: previousMods },
+                ...attempts,
+              ],
+            }),
+      },
+      false,
+    );
   }
   async function persist(snapshot: PracticeValue) {
     setValidation("");
@@ -399,17 +435,9 @@ function PracticeEditor({
     return next;
   }
   async function savePractice() {
-    if (
-      data.readOnly ||
-      composing ||
-      badScoreInput ||
-      invalidScoreOrder ||
-      busy ||
-      (!dirty && !pendingSave)
-    )
-      return;
+    if (!canSave) return;
     // A failed request may have committed. Confirm the same snapshot on retry.
-    await persist(pendingSave ?? value);
+    await persist(retrySnapshot ?? value);
   }
   function scoreInput(field: ScoreField, inline = false) {
     const score = teamScores[field];
@@ -529,6 +557,26 @@ function PracticeEditor({
     invalidScoreOrder,
   ]);
 
+  const feedback = (inline = false) => (
+    <>
+      {errorText && (
+        <p role="alert" className="error-text small">
+          {errorText}
+        </p>
+      )}
+      {failed && retrySnapshot && (
+        <button
+          className={`secondary ${inline ? styles.scoreAction : styles.practiceRetry}`}
+          type="button"
+          disabled={!canSave}
+          onClick={() => void savePractice()}
+        >
+          {tr("Retry")}
+        </button>
+      )}
+    </>
+  );
+
   return (
     <form
       className={styles.practiceForm}
@@ -596,12 +644,13 @@ function PracticeEditor({
                 onChange={(comment) => updateValue({ comment })}
               />
             </div>
-            {errorText && (
-              <span className="sr-only" role="alert">
-                {errorText}
-              </span>
-            )}
           </div>,
+          inlineScoreTarget,
+        )}
+      {inlineScoreTarget &&
+        errorText &&
+        createPortal(
+          <div className={styles.inlineSaveFeedback}>{feedback(true)}</div>,
           inlineScoreTarget,
         )}
       {stale && (
@@ -695,21 +744,7 @@ function PracticeEditor({
           )}
         </div>
       </div>
-      {errorText && (
-        <p role="alert" className="error-text small">
-          {errorText}
-        </p>
-      )}
-      {failed && pendingSave && (
-        <button
-          className={`secondary ${styles.practiceRetry}`}
-          type="button"
-          disabled={composing || badScoreInput}
-          onClick={() => void savePractice()}
-        >
-          {tr("Retry")}
-        </button>
-      )}
+      {feedback()}
       {stale && own && (
         <details className={styles.previousRecord}>
           <summary>{tr("Previous map context")}</summary>
@@ -742,16 +777,7 @@ function PracticeEditor({
                 ? tr("Saved")
                 : ""}
         </span>
-        <button
-          type="submit"
-          disabled={
-            busy ||
-            composing ||
-            badScoreInput ||
-            invalidScoreOrder ||
-            (!dirty && !pendingSave)
-          }
-        >
+        <button type="submit" disabled={!canSave}>
           {tr("Save")}
         </button>
       </div>
@@ -1086,20 +1112,26 @@ function PracticeEntry({
                     })}
                     onClick={() => openRead(false)}
                   >
-                    <PracticeScorePair
-                      record={record ?? empty}
-                      rank={rank}
-                      rankId={rankId}
-                      team={!solo}
-                      compact
-                      feel={record?.feel}
-                      mods={
-                        fm && record?.mods !== "NM" ? record?.mods : undefined
-                      }
-                    />
+                    {record?.stale ? (
+                      <small className={styles.stalePracticeRecord}>
+                        {tr("Previous map context")}
+                      </small>
+                    ) : (
+                      <PracticeScorePair
+                        record={record ?? empty}
+                        rank={rank}
+                        rankId={rankId}
+                        team={!solo}
+                        compact
+                        feel={record?.feel}
+                        mods={
+                          fm && record?.mods !== "NM" ? record?.mods : undefined
+                        }
+                      />
+                    )}
                   </button>
                 )}
-                {!canEdit && record?.comment && (
+                {!canEdit && !record?.stale && record?.comment && (
                   <PracticeNote
                     comment={record.comment}
                     expanded={notesExpanded}

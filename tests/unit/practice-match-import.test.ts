@@ -162,7 +162,11 @@ describe("MP practice import", () => {
       records: [{ userId: actor, score: 50, stale: false, mods: "HR" }],
     };
     const rows = match(
-      [game([play(400, ["EZ"])]), game([play(200, ["HR"])]), game([play(300)])],
+      [
+        game([play(400, ["EZ"])], { id: 2 }),
+        game([play(200, ["HR"])]),
+        game([play(300)], { id: 3 }),
+      ],
       entry,
     );
     expect(rows.toSorted((a, b) => a.variant - b.variant)).toEqual([
@@ -179,7 +183,7 @@ describe("MP practice import", () => {
         entryId: chart.id,
         variant: 2,
         score: 400,
-        attempts: [{ gameId: 1, score: 400, mods: "EZ" }],
+        attempts: [{ gameId: 2, score: 400, mods: "EZ" }],
         mods: "EZ",
         expectedContext: chart.context,
         expectedVersion: 0,
@@ -188,11 +192,35 @@ describe("MP practice import", () => {
         entryId: chart.id,
         variant: 3,
         score: 300,
-        attempts: [{ gameId: 1, score: 300, mods: "NM" }],
+        attempts: [{ gameId: 3, score: 300, mods: "NM" }],
         mods: "NM",
         expectedContext: chart.context,
         expectedVersion: 4,
       },
+    ]);
+  });
+
+  it("does not re-import a game after its FM tab changes Mod", () => {
+    const entry: PracticeMatchEntry = {
+      ...fm,
+      records: [
+        {
+          userId: actor,
+          score: null,
+          stale: false,
+          mods: "NM",
+          scoreAttempts: [{ gameId: 1, score: 400, mods: "HD" }],
+        },
+      ],
+    };
+    expect(match([game([play(400, ["HD"])])], entry)).toEqual([]);
+    expect(
+      match(
+        [game([play(400, ["HD"])]), game([play(300, ["EZ"])], { id: 2 })],
+        entry,
+      ),
+    ).toMatchObject([
+      { variant: 2, attempts: [{ gameId: 2, score: 300, mods: "EZ" }] },
     ]);
   });
 
@@ -216,9 +244,9 @@ describe("MP practice import", () => {
     const scores = match(
       [
         game([play(700, ["HR"])]),
-        game([play(600, ["HD", "EZ"])]),
-        game([play(500, ["HD", "HR"])]),
-        game([play(0)]),
+        game([play(600, ["HD", "EZ"])], { id: 2 }),
+        game([play(500, ["HD", "HR"])], { id: 3 }),
+        game([play(0)], { id: 4 }),
       ],
       entry,
     );
