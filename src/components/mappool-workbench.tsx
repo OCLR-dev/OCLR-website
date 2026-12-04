@@ -1612,11 +1612,7 @@ export function SelectionWorkbench({
                       </article>
                     </li>
                   );
-                  if (
-                    category !== "all" ||
-                    groupStarts.get(c.category) !== c.id
-                  )
-                    return row;
+                  if (groupStarts.get(c.category) !== c.id) return row;
                   return [
                     <li
                       key={c.category}
