@@ -267,11 +267,11 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
         })),
       }),
       render({ ...data, captain: false }),
-      render({ ...data, admin: true }, true),
     ]) {
       expect(hidden).toBeDefined();
       expect(hidden).not.toMatch(/schedule-match-hint|Awaiting/);
     }
+    expect(render({ ...data, admin: true }, true)).toBeUndefined();
   });
 
   it("renders multi-choice proposal cards with team availability badges for opposing captains", () => {

@@ -208,6 +208,68 @@ test("keeps review buttons aligned below the decision note", async ({
   ).toBe(true);
 });
 
+test("lists every staff review match that meets the round and status filters", async ({
+  page,
+}) => {
+  const data = snapshot(1);
+  const [fixture] = data.fixtures;
+  data.admin = true;
+  data.fixtures = [
+    fixture,
+    { ...fixture, id: "other-pending", home: "Other pending team" },
+    { ...fixture, id: "approved", home: "Approved team", roundId: "final", roundName: "Final" },
+    { ...fixture, id: "no-request", home: "Team without request" },
+  ];
+  const proposedAt = "2090-01-02T08:00:00.000Z";
+  data.requests = data.fixtures.slice(0, 3).map(({ id, label }) => ({
+    id: `request-${id}`,
+    fixtureId: id,
+    label,
+    basis: {
+      scheduledAt: fixture.scheduledAt!,
+      timeZone: fixture.timeZone,
+      homeTeamId: "home",
+      awayTeamId: "away",
+      homeCaptainId: 1,
+      awayCaptainId: 2,
+    },
+    proposedAt,
+    proposedTimes: [proposedAt],
+    availableProposedTimes: [proposedAt],
+    proposerId: 1,
+    proposerName: "Synthetic captain",
+    status: id === "approved" ? "approved" : "pending",
+    version: 1,
+    decisionNote: null,
+    updatedAt: "2090-01-01T08:00:00.000Z",
+    canReview: true,
+    history: [],
+  }));
+  await page.route("**/api/tournaments/synthetic/schedule/requests", (route) =>
+    route.fulfill({ json: data }),
+  );
+  await page.goto("/schedule-selection?fixture&review");
+  await page.getByRole("button", { name: "Reload schedule" }).click();
+  const cards = page.getByRole("article");
+  const status = page.getByRole("combobox", { name: "Request status" });
+  await expect(cards).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Approve schedule change" })).toHaveCount(2);
+  await expect(page.getByRole("combobox", { name: "Match", exact: true })).toHaveCount(0);
+
+  await status.selectOption("all");
+  await expect(cards).toHaveCount(4);
+  await status.selectOption("approved");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByRole("heading", { name: "Approved team vs Synthetic away" })).toBeVisible();
+
+  const round = page.getByRole("combobox", { name: "Round", exact: true });
+  await round.selectOption("synthetic-round");
+  await expect(cards).toHaveCount(0);
+  await expect(page.getByText("No matching schedule requests.")).toBeVisible();
+  await status.selectOption("all");
+  await expect(cards).toHaveCount(3);
+});
+
 for (const stale of ["success", "http-error", "network-error"] as const) {
   test(`ignores a late ${stale} after the newest schedule is shown`, async ({
     page,

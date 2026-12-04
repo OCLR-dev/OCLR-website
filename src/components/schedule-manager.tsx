@@ -61,12 +61,14 @@ function FixtureEditor({
   slug,
   workspace,
   f,
+  requests,
   reload,
   review,
 }: {
   slug: string;
   workspace: ReturnType<typeof receiveSchedule>;
   f: ScheduleWorkspace["fixtures"][number];
+  requests: ScheduleWorkspace["requests"];
   reload: () => Promise<void>;
   review: boolean;
 }) {
@@ -78,7 +80,6 @@ function FixtureEditor({
   const nextDraftId = useRef(1);
   const [chosen, setChosen] = useState("");
   const [note, setNote] = useState("");
-  const requests = data.requests.filter((r) => r.fixtureId === f.id);
   const request = requests.findLast((r) => activeSchedule(r.status));
   const canReview =
     f.eligible && request?.status === "pending" && request.canReview;
@@ -896,13 +897,15 @@ export function ScheduleManager({
     }
   }
 
+  const requestsByFixture = Map.groupBy(data.requests, (r) => r.fixtureId);
   const listed = data.fixtures.filter(
     (f) =>
       (!round || f.roundId === round) &&
       (status === "all" ||
-        data.requests.some((r) => r.fixtureId === f.id && r.status === status)),
+        requestsByFixture.get(f.id)?.some((r) => r.status === status)),
   );
   const f = listed.find((f) => f.id === selected) ?? listed[0];
+  const visibleFixtures = review ? listed : f ? [f] : [];
   const matchRequestHints = new Map<string, string>();
   if (data.captain && !review) {
     const teamMatches = new Set(
@@ -923,9 +926,9 @@ export function ScheduleManager({
       matchRequestHints.set(request.fixtureId, hint);
     }
   }
-  const deletedRequests = data.admin
-    ? data.requests.filter(
-        (r) => !r.fixtureId && (status === "all" || r.status === status),
+  const deletedRequests = data.admin && (!review || !round)
+    ? (requestsByFixture.get(null) ?? []).filter(
+        (r) => status === "all" || r.status === status,
       )
     : [];
 
@@ -976,7 +979,7 @@ export function ScheduleManager({
               ))}
             </select>
           </label>
-          {(!review || listed.length > 0) && (
+          {!review && (
             <label className="field schedule-match-filter">
               <span className="schedule-match-label">
                 {tr("Match")}
@@ -1016,23 +1019,26 @@ export function ScheduleManager({
 
       {error && <p role="alert">{error}</p>}
 
-      {f ? (
-        <FixtureEditor
-          key={JSON.stringify([
-            f,
-            data.requests
-              .filter((r) => r.fixtureId === f.id)
-              .map((r) => [r.id, r.version, r.status]),
-          ])}
-          slug={slug}
-          workspace={workspace}
-          f={f}
-          reload={reload}
-          review={review}
-        />
-      ) : deletedRequests.length === 0 ? (
+      {visibleFixtures.map((fixture) => {
+        const requests = requestsByFixture.get(fixture.id) ?? [];
+        return (
+          <FixtureEditor
+            key={JSON.stringify([
+              fixture,
+              requests.map((r) => [r.id, r.version, r.status]),
+            ])}
+            slug={slug}
+            workspace={workspace}
+            f={fixture}
+            requests={requests}
+            reload={reload}
+            review={review}
+          />
+        );
+      })}
+      {visibleFixtures.length === 0 && deletedRequests.length === 0 && (
         <p className="notice">{tr("No matching schedule requests.")}</p>
-      ) : null}
+      )}
 
       {deletedRequests.map((r) => (
         <details key={r.id} className="schedule-deleted-history">

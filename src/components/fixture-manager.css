@@ -243,6 +243,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 /* High-density operational match rows */
 .fixture-workspace .fixture-grid {
+  container: fixture-list / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
@@ -590,7 +591,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 /* Desktop 4-zone single row */
-@media (min-width: 1080px) {
+@container fixture-list (width >= 1080px) {
   .themed-site.private-site .fixture-grid .fixture-card {
     grid-template-columns: 11.25rem minmax(0, 1.55fr) minmax(9.5rem, 0.7fr) auto;
     align-items: center;
@@ -606,7 +607,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 /* Medium tablet 2-row balanced grid */
-@media (min-width: 680px) and (max-width: 1079px) {
+@container fixture-list (680px <= width < 1080px) {
   .themed-site.private-site .fixture-grid .fixture-card {
     grid-template-columns: 10.5rem minmax(0, 1fr);
     grid-template-areas:
