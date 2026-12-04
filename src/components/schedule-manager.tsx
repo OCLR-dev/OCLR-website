@@ -310,6 +310,20 @@ function FixtureEditor({
     </div>
   );
 
+  const officialStartInline = (
+    <div className="schedule-official-inline">
+      <span className="muted">{tr("Official start")}</span>
+      {f.scheduledAt ? (
+        <time dateTime={f.scheduledAt}>{time(f.scheduledAt)}</time>
+      ) : (
+        <strong>{tr("Match time TBA")}</strong>
+      )}
+      {!sharedZone && (
+        <span className="schedule-official-tz muted">{officialZone}</span>
+      )}
+    </div>
+  );
+
   const latestRequest = request ?? requests.at(-1);
   const showStepper = review
     ? Boolean(request)
@@ -327,37 +341,51 @@ function FixtureEditor({
       className="schedule-editor panel"
       data-request-status={latestRequest?.status}
     >
-      <div className="schedule-heading">
-        <div className="schedule-heading-main">
-          <div className="schedule-eyebrow-row">
+      {review ? (
+        <div className="schedule-review-card-head">
+          <div className="schedule-card-topbar">
+            <div className="schedule-eyebrow-row">
+              <p className="schedule-eyebrow">
+                {f.roundName} · {f.label}
+              </p>
+              {!request && latestRequest && (
+                <span
+                  className="schedule-history-status"
+                  data-status={latestRequest.status}
+                >
+                  {statusLabel(latestRequest.status, tr)}
+                </span>
+              )}
+            </div>
+            {data.admin && (
+              <Link
+                className="button secondary schedule-details-btn"
+                href={`/admin/tournaments/${slug}/matches/${f.id}`}
+              >
+                {tr("Match details")} {"↗"}
+              </Link>
+            )}
+          </div>
+          <div className="schedule-card-titlerow">
+            <h2>
+              {f.home} {tr("vs")} {f.away}
+            </h2>
+            {!request && officialStartInline}
+          </div>
+        </div>
+      ) : (
+        <div className="schedule-heading">
+          <div className="schedule-heading-main">
             <p className="schedule-eyebrow">
               {f.roundName} · {f.label}
             </p>
-            {review && !request && latestRequest && (
-              <span
-                className="schedule-history-status"
-                data-status={latestRequest.status}
-              >
-                {statusLabel(latestRequest.status, tr)}
-              </span>
-            )}
+            <h2>
+              {f.home} {tr("vs")} {f.away}
+            </h2>
           </div>
-          <h2>
-            {f.home} {tr("vs")} {f.away}
-          </h2>
+          {officialStart}
         </div>
-        <div className="schedule-heading-aside">
-          {(!review || !request) && officialStart}
-          {review && data.admin && (
-            <Link
-              className="button secondary schedule-details-btn"
-              href={`/admin/tournaments/${slug}/matches/${f.id}`}
-            >
-              {tr("Match details")} {"↗"}
-            </Link>
-          )}
-        </div>
-      </div>
+      )}
 
       {showStepper && (
         <ol className="schedule-stepper" aria-label={tr("Reschedule progress")}>
@@ -864,6 +892,20 @@ function FixtureEditor({
                     ? time(r.proposedAt)
                     : r.proposedTimes.map(time).join(" · ")}
                 </span>
+                <svg
+                  className="schedule-history-chevron"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
               </summary>
               <div className="schedule-history-body">
                 <p className="muted small">
@@ -1155,23 +1197,33 @@ export function ScheduleManager({
               </select>
             </label>
           )}
-          {review && (
-            <span className="schedule-result-count muted small">
-              {tr(
-                "{count, plural, one {# match shown} other {# matches shown}}",
-                {
-                  count: visibleFixtures.length + deletedRequests.length,
-                },
-              )}
-            </span>
+          {review ? (
+            <div className="schedule-toolbar-meta">
+              <span className="schedule-result-count muted small">
+                {tr(
+                  "{count, plural, one {# match shown} other {# matches shown}}",
+                  {
+                    count: visibleFixtures.length + deletedRequests.length,
+                  },
+                )}
+              </span>
+              <button
+                type="button"
+                className="secondary schedule-reload-btn"
+                onClick={() => void reload()}
+              >
+                {tr("Reload schedule")}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="secondary schedule-reload-btn"
+              onClick={() => void reload()}
+            >
+              {tr("Reload schedule")}
+            </button>
           )}
-          <button
-            type="button"
-            className="secondary schedule-reload-btn"
-            onClick={() => void reload()}
-          >
-            {tr("Reload schedule")}
-          </button>
         </div>
       </div>
 
@@ -1225,7 +1277,23 @@ export function ScheduleManager({
       {deletedRequests.map((r) => (
         <details key={r.id} className="schedule-deleted-history">
           <summary>
-            {r.label} · {statusLabel(r.status, tr)}
+            <span>
+              {r.label} · {statusLabel(r.status, tr)}
+            </span>
+            <svg
+              className="schedule-history-chevron"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m4 6 4 4 4-4" />
+            </svg>
           </summary>
           <p>{tr("Original fixture removed; request history retained.")}</p>
           <p>

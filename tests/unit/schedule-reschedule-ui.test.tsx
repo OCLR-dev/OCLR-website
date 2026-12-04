@@ -375,6 +375,10 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     expect(html).toContain("Reject schedule change");
     expect(html).toContain('aria-label="Request queue summary"');
     expect(html).toContain('data-request-status="pending"');
+    expect(html).toContain("schedule-toolbar-meta");
+    expect(html).toContain("schedule-card-topbar");
+    expect(html).toContain("schedule-card-titlerow");
+    expect(html).toContain("schedule-history-chevron");
   });
 
   it("shows only fixtures with schedule requests in admin review mode even when status is all", () => {
@@ -505,5 +509,24 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     expect(emptyPendingHtml).toContain("No matching schedule requests.");
     expect(emptyPendingHtml).toContain("Show all requests");
     expect(emptyPendingHtml).not.toContain("Silent A");
+
+    const historicalHtml = renderToStaticMarkup(
+      <ScheduleManager
+        slug="s11"
+        review
+        initialFixtureId={approvedFixture.id}
+        data={{
+          ...baseWorkspace,
+          admin: true,
+          captain: false,
+          timetable: [],
+          fixtures: [noReqFixture, approvedFixture],
+          requests: [requests[0]],
+        }}
+      />,
+    );
+    expect(historicalHtml).toContain("schedule-official-inline");
+    expect(historicalHtml).toContain("schedule-history-chevron");
+    expect(historicalHtml).not.toContain("Silent A");
   });
 });

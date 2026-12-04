@@ -24,22 +24,22 @@ export default async function Page({
     const tr = await getAppTranslations();
     return (
       <div className="schedule-review-page">
-        <div className="schedule-review-page-head">
-          <PageHeading
-            eyebrow={tr("COMPETITION")}
-            title={tr("Review schedule requests")}
-          >
-            {tr(
-              "Only matches with schedule requests are listed here. Review captain proposals, confirm staffing, and approve or reject time changes.",
-            )}
-          </PageHeading>
+        <div className="schedule-top-nav">
           <Link
-            className="button secondary schedule-back-btn"
+            className="text-link schedule-back-link"
             href={`/admin/tournaments/${edition}/matches`}
           >
             {tr("← Back to fixtures & results")}
           </Link>
         </div>
+        <PageHeading
+          eyebrow={tr("COMPETITION")}
+          title={tr("Review schedule requests")}
+        >
+          {tr(
+            "Only matches with schedule requests are listed here. Review captain proposals, confirm staffing, and approve or reject time changes.",
+          )}
+        </PageHeading>
         <ScheduleManager
           review
           slug={edition}
