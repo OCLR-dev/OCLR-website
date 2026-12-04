@@ -334,6 +334,8 @@ main() {
   [[ "$action" != install-command ]] || return 0
   for name in node npm git flock tar runuser visudo systemctl setfacl; do command -v "$name" >/dev/null || missing=true; done
   if "$missing"; then dnf install -y nodejs nodejs-npm git util-linux tar sudo acl; fi
+  # The Discord PNG renderer uses system fonts to draw published Chinese team names.
+  if ! rpm -q google-noto-sans-cjk-fonts >/dev/null; then dnf install -y google-noto-sans-cjk-fonts; fi
   [[ -f "$env_file" && ! -L "$env_file" ]] || fail 'Create /etc/oclr/runtime.env first; see docs/deployment.md.'
   [[ ! -L /etc/oclr && ! -L "$root" ]] || fail 'Configuration/install parents must be real directories.'
   mkdir -p -- "$root"

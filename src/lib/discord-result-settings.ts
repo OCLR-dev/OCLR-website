@@ -433,6 +433,56 @@ export async function saveDiscordResultSettings(
   });
 }
 
+export async function queueDiscordResultRepost(
+  tx: Transaction,
+  slug: string,
+  fixtureId: string,
+  resultVersion: number,
+  publishedRevision: number,
+) {
+  if (!discordResultRuntime())
+    throw new HttpError(
+      503,
+      "Discord result notification storage is unavailable.",
+    );
+  const [setting] = await tx
+    .select({
+      id: discordResultSettings.destinationId,
+      enabled: discordResultSettings.enabled,
+    })
+    .from(discordResultSettings)
+    .where(eq(discordResultSettings.editionSlug, slug))
+    .for("share");
+  if (!setting?.enabled || !setting.id)
+    throw new HttpError(
+      409,
+      "Enable the results webhook for this edition first.",
+    );
+  const delivery = discordResultDeliveries;
+  await tx
+    .insert(delivery)
+    .values({
+      editionSlug: slug,
+      fixtureId,
+      destinationId: setting.id,
+      resultVersion,
+      publishedRevision,
+    })
+    .onConflictDoUpdate({
+      target: [delivery.fixtureId, delivery.destinationId],
+      set: {
+        resultVersion,
+        publishedRevision,
+        repostRequested: sql`${delivery.messageId} is not null`,
+        status: sql`case when ${delivery.status} = 'sending' then 'sending' else 'pending' end`,
+        failure: null,
+        attempts: 0,
+        updatedAt: new Date(),
+        nextAttemptAt: sql`case when ${delivery.failure} = 'rate_limited' then ${delivery.nextAttemptAt} else now() end`,
+      },
+    });
+}
+
 export async function queueDiscordResult(
   tx: Transaction,
   slug: string,

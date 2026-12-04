@@ -681,7 +681,9 @@ describe.skipIf(!url)("private schedule negotiation #591", () => {
         embeds: [
           {
             title: "Match starting soon",
-            description: expect.stringContaining("🟥 Red team · **Captain A**\n🟦 Blue team · **Captain B**\nMatch in 15, Invites in 10"),
+            description: expect.stringContaining(
+              "🟥 Red Team · **Captain A**\n🟦 Blue Team · **Captain B**\nMatch in 15, Invites in 10",
+            ),
             url: `${origin}/tournaments/${slug}/matches/${id}`,
             fields: [
               { value: `<t:${start / 1000}:F> · <t:${start / 1000}:R>` },

@@ -3813,6 +3813,7 @@ export const discordResultDeliveries = pgTable(
     destinationId: uuid("destination_id").notNull(),
     resultVersion: integer("result_version").notNull(),
     publishedRevision: integer("published_revision"),
+    repostRequested: boolean("repost_requested").notNull().default(false),
     messageId: text("message_id"),
     status: text("status", {
       enum: discordDeliveryStatuses,

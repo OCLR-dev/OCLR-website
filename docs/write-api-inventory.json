@@ -563,11 +563,13 @@
           "approve_publish",
           "reject",
           "publish",
+          "repost_discord",
           "unpublish",
           "void"
         ],
         "consumers": [
-          "src/components/match-review.tsx"
+          "src/components/match-review.tsx",
+          "src/components/discord-result-repost.tsx"
         ]
       }
     }

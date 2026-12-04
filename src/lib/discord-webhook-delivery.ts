@@ -57,6 +57,8 @@ export async function deliverDiscordWebhook(
   url: string,
   payload: {
     content?: string;
+    imageAttachment?: { name: string; png: Buffer };
+    attachments?: { id: number; filename: string }[];
     textAttachment?: { name: string; text: string };
     allowed_mentions: { parse: string[]; users?: string[] };
     embeds: { title: string; url?: string; description?: string }[];
@@ -64,18 +66,36 @@ export async function deliverDiscordWebhook(
   messageId: string | null,
   request: WebhookFetch = discordFetch,
 ): Promise<WebhookOutcome> {
-  const { textAttachment, ...message } = payload;
-  const json = JSON.stringify(message);
+  const { textAttachment, imageAttachment, ...message } = payload;
+  const files = [];
+  if (imageAttachment)
+    files.push({
+      name: imageAttachment.name,
+      blob: new Blob([new Uint8Array(imageAttachment.png)], {
+        type: "image/png",
+      }),
+    });
+  if (textAttachment)
+    files.push({
+      name: textAttachment.name,
+      blob: new Blob([textAttachment.text], {
+        type: "text/plain;charset=utf-8",
+      }),
+    });
+  const json = JSON.stringify(
+    files.length
+      ? {
+          ...message,
+          attachments: files.map((file, id) => ({ id, filename: file.name })),
+        }
+      : message,
+  );
   let body: string | ArrayBuffer = json;
   const headers: Record<string, string> = {};
-  if (textAttachment) {
+  if (files.length) {
     const form = new FormData();
     form.set("payload_json", json);
-    form.set(
-      "files[0]",
-      new Blob([textAttachment.text], { type: "text/plain;charset=utf-8" }),
-      textAttachment.name,
-    );
+    files.forEach((file, i) => form.set(`files[${i}]`, file.blob, file.name));
     const encoded = await new Response(form).blob();
     headers["Content-Type"] = encoded.type;
     body = await encoded.arrayBuffer();

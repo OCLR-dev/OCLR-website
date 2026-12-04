@@ -18,7 +18,12 @@ import { drainDiscordMappools } from "./discord-mappool-delivery";
 import { drainDiscordProposals } from "./discord-schedule-delivery";
 import { getPublicEdition } from "./content";
 import { remoteMode } from "./data-source";
-import { discordResultMessage } from "./discord-result-message";
+import { renderDiscordResultImage } from "./discord-result-image";
+import { publishedRundown } from "./discord-result-rundown";
+import {
+  discordResultMessage,
+  discordTranslator,
+} from "./discord-result-message";
 import {
   discordResultRuntime,
   readDiscordWebhook,
@@ -31,7 +36,7 @@ type Failure = NonNullable<Delivery["failure"]>;
 type Outcome =
   | WebhookOutcome
   | { status: "cancelled"; failure: Failure }
-  | { status: "superseded" };
+  | { status: "superseded" | "retired" };
 
 const claimKey = (job: Job) =>
   and(
@@ -112,7 +117,37 @@ async function sendDiscordResult(
       ? fixture
       : undefined;
 
-  // Revalidate the claim and destination immediately before calling Discord.
+  const retiring = Boolean(publicScore && job.repostRequested && job.messageId);
+  const rundown =
+    publicScore && job.publishedRevision && !retiring
+      ? await publishedRundown(
+          job.fixtureId,
+          job.publishedRevision,
+          publicScore.pool?.id,
+        )
+      : null;
+  if (publicScore && !retiring && !rundown) return { status: "superseded" };
+  const [setting] = await db()
+    .select({ locale: settings.locale })
+    .from(settings)
+    .where(eq(settings.editionSlug, job.editionSlug));
+  let png: Buffer | undefined;
+  if (setting && publicScore && rundown) {
+    try {
+      png = await renderDiscordResultImage(
+        job.editionSlug,
+        edition!.name,
+        publicScore,
+        rundown.rows,
+        discordTranslator(setting.locale),
+      );
+    } catch {
+      console.error(
+        "Discord result artwork could not be rendered; sending the match rundown.",
+      );
+    }
+  }
+  // Revalidate the claim and destination after rendering, immediately before calling Discord.
   const [current] = await db()
     .select({
       version: deliveries.resultVersion,
@@ -139,6 +174,8 @@ async function sendDiscordResult(
         `${job.editionSlug}/${job.destinationId}`,
       )
     : null;
+  if (setting && setting.locale !== current.locale)
+    return { status: "retry", failure: "unavailable", delay: 1000 };
   if (!url || !current.locale)
     return { status: "attention", failure: "credential" };
   const payload = discordResultMessage({
@@ -147,10 +184,25 @@ async function sendDiscordResult(
     slug: job.editionSlug,
     fixtureId: job.fixtureId,
     editionName: edition?.name,
-    fixture: publicScore,
+    fixture: retiring ? undefined : publicScore,
+    replacing: retiring,
+    rundown: rundown ?? undefined,
+    png,
     correcting: Boolean(job.messageId),
   });
-  return deliverDiscordWebhook(url, payload, job.messageId, request);
+  const outcome = await deliverDiscordWebhook(
+    url,
+    payload,
+    job.messageId,
+    request,
+  );
+  if (
+    retiring &&
+    (outcome.status === "sent" ||
+      (outcome.status === "attention" && outcome.failure === "missing_message"))
+  )
+    return { status: "retired" };
+  return outcome;
 }
 
 async function completeDiscordResult(job: Job, outcome: Outcome) {
@@ -170,7 +222,17 @@ async function completeDiscordResult(job: Job, outcome: Outcome) {
       destination?.id !== job.destinationId || !destination.enabled;
     const now = new Date();
     const messageId =
-      outcome.status === "sent" ? outcome.messageId : current.messageId;
+      outcome.status === "retired"
+        ? null
+        : outcome.status === "sent"
+          ? outcome.messageId
+          : current.messageId;
+    // A manual repost can arrive while an automatic correction is editing Discord.
+    const repostAfterEdit =
+      current.repostRequested &&
+      !job.repostRequested &&
+      Boolean(job.messageId) &&
+      current.publishedRevision !== null;
     let status: Delivery["status"] = "cancelled";
     let failure: Delivery["failure"] = null;
     let delay = 0;
@@ -187,7 +249,11 @@ async function completeDiscordResult(job: Job, outcome: Outcome) {
         outcome.failure === "rate_limited"
           ? outcome.delay
           : Math.max(outcome.delay, 1000 * 2 ** job.attempts);
-    } else if (changed) {
+    } else if (
+      changed ||
+      outcome.status === "retired" ||
+      (repostAfterEdit && outcome.status === "sent")
+    ) {
       status = "pending";
     } else if (outcome.status === "sent") {
       status = "sent";
@@ -201,6 +267,10 @@ async function completeDiscordResult(job: Job, outcome: Outcome) {
       .update(deliveries)
       .set({
         messageId,
+        repostRequested:
+          repostAfterEdit ||
+          ((outcome.status === "retry" || outcome.status === "attention") &&
+            current.repostRequested),
         status,
         failure,
         leaseId: null,
