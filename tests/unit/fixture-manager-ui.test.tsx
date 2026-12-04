@@ -2,7 +2,10 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { english } from "../../src/i18n/translate";
-import { FixtureManager } from "../../src/components/fixture-manager";
+import {
+  FixtureForm,
+  FixtureManager,
+} from "../../src/components/fixture-manager";
 import type { FixtureWorkspace } from "../../src/lib/fixture-reads";
 
 vi.mock("next/navigation", () => ({
@@ -50,8 +53,20 @@ const baseData: FixtureWorkspace = {
     },
   ],
   teams: [
-    { id: "t1", name: "fuyukiS", captainId: 201, members: [], unpublished: false },
-    { id: "t2", name: "Phalaenopsis", captainId: 202, members: [], unpublished: false },
+    {
+      id: "t1",
+      name: "fuyukiS",
+      captainId: 201,
+      members: [],
+      unpublished: false,
+    },
+    {
+      id: "t2",
+      name: "Phalaenopsis",
+      captainId: 202,
+      members: [],
+      unpublished: false,
+    },
   ],
   pools: [
     { id: "pool-ex", name: "Exhibition 3", roundId: "round-ex" },
@@ -167,5 +182,54 @@ describe("FixtureManager redesigned admin matches UI", () => {
     expect(html).toContain("fixture-btn-referee");
     expect(html).toContain("fixture-btn-open");
     expect(html).toContain("Manage fixture");
+  });
+
+  it("renders redesigned Create / Edit fixture dialog form sections, matchup swap, progression, and sticky footer", () => {
+    const knockoutData: FixtureWorkspace = {
+      ...baseData,
+      rounds: [
+        {
+          stage: "knockout",
+          round: {
+            id: "round-qf",
+            editionSlug: "s11",
+            stageId: "stage-ko",
+            name: "Quarterfinals",
+            position: 1,
+            version: 0,
+            scoringRules: null,
+            standingsRules: null,
+          },
+        },
+        ...baseData.rounds,
+      ],
+    };
+
+    const createHtml = renderToStaticMarkup(
+      <FixtureForm slug="s11" data={knockoutData} onCancel={() => {}} />,
+    );
+    expect(createHtml).toContain("Basic info");
+    expect(createHtml).toContain("Fixture label");
+    expect(createHtml).toContain("Competition round");
+    expect(createHtml).toContain("fixture-dlg-side is-red");
+    expect(createHtml).toContain("fixture-dlg-side is-blue");
+    expect(createHtml).toContain('aria-label="Swap Red and Blue sides"');
+    expect(createHtml).toContain("Explicit bracket progression");
+    expect(createHtml).toContain("Schedule &amp; time zone");
+    expect(createHtml).toContain("Match options");
+    expect(createHtml).toContain("oclr-dialog-footer");
+    expect(createHtml).toContain("Cancel");
+    expect(createHtml).toContain("Create fixture");
+
+    const editHtml = renderToStaticMarkup(
+      <FixtureForm
+        slug="s11"
+        data={baseData}
+        fixture={baseData.fixtures[1]}
+        onCancel={() => {}}
+      />,
+    );
+    expect(editHtml).toContain("Save fixture amendment");
+    expect(editHtml).toContain("Changes will be saved to this fixture.");
   });
 });
