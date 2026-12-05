@@ -138,9 +138,16 @@ export function RefereePanel({
 
     let stickyBottom = 0;
     function updateStage() {
+      const atBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+      if (atBottom) {
+        setActiveStage(stageIds[stageIds.length - 1]);
+        return;
+      }
       const current = stageIds.findLast((id) => {
         const top = document.getElementById(id)?.getBoundingClientRect().top;
-        return top !== undefined && top <= stickyBottom + 24;
+        return top !== undefined && top <= stickyBottom + 80;
       });
       setActiveStage(current ?? stageIds[0]);
     }
@@ -953,6 +960,7 @@ export function RefereePanel({
                   <span
                     key={s.id}
                     className={styles.bpStep}
+                    data-kind={s.kind}
                     data-team={refereeTeamSide(data.fixture, s.teamId)}
                   >
                     {teamName(s.teamId)} {s.kind.toUpperCase()} {s.category}
@@ -1030,7 +1038,7 @@ export function RefereePanel({
       <div className={styles.matchIdentity}>
         <p className="eyebrow">{tr("REFEREE WORKSPACE")}</p>
         <h1>{data.fixture.label}</h1>
-        <p className="muted">
+        <div className={styles.matchMetaPills}>
           {[
             data.round.name,
             data.rules &&
@@ -1041,9 +1049,13 @@ export function RefereePanel({
                 count: data.policy.maxReplaysPerMap,
               }),
           ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+            .filter((item): item is string => Boolean(item))
+            .map((item) => (
+              <span key={item} className={styles.matchMetaPill}>
+                {item}
+              </span>
+            ))}
+        </div>
       </div>
       {!accessLost && (
         <div className={styles.matchActions}>
@@ -1085,22 +1097,42 @@ export function RefereePanel({
         className={styles.stageNav}
         aria-label={tr("Referee stages")}
       >
-        {[
-          tr("Pre-match preparation"),
-          tr("BP stage"),
-          tr("Post-match calculation"),
-        ].map((label, index) => (
-          <a
-            key={stageIds[index]}
-            href={`#${stageIds[index]}`}
-            aria-current={
-              activeStage === stageIds[index] ? "location" : undefined
-            }
-            onClick={() => setActiveStage(stageIds[index])}
-          >
-            {label}
-          </a>
-        ))}
+        <div className={styles.stageLinks}>
+          {[
+            tr("Pre-match preparation"),
+            tr("BP stage"),
+            tr("Post-match calculation"),
+          ].map((label, index) => (
+            <a
+              key={stageIds[index]}
+              href={`#${stageIds[index]}`}
+              aria-current={
+                activeStage === stageIds[index] ? "location" : undefined
+              }
+              onClick={() => setActiveStage(stageIds[index])}
+            >
+              <span className={styles.stageStepDot} aria-hidden="true">
+                {index + 1}
+              </span>
+              <span>{label}</span>
+            </a>
+          ))}
+        </div>
+        {state.nextStep && (
+          <span className={styles.navLivePill} data-team={nextTeamSide}>
+            {tr("Step {number}: {action} · {team}", {
+              number: state.nextStep.index + 1,
+              action: state.nextStep.kind.toUpperCase(),
+              team:
+                nextTeamSide !== "neutral"
+                  ? `${tr(nextTeamSide === "red" ? "Red team" : "Blue team")} ${teamName(state.nextStep.teamId)}`
+                  : teamName(
+                      state.nextStep.teamId,
+                      state.nextStep.kind === "tb",
+                    ),
+            })}
+          </span>
+        )}
       </nav>
       <div className={styles.stageContent}>
         {(!data.canRecord || readOnly) && !developerReadOnlyNotice && (
@@ -1302,19 +1334,6 @@ export function RefereePanel({
                       ))}
                     </select>
                   </label>
-                  {showSkipBans && (
-                    <PublicationSwitch
-                      label={tr("Skip bans")}
-                      checked={skipBans}
-                      disabled={
-                        disabled || stale || state.activeSelections.length > 0
-                      }
-                      onChange={(checked) => {
-                        setDraftSkipBans(checked);
-                        setIrcSelection(null);
-                      }}
-                    />
-                  )}
                 </div>
                 <div className={styles.orderColumn}>
                   <label className="field" htmlFor={`${controlId}-first-pick`}>
@@ -1342,6 +1361,19 @@ export function RefereePanel({
                 </div>
               </div>
               <div className={styles.orderActions}>
+                {showSkipBans && (
+                  <PublicationSwitch
+                    label={tr("Skip bans")}
+                    checked={skipBans}
+                    disabled={
+                      disabled || stale || state.activeSelections.length > 0
+                    }
+                    onChange={(checked) => {
+                      setDraftSkipBans(checked);
+                      setIrcSelection(null);
+                    }}
+                  />
+                )}
                 <button
                   type="button"
                   disabled={
@@ -1518,7 +1550,7 @@ export function RefereePanel({
 
               <p
                 role="status"
-                className={`${styles.sequencePreview} ${styles.sequenceRow} ${styles.sequenceTeam}`}
+                className={styles.turnBanner}
                 data-team={nextTeamSide}
               >
                 {state.nextStep
@@ -1539,47 +1571,59 @@ export function RefereePanel({
                 {Array.from(
                   new Set(data.maps.map((entry) => entry.category)),
                 ).map((category) => (
-                  <section
-                    className={styles.poolGroup}
-                    key={category}
-                    aria-label={category}
-                    data-mod={category}
-                  >
-                    {data.maps
-                      .filter((entry) => entry.category === category)
-                      .map((entry) => {
-                        const used = poolSelections.get(entry.id);
-                        const open = inspectedMapId === entry.id;
+                  <div className={styles.poolRow} key={category}>
+                    <span
+                      className={styles.modRailTag}
+                      data-mod={category}
+                      aria-hidden="true"
+                    >
+                      {category}
+                    </span>
+                    <section
+                      className={styles.poolGroup}
+                      aria-label={category}
+                      data-mod={category}
+                    >
+                      {data.maps
+                        .filter((entry) => entry.category === category)
+                        .map((entry) => {
+                          const used = poolSelections.get(entry.id);
+                          const open = inspectedMapId === entry.id;
                           const tileId = `${controlId}-map-${entry.id}`;
                           const code = `${entry.category}${entry.position}`;
-                        return (
-                          <button
+                          return (
+                            <button
                               id={tileId}
-                            className={`secondary ${styles.poolTile}`}
-                            key={entry.id}
-                            type="button"
+                              className={`secondary ${styles.poolTile}`}
+                              key={entry.id}
+                              type="button"
                               aria-label={code}
-                            aria-expanded={open}
-                            aria-controls={inspectorId}
-                              aria-describedby={used ? `${tileId}-status` : undefined}
-                            data-selection={used?.kind}
-                            data-team={
-                              used && refereeTeamSide(data.fixture, used.teamId)
-                            }
-                            onClick={() =>
-                              setInspectedMapId(open ? null : entry.id)
-                            }
-                          >
+                              aria-expanded={open}
+                              aria-controls={inspectorId}
+                              aria-describedby={
+                                used ? `${tileId}-status` : undefined
+                              }
+                              data-selection={used?.kind}
+                              data-team={
+                                used &&
+                                refereeTeamSide(data.fixture, used.teamId)
+                              }
+                              onClick={() =>
+                                setInspectedMapId(open ? null : entry.id)
+                              }
+                            >
                               {code}
                               {used && (
                                 <span id={`${tileId}-status`} hidden>
-                                  {teamName(used.teamId, used.kind === "tb")} · {used.kind.toUpperCase()}
+                                  {teamName(used.teamId, used.kind === "tb")} ·{" "}
+                                  {used.kind.toUpperCase()}
                                 </span>
                               )}
-                          </button>
-                        );
-                      })}
-                  </section>
+                            </button>
+                          );
+                        })}
+                    </section>
+                  </div>
                 ))}
               </div>
               <div
@@ -1601,10 +1645,15 @@ export function RefereePanel({
               >
                 {inspectedMap && (
                   <>
-                    <strong id={`${inspectorId}-title`}>
-                      {inspectedMap.category}
-                      {inspectedMap.position} · {inspectedMap.metadata.title}
-                    </strong>
+                    <div className={styles.poolDetailTop}>
+                      <strong id={`${inspectorId}-title`}>
+                        {inspectedMap.category}
+                        {inspectedMap.position} · {inspectedMap.metadata.title}
+                      </strong>
+                      <span className={styles.poolDetailBid}>
+                        {tr("BID")} {inspectedMap.beatmapId}
+                      </span>
+                    </div>
                     <small>
                       {inspectedMap.metadata.artist} ·{" "}
                       {inspectedMap.metadata.difficulty}
@@ -1752,7 +1801,12 @@ export function RefereePanel({
                             {team}
                           </span>{" "}
                           <span className={styles.recordMap}>
-                            {selection.kind.toUpperCase()}{" "}
+                            <span
+                              className={styles.recordKindPill}
+                              data-kind={selection.kind}
+                            >
+                              {selection.kind.toUpperCase()}
+                            </span>{" "}
                             <strong>
                               {selection.category}
                               {map?.position}
