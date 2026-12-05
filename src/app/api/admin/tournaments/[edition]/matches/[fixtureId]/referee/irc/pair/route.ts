@@ -18,6 +18,7 @@ export async function POST(
     requireSameOrigin(request);
     const actor = await requireBrowserSession();
     const { edition, fixtureId } = await context.params;
+    await assertRefereeAccess(db(), actor, edition, fixtureId, true);
     const parsed = authorizeLocalIrcWrite.request.safeParse(
       await readJson(request, authorizeLocalIrcWrite.maxBodyBytes),
     );
@@ -68,7 +69,6 @@ export async function POST(
         fixture.status === "cancelled"
       )
         throw denied;
-      await assertRefereeAccess(db(), actor, edition, fixtureId, true);
       const state = await editionOperationState(edition, db());
       if (!state?.configuration || state.hasArchive) throw denied;
       return Response.json(
