@@ -12,8 +12,8 @@
  * pages: OBS output has no .themed-site.
  */
 /* Press Start 2P (big Latin titles), SIL OFL 1.1 with Reserved Font Name;
- * shipped unmodified, see public/fonts/PressStart2P-OFL.txt. size-adjust maps
- * the 48/36/24px headings onto its 8px grid (32/24/16px). */
+ * shipped unmodified, see public/fonts/PressStart2P-OFL.txt. size-adjust keeps
+ * the Latin face proportional to the Chinese pixel face. */
 @font-face {
   font-family: "Press Start 2P";
   src: url("/fonts/PressStart2P-Regular.ttf") format("truetype");
@@ -236,17 +236,7 @@ html[data-appearance="retro-arcade"]
   letter-spacing: 0;
   line-height: 1.3;
 }
-/* Pixel sizes sit on the 12px grid so glyphs stay crisp. */
-html[data-appearance="retro-arcade"]
-  .themed-site
-  h1:not(.home-wordmark, .prose h1) {
-  font-size: 48px;
-}
-html[data-appearance="retro-arcade"]
-  .themed-site
-  h2:not(.map-detail-identity h2, .event-bracket-round h2, .news-list h2) {
-  font-size: var(--text-heading);
-}
+/* Font sizes stay with the shared UI scale and individual components. */
 /* Content: body copy, tables, form fields and authored titles also use the
  * pixel face (contributor review asked for pixel type throughout). Bold text
  * keeps synthetic bold for emphasis; headings and labels are single weight. */
@@ -256,35 +246,8 @@ html[data-appearance="retro-arcade"]
   :is(input, select, textarea, button, table, th, td) {
   font-family: var(--arcade-label-font);
 }
-/* Small text snaps to the native 12px grid (never below it): captions, dates,
- * table cells, definitions, footnotes and the schedule's bracket cards. */
-html[data-appearance="retro-arcade"]
-  .themed-site
-  :is(
-    small,
-    .small,
-    .muted,
-    time,
-    th,
-    td,
-    dt,
-    dd,
-    h4,
-    figcaption,
-    .site-footer,
-    .site-footer *,
-    .stage-scroll-status,
-    .event-record,
-    .event-match-side,
-    .event-match-side *,
-    .event-bracket-round a,
-    .event-bracket-round small
-  ) {
-  font-size: var(--text-label);
-}
 /* Interface chrome: navigation, tabs, keys, menus, badges and labels use the
- * 12px pixel face at its native size. Form fields and beatmap titles/artists
- * (even inside buttons and eyebrows) stay on the system stack. */
+ * pixel face while preserving their shared and component-defined font sizes. */
 html[data-appearance="retro-arcade"]
   .themed-site
   :is(
@@ -311,21 +274,12 @@ html[data-appearance="retro-arcade"]
     .map-detail-identity .eyebrow
   ) {
   font-family: var(--arcade-label-font);
-  font-size: var(--text-label);
   font-weight: 400;
   font-synthesis: none;
 }
 html[data-appearance="retro-arcade"] .themed-site .pool-summary strong {
   font-family: var(--arcade-label-font);
-  font-size: var(--text-heading);
   font-weight: 400;
-}
-@media (max-width: 640px) {
-  html[data-appearance="retro-arcade"]
-    .themed-site
-    h1:not(.home-wordmark, .prose h1) {
-    font-size: 36px;
-  }
 }
 html[data-appearance="retro-arcade"] .themed-site .eyebrow {
   color: var(--arcade-label);
