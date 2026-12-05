@@ -1096,14 +1096,18 @@ test(`records with localized feedback in ${locale} at the workflow viewport`, as
       exact: true,
     }),
   ).toHaveCSS("background-color", "rgb(29, 78, 216)");
-  await redWin.click();
-  await expect(pickRow).toContainText("NM2 Winner Red");
-  await expect(outcomes.locator("button[data-current]")).toHaveCount(0);
   await rows.nth(0).click();
   const banDetails = outcomes.getByRole("region", { name: "NM1 · Synthetic 1" });
   await expect(banDetails).toBeVisible();
-  await expect(redWin).toBeVisible();
   await expect(banDetails.getByRole("button")).toHaveCount(0);
+  await redWin.press("Enter");
+  await expect(pickRow).toContainText("NM2 Winner Red");
+  await expect(pickRow).toHaveAttribute("aria-expanded", "false");
+  await expect(pickRow).toBeFocused();
+  await expect(recordDetails).toBeHidden();
+  await expect(outcomes.locator("button[data-current]")).toHaveCount(0);
+  await expect(banDetails).toBeVisible();
+  await pickRow.click();
   await redWin.press("Escape");
   await expect(pickRow).toBeFocused();
   await expect(redWin).toBeHidden();
@@ -1111,9 +1115,16 @@ test(`records with localized feedback in ${locale} at the workflow viewport`, as
   await rows.nth(0).click();
   await expect(banDetails).toBeHidden();
   await expect(score.getByLabel("Map outcomes")).toHaveText("NM2 · Red");
-  await expect(
-    score.getByLabel("Map outcomes").getByText("Red", { exact: true }),
-  ).toHaveCSS("color", "rgb(185, 28, 28)");
+  const winningBadge = score.getByLabel("Map outcomes").locator(":scope > span");
+  await expect(winningBadge).toHaveAttribute("data-team", "red");
+  await expect(winningBadge).toHaveAttribute("title", "Red");
+  await expect(winningBadge.locator(".sr-only")).toHaveText("· Red");
+  await expect(winningBadge.locator("[data-mod=NM]")).toHaveText("NM2");
+  expect(await winningBadge.locator("[data-mod=NM]").evaluate((code) =>
+    getComputedStyle(code).color,
+  )).toEqual(await poolTile(page, "NM2").evaluate((tile) =>
+    getComputedStyle(tile).color,
+  ));
   await recordPoolMap(page, "NM3", `${text("Blue team")} BAN`);
   await recordPoolMap(page, "NM4", `${text("Blue team")} PICK`);
   await expect(rows.nth(3)).toHaveText(/4\.\s*Blue\s*PICK\s*NM4/);
@@ -1128,6 +1139,8 @@ test(`records with localized feedback in ${locale} at the workflow viewport`, as
       exact: true,
     })
     .click();
+  await expect(rows.nth(3)).toContainText("NM4 Winner Blue");
+  await expect(rows.nth(3)).toHaveAttribute("aria-expanded", "false");
   await tbTile.click();
   await neutralPick.click();
   await expect(tbTile).toHaveAttribute("data-selection", "tb");
@@ -1140,6 +1153,8 @@ test(`records with localized feedback in ${locale} at the workflow viewport`, as
     "Blue PICK NM4",
     `${text("Neutral tiebreaker")} TB TB1`,
   ]);
+  await expect(entries.nth(1)).toHaveAttribute("data-team", "red");
+  await expect(entries.nth(3)).toHaveAttribute("data-team", "blue");
   const blue = "rgb(29, 78, 216)";
   const red = "rgb(185, 28, 28)";
   const selectedTiles = maps.locator(
@@ -1158,10 +1173,9 @@ test(`records with localized feedback in ${locale} at the workflow viewport`, as
       );
     }
   }
-  for (let index = 0; index < 4; index++)
-    await expect(entries.nth(index)).toHaveCSS("color", index < 2 ? red : blue);
-  await expect(entries.last()).not.toHaveCSS("color", blue);
-  await expect(entries.last()).not.toHaveCSS("color", red);
+  expect(await entries.nth(0).evaluate((badge) => getComputedStyle(badge).backgroundColor))
+    .not.toBe(await entries.nth(2).evaluate((badge) => getComputedStyle(badge).backgroundColor));
+  await expect(entries.last()).toHaveAttribute("data-team", "neutral");
   if (isMobile) {
     expect(
       await process.evaluate((el) => el.scrollWidth > el.clientWidth),

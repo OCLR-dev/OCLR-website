@@ -119,7 +119,7 @@ function RecordRow({
   current: boolean;
   reviewKey: string | null;
   children: ReactNode;
-  renderDetails: (titleId: string) => ReactNode;
+  renderDetails: (titleId: string, collapse: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(Boolean(reviewKey));
   const [previousReview, setPreviousReview] = useState(reviewKey);
@@ -128,15 +128,23 @@ function RecordRow({
     if (reviewKey) setOpen(true);
   }
   const button = useRef<HTMLButtonElement>(null);
+  const [focusReturns, setFocusReturns] = useState(0);
+  useEffect(() => {
+    if (focusReturns && document.activeElement === document.body)
+      button.current?.focus({ preventScroll: true });
+  }, [focusReturns]);
   const detailsId = `${rowId}-details`;
   const titleId = `${detailsId}-title`;
+  function collapse() {
+    setOpen(false);
+    setFocusReturns((count) => count + 1);
+  }
   return (
     <li
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !open) return;
         event.preventDefault();
-        button.current?.focus({ preventScroll: true });
-        setOpen(false);
+        collapse();
       }}
     >
       <button
@@ -157,7 +165,7 @@ function RecordRow({
         aria-labelledby={open ? titleId : undefined}
         hidden={!open}
       >
-        {open && renderDetails(titleId)}
+        {open && renderDetails(titleId, collapse)}
       </section>
     </li>
   );
@@ -657,7 +665,7 @@ export function RefereePanel({
   const attemptOpen =
     currentAttempt?.status === "pending" ||
     currentAttempt?.status === "playing";
-  const resultActions =
+  const resultActions = (collapse: () => void) =>
     currentPick && currentAttempt ? (
       <div className={styles.recordActions}>
         {currentAttempt.status === "pending" && (
@@ -678,14 +686,15 @@ export function RefereePanel({
             key={side}
             data-winner-side={side}
             disabled={disabled || stale}
-            onClick={() =>
-              send({
+            onClick={async () => {
+              const saved = await send({
                 action: "resolve_attempt",
                 pickId: currentPick.id,
                 status: "completed",
                 winnerTeamId: team.id,
-              })
-            }
+              });
+              if (saved) collapse();
+            }}
           >
             {tr("Record win: {team}", {
               team: tr(side === "red" ? "Red team" : "Blue team"),
@@ -820,6 +829,7 @@ export function RefereePanel({
   function renderRecordDetails(
     item: (typeof recordItems)[number],
     titleId: string,
+    collapse: () => void,
   ) {
     const { selection, attempt, outcome, source, issue, review, status, map } =
       item;
@@ -874,7 +884,7 @@ export function RefereePanel({
           data.canRecord &&
           !readOnly &&
           !stale &&
-          resultActions}
+          resultActions(collapse)}
       </>
     );
   }
@@ -1015,9 +1025,14 @@ export function RefereePanel({
                     className={styles.bpStep}
                     data-kind={s.kind}
                     data-team={refereeTeamSide(data.fixture, s.teamId)}
+                    title={teamName(s.teamId)}
                   >
-                    {teamName(s.teamId)} {s.kind.toUpperCase()} {s.category}
-                    {data.maps.find((m) => m.id === s.entryId)?.position}
+                    <span className="sr-only">{teamName(s.teamId)} </span>
+                    {s.kind.toUpperCase()} {" "}
+                    <strong className={styles.summaryCode} data-mod={s.category}>
+                      {s.category}
+                      {data.maps.find((m) => m.id === s.entryId)?.position}
+                    </strong>
                   </span>
                 ))
               : "—"}
@@ -1055,25 +1070,21 @@ export function RefereePanel({
                     .filter((s) => s.kind !== "ban")
                     .map((s) => {
                       const attempt = s.attempts.at(-1);
+                      const winner = attempt?.winnerTeamId;
                       return (
-                        <span key={s.id}>
-                          {s.category}
-                          {
-                            data.maps.find((m) => m.id === s.entryId)?.position
-                          }{" "}
-                          ·{" "}
-                          {attempt?.winnerTeamId ? (
-                            <span
-                              className={styles.teamInk}
-                              data-team={refereeTeamSide(
-                                data.fixture,
-                                attempt.winnerTeamId,
-                              )}
-                            >
-                              {teamName(attempt.winnerTeamId)}
-                            </span>
+                        <span
+                          key={s.id}
+                          data-team={refereeTeamSide(data.fixture, winner)}
+                          title={winner ? teamName(winner) : undefined}
+                        >
+                          <strong className={styles.summaryCode} data-mod={s.category}>
+                            {s.category}
+                            {data.maps.find((m) => m.id === s.entryId)?.position}
+                          </strong>{" "}
+                          {winner ? (
+                            <span className="sr-only">· {teamName(winner)}</span>
                           ) : (
-                            refereeMessage(tr, attempt?.status ?? "pending")
+                            <>· {refereeMessage(tr, attempt?.status ?? "pending")}</>
                           )}
                         </span>
                       );
@@ -1830,8 +1841,8 @@ export function RefereePanel({
                               ])
                             : null
                         }
-                        renderDetails={(titleId) =>
-                          renderRecordDetails(item, titleId)
+                        renderDetails={(titleId, collapse) =>
+                          renderRecordDetails(item, titleId, collapse)
                         }
                       >
                         <span className={styles.recordStep}>
