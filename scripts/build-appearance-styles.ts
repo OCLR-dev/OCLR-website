@@ -88,6 +88,12 @@ for (const name of [
     [original.clone(), false],
   ] as const) {
     tree.walkRules((rule) => {
+      const preservesWebkitAppearance =
+        !keepCommon &&
+        rule.some(
+          (node) => node.type === "decl" && node.prop === "-webkit-appearance",
+        );
+      if (preservesWebkitAppearance) return;
       const selectors = rule.selectors.filter(
         (selector) => common(selector) === keepCommon,
       );

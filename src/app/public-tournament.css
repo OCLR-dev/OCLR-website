@@ -3714,6 +3714,7 @@ html[data-appearance]:not([data-appearance="cute-pastel"]):not(
   select:not([multiple]):not([size]):not([data-select-compact]) {
   appearance: none;
   -webkit-appearance: none;
+  -moz-appearance: none;
   padding-inline-end: 2.75rem;
   background-image: var(--select-chevron);
   background-repeat: no-repeat;
@@ -3736,6 +3737,7 @@ html[data-appearance]:not([data-appearance="cute-pastel"]):not(
     select:not([multiple]):not([size]):not([data-select-compact]) {
     appearance: auto;
     -webkit-appearance: auto;
+    -moz-appearance: auto;
     background-image: none;
     padding-inline-end: 0.75rem;
   }
