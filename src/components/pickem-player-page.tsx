@@ -10,7 +10,10 @@ import { pickemRead, PickemError } from "@/lib/pickem";
 import { pickemPage } from "@/lib/pickem-model";
 import { pickemStatusText } from "@/lib/pickem-labels";
 import type { PickemStatus } from "@/lib/pickem-types";
-import { PickemLeaderboardTable } from "./pickem-leaderboard-table";
+import {
+  LeaderboardAvatar,
+  PickemLeaderboardTable,
+} from "./pickem-leaderboard-table";
 import { PickemMatchCard } from "./pickem-match-card";
 import { PickemOfficialScore } from "./pickem-official-score";
 import styles from "./pickem.module.css";
@@ -122,6 +125,16 @@ export async function PickemPlayerPage({
   };
   const board = scope === "round" ? data.leaderboard : data.seasonLeaderboard;
   const myPlace = board.findIndex((row) => row.mine);
+  const myBoardRow = myPlace >= 0 ? board[myPlace] : null;
+  const myRoundRow = data.leaderboard.find((row) => row.mine) ?? null;
+  const roundSettledCount = inRound.filter(
+    (card) => card.status === "settled",
+  ).length;
+  const seasonSettledCount = data.cards.filter(
+    (card) => card.status === "settled",
+  ).length;
+  const boardSettledCount =
+    scope === "round" ? roundSettledCount : seasonSettledCount;
   const boardPage = displayPage(board, requestedCursor);
   const history = displayPage(
     inRound.filter((card) => card.mine),
@@ -162,9 +175,10 @@ export async function PickemPlayerPage({
       <header className={styles.headerBlock}>
         <div className={styles.heading}>
           <h1>{tr("Match predictions")}</h1>
-          {showRoundContext && data.rounds.length === 1 && round && (
-            <span className={styles.roundBadge}>{round.name}</span>
-          )}
+          {view !== "leaderboard" &&
+            showRoundContext &&
+            data.rounds.length === 1 &&
+            round && <span className={styles.roundBadge}>{round.name}</span>}
         </div>
         <div className={styles.tabsBar}>
           <nav className={styles.tabs} aria-label={tr("Match predictions")}>
@@ -356,7 +370,29 @@ export async function PickemPlayerPage({
                 </section>
                 <section className={styles.aside}>
                   <div className={styles.asideHead}>
-                    <h2>{tr("Round leaderboard")}</h2>
+                    <div className={styles.asideTitleGroup}>
+                      <div className={styles.asideTitleRow}>
+                        <h2>{tr("Round leaderboard")}</h2>
+                        {round && (
+                          <span className={styles.asideRoundChip}>
+                            {round.name}
+                          </span>
+                        )}
+                      </div>
+                      {data.leaderboard.length > 0 && (
+                        <span className={styles.asideSub}>
+                          {tr(
+                            "{count, plural, one {# player scored} other {# players scored}}",
+                            { count: data.leaderboard.length },
+                          )}
+                          {" · "}
+                          {tr(
+                            "{count, plural, one {# match settled} other {# matches settled}}",
+                            { count: roundSettledCount },
+                          )}
+                        </span>
+                      )}
+                    </div>
                     <Link
                       className={styles.asideLink}
                       href={withQuery(
@@ -375,6 +411,7 @@ export async function PickemPlayerPage({
                     rows={data.leaderboard.slice(0, 5)}
                     tr={tr}
                     preview
+                    pinnedMine={myRoundRow}
                   />
                 </section>
               </>
@@ -482,15 +519,35 @@ export async function PickemPlayerPage({
       {view === "leaderboard" && user && (
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
-            <div className={styles.leaderboardHeading}>
-              <h2>
-                {scope === "round"
-                  ? tr("Round leaderboard")
-                  : tr("Season leaderboard")}
-              </h2>
-              {scope === "round" && round && (
-                <span className={styles.roundBadge}>{round.name}</span>
-              )}
+            <div className={styles.leaderboardHeaderBlock}>
+              <div className={styles.leaderboardHeading}>
+                <h2>
+                  {scope === "round"
+                    ? tr("Round leaderboard")
+                    : tr("Season leaderboard")}
+                </h2>
+                {scope === "round" && round && (
+                  <span className={styles.roundBadge}>{round.name}</span>
+                )}
+              </div>
+              <div className={styles.leaderboardMeta}>
+                <span>
+                  {tr(
+                    "{count, plural, one {# player scored} other {# players scored}}",
+                    { count: board.length },
+                  )}
+                </span>
+                <span className={styles.metaDot} aria-hidden="true" />
+                <span>
+                  {tr(
+                    "{count, plural, one {# match settled} other {# matches settled}}",
+                    { count: boardSettledCount },
+                  )}
+                </span>
+                <span className={styles.ruleHint}>
+                  {tr("Result +1 · Exact +1")}
+                </span>
+              </div>
             </div>
             <div className={styles.panelControls}>
               <nav className={styles.filters} aria-label={tr("Leaderboard")}>
@@ -509,16 +566,96 @@ export async function PickemPlayerPage({
                   </Link>
                 )}
               </nav>
-              {myPlace >= 0 && (
+            </div>
+          </div>
+          {myBoardRow ? (
+            <div className={styles.standingStrip}>
+              <div className={styles.standingLeft}>
+                <div className={styles.standingRankBox}>
+                  <strong>#{myBoardRow.position}</strong>
+                  <span>{myBoardRow.tied ? tr("Tied") : tr("Rank")}</span>
+                </div>
+                <LeaderboardAvatar
+                  osuId={myBoardRow.osuId ?? user.osuId}
+                  username={myBoardRow.username}
+                  rank={
+                    myBoardRow.position <= 3 ? myBoardRow.position : undefined
+                  }
+                  mine
+                  size="lg"
+                />
+                <div className={styles.standingIdentity}>
+                  <span className={styles.standingLabel}>
+                    {scope === "round"
+                      ? tr("Your round standing")
+                      : tr("Your season standing")}
+                  </span>
+                  <strong className={styles.standingName}>
+                    {myBoardRow.username}
+                  </strong>
+                </div>
+              </div>
+              <div className={styles.standingStats}>
+                <div className={styles.standingStat}>
+                  <span>{tr("Points")}</span>
+                  <strong className={styles.standingPoints}>
+                    {myBoardRow.points}
+                  </strong>
+                </div>
+                <div className={styles.standingStat}>
+                  <span>{tr("Correct predictions")}</span>
+                  <strong>
+                    {myBoardRow.correct}/{myBoardRow.settled} (
+                    {myBoardRow.settled > 0
+                      ? Math.round(
+                          (myBoardRow.correct / myBoardRow.settled) * 100,
+                        )
+                      : 0}
+                    %)
+                  </strong>
+                </div>
+                <div className={styles.standingStat}>
+                  <span>{tr("Exact scores")}</span>
+                  <strong>{myBoardRow.exact}</strong>
+                </div>
                 <Link
                   className={styles.findRank}
                   href={`${withQuery({ cursor: Math.floor(myPlace / pageSize) * pageSize })}#my-rank`}
                 >
                   {tr("Find my rank")}
                 </Link>
-              )}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className={styles.standingStrip} data-unranked="true">
+              <div className={styles.standingLeft}>
+                <div className={styles.standingRankBox}>
+                  <strong>—</strong>
+                  <span>{tr("Unranked")}</span>
+                </div>
+                {user.username && (
+                  <LeaderboardAvatar
+                    osuId={user.osuId}
+                    username={user.username}
+                    size="lg"
+                  />
+                )}
+                <div className={styles.standingIdentity}>
+                  <span className={styles.standingLabel}>
+                    {scope === "round"
+                      ? tr("Your round standing")
+                      : tr("Your season standing")}
+                  </span>
+                  <span className={styles.standingSub}>
+                    {tr("Your predictions appear here once matches are settled.")}
+                  </span>
+                </div>
+              </div>
+              <Link className={styles.findRank} href={base}>
+                {tr("Round matches")}
+              </Link>
+            </div>
+          )}
           <PickemLeaderboardTable rows={boardPage.rows} tr={tr} />
         </section>
       )}

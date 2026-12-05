@@ -233,3 +233,52 @@ it("shows the round switcher inline when multiple rounds exist", async () => {
   expect(html).toContain(">Group Stage<");
   expect(html).toContain(">Playoffs<");
 });
+
+it("renders player avatars, standing summary without duplicating round badge, and pins out-of-top-5 rank in sidebar preview", async () => {
+  const round = { id: "gs", name: "Group Stage" };
+  const rows = Array.from({ length: 7 }, (_, i) => ({
+    osuId: 1000 + i,
+    username: i === 6 ? "ViewerPlayer" : `TopPlayer_${i + 1}`,
+    position: i + 1,
+    tied: false,
+    mine: i === 6,
+    points: 10 - i,
+    correct: Math.max(0, 6 - i),
+    exact: i < 2 ? 2 : 0,
+    settled: 6,
+  }));
+  pickemReadMock.mockResolvedValue({
+    rounds: [round],
+    selectedRound: round,
+    groups: [],
+    cards: [
+      {
+        windowId: "w1",
+        fixtureId: "f1",
+        roundId: round.id,
+        label: "M1",
+        status: "settled",
+        closesAt: "2026-12-01T00:00:00Z",
+        timeZone: "UTC",
+        home: { name: "Alpha" },
+        mine: { outcomeKey: "home", score: null },
+      },
+    ],
+    myScore: { points: 4 },
+    seasonScore: { points: 4 },
+    leaderboard: rows,
+    seasonLeaderboard: rows,
+  });
+
+  const boardHtml = await render("leaderboard", { scope: "round" });
+  expect(boardHtml.match(/>Group Stage</g)?.length).toBe(1);
+  expect(boardHtml).toContain("Your round standing");
+  expect(boardHtml).toContain("Find my rank");
+  expect(boardHtml).toContain('src="/api/osu-images/avatar/1000"');
+  expect(boardHtml).toContain('src="/api/osu-images/avatar/1006"');
+
+  const matchesHtml = await render("matches", {});
+  expect(matchesHtml).toContain("Your standing");
+  expect(matchesHtml).toContain("ViewerPlayer");
+  expect(matchesHtml).toContain('src="/api/osu-images/avatar/1006"');
+});
