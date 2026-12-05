@@ -4,6 +4,16 @@ import { classColorVars, type PlayerClass } from "@/lib/player-class";
 import type { PlayerRating } from "@/lib/yumu-rating";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import styles from "./player-class.module.css";
+
+const indexRows: readonly {
+  key: "eraIndex" | "draIndex" | "rwsIndex";
+  label: string;
+}[] = [
+  { key: "eraIndex", label: "ERA" },
+  { key: "draIndex", label: "DRA" },
+  { key: "rwsIndex", label: "RWS" },
+];
+
 export function PlayerClassBadge({
   classification,
   indices,
@@ -19,8 +29,8 @@ export function PlayerClassBadge({
     return <span className="small">{tr("Insufficient comparison data")}</span>;
   const label = (
     <>
-      {names[classification.code]}{" "}
-      <span className="small">{classification.category}</span>
+      <span>{names[classification.code]}</span>
+      <span className={styles.categoryCode}>{classification.category}</span>
     </>
   );
   const color = classColorVars(classification.category);
@@ -46,10 +56,10 @@ export function PlayerClassBadge({
         {label}
       </summary>
       <div className={styles.explanation}>
-        <p>
+        <p className={styles.explanationTitle}>
           {names[classification.category]} · {classification.code}
         </p>
-        <p>
+        <p className={styles.explanationNote}>
           {unrated
             ? tr(
                 "There are not enough recorded appearances or comparable players to calculate a relative evaluation class.",
@@ -59,16 +69,37 @@ export function PlayerClassBadge({
               )}
         </p>
         {indices && !unrated && (
-          <p>
-            {["eraIndex", "draIndex", "rwsIndex"]
-              .map(
-                (key) =>
-                  `${key}: ${indices[key as "eraIndex" | "draIndex" | "rwsIndex"]?.toFixed(4) ?? "—"}`,
-              )
-              .join(" · ")}
-          </p>
+          <div className={styles.percentileList}>
+            {indexRows.map(({ key, label: metric }) => {
+              const raw = indices[key];
+              const pct =
+                raw === null
+                  ? null
+                  : Math.max(0, Math.min(100, Math.round((1 - raw) * 100)));
+              const topPct =
+                raw === null ? null : Math.max(1, Math.round(raw * 100));
+              return (
+                <div key={key} className={styles.percentileRow}>
+                  <span>{metric}</span>
+                  <div className={styles.percentileTrack} aria-hidden="true">
+                    {pct !== null && (
+                      <span
+                        className={styles.percentileFill}
+                        style={{ width: `${Math.max(4, pct)}%` }}
+                      />
+                    )}
+                  </div>
+                  <strong>
+                    {topPct === null
+                      ? "—"
+                      : tr("Top {value0}%", { value0: topPct })}
+                  </strong>
+                </div>
+              );
+            })}
+          </div>
         )}
-        <p className="small">{classification.policy}</p>
+        <p className={styles.policyMeta}>{classification.policy}</p>
       </div>
     </details>
   );

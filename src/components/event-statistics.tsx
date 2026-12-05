@@ -1,5 +1,7 @@
 "use client";
 import { selectFragment, useUrlFragment } from "./url-fragment";
+import { Avatar } from "./avatar";
+import { PlayerClassBadge } from "./player-class-badge";
 import { StatisticsNotice } from "./statistics-notice";
 import { PageHeading } from "./ui";
 import { useMemo, useState, type ReactNode } from "react";
@@ -10,6 +12,8 @@ import {
   visibleSeriesPlayers,
   type SeasonSeries,
 } from "@/lib/season-series-model";
+import { classifyPlayer, type PlayerClass } from "@/lib/player-class";
+import type { PlayerRating } from "@/lib/yumu-rating";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
 import type { PublicArchiveStatistics } from "@/lib/archive-statistics-reads";
@@ -23,6 +27,7 @@ import {
   eventPlacementRows,
   groupEventMaps,
 } from "@/lib/event-statistics-model";
+import styles from "./event-statistics.module.css";
 const views = [
   { id: "performance", label: "Performance scores", sort: "Average score" },
   { id: "mappools", label: "Mappool statistics", sort: "Map" },
@@ -66,7 +71,8 @@ export function EventStatistics({
   const [round, setRound] = useState(""),
     [team, setTeam] = useState(""),
     [slot, setSlot] = useState(""),
-    [query, setQuery] = useState("");
+    [query, setQuery] = useState(""),
+    [guideOpen, setGuideOpen] = useState(false);
   const showSeries = view === SERIES_VIEW;
   const [selectedSort, setSort] = useState(views[view].sort),
     [selectedDescending, setDescending] = useState(true);
@@ -86,8 +92,11 @@ export function EventStatistics({
     (f) => !round || f.stage === round,
   );
   const format = useFormatter();
-  const number = (value: number, maximumFractionDigits = 0) =>
-    format.number(value, { maximumFractionDigits });
+  const number = (
+    value: number,
+    maximumFractionDigits = 0,
+    minimumFractionDigits = 0,
+  ) => format.number(value, { minimumFractionDigits, maximumFractionDigits });
   const avg = (s: EventScore[], key: "score" | "accuracy") => {
     const values = s.flatMap((p) => (p[key] === null ? [] : [p[key]!]));
     return values.length
@@ -111,6 +120,7 @@ export function EventStatistics({
     ERA: "ERA",
     DRA: "DRA",
     RWS: "RWS",
+    "Player evaluation": tr("Player evaluation"),
     Appearances: tr("Appearances"),
     "Raw MP score": tr("Raw MP score"),
     "Score multiplier": tr("Score multiplier"),
@@ -294,12 +304,22 @@ export function EventStatistics({
       "Team score": teamTotals?.get(eventTeamGameKey(s)) ?? null,
     }));
   } else if (ranking) {
-    columns = ["Player", "Team", "Appearances", "MRA", "ERA", "DRA", "RWS"];
+    columns = [
+      "Player",
+      "Team",
+      "Player evaluation",
+      "Appearances",
+      "MRA",
+      "ERA",
+      "DRA",
+      "RWS",
+    ];
     rows = visibleSeriesPlayers(ranking.players, team, query).map((p) => ({
       _rank: p.rank,
       _osuId: p.userId,
       Player: p.username,
       Team: p.team,
+      "Player evaluation": null,
       Appearances: p.appearances,
       MRA: p.mra,
       ERA: p.era,
@@ -369,8 +389,8 @@ export function EventStatistics({
       return <a href={`https://osu.ppy.sh/b/${value}`}>{value} ↗</a>;
     if (typeof value !== "number") return value;
     if (percentageColumns.has(key)) return `${number(value * 100, 2)}%`;
-    if (["MRA", "ERA", "DRA", "RWS", "Score multiplier"].includes(key))
-      return number(value, 4);
+    if (["MRA", "ERA", "DRA", "RWS"].includes(key)) return number(value, 4, 4);
+    if (key === "Score multiplier") return number(value, 4);
     return number(value, key === "MC" || key === "Average placement" ? 3 : 0);
   }
   function mapOptions(index: number, selectedRound: string) {
@@ -445,8 +465,98 @@ export function EventStatistics({
       if (value && !options.some((option) => option.value === value)) set("");
     }
   }
+  const seriesMeta = useMemo(() => {
+    if (!ranking)
+      return new Map<
+        number,
+        {
+          player: PlayerRating & { username: string; team: string };
+          classification: PlayerClass | null;
+        }
+      >();
+    const total = ranking.players.length;
+    return new Map(
+      ranking.players.map((p) => [
+        p.userId,
+        { player: p, classification: classifyPlayer(p, total) },
+      ]),
+    );
+  }, [ranking]);
+  const maxSeriesMra = useMemo(
+    () => (ranking ? Math.max(...ranking.players.map((p) => p.mra), 1) : 1),
+    [ranking],
+  );
+  const seriesMetricHints: Partial<Record<string, string>> = {
+    MRA: tr(
+      "MRA combines 70% ERA and 30% DRA. Higher is better. No star weighting is applied.",
+    ),
+    ERA: tr("Expected performance rating based on map score distribution."),
+    DRA: tr("Direct performance rating measuring match score margin."),
+    RWS: tr("Relative winning share across won maps; tied maps give zero RWS."),
+  };
+  const seriesNumericColumns = new Set([
+    "Appearances",
+    "MRA",
+    "ERA",
+    "DRA",
+    "RWS",
+  ]);
+  const viewFilters = filters(view);
+  const scopeFilters = viewFilters.filter(
+    (f) => f.label === "Rounds" || f.label === "Map",
+  );
+  const displayFilters = viewFilters.filter((f) => f.label === "Team");
+  const hasActiveFilters = Boolean(round || team || slot || query.trim());
+  const clearAllFilters = () => {
+    setRound("");
+    setTeam("");
+    setSlot("");
+    setQuery("");
+  };
+  const playerEdition = coverage?.slug ?? (showSeries ? edition : undefined);
+  const seriesTop3 =
+    showSeries && ranking && rows.length >= 3 && !needle
+      ? [...rows]
+          .sort((a, b) => Number(a._rank ?? 0) - Number(b._rank ?? 0))
+          .slice(0, 3)
+      : [];
+  const coveragePct =
+    ranking && ranking.publicFixtures > 0
+      ? Math.round((ranking.fullyRated / ranking.publicFixtures) * 100)
+      : 0;
+  const coverageComplete =
+    ranking !== null &&
+    ranking.publicFixtures > 0 &&
+    ranking.fullyRated >= ranking.publicFixtures;
+
+  function renderFilterControl({
+    label,
+    value,
+    set,
+    options,
+  }: ReturnType<typeof filters>[number]) {
+    return (
+      <label key={label} className={styles.filterField}>
+        <span>{tr(label)}</span>
+        <select
+          className={styles.filterSelect}
+          data-select-compact=""
+          value={value}
+          onChange={(e) => set(e.target.value)}
+        >
+          <option value="">{tr("All")}</option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
   return (
-    <section className="event-statistics">
+    <section className={`event-statistics ${styles.statistics}`}>
       <PageHeading title={tr("Statistics")} />
       {coverage && !showSeries && (
         <StatisticsNotice>
@@ -522,109 +632,563 @@ export function EventStatistics({
           </div>
         </section>
       )}
-      <div className="event-tabs">
-        {views.map(({ id, label }, i) => (
-          <button
-            key={id}
-            aria-pressed={view === i}
-            onClick={() => selectFragment(`#${id}`)}
-          >
-            {tr(label)}
-          </button>
-        ))}
+
+      <div className={styles.commandCard}>
+        <div className={`event-tabs ${styles.tabsRow}`}>
+          {views.map(({ id, label }, i) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === i}
+              onClick={() => selectFragment(`#${id}`)}
+            >
+              {tr(label)}
+            </button>
+          ))}
+        </div>
+
+        <div className={`event-tools ${styles.filtersRow}`}>
+          <div className={styles.filterGroups}>
+            {showSeries ? (
+              <>
+                <div className={styles.filterGroupBlock}>
+                  <span className={styles.groupCaption}>
+                    <span className={styles.groupDot} aria-hidden="true" />
+                    {tr("Rating scope (recalculates ratings)")}
+                  </span>
+                  <div className={styles.filterGroupFields}>
+                    {scopeFilters.map(renderFilterControl)}
+                  </div>
+                </div>
+                <span className={styles.filterDivider} aria-hidden="true" />
+                <div className={styles.filterGroupBlock}>
+                  <span className={styles.groupCaption}>
+                    <span
+                      className={`${styles.groupDot} ${styles.groupDotSoft}`}
+                      aria-hidden="true"
+                    />
+                    {tr("Display filters (keeps original ranks)")}
+                  </span>
+                  <div className={styles.filterGroupFields}>
+                    {displayFilters.map(renderFilterControl)}
+                    <label className={styles.filterField}>
+                      <span>{tr("Search")}</span>
+                      <span className={styles.searchWrap}>
+                        <svg
+                          className={styles.searchIcon}
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <circle cx="11" cy="11" r="7" />
+                          <path d="m20 20-3.5-3.5" />
+                        </svg>
+                        <input
+                          className={styles.searchInput}
+                          value={query}
+                          placeholder={tr("Search player or UID…")}
+                          onChange={(e) => setQuery(e.target.value)}
+                        />
+                        {query && (
+                          <button
+                            type="button"
+                            className={styles.clearSearchBtn}
+                            aria-label={tr("Clear")}
+                            onClick={() => setQuery("")}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {viewFilters.map(renderFilterControl)}
+                <label className={styles.filterField}>
+                  <span>{tr("Search")}</span>
+                  <span className={styles.searchWrap}>
+                    <svg
+                      className={styles.searchIcon}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                    <input
+                      className={styles.searchInput}
+                      value={query}
+                      placeholder={tr("Search…")}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                    {query && (
+                      <button
+                        type="button"
+                        className={styles.clearSearchBtn}
+                        aria-label={tr("Clear")}
+                        onClick={() => setQuery("")}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                </label>
+              </>
+            )}
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className={`secondary ${styles.resetBtn}`}
+              onClick={clearAllFilters}
+            >
+              {tr("Reset filters")}
+            </button>
+          )}
+        </div>
       </div>
-      <div className="event-tools">
-        {filters(view).map(({ label, value, set, options }) => (
-          <label key={label}>
-            {tr(label)}
-            <select value={value} onChange={(e) => set(e.target.value)}>
-              <option value="">{tr("All")}</option>
-              {options.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        <label>
-          {tr("Search")}
-          <input value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-      </div>
-      <h2>{tr(views[view].label)}</h2>
+
       {ranking && (
         <>
-          <p className="muted">
-            {tr(
-              "Round and map change the rating. Team and search only filter the ranked players.",
-            )}
-          </p>
-          <p className="muted">
-            {tr("Fully rated public matches (before map filter)")}:{" "}
-            {number(ranking.fullyRated)} / {number(ranking.publicFixtures)}
-            {" · "}
-            {tr("Scoring games")}: {number(ranking.gameCount)}
-            {" · "}
-            {tr("Appearances")}: {number(ranking.scoreCount)}
-            {ranking.fullyRated < ranking.publicFixtures && (
-              <> · {tr("Partial coverage")}</>
-            )}
-          </p>
-          {!ranking.gameCount ? (
-            <p>{tr("No published games can be rated in this scope.")}</p>
-          ) : (
-            !rows.length && <p>{tr("No players match these filters.")}</p>
+          <div className={styles.kpiGrid}>
+            <div className={styles.kpiCard}>
+              <div className={styles.kpiTop}>
+                <span className={styles.kpiLabel}>
+                  {tr("Fully rated public matches (before map filter)")}
+                </span>
+                <span
+                  className={styles.statusPill}
+                  data-status={coverageComplete ? "complete" : "partial"}
+                >
+                  {coverageComplete ? tr("Complete") : tr("Partial coverage")}
+                </span>
+              </div>
+              <div className={styles.kpiValue}>
+                {number(ranking.fullyRated)} / {number(ranking.publicFixtures)}
+              </div>
+              <div className={styles.progressTrack} aria-hidden="true">
+                <span
+                  className={styles.progressFill}
+                  data-complete={coverageComplete}
+                  style={{ width: `${coveragePct}%` }}
+                />
+              </div>
+            </div>
+            <div className={styles.kpiCard}>
+              <span className={styles.kpiLabel}>{tr("Scoring games")}</span>
+              <div className={styles.kpiValue}>{number(ranking.gameCount)}</div>
+              <span className={styles.kpiSub}>
+                {slot
+                  ? (seriesOptions.maps.find((m) => m.value === slot)?.label ??
+                    slot)
+                  : round
+                    ? (seriesOptions.rounds.find((r) => r.value === round)
+                        ?.label ?? round)
+                    : tr("All")}
+              </span>
+            </div>
+            <div className={styles.kpiCard}>
+              <span className={styles.kpiLabel}>{tr("Appearances")}</span>
+              <div className={styles.kpiValue}>
+                {number(ranking.scoreCount)}
+              </div>
+              <span className={styles.kpiSub}>
+                {tr("Approved public MP scores")}
+              </span>
+            </div>
+            <div className={styles.kpiCard}>
+              <span className={styles.kpiLabel}>{tr("Players with data")}</span>
+              <div className={styles.kpiValue}>
+                {number(ranking.players.length)}
+              </div>
+              <span className={styles.kpiSub}>
+                {rows.length === ranking.players.length
+                  ? tr("Showing all {count} players", {
+                      count: ranking.players.length,
+                    })
+                  : tr("Showing {shown} of {total}", {
+                      shown: rows.length,
+                      total: ranking.players.length,
+                    })}
+              </span>
+            </div>
+          </div>
+
+          {seriesTop3.length === 3 && (
+            <div
+              className={styles.podiumGrid}
+              aria-label={tr("Top rated players")}
+            >
+              {seriesTop3.map((r) => {
+                const rankNum = Number(r._rank ?? 0);
+                const osuId = Number(r._osuId ?? 0);
+                const username = String(r.Player ?? "");
+                const teamName = String(r.Team ?? "");
+                const meta = seriesMeta.get(osuId);
+                return (
+                  <article
+                    key={osuId}
+                    className={styles.podiumCard}
+                    data-rank={rankNum <= 3 ? rankNum : undefined}
+                  >
+                    <div className={styles.podiumHead}>
+                      <div className={styles.podiumPlayer}>
+                        <span
+                          className={styles.rankPill}
+                          data-rank={rankNum <= 3 ? rankNum : undefined}
+                        >
+                          {rankNum}
+                        </span>
+                        <Avatar osuId={osuId} username={username} />
+                        <div className={styles.podiumNameWrap}>
+                          {playerEdition ? (
+                            <Link
+                              className={styles.podiumName}
+                              href={`/players/${osuId}?edition=${playerEdition}`}
+                            >
+                              {username}
+                            </Link>
+                          ) : (
+                            <span className={styles.podiumName}>
+                              {username}
+                            </span>
+                          )}
+                          <span className={styles.podiumTeam}>
+                            {teamName} · {number(Number(r.Appearances ?? 0))}
+                          </span>
+                        </div>
+                      </div>
+                      <div className={styles.podiumMra}>
+                        <span className={styles.podiumMraVal}>
+                          {number(Number(r.MRA ?? 0), 4, 4)}
+                        </span>
+                        <span className={styles.podiumMraLbl}>{"MRA"}</span>
+                      </div>
+                    </div>
+                    <div className={styles.podiumMetrics}>
+                      <span className={styles.miniStat}>
+                        {"ERA"}{" "}
+                        <strong>{number(Number(r.ERA ?? 0), 4, 4)}</strong>
+                      </span>
+                      <span className={styles.miniStat}>
+                        {"DRA"}{" "}
+                        <strong>{number(Number(r.DRA ?? 0), 4, 4)}</strong>
+                      </span>
+                      <span className={styles.miniStat}>
+                        {"RWS"}{" "}
+                        <strong>{number(Number(r.RWS ?? 0), 4, 4)}</strong>
+                      </span>
+                      {meta?.classification && (
+                        <PlayerClassBadge
+                          classification={meta.classification}
+                          showNotes={false}
+                        />
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           )}
         </>
       )}
-      <div
-        className="event-table-scroll"
-        tabIndex={0}
-        role="region"
-        aria-label={tr(views[view].label)}
-      >
-        <table className="event-table">
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              {columns.map((c) => (
-                <th
-                  scope="col"
-                  key={c}
-                  aria-sort={
-                    sort === c
-                      ? descending
-                        ? "descending"
-                        : "ascending"
-                      : undefined
-                  }
+
+      {showSeries ? (
+        <div className={styles.sectionCard}>
+          <div className={styles.sectionHeader}>
+            <div className={styles.sectionTitleGroup}>
+              <h2>{tr(views[view].label)}</h2>
+              <span className={styles.countChip}>{number(rows.length)}</span>
+            </div>
+            <button
+              type="button"
+              className={`secondary ${styles.guideToggle}`}
+              aria-expanded={guideOpen}
+              onClick={() => setGuideOpen((v) => !v)}
+            >
+              <span aria-hidden="true">?</span>
+              <span>{tr("Metric guide")}</span>
+            </button>
+          </div>
+
+          {guideOpen && (
+            <div className={styles.formulaDrawer}>
+              <div className={styles.formulaItem}>
+                <strong>{"MRA"}</strong>
+                {seriesMetricHints.MRA}
+              </div>
+              <div className={styles.formulaItem}>
+                <strong>{"ERA / DRA"}</strong>
+                {seriesMetricHints.ERA} {seriesMetricHints.DRA}
+              </div>
+              <div className={styles.formulaItem}>
+                <strong>{"RWS"}</strong>
+                {seriesMetricHints.RWS}
+              </div>
+              <div className={styles.formulaItem}>
+                <strong>{tr("Filter scope")}</strong>
+                {tr(
+                  "Round and map change the rating. Team and search only filter the ranked players.",
+                )}
+              </div>
+            </div>
+          )}
+
+          {ranking && (!ranking.gameCount || !rows.length) ? (
+            <div className={styles.emptyState}>
+              <p>
+                {!ranking.gameCount
+                  ? tr("No published games can be rated in this scope.")
+                  : tr("No players match these filters.")}
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className={`secondary ${styles.resetBtn}`}
+                  onClick={clearAllFilters}
                 >
-                  <button
-                    onClick={() => {
-                      setSort(c);
-                      setDescending(sort === c ? !descending : true);
-                    }}
-                  >
-                    {placementLabels.get(c) ?? labels[c] ?? tr(c)}{" "}
-                    {sort === c ? (descending ? "↓" : "↑") : ""}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={showSeries ? String(r._osuId) : i}>
-                <td>{r._rank ?? i + 1}</td>
-                {columns.map((c) => (
-                  <td key={c}>{cell(c, r[c], r)}</td>
+                  {tr("Reset filters")}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div
+              className={styles.tableScroll}
+              tabIndex={0}
+              role="region"
+              aria-label={tr(views[view].label)}
+            >
+              <table className={styles.seriesTable}>
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    {columns.map((c) => {
+                      const numeric = seriesNumericColumns.has(c);
+                      const hint = seriesMetricHints[c];
+                      const sortable = c !== "Player evaluation";
+                      return (
+                        <th
+                          scope="col"
+                          key={c}
+                          data-numeric={numeric || undefined}
+                          aria-sort={
+                            sortable && sort === c
+                              ? descending
+                                ? "descending"
+                                : "ascending"
+                              : undefined
+                          }
+                        >
+                          {sortable ? (
+                            <button
+                              type="button"
+                              title={hint}
+                              onClick={() => {
+                                setSort(c);
+                                setDescending(sort === c ? !descending : true);
+                              }}
+                            >
+                              {placementLabels.get(c) ?? labels[c] ?? tr(c)}
+                              {sort === c ? (descending ? " ↓" : " ↑") : ""}
+                              {hint && (
+                                <span
+                                  className={styles.metricHint}
+                                  aria-hidden="true"
+                                >
+                                  ?
+                                </span>
+                              )}
+                            </button>
+                          ) : (
+                            (placementLabels.get(c) ?? labels[c] ?? tr(c))
+                          )}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const rankNum = Number(r._rank ?? 0);
+                    const osuId = Number(r._osuId ?? 0);
+                    const meta = seriesMeta.get(osuId);
+                    const mraVal = Number(r.MRA ?? 0);
+                    const mraPct = Math.max(
+                      4,
+                      Math.round((mraVal / maxSeriesMra) * 100),
+                    );
+                    return (
+                      <tr key={String(r._osuId)}>
+                        <td>
+                          <span
+                            className={styles.rankPill}
+                            data-rank={rankNum <= 3 ? rankNum : undefined}
+                          >
+                            {r._rank}
+                          </span>
+                        </td>
+                        {columns.map((c) => {
+                          if (c === "Player") {
+                            const name = String(r.Player ?? "");
+                            return (
+                              <td key={c}>
+                                <div className={styles.playerCell}>
+                                  <Avatar osuId={osuId} username={name} />
+                                  {playerEdition ? (
+                                    <Link
+                                      className={styles.playerLink}
+                                      href={`/players/${osuId}?edition=${playerEdition}`}
+                                    >
+                                      {name}
+                                    </Link>
+                                  ) : (
+                                    <span className={styles.playerLink}>
+                                      {name}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            );
+                          }
+                          if (c === "Team") {
+                            return (
+                              <td key={c}>
+                                <span className={styles.teamChip}>
+                                  {r.Team ?? "—"}
+                                </span>
+                              </td>
+                            );
+                          }
+                          if (c === "Player evaluation") {
+                            return (
+                              <td key={c}>
+                                <PlayerClassBadge
+                                  classification={meta?.classification ?? null}
+                                  indices={meta?.player}
+                                />
+                              </td>
+                            );
+                          }
+                          if (c === "MRA") {
+                            return (
+                              <td key={c} data-numeric="true">
+                                <div className={styles.mraCell}>
+                                  <span className={styles.mraValue}>
+                                    {cell(c, r[c], r)}
+                                  </span>
+                                  <span
+                                    className={styles.mraTrack}
+                                    aria-hidden="true"
+                                  >
+                                    <span
+                                      className={styles.mraFill}
+                                      style={{ width: `${mraPct}%` }}
+                                    />
+                                  </span>
+                                </div>
+                              </td>
+                            );
+                          }
+                          if (c === "RWS") {
+                            return (
+                              <td
+                                key={c}
+                                data-numeric="true"
+                                className={styles.rwsNum}
+                              >
+                                {cell(c, r[c], r)}
+                              </td>
+                            );
+                          }
+                          return (
+                            <td
+                              key={c}
+                              data-numeric={
+                                seriesNumericColumns.has(c) || undefined
+                              }
+                              className={
+                                seriesNumericColumns.has(c)
+                                  ? styles.secNum
+                                  : undefined
+                              }
+                            >
+                              {cell(c, r[c], r)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <h2>{tr(views[view].label)}</h2>
+          <div
+            className="event-table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label={tr(views[view].label)}
+          >
+            <table className="event-table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  {columns.map((c) => (
+                    <th
+                      scope="col"
+                      key={c}
+                      aria-sort={
+                        sort === c
+                          ? descending
+                            ? "descending"
+                            : "ascending"
+                          : undefined
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSort(c);
+                          setDescending(sort === c ? !descending : true);
+                        }}
+                      >
+                        {placementLabels.get(c) ?? labels[c] ?? tr(c)}{" "}
+                        {sort === c ? (descending ? "↓" : "↑") : ""}
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i}>
+                    <td>{r._rank ?? i + 1}</td>
+                    {columns.map((c) => (
+                      <td key={c}>{cell(c, r[c], r)}</td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
       {showSeries && roundRatings}
     </section>
   );
