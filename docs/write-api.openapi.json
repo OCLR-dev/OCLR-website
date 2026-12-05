@@ -34272,7 +34272,7 @@
       "post": {
         "operationId": "changeRefereeIrcBrowser",
         "summary": "Queue or synchronize a referee IRC command, or disconnect the relay",
-        "description": "Requires a browser session, record_results and current fixture access. Queue accepts one allowed command for the current relay and deduplicates matching request keys. Sync_selection queues a plan for an eligible saved BP event owned by the caller and requires a connected relay with bpSync. Disconnect revokes the current connection. The response reports queue state and confirmation, including cases where a command was sent but could not be recorded in the referee workspace.",
+        "description": "Requires a browser session, record_results and current fixture access. Queue accepts one allowed command for the current relay and deduplicates matching request keys. Sync_selection queues a plan for an eligible saved BP event owned by the caller and requires a connected relay with bpSync. Check_close checks the saved target of a dispatched close against official osu! match history, including after IRC disconnects. Disconnect revokes the current connection. The response reports queue state and confirmation, including cases where a command was sent but could not be recorded in the referee workspace.",
         "security": [
           {
             "browserSession": []
@@ -34383,6 +34383,25 @@
                     "required": [
                       "action",
                       "eventId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "check_close"
+                      },
+                      "commandId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "commandId"
                     ],
                     "additionalProperties": false
                   },
@@ -34548,6 +34567,10 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "awaitingMpClosure": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "automation": {
                             "anyOf": [

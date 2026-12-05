@@ -190,3 +190,47 @@ test("close follows authoritative series completion, including later corrections
   await expect(send).toBeDisabled();
   expect(queued).toBe(0);
 });
+
+test("checks the saved close against MP when the IRC room is gone", async ({
+  page,
+}) => {
+  const current = workspace();
+  let closed = false;
+  const checked: unknown[] = [];
+  await page.route(api, (route) => route.fulfill({ json: current }));
+  await page.route(`${api}/mp`, (route) =>
+    route.fulfill({ json: { binding: null, workspace: current } }),
+  );
+  await page.route(`${api}/irc`, async (route) => {
+    if (route.request().method() === "POST") {
+      checked.push(route.request().postDataJSON());
+      closed = true;
+    }
+    await route.fulfill({
+      json: {
+        workspace: current,
+        connection: null,
+        messages: [],
+        commands: [
+          {
+            id: id(500),
+            requestKey: id(501),
+            text: "!mp close",
+            target: "#mp_123",
+            status: closed ? "confirmed" : "unknown",
+            awaitingMpClosure: closed ? undefined : true,
+            recordError: null,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/referee-panel?theme=light");
+  const panel = page.getByRole("complementary", { name: "IRC console" });
+  await expect(
+    panel.getByText("Checking room closure via MP link"),
+  ).toBeVisible();
+  await expect(panel.getByText("MP link confirms room closure")).toBeVisible();
+  expect(checked).toEqual([{ action: "check_close", commandId: id(500) }]);
+});

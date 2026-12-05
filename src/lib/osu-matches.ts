@@ -243,6 +243,69 @@ const pageSchema = z.object({
   events: z.array(z.unknown()).max(101),
   users: z.array(z.unknown()).max(10000).optional(),
 });
+function matchEventType(e: Record<string, unknown>) {
+  const detail = object(e.detail);
+  // Unmapped legacy MP events are returned as `other` with their original text.
+  let eventType = text(detail.type, 80) ?? "unknown";
+  if (
+    eventType === "other" &&
+    e.user_id === null &&
+    e.game == null &&
+    typeof detail.text === "string"
+  ) {
+    const message = detail.text.trim();
+    if (/^(?:DISBAND|(?:The )?match (?:was )?disbanded\.?)$/i.test(message))
+      eventType = "match-disbanded";
+    else if (/^(?:ABANDON|Match abandoned\.?)$/i.test(message))
+      eventType = "match-abandoned";
+  }
+  return eventType;
+}
+
+// The latest page contains match metadata even after the IRC channel disappears.
+export async function matchClosedSince(matchId: number, dispatchedAt: Date) {
+  const raw = await osuApi(`/matches/${matchId}`);
+  const result = pageSchema.safeParse(raw);
+  if (!result.success || result.data.match.id !== matchId) return false;
+  const page = result.data;
+  const afterDispatch = (value: string | null) => {
+    if (!value) return false;
+    const at = Date.parse(value);
+    return (
+      at >= Math.floor(dispatchedAt.getTime() / 1000) * 1000 && at <= Date.now()
+    );
+  };
+  if (page.current_game_id === null && afterDispatch(page.match.end_time))
+    return true;
+  return page.events.some((rawEvent) => {
+    const e = object(rawEvent);
+    const at = timestamp(e.timestamp);
+    const id = number(e.id, 1);
+    if (
+      !id ||
+      id < page.first_event_id ||
+      id > page.latest_event_id ||
+      !afterDispatch(at) ||
+      e.game != null
+    )
+      return false;
+    if (matchEventType(e) === "match-abandoned" && e.user_id !== null)
+      return false;
+    return hasMatchClosureEvent({
+      latestEventId: page.latest_event_id,
+      events: [
+        {
+          id,
+          at,
+          type: matchEventType(e),
+          actorOsuId: number(e.user_id, 1),
+          gameId: number(object(e.game).id, 1),
+        },
+      ],
+    });
+  });
+}
+
 export async function fetchMatchSource(matchId: number): Promise<MatchSource> {
   if (!Number.isSafeInteger(matchId) || matchId <= 0)
     throw new HttpError(400, "Invalid match ID.");
@@ -344,25 +407,10 @@ export async function fetchMatchSource(matchId: number): Promise<MatchSource> {
         }
         games.set(g.id, g);
       }
-      const detail = object(e.detail);
-      // Unmapped legacy MP events are returned as `other` with their original text.
-      let eventType = text(detail.type, 80) ?? "unknown";
-      if (
-        eventType === "other" &&
-        e.user_id === null &&
-        e.game == null &&
-        typeof detail.text === "string"
-      ) {
-        const message = detail.text.trim();
-        if (/^(?:DISBAND|(?:The )?match (?:was )?disbanded\.?)$/i.test(message))
-          eventType = "match-disbanded";
-        else if (/^(?:ABANDON|Match abandoned\.?)$/i.test(message))
-          eventType = "match-abandoned";
-      }
       const event = {
         id,
         at: timestamp(e.timestamp),
-        type: eventType,
+        type: matchEventType(e),
         actorOsuId: number(e.user_id, 1),
         gameId: g?.id ?? null,
       };

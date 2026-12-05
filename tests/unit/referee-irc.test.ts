@@ -7,10 +7,36 @@ import {
   confirmsIrcCommand,
   normalizedIrcUsername,
   observedIrcStart,
+  observedIrcReply,
   safeIrcMessages,
   relaySchema,
 } from "../../src/lib/referee-irc-model";
 describe("IRC relay boundary", () => {
+  it("recovers a mid-match reply with a fresh referee echo and no competing IRC command", () => {
+    const at = new Date();
+    const line = (id: string, sender: string, text: string) => ({
+      id,
+      sender,
+      text,
+      at: at.toISOString(),
+    });
+    const command = "!mp mods NF HR";
+    const echo = line("1", "Test_Ref", command);
+    const ack = line(
+      "2",
+      "BanchoBot",
+      "Enabled NoFail, HardRock, disabled FreeMod",
+    );
+    const recovered = (messages: (typeof echo)[], baseline: string[] = []) =>
+      observedIrcReply(messages, baseline, "Test Ref", command, "#mp_123", at);
+    expect(recovered([echo, ack])).toBe(true);
+    expect(recovered([echo, ack], ["1"])).toBe(false);
+    expect(recovered([ack, echo])).toBe(false);
+    expect(
+      recovered([echo, line("3", "Other_Ref", "!mp mods NF HD"), ack]),
+    ).toBe(false);
+    expect(recovered([echo, { ...ack, sender: "Player" }])).toBe(false);
+  });
   it("requires evidence for the same map and ignores a cancelled start", () => {
     const messages = [
       { sender: "Referee", text: "!mp start 10" },
@@ -199,6 +225,8 @@ describe("IRC relay boundary", () => {
     ).toBe(false);
   });
   it.each([
+    ["!mp close", "Closed the match"],
+    ["!mp abort", "Aborted the match!"],
     ["!mp abort", "Aborted the match."],
     ["!mp abort", "aborted the match"],
     ["!mp aborttimer", "Countdown aborted."],

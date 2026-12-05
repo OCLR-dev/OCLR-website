@@ -41,6 +41,7 @@ export const ircQueueSchema = z.discriminatedUnion("action", [
     })
     .strict(),
   z.object({ action: z.literal("sync_selection"), eventId: z.uuid() }).strict(),
+  z.object({ action: z.literal("check_close"), commandId: z.uuid() }).strict(),
   z.object({ action: z.literal("disconnect") }).strict(),
 ]);
 export const relaySchema = z.discriminatedUnion("action", [
@@ -123,6 +124,41 @@ export function allowedIrcCommand(text: string) {
   );
 }
 
+/** Match a projected reply only to a fresh, unambiguous command in this room. */
+export function observedIrcReply(
+  messages: IrcMessage[],
+  baseline: string[],
+  username: string,
+  command: string,
+  target: string,
+  dispatchedAt: Date,
+) {
+  // These operations have exact room replies and no deferred referee writes.
+  if (!/^!mp (?:map |mods |timer |abort$|aborttimer$)/.test(command))
+    return false;
+  let ownEcho = false;
+  for (const message of messages) {
+    if (
+      baseline.includes(message.id) ||
+      Date.parse(message.at) < dispatchedAt.getTime()
+    )
+      continue;
+    if (/^!mp(?:\s|$)/i.test(message.text)) {
+      if (ownEcho) return false;
+      ownEcho =
+        message.text === command &&
+        normalizedIrcUsername(message.sender) ===
+          normalizedIrcUsername(username);
+    } else if (
+      ownEcho &&
+      confirmsIrcCommand(command, target, { ...message, target })
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function observedIrcStart(
   messages: IrcMessage[],
   baseline: string[],
@@ -179,10 +215,11 @@ export function confirmsMap(
     return false;
   if (!/^(?:Beatmap changed to:?|Changed beatmap to) /i.test(evidence.text))
     return false;
+  // A second URL in a map title is not evidence of the selected map.
+  const firstUrl = /https?:\/\/[^\s()[\]<>]+/i.exec(evidence.text)?.[0];
   const linked =
-    /https:\/\/osu\.ppy\.sh\/(?:b|beatmaps)\/([1-9]\d*)(?=[\s\])]|$)/.exec(
-      evidence.text,
-    )?.[1];
+    firstUrl &&
+    /^https:\/\/osu\.ppy\.sh\/(?:b|beatmaps)\/([1-9]\d*)$/.exec(firstUrl)?.[1];
   return linked === map;
 }
 export function safeIrcMessages(messages: IrcMessage[]) {
@@ -235,8 +272,10 @@ export function confirmsIrcCommand(
     normalizedIrcUsername(addref[1]) === normalizedIrcUsername(added[1])
   )
     return true;
+  if (text === "!mp close")
+    return /^Closed the match[.!]?$/i.test(evidence.text);
   if (text === "!mp abort")
-    return /^Aborted the match\.?$/i.test(evidence.text);
+    return /^Aborted the match[.!]?$/i.test(evidence.text);
   if (text === "!mp aborttimer")
     return /^(?:Countdown aborted|Aborted the match start timer)\.?$/i.test(
       evidence.text,

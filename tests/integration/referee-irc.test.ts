@@ -33,6 +33,11 @@ import {
 } from "../../src/app/api/admin/tournaments/[edition]/matches/[fixtureId]/referee/irc/route";
 import { changeRefereeIrcBrowserWrite } from "../../src/lib/referee-irc-browser-contract";
 import { extendedSchemas } from "../../src/lib/extended-read-resources";
+const { checkMp } = vi.hoisted(() => ({ checkMp: vi.fn() }));
+vi.mock("../../src/lib/osu-matches", async (original) => ({
+  ...(await original<typeof import("../../src/lib/osu-matches")>()),
+  matchClosedSince: checkMp,
+}));
 const origin = "https://oclr.example.test";
 vi.mock("../../src/lib/auth/user", async (original) => ({
   ...(await original<typeof import("../../src/lib/auth/user")>()),
@@ -185,6 +190,19 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
         .complete,
     ).toBe(true);
   }
+  it("recovers a timed-out Mods receipt from the room log without a second dispatch", async () => {
+    const text = "!mp mods NF HR";
+    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {action: "queue", text, requestKey: randomUUID()});
+    const command = (await sync()).command!;
+    await sync([{commandId: command.id, status: "sent"}]);
+    await sync([{commandId: command.id, status: "unknown", reason: "reply_timeout"}]);
+    const at = new Date().toISOString();
+    expect((await sync([], [
+      {id: "100", sender: referee.username, text, at},
+      {id: "101", sender: "BanchoBot", text: "Enabled NoFail, HardRock, disabled FreeMod", at},
+    ])).command).toBeNull();
+    expect((await refereeIrcView(referee, "test-cup", fixtureId)).commands).toMatchObject([{id: command.id, status: "confirmed", recordError: null}]);
+  });
   it("only queues close after the series is complete and never dispatches it twice", async () => {
     await expect(closeRequest()).rejects.toMatchObject({ status: 409 });
     await finishSeries();
@@ -196,6 +214,30 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
     expect((await sync()).command).toBeNull();
     await sync([{ commandId: command.id, status: "sent" }]);
     expect((await sync()).command).toBeNull();
+    await refereeIrcRelay(actor, fixtureId, {
+      action: "disconnect",
+      connectionId,
+    });
+    const check = () =>
+      refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {
+        action: "check_close",
+        commandId: command.id,
+      });
+    checkMp
+      .mockReset()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    expect((await check()).commands.at(-1)?.status).toBe("unknown");
+    await check();
+    expect(checkMp).toHaveBeenCalledTimes(1);
+    expect(checkMp).toHaveBeenCalledWith(123, expect.any(Date));
+    await db()
+      .update(refereeIrcCommands)
+      .set({ mpCloseCheckedAt: new Date(Date.now() - 16000) })
+      .where(eq(refereeIrcCommands.id, command.id));
+    expect((await check()).commands.at(-1)?.status).toBe("confirmed");
+    await check();
+    expect(checkMp).toHaveBeenCalledTimes(2);
     expect(
       (await refereeIrcView(referee, "test-cup", fixtureId)).commands.filter(
         (c) => c.text === "!mp close",

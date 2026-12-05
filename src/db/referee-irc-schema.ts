@@ -71,6 +71,7 @@ export const refereeIrcCommands = pgTable(
       .notNull()
       .defaultNow(),
     dispatchedAt: timestamp("dispatched_at", { withTimezone: true }),
+    mpCloseCheckedAt: timestamp("mp_close_checked_at", { withTimezone: true }),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
   },
   (t) => [

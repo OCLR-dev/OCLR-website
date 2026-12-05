@@ -1,5 +1,16 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray, ne, notLike, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  notLike,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
   refereeIrcCommands as commands,
@@ -8,6 +19,7 @@ import {
 import { assertOperationalEdition } from "./archive-guard";
 import type { User } from "./auth/sessions";
 import { assertCapability } from "./auth/staff";
+import { matchClosedSince } from "./osu-matches";
 import { HttpError } from "./http-error";
 import { refereeCommands } from "./referee-commands";
 import { changeRefereeIrcBrowserWrite } from "./referee-irc-browser-contract";
@@ -20,6 +32,7 @@ import {
   isIrcConnected,
   readLatestIrcConnection,
   readRefereeIrcState,
+  refereeIrcView,
 } from "./referee-irc-reads";
 import {
   assertRefereeRoomClosable,
@@ -52,6 +65,62 @@ export async function refereeIrcBrowserCommand(
   const parsed = changeRefereeIrcBrowserWrite.request.safeParse(input);
   if (!parsed.success) throw new HttpError(400, "Invalid IRC command request.");
   const action = parsed.data;
+  if (action.action === "check_close") {
+    const eligible = and(
+      eq(commands.id, action.commandId),
+      eq(commands.fixtureId, fixtureId),
+      eq(commands.text, "!mp close"),
+      isNotNull(commands.dispatchedAt),
+      inArray(commands.status, ["sending", "sent", "unknown"]),
+    );
+    const claim = await db().transaction(async (tx) => {
+      await assertRefereeAccess(tx, actor, slug, fixtureId, true);
+      await assertOperationalEdition(slug, tx);
+      // The command's saved target identifies the MP link even after disconnect.
+      const [row] = await tx
+        .update(commands)
+        .set({ mpCloseCheckedAt: new Date() })
+        .where(
+          and(
+            eligible,
+            or(
+              isNull(commands.mpCloseCheckedAt),
+              lt(commands.mpCloseCheckedAt, new Date(Date.now() - 15000)),
+            ),
+          ),
+        )
+        .returning({
+          target: commands.target,
+          dispatchedAt: commands.dispatchedAt,
+        });
+      return row;
+    });
+    const room = claim && /^#mp_([1-9]\d*)$/.exec(claim.target);
+    if (room && claim.dispatchedAt) {
+      let closed = false;
+      try {
+        closed = await matchClosedSince(Number(room[1]), claim.dispatchedAt);
+      } catch (error) {
+        if (!(error instanceof HttpError)) throw error;
+        // Missing or temporarily unavailable MP history can be checked again.
+      }
+      if (closed)
+        await db().transaction(async (tx) => {
+          await lockRefereeIrc(tx);
+          await assertRefereeAccess(tx, actor, slug, fixtureId, true);
+          await assertOperationalEdition(slug, tx);
+          await tx
+            .update(commands)
+            .set({
+              status: "confirmed",
+              confirmedAt: new Date(),
+              recordError: null,
+            })
+            .where(eligible);
+        });
+    }
+    return refereeIrcView(actor, slug, fixtureId);
+  }
   return db().transaction(async (tx) => {
     await lockRefereeIrc(tx);
     await assertRefereeAccess(tx, actor, slug, fixtureId, true);

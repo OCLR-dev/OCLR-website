@@ -462,6 +462,7 @@
         "actions": [
           "queue",
           "sync_selection",
+          "check_close",
           "disconnect"
         ],
         "consumers": [
