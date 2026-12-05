@@ -1169,6 +1169,30 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
       requestKey: randomUUID(),
       text: "!mp make Synthetic match",
     };
+    // A definite pre-write rejection permits a fresh explicit attempt on this connection.
+    const rejected = { ...request, requestKey: randomUUID() };
+    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, rejected);
+    const declined = (await sync()).command!;
+    await refereeIrcRelay(actor, fixtureId, {
+      action: "sync",
+      connectionId,
+      sequence: ++seq,
+      projection: { status: "connected", messages: [] },
+      receipts: [
+        {
+          commandId: declined.id,
+          status: "failed",
+          reason: "make_previous_open",
+        },
+      ],
+    });
+    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, rejected);
+    expect((await sync()).command).toBeNull();
+    expect(
+      (await refereeIrcView(referee, "test-cup", fixtureId)).commands.find(
+        (c) => c.id === declined.id,
+      )?.recordError,
+    ).toBe("relay:make_previous_open");
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, request);
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, request);
     const first = await sync();

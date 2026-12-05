@@ -110,7 +110,15 @@ export class LocalIrcClient {
             this.pending = undefined;
             clearTimeout(pending.timeout);
             if (view) pending.resolve(view);
-            else pending.reject(new Error("Command rejected"));
+            else
+              pending.reject(
+                new Error(
+                  typeof m.reason === "string" &&
+                    /^make_[a-z_]+$/.test(m.reason)
+                    ? "relay:" + m.reason
+                    : "Command rejected",
+                ),
+              );
           } else throw Error();
         })
         .catch(() => this.close());

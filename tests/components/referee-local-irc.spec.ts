@@ -134,6 +134,35 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
   await page.getByLabel("IRC command", { exact: true }).fill("!mp timer 90");
   await page.getByRole("button", { name: "Send to local IRC" }).click();
   await expect.poll(() => writes).toEqual(["!mp timer 90"]);
+  const make = "!mp make OCLR S11: (紅隊) vs (藍隊)";
+  for (const socket of desktop.clients) {
+    socket.send(
+      JSON.stringify({
+        type: "state",
+        view: {
+          ...view,
+          connection: { ...connection, roomId: 0 },
+          commands: [
+            {
+              id: id(403),
+              requestKey: id(404),
+              text: make,
+              target: "BanchoBot",
+              createdAt: new Date().toISOString(),
+              status: "failed",
+              recordError: "relay:make_previous_open",
+              automation: null,
+            },
+          ],
+        },
+      }),
+    );
+  }
+  await expect(
+    page.getByText(
+      "The previous MP room is still open. Close it before creating another room.",
+    ),
+  ).toBeVisible();
   expect(cloud).toBe(0);
   await page.getByRole("button", { name: "Disconnect relay" }).click();
   await method.selectOption("https");
