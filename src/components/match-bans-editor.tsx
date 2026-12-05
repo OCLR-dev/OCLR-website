@@ -1,7 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { compareMappoolSlots, slotLabel } from "@/lib/mappool-model";
+import {
+  compareMappoolSlots,
+  mappoolSlotOrder,
+  slotLabel,
+  type MappoolCategory,
+} from "@/lib/mappool-model";
 import type { MatchBan } from "@/lib/match-model";
 import { modCategoryFromLabel } from "@/lib/mod-category";
 import type { MatchReview } from "@/lib/result-review";
@@ -26,12 +32,14 @@ export function MatchBansSummary({
   const label = (ban: MatchBan) => ban.slot || ban.category;
   return (
     <p className="small muted">
-      {tr("Banned beatmaps")}:{" "}
-      {home.name} ({homeBans.map(label).join(", ") || tr("None")}) ·{" "}
-      {away.name} ({awayBans.map(label).join(", ") || tr("None")})
+      {tr("Banned beatmaps")}: {home.name} (
+      {homeBans.map(label).join(", ") || tr("None")}) · {away.name} (
+      {awayBans.map(label).join(", ") || tr("None")})
     </p>
   );
 }
+
+type ModFilter = "ALL" | "UNPLAYED" | MappoolCategory;
 
 export function MatchBansEditor({
   pool,
@@ -42,6 +50,8 @@ export function MatchBansEditor({
   disabled = false,
   heading,
   description,
+  refereeBans,
+  onImportRefereeBans,
 }: {
   pool: MatchReview["context"]["pool"];
   teams: MatchReview["context"]["teams"];
@@ -51,10 +61,32 @@ export function MatchBansEditor({
   disabled?: boolean;
   heading?: string;
   description?: string;
+  refereeBans?: readonly MatchBan[];
+  onImportRefereeBans?: () => void;
 }) {
   const tr = useAppTranslations();
+  const [modFilter, setModFilter] = useState<ModFilter>("ALL");
   const [home, away] = teams;
   const entries = pool ? pool.entries.toSorted(compareMappoolSlots) : [];
+
+  const availableCategories = mappoolSlotOrder.filter((category) =>
+    entries.some((entry) => entry.category === category),
+  );
+  const unplayedCount = entries.filter(
+    (entry) =>
+      entry.category.toUpperCase() !== "TB" &&
+      !playedBeatmapIds.has(entry.beatmapId),
+  ).length;
+
+  const filteredEntries = entries.filter((entry) => {
+    if (modFilter === "ALL") return true;
+    if (modFilter === "UNPLAYED")
+      return (
+        entry.category.toUpperCase() !== "TB" &&
+        !playedBeatmapIds.has(entry.beatmapId)
+      );
+    return entry.category === modFilter;
+  });
 
   function toggleBan(
     entry: NonNullable<MatchReview["context"]["pool"]>["entries"][number],
@@ -98,6 +130,19 @@ export function MatchBansEditor({
   const awayBans = bans.filter((ban) => ban.teamId === away.id);
   const label = (ban: MatchBan) => ban.slot || ban.category;
 
+  const usableRefereeBans =
+    refereeBans?.filter((ban) => !playedBeatmapIds.has(ban.beatmapId)) ?? [];
+  const showRefereeImport =
+    !disabled && Boolean(onImportRefereeBans) && usableRefereeBans.length > 0;
+  const refHomeLabels = usableRefereeBans
+    .filter((ban) => ban.teamId === home.id)
+    .map(label)
+    .join(", ");
+  const refAwayLabels = usableRefereeBans
+    .filter((ban) => ban.teamId === away.id)
+    .map(label)
+    .join(", ");
+
   return (
     <section className={styles.banEditor}>
       <div className={styles.banEditorHead}>
@@ -110,20 +155,87 @@ export function MatchBansEditor({
               )}
           </p>
         </div>
-        {!disabled && bans.length > 0 && (
-          <button
-            className="button secondary"
-            type="button"
-            onClick={() => onChange([])}
-          >
-            {tr("Clear bans")}
-          </button>
-        )}
+        <div className={styles.banHeadActions}>
+          {showRefereeImport && (
+            <button
+              className={`button ${styles.compactActionBtn}`}
+              type="button"
+              onClick={onImportRefereeBans}
+            >
+              {tr("Import referee bans ({value0})", {
+                value0: usableRefereeBans.length,
+              })}
+            </button>
+          )}
+          {!disabled && bans.length > 0 && (
+            <button
+              className={`secondary ${styles.compactActionBtn}`}
+              type="button"
+              onClick={() => onChange([])}
+            >
+              {tr("Clear bans")}
+            </button>
+          )}
+        </div>
       </div>
 
-      {entries.length > 0 ? (
+      {showRefereeImport && bans.length === 0 && (
+        <div className={styles.refBanBanner} role="status">
+          <span>
+            {tr(
+              "Referee session recorded {value0} banned maps ({value1} / {value2}). Use the import button to pre-fill them.",
+              {
+                value0: usableRefereeBans.length,
+                value1: refHomeLabels || tr("None"),
+                value2: refAwayLabels || tr("None"),
+              },
+            )}
+          </span>
+        </div>
+      )}
+
+      {entries.length > 0 && (
+        <div className={styles.modFilterBar} role="group" aria-label={tr("Filter pool maps")}>
+          <button
+            type="button"
+            className={`secondary ${styles.filterPill}`}
+            aria-pressed={modFilter === "ALL"}
+            onClick={() => setModFilter("ALL")}
+          >
+            {tr("All ({value0})", { value0: entries.length })}
+          </button>
+          {availableCategories.map((category) => {
+            const count = entries.filter(
+              (entry) => entry.category === category,
+            ).length;
+            return (
+              <button
+                key={category}
+                type="button"
+                className={`secondary ${styles.filterPill}`}
+                aria-pressed={modFilter === category}
+                onClick={() => setModFilter(category)}
+              >
+                {`${category} (${count})`}
+              </button>
+            );
+          })}
+          {unplayedCount > 0 && unplayedCount < entries.length && (
+            <button
+              type="button"
+              className={`secondary ${styles.filterPill}`}
+              aria-pressed={modFilter === "UNPLAYED"}
+              onClick={() => setModFilter("UNPLAYED")}
+            >
+              {tr("Unplayed only ({value0})", { value0: unplayedCount })}
+            </button>
+          )}
+        </div>
+      )}
+
+      {filteredEntries.length > 0 ? (
         <div className={styles.banPickerGrid}>
-          {entries.map((entry) => {
+          {filteredEntries.map((entry) => {
             const slot = slotLabel(entry.category, entry.position);
             const isTb = entry.category.toUpperCase() === "TB";
             const isPlayed = playedBeatmapIds.has(entry.beatmapId);
@@ -179,7 +291,7 @@ export function MatchBansEditor({
                 <div className={styles.banPoolActions}>
                   <button
                     type="button"
-                    className={styles.banToggleBtn}
+                    className={`secondary ${styles.banToggleBtn}`}
                     data-side="home"
                     aria-pressed={side === "home"}
                     disabled={locked}
@@ -189,7 +301,7 @@ export function MatchBansEditor({
                   </button>
                   <button
                     type="button"
-                    className={styles.banToggleBtn}
+                    className={`secondary ${styles.banToggleBtn}`}
                     data-side="away"
                     aria-pressed={side === "away"}
                     disabled={locked}

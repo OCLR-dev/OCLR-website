@@ -1,5 +1,3 @@
-import { displayTimeZone } from "@/lib/edition-time";
-import { competitionStageLabel } from "@/lib/competition-stage";
 import Link from "next/link";
 import { MatchReviewPanel } from "@/components/match-review";
 import { MatchSourceCompletion } from "@/components/match-source-completion";
@@ -19,7 +17,6 @@ import { remotePage } from "@/lib/remote-page";
 import { matchReview } from "@/lib/result-review";
 import { canViewStreaming } from "@/lib/streaming-staff";
 import { streamingWorkspace } from "@/lib/streaming-workspace";
-import styles from "./fixture-overview.module.css";
 
 export async function generateMetadata() {
   const tr = await getAppTranslations();
@@ -125,65 +122,24 @@ async function Issue271Page({
         data.result?.publishedRevision != null,
     );
     const nextStart = nextFixtureStart([{ ...data.fixture, status }]);
+    const streamingFixture = streaming?.fixtures[0];
+    const streamingSummary = streamingFixture
+      ? {
+          streamerName: streamingFixture.assignment?.username ?? null,
+          commentatorCount: streamingFixture.commentators.length,
+          hasVod: Boolean(streamingFixture.vodUrl),
+        }
+      : undefined;
     return (
       <>
         {nextStart !== null && <RefreshAt time={nextStart} />}
-        <PageHeading
-          eyebrow={tr("{value0} STAGE / {value1}", {
-            value0: tr(competitionStageLabel(data.round.stage)),
-            value1: data.round.name,
-          })}
-          title={data.fixture.label}
-        >
-          {data.teams.map((t) => t.name).join(" vs ")} ·{" "}
-          {status === "in_progress"
-            ? tr("In progress")
-            : status === "ended"
-              ? tr("Ended")
-              : tr(status)}
-        </PageHeading>
-        <div className={`panel ${styles.overview}`}>
-          <div className={styles.layout}>
-            <dl className={styles.details}>
-              <div>
-                <dt>{tr("Match time")}</dt>
-                <dd>
-                  {data.fixture.scheduledAt ? (
-                    <time
-                      dateTime={new Date(
-                        data.fixture.scheduledAt,
-                      ).toISOString()}
-                    >
-                      {formatDate(
-                        data.fixture.scheduledAt,
-                        data.fixture.timeZone,
-                        tr.locale,
-                      )}
-                    </time>
-                  ) : (
-                    <>
-                      {tr("TBA")} · {displayTimeZone(data.fixture.timeZone)}
-                    </>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>{tr("Mappool")}</dt>
-                <dd>{data.pool?.name ?? tr("No mappool associated")}</dd>
-              </div>
-            </dl>
-            <div className={styles.action}>
-              <Link
-                className="button"
-                href={`/admin/tournaments/${edition}/matches/${fixtureId}/referee`}
-              >
-                {tr("Referee panel")}
-              </Link>
-            </div>
-          </div>
-        </div>
-        {streamingPanel}
-        <MatchReviewPanel data={review} slug={edition} />
+        <MatchReviewPanel
+          data={review}
+          slug={edition}
+          matchStatus={status}
+          streamingPanel={streamingPanel}
+          streamingSummary={streamingSummary}
+        />
       </>
     );
   });
