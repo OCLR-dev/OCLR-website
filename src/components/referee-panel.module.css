@@ -663,7 +663,8 @@
   flex-direction: column;
   gap: 0.5rem;
   min-width: 0;
-  max-height: calc(100dvh - var(--referee-header-height) - 4.75rem);
+  height: calc(100dvh - var(--referee-header-height) - 1.25rem);
+  max-height: calc(100dvh - var(--referee-header-height) - 1.25rem);
   margin-block-start: 0;
   padding: 0.88rem 0.95rem;
   overflow: auto;
@@ -693,6 +694,7 @@
   outline-offset: 2px;
 }
 .irc > header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -707,9 +709,8 @@
   font-size: var(--text-heading);
 }
 .ircLog {
-  flex: 1 1 6.5rem;
-  min-height: 4.5rem;
-  max-height: 14rem;
+  flex: 1 1 8rem;
+  min-height: 6rem;
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--site-border);
@@ -738,6 +739,7 @@
   white-space: pre-wrap;
 }
 .ircComposer {
+  flex: none;
   display: grid;
   gap: 0.375rem;
   scroll-margin-top: var(--referee-anchor-offset);
@@ -765,6 +767,7 @@
   transform: none;
 }
 .ircQuick {
+  flex: none;
   display: grid;
   gap: 0.42rem;
   border-top: 1px solid var(--site-border);
@@ -791,6 +794,7 @@
   gap: 0.3rem;
 }
 .ircSessionControls {
+  flex: none;
   display: grid;
   gap: 0.45rem;
 }
@@ -1059,6 +1063,7 @@
     overscroll-behavior: contain;
   }
   .ircLog {
+    min-height: 4rem;
     padding-block: 0.25rem;
   }
   .ircQuick {
