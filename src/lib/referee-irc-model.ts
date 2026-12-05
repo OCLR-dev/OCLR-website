@@ -41,6 +41,7 @@ export const ircQueueSchema = z.discriminatedUnion("action", [
     })
     .strict(),
   z.object({ action: z.literal("sync_selection"), eventId: z.uuid() }).strict(),
+  z.object({ action: z.literal("check_close"), commandId: z.uuid() }).strict(),
   z.object({ action: z.literal("disconnect") }).strict(),
 ]);
 export const relaySchema = z.discriminatedUnion("action", [
@@ -235,8 +236,10 @@ export function confirmsIrcCommand(
     normalizedIrcUsername(addref[1]) === normalizedIrcUsername(added[1])
   )
     return true;
+  if (text === "!mp close")
+    return /^Closed the match[.!]?$/i.test(evidence.text);
   if (text === "!mp abort")
-    return /^Aborted the match\.?$/i.test(evidence.text);
+    return /^Aborted the match[.!]?$/i.test(evidence.text);
   if (text === "!mp aborttimer")
     return /^(?:Countdown aborted|Aborted the match start timer)\.?$/i.test(
       evidence.text,

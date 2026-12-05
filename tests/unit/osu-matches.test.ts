@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { osuApi } from "../../src/lib/osu-api";
-import { fetchMatchSource, parseMatchId } from "../../src/lib/osu-matches";
+import {
+  fetchMatchSource,
+  matchClosedSince,
+  parseMatchId,
+} from "../../src/lib/osu-matches";
 import { compareMatchSources } from "../../src/lib/match-source";
 import { OPEN_MATCH_WARNING } from "../../src/lib/match-model";
 import { HttpError } from "../../src/lib/http";
@@ -13,6 +17,32 @@ import {
 vi.mock("../../src/lib/osu-api", () => ({ osuApi: vi.fn() }));
 beforeEach(() => vi.mocked(osuApi).mockReset());
 describe("official MP history normalization", () => {
+  it("checks the target room's closure after dispatch using the latest page", async () => {
+    const page = syntheticPage([]);
+    const sent = new Date("2020-01-01T23:58:59.900Z");
+    const check = () => matchClosedSince(syntheticMatchId, sent);
+    vi.mocked(osuApi).mockResolvedValueOnce(page);
+    expect(await check()).toBe(true);
+    expect(osuApi).toHaveBeenCalledWith(`/matches/${syntheticMatchId}`);
+    for (const match of [
+      { ...page.match, id: syntheticMatchId + 1 },
+      { ...page.match, end_time: null },
+      { ...page.match, end_time: "2020-01-01T20:00:00Z" },
+    ]) {
+      vi.mocked(osuApi).mockResolvedValueOnce({ ...page, match });
+      expect(await check()).toBe(false);
+    }
+    const event = {
+      ...syntheticEvent(8),
+      timestamp: page.match.end_time,
+      detail: { type: "match-disbanded" },
+    };
+    vi.mocked(osuApi).mockResolvedValueOnce({
+      ...syntheticPage([event]),
+      match: { ...page.match, end_time: null },
+    });
+    expect(await check()).toBe(true);
+  });
   it("retains legacy and modern hit counts without replacing unavailable values with zero", async () => {
     const game = syntheticApiGame(1);
     const scores = game.scores.map((s, i) => ({

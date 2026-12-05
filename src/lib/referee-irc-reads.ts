@@ -38,10 +38,14 @@ export async function refereeIrcRoomId(reader: Reader, fixtureId: string) {
     : null;
 }
 /** Derive expiry on saved-only reads even when the desktop never polls again. */
-export function observedIrcCommandStatus(command: typeof commands.$inferSelect) {
+export function observedIrcCommandStatus(
+  command: typeof commands.$inferSelect,
+) {
+  // Dependent steps are queued together and must wait for their predecessors.
+  const queueLifetime = command.automation?.predecessorId ? 120_000 : 30_000;
   if (
     command.status === "queued" &&
-    Date.now() - command.createdAt.getTime() > 30_000
+    Date.now() - command.createdAt.getTime() > queueLifetime
   )
     return "failed";
   if (
@@ -89,6 +93,11 @@ export async function readRefereeIrcState(
       target: r.target,
       status: observedIrcCommandStatus(r),
       recordError: r.recordError,
+      ...(r.text === "!mp close" &&
+      r.dispatchedAt &&
+      ["sending", "sent", "unknown"].includes(r.status)
+        ? { awaitingMpClosure: true as const }
+        : {}),
       automation: r.automation,
       createdAt: r.createdAt.toISOString(),
     })),

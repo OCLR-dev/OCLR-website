@@ -1,0 +1,1 @@
+ALTER TABLE "referee_irc_commands" ADD COLUMN "mp_close_checked_at" timestamp with time zone;

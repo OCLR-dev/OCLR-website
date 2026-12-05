@@ -270,7 +270,11 @@ export async function refereeIrcRelay(
         }
         await tx
           .update(commands)
-          .set({ status: "confirmed", confirmedAt: new Date() })
+          .set(
+            command.text === "!mp close"
+              ? { status: "sent" }
+              : { status: "confirmed", confirmedAt: new Date() },
+          )
           .where(eq(commands.id, command.id));
       } else
         await tx

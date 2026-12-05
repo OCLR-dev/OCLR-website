@@ -166,6 +166,36 @@ export function RefereeIrc({
       clearTimeout(timer);
     };
   }, [endpoint, simulation]);
+  const pendingCloseId =
+    relay?.workspace.canRecord &&
+    relay.commands.findLast((command) => command.awaitingMpClosure)?.id;
+  useEffect(() => {
+    if (simulation || !pendingCloseId) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function checkClose() {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "check_close",
+            commandId: pendingCloseId,
+          }),
+          signal: controller.signal,
+        });
+        if ([401, 403, 404].includes(response.status)) return;
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      if (!controller.signal.aborted) timer = setTimeout(checkClose, 15000);
+    }
+    timer = setTimeout(checkClose, 1500);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [endpoint, pendingCloseId, simulation]);
   const syncQueue = useRef(syncEvents);
   syncQueue.current = syncEvents;
   const syncDone = useRef(new Set<string>()),
@@ -576,10 +606,23 @@ export function RefereeIrc({
                 {relay.commands.map((command) => (
                   <div className={styles.ircMessage} key={command.id}>
                     <code>{command.text}</code>
-                    <small>{statusLabels[command.status]}</small>
+                    <small>
+                      {command.text === "!mp close" &&
+                      command.status === "confirmed"
+                        ? tr("MP link confirms room closure")
+                        : statusLabels[command.status]}
+                    </small>
+                    {command.id === pendingCloseId && (
+                      <small>{tr("Checking room closure via MP link")}</small>
+                    )}
                     {command.recordError &&
                       failureReasons[command.recordError] && (
-                        <small>{failureReasons[command.recordError]}</small>
+                        <small>
+                          {command.status === "unknown" &&
+                          command.recordError === "relay:target_changed"
+                            ? failureReasons["relay:reply_timeout"]
+                            : failureReasons[command.recordError]}
+                        </small>
                       )}
                   </div>
                 ))}

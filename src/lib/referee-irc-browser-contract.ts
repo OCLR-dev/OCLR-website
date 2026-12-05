@@ -35,6 +35,7 @@ const commands = z
         "record_failed",
       ]),
       recordError: z.string().nullable(),
+      awaitingMpClosure: z.literal(true).optional(),
       automation: z
         .object({
           eventId: z.uuid(),
@@ -68,7 +69,7 @@ export const changeRefereeIrcBrowserWrite = {
   summary:
     "Queue or synchronize a referee IRC command, or disconnect the relay",
   description:
-    "Requires a browser session, record_results and current fixture access. Queue accepts one allowed command for the current relay and deduplicates matching request keys. Sync_selection queues a plan for an eligible saved BP event owned by the caller and requires a connected relay with bpSync. Disconnect revokes the current connection. The response reports queue state and confirmation, including cases where a command was sent but could not be recorded in the referee workspace.",
+    "Requires a browser session, record_results and current fixture access. Queue accepts one allowed command for the current relay and deduplicates matching request keys. Sync_selection queues a plan for an eligible saved BP event owned by the caller and requires a connected relay with bpSync. Check_close checks the saved target of a dispatched close against official osu! match history, including after IRC disconnects. Disconnect revokes the current connection. The response reports queue state and confirmation, including cases where a command was sent but could not be recorded in the referee workspace.",
   successStatus: 200,
   successDescription:
     "Current relay connection, IRC messages, command receipts and referee workspace.",

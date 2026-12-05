@@ -199,6 +199,8 @@ describe("IRC relay boundary", () => {
     ).toBe(false);
   });
   it.each([
+    ["!mp close", "Closed the match"],
+    ["!mp abort", "Aborted the match!"],
     ["!mp abort", "Aborted the match."],
     ["!mp abort", "aborted the match"],
     ["!mp aborttimer", "Countdown aborted."],
