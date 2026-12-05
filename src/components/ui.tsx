@@ -21,16 +21,25 @@ export function Badge({ children }: { children: ReactNode }) {
 export function PageHeading({
   eyebrow,
   title,
+  info,
   children,
 }: {
   eyebrow?: ReactNode;
   title: string;
+  info?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <header className="page-heading">
       {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      <h1>{title}</h1>
+      {info ? (
+        <div className="page-heading-title">
+          <h1>{title}</h1>
+          {info}
+        </div>
+      ) : (
+        <h1>{title}</h1>
+      )}
       {children && <p className="muted">{children}</p>}
     </header>
   );

@@ -1,5 +1,325 @@
 .board {
   width: 100%;
+  min-width: 0;
+}
+
+.viewToolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-block: 1rem 0.75rem;
+}
+
+.board .viewToolbar .viewControl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.viewControl button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.tableScroll {
+  border-color: var(--site-border);
+  background: var(--site-surface);
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  min-width: 75rem;
+  table-layout: fixed;
+  font-size: var(--text-support);
+  font-variant-numeric: tabular-nums;
+  color: var(--site-foreground);
+}
+
+/* Leave the remaining width evenly divided between the statistical columns. */
+.table .rankColumn {
+  width: 2.5rem;
+}
+
+.table col[data-column="uid"] {
+  width: 4.75rem;
+}
+
+.table col[data-column="player"] {
+  width: 10rem;
+}
+
+.table col[data-column="pp"] {
+  width: 4.25rem;
+}
+
+.table col[data-column="type"] {
+  width: 7rem;
+}
+
+.table :is(th, td) {
+  padding: 0.5rem 0.375rem;
+  border-bottom: 1px solid var(--site-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table [data-column="pp"],
+.table [data-column="pp"] ~ :is(th, td) {
+  text-align: left;
+}
+
+.table thead th {
+  padding-block: 0;
+  text-align: left;
+  color: var(--site-muted);
+  background: var(--site-raised);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.table tbody tr {
+  background: var(--site-surface);
+}
+
+.table tbody tr:nth-child(even) {
+  background: var(--site-raised);
+}
+
+.table tbody tr:is(:hover, :focus-within) {
+  background: var(--site-tint);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table td[data-active] {
+  color: var(--site-accent-strong);
+  font-weight: 700;
+}
+
+.table .rankCell {
+  color: var(--site-muted);
+  text-align: center;
+}
+
+.table .playerCell {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  background: inherit;
+  box-shadow: 1px 0 var(--site-border);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.table thead .playerCell {
+  background: var(--site-raised);
+  z-index: 2;
+}
+
+.playerLink {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2rem;
+  color: var(--site-foreground);
+  font-size: var(--text-support);
+  font-weight: 600;
+}
+
+.playerLink > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.playerLink :global(.avatar) {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  font-size: var(--text-label);
+}
+
+/* Table sort controls stay flat even when a site appearance styles buttons. */
+:global(.themed-site) .board .table thead th > button.tableSort,
+:global(.themed-site)
+  .board
+  .table
+  thead
+  th
+  > button.tableSort:is(:hover, :focus-visible, :active) {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  text-decoration: none;
+  transform: none;
+  filter: none;
+  transition: none;
+  cursor: pointer;
+}
+
+:global(.themed-site) .board .table thead th.playerCell > button.tableSort {
+  justify-content: flex-start;
+}
+
+:global(.themed-site)
+  .board
+  .table
+  thead
+  th
+  > button.tableSort:is(:hover, :focus-visible),
+:global(.themed-site) .board .table thead th[aria-sort] > button.tableSort {
+  color: var(--site-accent-strong);
+}
+
+:global(.themed-site)
+  .board
+  .table
+  thead
+  th
+  > button.tableSort:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -2px;
+}
+
+:global(.themed-site) .board .table thead th > button.tableSort::before,
+:global(.themed-site) .board .table thead th > button.tableSort::after {
+  content: none;
+  display: none;
+}
+
+.tableSort > span:first-of-type {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.tableSort svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.tableArrow {
+  flex: none;
+  font-size: 0.6rem;
+  color: var(--site-muted);
+}
+
+/* Keep copy controls as text links across site appearances. */
+:global(.themed-site) .board .table button.uidCopy,
+:global(.themed-site)
+  .board
+  .table
+  button.uidCopy:is(:hover, :focus-visible, :active) {
+  appearance: none;
+  display: inline;
+  min-width: 0;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: none;
+  text-decoration: none;
+  transform: none;
+  filter: none;
+  cursor: pointer;
+}
+
+:global(.themed-site)
+  .board
+  .table
+  button.uidCopy:is(:hover, :focus-visible) {
+  color: var(--site-accent-strong);
+  text-decoration: underline;
+}
+
+:global(.themed-site) .board .table button.uidCopy:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
+}
+
+:global(.themed-site) .board .table button.uidCopy::before,
+:global(.themed-site) .board .table button.uidCopy::after {
+  content: none;
+  display: none;
+}
+
+.copyError {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: var(--text-label);
+}
+
+.classification {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.classificationLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.classification > span:last-child {
+  flex: none;
+  color: var(--site-muted);
+  font-size: var(--text-label);
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+  padding-block: 1rem;
+}
+
+@media (max-width: 640px) {
+  .viewToolbar {
+    justify-content: stretch;
+  }
+
+  .viewControl {
+    width: 100%;
+  }
+
+  .viewControl button {
+    flex: 1;
+  }
 }
 
 /* A compact version of the old table header: one sort control per column,
@@ -95,10 +415,6 @@
 .list {
   display: flex;
   flex-direction: column;
-}
-
-.sentinel {
-  height: 1px;
 }
 
 @media (max-width: 640px) {

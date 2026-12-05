@@ -12,7 +12,7 @@ type RankingSources = Record<RankingKind, string>;
 // Bump the corresponding version when a projection or its stored shape changes.
 const careerPolicy = 1;
 const beatmapPolicy = {
-  version: 1,
+  version: 2,
   fittedDifficulty: FITTED_DIFFICULTY_POLICY,
   artwork: archiveContentHash(archiveBeatmaps.maps),
 };
@@ -52,6 +52,7 @@ export async function rankingSnapshotSources(
       SELECT p.id, p.edition_slug, p.name, r.name AS round_name, r.position, s.kind,
              m.id AS entry_id, m.beatmap_id, m.category, m.position AS slot_position,
              m.metadata->'setId' AS set_id, m.metadata->'title' AS title,
+              m.metadata->'artist' AS artist,
              m.metadata->'difficulty' AS difficulty, m.metadata->'stars' AS stars
       FROM mappools p JOIN editions e ON e.slug = p.edition_slug
       JOIN tournament_rounds r ON r.id = p.round_id

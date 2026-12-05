@@ -1,5 +1,5 @@
 import { EmptyState, PageHeading } from "@/components/ui";
-import { InfoNote } from "@/components/info-note";
+import { InfoHint } from "@/components/info-hint";
 import type {
   CareerStatKey,
   PlayerCareerRankCardData,
@@ -155,38 +155,42 @@ async function CareerContent() {
   return (
     <div className={`container page ${styles.page}`}>
       <RankingContext current="career" />
-      <PageHeading title={tr("Career leaderboard")}>
+      <PageHeading
+        title={tr("Career leaderboard")}
+        info={
+          <InfoHint label={tr("Explanation")}>
+            <p className="muted small">
+              {tr(
+                "Championships, runner-up and third place follow each edition's published final placements. Map places rank every counted score on the map.",
+              )}
+            </p>
+            <p className="muted small">
+              {tr(
+                "Maps won, maps lost and map win rate follow the map result for the player's team. Average accuracy only includes counted maps with a recorded accuracy.",
+              )}
+            </p>
+            <p className="muted small">
+              {tr(
+                "Tournament appearances count editions with a published roster. Longest win streak counts consecutive series wins across editions.",
+              )}
+            </p>
+          </InfoHint>
+        }
+      >
         {tr("Tournament and map career totals built from published results.")}
       </PageHeading>
-      <InfoNote>
+      {data.state === "ready" && (
         <p className="muted small">
-          {tr(
-            "Championships, runner-up and third place follow each edition's published final placements. Map places rank every counted score on the map.",
-          )}
+          {tr("{value0} players · {value1} editions", {
+            value0: data.players.length,
+            value1: data.editions,
+          })}
+          {data.unavailableEditions.length > 0 &&
+            ` · ${tr("{value0} editions unavailable", {
+              value0: data.unavailableEditions.length,
+            })}`}
         </p>
-        <p className="muted small">
-          {tr(
-            "Maps won, maps lost and map win rate follow the map result for the player's team. Average accuracy only includes counted maps with a recorded accuracy.",
-          )}
-        </p>
-        <p className="muted small">
-          {tr(
-            "Tournament appearances count editions with a published roster. Longest win streak counts consecutive series wins across editions.",
-          )}
-        </p>
-        {data.state === "ready" && (
-          <p className="muted small">
-            {tr("{value0} players · {value1} editions", {
-              value0: data.players.length,
-              value1: data.editions,
-            })}
-            {data.unavailableEditions.length > 0 &&
-              ` · ${tr("{value0} editions unavailable", {
-                value0: data.unavailableEditions.length,
-              })}`}
-          </p>
-        )}
-      </InfoNote>
+      )}
       {data.state === "pending" ? (
         <EmptyState title={tr("Leaderboard calculation pending")}>
           {tr(

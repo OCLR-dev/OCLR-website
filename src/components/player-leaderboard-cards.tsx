@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
+import { copyTextToClipboard } from "@/lib/clipboard";
+import { playerClassLabels } from "@/lib/player-class-labels";
+import { formatStat } from "@/lib/stat-format";
+import { Avatar } from "./avatar";
 import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
 import { classRules, type PlayerClass } from "@/lib/player-class";
 import {
@@ -56,6 +61,55 @@ export type LeaderboardColumn = {
 };
 
 type AnyRankCardData = PlayerRankCardData | PlayerCareerRankCardData;
+
+function UidCopyButton({ osuId }: { osuId: number }) {
+  const tr = useAppTranslations();
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+
+  useEffect(() => {
+    if (copyState === "idle") return;
+    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  const feedback =
+    copyState === "copied"
+      ? tr("Player ID copied.")
+      : copyState === "failed"
+        ? tr("Could not copy the player ID.")
+        : "";
+
+  async function copyUid() {
+    try {
+      await copyTextToClipboard(String(osuId));
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.uidCopy}
+        title={feedback || tr("Copy player ID")}
+        aria-label={`${tr("Copy player ID")}: ${osuId}`}
+        onClick={() => void copyUid()}
+      >
+        {copyState === "copied" ? tr("Copied") : osuId}
+      </button>
+      <span role="status" className="sr-only">
+        {feedback}
+      </span>
+      {copyState === "failed" && (
+        <span className={styles.copyError}>{feedback}</span>
+      )}
+    </>
+  );
+}
 
 // The list starts on MRA descending; that is also how the table ranks players.
 const DEFAULT_SORT: Sort = { key: "mra", dir: "desc" };
@@ -163,6 +217,44 @@ function compareRows(a: Ranked, b: Ranked, sort: Sort) {
   return (left - right) * direction;
 }
 
+/** Match the card's precision and no-appearance presentation in the table. */
+function compactValue(player: AnyRankCardData, key: SortKey) {
+  let value = numericValue(player, key);
+  const percentage = [
+    "rws",
+    "winRate",
+    "participation",
+    "mapWinRate",
+    "averageAccuracy",
+  ].includes(key);
+  if (
+    "stats" in player &&
+    player.stats.appearances === 0 &&
+    ["mra", "rws", "winRate", "participation"].includes(key)
+  )
+    value = 0;
+  if (percentage && value !== null) value *= 100;
+  if (key === "pp") {
+    return value === null
+      ? "—"
+      : `${Math.round(value).toLocaleString("en-US")}${player.ppEstimated ? "?" : ""}`;
+  }
+  const digits = [
+    "mra",
+    "nm",
+    "mod",
+    "hd",
+    "hr",
+    "dt",
+    "averageAccuracy",
+  ].includes(key)
+    ? 2
+    : percentage
+      ? 1
+      : 0;
+  return formatStat(value, digits, percentage && key !== "rws" ? "%" : "").text;
+}
+
 export function PlayerLeaderboardCards({
   players,
   columns: providedColumns,
@@ -175,6 +267,8 @@ export function PlayerLeaderboardCards({
   ariaLabel?: string;
 }) {
   const tr = useAppTranslations();
+  const [view, setView] = useState<"cards" | "compact">("cards");
+  const classLabels = playerClassLabels(tr);
   const [sort, setSort] = useState<Sort | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -262,52 +356,219 @@ export function PlayerLeaderboardCards({
           ? tr("Sorted ascending")
           : tr("Sorted descending")}
       </span>
-      <LeaderboardSortToolbar
-        columns={columns}
-        label={ariaLabel ?? tr("Player leaderboard")}
-      >
-        {(column) => {
-          const active = activeSort.key === column.key;
-          const ascending = active && activeSort.dir === "asc";
-          const descending = active && activeSort.dir === "desc";
-          return (
+      <div className={styles.viewToolbar}>
+        <div
+          className={`event-pills ${styles.viewControl}`}
+          role="group"
+          aria-label={tr("Display mode")}
+        >
+          {(["cards", "compact"] as const).map((mode) => (
             <button
+              key={mode}
               type="button"
-              className={styles.sortButton}
-              data-active={active || undefined}
-              aria-pressed={active}
-              aria-describedby={active ? sortDescriptionId : undefined}
-              onClick={() => toggle(column.key)}
+              className="secondary"
+              aria-pressed={view === mode}
+              onClick={() => setView(mode)}
             >
-              <span
-                className={styles.arrow}
-                data-active={ascending || undefined}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
                 aria-hidden="true"
+                focusable="false"
               >
-                ▲
-              </span>
-              <span className={styles.label}>
-                {column.trophy && <PlacementTrophy tier={column.trophy} />}
-                {column.label}
-              </span>
-              <span
-                className={styles.arrow}
-                data-active={descending || undefined}
-                aria-hidden="true"
-              >
-                ▼
-              </span>
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path
+                  d={mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
+                />
+              </svg>
+              {mode === "cards" ? tr("Cards") : tr("Compact table")}
             </button>
-          );
-        }}
-      </LeaderboardSortToolbar>
-      <div className={styles.list}>
-        {shown.map(({ player }) => (
-          <PlayerRankCard key={player.osuId} player={player} />
-        ))}
+          ))}
+        </div>
       </div>
+      {view === "cards" ? (
+        <>
+          <LeaderboardSortToolbar
+            columns={columns}
+            label={ariaLabel ?? tr("Player leaderboard")}
+          >
+            {(column) => {
+              const active = activeSort.key === column.key;
+              const ascending = active && activeSort.dir === "asc";
+              const descending = active && activeSort.dir === "desc";
+              return (
+                <button
+                  type="button"
+                  className={styles.sortButton}
+                  data-active={active || undefined}
+                  aria-pressed={active}
+                  aria-describedby={active ? sortDescriptionId : undefined}
+                  onClick={() => toggle(column.key)}
+                >
+                  <span
+                    className={styles.arrow}
+                    data-active={ascending || undefined}
+                    aria-hidden="true"
+                  >
+                    ▲
+                  </span>
+                  <span className={styles.label}>
+                    {column.trophy && <PlacementTrophy tier={column.trophy} />}
+                    {column.label}
+                  </span>
+                  <span
+                    className={styles.arrow}
+                    data-active={descending || undefined}
+                    aria-hidden="true"
+                  >
+                    ▼
+                  </span>
+                </button>
+              );
+            }}
+          </LeaderboardSortToolbar>
+          <div className={styles.list}>
+            {shown.map(({ player }) => (
+              <PlayerRankCard key={player.osuId} player={player} />
+            ))}
+          </div>
+        </>
+      ) : (
+        <div
+          className={`table-scroll ${styles.tableScroll}`}
+          role="region"
+          aria-label={ariaLabel ?? tr("Player leaderboard")}
+          tabIndex={0}
+        >
+          <table className={styles.table}>
+            <caption className="sr-only">
+              {ariaLabel ?? tr("Player leaderboard")}
+            </caption>
+            <colgroup>
+              <col className={styles.rankColumn} />
+              {columns.map((column) => (
+                <col key={column.key} data-column={column.key} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" className={styles.rankCell}>
+                  #
+                </th>
+                {columns.map((column) => (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    data-column={column.key}
+                    className={
+                      column.key === "player" ? styles.playerCell : undefined
+                    }
+                    aria-sort={
+                      activeSort.key === column.key
+                        ? activeSort.dir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
+                  >
+                    <button
+                      type="button"
+                      className={styles.tableSort}
+                      onClick={() => toggle(column.key)}
+                    >
+                      {column.trophy && (
+                        <PlacementTrophy tier={column.trophy} />
+                      )}
+                      <span>{column.key === "uid" ? "UID" : column.label}</span>
+                      <span className={styles.tableArrow} aria-hidden="true">
+                        {activeSort.key === column.key
+                          ? activeSort.dir === "asc"
+                            ? "▲"
+                            : "▼"
+                          : "↕"}
+                      </span>
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map(({ player }) => (
+                <tr key={player.osuId}>
+                  <td className={styles.rankCell}>{player.rank}</td>
+                  {columns.map((column) => {
+                    const classification = player.classification;
+                    return column.key === "player" ? (
+                      <th
+                        scope="row"
+                        className={styles.playerCell}
+                        key={column.key}
+                      >
+                        <Link
+                          prefetch={false}
+                          href={`/players/${player.osuId}`}
+                          className={styles.playerLink}
+                        >
+                          <Avatar
+                            osuId={player.osuId}
+                            username={player.username}
+                            avatarUrl={player.avatarUrl ?? undefined}
+                          />
+                          <span title={player.username}>{player.username}</span>
+                        </Link>
+                      </th>
+                    ) : (
+                      <td
+                        key={column.key}
+                        data-column={column.key}
+                        data-active={activeSort.key === column.key || undefined}
+                      >
+                        {column.key === "uid" ? (
+                          <UidCopyButton osuId={player.osuId} />
+                        ) : column.key === "type" ? (
+                          classification ? (
+                            <span
+                              className={styles.classification}
+                              title={`${classLabels[classification.code]} · ${classification.category}`}
+                            >
+                              <span className={styles.classificationLabel}>
+                                {classLabels[classification.code]}
+                              </span>
+                              <span>{classification.category}</span>
+                            </span>
+                          ) : (
+                            "—"
+                          )
+                        ) : (
+                          compactValue(player, column.key)
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {hasMore ? (
-        <div ref={sentinelRef} className={styles.sentinel} aria-hidden="true" />
+        <div ref={sentinelRef} className={styles.loadMore}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() =>
+              setVisibleCount((count) =>
+                Math.min(count + PAGE_SIZE, sorted.length),
+              )
+            }
+          >
+            {tr("Load more")}
+          </button>
+        </div>
       ) : null}
     </div>
   );

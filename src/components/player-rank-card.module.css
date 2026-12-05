@@ -7,22 +7,7 @@
   border-radius: var(--radius-panel);
   /* An inset ring instead of a border keeps the avatar flush with the card. */
   box-shadow: inset 0 0 0 1px var(--site-border, var(--color-border));
-  background:
-    radial-gradient(
-      ellipse at right,
-      color-mix(
-          in srgb,
-          var(--site-accent, var(--color-accent)) 24%,
-          transparent
-        )
-        0%,
-      transparent 62%
-    ),
-    linear-gradient(
-      115deg,
-      var(--site-raised, var(--color-raised)) 0%,
-      var(--site-surface, var(--color-surface)) 100%
-    );
+  background: #000;
   isolation: isolate;
 }
 
@@ -32,22 +17,9 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0.6;
+  filter: blur(2px);
   z-index: -2;
-}
-
-/* Darken the artwork so the name and avatar stay legible on any cover. */
-.scrim {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgb(0 0 0 / 67%) 0%,
-    rgb(0 0 0 / 54%) 30%,
-    rgb(0 0 0 / 42%) 62%,
-    rgb(0 0 0 / 60%) 100%
-  );
 }
 
 .typeBand {

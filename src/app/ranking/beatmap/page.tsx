@@ -1,5 +1,5 @@
 import { EmptyState, PageHeading } from "@/components/ui";
-import { InfoNote } from "@/components/info-note";
+import { InfoHint } from "@/components/info-hint";
 import type {
   BeatmapRankCardData,
   BeatmapStatKey,
@@ -129,6 +129,7 @@ function rankCards(rows: BeatmapLeaderboardRow[]): BeatmapRankCardData[] {
       beatmapId: row.beatmapId,
       beatmapSetId: row.beatmapSetId,
       title: row.title,
+      artist: row.artist ?? null,
       difficulty: row.difficulty,
       slot: row.slot,
       season: row.season,
@@ -168,40 +169,44 @@ async function BeatmapContent() {
   return (
     <div className={`container page ${styles.page}`}>
       <RankingContext current="beatmap" />
-      <PageHeading title={tr("Beatmap leaderboard")}>
+      <PageHeading
+        title={tr("Beatmap leaderboard")}
+        info={
+          <InfoHint label={tr("Explanation")}>
+            <p className="muted small">
+              {tr(
+                "Each row groups one beatmap across the published editions that contained it. Difficulty uses the newest published star rating.",
+              )}
+            </p>
+            <p className="muted small">
+              {tr(
+                "Picks and bans count the map's appearances in published fixtures. Plays count every counted score on the map, and the averages only include scores that recorded that value.",
+              )}
+            </p>
+            <p className="muted small">
+              {tr(
+                "Fitted difficulty blends the star ranking with a guidance-score ranking, then reads the result back off the pool's star distribution. The offset is the fitted value minus the star rating; its colour ranks the positive and the negative offsets into ten shades each.",
+              )}
+            </p>
+          </InfoHint>
+        }
+      >
         {tr(
           "Beatmap difficulty, picks, bans, plays and score averages built from published mappools and match statistics.",
         )}
       </PageHeading>
-      <InfoNote>
+      {data.state === "ready" && (
         <p className="muted small">
-          {tr(
-            "Each row groups one beatmap across the published editions that contained it. Difficulty uses the newest published star rating.",
-          )}
+          {tr("{value0} maps · {value1} editions", {
+            value0: data.maps.length,
+            value1: data.editions,
+          })}
+          {data.unavailableEditions.length > 0 &&
+            ` · ${tr("{value0} editions unavailable", {
+              value0: data.unavailableEditions.length,
+            })}`}
         </p>
-        <p className="muted small">
-          {tr(
-            "Picks and bans count the map's appearances in published fixtures. Plays count every counted score on the map, and the averages only include scores that recorded that value.",
-          )}
-        </p>
-        <p className="muted small">
-          {tr(
-            "Fitted difficulty blends the star ranking with a guidance-score ranking, then reads the result back off the pool's star distribution. The offset is the fitted value minus the star rating; its colour ranks the positive and the negative offsets into ten shades each.",
-          )}
-        </p>
-        {data.state === "ready" && (
-          <p className="muted small">
-            {tr("{value0} maps · {value1} editions", {
-              value0: data.maps.length,
-              value1: data.editions,
-            })}
-            {data.unavailableEditions.length > 0 &&
-              ` · ${tr("{value0} editions unavailable", {
-                value0: data.unavailableEditions.length,
-              })}`}
-          </p>
-        )}
-      </InfoNote>
+      )}
       {data.state === "pending" ? (
         <EmptyState title={tr("Leaderboard calculation pending")}>
           {tr(

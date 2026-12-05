@@ -1,0 +1,82 @@
+.table col[data-column="beatmapId"] {
+  width: 5.5rem;
+}
+
+.table col[data-column="title"] {
+  width: 22rem;
+}
+
+.table.table :is(th, td) {
+  text-align: left;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.identity :global(.beatmap-cover) {
+  flex: none;
+  width: 4rem;
+  height: 2.25rem;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: var(--site-raised);
+}
+
+.identity :global(.beatmap-cover) img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mapText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.125rem;
+  font-weight: 400;
+}
+
+.mapText > :is(a, span) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mapText > a {
+  color: var(--site-foreground);
+  font-weight: 400;
+}
+
+.artist {
+  font-size: var(--text-support);
+  font-weight: 500;
+  color: var(--site-secondary-text);
+}
+
+.table .title {
+  color: var(--site-foreground);
+  font-weight: 600;
+}
+
+.diff {
+  font-size: var(--text-label);
+  font-weight: 400;
+  color: var(--site-muted);
+}
+
+.mapText > span {
+  color: var(--site-muted);
+  font-size: var(--text-label);
+}
+
+@media (max-width: 640px) {
+  .table col[data-column="title"] {
+    width: 16rem;
+  }
+}

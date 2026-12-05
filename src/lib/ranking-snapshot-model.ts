@@ -54,6 +54,7 @@ const beatmapRow = z.strictObject({
   beatmapId: z.int().positive(),
   beatmapSetId: nullableNumber,
   title: z.string(),
+  artist: nullableString.optional(),
   difficulty: nullableString,
   slot: z.string(),
   season: nullableString,

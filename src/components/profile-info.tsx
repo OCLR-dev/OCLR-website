@@ -14,7 +14,7 @@ export function ProfileInfo({
   );
 }
 
-export function BwsCardNoteTrigger({
+export function InfoTrigger({
   onOpenLabel,
   ...button
 }: { onOpenLabel: string } & Pick<

@@ -429,7 +429,6 @@ export function PlayerRankCard({
           unoptimized
         />
       )}
-      <span className={styles.scrim} aria-hidden="true" />
       <span className={styles.typeBand} aria-hidden="true" />
       <Link
         prefetch={false}
