@@ -83,9 +83,7 @@ export function RefereeIrc({
     log = useRef<HTMLDivElement>(null);
   const commandStatus = useRef<HTMLDetailsElement>(null);
   const followingLog = useRef(true);
-  const [keyInput, setKeyInput] = useState("");
-  const [pairKey, setPairKey] = useState("");
-  const [pairing, setPairing] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [pairFailed, setPairFailed] = useState(false);
   const local = useRef<LocalIrcClient | null>(null);
   const localWorkspace = useRef(workspace);
@@ -143,7 +141,7 @@ export function RefereeIrc({
     );
   }
   useEffect(() => {
-    if (simulation || mode !== "local" || !subject || !pairKey) return;
+    if (simulation || mode !== "local" || !subject || paused) return;
     let active = true,
       reconnect: ReturnType<typeof setTimeout>,
       reconnects = 0;
@@ -198,21 +196,25 @@ export function RefereeIrc({
             if (active) failedStarts.add(c.id);
           });
       }
-      setPairing(false);
       setPairFailed(false);
       setError((value) => (value === "load" ? null : value));
       reconnects = 0;
     }
+    function retryConnection() {
+      reconnect = setTimeout(
+        connect,
+        Math.min(15000, 1000 * 2 ** Math.min(reconnects++, 4)),
+      );
+    }
     function connect() {
       try {
         local.current = new LocalIrcClient(
-          pairKey,
+          endpoint + "/pair",
           fixtureId,
           subject!,
           receive,
-          (wasPaired) => {
+          () => {
             if (!active) return;
-            setPairing(false);
             setPairFailed(true);
             callbacks.current.onRoomChange?.(null);
             setRelay((view) =>
@@ -227,15 +229,12 @@ export function RefereeIrc({
                   }
                 : view,
             );
-            if ((wasPaired || reconnects > 0) && reconnects < 4)
-              reconnect = setTimeout(connect, 1000 * ++reconnects);
-            else setPairKey("");
+            retryConnection();
           },
         );
       } catch {
-        setPairing(false);
         setPairFailed(true);
-        setPairKey("");
+        retryConnection();
       }
     }
     connect();
@@ -246,7 +245,7 @@ export function RefereeIrc({
       local.current?.close();
       local.current = null;
     };
-  }, [mode, pairKey, subject, fixtureId, endpoint, simulation]);
+  }, [mode, paused, subject, fixtureId, endpoint, simulation]);
   useEffect(() => {
     if (simulation || mode !== "https") return;
     const controller = new AbortController();
@@ -542,8 +541,7 @@ export function RefereeIrc({
   }
   async function disconnect() {
     if (mode === "local") {
-      setPairKey("");
-      setKeyInput("");
+      setPaused(true);
       setPairFailed(false);
       setRelay(null);
       setRetry(null);
@@ -674,7 +672,6 @@ export function RefereeIrc({
                 !mode ||
                 connected ||
                 sending ||
-                pairing ||
                 (syncEvents.length > 0 && connected)
               }
               onChange={(e) =>
@@ -686,45 +683,21 @@ export function RefereeIrc({
             </select>
           </label>
         )}
+        {!simulation && mode === "local" && subject && paused && (
+          <button type="button" onClick={() => setPaused(false)}>
+            {tr("Connect locally")}
+          </button>
+        )}
         {!simulation &&
           mode === "local" &&
           subject &&
-          !connected &&
-          !pairKey && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setPairFailed(false);
-                setPairing(true);
-                setPairKey(keyInput.trim());
-                setKeyInput("");
-              }}
-            >
-              <label>
-                {tr("Pairing key from OCLR IRC")}
-                <input
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={keyInput}
-                  onChange={(e) => setKeyInput(e.target.value)}
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={!/^[a-f0-9]{48}$/.test(keyInput.trim()) || disabled}
-              >
-                {tr("Connect locally")}
-              </button>
-            </form>
-          )}
-        {!simulation && mode === "local" && pairing && (
-          <p role="status">{tr("Connecting to OCLR IRC…")}</p>
-        )}
+          !paused &&
+          !relay?.connection &&
+          !pairFailed && <p role="status">{tr("Connecting to OCLR IRC…")}</p>}
         {!simulation && mode === "local" && pairFailed && (
-          <p role="alert">
+          <p role="status">
             {tr(
-              "Local connection unavailable. Check the match, pairing key and browser permission for local network access.",
+              "Waiting for automatic pairing. Open an updated OCLR IRC, enable website IRC for this match with the same account and allow local network access in your browser.",
             )}
           </p>
         )}

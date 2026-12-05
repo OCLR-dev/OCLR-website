@@ -115,3 +115,43 @@ export const changeRefereeIrcBrowserWrite = {
     "src/components/referee-panel.tsx",
   ],
 } as const satisfies WriteApiOperation;
+
+const pairingProof = z.string().regex(/^[a-f0-9]{64}$/);
+const pairingNonce = z.string().regex(/^[a-f0-9]{48}$/);
+export const localPairingResponse = z
+  .object({ browserProof: pairingProof, finishProof: pairingProof })
+  .strict();
+export const authorizeLocalIrcWrite = {
+  id: "authorizeLocalIrc",
+  path: "/api/admin/tournaments/{edition}/matches/{fixtureId}/referee/irc/pair",
+  method: "POST",
+  access: "browser",
+  parameters: { fixtureId: z.uuid() },
+  maxBodyBytes: 1024,
+  request: z
+    .object({
+      sessionId: z.uuid(),
+      desktopNonce: pairingNonce,
+      clientNonce: pairingNonce,
+      desktopProof: pairingProof,
+    })
+    .strict(),
+  summary: "Authorize one local referee WebSocket handshake",
+  description:
+    "Checks the browser referee assignment, desktop session and nonce-bound desktop proof for the same account and fixture.",
+  successStatus: 200,
+  successDescription:
+    "Browser and desktop completion proofs for this handshake.",
+  response: { properties: localPairingResponse.shape },
+  errors: {
+    400: "Invalid handshake.",
+    401: "Browser login required.",
+    403: "Pairing authorization denied.",
+    404: "Fixture unavailable.",
+    413: "Request too large.",
+    415: "JSON required.",
+    500: "Unexpected failure.",
+    503: "Site origin unavailable.",
+  },
+  consumers: ["src/lib/referee-local-irc.ts"],
+} as const satisfies WriteApiOperation;

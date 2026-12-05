@@ -452,6 +452,20 @@
     }
   },
   {
+    "route": "/api/admin/tournaments/{edition}/matches/{fixtureId}/referee/irc/pair",
+    "source": "src/app/api/admin/tournaments/[edition]/matches/[fixtureId]/referee/irc/pair/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "authorizeLocalIrc",
+        "access": "browser",
+        "consumers": [
+          "src/lib/referee-local-irc.ts"
+        ]
+      }
+    }
+  },
+  {
     "route": "/api/admin/tournaments/{edition}/matches/{fixtureId}/referee/irc",
     "source": "src/app/api/admin/tournaments/[edition]/matches/[fixtureId]/referee/irc/route.ts",
     "methods": {
