@@ -1246,6 +1246,23 @@ test("BP columns keep the IRC log and composer visible while navigating", async 
     ).toBe(command);
     await expect(irc.getByLabel("IRC command")).toHaveValue(command);
   }
+  const previewToggle = page.getByText("Preview Ban / Pick sequence", { exact: true });
+  await previewToggle.click();
+  const preview = page.getByRole("list", { name: "Preview Ban / Pick sequence" });
+  for (const copy of [
+    preview.getByRole("button", { name: /Copy command · \[OCLR/ }).first(),
+    preview.getByRole("button", { name: "Copy command · !mp timer 60", exact: true }).first(),
+  ]) {
+    const command = await copy.locator("..").locator("code").innerText();
+    const before = await copy.locator("..").boundingBox();
+    await copy.click();
+    await expect(copy).toHaveText("");
+    await expect(copy).toHaveAttribute("data-copied", "true");
+    await expect(irc.getByLabel("IRC command")).toHaveValue(command);
+    expect(await page.evaluate(() => (window as Window & { copiedCommand?: string }).copiedCommand)).toBe(command);
+    expect((await copy.locator("..").boundingBox())?.height).toBe(before?.height);
+  }
+  await previewToggle.click();
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", { value: undefined });
   });
@@ -1294,7 +1311,9 @@ test("withdraw stays outside collapsed details and score floats only within BP",
     false,
   );
   await recordPoolMap(page, "NM1", "Red team BAN");
+  const saved = page.getByText("Referee record saved.", { exact: true });
   await expect(undo).toBeEnabled();
+  await expect(saved).toBeVisible();
   await expect.poll(() => state.autos.length).toBe(1);
   await page.evaluate(() =>
     document.getElementById("referee-pool")!.scrollIntoView(),
@@ -1315,6 +1334,10 @@ test("withdraw stays outside collapsed details and score floats only within BP",
     .toBe(0);
   await expect.poll(() => state.autos.length).toBe(2);
   await expect(undo).toBeDisabled();
+  await expect(saved).toHaveCount(0);
+  await summary.getByRole("button", { name: "Restore withdrawn Ban / Pick" }).click();
+  await expect(undo).toBeEnabled();
+  await expect(saved).toHaveCount(0);
   await page.evaluate(() => {
     const post = document.getElementById("referee-post-match")!;
     post.style.minHeight = "1200px";

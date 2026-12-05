@@ -31,7 +31,7 @@ import { refereeTeamSide } from "@/lib/referee-team-side";
 import { refereeCommands } from "@/lib/referee-commands";
 import type { IrcMode } from "@/lib/referee-local-irc";
 import { RefereeIrc } from "./referee-irc";
-import { RefereeCommands } from "./referee-commands";
+import { CommandCopyButton, RefereeCommands } from "./referee-commands";
 import { RefereeReconciliation } from "./referee-reconciliation";
 import { PublicationSwitch } from "./publication-switch";
 import styles from "./referee-panel.module.css";
@@ -69,16 +69,17 @@ function SequenceMessage({
   prepare: (text: string) => void;
 }) {
   const tr = useAppTranslations();
-  const [feedback, setFeedback] = useState("");
+  const [status, setStatus] = useState<
+    "idle" | "copying" | "copied" | "manual"
+  >("idle");
   async function copy() {
     prepare(text);
+    setStatus("copying");
     try {
       await navigator.clipboard.writeText(text);
-      setFeedback(tr("Copied"));
+      setStatus("copied");
     } catch {
-      setFeedback(
-        tr("Clipboard unavailable. Select the command and copy it manually."),
-      );
+      setStatus("manual");
     }
   }
   return (
@@ -87,15 +88,22 @@ function SequenceMessage({
         {label && <small>{label} · </small>}
         <code>{text}</code>
       </span>
-      <button
-        type="button"
-        className="secondary"
-        aria-label={`${tr("Copy command")} · ${text}`}
+      <CommandCopyButton
+        label={`${tr("Copy command")} · ${text}`}
+        copied={status === "copied"}
+        disabled={status === "copying"}
         onClick={copy}
+      />
+      <small
+        role="status"
+        className={status === "manual" ? undefined : "sr-only"}
       >
-        {tr("Copy command")}
-      </button>
-      {feedback && <small role="status">{feedback}</small>}
+        {status === "manual"
+          ? tr("Clipboard unavailable. Select the command and copy it manually.")
+          : status === "copied"
+            ? tr("Copied")
+            : ""}
+      </small>
     </div>
   );
 }
@@ -564,7 +572,8 @@ export function RefereePanel({
       accept(body.workspace);
       pending.current = null;
       setUncertain(false);
-      setNotice(tr("Referee record saved."));
+      if (payload.action !== "void_last" && payload.action !== "restore_last")
+        setNotice(tr("Referee record saved."));
       if (payload.action === "record_selection") {
         prepareRecordedSelection(body.workspace, payload.entryId);
       }

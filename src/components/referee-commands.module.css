@@ -160,7 +160,7 @@ details > .stack {
   background: transparent;
   color: var(--site-muted);
 }
-:global(html) :global(.themed-site) .compactCommand button.iconCopy {
+:global(html) :global(.themed-site) button:global(.secondary).iconCopy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -176,31 +176,31 @@ details > .stack {
   box-shadow: none;
   transform: none;
 }
-:global(html) :global(.themed-site) .compactCommand button.iconCopy[data-copied="true"] {
+:global(html) :global(.themed-site) button:global(.secondary).iconCopy[data-copied="true"] {
   background: light-dark(#ecfdf3, rgba(16, 185, 129, 0.16));
   border-color: light-dark(#abeac6, rgba(52, 211, 153, 0.34));
   color: light-dark(#047857, #6ee7b7);
 }
-:global(html) :global(.themed-site) .compactCommand button.iconCopy:hover:not(:disabled) {
+:global(html) :global(.themed-site) button:global(.secondary).iconCopy:hover:not(:disabled) {
   border-color: var(--site-accent);
   background: var(--site-tint);
   transform: none;
 }
-.compactCommand .iconCopy:focus-visible,
+.iconCopy:focus-visible,
 .compactCommand .ircPrepareBtn:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-.compactCommand .iconCopy:disabled,
+.iconCopy:disabled,
 .compactCommand .ircPrepareBtn:disabled {
   opacity: 0.42;
 }
 @media (pointer: coarse) {
-  :global(html) :global(.themed-site) .compactCommand button.iconCopy,
+  :global(html) :global(.themed-site) button:global(.secondary).iconCopy,
   :global(html) :global(.themed-site) .compactCommand button.ircPrepareBtn {
     min-height: 2.75rem;
   }
-  :global(html) :global(.themed-site) .compactCommand button.iconCopy {
+  :global(html) :global(.themed-site) button:global(.secondary).iconCopy {
     width: 2.75rem;
     height: 2.75rem;
   }
@@ -217,7 +217,7 @@ details > .stack {
   margin-top: 1rem;
 }
 
-:global(html[data-theme="dark"]) .compactCommand .iconCopy[data-copied="true"] {
+:global(html[data-theme="dark"]) .iconCopy[data-copied="true"] {
   color: #a1a1aa;
 }
 
@@ -315,7 +315,7 @@ details > .stack {
   padding-top: 0.25rem;
 }
 @media (hover: hover) and (pointer: fine) {
-  .assistant[data-stage="preparation"] .compactCommand .iconCopy {
+  :global(html) :global(.themed-site) button:global(.secondary).iconCopy {
     width: 2rem;
     height: 2rem;
     min-height: 2rem;

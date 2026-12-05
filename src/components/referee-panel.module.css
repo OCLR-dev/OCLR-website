@@ -282,15 +282,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.25rem 0.5rem;
-  align-items: baseline;
+  align-items: center;
 }
 .sequenceMessage code {
   overflow-wrap: anywhere;
   user-select: all;
-}
-.sequenceMessage button {
-  font-size: var(--text-small);
-  padding: 0.25rem 0.5rem;
 }
 .sequenceMessage > small {
   grid-column: 1 / -1;
