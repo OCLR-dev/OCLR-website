@@ -72,12 +72,8 @@ function CommandLine({
     : command.teamName
       ? `${command.teamName} · ${command.playerName || labels[command.kind]}`
       : labels[command.kind];
-  async function copy() {
+  async function copyToClipboard() {
     if (!command.text) return;
-    if (onPrepare) {
-      onPrepare(command.text);
-      return;
-    }
     onCopy?.(command.text);
     setStatus("copying");
     const next = await copyRefereeCommand(command.text, navigator.clipboard);
@@ -89,6 +85,14 @@ function CommandLine({
         text.current?.select();
       });
     }
+  }
+  async function copy() {
+    if (!command.text) return;
+    if (onPrepare) {
+      onPrepare(command.text);
+      return;
+    }
+    await copyToClipboard();
   }
   return (
     <div
@@ -112,56 +116,78 @@ function CommandLine({
             />
           )
         ) : (
-          <span className="small muted">
+          <span className={`small muted ${styles.commandUnavailable}`}>
             {reasons[command.reason ?? ""] ?? tr("Command unavailable.")}
           </span>
         )}
       </div>
       <div className={styles.copyAction}>
-        <button
-          type="button"
-          className={compact ? styles.iconCopy : "secondary"}
-          data-copied={onPrepare ? sent : copied}
-          title={
-            onPrepare
-              ? sent
-                ? tr("Simulation confirmed")
-                : tr("Prepare in IRC")
-              : copied
-                ? tr("Copied")
-                : tr("Copy command")
-          }
-          disabled={!command.text || status === "copying"}
-          onClick={copy}
-          aria-label={
-            onPrepare
-              ? tr("Prepare {value0} in IRC", { value0: label })
-              : tr("Copy {value0}", { value0: label })
-          }
-        >
-          {compact ? (
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+        <div className={styles.copyButtons}>
+          {compact && onPrepare && (
+            <button
+              type="button"
+              className={`secondary ${styles.ircPrepareBtn}`}
+              data-copied={sent}
+              title={sent ? tr("Simulation confirmed") : tr("Prepare in IRC")}
+              disabled={!command.text || status === "copying"}
+              onClick={copy}
+              aria-label={tr("Prepare {value0} in IRC", { value0: label })}
             >
-              <rect x="8" y="8" width="12" height="12" rx="2" />
-              <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
-            </svg>
-          ) : status === "copying" ? (
-            tr("Copying…")
-          ) : status === "copied" ? (
-            tr("Copied")
-          ) : (
-            tr("Copy command")
+              <span aria-hidden="true">↗</span>
+              <span>{"IRC"}</span>
+            </button>
           )}
-        </button>
+          <button
+            type="button"
+            className={compact ? `secondary ${styles.iconCopy}` : "secondary"}
+            data-copied={compact && onPrepare ? copied : onPrepare ? sent : copied}
+            title={
+              compact && onPrepare
+                ? copied
+                  ? tr("Copied")
+                  : tr("Copy command")
+                : onPrepare
+                  ? sent
+                    ? tr("Simulation confirmed")
+                    : tr("Prepare in IRC")
+                  : copied
+                    ? tr("Copied")
+                    : tr("Copy command")
+            }
+            disabled={!command.text || status === "copying"}
+            onClick={compact && onPrepare ? copyToClipboard : copy}
+            aria-label={
+              compact && onPrepare
+                ? tr("Copy {value0}", { value0: label })
+                : onPrepare
+                  ? tr("Prepare {value0} in IRC", { value0: label })
+                  : tr("Copy {value0}", { value0: label })
+            }
+          >
+            {compact ? (
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+              </svg>
+            ) : status === "copying" ? (
+              tr("Copying…")
+            ) : status === "copied" ? (
+              tr("Copied")
+            ) : (
+              tr("Copy command")
+            )}
+          </button>
+        </div>
         <span
           className={`small muted ${styles.copyStatus} ${compact && status !== "manual" ? "sr-only" : ""}`}
           role="status"

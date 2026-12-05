@@ -654,7 +654,11 @@ export function RefereeIrc({
             </>
           )}
         </div>
-        <span className="badge">
+        <span
+          className={`badge ${styles.ircStatusPill}`}
+          data-online={connected ? "true" : "false"}
+        >
+          <span className={styles.ircStatusDot} aria-hidden="true" />
           {simulation
             ? tr("Simulation only")
             : connected
@@ -914,46 +918,75 @@ export function RefereeIrc({
         )}
       </form>
       <footer className={styles.ircQuick} aria-label={tr("Quick commands")}>
-        {[
-          ...new Set(
-            timers.filter(
-              (seconds): seconds is number =>
-                typeof seconds === "number" && seconds > 0,
+        {(() => {
+          const timerList = [
+            ...new Set(
+              timers.filter(
+                (seconds): seconds is number =>
+                  typeof seconds === "number" && seconds > 0,
+              ),
             ),
-          ),
-        ].map((seconds) => (
-          <button
-            key={seconds}
-            type="button"
-            className="secondary"
-            disabled={locked}
-            onClick={() => onPrepare(`!mp timer ${seconds}`)}
-          >
-            {seconds}s
-          </button>
-        ))}
-        {[
-          ...(startSeconds ? [`!mp start ${startSeconds}`] : []),
-          "!mp aborttimer",
-          ...(selectedMods ? [selectedMods] : []),
-          "!mp abort",
-          "!mp close",
-        ].map((text) => (
-          <button
-            key={text}
-            type="button"
-            className="secondary"
-            disabled={locked || (text === "!mp close" && !matchComplete)}
-            title={
-              text === "!mp close" && !matchComplete
-                ? tr("Complete the series before closing the room.")
-                : undefined
-            }
-            onClick={() => onPrepare(text)}
-          >
-            {text}
-          </button>
-        ))}
+          ];
+          const roomCommands = [
+            ...(startSeconds ? [`!mp start ${startSeconds}`] : []),
+            "!mp aborttimer",
+            ...(selectedMods ? [selectedMods] : []),
+            "!mp abort",
+            "!mp close",
+          ];
+          return (
+            <>
+              {timerList.length > 0 && (
+                <div className={styles.ircQuickGroup}>
+                  <span className={styles.ircQuickLabel}>{tr("Timers")}</span>
+                  <div className={styles.ircQuickTimers}>
+                    {timerList.map((seconds) => (
+                      <button
+                        key={seconds}
+                        type="button"
+                        className="secondary"
+                        disabled={locked}
+                        onClick={() => onPrepare(`!mp timer ${seconds}`)}
+                      >
+                        {seconds}s
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className={styles.ircQuickGroup}>
+                <span className={styles.ircQuickLabel}>
+                  {tr("Room controls")}
+                </span>
+                <div className={styles.ircQuickCmds}>
+                  {roomCommands.map((text) => {
+                    const isDanger =
+                      text === "!mp abort" || text === "!mp close";
+                    return (
+                      <button
+                        key={text}
+                        type="button"
+                        className="secondary"
+                        data-danger={isDanger ? "true" : undefined}
+                        disabled={
+                          locked || (text === "!mp close" && !matchComplete)
+                        }
+                        title={
+                          text === "!mp close" && !matchComplete
+                            ? tr("Complete the series before closing the room.")
+                            : undefined
+                        }
+                        onClick={() => onPrepare(text)}
+                      >
+                        {text}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          );
+        })()}
       </footer>
     </aside>
   );
