@@ -1,8 +1,5 @@
 import { z } from "zod";
-import {
-  refereeCountdownMaxSeconds,
-  validRefereeCountdown,
-} from "./referee-commands";
+import { validRefereeCountdown } from "./referee-commands";
 const line = (max: number) =>
   z
     .string()
@@ -30,6 +27,7 @@ export type IrcStartAttempt = Omit<IrcSelection, "entryId"> & {
   pickId: string;
   attemptId: string;
   beatmapId: number;
+  countdownConfirmed?: true;
 };
 export const ircQueueSchema = z.discriminatedUnion("action", [
   z
@@ -146,8 +144,8 @@ export function observedIrcReply(
   target: string,
   dispatchedAt: Date,
 ) {
-  // These operations have exact room replies and no deferred referee writes.
-  if (!/^!mp (?:map |mods |timer |abort$|aborttimer$)/.test(command))
+  // A scheduled countdown is an IRC acknowledgement, independent of saving a start.
+  if (!/^!mp (?:map |mods |timer |start |abort$|aborttimer$)/.test(command))
     return false;
   let ownEcho = false;
   for (const message of messages) {
@@ -190,7 +188,15 @@ export function observedIrcStart(
 
   let map: string | undefined;
   let started = false;
+  let scheduled = false;
+  let cancelled = false;
   for (const [index, message] of messages.entries()) {
+    if (
+      index > echo &&
+      !baseline.includes(message.id) &&
+      /^!mp (?:start|abort|aborttimer|map)(?:\s|$)/i.test(message.text)
+    )
+      return false;
     if (message.sender !== "BanchoBot") continue;
     const changedMap = /^(?:Beatmap changed to:?|Changed beatmap to) /i.test(
       message.text,
@@ -204,12 +210,21 @@ export function observedIrcStart(
     }
     if (index <= echo || baseline.includes(message.id)) continue;
     if (
-      /^(?:Aborted the match start timer|Aborted the match|Countdown aborted)[!.]?$/.test(
+      /^(?:Aborted the match start timer|Aborted the match)[!.]?$/.test(
         message.text,
       )
     )
       return false;
-    if (/^The match has started[!.]?$/.test(message.text)) started = true;
+    if (/^Countdown aborted[!.]?$/.test(message.text)) {
+      if (scheduled) return false;
+      cancelled = true;
+    } else if (confirmsCountdown(command, message.text)) {
+      scheduled = true;
+      cancelled = false;
+    } else if (/^The match has started[!.]?$/.test(message.text)) {
+      if (cancelled) return false;
+      started = true;
+    }
     if (started && map !== undefined) return map === String(beatmapId);
   }
   return false;
@@ -244,6 +259,25 @@ export function safeIrcMessages(messages: IrcMessage[]) {
   );
 }
 
+function confirmsCountdown(command: string, reply: string) {
+  const requested = /^!mp (timer|start) ([1-9]\d{0,3})$/.exec(command);
+  const observed =
+    /^(Countdown ends in|Match starts in|Queued the match to start in) (\d{1,4}) (minute|second)s?(?: and (\d{1,2}) seconds?)?$/.exec(
+      reply,
+    );
+  if (
+    !requested ||
+    !observed ||
+    (requested[1] === "timer") !== (observed[1] === "Countdown ends in") ||
+    (observed[4] && (observed[3] !== "minute" || Number(observed[4]) >= 60))
+  )
+    return false;
+  const seconds =
+    Number(observed[2]) * (observed[3] === "minute" ? 60 : 1) +
+    Number(observed[4] ?? 0);
+  return seconds === Number(requested[2]) && validRefereeCountdown(seconds);
+}
+
 /** Only known semantic replies; socket write success is a distinct state. */
 export function confirmsIrcCommand(
   text: string,
@@ -261,22 +295,7 @@ export function confirmsIrcCommand(
     confirmsSettings(text, evidence.text)
   )
     return true;
-  const timer = /^!mp timer ([1-9]\d{0,3})$/.exec(text);
-  const countdown =
-    /^Countdown ends in (\d{1,4}) (minute|second)s?(?: and (\d{1,2}) seconds?)?$/.exec(
-      evidence.text,
-    );
-  if (
-    timer &&
-    countdown &&
-    (!countdown[3] || (countdown[2] === "minute" && Number(countdown[3]) < 60))
-  ) {
-    const seconds =
-      Number(countdown[1]) * (countdown[2] === "minute" ? 60 : 1) +
-      Number(countdown[3] ?? 0);
-    if (seconds === Number(timer[1]) && seconds <= refereeCountdownMaxSeconds)
-      return true;
-  }
+  if (confirmsCountdown(text, evidence.text)) return true;
   const addref = /^!mp addref ([A-Za-z0-9_\[\]-]{1,50})$/.exec(text);
   const added = /^Added (.+) to the match referees\.?$/.exec(evidence.text);
   if (
