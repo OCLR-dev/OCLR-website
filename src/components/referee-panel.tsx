@@ -7,7 +7,7 @@ import {
 } from "./staff-read-only";
 import Link from "next/link";
 import { refereeMessage, refereeMpIssueLabel } from "@/i18n/referee";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { RefereeWorkspace } from "@/lib/referee-workspace";
 import type { RefereeCommand } from "@/lib/referee-write-contracts";
@@ -29,11 +29,20 @@ import {
 } from "@/lib/referee-sync";
 import { refereeTeamSide } from "@/lib/referee-team-side";
 import { refereeCommands } from "@/lib/referee-commands";
+import type { IrcMode } from "@/lib/referee-local-irc";
 import { RefereeIrc } from "./referee-irc";
 import { RefereeCommands } from "./referee-commands";
 import { RefereeReconciliation } from "./referee-reconciliation";
 import { PublicationSwitch } from "./publication-switch";
 import styles from "./referee-panel.module.css";
+
+const subscribeMode = () => () => {};
+function readMode(): IrcMode {
+  try {
+    if (typeof window !== "undefined" && localStorage.getItem("oclr.irc.transport") === "https") return "https";
+  } catch { /* Storage can be unavailable in private browsing. */ }
+  return "local";
+}
 
 const stageIds = [
   "referee-preparation",
@@ -94,10 +103,12 @@ function SequenceMessage({
 export function RefereePanel({
   data: initial,
   slug,
+  subject,
   simulation = false,
 }: {
   data: RefereeWorkspace;
   slug: string;
+  subject?: number;
   simulation?: boolean;
 }) {
   const tr = useAppTranslations();
@@ -185,16 +196,35 @@ export function RefereePanel({
   const [syncEvents, setSyncEvents] = useState<{ id: string; text: string }[]>(
     [],
   );
+  const [chosenMode, setIrcMode] = useState<IrcMode>(readMode);
+  const hydrated = useSyncExternalStore(subscribeMode, () => true, () => false);
+  const ircMode = hydrated ? chosenMode : null;
+  function changeIrcMode(mode: IrcMode) {
+    setSyncEvents([]);
+    setIrcRoomId(null);
+    setSentCommands([]);
+    try {
+      localStorage.setItem("oclr.irc.transport", mode);
+    } catch {}
+    setIrcMode(mode);
+  }
   function addSync(workspace: RefereeWorkspace, eventId: string) {
     const source = bpSyncSource(workspace, eventId);
-    if (source)
+    const event = workspace.events.find((e) => e.id === eventId);
+    const localTurn =
+      !simulation &&
+      ircMode === "local" &&
+      ircRoomId &&
+      event &&
+      ["order_set", "attempt_resolved"].includes(event.payload.type);
+    if (source || localTurn)
       setSyncEvents((current) => {
-        const pending = source.withdrawn
+        const pending = source?.withdrawn
           ? current.filter((e) => e.id !== source.selectionId)
           : current;
         return pending.some((e) => e.id === eventId)
           ? pending
-          : [...pending, { id: eventId, text: source.text }];
+          : [...pending, { id: eventId, text: source?.text ?? "" }];
       });
   }
   const [ircDraft, setIrcDraft] = useState("");
@@ -459,7 +489,10 @@ export function RefereePanel({
       pending.current = payload;
       const response = await fetch(endpoint, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(ircMode === "local" ? { "X-OCLR-IRC-Transport": "local" } : {}),
+        },
         body: JSON.stringify(payload),
       });
       const body = await response.json();
@@ -1367,7 +1400,7 @@ export function RefereePanel({
                   role="list"
                   aria-label={tr("Preview Ban / Pick sequence")}
                 >
-                  {previewSteps.map(({step, index}, position) => {
+                  {previewSteps.map(({ step, index }, position) => {
                     const actor = resolveRefereeActor(
                       step.actor,
                       previewOrders,
@@ -1462,10 +1495,14 @@ export function RefereePanel({
             <RefereeMp
               endpoint={`${endpoint}/mp`}
               disabled={disabled}
+              local={ircMode === "local"}
               roomId={ircRoomId}
               status={mpStatus}
               setStatus={setMpStatus}
-              onWorkspace={(next) => accept(next, true)}
+              onWorkspace={(next, localScores) => {
+                accept(next, true);
+                for (const id of localScores ?? []) addSync(next, id);
+              }}
             >
               {renderSummary}
             </RefereeMp>
@@ -1818,7 +1855,11 @@ export function RefereePanel({
           setSyncEvents((current) => current.filter((e) => e.id !== id))
         }
         fixtureId={data.fixture.id}
-        key={simulationEpoch}
+        key={simulationEpoch + "-" + ircMode}
+        mode={ircMode}
+        onMode={changeIrcMode}
+        subject={readOnly || !data.canRecord ? undefined : subject}
+        workspace={data}
         endpoint={`${endpoint}/irc`}
         onRoomChange={setIrcRoomId}
         onWorkspace={(next) => {
@@ -1848,7 +1889,7 @@ export function RefereePanel({
         }}
         draft={ircDraft}
         simulation={simulation}
-        disabled={disabled || stale}
+        disabled={disabled || stale || readOnly}
         matchComplete={state.complete}
         startSeconds={data.defaultSettings.startSeconds}
         timers={[

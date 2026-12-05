@@ -180,6 +180,7 @@ export type RefereeMpView = {
   workspace: ExplicitReadData<"refereeWorkspace">;
   binding: z.output<typeof refereeMpBindingResponse>;
   outcomeSources: z.output<typeof refereeMpOutcomeSources>;
+  localScoreEvents?: string[];
 };
 
 const base = "/api/admin/tournaments/{edition}/matches/{fixtureId}/referee";
@@ -230,7 +231,7 @@ export const changeRefereeMpWrite = {
   request: mpRequest,
   summary: "Bind, inspect or synchronize a referee multiplayer source",
   description:
-    "Requires a direct browser session and fixture access. Status does not poll the provider. Bind and bind_room check the binding and session revisions and dependency fingerprint. Sync checks the current binding and optional IRC room, observes cooldown and lease rules, and records only provisional scores. Provider failures during sync are recorded in binding.error.",
+    "Requires a direct browser session and fixture access. Status does not poll the provider. With X-OCLR-IRC-Transport set to local, sync returns newly saved score event IDs in localScoreEvents for the local desktop connection. Bind and bind_room check the binding and session revisions and dependency fingerprint. Sync checks the current binding and optional IRC room, observes cooldown and lease rules, and records only provisional scores. Provider failures during sync are recorded in binding.error.",
   successDescription:
     "Current referee workspace, nullable MP binding and sources for MP-recorded outcomes.",
   response: {
@@ -238,6 +239,7 @@ export const changeRefereeMpWrite = {
       workspace: { readResource: "refereeWorkspace" },
       binding: refereeMpBindingResponse,
       outcomeSources: refereeMpOutcomeSources,
+      localScoreEvents: z.array(z.uuid()),
     },
   },
   errors: {

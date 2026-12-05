@@ -17,6 +17,9 @@ export async function POST(
         edition,
         fixtureId,
         await readJson(request, changeRefereeMpWrite.maxBodyBytes),
+        request.headers.get("X-OCLR-IRC-Transport") === "local"
+          ? "local"
+          : "https",
       ),
       { headers: { "Cache-Control": "no-store" } },
     );

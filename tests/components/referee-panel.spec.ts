@@ -19,6 +19,7 @@ async function setup(
     messages?: IrcMessage[];
   } = {},
 ) {
+  await page.addInitScript(() => localStorage.setItem("oclr.irc.transport","https"));
   let current = workspace();
   const snapshot = () =>
     new URL(page.url()).searchParams.has("readonly")

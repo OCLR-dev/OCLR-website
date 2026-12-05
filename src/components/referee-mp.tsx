@@ -24,10 +24,14 @@ async function request(
   endpoint: string,
   command: Record<string, unknown>,
   signal?: AbortSignal,
+  local = false,
 ): Promise<RefereeMpView> {
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(local ? { "X-OCLR-IRC-Transport": "local" } : {}),
+    },
     body: JSON.stringify(command),
     signal,
     cache: "no-store",
@@ -39,6 +43,7 @@ async function request(
 export function RefereeMp({
   endpoint,
   disabled,
+  local = false,
   roomId,
   status,
   setStatus,
@@ -47,10 +52,11 @@ export function RefereeMp({
 }: {
   endpoint: string;
   disabled: boolean;
+  local?: boolean;
   roomId: number | null;
   status: RefereeMpStatus;
   setStatus: Dispatch<SetStateAction<RefereeMpStatus>>;
-  onWorkspace: (w: RefereeWorkspace) => void;
+  onWorkspace: (w: RefereeWorkspace, localScoreEvents?: string[]) => void;
   children: (control: ReactNode, feedback: ReactNode) => ReactNode;
 }) {
   const tr = useAppTranslations();
@@ -94,8 +100,9 @@ export function RefereeMp({
           result = await request(
             endpoint,
             {
-              action: "bind_room",
-              expectedRoomId: roomId,
+              ...(local
+                ? { action: "bind", match: String(roomId) }
+                : { action: "bind_room", expectedRoomId: roomId }),
               expectedRevision: result.binding.revision,
               expectedSessionRevision: result.workspace.session?.revision ?? 0,
               dependencyFingerprint: result.workspace.dependencyFingerprint,
@@ -116,9 +123,10 @@ export function RefereeMp({
             {
               action: "sync",
               expectedRevision: result.binding.revision,
-              expectedRoomId: roomId,
+              ...(local ? {} : { expectedRoomId: roomId }),
             },
             controller.signal,
+            local,
           );
         }
         if (stopped || run !== generation.current) return;
@@ -130,7 +138,7 @@ export function RefereeMp({
             : undefined,
           error: false,
         });
-        current.current.onWorkspace(result.workspace);
+        current.current.onWorkspace(result.workspace, result.localScoreEvents);
         if (result.binding?.enabled)
           delay = Math.max(
             3000,
@@ -157,7 +165,7 @@ export function RefereeMp({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [endpoint, refresh, roomId, invalidate, setStatus]);
+  }, [endpoint, refresh, roomId, local, invalidate, setStatus]);
   async function change() {
     if (manual.current || disabled) return;
     const enable = !binding?.enabled;
@@ -176,8 +184,9 @@ export function RefereeMp({
         (!result.binding?.enabled || result.binding.matchId !== roomId)
       ) {
         result = await request(endpoint, {
-          action: "bind_room",
-          expectedRoomId: roomId,
+          ...(local
+            ? { action: "bind", match: String(roomId) }
+            : { action: "bind_room", expectedRoomId: roomId }),
           expectedRevision: result.binding?.revision ?? 0,
           expectedSessionRevision: result.workspace.session?.revision ?? 0,
           dependencyFingerprint: result.workspace.dependencyFingerprint,
@@ -197,7 +206,7 @@ export function RefereeMp({
           : undefined,
         error: false,
       });
-      current.current.onWorkspace(result.workspace);
+      current.current.onWorkspace(result.workspace, result.localScoreEvents);
       setRefresh((n) => n + 1);
     } catch {
       if (run === generation.current) {

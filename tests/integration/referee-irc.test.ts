@@ -438,6 +438,29 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, request);
     return { picked, request };
   }
+  it("saves a local WebSocket turn without sending a second copy through a connected HTTPS relay", async () => {
+    bpSync = true;
+    scoreNotices = true;
+    await sync();
+    const w = await refereeWorkspace(referee, "test-cup", fixtureId);
+    const saved = await refereeCommand(
+      referee,
+      "test-cup",
+      fixtureId,
+      {
+        action: "set_order",
+        firstBanTeamId: w.teams[1].id,
+        firstPickTeamId: w.teams[0].id,
+        expectedRevision: w.session!.revision,
+        dependencyFingerprint: w.dependencyFingerprint,
+        requestKey: randomUUID(),
+      },
+      undefined,
+      "local",
+    );
+    expect(saved.receipt.eventId).toBeTruthy();
+    expect((await sync()).command).toBeNull();
+  });
   it("announces the applied opening turn, starts one Ban timer and allows manual recovery from the preview", async () => {
     bpSync = true;
     scoreNotices = true;

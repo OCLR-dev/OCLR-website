@@ -41,6 +41,7 @@ export async function refereeCommand(
   fixtureId: string,
   input: unknown,
   transaction?: Transaction,
+  ircTransport: "local" | "https" = "https",
 ): Promise<RefereeCommandResult> {
   await assertCapability(actor, "record_results", slug);
   const parsed = changeRefereeWorkspaceWrite.request.safeParse(input);
@@ -293,7 +294,7 @@ export async function refereeCommand(
         plan.push({ step: "notice", text }, ...bpFollowUp(updated, event));
       }
     }
-    if (plan.length) {
+    if (ircTransport === "https" && plan.length) {
       const c = await readLatestIrcConnection(tx, fixtureId);
       if (c?.roomId && c.bpSync && isIrcConnected(c)) {
         await queueBpPlan(
