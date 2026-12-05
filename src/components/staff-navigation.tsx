@@ -22,6 +22,15 @@ type Workspace = {
   published: boolean;
   links: AdminLink[];
 };
+function translateBreadcrumbLabel(
+  tr: ReturnType<typeof useAppTranslations>,
+  label: string,
+) {
+  if (label === "Match review") return tr("Match review");
+  if (label === "Application review") return tr("Application review");
+  return tr(label);
+}
+
 export function StaffNavigation({
   globalLinks,
   editions,
@@ -128,13 +137,13 @@ export function StaffNavigation({
                     <span aria-current="page">
                       {crumb.label === selected?.name
                         ? crumb.label
-                        : tr(crumb.label)}
+                        : translateBreadcrumbLabel(tr, crumb.label)}
                     </span>
                   ) : (
                     <Link href={crumb.href}>
                       {crumb.label === selected?.name
                         ? crumb.label
-                        : tr(crumb.label)}
+                        : translateBreadcrumbLabel(tr, crumb.label)}
                     </Link>
                   )}
                 </li>

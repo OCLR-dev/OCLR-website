@@ -1,19 +1,21 @@
 "use client";
 
 import { InfoNote } from "@/components/info-note";
-
 import {
   ReadOnlyFields,
   StaffReadOnlyContext,
   useStaffReadOnly,
 } from "./staff-read-only";
-
 import { useAppTranslations } from "@/i18n/shared";
 import { matchReviewMessage } from "@/i18n/match-review";
+import { competitionStageLabel } from "@/lib/competition-stage";
+import { displayTimeZone } from "@/lib/edition-time";
 import { formatDate } from "@/lib/editions";
-
+import type { FixtureStatus } from "@/lib/fixture-status";
+import { slotLabel } from "@/lib/mappool-model";
+import { modCategoryFromLabel } from "@/lib/mod-category";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { MatchReview } from "@/lib/result-review";
 import {
   hasMatchClosureEvent,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/match-model";
 import { gameReviewBlockers, previewMatch } from "@/lib/match-scoring";
 import { ConfirmMutation } from "./confirm-mutation";
+import { DiscordResultRepost } from "./discord-result-repost";
 import { MatchBansEditor, MatchBansSummary } from "./match-bans-editor";
 import styles from "./match-review.module.css";
 
@@ -33,6 +36,7 @@ function Operation({
   slug,
   extra = {},
   disabled = false,
+  className,
   onError,
 }: {
   label: string;
@@ -41,6 +45,7 @@ function Operation({
   slug: string;
   extra?: Record<string, unknown>;
   disabled?: boolean;
+  className?: string;
   onError: (message: string) => void;
 }) {
   const tr = useAppTranslations();
@@ -51,6 +56,7 @@ function Operation({
   return (
     <ConfirmMutation
       loadingFeedback="button"
+      className={className}
       disabled={disabled}
       canConfirm={!needsExplanation || Boolean(decisionNote.trim())}
       label={label}
@@ -67,10 +73,10 @@ function Operation({
                   "This updates the recorded banned beatmaps for the active or published result without changing game scores or standings.",
                 )
               : action === "approve_publish" || action === "publish"
-              ? tr(
-                  "This changes public results and dependent standings or bracket slots. Review every dependent fixture before confirming.",
-                )
-              : tr("Review the selected result proposal before confirming."),
+                ? tr(
+                    "This changes public results and dependent standings or bracket slots. Review every dependent fixture before confirming.",
+                  )
+                : tr("Review the selected result proposal before confirming."),
       })}
       url={`/api/admin/tournaments/${slug}/matches/${data.context.fixture.id}/results`}
       payload={{
@@ -106,6 +112,7 @@ function Operation({
     </ConfirmMutation>
   );
 }
+
 function SourceReview({
   data,
   slug,
@@ -142,11 +149,13 @@ function SourceReview({
     ),
   );
   const activeBans = bans.filter((ban) => !playedBeatmapIds.has(ban.beatmapId));
+  const poolEntries = data.context.pool?.entries ?? [];
   const nextGameIndex = preview.games.findIndex(
     (game) => !game.decision || gameReviewBlockers(game, exhibition).length > 0,
   );
   const nextGame = nextGameIndex < 0 ? undefined : preview.games[nextGameIndex];
   const confirmed = (exhibition || rulesConfirmed) && sourceConfirmed;
+
   function openReviewGame(gameId: number) {
     const details = document.getElementById(`${reviewGamesId}-${gameId}`);
     if (!(details instanceof HTMLDetailsElement)) return;
@@ -198,6 +207,7 @@ function SourceReview({
       },
     }));
   }
+  const [home, away] = data.context.teams;
   return (
     <ReadOnlyFields>
       <section className={styles.reviewSection} aria-labelledby="games-heading">
@@ -260,11 +270,12 @@ function SourceReview({
               </button>
             </div>
             <div className={styles.batchExclusion}>
-              <label className="field">
-                <span>{tr("Shared exclusion reason")}</span>
+              <label className={styles.batchReasonField}>
+                <span className="sr-only">{tr("Shared exclusion reason")}</span>
                 <input
                   value={exclusionReason}
                   maxLength={1000}
+                  placeholder={tr("Shared exclusion reason")}
                   onChange={(e) => setExclusionReason(e.target.value)}
                 />
               </label>
@@ -282,6 +293,26 @@ function SourceReview({
         <div className={styles.games}>
           {preview.games.map((g, i) => {
             const decision = decisions[g.game.id];
+            const poolMatches =
+              g.game.beatmapId !== null
+                ? poolEntries.filter((e) => e.beatmapId === g.game.beatmapId)
+                : [];
+            const poolEntry =
+              poolMatches.length === 1 ? poolMatches[0] : undefined;
+            const slot = poolEntry
+              ? slotLabel(poolEntry.category, poolEntry.position)
+              : null;
+            const needsAttention = Boolean(
+              g.problems.length || (!exhibition && g.warnings.length),
+            );
+            const homeWon =
+              g.homeScore !== null &&
+              g.awayScore !== null &&
+              g.homeScore > g.awayScore;
+            const awayWon =
+              g.homeScore !== null &&
+              g.awayScore !== null &&
+              g.awayScore > g.homeScore;
             const unknown = data.context.fixture.openExhibition
               ? []
               : g.players.filter(
@@ -292,7 +323,17 @@ function SourceReview({
                     ),
                 );
             return (
-              <div className={styles.gameRow} key={g.game.id}>
+              <div
+                className={styles.gameRow}
+                key={g.game.id}
+                data-decision={
+                  decision
+                    ? decision.included
+                      ? "included"
+                      : "excluded"
+                    : "unreviewed"
+                }
+              >
                 <label className={styles.selectGame}>
                   <input
                     type="checkbox"
@@ -313,39 +354,72 @@ function SourceReview({
                   id={`${reviewGamesId}-${g.game.id}`}
                 >
                   <summary>
-                    <strong className={styles.gameTitle}>
-                      {tr("Game ")}
-                      {i + 1} ·{" "}
-                      {g.game.beatmap?.title ??
-                        (g.game.beatmapId
-                          ? tr("Beatmap {value0}", { value0: g.game.beatmapId })
-                          : tr("Unavailable beatmap"))}
-                    </strong>
-                    <span className={styles.score}>
-                      {g.homeScore ?? "—"} : {g.awayScore ?? "—"}
+                    <span className={styles.gameTitleGroup}>
+                      <span className={styles.gameIdx}>
+                        {`#${String(i + 1).padStart(2, "0")}`}
+                      </span>
+                      {slot && poolEntry && (
+                        <span
+                          className={styles.banModBadge}
+                          data-mod={modCategoryFromLabel(poolEntry.category)}
+                        >
+                          {slot}
+                        </span>
+                      )}
+                      <strong className={styles.gameTitle}>
+                        {g.game.beatmap?.title ??
+                          (g.game.beatmapId
+                            ? tr("Beatmap {value0}", {
+                                value0: g.game.beatmapId,
+                              })
+                            : tr("Unavailable beatmap"))}
+                      </strong>
+                      {g.exMode && (
+                        <span className={styles.inlineTag} data-tone="info">
+                          {tr("EX mode")}
+                        </span>
+                      )}
+                      {needsAttention && (
+                        <span className={styles.inlineTag} data-tone="warn">
+                          {tr("Needs attention")}
+                        </span>
+                      )}
                     </span>
-                    <span className={`${styles.gameDecision} muted`}>
+                    <span className={styles.score}>
+                      <span
+                        data-side={homeWon ? "home" : undefined}
+                        className={homeWon ? styles.scoreWin : styles.scoreMute}
+                      >
+                        {g.homeScore !== null
+                          ? g.homeScore.toLocaleString()
+                          : "—"}
+                      </span>
+                      <span className={styles.scoreSep}> : </span>
+                      <span
+                        data-side={awayWon ? "away" : undefined}
+                        className={awayWon ? styles.scoreWin : styles.scoreMute}
+                      >
+                        {g.awayScore !== null
+                          ? g.awayScore.toLocaleString()
+                          : "—"}
+                      </span>
+                    </span>
+                    <span
+                      className={styles.gameDecisionPill}
+                      data-state={
+                        decision
+                          ? decision.included
+                            ? "included"
+                            : "excluded"
+                          : "unreviewed"
+                      }
+                    >
                       {decision
                         ? decision.included
                           ? tr("Included")
                           : tr("Excluded")
                         : tr("Unreviewed")}
                     </span>
-                    {(g.exMode ||
-                      g.problems.length > 0 ||
-                      (!exhibition && g.warnings.length > 0)) && (
-                      <span className={styles.gameFlags}>
-                        {g.exMode && (
-                          <span className="badge">{tr("EX mode")}</span>
-                        )}
-                        {Boolean(
-                          g.problems.length ||
-                          (!exhibition && g.warnings.length),
-                        ) && (
-                          <span className="badge">{tr("Needs attention")}</span>
-                        )}
-                      </span>
-                    )}
                   </summary>
                   <div className={styles.gameContent}>
                     <p className="muted">
@@ -572,7 +646,8 @@ function SourceReview({
                     ))}
                     <p>
                       {tr("Calculated team score: ")}
-                      {g.homeScore ?? "—"} : {g.awayScore ?? "—"}.{" "}
+                      {g.homeScore?.toLocaleString() ?? "—"} :{" "}
+                      {g.awayScore?.toLocaleString() ?? "—"}.{" "}
                       {g.tied
                         ? tr("Tied game")
                         : g.winnerTeamId
@@ -592,7 +667,19 @@ function SourceReview({
           className={styles.preview}
           aria-labelledby="review-preview-heading"
         >
-          <h3 id="review-preview-heading">{tr("New review preview")}</h3>
+          <div className={styles.previewHead}>
+            <h3 id="review-preview-heading">{tr("New review preview")}</h3>
+            {nextGame && (
+              <button
+                className="secondary"
+                type="button"
+                aria-controls={`${reviewGamesId}-${nextGame.game.id}`}
+                onClick={() => openReviewGame(nextGame.game.id)}
+              >
+                {tr("Review game {value0}", { value0: nextGameIndex + 1 })}
+              </button>
+            )}
+          </div>
           <p className={styles.previewScore}>
             <strong className={styles.score}>
               {preview.series.homeWins} : {preview.series.awayWins}
@@ -615,33 +702,42 @@ function SourceReview({
               ))}
             </ul>
           )}
-          {nextGame && (
-            <div className="actions">
-              <button
-                className="secondary"
-                type="button"
-                aria-controls={`${reviewGamesId}-${nextGame.game.id}`}
-                onClick={() => openReviewGame(nextGame.game.id)}
-              >
-                {tr("Review game {value0}", { value0: nextGameIndex + 1 })}
-              </button>
-            </div>
-          )}
           {(data.context.pool || activeBans.length > 0) && (
-            <MatchBansEditor
-              pool={data.context.pool}
-              teams={data.context.teams}
-              bans={activeBans}
-              onChange={setBans}
-              playedBeatmapIds={playedBeatmapIds}
-              description={
-                data.context.refereeBans?.length
-                  ? tr(
-                      "Pre-filled from the referee session. Adjust any banned maps before submitting.",
-                    )
-                  : undefined
-              }
-            />
+            <details className={styles.proposalBansDrawer}>
+              <summary>
+                <span>
+                  {tr("Match banned beatmaps")} ({activeBans.length})
+                </span>
+                <span className="small muted">
+                  {home.name}:{" "}
+                  {activeBans
+                    .filter((b) => b.teamId === home.id)
+                    .map((b) => b.slot || b.category)
+                    .join(", ") || tr("None")}{" "}
+                  · {away.name}:{" "}
+                  {activeBans
+                    .filter((b) => b.teamId === away.id)
+                    .map((b) => b.slot || b.category)
+                    .join(", ") || tr("None")}
+                </span>
+              </summary>
+              <div className={styles.proposalBansBody}>
+                <MatchBansEditor
+                  pool={data.context.pool}
+                  teams={data.context.teams}
+                  bans={activeBans}
+                  onChange={setBans}
+                  playedBeatmapIds={playedBeatmapIds}
+                  description={
+                    data.context.refereeBans?.length
+                      ? tr(
+                          "Pre-filled from the referee session. Adjust any banned maps before submitting.",
+                        )
+                      : undefined
+                  }
+                />
+              </div>
+            </details>
           )}
           <label className="field">
             <span>
@@ -702,6 +798,7 @@ function SourceReview({
     </ReadOnlyFields>
   );
 }
+
 function RefereeResultReview({
   data,
   slug,
@@ -718,6 +815,7 @@ function RefereeResultReview({
     () => record.bans ?? data.current?.proposal?.bans ?? [],
   );
   const playedBeatmapIds = new Set(record.games.map((game) => game.beatmapId));
+  const [home, away] = data.context.teams;
   return (
     <ReadOnlyFields>
       <section
@@ -730,20 +828,41 @@ function RefereeResultReview({
         </p>
         <RefereeResultGames data={data} games={record.games} />
         {(data.context.pool || bans.length > 0) && (
-          <MatchBansEditor
-            pool={data.context.pool}
-            teams={data.context.teams}
-            bans={bans}
-            onChange={setBans}
-            playedBeatmapIds={playedBeatmapIds}
-            description={
-              record.bans?.length
-                ? tr(
-                    "Imported from the saved referee session. Review or adjust before submitting.",
-                  )
-                : undefined
-            }
-          />
+          <details className={styles.proposalBansDrawer}>
+            <summary>
+              <span>
+                {tr("Match banned beatmaps")} ({bans.length})
+              </span>
+              <span className="small muted">
+                {home.name}:{" "}
+                {bans
+                  .filter((b) => b.teamId === home.id)
+                  .map((b) => b.slot || b.category)
+                  .join(", ") || tr("None")}{" "}
+                · {away.name}:{" "}
+                {bans
+                  .filter((b) => b.teamId === away.id)
+                  .map((b) => b.slot || b.category)
+                  .join(", ") || tr("None")}
+              </span>
+            </summary>
+            <div className={styles.proposalBansBody}>
+              <MatchBansEditor
+                pool={data.context.pool}
+                teams={data.context.teams}
+                bans={bans}
+                onChange={setBans}
+                playedBeatmapIds={playedBeatmapIds}
+                description={
+                  record.bans?.length
+                    ? tr(
+                        "Imported from the saved referee session. Review or adjust before submitting.",
+                      )
+                    : undefined
+                }
+              />
+            </div>
+          </details>
         )}
         {record.blocker ? (
           <p className="notice">{tr(record.blocker)}</p>
@@ -804,14 +923,30 @@ function BansBackfillEditor({
       items.map((item) => [item.teamId, item.beatmapId, item.category]),
     );
   const dirty = serialize(bans) !== serialize(savedBans);
+  const usableRefereeBans =
+    data.context.refereeBans?.filter(
+      (ban) => !playedBeatmapIds.has(ban.beatmapId),
+    ) ?? [];
   return (
-    <div className={styles.banBackfill}>
+    <div className={`panel ${styles.reviewCard}`}>
       <MatchBansEditor
         pool={data.context.pool}
         teams={data.context.teams}
         bans={bans}
         onChange={setBans}
         playedBeatmapIds={playedBeatmapIds}
+        refereeBans={usableRefereeBans}
+        onImportRefereeBans={
+          usableRefereeBans.length > 0
+            ? () =>
+                setBans(
+                  usableRefereeBans.map((ban, index) => ({
+                    ...ban,
+                    order: index + 1,
+                  })),
+                )
+            : undefined
+        }
         heading={
           isPublished
             ? tr("Edit published match bans")
@@ -827,7 +962,12 @@ function BansBackfillEditor({
               )
         }
       />
-      <div className="actions">
+      <div className={styles.banSaveBar}>
+        <span className="small muted">
+          {dirty
+            ? tr("Unsaved ban changes ready to save.")
+            : tr("Saved ban list matches the current revision.")}
+        </span>
         <Operation
           label={tr("Save match bans")}
           action="update_bans"
@@ -876,18 +1016,39 @@ function RefereeResultGames({
   );
 }
 
+type WorkspaceTab = "release" | "review" | "streaming" | "history";
+
 export function MatchReviewPanel({
   data,
   slug,
+  matchStatus,
+  streamingPanel,
+  streamingSummary,
 }: {
   data: MatchReview;
   slug: string;
+  matchStatus?: FixtureStatus;
+  streamingPanel?: ReactNode;
+  streamingSummary?: {
+    streamerName: string | null;
+    commentatorCount: number;
+    hasVod: boolean;
+  };
 }) {
   const readOnly = useStaffReadOnly() || !data.context.canRecord;
   const tr = useAppTranslations();
 
-  const [match, setMatch] = useState("");
+  const { context } = data;
+  const state = context.result;
+  const defaultTab: WorkspaceTab =
+    data.published ||
+    state?.state === "submitted" ||
+    state?.state === "approved"
+      ? "release"
+      : "review";
 
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(defaultTab);
+  const [match, setMatch] = useState("");
   const [requestKey, setKey] = useState(() => crypto.randomUUID());
   const [notice, setNotice] = useState("");
   const [progression, setProgression] = useState(false);
@@ -896,446 +1057,869 @@ export function MatchReviewPanel({
       ? "referee"
       : "mp",
   );
+
   const referee = data.refereeReview;
   const showReferee = Boolean(
     referee && (reviewKind === "referee" || !data.source),
   );
-  const { context } = data;
-  const state = context.result;
   const base = `/api/admin/tournaments/${slug}/matches/${context.fixture.id}`;
+  const [home, away] = context.teams;
+  const targetRevision = data.published ?? data.current;
+  const activeProposal = targetRevision?.proposal ?? null;
+  const recordedBans = activeProposal?.bans ?? [];
+  const homeBanCount = recordedBans.filter((b) => b.teamId === home.id).length;
+  const awayBanCount = recordedBans.filter((b) => b.teamId === away.id).length;
+  const pendingBackfillCount =
+    recordedBans.length === 0 && (context.refereeBans?.length ?? 0) > 0
+      ? context.refereeBans!.length
+      : 0;
+
+  const statusText = matchStatus
+    ? matchStatus === "in_progress"
+      ? tr("In progress")
+      : matchStatus === "ended"
+        ? tr("Ended")
+        : tr(matchStatus)
+    : null;
+
+  const publicationTone = data.published
+    ? "ok"
+    : state?.state === "approved"
+      ? "ok"
+      : state?.state === "submitted"
+        ? "warn"
+        : "neutral";
+
+  const publicationBadge = data.published
+    ? tr("Published · Rev #{value0}", { value0: data.published.revision })
+    : state?.state === "approved" && data.current?.approvedAt
+      ? tr("Approved · Rev #{value0}", { value0: data.current.revision })
+      : state?.state === "submitted"
+        ? tr("Pending approval")
+        : data.current
+          ? tr("Draft result")
+          : tr("No proposed result");
+
+  const showReleaseActions =
+    context.canApprove &&
+    state &&
+    (state.state === "submitted" ||
+      (state.state === "approved" &&
+        state.currentRevision !== state.publishedRevision));
+
   return (
     <StaffReadOnlyContext value={readOnly}>
       <div className={styles.workspace}>
+        {/* Top Breadcrumb Shortcut & Quick Links */}
+        <div className={styles.topActionBar}>
+          <Link
+            className="text-link"
+            href={`/admin/tournaments/${slug}/matches`}
+          >
+            {tr("← All matches")}
+          </Link>
+          <div className={styles.topQuickButtons}>
+            {context.fixture.publishedAt && (
+              <Link
+                className="button secondary"
+                href={`/tournaments/${slug}/matches/${context.fixture.id}`}
+              >
+                {tr("View public match ↗")}
+              </Link>
+            )}
+            <Link
+              className="button"
+              href={`/admin/tournaments/${slug}/matches/${context.fixture.id}/referee`}
+            >
+              {tr("Referee panel")}
+            </Link>
+          </div>
+        </div>
+
+        {/* 1. Unified Match Command Header */}
+        <section className={`panel ${styles.commandCard}`}>
+          <div className={styles.cmdTop}>
+            <div className={styles.cmdIdentity}>
+              <span className={styles.eyebrowPill}>
+                {tr(competitionStageLabel(context.round.stage))} /{" "}
+                {context.round.name}
+              </span>
+              <h1 className={styles.cmdTitle}>{context.fixture.label}</h1>
+              <span className={styles.statusPill} data-tone={publicationTone}>
+                {publicationBadge}
+              </span>
+              {statusText && (
+                <span className={styles.statusPill} data-tone="neutral">
+                  {statusText}
+                </span>
+              )}
+            </div>
+            {state?.publishedAt && (
+              <span className="small muted">
+                {tr("Published · Updated")}{" "}
+                {formatDate(
+                  state.publishedAt,
+                  context.fixture.timeZone,
+                  tr.locale,
+                )}
+              </span>
+            )}
+          </div>
+
+          <div className={styles.miniScoreboard}>
+            <div className={styles.msTeam} data-side="home">
+              <span>{home.name}</span>
+              {activeProposal?.series.winnerTeamId === home.id && (
+                <span className={styles.statusPill} data-tone="ok">
+                  {tr("Winner")}
+                </span>
+              )}
+            </div>
+            <div className={styles.msScore}>
+              {activeProposal ? (
+                <>
+                  <span data-side="home">
+                    {activeProposal.series.homeWins}
+                  </span>
+                  <span className={styles.msSep}>:</span>
+                  <span data-side="away">
+                    {activeProposal.series.awayWins}
+                  </span>
+                </>
+              ) : (
+                <span className={styles.msSep}>{tr("vs")}</span>
+              )}
+            </div>
+            <div className={styles.msTeam} data-side="away">
+              {activeProposal?.series.winnerTeamId === away.id && (
+                <span className={styles.statusPill} data-tone="ok">
+                  {tr("Winner")}
+                </span>
+              )}
+              <span>{away.name}</span>
+            </div>
+          </div>
+
+          <div className={styles.metaRibbon}>
+            <span className={styles.metaChip}>
+              {tr("Match time")}:{" "}
+              <strong>
+                {context.fixture.scheduledAt
+                  ? formatDate(
+                      context.fixture.scheduledAt,
+                      context.fixture.timeZone,
+                      tr.locale,
+                    )
+                  : `${tr("TBA")} · ${displayTimeZone(context.fixture.timeZone)}`}
+              </strong>
+            </span>
+            <span className={styles.metaChip}>
+              {tr("Mappool")}:{" "}
+              <strong>
+                {context.pool
+                  ? `${context.pool.name} (${context.pool.entries.length})`
+                  : tr("No mappool associated")}
+              </strong>
+            </span>
+            {data.source && (
+              <a
+                className={styles.metaChipLink}
+                href={`https://osu.ppy.sh/community/matches/${data.source.match.id}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {tr("MP #")}
+                {data.source.match.id} ↗
+              </a>
+            )}
+            <span
+              className={styles.metaChip}
+              data-tone={pendingBackfillCount > 0 ? "warn" : undefined}
+            >
+              {tr("Banned beatmaps")}:{" "}
+              <strong>
+                {recordedBans.length > 0
+                  ? `${recordedBans.length} (${homeBanCount} / ${awayBanCount})`
+                  : pendingBackfillCount > 0
+                    ? tr("Needs backfill ({value0})", {
+                        value0: pendingBackfillCount,
+                      })
+                    : tr("None")}
+              </strong>
+            </span>
+            {streamingSummary && (
+              <span className={styles.metaChip}>
+                {tr("Streamer")}:{" "}
+                <strong>{streamingSummary.streamerName ?? tr("None")}</strong>
+                {streamingSummary.hasVod && ` · ${tr("VOD")}`}
+              </span>
+            )}
+          </div>
+        </section>
+
         {notice && (
           <p className="notice error-text" role="alert">
             {tr(notice)}
           </p>
         )}
-        <section className={`panel ${styles.reviewCard}`}>
-          <h2>{tr("Import official multiplayer data")}</h2>
-          <div className={styles.importControls}>
-            <label className="field">
-              <span>{tr("osu! MP link or match ID")}</span>
-              <input
-                type="text"
-                disabled={readOnly}
-                inputMode="url"
-                maxLength={250}
-                value={match}
-                onChange={(e) => setMatch(e.target.value)}
-                placeholder="https://osu.ppy.sh/community/matches/…"
-              />
-            </label>
-            <ConfirmMutation
-              requireConfirmation={false}
-              canConfirm={Boolean(match.trim())}
-              loadingFeedback="button"
-              className="secondary"
-              label={tr("Retrieve match data")}
-              title={tr("Import an official osu! match snapshot")}
-              description={tr(
-                "The provider snapshot will be stored for staff review. Any existing published result stays unchanged.",
+
+        {/* 2. Workspace Segmented Tabs */}
+        <nav
+          className={styles.wsTabs}
+          role="tablist"
+          aria-label={tr("Match review workspace")}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "release"}
+            className={`secondary ${styles.wsTab}`}
+            onClick={() => setActiveTab("release")}
+          >
+            <span>{tr("Approval, publication & bans")}</span>
+            <span className={styles.tabCount}>
+              {recordedBans.length > 0
+                ? tr("{value0} banned", { value0: recordedBans.length })
+                : pendingBackfillCount > 0
+                  ? tr("Needs backfill")
+                  : state?.state === "submitted"
+                    ? tr("Pending approval")
+                    : data.published
+                      ? tr("Published")
+                      : tr("Draft")}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "review"}
+            className={`secondary ${styles.wsTab}`}
+            onClick={() => setActiveTab("review")}
+          >
+            <span>{tr("MP import & game review")}</span>
+            <span className={styles.tabCount}>
+              {data.source
+                ? tr("{value0} games", { value0: data.source.games.length })
+                : referee
+                  ? tr("Referee record")
+                  : tr("Import")}
+            </span>
+          </button>
+          {streamingPanel && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "streaming"}
+              className={`secondary ${styles.wsTab}`}
+              onClick={() => setActiveTab("streaming")}
+            >
+              <span>{tr("Streaming & VOD")}</span>
+              {streamingSummary && (
+                <span className={styles.tabCount}>
+                  {streamingSummary.hasVod
+                    ? tr("VOD saved")
+                    : streamingSummary.streamerName
+                      ? tr("Assigned")
+                      : tr("Unassigned")}
+                </span>
               )}
-              url={`${base}/imports`}
-              payload={{
-                requestKey,
-                expectedVersion: state?.version ?? 0,
-                expectedFixtureVersion: context.fixture.version,
-                match,
-                confirmed: true,
-              }}
-              onSuccess={() => {
-                setKey(crypto.randomUUID());
-                setNotice("");
-              }}
-            />
-          </div>
-          {data.sourceError && (
-            <p className="notice">{matchReviewMessage(tr, data.sourceError)}</p>
+            </button>
           )}
-          {data.source && (
-            <div className={styles.importSource}>
-              <div className={styles.sourceMeta}>
-                <a
-                  className="text-link"
-                  href={`https://osu.ppy.sh/community/matches/${data.source.match.id}`}
-                  target="_blank"
-                  rel="noreferrer"
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "history"}
+            className={`secondary ${styles.wsTab}`}
+            onClick={() => setActiveTab("history")}
+          >
+            <span>{tr("Review history")}</span>
+            <span className={styles.tabCount}>{data.revisions.length}</span>
+          </button>
+        </nav>
+
+        {/* ============================================================
+            TAB 1: APPROVAL, PUBLICATION & BANS (2-Column Workbench)
+            ============================================================ */}
+        <div hidden={activeTab !== "release"}>
+          <div className={styles.workbench2col}>
+            <div className={styles.workbenchMain}>
+              {context.canApprove &&
+              targetRevision?.proposal &&
+              context.fixture.status !== "cancelled" &&
+              (context.pool || recordedBans.length > 0) ? (
+                (() => {
+                  const playedIds = new Set<number>(
+                    targetRevision.proposal.referee
+                      ? targetRevision.proposal.referee.games.map(
+                          (g) => g.beatmapId,
+                        )
+                      : targetRevision.proposal.games.flatMap((g) =>
+                          g.beatmapId !== null ? [g.beatmapId] : [],
+                        ),
+                  );
+                  const savedBans = targetRevision.proposal.bans ?? [];
+                  return (
+                    <BansBackfillEditor
+                      key={`${targetRevision.revision}-${state?.version ?? 0}-${savedBans.map((b) => `${b.teamId}:${b.beatmapId}`).join(",")}`}
+                      data={data}
+                      slug={slug}
+                      revision={targetRevision.revision}
+                      savedBans={savedBans}
+                      playedBeatmapIds={playedIds}
+                      isPublished={Boolean(data.published)}
+                      onError={setNotice}
+                    />
+                  );
+                })()
+              ) : !targetRevision?.proposal ? (
+                <section className={`panel ${styles.reviewCard}`}>
+                  <h2>{tr("No proposed result")}</h2>
+                  <p className="muted">
+                    {tr(
+                      "Import an osu! multiplayer link or review the saved referee session to submit the first result proposal.",
+                    )}
+                  </p>
+                  <div className="actions">
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => setActiveTab("review")}
+                    >
+                      {tr("Go to MP import & game review →")}
+                    </button>
+                  </div>
+                </section>
+              ) : null}
+
+              {data.current?.proposal?.referee && (
+                <section className={`panel ${styles.reviewCard}`}>
+                  <h2>{tr("Referee-recorded map outcomes")}</h2>
+                  <RefereeResultGames
+                    data={data}
+                    games={data.current.proposal.referee.games}
+                  />
+                </section>
+              )}
+
+              {data.dependents.length > 0 && (
+                <section className={`panel ${styles.reviewCard}`}>
+                  <h2>
+                    {tr(
+                      "Dependent fixtures requiring review after a correction",
+                    )}
+                  </h2>
+                  <ul className={styles.dependentList}>
+                    {data.dependents.map((f) => (
+                      <li key={f.id}>
+                        <Link
+                          className="text-link"
+                          href={`/admin/tournaments/${slug}/matches/${f.id}`}
+                        >
+                          {f.label}
+                        </Link>{" "}
+                        ·{" "}
+                        {f.published
+                          ? tr("Published fixture")
+                          : tr("Private fixture")}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+
+            <aside className={styles.workbenchRail}>
+              <section
+                className={`panel ${styles.reviewCard}`}
+                aria-labelledby="release-heading"
+              >
+                <div className={styles.cardHeaderRow}>
+                  <h2 id="release-heading">{tr("Approval and publication")}</h2>
+                  <span
+                    className={styles.statusPill}
+                    data-tone={publicationTone}
+                  >
+                    {data.published ? tr("Published") : tr("Not published")}
+                  </span>
+                </div>
+
+                <dl className={styles.kvList}>
+                  <div className={styles.kvRow}>
+                    <dt>{tr("Status")}</dt>
+                    <dd>{publicationBadge}</dd>
+                  </div>
+                  {data.current?.proposal && (
+                    <div className={styles.kvRow}>
+                      <dt>{tr("Current proposal")}</dt>
+                      <dd>
+                        {data.current.proposal.series.homeWins} :{" "}
+                        {data.current.proposal.series.awayWins} ·{" "}
+                        {data.current.approvedAt
+                          ? tr("Approved")
+                          : tr("Awaiting approval")}
+                      </dd>
+                    </div>
+                  )}
+                  {data.published?.proposal && (
+                    <div className={styles.kvRow}>
+                      <dt>{tr("Published score")}</dt>
+                      <dd>
+                        {data.published.proposal.series.homeWins} :{" "}
+                        {data.published.proposal.series.awayWins}
+                      </dd>
+                    </div>
+                  )}
+                  {activeProposal?.publicNote && (
+                    <div className={styles.kvRow}>
+                      <dt>{tr("Public note")}</dt>
+                      <dd>{activeProposal.publicNote}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                {context.canApprove ? (
+                  <>
+                    {showReleaseActions && (
+                      <>
+                        <label className={styles.railCheckBox}>
+                          <input
+                            type="checkbox"
+                            checked={progression}
+                            onChange={(e) => setProgression(e.target.checked)}
+                          />
+                          <span>
+                            {tr(
+                              "I reviewed the effect on dependent fixtures and public standings or brackets",
+                            )}
+                          </span>
+                        </label>
+                        <div className={styles.railActions}>
+                          {state?.state === "submitted" && (
+                            <>
+                              {progression && (
+                                <Operation
+                                  label={tr("Approve & publish result")}
+                                  action="approve_publish"
+                                  data={data}
+                                  slug={slug}
+                                  extra={{
+                                    revision: state.currentRevision,
+                                    progressionAcknowledged: true,
+                                  }}
+                                  onError={setNotice}
+                                />
+                              )}
+                              <Operation
+                                label={tr("Reject proposed result")}
+                                action="reject"
+                                className="secondary"
+                                data={data}
+                                slug={slug}
+                                extra={{ revision: state.currentRevision }}
+                                onError={setNotice}
+                              />
+                            </>
+                          )}
+                          {state?.state === "approved" &&
+                            progression &&
+                            state.currentRevision !==
+                              state.publishedRevision && (
+                              <Operation
+                                label={tr("Publish approved result")}
+                                action="publish"
+                                data={data}
+                                slug={slug}
+                                extra={{
+                                  revision: state.currentRevision,
+                                  progressionAcknowledged: true,
+                                }}
+                                onError={setNotice}
+                              />
+                            )}
+                        </div>
+                      </>
+                    )}
+
+                    <div className={styles.railActions}>
+                      {state?.publishedRevision &&
+                        context.fixture.publishedAt && (
+                          <DiscordResultRepost
+                            url={`${base}/results`}
+                            fixtureVersion={context.fixture.version}
+                            resultVersion={state.version}
+                          />
+                        )}
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => setActiveTab("review")}
+                      >
+                        {tr("Edit scores / re-review MP →")}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="notice">
+                    {tr("An Admin must approve and publish submitted results.")}
+                  </p>
+                )}
+              </section>
+
+              {context.canApprove &&
+                state &&
+                (state.publishedRevision || state.currentRevision > 0) && (
+                  <section className={styles.dangerCard}>
+                    <h3>{tr("Danger zone")}</h3>
+                    <p className="small muted">
+                      {tr(
+                        "Unpublishing hides the result immediately. Withdrawing returns the match to draft while preserving history.",
+                      )}
+                    </p>
+                    {!showReleaseActions && (
+                      <label className={styles.railCheckBox}>
+                        <input
+                          type="checkbox"
+                          checked={progression}
+                          onChange={(e) => setProgression(e.target.checked)}
+                        />
+                        <span>
+                          {tr(
+                            "I reviewed the effect on dependent fixtures and public standings or brackets",
+                          )}
+                        </span>
+                      </label>
+                    )}
+                    <div className={styles.dangerActions}>
+                      {state.publishedRevision && (
+                        <Operation
+                          label={tr("Unpublish result")}
+                          action="unpublish"
+                          className={`secondary ${styles.dangerBtn}`}
+                          data={data}
+                          slug={slug}
+                          onError={setNotice}
+                        />
+                      )}
+                      {state.currentRevision > 0 && (
+                        <Operation
+                          label={tr("Withdraw official result")}
+                          action="void"
+                          className={`secondary ${styles.dangerBtn}`}
+                          disabled={!progression}
+                          data={data}
+                          slug={slug}
+                          extra={{ progressionAcknowledged: true }}
+                          onError={setNotice}
+                        />
+                      )}
+                    </div>
+                  </section>
+                )}
+            </aside>
+          </div>
+        </div>
+
+        {/* ============================================================
+            TAB 2: MP IMPORT, COLLAPSIBLE ROSTERS & GAME REVIEW
+            ============================================================ */}
+        <div hidden={activeTab !== "review"} className={styles.tabStack}>
+          <section className={`panel ${styles.reviewCard}`}>
+            <div className={styles.cardHeaderRow}>
+              <h2>{tr("Import official multiplayer data")}</h2>
+              {data.source && (
+                <span
+                  className={styles.statusPill}
+                  data-tone={data.source.complete ? "ok" : "warn"}
                 >
-                  {tr("MP #")}
-                  {data.source.match.id} ↗
-                </a>
-                <span>{data.source.match.title}</span>
-                <span className="small muted">
                   {data.source.complete
                     ? tr("Completed source history")
                     : tr("Incomplete / ongoing source")}
                 </span>
-              </div>
-
-              <details>
-                <summary>{tr("Advanced source details")}</summary>
-                <p className="small muted">
-                  {tr("Retrieved at {value0}", {
-                    value0: formatDate(
-                      data.source.fetchedAt,
-                      context.fixture.timeZone,
-                      tr.locale,
-                    ),
-                  })}
-                </p>
-                <p className="break-anywhere">
-                  {tr("Fingerprint: ")}
-                  {data.source.fingerprint}
-                </p>
-                <p>
-                  {data.source.pages} {tr(" API pages · ")}
-                  {data.source.events.length} {tr("normalized events")}
-                </p>
-              </details>
-            </div>
-          )}
-        </section>
-        <section className={`panel ${styles.reviewCard}`}>
-          <h2>
-            {context.round.stage === "exhibition"
-              ? tr("Exhibition sides")
-              : tr("Official teams and scoring rules")}
-          </h2>
-          <div className={styles.officialTeams}>
-            {context.teams.map((team) => (
-              <div key={team.id} className={styles.officialTeam}>
-                <h3>{team.name}</h3>
-                {team.members.length ? (
-                  <ul className={styles.officialRoster}>
-                    {team.members.map((member) => (
-                      <li key={member.osuId}>
-                        <span>{member.username}</span>
-                        <span className={styles.rosterId}>#{member.osuId}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="muted small">
-                    {context.fixture.openExhibition
-                      ? tr(
-                          "Open participation; sides follow each game’s recorded red and blue colors.",
-                        )
-                      : tr("No published roster")}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-          {context.round.stage === "exhibition" ? (
-            <p className="muted">
-              {tr(
-                "Exhibition results sum each side’s recorded MP scores per game and count wins and ties across the games you include.",
-              )}
-            </p>
-          ) : (
-            <details className={styles.officialRules}>
-              <summary>{tr("Configured round scoring rules")}</summary>
-              {context.round.scoringRules ? (
-                <pre className="rules-json">
-                  {JSON.stringify(context.round.scoringRules, null, 2)}
-                </pre>
-              ) : (
-                <p className="notice">
-                  {tr(
-                    "Awaiting approved scoring configuration. No winner will be assumed.",
-                  )}
-                </p>
-              )}
-            </details>
-          )}
-        </section>
-        <div className={`panel ${styles.reviewCard}`}>
-          {(referee || data.source) && (
-            <div className={styles.sourcePicker}>
-              <h2 id="result-source-heading">{tr("Result source")}</h2>
-              {referee && data.source ? (
-                <select
-                  aria-labelledby="result-source-heading"
-                  value={reviewKind}
-                  onChange={(e) =>
-                    setReviewKind(
-                      e.target.value === "referee" ? "referee" : "mp",
-                    )
-                  }
-                >
-                  <option value="mp">{tr("MP Link")}</option>
-                  <option value="referee">{tr("Referee record")}</option>
-                </select>
-              ) : (
-                <span>
-                  {data.source ? tr("MP Link") : tr("Referee record")}
-                </span>
               )}
             </div>
-          )}
-          {referee && (
-            <div hidden={!showReferee}>
-              <RefereeResultReview
-                key={`${referee.revision}-${referee.dependencyFingerprint}`}
-                data={data}
-                slug={slug}
-                onError={setNotice}
-              />
-            </div>
-          )}
-          {data.source && (
-            <div hidden={showReferee}>
-              <SourceReview
-                key={`${data.importId}-${context.fixture.version}-${context.round.version}-${context.pool?.version ?? 0}`}
-                data={data}
-                slug={slug}
-                onError={setNotice}
-              />
-            </div>
-          )}
-          <section className={styles.release} aria-labelledby="release-heading">
-            <h2 id="release-heading">{tr("Approval and publication")}</h2>
-            <p>
-              {state?.state === "submitted"
-                ? tr("Pending approval")
-                : state?.state === "approved" && data.current?.approvedAt
-                  ? tr("Approved result")
-                  : data.current
-                    ? tr("Draft result")
-                    : tr("No proposed result")}{" "}
-              · {data.published ? tr("Published result") : tr("Not published")}
-            </p>
-            {data.current?.proposal && (
-              <>
-                <p>
-                  {tr("Current proposal: ")}
-                  {data.current.proposal.series.homeWins} :{" "}
-                  {data.current.proposal.series.awayWins} ·{" "}
-                  {data.current.approvedAt
-                    ? tr("Approved")
-                    : tr("Awaiting approval")}
-                </p>
-                {!!data.current.proposal.bans?.length && (
-                  <MatchBansSummary
-                    bans={data.current.proposal.bans}
-                    teams={context.teams}
-                  />
-                )}
-              </>
-            )}
-            {data.current?.proposal?.referee && (
-              <details>
-                <summary>{tr("Referee-recorded map outcomes")}</summary>
-                <RefereeResultGames
-                  data={data}
-                  games={data.current.proposal.referee.games}
+            <div className={styles.importControls}>
+              <label className="field">
+                <span>{tr("osu! MP link or match ID")}</span>
+                <input
+                  type="text"
+                  disabled={readOnly}
+                  inputMode="url"
+                  maxLength={250}
+                  value={match}
+                  onChange={(e) => setMatch(e.target.value)}
+                  placeholder="https://osu.ppy.sh/community/matches/…"
                 />
-              </details>
-            )}
-            {data.published?.proposal && (
-              <p>
-                {tr("Published score: ")}
-                {data.published.proposal.series.homeWins} :{" "}
-                {data.published.proposal.series.awayWins}
-                {tr(". It remains visible while a correction is under review.")}
+              </label>
+              <ConfirmMutation
+                requireConfirmation={false}
+                canConfirm={Boolean(match.trim())}
+                loadingFeedback="button"
+                className="secondary"
+                label={tr("Retrieve match data")}
+                title={tr("Import an official osu! match snapshot")}
+                description={tr(
+                  "The provider snapshot will be stored for staff review. Any existing published result stays unchanged.",
+                )}
+                url={`${base}/imports`}
+                payload={{
+                  requestKey,
+                  expectedVersion: state?.version ?? 0,
+                  expectedFixtureVersion: context.fixture.version,
+                  match,
+                  confirmed: true,
+                }}
+                onSuccess={() => {
+                  setKey(crypto.randomUUID());
+                  setNotice("");
+                }}
+              />
+            </div>
+            {data.sourceError && (
+              <p className="notice">
+                {matchReviewMessage(tr, data.sourceError)}
               </p>
             )}
-            {data.dependents.length > 0 && (
-              <div>
-                <h3>
-                  {tr("Dependent fixtures requiring review after a correction")}
-                </h3>
-                <ul>
-                  {data.dependents.map((f) => (
-                    <li key={f.id}>
-                      <Link
-                        className="text-link"
-                        href={`/admin/tournaments/${slug}/matches/${f.id}`}
-                      >
-                        {f.label}
-                      </Link>{" "}
-                      ·{" "}
-                      {f.published
-                        ? tr("Published fixture")
-                        : tr("Private fixture")}
-                    </li>
-                  ))}
-                </ul>
+            {data.source && (
+              <div className={styles.importSource}>
+                <div className={styles.sourceMeta}>
+                  <a
+                    className="text-link"
+                    href={`https://osu.ppy.sh/community/matches/${data.source.match.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {tr("MP #")}
+                    {data.source.match.id} ↗
+                  </a>
+                  <span>{data.source.match.title}</span>
+                </div>
+                <details>
+                  <summary>{tr("Advanced source details")}</summary>
+                  <p className="small muted">
+                    {tr("Retrieved at {value0}", {
+                      value0: formatDate(
+                        data.source.fetchedAt,
+                        context.fixture.timeZone,
+                        tr.locale,
+                      ),
+                    })}
+                  </p>
+                  <p className="break-anywhere">
+                    {tr("Fingerprint: ")}
+                    {data.source.fingerprint}
+                  </p>
+                  <p>
+                    {data.source.pages} {tr(" API pages · ")}
+                    {data.source.events.length} {tr("normalized events")}
+                  </p>
+                </details>
               </div>
             )}
-            {context.canApprove ? (
-              state &&
-              state.currentRevision > 0 && (
-                <>
-                  <label className="check-label">
-                    <input
-                      type="checkbox"
-                      checked={progression}
-                      onChange={(e) => setProgression(e.target.checked)}
-                    />
-                    {tr(
-                      "I reviewed the effect on dependent fixtures and public standings or brackets",
-                    )}
-                  </label>
-                  <div className="actions">
-                    {state?.state === "submitted" && (
-                      <>
-                        {progression && (
-                          <Operation
-                            label={tr("Approve & publish result")}
-                            action="approve_publish"
-                            data={data}
-                            slug={slug}
-                            extra={{
-                              revision: state.currentRevision,
-                              progressionAcknowledged: true,
-                            }}
-                            onError={setNotice}
-                          />
-                        )}
-                        <Operation
-                          label={tr("Reject proposed result")}
-                          action="reject"
-                          data={data}
-                          slug={slug}
-                          extra={{ revision: state.currentRevision }}
-                          onError={setNotice}
-                        />
-                      </>
-                    )}
-                    {state?.state === "approved" &&
-                      progression &&
-                      state.currentRevision !== state.publishedRevision && (
-                        <Operation
-                          label={tr("Publish approved result")}
-                          action="publish"
-                          data={data}
-                          slug={slug}
-                          extra={{
-                            revision: state.currentRevision,
-                            progressionAcknowledged: true,
-                          }}
-                          onError={setNotice}
-                        />
-                      )}
-                    {state?.publishedRevision && (
-                      <Operation
-                        label={tr("Unpublish result")}
-                        action="unpublish"
-                        data={data}
-                        slug={slug}
+          </section>
 
-                        onError={setNotice}
-                      />
-                    )}
-                    {state && state.currentRevision > 0 && progression && (
-                      <Operation
-                        label={tr("Withdraw official result")}
-                        action="void"
-                        data={data}
-                        slug={slug}
-                        extra={{ progressionAcknowledged: true }}
-                        onError={setNotice}
-                      />
+          <details className={`panel ${styles.rosterDrawer}`}>
+            <summary>
+              <strong>
+                {context.round.stage === "exhibition"
+                  ? tr("Exhibition sides")
+                  : tr("Official teams and scoring rules")}
+              </strong>
+              <span className="small muted">
+                {home.name} ({home.members.length}) · {away.name} (
+                {away.members.length})
+              </span>
+            </summary>
+            <div className={styles.rosterDrawerBody}>
+              <div className={styles.officialTeams}>
+                {context.teams.map((team, index) => (
+                  <div
+                    key={team.id}
+                    className={styles.officialTeam}
+                    data-side={index === 0 ? "home" : "away"}
+                  >
+                    <h3>{team.name}</h3>
+                    {team.members.length ? (
+                      <ul className={styles.officialRoster}>
+                        {team.members.map((member) => (
+                          <li key={member.osuId}>
+                            <span>{member.username}</span>
+                            <span className={styles.rosterId}>
+                              #{member.osuId}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="muted small">
+                        {context.fixture.openExhibition
+                          ? tr(
+                              "Open participation; sides follow each game’s recorded red and blue colors.",
+                            )
+                          : tr("No published roster")}
+                      </p>
                     )}
                   </div>
-                  {(() => {
-                    const target = data.published ?? data.current;
-                    if (
-                      !target?.proposal ||
-                      context.fixture.status === "cancelled" ||
-                      (!context.pool && !target.proposal.bans?.length)
-                    )
-                      return null;
-                    const playedIds = new Set<number>(
-                      target.proposal.referee
-                        ? target.proposal.referee.games.map((g) => g.beatmapId)
-                        : target.proposal.games.flatMap((g) =>
-                            g.beatmapId !== null ? [g.beatmapId] : [],
-                          ),
-                    );
-                    const savedBans = target.proposal.bans ?? [];
-                    return (
-                      <BansBackfillEditor
-                        key={`${target.revision}-${state.version}-${savedBans.map((b) => `${b.teamId}:${b.beatmapId}`).join(",")}`}
-                        data={data}
-                        slug={slug}
-                        revision={target.revision}
-                        savedBans={savedBans}
-                        playedBeatmapIds={playedIds}
-                        isPublished={Boolean(data.published)}
-                        onError={setNotice}
-                      />
-                    );
-                  })()}
-                </>
-              )
+                ))}
+              </div>
+              {context.round.stage === "exhibition" ? (
+                <p className="muted">
+                  {tr(
+                    "Exhibition results sum each side’s recorded MP scores per game and count wins and ties across the games you include.",
+                  )}
+                </p>
+              ) : (
+                <details className={styles.officialRules}>
+                  <summary>{tr("Configured round scoring rules")}</summary>
+                  {context.round.scoringRules ? (
+                    <pre className="rules-json">
+                      {JSON.stringify(context.round.scoringRules, null, 2)}
+                    </pre>
+                  ) : (
+                    <p className="notice">
+                      {tr(
+                        "Awaiting approved scoring configuration. No winner will be assumed.",
+                      )}
+                    </p>
+                  )}
+                </details>
+              )}
+            </div>
+          </details>
+
+          {(referee || data.source) && (
+            <div className={`panel ${styles.reviewCard}`}>
+              <div className={styles.sourcePicker}>
+                <h2 id="result-source-heading">{tr("Result source")}</h2>
+                {referee && data.source ? (
+                  <select
+                    aria-labelledby="result-source-heading"
+                    value={reviewKind}
+                    onChange={(e) =>
+                      setReviewKind(
+                        e.target.value === "referee" ? "referee" : "mp",
+                      )
+                    }
+                  >
+                    <option value="mp">{tr("MP Link")}</option>
+                    <option value="referee">{tr("Referee record")}</option>
+                  </select>
+                ) : (
+                  <span>
+                    {data.source ? tr("MP Link") : tr("Referee record")}
+                  </span>
+                )}
+              </div>
+              {referee && (
+                <div hidden={!showReferee}>
+                  <RefereeResultReview
+                    key={`${referee.revision}-${referee.dependencyFingerprint}`}
+                    data={data}
+                    slug={slug}
+                    onError={setNotice}
+                  />
+                </div>
+              )}
+              {data.source && (
+                <div hidden={showReferee}>
+                  <SourceReview
+                    key={`${data.importId}-${context.fixture.version}-${context.round.version}-${context.pool?.version ?? 0}`}
+                    data={data}
+                    slug={slug}
+                    onError={setNotice}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* ============================================================
+            TAB 3: STREAMING & VOD
+            ============================================================ */}
+        {streamingPanel && (
+          <div hidden={activeTab !== "streaming"}>{streamingPanel}</div>
+        )}
+
+        {/* ============================================================
+            TAB 4: REVIEW HISTORY TIMELINE
+            ============================================================ */}
+        <div hidden={activeTab !== "history"}>
+          <section className={`panel ${styles.reviewCard}`}>
+            <h2>{tr("Review history")}</h2>
+            {data.revisions.length > 0 ? (
+              <ol className={styles.historyTimeline}>
+                {data.revisions.map((r) => {
+                  const isPub = r.revision === state?.publishedRevision;
+                  const isApp = Boolean(r.approvedAt);
+                  return (
+                    <li key={r.revision} className={styles.historyItem}>
+                      <div className={styles.historyItemTop}>
+                        <div className={styles.historyBadges}>
+                          <span
+                            className={styles.statusPill}
+                            data-tone={isPub || isApp ? "ok" : "neutral"}
+                          >
+                            {isPub
+                              ? tr("Published result")
+                              : isApp
+                                ? tr("Approved result")
+                                : tr("Submitted result")}
+                          </span>
+                          {r.proposal && (
+                            <strong>
+                              {r.proposal.series.homeWins} :{" "}
+                              {r.proposal.series.awayWins}
+                            </strong>
+                          )}
+                        </div>
+                        <span className="small muted">
+                          {formatDate(
+                            r.createdAt,
+                            context.fixture.timeZone,
+                            tr.locale,
+                          )}
+                        </span>
+                      </div>
+                      {r.reason && <p>{r.reason}</p>}
+                      <p className="small muted">
+                        {tr("Submitted by osu! ID ")}
+                        {r.createdBy}
+                        {r.approvedBy && (
+                          <>
+                            {" · "}
+                            {tr("Approved by osu! ID ")}
+                            {r.approvedBy}
+                          </>
+                        )}
+                      </p>
+                      {!!r.proposal?.bans?.length && (
+                        <MatchBansSummary
+                          bans={r.proposal.bans}
+                          teams={context.teams}
+                        />
+                      )}
+                      <details>
+                        <summary className="small">
+                          {tr("Technical provenance")}
+                        </summary>
+                        <p className="small muted">
+                          {tr("Result reference: ")}
+                          {r.revision} {tr(" · Scoring release:")}{" "}
+                          {r.proposal
+                            ? (r.proposal.rulesSnapshot?.version ??
+                              tr("Recorded MP scores"))
+                            : tr("Unavailable")}
+                        </p>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ol>
             ) : (
-              <p className="notice">
-                {tr("An Admin must approve and publish submitted results.")}
-              </p>
+              <p className="muted">{tr("No results submitted.")}</p>
             )}
           </section>
         </div>
-        <section className={styles.history}>
-          <h2>{tr("Review history")}</h2>
-          <div className={styles.reviewSection}>
-            {data.revisions.map((r) => (
-              <details className="panel" key={r.revision}>
-                <summary>
-                  {r.revision === state?.publishedRevision
-                    ? tr("Published result")
-                    : r.approvedAt
-                      ? tr("Approved result")
-                      : tr("Submitted result")}{" "}
-                  ·{" "}
-                  {formatDate(r.createdAt, context.fixture.timeZone, tr.locale)}
-                </summary>
-                {r.reason && <p>{r.reason}</p>}
-                <p>
-                  {tr("Submitted by osu! ID ")}
-                  {r.createdBy}
-                </p>
-                {r.proposal && (
-                  <>
-                    <p>
-                      {tr("Score ")}
-                      {r.proposal.series.homeWins} :{" "}
-                      {r.proposal.series.awayWins}
-                    </p>
-                    {!!r.proposal.bans?.length && (
-                      <MatchBansSummary
-                        bans={r.proposal.bans}
-                        teams={context.teams}
-                      />
-                    )}
-                  </>
-                )}
-                {r.approvedBy && (
-                  <p>
-                    {tr("Approved by osu! ID ")}
-                    {r.approvedBy}
-                  </p>
-                )}
-                <details>
-                  <summary>{tr("Technical provenance")}</summary>
-                  <p>
-                    {tr("Result reference: ")}
-                    {r.revision} {tr(" · Scoring release:")}{" "}
-                    {r.proposal
-                      ? (r.proposal.rulesSnapshot?.version ??
-                        tr("Recorded MP scores"))
-                      : tr("Unavailable")}
-                  </p>
-                </details>
-              </details>
-            ))}
-            {!data.revisions.length && (
-              <p className="muted">{tr("No results submitted.")}</p>
-            )}
-          </div>
-        </section>
       </div>
     </StaffReadOnlyContext>
   );
