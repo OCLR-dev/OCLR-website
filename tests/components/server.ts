@@ -251,6 +251,20 @@ createServer(async (request, response) => {
   ) {
     response.setHeader("Content-Type", "image/svg+xml");
     response.end(readFileSync(resolve("public", `.${request.url}`)));
+  } else if (request.url === "/irc/local-socket.js") {
+    response.setHeader("Content-Type", "text/javascript");
+    const port = /(?:^|; )synthetic-irc-port=(\d{1,5})(?:;|$)/.exec(
+      request.headers.cookie ?? "",
+    )?.[1];
+    // Each synthetic browser uses its own listener; never contact the installed desktop.
+    response.end(
+      port
+        ? readFileSync(
+            resolve("public/irc/local-socket.js"),
+            "utf8",
+          ).replaceAll(/127\.0\.0\.1:248(?:19|20)/g, "127.0.0.1:" + port)
+        : 'self.postMessage({ type: "close" });',
+    );
   } else if (request.url?.startsWith("/api/")) {
     response.writeHead(404).end();
   } else {

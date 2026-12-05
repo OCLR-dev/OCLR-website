@@ -122,24 +122,31 @@ export function proxy(request: NextRequest) {
     );
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const policy = [
-    "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' https://a.ppy.sh https://assets.ppy.sh data: blob:",
-    "font-src 'self'",
-    // Client-side navigation into the referee panel inherits the initial document's CSP.
-    "connect-src 'self' ws://127.0.0.1:24819/oclr-irc/v1",
-    "object-src 'none'",
-    "base-uri 'self'",
-    // Chromium checks the native approval form's redirect as well as its
-    // same-origin action. The auth service validates the exact loopback URI.
-    request.nextUrl.pathname === "/desktop/authorize"
-      ? "form-action 'self' http://127.0.0.1:*/oclr/callback"
-      : "form-action 'self'",
-    "frame-ancestors 'none'",
-    ...(canonical?.protocol === "https:" ? ["upgrade-insecure-requests"] : []),
-  ].join("; ");
+  // A dedicated worker owns the loopback socket. Firefox otherwise applies the
+  // page's upgrade-insecure-requests directive to the plain desktop listener.
+  const policy =
+    path === "/irc/local-socket.js"
+      ? "default-src 'none'; connect-src wss://127.0.0.1:24820/oclr-irc/v1 ws://127.0.0.1:24819/oclr-irc/v1; frame-ancestors 'none'"
+      : [
+          "default-src 'self'",
+          `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' https://a.ppy.sh https://assets.ppy.sh data: blob:",
+          "font-src 'self'",
+          "connect-src 'self'",
+          "worker-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          // Chromium checks the native approval form's redirect as well as its
+          // same-origin action. The auth service validates the exact loopback URI.
+          request.nextUrl.pathname === "/desktop/authorize"
+            ? "form-action 'self' http://127.0.0.1:*/oclr/callback"
+            : "form-action 'self'",
+          "frame-ancestors 'none'",
+          ...(canonical?.protocol === "https:"
+            ? ["upgrade-insecure-requests"]
+            : []),
+        ].join("; ");
   const headers = new Headers(request.headers);
   headers.set("Content-Security-Policy", policy);
   headers.set("x-nonce", nonce);
