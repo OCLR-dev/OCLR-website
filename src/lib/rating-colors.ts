@@ -4,9 +4,10 @@
  * lighter one so bars and the summary ring read consistently.
  */
 export const RATING_COLORS = {
-  red: ["#d32f2f", "#fd5392"],
-  blue: ["#4facfe", "#00f2fe"],
-  green: ["#5edc5b", "#caf881"],
+  red: ["#bd2d55", "#fd5392"],
+  blue: ["#248bd6", "#00f2fe"],
+  green: ["#36a852", "#caf881"],
+  yellow: ["#FCAC46", "#FEDC45"],
 } as const;
 
 export type RatingBand = keyof typeof RATING_COLORS;

@@ -48,13 +48,14 @@ const placementColors = (
  * the lower-left end to `max` at the lower-right end; the accent arc follows
  * the animated value inside that range.
  */
-function GaugeRing({
+export function GaugeRing({
   value,
   min,
   max,
   colors,
   label,
   ariaScale,
+  hideValue = false,
 }: {
   value: number | null;
   min: number;
@@ -62,6 +63,7 @@ function GaugeRing({
   colors: (value: number) => readonly [string, string];
   label: string;
   ariaScale?: string;
+  hideValue?: boolean;
 }) {
   // The arc follows the previous value until the new one settles, so switching
   // an edition reads as a sweep instead of a jump.
@@ -105,15 +107,17 @@ function GaugeRing({
           strokeDasharray={`${RING_LENGTH} ${RING_CIRCUMFERENCE}`}
           transform="rotate(135 100 100)"
         />
-        <text
-          className={styles.ringValue}
-          x="100"
-          y="100"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          {display}
-        </text>
+        {!hideValue && (
+          <text
+            className={styles.ringValue}
+            x="100"
+            y="100"
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            {display}
+          </text>
+        )}
       </svg>
       {fraction > 0 && (
         <>

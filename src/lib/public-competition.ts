@@ -548,141 +548,210 @@ export type PublicGroup = {
 async function databasePublicFixture(
   slug: string,
   id: string,
+  prepared?: {
+    tx: RatingReader;
+    competition: PublicCompetition;
+    ratedGames: Awaited<ReturnType<typeof approvedRatingGames>>;
+  },
 ): Promise<PublicFixtureRead> {
   if (!process.env.DATABASE_URL) return null;
-  return db().transaction(
-    async (tx) => {
-      const fixture = (await publicCompetition(slug, tx))?.fixtures.find(
-        (f) => f.id === id,
+  const load = async (tx: RatingReader) => {
+    const fixture = (
+      prepared ? prepared.competition : await publicCompetition(slug, tx)
+    )?.fixtures.find((f) => f.id === id);
+    if (!fixture) return null;
+    const result = { ...fixture, details: null as MatchDetails | null };
+    if (!fixture.result?.mpId) return result;
+    const [row] = await tx
+      .select({
+        proposal: resultRevisions.proposal,
+        source: matchImports.source,
+        fingerprint: matchImports.fingerprint,
+        importId: matchImports.id,
+      })
+      .from(resultRevisions)
+      .innerJoin(
+        matchImports,
+        and(
+          eq(matchImports.id, publishedMpEvidence(tx).importId),
+          eq(matchImports.fixtureId, resultRevisions.fixtureId),
+        ),
+      )
+      .where(
+        and(
+          eq(resultRevisions.fixtureId, id),
+          eq(resultRevisions.revision, fixture.result.revision),
+          isNotNull(resultRevisions.approvedAt),
+          isNotNull(resultRevisions.approvedBy),
+        ),
       );
-      if (!fixture) return null;
-      const result = { ...fixture, details: null as MatchDetails | null };
-      if (!fixture.result?.mpId) return result;
-      const [row] = await tx
-        .select({
-          proposal: resultRevisions.proposal,
-          source: matchImports.source,
-          fingerprint: matchImports.fingerprint,
-          importId: matchImports.id,
-        })
-        .from(resultRevisions)
-        .innerJoin(
-          matchImports,
-          and(
-            eq(matchImports.id, publishedMpEvidence(tx).importId),
-            eq(matchImports.fixtureId, resultRevisions.fixtureId),
-          ),
-        )
-        .where(
-          and(
-            eq(resultRevisions.fixtureId, id),
-            eq(resultRevisions.revision, fixture.result.revision),
-            isNotNull(resultRevisions.approvedAt),
-            isNotNull(resultRevisions.approvedBy),
-          ),
-        );
-      const proposal = reviewedResultSchema.safeParse(row?.proposal);
-      const source = matchSourceSchema.safeParse(row?.source);
+    const proposal = reviewedResultSchema.safeParse(row?.proposal);
+    const source = matchSourceSchema.safeParse(row?.source);
+    if (
+      !proposal.success ||
+      !source.success ||
+      (!proposal.data.referee &&
+        proposal.data.sourceFingerprint !== row.fingerprint) ||
+      source.data.match.id !== fixture.result.mpId ||
+      source.data.fingerprint !== row.fingerprint
+    )
+      return result;
+    const rawMp = Boolean(proposal.data.referee);
+    let games = source.data.games;
+    if (!rawMp) {
+      const rows = await tx
+        .select()
+        .from(matchGames)
+        .where(eq(matchGames.importId, row.importId));
+      const parsed = rows.map((r) => matchGameSchema.safeParse(r.data));
       if (
-        !proposal.success ||
-        !source.success ||
-        (!proposal.data.referee &&
-          proposal.data.sourceFingerprint !== row.fingerprint) ||
-        source.data.match.id !== fixture.result.mpId ||
-        source.data.fingerprint !== row.fingerprint
+        parsed.some((g) => !g.success) ||
+        proposal.data.games.some(
+          (g) => !rows.some((r) => r.externalGameId === g.gameId),
+        )
       )
         return result;
-      const rawMp = Boolean(proposal.data.referee);
-      let games = source.data.games;
-      if (!rawMp) {
-        const rows = await tx
-          .select()
-          .from(matchGames)
-          .where(eq(matchGames.importId, row.importId));
-        const parsed = rows.map((r) => matchGameSchema.safeParse(r.data));
-        if (
-          parsed.some((g) => !g.success) ||
-          proposal.data.games.some(
-            (g) => !rows.some((r) => r.externalGameId === g.gameId),
-          )
-        )
-          return result;
-        games = parsed.flatMap((g) => (g.success ? [g.data] : []));
-      }
-      const openExhibition = Boolean(fixture.home.team?.exhibition);
-      let identities: Map<number, string>;
-      if (openExhibition) {
-        const names = new Map(
-          source.data.players?.map((p) => [p.osuId, p.username]),
-        );
-        const scores = rawMp
-          ? games.flatMap((game) => game.scores)
-          : proposal.data.games.flatMap((game) => game.attribution ?? []);
-        identities = new Map(
-          scores.flatMap(({ osuId }) =>
-            osuId === null
-              ? []
-              : [[osuId, names.get(osuId) ?? String(osuId)] as const],
-          ),
-        );
-      } else {
-        identities = await ratingIdentities(slug, tx, proposal.data.teamIds);
-      }
-      const pool = fixture.pool;
-      const publicPool =
-        pool && proposal.data.poolSnapshot?.poolId === pool.id
-          ? {
-              ...pool,
-              entries: await tx
-                .select({
-                  id: mappoolEntries.id,
-                  beatmapId: mappoolEntries.beatmapId,
-                  category: mappoolEntries.category,
-                  position: mappoolEntries.position,
-                })
-                .from(mappoolEntries)
-                .where(eq(mappoolEntries.poolId, pool.id)),
-            }
-          : undefined;
-      const played = reviewedMatchDetails(
-        proposal.data,
-        games,
-        fixture.result.mpId,
-        fixture.result.revision,
-        identities,
-        publicPool,
-        openExhibition && rawMp,
+      games = parsed.flatMap((g) => (g.success ? [g.data] : []));
+    }
+    const openExhibition = Boolean(fixture.home.team?.exhibition);
+    let identities: Map<number, string>;
+    if (openExhibition) {
+      const names = new Map(
+        source.data.players?.map((p) => [p.osuId, p.username]),
       );
-      played.sources[0].complete = source.data.complete;
-      if (rawMp) {
-        // A repeated beatmap alone cannot identify which MP game was the scored attempt.
-        const outcomes = fixture.result.refereeGames ?? [];
-        for (const outcome of outcomes) {
-          if (outcome.exMode && uniqueBeatmap(outcomes, outcome.beatmapId)) {
-            const game = uniqueBeatmap(played.games, outcome.beatmapId);
-            if (game) game.exMode = true;
+      const scores = rawMp
+        ? games.flatMap((game) => game.scores)
+        : proposal.data.games.flatMap((game) => game.attribution ?? []);
+      identities = new Map(
+        scores.flatMap(({ osuId }) =>
+          osuId === null
+            ? []
+            : [[osuId, names.get(osuId) ?? String(osuId)] as const],
+        ),
+      );
+    } else {
+      identities = await ratingIdentities(slug, tx, proposal.data.teamIds);
+    }
+    const pool = fixture.pool;
+    const publicPool =
+      pool && proposal.data.poolSnapshot?.poolId === pool.id
+        ? {
+            ...pool,
+            entries: await tx
+              .select({
+                id: mappoolEntries.id,
+                beatmapId: mappoolEntries.beatmapId,
+                category: mappoolEntries.category,
+                position: mappoolEntries.position,
+              })
+              .from(mappoolEntries)
+              .where(eq(mappoolEntries.poolId, pool.id)),
           }
+        : undefined;
+    const played = reviewedMatchDetails(
+      proposal.data,
+      games,
+      fixture.result.mpId,
+      fixture.result.revision,
+      identities,
+      publicPool,
+      openExhibition && rawMp,
+    );
+    played.sources[0].complete = source.data.complete;
+    if (rawMp) {
+      // A repeated beatmap alone cannot identify which MP game was the scored attempt.
+      const outcomes = fixture.result.refereeGames ?? [];
+      for (const outcome of outcomes) {
+        if (outcome.exMode && uniqueBeatmap(outcomes, outcome.beatmapId)) {
+          const game = uniqueBeatmap(played.games, outcome.beatmapId);
+          if (game) game.exMode = true;
         }
-        return { ...fixture, details: played };
       }
-      const ezScoreMultiplier = proposal.data.rulesSnapshot
-        ? ((await readTournament(slug, tx, true))?.edition.ezScoreMultiplier ??
-          1)
-        : 1;
-      const details = withStatisticsScores(played, ezScoreMultiplier);
-      const ratedGames = (await approvedRatingGames(slug, tx)).filter(
-        (g) => g.fixtureId === id && g.revision === fixture.result!.revision,
-      );
-      if (
-        fixture.stage !== "exhibition" &&
-        !ratedGames.some((g) => g.scores.some((s) => !identities.has(s.userId)))
-      )
-        details.rating = ratingSnapshot(ratedGames, identities);
-      return { ...fixture, details };
-    },
-    { isolationLevel: "repeatable read", accessMode: "read only" },
-  );
+      return { ...fixture, details: played };
+    }
+    const ezScoreMultiplier = proposal.data.rulesSnapshot
+      ? ((await readTournament(slug, tx, true))?.edition.ezScoreMultiplier ?? 1)
+      : 1;
+    const details = withStatisticsScores(played, ezScoreMultiplier);
+    const ratedGames = (
+      prepared?.ratedGames ?? (await approvedRatingGames(slug, tx))
+    ).filter(
+      (g) => g.fixtureId === id && g.revision === fixture.result!.revision,
+    );
+    if (
+      fixture.stage !== "exhibition" &&
+      !ratedGames.some((g) => g.scores.some((s) => !identities.has(s.userId)))
+    )
+      details.rating = ratingSnapshot(ratedGames, identities);
+    return { ...fixture, details };
+  };
+  if (prepared) return load(prepared.tx);
+  return db().transaction(load, {
+    isolationLevel: "repeatable read",
+    accessMode: "read only",
+  });
 }
+
+/** Internal page helper; reuse the public projection and its publication checks. */
+export async function publicSeasonMatchDetails(
+  slug: string,
+  omitId: string,
+): Promise<MatchDetails[]> {
+  const eligible = (competition: PublicCompetition) =>
+    competition?.fixtures.filter(
+      (f) =>
+        f.id !== omitId &&
+        f.result &&
+        f.status !== "cancelled" &&
+        f.stage !== "exhibition",
+    ) ?? [];
+  if (!remoteMode()) {
+    if (!process.env.DATABASE_URL) return [];
+    return db().transaction(
+      async (tx) => {
+        const competition = await publicCompetition(slug, tx);
+        if (!competition)
+          throw new Error("Public season comparison unavailable.");
+        const ratedGames = await approvedRatingGames(slug, tx);
+        const details: MatchDetails[] = [];
+        for (const fixture of eligible(competition)) {
+          const record = await databasePublicFixture(slug, fixture.id, {
+            tx,
+            competition,
+            ratedGames,
+          });
+          if (record?.details) details.push(record.details);
+        }
+        return details;
+      },
+      { isolationLevel: "repeatable read", accessMode: "read only" },
+    );
+  }
+  const competition = await publicCompetition(slug);
+  if (!competition) throw new Error("Public season comparison unavailable.");
+  const fixtures = eligible(competition);
+  const details: MatchDetails[] = [];
+  let next = 0;
+  let failed = false;
+  let failure: unknown;
+  await Promise.all(
+    Array.from({ length: Math.min(2, fixtures.length) }, async () => {
+      while (!failed && next < fixtures.length) {
+        try {
+          const fixture = fixtures[next++];
+          const record = await publicFixture(slug, fixture.id);
+          if (record?.details) details.push(record.details);
+        } catch (error) {
+          failed = true;
+          failure = error;
+        }
+      }
+    }),
+  );
+  if (failed) throw failure;
+  return details;
+}
+
 export async function publicFixture(
   slug: string,
   id: string,

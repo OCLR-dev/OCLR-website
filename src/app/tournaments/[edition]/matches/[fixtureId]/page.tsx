@@ -1,6 +1,7 @@
 import { exhibitionNotice } from "@/lib/competition-stage";
 import { historicalPage } from "@/components/historical-archive";
 import { MatchDetailsView } from "@/components/match-details";
+import { MatchStandoutsSection } from "@/components/match-standouts-section";
 import { MappoolActionIcon } from "@/components/mappool-action-icon";
 import { RefreshAt } from "@/components/refresh-at";
 import { SheetIcon } from "@/components/sheet-icon";
@@ -140,6 +141,14 @@ async function Issue271Page({
         </div>
         {result?.draw && <p className={styles.draw}>{tr("Approved draw")}</p>}
       </section>
+      {f.details && f.stage !== "exhibition" && f.status !== "cancelled" && (
+        <MatchStandoutsSection
+          slug={slug}
+          fixtureId={fixtureId}
+          details={f.details}
+          teams={[f.home.team, f.away.team].flatMap((t) => (t ? [t] : []))}
+        />
+      )}
       {f.stage === "exhibition" && (
         <p className="notice">{tr(exhibitionNotice)}</p>
       )}
