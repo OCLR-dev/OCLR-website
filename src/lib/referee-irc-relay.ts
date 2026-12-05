@@ -1,4 +1,4 @@
-import { and, eq, inArray, notLike, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, notLike, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   fixtureReferees,
@@ -17,6 +17,7 @@ import {
   confirmsIrcCommand,
   normalizedIrcUsername,
   observedIrcStart,
+  observedIrcReply,
   safeIrcMessages,
 } from "./referee-irc-model";
 import {
@@ -292,10 +293,39 @@ export async function refereeIrcRelay(
         .select()
         .from(commands)
         .where(
-          and(eq(commands.connectionId, c.id), eq(commands.status, "sent")),
+          and(
+            eq(commands.connectionId, c.id),
+            gt(commands.dispatchedAt, new Date(Date.now() - 45000)),
+          ),
         )
+        .orderBy(desc(commands.dispatchedAt), desc(commands.createdAt))
         .limit(1);
-      const attempt = start?.selection;
+      if (
+        start?.dispatchedAt &&
+        !start.selection &&
+        start.target === `#mp_${c.roomId}` &&
+        (start.status === "sent" ||
+          (start.status === "unknown" &&
+            start.recordError === "relay:reply_timeout")) &&
+        observedIrcReply(
+          messages,
+          start.baselineMessageIds,
+          c.ircUsername,
+          start.text,
+          start.target,
+          start.dispatchedAt,
+        )
+      ) {
+        await tx
+          .update(commands)
+          .set({
+            status: "confirmed",
+            confirmedAt: new Date(),
+            recordError: null,
+          })
+          .where(eq(commands.id, start.id));
+      }
+      const attempt = start?.status === "sent" ? start.selection : null;
       if (
         attempt &&
         "attemptId" in attempt &&

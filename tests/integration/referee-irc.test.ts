@@ -190,6 +190,19 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
         .complete,
     ).toBe(true);
   }
+  it("recovers a timed-out Mods receipt from the room log without a second dispatch", async () => {
+    const text = "!mp mods NF HR";
+    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {action: "queue", text, requestKey: randomUUID()});
+    const command = (await sync()).command!;
+    await sync([{commandId: command.id, status: "sent"}]);
+    await sync([{commandId: command.id, status: "unknown", reason: "reply_timeout"}]);
+    const at = new Date().toISOString();
+    expect((await sync([], [
+      {id: "100", sender: referee.username, text, at},
+      {id: "101", sender: "BanchoBot", text: "Enabled NoFail, HardRock, disabled FreeMod", at},
+    ])).command).toBeNull();
+    expect((await refereeIrcView(referee, "test-cup", fixtureId)).commands).toMatchObject([{id: command.id, status: "confirmed", recordError: null}]);
+  });
   it("only queues close after the series is complete and never dispatches it twice", async () => {
     await expect(closeRequest()).rejects.toMatchObject({ status: 409 });
     await finishSeries();
