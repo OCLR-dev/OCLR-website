@@ -28,7 +28,7 @@ const test = base.extend<{ desktop: WebSocketServer }>({
   },
 });
 
-test("defaults to local WebSocket, sends the timer directly and preserves explicit HTTPS selection", async ({
+test("retries local WebSocket every three seconds, sends the timer and preserves explicit HTTPS selection", async ({
   page,
   desktop,
 }) => {
@@ -96,7 +96,7 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
     await r.fulfill({ json: { browserProof, finishProof } });
   });
   desktop.on("connection", (socket) => {
-    if (++attempts === 1) {
+    if (++attempts <= 2) {
       socket.close();
       return;
     }
@@ -144,7 +144,40 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
       }
     });
   });
+  await page.addInitScript(() => {
+    const SocketWorker = Worker;
+    const count = (name: string) => {
+      const state = document.documentElement.dataset;
+      state[name] = String(Number(state[name] ?? 0) + 1);
+    };
+    window.Worker = class extends SocketWorker {
+      constructor(script: string | URL, options?: WorkerOptions) {
+        super(script, options);
+        if (script !== "/irc/local-socket.js") return;
+        count("ircPairingAttempts");
+        this.addEventListener("message", ({ data }) => {
+          if (data?.type === "close") count("ircPairingFailures");
+        });
+      }
+    };
+  });
+  const count = (name: string) =>
+    page.evaluate(
+      (key) => Number(document.documentElement.dataset[key] ?? 0),
+      name,
+    );
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 10000);
   await page.goto("/referee-panel?theme=light");
+  for (const failed of [1, 2]) {
+    await expect.poll(() => count("ircPairingFailures")).toBe(failed);
+    await page.clock.runFor(2999);
+    expect(await count("ircPairingAttempts")).toBe(failed);
+    await page.clock.runFor(1);
+    expect(await count("ircPairingAttempts")).toBe(failed + 1);
+  }
+  await page.clock.resume();
   const method = page.getByLabel("IRC connection method");
   await expect(method).toHaveValue("local");
   await expect(page.getByLabel("Pairing key from OCLR IRC")).toHaveCount(0);
