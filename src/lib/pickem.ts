@@ -294,7 +294,10 @@ function project(
   };
 }
 
-type Score = Omit<PickemRank, "position" | "tied" | "username" | "mine">;
+type Score = Omit<
+  PickemRank,
+  "osuId" | "position" | "tied" | "username" | "mine"
+>;
 const emptyScore: Score = { points: 0, correct: 0, exact: 0, settled: 0 };
 
 function rank(
@@ -308,6 +311,7 @@ function rank(
   return entries.map(({ userId: id, username, score }, i) => {
     if (entries[i - 1]?.score.points !== score.points) position = i + 1;
     return {
+      osuId: id,
       position,
       username,
       ...score,

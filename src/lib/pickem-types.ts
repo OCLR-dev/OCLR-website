@@ -39,6 +39,7 @@ export type PickemFixture = {
 };
 
 export type PickemRank = {
+  osuId?: number;
   position: number;
   tied: boolean;
   username: string;
