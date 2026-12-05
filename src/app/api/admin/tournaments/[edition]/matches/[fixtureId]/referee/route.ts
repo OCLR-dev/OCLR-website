@@ -30,6 +30,10 @@ export async function PATCH(request: Request, context: Context) {
         edition,
         fixtureId,
         await readJson(request, changeRefereeWorkspaceWrite.maxBodyBytes),
+        undefined,
+        request.headers.get("X-OCLR-IRC-Transport") === "local"
+          ? "local"
+          : "https",
       ),
       { headers: { "Cache-Control": "no-store" } },
     );

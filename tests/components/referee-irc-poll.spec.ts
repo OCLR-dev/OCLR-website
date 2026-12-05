@@ -3,6 +3,10 @@ import { id, workspace } from "./referee-panel-data";
 
 const api = "**/api/admin/tournaments/synthetic/matches/*/referee";
 
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("oclr.irc.transport","https"));
+});
+
 for (const scenario of ["disconnect", "queue", "queue-error"] as const) {
   test(`${scenario}: an older poll preserves the successful action and fresh polls still update`, async ({
     page,

@@ -4,6 +4,11 @@ import { useAppTranslations } from "@/i18n/shared";
 import type { RefereeIrcBrowserView } from "@/lib/referee-irc-browser-contract";
 import type { RefereeWorkspace } from "@/lib/referee-workspace";
 import { refereeMessage } from "@/i18n/referee";
+import {
+  LocalIrcClient,
+  type LocalIrcView,
+  type IrcMode,
+} from "@/lib/referee-local-irc";
 import { desktopLaunchUrl, desktopRoomJoinUrl } from "@/lib/desktop-launch";
 import styles from "./referee-panel.module.css";
 
@@ -15,6 +20,10 @@ type QueueRequest = {
 export function RefereeIrc({
   id,
   composerRef,
+  mode = "local",
+  onMode,
+  workspace,
+  subject,
   syncEvents = [],
   onSynced,
   draft,
@@ -37,6 +46,10 @@ export function RefereeIrc({
 }: {
   id?: string;
   composerRef?: Ref<HTMLFormElement>;
+  mode?: IrcMode | null;
+  onMode?: (mode: IrcMode) => void;
+  workspace?: RefereeWorkspace;
+  subject?: number;
   syncEvents?: readonly { id: string; text: string }[];
   onSynced?: (eventId: string) => void;
   draft: string;
@@ -70,6 +83,22 @@ export function RefereeIrc({
     log = useRef<HTMLDivElement>(null);
   const commandStatus = useRef<HTMLDetailsElement>(null);
   const followingLog = useRef(true);
+  const [keyInput, setKeyInput] = useState("");
+  const [pairKey, setPairKey] = useState("");
+  const [pairing, setPairing] = useState(false);
+  const [pairFailed, setPairFailed] = useState(false);
+  const local = useRef<LocalIrcClient | null>(null);
+  const localWorkspace = useRef(workspace);
+  localWorkspace.current = workspace;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const localSession = useRef<string | null>(null);
+  const recordedStarts = useRef(new Set<string>());
   const latestMessage = relay?.messages.at(-1)?.id;
   useEffect(() => {
     const pane = log.current;
@@ -114,7 +143,112 @@ export function RefereeIrc({
     );
   }
   useEffect(() => {
-    if (simulation) return;
+    if (simulation || mode !== "local" || !subject || !pairKey) return;
+    let active = true,
+      reconnect: ReturnType<typeof setTimeout>,
+      reconnects = 0;
+    const controller = new AbortController();
+    const failedStarts = new Set<string>();
+    function receive(view: LocalIrcView) {
+      const w = localWorkspace.current;
+      if (!active || !w) return;
+      const id = view.connection?.id;
+      if (localSession.current && id !== localSession.current) setRetry(null);
+      localSession.current = id ?? null;
+      const commands = view.commands.map((c) =>
+        failedStarts.has(c.id) ? { ...c, status: "record_failed" as const } : c,
+      );
+      applyView({ ...view, commands, workspace: w });
+      for (const c of view.commands) {
+        if (
+          c.status !== "confirmed" ||
+          !c.start ||
+          recordedStarts.current.has(c.id)
+        )
+          continue;
+        const { pickId, attemptId, expectedRevision, dependencyFingerprint } =
+          c.start;
+        if (
+          w.events.some(
+            (e) =>
+              e.payload.type === "attempt_started" &&
+              e.payload.attemptId === attemptId,
+          )
+        )
+          continue;
+        recordedStarts.current.add(c.id);
+        void fetch(endpoint.replace(/\/irc$/, ""), {
+          method: "PATCH",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "start_attempt",
+            pickId,
+            expectedRevision,
+            dependencyFingerprint,
+            requestKey: c.id,
+          }),
+        })
+          .then(async (response) => {
+            if (!response.ok) throw Error();
+            const result = await response.json();
+            if (active) callbacks.current.onWorkspace(result.workspace);
+          })
+          .catch(() => {
+            if (active) failedStarts.add(c.id);
+          });
+      }
+      setPairing(false);
+      setPairFailed(false);
+      setError((value) => (value === "load" ? null : value));
+      reconnects = 0;
+    }
+    function connect() {
+      try {
+        local.current = new LocalIrcClient(
+          pairKey,
+          fixtureId,
+          subject!,
+          receive,
+          (wasPaired) => {
+            if (!active) return;
+            setPairing(false);
+            setPairFailed(true);
+            callbacks.current.onRoomChange?.(null);
+            setRelay((view) =>
+              view?.connection
+                ? {
+                    ...view,
+                    connection: {
+                      ...view.connection,
+                      connected: false,
+                      status: "disconnected",
+                    },
+                  }
+                : view,
+            );
+            if ((wasPaired || reconnects > 0) && reconnects < 4)
+              reconnect = setTimeout(connect, 1000 * ++reconnects);
+            else setPairKey("");
+          },
+        );
+      } catch {
+        setPairing(false);
+        setPairFailed(true);
+        setPairKey("");
+      }
+    }
+    connect();
+    return () => {
+      active = false;
+      controller.abort();
+      clearTimeout(reconnect);
+      local.current?.close();
+      local.current = null;
+    };
+  }, [mode, pairKey, subject, fixtureId, endpoint, simulation]);
+  useEffect(() => {
+    if (simulation || mode !== "https") return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
@@ -165,12 +299,12 @@ export function RefereeIrc({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [endpoint, simulation]);
+  }, [endpoint, simulation, mode]);
   const pendingCloseId =
     relay?.workspace.canRecord &&
     relay.commands.findLast((command) => command.awaitingMpClosure)?.id;
   useEffect(() => {
-    if (simulation || !pendingCloseId) return;
+    if (simulation || mode !== "https" || !pendingCloseId) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function checkClose() {
@@ -195,7 +329,7 @@ export function RefereeIrc({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [endpoint, pendingCloseId, simulation]);
+  }, [endpoint, pendingCloseId, simulation, mode]);
   const syncQueue = useRef(syncEvents);
   syncQueue.current = syncEvents;
   const syncDone = useRef(new Set<string>()),
@@ -209,10 +343,17 @@ export function RefereeIrc({
   useEffect(() => {
     let active = true;
     async function drain() {
-      if (syncBusy.current || syncPaused.current) return;
+      if (
+        syncBusy.current ||
+        syncPaused.current ||
+        (!simulation &&
+          (!mode || (mode === "local" && !relay?.connection?.connected)))
+      )
+        return;
       syncBusy.current = true;
       try {
         for (;;) {
+          if (!mounted.current) return;
           const item = syncQueue.current.find(
             (e) => !syncDone.current.has(e.id),
           );
@@ -226,6 +367,12 @@ export function RefereeIrc({
                 time: new Date().toLocaleTimeString(),
               },
             ]);
+          } else if (mode === "local") {
+            if (!local.current || !workspace) throw Error();
+            await local.current.request({
+              action: "sync_selection",
+              eventId: item.id,
+            });
           } else {
             const response = await fetch(endpoint, {
               method: "POST",
@@ -245,6 +392,7 @@ export function RefereeIrc({
             const view = await response.json();
             if (active) applyView(view);
           }
+          if (!mounted.current) return;
           syncDone.current.add(item.id);
           syncCallback.current?.(item.id);
         }
@@ -270,7 +418,14 @@ export function RefereeIrc({
     };
     // Requests are generated only by successful BP saves; polling never replays history.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [syncEvents, endpoint, simulation, syncRetry]);
+  }, [
+    syncEvents,
+    endpoint,
+    simulation,
+    syncRetry,
+    mode,
+    relay?.connection?.connected,
+  ]);
   const launchUrl = desktopLaunchUrl(fixtureId);
   const rejoinUrl = desktopRoomJoinUrl(relay?.connection?.roomId);
   const connected = !!relay?.connection?.connected;
@@ -349,6 +504,13 @@ export function RefereeIrc({
           text: draft,
         };
         setRetry(request);
+        if (mode === "local") {
+          if (!local.current) throw Error();
+          await local.current.request(request);
+          setRetry(null);
+          onQueued();
+          return;
+        }
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -368,14 +530,26 @@ export function RefereeIrc({
       requestAnimationFrame(() =>
         log.current?.scrollTo({ top: log.current.scrollHeight }),
       );
-    } catch {
-      setError(simulation ? "send" : "uncertain");
+    } catch (e) {
+      if (e instanceof Error && e.message === "Command rejected") {
+        setRetry(null);
+        setError("send");
+      } else setError(simulation ? "send" : "uncertain");
     } finally {
       inFlight.current = false;
       setSending(false);
     }
   }
   async function disconnect() {
+    if (mode === "local") {
+      setPairKey("");
+      setKeyInput("");
+      setPairFailed(false);
+      setRelay(null);
+      setRetry(null);
+      callbacks.current.onRoomChange?.(null);
+      return;
+    }
     if (inFlight.current) return;
     inFlight.current = true;
     setSending(true);
@@ -491,6 +665,69 @@ export function RefereeIrc({
         </span>
       </header>
       <div className={styles.ircSessionControls}>
+        {!simulation && onMode && (
+          <label>
+            {tr("IRC connection method")}
+            <select
+              value={mode ?? "local"}
+              disabled={
+                !mode ||
+                connected ||
+                sending ||
+                pairing ||
+                (syncEvents.length > 0 && connected)
+              }
+              onChange={(e) =>
+                onMode(e.target.value === "https" ? "https" : "local")
+              }
+            >
+              <option value="local">{tr("Local WebSocket")}</option>
+              <option value="https">{tr("OCLR server HTTPS")}</option>
+            </select>
+          </label>
+        )}
+        {!simulation &&
+          mode === "local" &&
+          subject &&
+          !connected &&
+          !pairKey && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPairFailed(false);
+                setPairing(true);
+                setPairKey(keyInput.trim());
+                setKeyInput("");
+              }}
+            >
+              <label>
+                {tr("Pairing key from OCLR IRC")}
+                <input
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={!/^[a-f0-9]{48}$/.test(keyInput.trim()) || disabled}
+              >
+                {tr("Connect locally")}
+              </button>
+            </form>
+          )}
+        {!simulation && mode === "local" && pairing && (
+          <p role="status">{tr("Connecting to OCLR IRC…")}</p>
+        )}
+        {!simulation && mode === "local" && pairFailed && (
+          <p role="alert">
+            {tr(
+              "Local connection unavailable. Check the match, pairing key and browser permission for local network access.",
+            )}
+          </p>
+        )}
         {syncEvents.length > 0 && (
           <div role="status" className={styles.syncStatus}>
             <span>

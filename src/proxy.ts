@@ -128,7 +128,8 @@ export function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https://a.ppy.sh https://assets.ppy.sh data: blob:",
     "font-src 'self'",
-    "connect-src 'self'",
+    // Client-side navigation into the referee panel inherits the initial document's CSP.
+    "connect-src 'self' ws://127.0.0.1:24819/oclr-irc/v1",
     "object-src 'none'",
     "base-uri 'self'",
     // Chromium checks the native approval form's redirect as well as its

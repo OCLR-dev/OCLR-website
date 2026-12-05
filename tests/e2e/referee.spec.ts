@@ -357,6 +357,7 @@ test.describe("referee command workspace", () => {
           dependencyFingerprint: string;
         }
       | undefined;
+    await page.addInitScript(() => localStorage.setItem("oclr.irc.transport","https"));
     await page.route(`**${api}/irc`, async (route) => {
       const request = route.request();
       const workspace = await (await context.request.get(api)).json();

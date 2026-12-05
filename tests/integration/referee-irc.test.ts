@@ -192,16 +192,38 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
   }
   it("recovers a timed-out Mods receipt from the room log without a second dispatch", async () => {
     const text = "!mp mods NF HR";
-    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {action: "queue", text, requestKey: randomUUID()});
+    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {
+      action: "queue",
+      text,
+      requestKey: randomUUID(),
+    });
     const command = (await sync()).command!;
-    await sync([{commandId: command.id, status: "sent"}]);
-    await sync([{commandId: command.id, status: "unknown", reason: "reply_timeout"}]);
+    await sync([{ commandId: command.id, status: "sent" }]);
+    await sync([
+      { commandId: command.id, status: "unknown", reason: "reply_timeout" },
+    ]);
     const at = new Date().toISOString();
-    expect((await sync([], [
-      {id: "100", sender: referee.username, text, at},
-      {id: "101", sender: "BanchoBot", text: "Enabled NoFail, HardRock, disabled FreeMod", at},
-    ])).command).toBeNull();
-    expect((await refereeIrcView(referee, "test-cup", fixtureId)).commands).toMatchObject([{id: command.id, status: "confirmed", recordError: null}]);
+    expect(
+      (
+        await sync(
+          [],
+          [
+            { id: "100", sender: referee.username, text, at },
+            {
+              id: "101",
+              sender: "BanchoBot",
+              text: "Enabled NoFail, HardRock, disabled FreeMod",
+              at,
+            },
+          ],
+        )
+      ).command,
+    ).toBeNull();
+    expect(
+      (await refereeIrcView(referee, "test-cup", fixtureId)).commands,
+    ).toMatchObject([
+      { id: command.id, status: "confirmed", recordError: null },
+    ]);
   });
   it("only queues close after the series is complete and never dispatches it twice", async () => {
     await expect(closeRequest()).rejects.toMatchObject({ status: 409 });
@@ -438,6 +460,29 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, request);
     return { picked, request };
   }
+  it("saves a local WebSocket turn without sending a second copy through a connected HTTPS relay", async () => {
+    bpSync = true;
+    scoreNotices = true;
+    await sync();
+    const w = await refereeWorkspace(referee, "test-cup", fixtureId);
+    const saved = await refereeCommand(
+      referee,
+      "test-cup",
+      fixtureId,
+      {
+        action: "set_order",
+        firstBanTeamId: w.teams[1].id,
+        firstPickTeamId: w.teams[0].id,
+        expectedRevision: w.session!.revision,
+        dependencyFingerprint: w.dependencyFingerprint,
+        requestKey: randomUUID(),
+      },
+      undefined,
+      "local",
+    );
+    expect(saved.receipt.eventId).toBeTruthy();
+    expect((await sync()).command).toBeNull();
+  });
   it("announces the applied opening turn, starts one Ban timer and allows manual recovery from the preview", async () => {
     bpSync = true;
     scoreNotices = true;
@@ -912,10 +957,12 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
     };
     const confirm = () => refereeIrcRelay(actor, fixtureId, confirmation);
     const readCommand = async () =>
-      (await db()
-        .select()
-        .from(refereeIrcCommands)
-        .where(eq(refereeIrcCommands.id, dispatched.id)))[0];
+      (
+        await db()
+          .select()
+          .from(refereeIrcCommands)
+          .where(eq(refereeIrcCommands.id, dispatched.id))
+      )[0];
     await db().execute(sql`
       CREATE FUNCTION test_reject_irc_bp_audit() RETURNS trigger
       LANGUAGE plpgsql AS $$
@@ -955,10 +1002,11 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(17301)`);
       pending = confirm();
       void pending.catch(() => {});
-      await vi.waitFor(async () => {
-        const {
-          rows: [lock],
-        } = await tx.execute<{ waiting: boolean }>(sql`
+      await vi.waitFor(
+        async () => {
+          const {
+            rows: [lock],
+          } = await tx.execute<{ waiting: boolean }>(sql`
           SELECT EXISTS (
             SELECT 1 FROM pg_locks
             WHERE locktype = 'advisory' AND NOT granted
@@ -966,8 +1014,10 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
               AND classid = 0 AND objid = 17301 AND objsubid = 1
           ) AS waiting
         `);
-        expect(lock.waiting).toBe(true);
-      }, { timeout: 5_000 });
+          expect(lock.waiting).toBe(true);
+        },
+        { timeout: 5_000 },
+      );
     });
     expect((await pending).sequence).toBe(confirmation.sequence);
     expect(await readCommand()).toMatchObject({ status: "confirmed" });

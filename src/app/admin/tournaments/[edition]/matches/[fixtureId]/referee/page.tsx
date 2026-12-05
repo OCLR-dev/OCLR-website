@@ -1,7 +1,8 @@
 import { RefereePanel } from "@/components/referee-panel";
 import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
-import { requireUser } from "@/lib/auth/user";
+import { browserAccountPreview, requireUser } from "@/lib/auth/user";
+import { remoteMode } from "@/lib/data-source";
 import { remotePage } from "@/lib/remote-page";
 import { refereeWorkspace } from "@/lib/referee-workspace";
 
@@ -16,12 +17,19 @@ async function RefereePage({
 }) {
   return authorizedPage(async () => {
     const { edition, fixtureId } = await params;
-    const data = await refereeWorkspace(
-      await requireUser(),
-      edition,
-      fixtureId,
+    const actor = await requireUser();
+    const data = await refereeWorkspace(actor, edition, fixtureId);
+    return (
+      <RefereePanel
+        data={data}
+        slug={edition}
+        subject={
+          data.canRecord && !remoteMode() && !(await browserAccountPreview())
+            ? actor.osuId
+            : undefined
+        }
+      />
     );
-    return <RefereePanel data={data} slug={edition} />;
   });
 }
 

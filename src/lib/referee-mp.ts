@@ -81,6 +81,7 @@ async function view(
     : [];
   return {
     workspace,
+    localScoreEvents: [],
     outcomeSources: outcomeSources.flatMap(({ eventId, review }) =>
       eventId ? [{ eventId, review }] : [],
     ),
@@ -168,6 +169,7 @@ export async function refereeMpCommand(
   slug: string,
   fixtureId: string,
   input: unknown,
+  ircTransport: "local" | "https" = "https",
 ): Promise<RefereeMpView> {
   await assertBusinessWrite(actor, slug);
   const parsed = changeRefereeMpWrite.request.safeParse(input);
@@ -182,6 +184,7 @@ export async function refereeMpCommand(
       accessMode: "read only",
       isolationLevel: "repeatable read",
     });
+  const localScoreEvents: string[] = [];
   const lease = randomUUID();
   const claim = await db().transaction(async (tx) => {
     const w = await lock(tx, actor, slug, fixtureId);
@@ -477,7 +480,10 @@ export async function refereeMpCommand(
           dependencyFingerprint: w.dependencyFingerprint,
         },
         tx,
+        ircTransport,
       );
+      if (ircTransport === "local" && result.receipt.eventId)
+        localScoreEvents.push(result.receipt.eventId);
       w = result.workspace;
       await tx.insert(refereeMpScores).values({
         fixtureId,
@@ -516,5 +522,6 @@ export async function refereeMpCommand(
       })
       .where(eq(refereeMpBindings.fixtureId, fixtureId));
   });
-  return view(db(), actor, slug, fixtureId);
+  const result = await view(db(), actor, slug, fixtureId);
+  return localScoreEvents.length ? { ...result, localScoreEvents } : result;
 }

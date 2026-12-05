@@ -35,6 +35,7 @@ createRoot(document.getElementById("root")!).render(
     <main className="themed-site private-site">
       <RefereePanel
         data={data}
+        subject={1}
         slug="synthetic"
         simulation={params.has("simulation")}
       />

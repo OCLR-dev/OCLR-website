@@ -33468,7 +33468,7 @@
       "post": {
         "operationId": "changeRefereeMp",
         "summary": "Bind, inspect or synchronize a referee multiplayer source",
-        "description": "Requires a direct browser session and fixture access. Status does not poll the provider. Bind and bind_room check the binding and session revisions and dependency fingerprint. Sync checks the current binding and optional IRC room, observes cooldown and lease rules, and records only provisional scores. Provider failures during sync are recorded in binding.error.",
+        "description": "Requires a direct browser session and fixture access. Status does not poll the provider. With X-OCLR-IRC-Transport set to local, sync returns newly saved score event IDs in localScoreEvents for the local desktop connection. Bind and bind_room check the binding and session revisions and dependency fingerprint. Sync checks the current binding and optional IRC room, observes cooldown and lease rules, and records only provisional scores. Provider failures during sync are recorded in binding.error.",
         "security": [
           {
             "browserSession": []
@@ -33801,12 +33801,21 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "localScoreEvents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
                     }
                   },
                   "required": [
                     "workspace",
                     "binding",
-                    "outcomeSources"
+                    "outcomeSources",
+                    "localScoreEvents"
                   ],
                   "additionalProperties": false
                 }

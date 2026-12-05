@@ -51,6 +51,26 @@ const commands = z
   .max(50);
 const messages = z.array(ircMessageSchema);
 
+export const localIrcViewSchema = z.object({
+  connection,
+  messages: messages.max(100),
+  commands: z
+    .array(
+      commands.element.extend({
+        start: z
+          .object({
+            pickId: z.uuid(),
+            attemptId: z.uuid(),
+            beatmapId: z.number().int().positive(),
+            expectedRevision: z.number().int().nonnegative(),
+            dependencyFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+          })
+          .optional(),
+      }),
+    )
+    .max(50),
+});
+
 export type RefereeIrcBrowserView = {
   connection: z.output<typeof connection>;
   messages: z.output<typeof messages>;
