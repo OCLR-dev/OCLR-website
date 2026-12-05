@@ -945,6 +945,35 @@
   font-size: var(--text-support);
 }
 
+.table:is(.namedTable, .leaderboardTable, .historyTable) {
+  min-width: 0;
+}
+
+.namedTable {
+  table-layout: fixed;
+}
+
+.namedTable caption {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--site-border);
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.table:is(.namedTable, .historyTable) thead th {
+  white-space: normal;
+}
+
+.namedTable thead th:last-child {
+  width: 4.5rem;
+}
+
+.namedChoice {
+  color: var(--site-secondary-text, var(--site-foreground));
+}
+
 /* Card footer (aligned across 2-column rows) */
 .cardFooter {
   margin-top: auto;
@@ -984,6 +1013,45 @@
   color: var(--site-foreground);
   font-weight: 650;
   overflow-wrap: anywhere;
+}
+
+.resultSummary {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.resultSummary > span {
+  color: var(--site-muted);
+}
+
+.officialScore {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  color: var(--site-secondary-text, var(--site-foreground));
+}
+
+.officialScore > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: baseline;
+}
+
+.officialScore dt {
+  overflow-wrap: anywhere;
+}
+
+.officialScore dd {
+  min-width: 2ch;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.officialScore [data-winner="true"] {
+  color: var(--site-foreground);
+  font-weight: 750;
 }
 
 .saveButton {
@@ -1084,6 +1152,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+.leaderboardHeading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
 }
 
 .asideLink,
@@ -1282,9 +1357,13 @@
   box-shadow: inset 3px 0 0 var(--group-accent);
 }
 
-.numericCell {
+.table .numericCell {
   text-align: end;
   white-space: nowrap;
+}
+
+.leaderboardDetails {
+  display: none;
 }
 
 .pointsStrong {
@@ -1736,6 +1815,28 @@
 }
 
 @media (max-width: 32rem) {
+  .leaderboardTable .leaderboardDetailColumn {
+    display: none;
+  }
+  .leaderboardTable .tiedTag {
+    display: block;
+    margin-inline-start: 0;
+  }
+  .leaderboardDetails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.5rem;
+    margin-top: 0.15rem;
+    color: var(--site-muted);
+    font-size: var(--text-label);
+    font-weight: 500;
+  }
+  :is(.namedTable, .historyTable) :is(th, td) {
+    padding-inline: 0.45rem;
+  }
+  .historyTable .status {
+    white-space: normal;
+  }
   .adminRow > summary {
     grid-template-columns: minmax(0, 1fr) auto;
   }

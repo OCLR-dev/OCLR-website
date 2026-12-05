@@ -200,7 +200,7 @@ test("keeps the list hidden at cutoff and reveals it to guests after the match",
   ).toBeVisible();
   await expect(page.getByText("View named predictions")).toHaveCount(0);
   expect(loads).toBe(0);
-  await page.goto("/pickem-match?ended");
+  await page.goto("/pickem-match?ended&away-win");
   await expect(
     page.getByText("1 person has predicted", { exact: true }),
   ).toBeVisible();
@@ -211,5 +211,52 @@ test("keeps the list hidden at cutoff and reveals it to guests after the match",
   await expect(page.getByRole("row", { name: /SyntheticAlice/ })).toContainText(
     "5 : 3",
   );
+  const predictionTable = page.getByRole("table");
+  await expect(predictionTable.locator("caption")).toContainText(
+    "Scores list Aurora Rookies first, then Night Train.",
+  );
+  await expect(
+    predictionTable.getByRole("row", { name: /SyntheticAlice/ }),
+  ).toContainText("Aurora Rookies");
+  await expect
+    .poll(() =>
+      predictionTable.evaluate(
+        (table) => table.scrollWidth <= table.parentElement!.clientWidth + 1,
+      ),
+    )
+    .toBe(true);
+  const home = page.locator('dl [data-side="home"]');
+  const away = page.locator('dl [data-side="away"]');
+  await expect(home.locator("dt")).toHaveText("Aurora Rookies");
+  await expect(home.locator("dd")).toHaveText("2");
+  await expect(away.locator("dt")).toContainText("Night Train");
+  await expect(away.locator("dd")).toHaveText("5");
+  await expect(away).toHaveAttribute("data-winner", "true");
   expect(loads).toBe(1);
+});
+
+test("keeps rank, player and points readable without horizontal scrolling", async ({
+  page,
+}) => {
+  await page.goto("/pickem-match?leaderboard");
+  const table = page.getByRole("table");
+  const row = table.getByRole("row", { name: /SyntheticPlayerWithALongName/ });
+  await expect(table.getByRole("columnheader", { name: "Rank" })).toBeVisible();
+  await expect(
+    table.getByRole("columnheader", { name: "osu! name" }),
+  ).toBeVisible();
+  await expect(
+    table.getByRole("columnheader", { name: "Points" }),
+  ).toBeVisible();
+  await expect(
+    row.getByRole("cell", { name: "12", exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      table.evaluate(
+        (element) =>
+          element.scrollWidth <= element.parentElement!.clientWidth + 1,
+      ),
+    )
+    .toBe(true);
 });

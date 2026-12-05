@@ -9,8 +9,10 @@ import { formatGroupDisplayName } from "@/lib/group-tone";
 import { pickemRead, PickemError } from "@/lib/pickem";
 import { pickemPage } from "@/lib/pickem-model";
 import { pickemStatusText } from "@/lib/pickem-labels";
-import type { PickemRank, PickemStatus } from "@/lib/pickem-types";
+import type { PickemStatus } from "@/lib/pickem-types";
+import { PickemLeaderboardTable } from "./pickem-leaderboard-table";
 import { PickemMatchCard } from "./pickem-match-card";
+import { PickemOfficialScore } from "./pickem-official-score";
 import styles from "./pickem.module.css";
 
 type View = "matches" | "mine" | "leaderboard";
@@ -152,76 +154,6 @@ export async function PickemPlayerPage({
       : view === "mine"
         ? history
         : visibleCards;
-  const list = (rows: PickemRank[], preview = false) =>
-    rows.length ? (
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">{tr("Rank")}</th>
-              <th scope="col">{tr("Player")}</th>
-              <th scope="col" className={styles.numericCell}>
-                {tr("Points")}
-              </th>
-              {!preview && (
-                <>
-                  <th scope="col" className={styles.numericCell}>
-                    {tr("Correct predictions")}
-                  </th>
-                  <th scope="col" className={styles.numericCell}>
-                    {tr("Exact scores")}
-                  </th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr
-                key={index}
-                id={!preview && row.mine ? "my-rank" : undefined}
-                data-mine={row.mine || undefined}
-                tabIndex={!preview && row.mine ? -1 : undefined}
-              >
-                <td className={styles.rankCell}>
-                  <span
-                    className={styles.rankBadge}
-                    data-rank={row.position <= 3 ? row.position : undefined}
-                  >
-                    {row.position}
-                  </span>
-                  {row.tied && (
-                    <small className={styles.tiedTag}>{tr("Tied")}</small>
-                  )}
-                </td>
-                <th scope="row">
-                  <span className={styles.playerName}>
-                    {row.username}
-                    {row.mine && (
-                      <span className={styles.youTag}>{tr("You")}</span>
-                    )}
-                  </span>
-                </th>
-                <td className={`${styles.numericCell} ${styles.pointsStrong}`}>
-                  {row.points}
-                </td>
-                {!preview && (
-                  <>
-                    <td className={styles.numericCell}>
-                      {row.correct}/{row.settled}
-                    </td>
-                    <td className={styles.numericCell}>{row.exact}</td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ) : (
-      <p className={styles.emptyNote}>{tr("No scored predictions yet.")}</p>
-    );
-
   const showRoundContext =
     (view !== "leaderboard" || scope === "round") && data.rounds.length > 0;
 
@@ -439,7 +371,11 @@ export async function PickemPlayerPage({
                       {tr("View leaderboard")}
                     </Link>
                   </div>
-                  {list(data.leaderboard.slice(0, 5), true)}
+                  <PickemLeaderboardTable
+                    rows={data.leaderboard.slice(0, 5)}
+                    tr={tr}
+                    preview
+                  />
                 </section>
               </>
             )}
@@ -464,7 +400,7 @@ export async function PickemPlayerPage({
           </div>
           {history.rows.length ? (
             <div className={styles.tableWrap}>
-              <table className={styles.table}>
+              <table className={`${styles.table} ${styles.historyTable}`}>
                 <thead>
                   <tr>
                     <th scope="col">{tr("Match")}</th>
@@ -478,7 +414,6 @@ export async function PickemPlayerPage({
                 <tbody>
                   {history.rows.map((card) => {
                     const key = card.mine!.outcomeKey;
-                    const result = card.result;
                     const score = card.mine!.score;
                     return (
                       <tr
@@ -517,16 +452,7 @@ export async function PickemPlayerPage({
                           )}
                         </td>
                         <td>
-                          {result
-                            ? result.outcomeKey === "draw"
-                              ? tr("Draw")
-                              : card[result.outcomeKey].name
-                            : "—"}
-                          {result?.score && (
-                            <span className={styles.scoreChip}>
-                              {result.score.homeWins} : {result.score.awayWins}
-                            </span>
-                          )}
+                          <PickemOfficialScore card={card} tr={tr} />
                         </td>
                         <td className={styles.numericCell}>
                           <span
@@ -556,7 +482,16 @@ export async function PickemPlayerPage({
       {view === "leaderboard" && user && (
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
-            <h2>{tr("Leaderboard")}</h2>
+            <div className={styles.leaderboardHeading}>
+              <h2>
+                {scope === "round"
+                  ? tr("Round leaderboard")
+                  : tr("Season leaderboard")}
+              </h2>
+              {scope === "round" && round && (
+                <span className={styles.roundBadge}>{round.name}</span>
+              )}
+            </div>
             <div className={styles.panelControls}>
               <nav className={styles.filters} aria-label={tr("Leaderboard")}>
                 <Link
@@ -584,7 +519,7 @@ export async function PickemPlayerPage({
               )}
             </div>
           </div>
-          {list(boardPage.rows)}
+          <PickemLeaderboardTable rows={boardPage.rows} tr={tr} />
         </section>
       )}
       {(relevantPage.cursor > 0 || relevantPage.nextCursor !== null) && (

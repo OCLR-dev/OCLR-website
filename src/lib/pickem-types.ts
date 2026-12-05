@@ -31,6 +31,7 @@ export type PickemFixture = {
   distribution?: { outcomeKey: PickemOutcome; count: number }[];
   result: {
     outcomeKey: PickemOutcome;
+    officialScore: PickemScore;
     score: PickemScore | null;
     revision: number;
   } | null;
