@@ -113,7 +113,7 @@ it("allows object URLs only as images, retaining script/connect/object restricti
     directives.filter((d) => !d.startsWith("img-src ")).join("; "),
   ).not.toContain("blob:");
   expect(directives).toContain("object-src 'none'");
-  expect(directives).toContain("connect-src 'self' ws://127.0.0.1:24819/oclr-irc/v1");
+  expect(directives).toContain("connect-src 'self'");
 });
 
 it("allows token transport only to owned versioned API namespaces", () => {
@@ -163,8 +163,38 @@ it("permits the validated native loopback callback only on the consent document"
         ? "form-action 'self' http://127.0.0.1:*/oclr/callback"
         : "form-action 'self'",
     );
-    expect(directives).toContain("connect-src 'self' ws://127.0.0.1:24819/oclr-irc/v1");
+    expect(directives).toContain("connect-src 'self'");
     expect(directives).toContain("object-src 'none'");
+    expect(directives).toContain("upgrade-insecure-requests");
+  }
+});
+
+it("gives the IRC socket worker its own loopback-only policy while the HTTPS document keeps automatic upgrades", () => {
+  const origin = "https://oclr.example.test";
+  vi.stubEnv("APP_URL", origin);
+  const headersFor = (path: string) =>
+    proxy(
+      new NextRequest(origin + path, {
+        headers: { host: "oclr.example.test" },
+      }),
+    ).headers;
+  const worker = headersFor("/irc/local-socket.js");
+  expect(worker.get("content-security-policy")?.split("; ")).toEqual([
+    "default-src 'none'",
+    "connect-src wss://127.0.0.1:24820/oclr-irc/v1 ws://127.0.0.1:24819/oclr-irc/v1",
+    "frame-ancestors 'none'",
+  ]);
+  expect(worker.get("strict-transport-security")).toContain("31536000");
+  for (const path of [
+    "/admin",
+    "/admin/tournaments/s11/matches/fixture/referee",
+    "/irc/other.js",
+  ]) {
+    const directives = headersFor(path)
+      .get("content-security-policy")!
+      .split("; ");
+    expect(directives).toContain("worker-src 'self'");
+    expect(directives).toContain("connect-src 'self'");
     expect(directives).toContain("upgrade-insecure-requests");
   }
 });

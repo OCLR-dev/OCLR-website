@@ -4,7 +4,6 @@ import {
   localIrcViewSchema,
 } from "./referee-irc-browser-contract";
 
-export const localIrcUrl = "ws://127.0.0.1:24819/oclr-irc/v1";
 export type LocalIrcView = z.output<typeof localIrcViewSchema>;
 export type IrcMode = "local" | "https";
 const hex = (bytes: ArrayBuffer | Uint8Array) =>
@@ -13,7 +12,9 @@ const hex = (bytes: ArrayBuffer | Uint8Array) =>
   ).join("");
 /** One authenticated connection. A reconnect never submits the last command again. */
 export class LocalIrcClient {
-  private socket: WebSocket;
+  private worker: Worker;
+  private closed = false;
+  private disconnect: () => void;
   private pending?: {
     id: string;
     resolve: (view: LocalIrcView) => void;
@@ -30,18 +31,27 @@ export class LocalIrcClient {
     onClose: () => void,
   ) {
     const controller = new AbortController();
-    const socket = new WebSocket(localIrcUrl);
-    this.socket = socket;
-    const timeout = setTimeout(() => socket.close(), 15000);
+    const worker = new Worker("/irc/local-socket.js");
+    this.worker = worker;
+    const timeout = setTimeout(() => this.close(), 15000);
     const nonce = hex(crypto.getRandomValues(new Uint8Array(24)));
     let expected: string | undefined;
-    socket.onopen = () =>
-      socket.send(JSON.stringify({ type: "hello", fixtureId, subject, nonce }));
     let incoming = Promise.resolve();
-    socket.onmessage = (event) => {
+    worker.onmessage = (event) => {
+      if (this.closed) return;
+      if (event.data?.type === "open") {
+        worker.postMessage(
+          JSON.stringify({ type: "hello", fixtureId, subject, nonce }),
+        );
+        return;
+      }
+      if (event.data?.type === "close") {
+        this.close();
+        return;
+      }
       incoming = incoming
         .then(async () => {
-          if (socket.readyState !== WebSocket.OPEN) return;
+          if (this.closed) return;
           if (typeof event.data !== "string" || event.data.length > 512000)
             throw Error();
           const m = JSON.parse(event.data);
@@ -75,7 +85,7 @@ export class LocalIrcClient {
                 await response.json(),
               );
               expected = finishProof;
-              socket.send(
+              worker.postMessage(
                 JSON.stringify({ type: "pair", proof: browserProof }),
               );
             } else if (
@@ -103,9 +113,12 @@ export class LocalIrcClient {
             else pending.reject(new Error("Command rejected"));
           } else throw Error();
         })
-        .catch(() => socket.close());
+        .catch(() => this.close());
     };
-    socket.onclose = () => {
+    this.disconnect = () => {
+      if (this.closed) return;
+      this.closed = true;
+      worker.terminate();
       controller.abort();
       clearTimeout(timeout);
       if (this.pending) {
@@ -115,15 +128,13 @@ export class LocalIrcClient {
       }
       onClose();
     };
+    worker.onerror = worker.onmessageerror = () => this.close();
   }
   request(body: object): Promise<LocalIrcView> {
     const next = this.serial.then(
       () =>
         new Promise<LocalIrcView>((resolve, reject) => {
-          if (
-            !this.authenticated ||
-            this.socket.readyState !== WebSocket.OPEN
-          ) {
+          if (!this.authenticated || this.closed) {
             reject(new Error("Disconnected"));
             return;
           }
@@ -132,9 +143,11 @@ export class LocalIrcClient {
             id,
             resolve,
             reject,
-            timeout: setTimeout(() => this.socket.close(), 20000),
+            timeout: setTimeout(() => this.close(), 20000),
           };
-          this.socket.send(JSON.stringify({ type: "request", id, body }));
+          this.worker.postMessage(
+            JSON.stringify({ type: "request", id, body }),
+          );
         }),
     );
     this.serial = next.then(
@@ -144,6 +157,6 @@ export class LocalIrcClient {
     return next;
   }
   close() {
-    this.socket.close();
+    this.disconnect();
   }
 }

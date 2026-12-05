@@ -1,9 +1,35 @@
 import { localIrcProofs } from "../../src/lib/local-irc-proofs";
-import { expect, test } from "@playwright/test";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
+import { WebSocketServer } from "ws";
+import { expect, test as base } from "@playwright/test";
 import { id, workspace } from "./referee-panel-data";
+
+// A dedicated worker creates its own socket outside Playwright's page routing.
+const test = base.extend<{ desktop: WebSocketServer }>({
+  desktop: async ({ context, baseURL }, provide) => {
+    const server = new WebSocketServer({
+      host: "127.0.0.1",
+      port: 0,
+      path: "/oclr-irc/v1",
+    });
+    try {
+      await once(server, "listening");
+      const { port } = server.address() as AddressInfo;
+      await context.addCookies([
+        { name: "synthetic-irc-port", value: String(port), url: baseURL! },
+      ]);
+      await provide(server);
+    } finally {
+      for (const client of server.clients) client.terminate();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  },
+});
 
 test("defaults to local WebSocket, sends the timer directly and preserves explicit HTTPS selection", async ({
   page,
+  desktop,
 }) => {
   const w = workspace(),
     key = "b".repeat(64),
@@ -51,13 +77,13 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
     });
     await r.fulfill({ json: { browserProof, finishProof } });
   });
-  await page.routeWebSocket("ws://127.0.0.1:24819/oclr-irc/v1", (socket) => {
+  desktop.on("connection", (socket) => {
     if (++attempts === 1) {
       socket.close();
       return;
     }
     let clientNonce = "";
-    socket.onMessage((raw) => {
+    socket.on("message", (raw) => {
       const input = JSON.parse(String(raw));
       if (input.type === "hello") {
         clientNonce = input.nonce;
