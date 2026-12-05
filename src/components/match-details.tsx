@@ -2,7 +2,9 @@
 import { useState } from "react";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
+import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { formatDate } from "@/lib/editions";
+import { cachedImageUrl } from "@/lib/osu-image-urls";
 import { mappoolDisplayName } from "@/lib/mappool-label";
 import type { MatchDetailGame, MatchDetails } from "@/lib/match-details-model";
 import { modCategoryFromLabel } from "@/lib/mod-category";
@@ -255,10 +257,24 @@ export function MatchDetailsView({
       </section>
     );
   const wins = [0, 0];
-  for (const game of details.games.filter((g) => g.included)) {
-    const [a, b] = game.effectiveTotals;
-    if (a !== null && b !== null && a !== b) wins[a > b ? 0 : 1]++;
-  }
+  const timelineGames = details.games.map((game) => {
+    const [first, second] = game.effectiveTotals;
+    const complete = first !== null && second !== null;
+    const winnerIndex =
+      !mpRecordOnly && game.included && complete && first !== second
+        ? first > second
+          ? 0
+          : 1
+        : -1;
+    if (winnerIndex !== -1) wins[winnerIndex]++;
+    return {
+      game,
+      winnerIndex,
+      homeWins: wins[0],
+      awayWins: wins[1],
+      margin: complete ? Math.abs(first - second) : null,
+    };
+  });
   const allOpen =
     scorecardsState.mode === "expanded" ||
     (scorecardsState.mode === "default" &&
@@ -270,6 +286,103 @@ export function MatchDetailsView({
         className={`section-space ${styles.details}`}
         aria-label={tr("Played maps")}
       >
+        {details.games.length > 0 && (
+          <nav
+            className={styles.timeline}
+            aria-label={tr("Played maps timeline")}
+          >
+            {timelineGames.map(
+              ({ game: g, winnerIndex, homeWins, awayWins, margin }, i) => {
+                const slotText = g.poolSlot?.slot ?? `#${i + 1}`;
+                const slotMod = modCategoryFromLabel(g.poolSlot?.slot);
+                const cover = beatmapListCoverUrl(g.beatmap?.setId);
+                const winnerSide =
+                  winnerIndex === 0
+                    ? "home"
+                    : winnerIndex === 1
+                      ? "away"
+                      : undefined;
+                const showScore =
+                  !mpRecordOnly && g.included && margin !== null;
+                const marginText =
+                  margin === null
+                    ? ""
+                    : margin.toLocaleString("en-US").replaceAll(",", "'");
+                const subText = mpRecordOnly
+                  ? (g.beatmap?.title ??
+                    tr("Game {value0}", { value0: g.gameId }))
+                  : !g.included
+                    ? tr("Excluded")
+                    : margin === null
+                      ? tr("Not recorded")
+                      : tr("Tied");
+                return (
+                  <a
+                    key={`${g.mpId}:${g.gameId}`}
+                    className={styles.timelineChip}
+                    href={`#game-${g.gameId}`}
+                    data-winner={winnerSide}
+                    data-tied={showScore && margin === 0 ? "true" : undefined}
+                  >
+                    <span
+                      className={styles.timelineArt}
+                      style={
+                        cover
+                          ? {
+                              backgroundImage: `url("${cachedImageUrl(cover)}")`,
+                            }
+                          : undefined
+                      }
+                      aria-hidden="true"
+                    />
+                    <span className={styles.timelineTop}>
+                      <span className={styles.modBadge} data-mod={slotMod}>
+                        {`#${i + 1}`}
+                      </span>
+                      <span className={styles.modBadge} data-mod={slotMod}>
+                        {slotText}
+                      </span>
+                    </span>
+                    {showScore ? (
+                      <>
+                        <span className={styles.timelineScore}>
+                          <span data-side="home">{homeWins}</span>
+                          <span>-</span>
+                          <span data-side="away">{awayWins}</span>
+                        </span>
+                        {winnerSide ? (
+                          <span className={styles.timelineMargin}>
+                            <span className="sr-only">
+                              {tr("Winner")}:{" "}
+                              {team(details.teamIds[winnerIndex])} ·{" "}
+                              {tr("Margin +{value}", { value: marginText })}
+                            </span>
+                            <span
+                              className={styles.timelineMarginValue}
+                              aria-hidden="true"
+                            >
+                              <span className={styles.timelineTriangle}>
+                                {winnerIndex === 0 ? "◀" : "▶"}
+                              </span>
+                              {marginText}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className={styles.timelineNote}>
+                            {subText}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className={styles.timelineSub}>{subText}</span>
+                    )}
+                  </a>
+                );
+              },
+            )}
+          </nav>
+        )}
+
         <div className={styles.overviewCard}>
           <div className={styles.overviewTop}>
             <div className={styles.overviewTitleGroup}>
@@ -334,65 +447,6 @@ export function MatchDetailsView({
                 </li>
               ))}
             </ul>
-          )}
-
-          {details.games.length > 0 && (
-            <nav
-              className={styles.timeline}
-              aria-label={tr("Played maps timeline")}
-            >
-              {details.games.map((g, i) => {
-                const [first, second] = g.effectiveTotals;
-                const winnerIndex =
-                  !mpRecordOnly &&
-                  g.included &&
-                  first !== null &&
-                  second !== null &&
-                  first !== second
-                    ? first > second
-                      ? 0
-                      : 1
-                    : -1;
-                const slotText = g.poolSlot?.slot ?? `#${i + 1}`;
-                const slotMod = modCategoryFromLabel(g.poolSlot?.slot);
-                const subText = mpRecordOnly
-                  ? (g.beatmap?.title ??
-                    tr("Game {value0}", { value0: g.gameId }))
-                  : !g.included
-                    ? tr("Excluded")
-                    : winnerIndex === 0
-                      ? team(details.teamIds[0])
-                      : winnerIndex === 1
-                        ? team(details.teamIds[1])
-                        : tr("Tied");
-                return (
-                  <a
-                    key={`${g.mpId}:${g.gameId}`}
-                    className={styles.timelineChip}
-                    href={`#game-${g.gameId}`}
-                  >
-                    <span className={styles.timelineTop}>
-                      <span>{`#${String(i + 1).padStart(2, "0")}`}</span>
-                      <span className={styles.modBadge} data-mod={slotMod}>
-                        {slotText}
-                      </span>
-                    </span>
-                    <span className={styles.timelineSub}>{subText}</span>
-                    <span
-                      className={styles.timelineBar}
-                      data-winner={
-                        winnerIndex === 0
-                          ? "home"
-                          : winnerIndex === 1
-                            ? "away"
-                            : undefined
-                      }
-                      aria-hidden="true"
-                    />
-                  </a>
-                );
-              })}
-            </nav>
           )}
         </div>
 

@@ -326,6 +326,59 @@ describe("match-page presentation", () => {
     );
   });
 
+  it("shows cumulative reviewed wins and each map's margin without counting excluded, missing or tied scores", () => {
+    const data = details();
+    const game = data.games[0];
+    const totals: [number | null, number | null][] = [
+      [2_123_456, 1_000_000],
+      [1, 234_568],
+      [200, 100],
+      [null, 100],
+      [100, 100],
+      [100, 0],
+    ];
+    data.games = totals.map((effectiveTotals, index) => ({
+      ...game,
+      gameId: index + 1,
+      included: index !== 2,
+      effectiveTotals,
+    }));
+    const html = match(data).replaceAll("&#x27;", "'");
+    const timeline = html.match(
+      /<nav[^>]*aria-label="Played maps timeline"[^>]*>([\s\S]*?)<\/nav>/,
+    )![1];
+    const cards = Array.from(
+      timeline.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g),
+      (match) => match[0],
+    );
+    const scores = cards.map((card) =>
+      Array.from(
+        card.matchAll(/data-side="(?:home|away)">(\d+)<\/span>/g),
+        (match) => match[1],
+      ).join("-"),
+    );
+    expect(scores).toEqual(["1-0", "1-1", "", "", "1-1", "2-1"]);
+    expect(cards[0]).toContain('data-winner="home"');
+    expect(cards[0]).toContain("◀");
+    expect(cards[0]).toContain("1'123'456");
+    expect(cards[0]).toContain(">#1</span>");
+    expect(cards[0]).toContain(game.poolSlot!.slot);
+    expect(cards[1]).toContain('data-winner="away"');
+    expect(cards[1]).toContain("▶");
+    expect(cards[1]).toContain("234'567");
+    expect(cards[2]).toContain("Excluded");
+    expect(cards[3]).toContain("Not recorded");
+    expect(cards[4]).toContain("Tied");
+    expect(cards[4]).toContain('data-tied="true"');
+    for (const index of [0, 1, 2, 3, 5]) {
+      expect(cards[index]).not.toContain("data-tied");
+    }
+    for (const index of [2, 3, 4]) {
+      expect(cards[index]).not.toContain("data-winner");
+      expect(cards[index]).not.toMatch(/[◀▶]/);
+    }
+  });
+
   it("applies global mod categories across timeline, slot badges, and score mods", () => {
     expect(modCategoryFromLabel("NM1")).toBe("NM");
     expect(modCategoryFromLabel("HD2")).toBe("HD");
