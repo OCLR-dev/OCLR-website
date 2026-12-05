@@ -1,6 +1,13 @@
 import { db } from "@/db";
-import { matchResults, refereeEvents, resultRevisions } from "@/db/schema";
-import { and, eq, isNotNull, lte } from "drizzle-orm";
+import {
+  fixtureReferees,
+  fixtureStreams,
+  matchResults,
+  refereeEvents,
+  resultRevisions,
+  users,
+} from "@/db/schema";
+import { and, eq, isNotNull, lte, sql } from "drizzle-orm";
 import { reviewedResultSchema, type ReviewedResult } from "./match-model";
 import { uniqueBeatmap } from "./match-details-model";
 import { slotLabel } from "./mappool-model";
@@ -127,9 +134,27 @@ export async function publishedRundown(
       ),
     )
     .orderBy(refereeEvents.ordinal);
-  return resultRundown(
-    proposal,
-    projectRefereeSelections(events),
-    publicPoolId,
-  );
+  const credits = await db()
+    .select({ role: sql<string>`'referee'`.as("role"), name: users.username })
+    .from(fixtureReferees)
+    .innerJoin(users, eq(users.osuId, fixtureReferees.userId))
+    .where(eq(fixtureReferees.fixtureId, fixtureId))
+    .unionAll(
+      db()
+        .select({
+          role: sql<string>`'streamer'`.as("role"),
+          name: users.username,
+        })
+        .from(fixtureStreams)
+        .innerJoin(users, eq(users.osuId, fixtureStreams.userId))
+        .where(eq(fixtureStreams.fixtureId, fixtureId)),
+    );
+  return {
+    ...resultRundown(proposal, projectRefereeSelections(events), publicPoolId),
+    referees: credits
+      .filter((c) => c.role === "referee")
+      .map((c) => c.name)
+      .sort(),
+    streamer: credits.find((c) => c.role === "streamer")?.name,
+  };
 }
