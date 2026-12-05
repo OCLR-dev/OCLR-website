@@ -4,7 +4,9 @@
   --blue-ink: light-dark(#174d83, #d4eaff);
   --blue-solid: light-dark(#2474c2, #60a9f6);
   --red-wash: light-dark(#fcf0f2, #392631);
+  --red-border: light-dark(rgba(200, 52, 93, 0.28), rgba(244, 102, 137, 0.34));
   --blue-wash: light-dark(#edf6ff, #1c304a);
+  --blue-border: light-dark(rgba(36, 116, 194, 0.28), rgba(96, 169, 246, 0.34));
   --ok-ink: light-dark(#047857, #6ee7b7);
   --ok-bg: light-dark(#ecfdf3, rgba(16, 185, 129, 0.14));
   --ok-border: light-dark(#abeac6, rgba(52, 211, 153, 0.34));
@@ -34,11 +36,15 @@
 
 .summary [data-side="home"] {
   --side-ink: var(--red-ink);
+  --side-solid: var(--red-solid);
   --side-wash: var(--red-wash);
+  --side-border: var(--red-border);
 }
 .summary [data-side="away"] {
   --side-ink: var(--blue-ink);
+  --side-solid: var(--blue-solid);
   --side-wash: var(--blue-wash);
+  --side-border: var(--blue-border);
 }
 
 .scoreboard {
@@ -128,6 +134,141 @@
 }
 .draw {
   text-align: center;
+}
+.bansSection {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.78rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--site-border) 88%, transparent);
+  border-radius: 0.78rem;
+  background: color-mix(in srgb, var(--site-raised) 48%, var(--site-surface));
+}
+.bansHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+.bansTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--site-secondary-text);
+  letter-spacing: 0.02em;
+}
+.bansTitle svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--red-solid);
+  flex: none;
+}
+.bansMeta {
+  font-size: 0.72rem;
+  color: var(--site-muted);
+  font-weight: 600;
+}
+.bansGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.banSideBox {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: 0.62rem;
+  border: 1px solid var(--side-border);
+  border-inline-start: 3.5px solid var(--side-solid);
+  background: color-mix(in srgb, var(--side-wash) 65%, var(--site-surface));
+  align-content: start;
+  min-width: 0;
+}
+.banSideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 750;
+  color: var(--side-ink);
+}
+.banSideRole {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.06rem 0.44rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--side-solid) 14%, var(--site-surface));
+  color: var(--side-ink);
+  flex: none;
+}
+.banList {
+  display: grid;
+  gap: 0.36rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.banItem a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.52rem;
+  border-radius: 0.48rem;
+  border: 1px solid color-mix(in srgb, var(--site-border) 82%, transparent);
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  text-decoration: none;
+  min-width: 0;
+  transition: border-color 120ms, background 120ms;
+}
+.banItem a:hover,
+.banItem a:focus-visible {
+  border-color: var(--side-solid);
+  background: color-mix(in srgb, var(--side-wash) 45%, var(--site-surface));
+}
+.banSeq {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--site-muted);
+  min-width: 1.35rem;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.banMapInfo {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  line-height: 1.25;
+}
+.banMapTitle {
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--side-solid) 55%, transparent);
+  text-decoration-thickness: 1.25px;
+}
+.banMapDiff {
+  font-size: 0.68rem;
+  color: var(--site-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.banExt {
+  font-size: 0.72rem;
+  color: var(--site-muted);
+  flex: none;
+}
+.banEmpty {
+  font-size: 0.74rem;
+  color: var(--site-muted);
+  padding: 0.2rem 0;
 }
 .resources {
   display: flex;
@@ -262,6 +403,7 @@
     justify-content: center;
     text-align: center;
   }
+  .bansGrid,
   .outcomes ol {
     grid-template-columns: 1fr;
   }

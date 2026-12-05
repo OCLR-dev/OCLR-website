@@ -560,6 +560,7 @@
         "actions": [
           "submit",
           "submit_referee",
+          "update_bans",
           "approve",
           "approve_publish",
           "reject",
