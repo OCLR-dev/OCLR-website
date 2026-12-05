@@ -114,7 +114,7 @@ import {
   changeRefereeWorkspaceWrite,
   reconcileRefereeAttemptWrite,
 } from "../src/lib/referee-write-contracts";
-import { changeRefereeIrcBrowserWrite } from "../src/lib/referee-irc-browser-contract";
+import { authorizeLocalIrcWrite, changeRefereeIrcBrowserWrite } from "../src/lib/referee-irc-browser-contract";
 import { refereeRelayWrite } from "../src/lib/referee-relay-contract";
 import { beatmapCacheWrite } from "../src/lib/beatmap-cache-contract";
 import {
@@ -206,6 +206,7 @@ const operations: readonly WriteApiOperation[] = [
   changeRefereeWorkspaceWrite,
   changeRefereeMpWrite,
   reconcileRefereeAttemptWrite,
+  authorizeLocalIrcWrite,
   changeRefereeIrcBrowserWrite,
   createTournamentWrite,
   changeTournamentWrite,

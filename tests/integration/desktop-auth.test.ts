@@ -44,11 +44,14 @@ import {
   revokeDesktopAuthWrite,
   deleteDesktopSessionWrite,
 } from "../../src/lib/desktop-auth-write-contracts";
+import { localIrcProofs } from "../../src/lib/local-irc-proofs";
+import { POST as pairLocal } from "../../src/app/api/admin/tournaments/[edition]/matches/[fixtureId]/referee/irc/pair/route";
 import { requireUser } from "../../src/lib/auth/user";
 
 vi.mock("../../src/lib/auth/user", async (original) => ({
   ...(await original<typeof import("../../src/lib/auth/user")>()),
   requireUser: vi.fn(),
+  requireBrowserSession: () => requireUser(),
 }));
 const origin = "http://127.0.0.1:3001";
 function post(path: string, input: unknown, authorization?: string) {
@@ -174,6 +177,47 @@ describe.skipIf(!enabled)(
       new Request("http://127.0.0.1:3001" + path, {
         headers: { Authorization: `Bearer ${token}` },
       });
+    it("pairs only the assigned browser account with a current desktop proof for this fixture", async () => {
+      const { token } = await login();
+      const fixtureId = seeded.fixtureId;
+      const desktopNonce = "1".repeat(48),
+        clientNonce = "2".repeat(48);
+      const proofs = localIrcProofs(
+        createHash("sha256").update(token.access_token).digest("hex"),
+        token.session_id,
+        fixtureId,
+        refereeTestUser.osuId,
+        desktopNonce,
+        clientNonce,
+      );
+      const params = Promise.resolve({ edition: "test-cup", fixtureId });
+      const input = {
+        sessionId: token.session_id,
+        desktopNonce,
+        clientNonce,
+        desktopProof: proofs.desktopProof,
+      };
+      function pair(patch = {}) {
+        const request = post("/irc/pair", { ...input, ...patch });
+        request.headers.set("origin", origin);
+        return pairLocal(request, { params });
+      }
+      const ok = await pair();
+      expect(ok.status).toBe(200);
+      expect(await ok.json()).toEqual({
+        browserProof: proofs.browserProof,
+        finishProof: proofs.finishProof,
+      });
+      expect((await pair({ clientNonce: "3".repeat(48) })).status).toBe(403);
+      vi.mocked(requireUser).mockResolvedValue(refereeTestAdmin);
+      expect((await pair()).status).toBe(403);
+      vi.mocked(requireUser).mockResolvedValue(refereeTestUser);
+      await db()
+        .update(desktopSessions)
+        .set({ revokedAt: new Date() })
+        .where(eq(desktopSessions.id, token.session_id));
+      expect((await pair()).status).toBe(403);
+    });
     it("requires loopback S256, rejects unsupported scope and has no GET approval side effects", async () => {
       const r = await request();
       for (const patch of [

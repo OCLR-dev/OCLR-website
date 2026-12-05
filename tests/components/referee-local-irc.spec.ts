@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { localIrcProofs } from "../../src/lib/local-irc-proofs";
 import { expect, test } from "@playwright/test";
 import { id, workspace } from "./referee-panel-data";
 
@@ -6,7 +6,7 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
   page,
 }) => {
   const w = workspace(),
-    key = "b".repeat(48),
+    key = "b".repeat(64),
     nonce = "a".repeat(48);
   const endpoint = "**/api/admin/tournaments/synthetic/matches/*/referee";
   const connection = {
@@ -31,17 +31,65 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
       json: { connection: null, messages: [], commands: [], workspace: w },
     });
   });
+  let attempts = 0;
+  const sessionId = id(402);
+  await page.route(endpoint + "/irc/pair", async (r) => {
+    const data = r.request().postDataJSON();
+    const { desktopProof, browserProof, finishProof } = localIrcProofs(
+      key,
+      sessionId,
+      w.fixture.id,
+      1,
+      nonce,
+      data.clientNonce,
+    );
+    expect(data).toEqual({
+      sessionId,
+      desktopNonce: nonce,
+      clientNonce: data.clientNonce,
+      desktopProof,
+    });
+    await r.fulfill({ json: { browserProof, finishProof } });
+  });
   await page.routeWebSocket("ws://127.0.0.1:24819/oclr-irc/v1", (socket) => {
+    if (++attempts === 1) {
+      socket.close();
+      return;
+    }
+    let clientNonce = "";
     socket.onMessage((raw) => {
       const input = JSON.parse(String(raw));
-      if (input.type === "pair") {
-        const proof = (role: string) =>
-          createHmac("sha256", Buffer.from(key, "hex"))
-            .update([role, w.fixture.id, 1, nonce, input.nonce].join("|"))
-            .digest("hex");
-        expect(input.proof).toBe(proof("browser"));
+      if (input.type === "hello") {
+        clientNonce = input.nonce;
+        expect(input.fixtureId).toBe(w.fixture.id);
+        const proofs = localIrcProofs(
+          key,
+          sessionId,
+          w.fixture.id,
+          input.subject,
+          nonce,
+          clientNonce,
+        );
         socket.send(
-          JSON.stringify({ type: "paired", proof: proof("desktop") }),
+          JSON.stringify({
+            type: "authorize",
+            sessionId,
+            nonce,
+            proof: proofs.desktopProof,
+          }),
+        );
+      } else if (input.type === "pair") {
+        const proofs = localIrcProofs(
+          key,
+          sessionId,
+          w.fixture.id,
+          1,
+          nonce,
+          clientNonce,
+        );
+        expect(input.proof).toBe(proofs.browserProof);
+        socket.send(
+          JSON.stringify({ type: "paired", proof: proofs.finishProof }),
         );
         socket.send(JSON.stringify({ type: "state", view }));
       } else {
@@ -51,13 +99,11 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
         );
       }
     });
-    socket.send(JSON.stringify({ type: "challenge", nonce }));
   });
   await page.goto("/referee-panel?theme=light");
   const method = page.getByLabel("IRC connection method");
   await expect(method).toHaveValue("local");
-  await page.getByLabel("Pairing key from OCLR IRC").fill(key);
-  await page.getByRole("button", { name: "Connect locally" }).click();
+  await expect(page.getByLabel("Pairing key from OCLR IRC")).toHaveCount(0);
   await expect(page.getByText("IRC connected", { exact: true })).toBeVisible();
   await page.getByLabel("IRC command", { exact: true }).fill("!mp timer 90");
   await page.getByRole("button", { name: "Send to local IRC" }).click();
