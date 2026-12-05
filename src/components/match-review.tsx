@@ -19,9 +19,11 @@ import {
   hasMatchClosureEvent,
   OPEN_MATCH_WARNING,
   type GameDecision,
+  type MatchBan,
 } from "@/lib/match-model";
 import { gameReviewBlockers, previewMatch } from "@/lib/match-scoring";
 import { ConfirmMutation } from "./confirm-mutation";
+import { MatchBansEditor, MatchBansSummary } from "./match-bans-editor";
 import styles from "./match-review.module.css";
 
 function Operation({
@@ -60,7 +62,11 @@ function Operation({
             ? tr(
                 "Withdrawing preserves the audit trail and source history. Review dependent fixtures before confirming.",
               )
-            : action === "approve_publish" || action === "publish"
+            : action === "update_bans"
+              ? tr(
+                  "This updates the recorded banned beatmaps for the active or published result without changing game scores or standings.",
+                )
+              : action === "approve_publish" || action === "publish"
               ? tr(
                   "This changes public results and dependent standings or bracket slots. Review every dependent fixture before confirming.",
                 )
@@ -122,9 +128,20 @@ function SourceReview({
   const [rulesConfirmed, setRules] = useState(false);
   const [sourceConfirmed, setSource] = useState(false);
   const [publicNote, setNote] = useState("");
+  const [bans, setBans] = useState<MatchBan[]>(
+    () => data.current?.proposal?.bans ?? data.context.refereeBans ?? [],
+  );
   const reviewGamesId = useId();
   const list = Object.values(decisions);
   const preview = previewMatch(source, data.context, list);
+  const playedBeatmapIds = new Set<number>(
+    preview.games.flatMap((g) =>
+      g.decision?.included && g.game.beatmapId !== null
+        ? [g.game.beatmapId]
+        : [],
+    ),
+  );
+  const activeBans = bans.filter((ban) => !playedBeatmapIds.has(ban.beatmapId));
   const nextGameIndex = preview.games.findIndex(
     (game) => !game.decision || gameReviewBlockers(game, exhibition).length > 0,
   );
@@ -610,6 +627,22 @@ function SourceReview({
               </button>
             </div>
           )}
+          {(data.context.pool || activeBans.length > 0) && (
+            <MatchBansEditor
+              pool={data.context.pool}
+              teams={data.context.teams}
+              bans={activeBans}
+              onChange={setBans}
+              playedBeatmapIds={playedBeatmapIds}
+              description={
+                data.context.refereeBans?.length
+                  ? tr(
+                      "Pre-filled from the referee session. Adjust any banned maps before submitting.",
+                    )
+                  : undefined
+              }
+            />
+          )}
           <label className="field">
             <span>
               {tr("Public result note (optional, visible after publication)")}
@@ -657,6 +690,7 @@ function SourceReview({
             extra={{
               importId: data.importId,
               decisions: list,
+              bans: activeBans,
               ...(exhibition ? {} : { rulesConfirmed }),
               sourceChangesConfirmed: sourceConfirmed,
               publicNote,
@@ -680,6 +714,10 @@ function RefereeResultReview({
   const tr = useAppTranslations();
   const record = data.refereeReview!;
   const [publicNote, setPublicNote] = useState("");
+  const [bans, setBans] = useState<MatchBan[]>(
+    () => record.bans ?? data.current?.proposal?.bans ?? [],
+  );
+  const playedBeatmapIds = new Set(record.games.map((game) => game.beatmapId));
   return (
     <ReadOnlyFields>
       <section
@@ -691,6 +729,22 @@ function RefereeResultReview({
           {record.series.homeWins} : {record.series.awayWins}
         </p>
         <RefereeResultGames data={data} games={record.games} />
+        {(data.context.pool || bans.length > 0) && (
+          <MatchBansEditor
+            pool={data.context.pool}
+            teams={data.context.teams}
+            bans={bans}
+            onChange={setBans}
+            playedBeatmapIds={playedBeatmapIds}
+            description={
+              record.bans?.length
+                ? tr(
+                    "Imported from the saved referee session. Review or adjust before submitting.",
+                  )
+                : undefined
+            }
+          />
+        )}
         {record.blocker ? (
           <p className="notice">{tr(record.blocker)}</p>
         ) : (
@@ -714,6 +768,7 @@ function RefereeResultReview({
               extra={{
                 refereeRevision: record.revision,
                 dependencyFingerprint: record.dependencyFingerprint,
+                bans,
                 publicNote,
               }}
               onError={onError}
@@ -722,6 +777,68 @@ function RefereeResultReview({
         )}
       </section>
     </ReadOnlyFields>
+  );
+}
+
+function BansBackfillEditor({
+  data,
+  slug,
+  revision,
+  savedBans,
+  playedBeatmapIds,
+  isPublished,
+  onError,
+}: {
+  data: MatchReview;
+  slug: string;
+  revision: number;
+  savedBans: readonly MatchBan[];
+  playedBeatmapIds: ReadonlySet<number>;
+  isPublished: boolean;
+  onError: (message: string) => void;
+}) {
+  const tr = useAppTranslations();
+  const [bans, setBans] = useState<MatchBan[]>(() => [...savedBans]);
+  const serialize = (items: readonly MatchBan[]) =>
+    JSON.stringify(
+      items.map((item) => [item.teamId, item.beatmapId, item.category]),
+    );
+  const dirty = serialize(bans) !== serialize(savedBans);
+  return (
+    <div className={styles.banBackfill}>
+      <MatchBansEditor
+        pool={data.context.pool}
+        teams={data.context.teams}
+        bans={bans}
+        onChange={setBans}
+        playedBeatmapIds={playedBeatmapIds}
+        heading={
+          isPublished
+            ? tr("Edit published match bans")
+            : tr("Edit recorded match bans")
+        }
+        description={
+          isPublished
+            ? tr(
+                "Record or correct banned beatmaps on this published match without altering game scores or standings.",
+              )
+            : tr(
+                "Record or adjust banned beatmaps on the active result revision.",
+              )
+        }
+      />
+      <div className="actions">
+        <Operation
+          label={tr("Save match bans")}
+          action="update_bans"
+          data={data}
+          slug={slug}
+          disabled={!dirty}
+          extra={{ revision, bans }}
+          onError={onError}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -990,14 +1107,22 @@ export function MatchReviewPanel({
               · {data.published ? tr("Published result") : tr("Not published")}
             </p>
             {data.current?.proposal && (
-              <p>
-                {tr("Current proposal: ")}
-                {data.current.proposal.series.homeWins} :{" "}
-                {data.current.proposal.series.awayWins} ·{" "}
-                {data.current.approvedAt
-                  ? tr("Approved")
-                  : tr("Awaiting approval")}
-              </p>
+              <>
+                <p>
+                  {tr("Current proposal: ")}
+                  {data.current.proposal.series.homeWins} :{" "}
+                  {data.current.proposal.series.awayWins} ·{" "}
+                  {data.current.approvedAt
+                    ? tr("Approved")
+                    : tr("Awaiting approval")}
+                </p>
+                {!!data.current.proposal.bans?.length && (
+                  <MatchBansSummary
+                    bans={data.current.proposal.bans}
+                    teams={context.teams}
+                  />
+                )}
+              </>
             )}
             {data.current?.proposal?.referee && (
               <details>
@@ -1115,6 +1240,35 @@ export function MatchReviewPanel({
                       />
                     )}
                   </div>
+                  {(() => {
+                    const target = data.published ?? data.current;
+                    if (
+                      !target?.proposal ||
+                      context.fixture.status === "cancelled" ||
+                      (!context.pool && !target.proposal.bans?.length)
+                    )
+                      return null;
+                    const playedIds = new Set<number>(
+                      target.proposal.referee
+                        ? target.proposal.referee.games.map((g) => g.beatmapId)
+                        : target.proposal.games.flatMap((g) =>
+                            g.beatmapId !== null ? [g.beatmapId] : [],
+                          ),
+                    );
+                    const savedBans = target.proposal.bans ?? [];
+                    return (
+                      <BansBackfillEditor
+                        key={`${target.revision}-${state.version}-${savedBans.map((b) => `${b.teamId}:${b.beatmapId}`).join(",")}`}
+                        data={data}
+                        slug={slug}
+                        revision={target.revision}
+                        savedBans={savedBans}
+                        playedBeatmapIds={playedIds}
+                        isPublished={Boolean(data.published)}
+                        onError={setNotice}
+                      />
+                    );
+                  })()}
                 </>
               )
             ) : (
@@ -1144,10 +1298,19 @@ export function MatchReviewPanel({
                   {r.createdBy}
                 </p>
                 {r.proposal && (
-                  <p>
-                    {tr("Score ")}
-                    {r.proposal.series.homeWins} : {r.proposal.series.awayWins}
-                  </p>
+                  <>
+                    <p>
+                      {tr("Score ")}
+                      {r.proposal.series.homeWins} :{" "}
+                      {r.proposal.series.awayWins}
+                    </p>
+                    {!!r.proposal.bans?.length && (
+                      <MatchBansSummary
+                        bans={r.proposal.bans}
+                        teams={context.teams}
+                      />
+                    )}
+                  </>
                 )}
                 {r.approvedBy && (
                   <p>

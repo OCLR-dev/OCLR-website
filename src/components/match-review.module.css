@@ -298,6 +298,197 @@ ul.messages {
   min-height: 2.75rem;
 }
 
+.banEditor {
+  --ban-red-ink: light-dark(#8b2142, #ffd6df);
+  --ban-red-solid: light-dark(#c8345d, #f46689);
+  --ban-red-wash: light-dark(#fcf0f2, #392631);
+  --ban-blue-ink: light-dark(#174d83, #d4eaff);
+  --ban-blue-solid: light-dark(#2474c2, #60a9f6);
+  --ban-blue-wash: light-dark(#edf6ff, #1c304a);
+  --mod-nm-bg: var(--site-mod-nm-background, #5e6470);
+  --mod-nm-fg: var(--site-mod-nm-foreground, #ffffff);
+  --mod-hd-bg: var(--site-mod-hd-background, #936900);
+  --mod-hd-fg: var(--site-mod-hd-foreground, #ffffff);
+  --mod-hr-bg: var(--site-mod-hr-background, #b0171a);
+  --mod-hr-fg: var(--site-mod-hr-foreground, #ffffff);
+  --mod-dt-bg: var(--site-mod-dt-background, #5935a8);
+  --mod-dt-fg: var(--site-mod-dt-foreground, #ffffff);
+  --mod-fm-bg: var(--site-mod-fm-background, #135d9e);
+  --mod-fm-fg: var(--site-mod-fm-foreground, #ffffff);
+  --mod-tb-bg: var(--site-mod-tb-background, #2e661b);
+  --mod-tb-fg: var(--site-mod-tb-foreground, #ffffff);
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.65rem;
+  background: var(--site-raised);
+}
+
+:global(html[data-theme="dark"]) .banEditor,
+:global(html[data-appearance="retro-arcade"]) .banEditor {
+  color-scheme: dark;
+}
+
+.banEditorHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+}
+
+.banPickerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.45rem;
+}
+
+.banPoolCard {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  min-width: 0;
+}
+
+.banPoolCard[data-state="locked"] {
+  opacity: 0.55;
+  background: var(--site-raised);
+}
+
+.banPoolCard[data-state="ban-home"] {
+  border-color: var(--ban-red-solid);
+  background: color-mix(in srgb, var(--ban-red-wash) 75%, var(--site-surface));
+}
+
+.banPoolCard[data-state="ban-away"] {
+  border-color: var(--ban-blue-solid);
+  background: color-mix(in srgb, var(--ban-blue-wash) 75%, var(--site-surface));
+}
+
+.banPoolTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.banModBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.3rem;
+  padding: 0.1rem 0.38rem;
+  border-radius: 0.32rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--site-secondary-text);
+  background: var(--site-raised);
+  flex: none;
+}
+
+.banModBadge[data-mod="NM"] {
+  background: var(--mod-nm-bg);
+  color: var(--mod-nm-fg);
+}
+.banModBadge[data-mod="HD"] {
+  background: var(--mod-hd-bg);
+  color: var(--mod-hd-fg);
+}
+.banModBadge[data-mod="HR"] {
+  background: var(--mod-hr-bg);
+  color: var(--mod-hr-fg);
+}
+.banModBadge[data-mod="DT"] {
+  background: var(--mod-dt-bg);
+  color: var(--mod-dt-fg);
+}
+.banModBadge[data-mod="FM"] {
+  background: var(--mod-fm-bg);
+  color: var(--mod-fm-fg);
+}
+.banModBadge[data-mod="TB"] {
+  background: var(--mod-tb-bg);
+  color: var(--mod-tb-fg);
+}
+
+.banPoolStatus {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--site-muted);
+  white-space: nowrap;
+}
+
+.banPoolTitle {
+  font-size: 0.76rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banPoolActions {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.banToggleBtn {
+  flex: 1;
+  min-height: 1.75rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-secondary-text);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.banToggleBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.banToggleBtn[data-side="home"][aria-pressed="true"] {
+  background: var(--ban-red-solid);
+  border-color: var(--ban-red-solid);
+  color: #ffffff;
+}
+
+.banToggleBtn[data-side="away"][aria-pressed="true"] {
+  background: var(--ban-blue-solid);
+  border-color: var(--ban-blue-solid);
+  color: #ffffff;
+}
+
+.banSummaryBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: var(--text-support);
+  color: var(--site-secondary-text);
+}
+
+.banSummaryBar [data-side="home"] {
+  color: var(--ban-red-ink);
+}
+
+.banSummaryBar [data-side="away"] {
+  color: var(--ban-blue-ink);
+}
+
+.banBackfill {
+  display: grid;
+  gap: 0.65rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--site-border);
+}
+
 .batchExclusion > label {
   flex: 1 1 11rem;
 }

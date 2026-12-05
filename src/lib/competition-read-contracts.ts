@@ -61,6 +61,17 @@ const publicMatchResult = z.strictObject({
       }),
     )
     .optional(),
+  bans: z
+    .array(
+      z.strictObject({
+        teamId: text,
+        beatmapId: number,
+        category: text,
+        slot: text.optional(),
+        order: number.optional(),
+      }),
+    )
+    .optional(),
   publicNote: text,
   updatedAt: text,
 });

@@ -48,6 +48,8 @@ import { fixtureHasApprovedResult } from "./fixture-result-status";
 import { fixtureStatusAt } from "./fixture-status";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
+import { slotLabel } from "./mappool-model";
+import type { MatchBan } from "./match-model";
 import { projectRefereeSelections } from "./referee-model";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
@@ -448,33 +450,76 @@ async function databaseFixtureForReview(
           .where(eq(mappools.id, fixture.mappoolId))
       : [];
     const maps = pool
-      ? await tx
-          .select({
-            beatmapId: mappoolEntries.beatmapId,
-            category: mappoolEntries.category,
-            position: mappoolEntries.position,
-          })
-          .from(mappoolEntries)
-          .where(eq(mappoolEntries.poolId, pool.id))
+      ? (
+          await tx
+            .select({
+              beatmapId: mappoolEntries.beatmapId,
+              category: mappoolEntries.category,
+              position: mappoolEntries.position,
+              metadata: mappoolEntries.metadata,
+            })
+            .from(mappoolEntries)
+            .where(eq(mappoolEntries.poolId, pool.id))
+        ).map(({ beatmapId, category, position, metadata }) => {
+          const title =
+            metadata?.artist && metadata?.title
+              ? `${metadata.artist} — ${metadata.title}`
+              : metadata?.title || undefined;
+          const difficulty = metadata?.difficulty || undefined;
+          return {
+            beatmapId,
+            category,
+            position,
+            ...(title ? { title } : {}),
+            ...(difficulty ? { difficulty } : {}),
+          };
+        })
       : [];
     const exEvents = await tx
       .select({ id: refereeEvents.id, payload: refereeEvents.payload })
       .from(refereeEvents)
       .where(eq(refereeEvents.fixtureId, id))
       .orderBy(refereeEvents.ordinal);
-    const exDeclarations = projectRefereeSelections(exEvents)
+    const selections = projectRefereeSelections(exEvents);
+    const exDeclarations = selections
       .filter((selection) => selection.kind !== "ban" && !selection.voided)
       .map(({ id, beatmapId, exMode }) => ({
         id,
         beatmapId,
         exMode: Boolean(exMode),
       }));
+    const refereeBans: MatchBan[] = [];
+    const seenBanBeatmaps = new Set<number>();
+    for (const selection of selections) {
+      if (selection.kind !== "ban" || selection.voided) continue;
+      if (selection.teamId !== home.id && selection.teamId !== away.id)
+        continue;
+      if (selection.category.toUpperCase() === "TB") continue;
+      if (seenBanBeatmaps.has(selection.beatmapId)) continue;
+      seenBanBeatmaps.add(selection.beatmapId);
+      const poolEntry =
+        maps.find(
+          (m) =>
+            m.beatmapId === selection.beatmapId &&
+            m.category.toUpperCase() === selection.category.toUpperCase(),
+        ) ?? maps.find((m) => m.beatmapId === selection.beatmapId);
+      refereeBans.push({
+        teamId: selection.teamId,
+        beatmapId: selection.beatmapId,
+        category: poolEntry?.category ?? selection.category,
+        ...(poolEntry
+          ? { slot: slotLabel(poolEntry.category, poolEntry.position) }
+          : {}),
+        order: refereeBans.length + 1,
+      });
+    }
     const [result] = await tx
       .select()
       .from(matchResults)
       .where(eq(matchResults.fixtureId, id));
     return {
       exDeclarations,
+      ...(refereeBans.length ? { refereeBans } : {}),
       fixture: {
         ...fixtureRecord,
         status: fixtureStatusAt(fixtureRecord, Date.now(), approved),

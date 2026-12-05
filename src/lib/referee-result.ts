@@ -1,10 +1,16 @@
-import type { RefereeResultGame, SeriesOutcome } from "./match-model";
+import { slotLabel } from "./mappool-model";
+import type {
+  MatchBan,
+  RefereeResultGame,
+  SeriesOutcome,
+} from "./match-model";
 import type { RefereeWorkspace } from "./referee-workspace";
 
 export type RefereeResultReview = {
   revision: number;
   dependencyFingerprint: string;
   games: RefereeResultGame[];
+  bans?: MatchBan[];
   series: SeriesOutcome;
   blocker: string | null;
 };
@@ -18,12 +24,41 @@ export function previewRefereeResult(
   if (!session) return null;
 
   const games: RefereeResultGame[] = [];
+  const bans: MatchBan[] = [];
+  const bannedBeatmaps = new Set<number>();
   let unresolved = false;
   let homeWins = 0;
   let awayWins = 0;
   let tiedMaps = 0;
   for (const pick of projection.activeSelections) {
-    if (pick.kind === "ban") continue;
+    if (pick.kind === "ban") {
+      if (
+        pick.teamId !== null &&
+        (pick.teamId === fixture.homeTeamId ||
+          pick.teamId === fixture.awayTeamId) &&
+        pick.category.toUpperCase() !== "TB" &&
+        !bannedBeatmaps.has(pick.beatmapId)
+      ) {
+        bannedBeatmaps.add(pick.beatmapId);
+        const mapEntry =
+          session.basis.maps.find((m) => m.id === pick.entryId) ??
+          session.basis.maps.find(
+            (m) =>
+              m.beatmapId === pick.beatmapId &&
+              m.category.toUpperCase() === pick.category.toUpperCase(),
+          );
+        bans.push({
+          teamId: pick.teamId,
+          beatmapId: pick.beatmapId,
+          category: pick.category,
+          ...(mapEntry
+            ? { slot: slotLabel(mapEntry.category, mapEntry.position) }
+            : {}),
+          order: bans.length + 1,
+        });
+      }
+      continue;
+    }
     const attempt = pick.attempts.at(-1);
     if (!attempt) {
       unresolved = true;
@@ -75,6 +110,7 @@ export function previewRefereeResult(
     revision: session.revision,
     dependencyFingerprint,
     games,
+    ...(bans.length ? { bans } : {}),
     series: {
       homeWins,
       awayWins,

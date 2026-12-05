@@ -39,12 +39,105 @@ async function Issue271Page({
   const f = await publicFixture(slug, fixtureId);
   if (!f) notFound();
   const result = f.result;
-  const refereePoolId = result?.refereeGames?.length ? f.pool?.id : undefined;
-  const refereePool = refereePoolId
-    ? (await publicMappools(slug, refereePoolId)).find(
-        (pool) => pool.id === refereePoolId,
+  const detailPoolId =
+    result?.refereeGames?.length || result?.bans?.length
+      ? f.pool?.id
+      : undefined;
+  const detailPool = detailPoolId
+    ? (await publicMappools(slug, detailPoolId)).find(
+        (pool) => pool.id === detailPoolId,
       )
     : undefined;
+  const matchBans = result?.bans ?? [];
+  const homeBans = matchBans.filter((ban) => ban.teamId === f.home.team?.id);
+  const awayBans = matchBans.filter((ban) => ban.teamId === f.away.team?.id);
+  const renderBanSide = (
+    side: "home" | "away",
+    teamName: string,
+    bans: typeof matchBans,
+  ) => (
+    <div className={styles.banSideBox} data-side={side}>
+      <div className={styles.banSideHead}>
+        <span>{teamName}</span>
+        <span className={styles.banSideRole}>
+          {side === "home"
+            ? tr("Red bans · {value0}", { value0: bans.length })
+            : tr("Blue bans · {value0}", { value0: bans.length })}
+        </span>
+      </div>
+      <ul className={styles.banList}>
+        {bans.length ? (
+          bans.map((ban, index) => {
+            const entry =
+              detailPool?.entries.find(
+                (e) =>
+                  e.beatmapId === ban.beatmapId &&
+                  e.category.toUpperCase() === ban.category.toUpperCase(),
+              ) ?? uniqueBeatmap(detailPool?.entries ?? [], ban.beatmapId);
+            const slot =
+              ban.slot ||
+              (entry
+                ? slotLabel(entry.category, entry.position)
+                : ban.category);
+            const title =
+              entry?.metadata.artist && entry?.metadata.title
+                ? `${entry.metadata.artist} — ${entry.metadata.title}`
+                : entry?.metadata.title ||
+                  tr("Beatmap {value0}", { value0: ban.beatmapId });
+            const difficulty = entry?.metadata.difficulty;
+            const content = (
+              <>
+                {ban.order !== undefined && (
+                  <span className={styles.banSeq}>{`B${ban.order}`}</span>
+                )}
+                <span
+                  className={styles.mod}
+                  data-mod={modCategoryFromLabel(ban.category)}
+                >
+                  {slot}
+                </span>
+                <span className={styles.banMapInfo}>
+                  <span className={styles.banMapTitle}>{title}</span>
+                  {difficulty && (
+                    <span className={styles.banMapDiff}>{difficulty}</span>
+                  )}
+                </span>
+                <span className={styles.banExt} aria-hidden="true">
+                  ↗
+                </span>
+              </>
+            );
+            return (
+              <li
+                key={`${ban.teamId}-${ban.beatmapId}-${index}`}
+                className={styles.banItem}
+              >
+                {f.pool && entry ? (
+                  <Link
+                    href={`/tournaments/${slug}/mappools?pool=${encodeURIComponent(f.pool.id)}#map-${entry.id}`}
+                    title={`${slot} · ${title}`}
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <a
+                    href={`https://osu.ppy.sh/beatmaps/${ban.beatmapId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={`${slot} · ${title}`}
+                  >
+                    {content}
+                  </a>
+                )}
+              </li>
+            );
+          })
+        ) : (
+          <li className={styles.banEmpty}>{tr("No banned beatmaps")}</li>
+        )}
+      </ul>
+    </div>
+  );
   const nextStart = nextFixtureStart([f]);
   function teamLabel(
     { team, label }: NonNullable<typeof f>["home"],
@@ -111,6 +204,37 @@ async function Issue271Page({
           {teamLabel(f.away, "away")}
         </div>
         {result?.draw && <p className={styles.draw}>{tr("Approved draw")}</p>}
+        {matchBans.length > 0 && (
+          <section
+            className={styles.bansSection}
+            aria-label={tr("Banned beatmaps")}
+          >
+            <div className={styles.bansHeader}>
+              <span className={styles.bansTitle}>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m5.6 5.6 12.8 12.8" />
+                </svg>
+                {tr("Banned beatmaps")}
+              </span>
+              <span className={styles.bansMeta}>
+                {tr("{value0} banned", { value0: matchBans.length })}
+              </span>
+            </div>
+            <div className={styles.bansGrid}>
+              {renderBanSide("home", f.home.label, homeBans)}
+              {renderBanSide("away", f.away.label, awayBans)}
+            </div>
+          </section>
+        )}
         <div className={styles.resources}>
           {f.scheduledAt ? (
             <time dateTime={f.scheduledAt}>
@@ -160,7 +284,7 @@ async function Issue271Page({
                 <ol>
                   {result.refereeGames.map((game, index) => {
                     const entry = uniqueBeatmap(
-                      refereePool?.entries.filter(
+                      detailPool?.entries.filter(
                         (e) => e.category === game.category,
                       ) ?? [],
                       game.beatmapId,

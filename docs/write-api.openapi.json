@@ -8140,7 +8140,7 @@
         "type": "object",
         "properties": {
           "context": {
-            "$ref": "#/components/schemas/Reada643902d3c68"
+            "$ref": "#/components/schemas/Read9bb87d63b908"
           },
           "source": {
             "anyOf": [
@@ -8402,6 +8402,9 @@
                   },
                   "games": {
                     "$ref": "#/components/schemas/Read5ba1ffd9c346"
+                  },
+                  "bans": {
+                    "$ref": "#/components/schemas/Read087c758ab870"
                   },
                   "series": {
                     "$ref": "#/components/schemas/Read00677a8037d2"
@@ -8882,14 +8885,14 @@
           "revisions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Read822221703084"
+              "$ref": "#/components/schemas/Read3a78ed9324e7"
             }
           },
           "current": {
-            "$ref": "#/components/schemas/Reada8154583603a"
+            "$ref": "#/components/schemas/Read6a7798cb5a75"
           },
           "published": {
-            "$ref": "#/components/schemas/Reada8154583603a"
+            "$ref": "#/components/schemas/Read6a7798cb5a75"
           },
           "diff": {
             "anyOf": [
@@ -8970,11 +8973,14 @@
         ],
         "additionalProperties": false
       },
-      "Reada643902d3c68": {
+      "Read9bb87d63b908": {
         "type": "object",
         "properties": {
           "exDeclarations": {
             "$ref": "#/components/schemas/Read79d40c7d2bfd"
+          },
+          "refereeBans": {
+            "$ref": "#/components/schemas/Read087c758ab870"
           },
           "fixture": {
             "$ref": "#/components/schemas/Read96d9ff4335da"
@@ -8986,7 +8992,7 @@
             "$ref": "#/components/schemas/Read4265a4521f8d"
           },
           "pool": {
-            "$ref": "#/components/schemas/Read26a330daa23a"
+            "$ref": "#/components/schemas/Read3d2aa58efb4b"
           },
           "result": {
             "$ref": "#/components/schemas/Read4698e41ad379"
@@ -9035,6 +9041,65 @@
           ],
           "additionalProperties": false
         }
+      },
+      "Read087c758ab870": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "$ref": "#/components/schemas/Read3034cf1e7c69"
+          }
+        ]
+      },
+      "Read3034cf1e7c69": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Readee54f4bcb423"
+        }
+      },
+      "Readee54f4bcb423": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string"
+          },
+          "beatmapId": {
+            "type": "number"
+          },
+          "category": {
+            "type": "string"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "required": [
+          "teamId",
+          "beatmapId",
+          "category"
+        ],
+        "additionalProperties": false
       },
       "Read96d9ff4335da": {
         "type": "object",
@@ -9393,17 +9458,17 @@
         ],
         "additionalProperties": false
       },
-      "Read26a330daa23a": {
+      "Read3d2aa58efb4b": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Read29988f851954"
+            "$ref": "#/components/schemas/Read646ede2749a3"
           }
         ]
       },
-      "Read29988f851954": {
+      "Read646ede2749a3": {
         "type": "object",
         "properties": {
           "id": {
@@ -9434,7 +9499,7 @@
             "type": "string"
           },
           "entries": {
-            "$ref": "#/components/schemas/Read6a5dae9e50e6"
+            "$ref": "#/components/schemas/Read9c4eee6855ec"
           }
         },
         "required": [
@@ -9447,13 +9512,13 @@
         ],
         "additionalProperties": false
       },
-      "Read6a5dae9e50e6": {
+      "Read9c4eee6855ec": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/Readb0180d5c6b73"
+          "$ref": "#/components/schemas/Reade23d4aec496f"
         }
       },
-      "Readb0180d5c6b73": {
+      "Reade23d4aec496f": {
         "type": "object",
         "properties": {
           "beatmapId": {
@@ -9489,6 +9554,28 @@
           },
           "position": {
             "type": "number"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string"
+              }
+            ]
           }
         },
         "required": [
@@ -9629,11 +9716,11 @@
           "additionalProperties": false
         }
       },
-      "Read822221703084": {
+      "Read3a78ed9324e7": {
         "type": "object",
         "properties": {
           "proposal": {
-            "$ref": "#/components/schemas/Readc9a3e9764aab"
+            "$ref": "#/components/schemas/Read2cf47cdea9e5"
           },
           "fixtureId": {
             "type": "string"
@@ -9705,17 +9792,17 @@
         ],
         "additionalProperties": false
       },
-      "Readc9a3e9764aab": {
+      "Read2cf47cdea9e5": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Readd7f3f8828166"
+            "$ref": "#/components/schemas/Read0d8686bc35d5"
           }
         ]
       },
-      "Readd7f3f8828166": {
+      "Read0d8686bc35d5": {
         "type": "object",
         "properties": {
           "schemaVersion": {
@@ -9800,6 +9887,9 @@
           },
           "referee": {
             "$ref": "#/components/schemas/Readcb996c5a9ea6"
+          },
+          "bans": {
+            "$ref": "#/components/schemas/Read087c758ab870"
           }
         },
         "required": [
@@ -10174,13 +10264,13 @@
         ],
         "additionalProperties": false
       },
-      "Reada8154583603a": {
+      "Read6a7798cb5a75": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Read822221703084"
+            "$ref": "#/components/schemas/Read3a78ed9324e7"
           }
         ]
       },
@@ -31927,8 +32017,8 @@
     "/api/admin/tournaments/{edition}/matches/{fixtureId}/results": {
       "post": {
         "operationId": "changeMatchResult",
-        "summary": "Review, approve, publish, withdraw or void a result",
-        "description": "Submitting requires record_results. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection and void require approve_results. Publishing, unpublishing or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
+        "summary": "Review, approve, publish, update bans, withdraw or void a result",
+        "description": "Submitting requires record_results. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
         "security": [
           {
             "browserSession": []
@@ -32074,6 +32164,46 @@
                           "additionalProperties": false
                         }
                       },
+                      "bans": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "teamId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "beatmapId": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "category": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 8
+                            },
+                            "slot": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 16
+                            },
+                            "order": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 200
+                            }
+                          },
+                          "required": [
+                            "teamId",
+                            "beatmapId",
+                            "category"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
                       "publicNote": {
                         "type": "string",
                         "maxLength": 1000
@@ -32127,6 +32257,46 @@
                         "type": "string",
                         "pattern": "^[a-f0-9]{64}$"
                       },
+                      "bans": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "teamId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "beatmapId": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "category": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 8
+                            },
+                            "slot": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 16
+                            },
+                            "order": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 200
+                            }
+                          },
+                          "required": [
+                            "teamId",
+                            "beatmapId",
+                            "category"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
                       "publicNote": {
                         "type": "string",
                         "maxLength": 1000
@@ -32141,6 +32311,89 @@
                       "refereeRevision",
                       "dependencyFingerprint",
                       "publicNote"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestKey": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "expectedFixtureVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "update_bans"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "bans": {
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "teamId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "beatmapId": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "category": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 8
+                            },
+                            "slot": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 16
+                            },
+                            "order": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 200
+                            }
+                          },
+                          "required": [
+                            "teamId",
+                            "beatmapId",
+                            "category"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "requestKey",
+                      "expectedVersion",
+                      "expectedFixtureVersion",
+                      "confirmed",
+                      "action",
+                      "revision",
+                      "bans"
                     ],
                     "additionalProperties": false
                   },

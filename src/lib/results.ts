@@ -23,9 +23,11 @@ import {
   queueDiscordResult,
   queueDiscordResultRepost,
 } from "./discord-result-settings";
+import { slotLabel } from "./mappool-model";
 import {
   reviewedResultSchema,
   type GameDecision,
+  type MatchBan,
   type MatchSource,
   type ReviewedResult,
 } from "./match-model";
@@ -78,12 +80,66 @@ function proposalContext(context: FixtureReviewContext) {
   };
 }
 
+export function normalizeReviewedBans(
+  bans: readonly MatchBan[] | undefined,
+  context: Pick<FixtureReviewContext, "fixture" | "pool">,
+  playedBeatmapIds?: ReadonlySet<number>,
+): MatchBan[] | undefined {
+  if (!bans?.length) return undefined;
+  const teamIds = new Set([
+    context.fixture.homeTeamId,
+    context.fixture.awayTeamId,
+  ]);
+  const seen = new Set<number>();
+  const normalized: MatchBan[] = [];
+  for (const ban of bans) {
+    if (!teamIds.has(ban.teamId))
+      throw new HttpError(400, "Banned beatmaps must belong to a match team.");
+    if (seen.has(ban.beatmapId))
+      throw new HttpError(400, "Each beatmap can only be banned once.");
+    if (playedBeatmapIds?.has(ban.beatmapId))
+      throw new HttpError(
+        400,
+        "A beatmap counted as played cannot also be recorded as banned.",
+      );
+    const poolEntries = context.pool?.entries ?? [];
+    const matchedEntry =
+      poolEntries.find(
+        (e) =>
+          e.beatmapId === ban.beatmapId &&
+          e.category.toUpperCase() === ban.category.toUpperCase(),
+      ) ?? poolEntries.find((e) => e.beatmapId === ban.beatmapId);
+    if (context.pool && !matchedEntry)
+      throw new HttpError(
+        400,
+        "Banned beatmaps must belong to the fixture mappool.",
+      );
+    const category = matchedEntry?.category ?? ban.category.trim().toUpperCase();
+    if (category.toUpperCase() === "TB")
+      throw new HttpError(400, "Tiebreaker beatmaps cannot be banned.");
+    seen.add(ban.beatmapId);
+    normalized.push({
+      teamId: ban.teamId,
+      beatmapId: ban.beatmapId,
+      category,
+      ...(matchedEntry
+        ? { slot: slotLabel(matchedEntry.category, matchedEntry.position) }
+        : ban.slot
+          ? { slot: ban.slot }
+          : {}),
+      order: normalized.length + 1,
+    });
+  }
+  return normalized;
+}
+
 function proposalFrom(
   context: FixtureReviewContext,
   source: MatchSource,
   decisions: GameDecision[],
   publicNote: string,
   useRoundRules = false,
+  bans?: readonly MatchBan[],
 ): ReviewedResult {
   const exhibitionMp = context.round.stage === "exhibition" && !useRoundRules;
   const preview = previewMatch(source, context, decisions, useRoundRules);
@@ -92,6 +148,13 @@ function proposalFrom(
       400,
       preview.blockers[0] ?? "Resolve the game review before submitting.",
     );
+  const includedGames = preview.games.filter((g) => g.decision?.included);
+  const playedBeatmapIds = new Set<number>(
+    includedGames.flatMap((g) =>
+      g.game.beatmapId !== null ? [g.game.beatmapId] : [],
+    ),
+  );
+  const normalizedBans = normalizeReviewedBans(bans, context, playedBeatmapIds);
   return reviewedResultSchema.parse({
     ...(!exhibitionMp && context.exDeclarations.some((p) => p.exMode)
       ? { exDeclarations: context.exDeclarations }
@@ -101,29 +164,28 @@ function proposalFrom(
       ? null
       : scoringRulesSchema.parse(context.round.scoringRules),
     sourceFingerprint: source.fingerprint,
+    ...(normalizedBans ? { bans: normalizedBans } : {}),
     decisions,
     publicNote,
-    games: preview.games
-      .filter((g) => g.decision?.included)
-      .map((g) => ({
-        ...(g.exMode ? { exMode: true } : {}),
-        gameId: g.game.id,
-        confidence: g.confidence,
-        attribution: g.players.map(({ osuId, teamId, evidence }) => ({
-          osuId,
-          teamId,
-          evidence,
-        })),
-        warnings: g.warnings,
-        beatmapId: g.game.beatmapId,
-        beatmap: g.game.beatmap,
-        mods: g.game.mods,
-        scoringType: g.game.scoringType,
-        homeScore: g.homeScore!,
-        awayScore: g.awayScore!,
-        winnerTeamId: g.winnerTeamId,
-        tied: g.tied,
+    games: includedGames.map((g) => ({
+      ...(g.exMode ? { exMode: true } : {}),
+      gameId: g.game.id,
+      confidence: g.confidence,
+      attribution: g.players.map(({ osuId, teamId, evidence }) => ({
+        osuId,
+        teamId,
+        evidence,
       })),
+      warnings: g.warnings,
+      beatmapId: g.game.beatmapId,
+      beatmap: g.game.beatmap,
+      mods: g.game.mods,
+      scoringType: g.game.scoringType,
+      homeScore: g.homeScore!,
+      awayScore: g.awayScore!,
+      winnerTeamId: g.winnerTeamId,
+      tied: g.tied,
+    })),
     series: preview.series,
   });
 }
@@ -136,6 +198,7 @@ async function proposalFromReferee(
   revision: number,
   dependencyFingerprint: string,
   publicNote: string,
+  overrideBans?: readonly MatchBan[],
 ): Promise<ReviewedResult> {
   const review = previewRefereeResult(
     await readRefereeWorkspace(tx, actor, slug, context.fixture.id),
@@ -150,11 +213,22 @@ async function proposalFromReferee(
     );
   if (review.blocker) throw new HttpError(409, review.blocker);
 
+  const playedBeatmapIds = new Set(review.games.map((g) => g.beatmapId));
+  const rawBans =
+    overrideBans !== undefined
+      ? overrideBans
+      : review.bans?.filter((b) => !playedBeatmapIds.has(b.beatmapId));
+  const normalizedBans = normalizeReviewedBans(
+    rawBans,
+    context,
+    playedBeatmapIds,
+  );
   return reviewedResultSchema.parse({
     ...proposalContext(context),
     rulesSnapshot: scoringRulesSchema.parse(context.round.scoringRules),
     sourceFingerprint: dependencyFingerprint,
     referee: { revision, games: review.games },
+    ...(normalizedBans ? { bans: normalizedBans } : {}),
     decisions: [],
     publicNote,
     games: [],
@@ -188,12 +262,13 @@ export async function resultCommand(
   if (c.action === "approve_publish")
     await assertCapability(actor, "publish_results", slug);
   const hash = resultRequestHash(c);
-  const publicChanged = [
+  const discordChanged = [
     "approve_publish",
     "publish",
     "unpublish",
     "void",
   ].includes(c.action);
+  let publicChanged = discordChanged;
   try {
     await db().transaction(async (tx) => {
       await tx
@@ -254,6 +329,7 @@ export async function resultCommand(
             c.refereeRevision,
             c.dependencyFingerprint,
             c.publicNote,
+            c.bans,
           );
         } else {
           if (context.round.stage !== "exhibition" && c.rulesConfirmed !== true)
@@ -281,7 +357,28 @@ export async function resultCommand(
             record.source,
             record.fingerprint,
           );
-          proposal = proposalFrom(context, source, c.decisions, c.publicNote);
+          const includedIds = new Set(
+            c.decisions
+              .filter((d) => d.included)
+              .flatMap((d) => {
+                const game = source.games.find((g) => g.id === d.gameId);
+                return game?.beatmapId != null ? [game.beatmapId] : [];
+              }),
+          );
+          const submittedBans =
+            c.bans !== undefined
+              ? c.bans
+              : context.refereeBans?.filter(
+                  (b) => !includedIds.has(b.beatmapId),
+                );
+          proposal = proposalFrom(
+            context,
+            source,
+            c.decisions,
+            c.publicNote,
+            false,
+            submittedBans,
+          );
           importId = record.id;
         }
         const revision = state.currentRevision + 1;
@@ -366,6 +463,7 @@ export async function resultCommand(
             p.referee.revision,
             p.sourceFingerprint,
             p.publicNote,
+            p.bans ?? [],
           );
         } else {
           const [sourceRecord] = await tx
@@ -389,6 +487,7 @@ export async function resultCommand(
             p.decisions,
             p.publicNote,
             p.rulesSnapshot !== null,
+            p.bans,
           );
         }
         if (
@@ -533,6 +632,72 @@ export async function resultCommand(
           sourceFingerprint: p.sourceFingerprint,
           series: p.series,
         };
+      } else if (c.action === "update_bans") {
+        if (state.publishedRevision)
+          await assertCapability(actor, "publish_results", slug, tx);
+        const targetRevision = state.publishedRevision ?? state.currentRevision;
+        if (
+          context.fixture.status === "cancelled" ||
+          !targetRevision ||
+          c.revision !== targetRevision
+        )
+          throw new HttpError(
+            409,
+            "Review the current published or active result revision before updating bans.",
+          );
+        const [revision] = await tx
+          .select()
+          .from(resultRevisions)
+          .where(
+            and(
+              eq(resultRevisions.fixtureId, fixtureId),
+              eq(resultRevisions.revision, c.revision),
+            ),
+          );
+        const parsedProposal = reviewedResultSchema.safeParse(
+          revision?.proposal,
+        );
+        if (!revision || !parsedProposal.success)
+          throw new HttpError(
+            409,
+            "The stored result revision cannot be updated. Submit a fresh reviewed revision.",
+          );
+        const playedBeatmapIds = new Set<number>(
+          parsedProposal.data.referee
+            ? parsedProposal.data.referee.games.map((g) => g.beatmapId)
+            : parsedProposal.data.games.flatMap((g) =>
+                g.beatmapId !== null ? [g.beatmapId] : [],
+              ),
+        );
+        const normalizedBans = normalizeReviewedBans(
+          c.bans,
+          context,
+          playedBeatmapIds,
+        );
+        const { bans: previousBans, ...restProposal } = parsedProposal.data;
+        const updatedProposal = reviewedResultSchema.parse({
+          ...restProposal,
+          ...(normalizedBans ? { bans: normalizedBans } : {}),
+        });
+        await tx
+          .update(resultRevisions)
+          .set({ proposal: updatedProposal })
+          .where(
+            and(
+              eq(resultRevisions.fixtureId, fixtureId),
+              eq(resultRevisions.revision, c.revision),
+            ),
+          );
+        await tx
+          .update(matchResults)
+          .set({ version: state.version + 1 })
+          .where(eq(matchResults.fixtureId, fixtureId));
+        if (state.publishedRevision === c.revision) publicChanged = true;
+        detail = {
+          revision: c.revision,
+          beforeBans: previousBans ?? [],
+          afterBans: normalizedBans ?? [],
+        };
       } else if (c.action === "reject") {
         if (state.state !== "submitted" || c.revision !== state.currentRevision)
           throw new HttpError(
@@ -595,7 +760,7 @@ export async function resultCommand(
         .from(matchResults)
         .where(eq(matchResults.fixtureId, fixtureId));
       await queueNextMatches?.();
-      if (publicChanged) {
+      if (discordChanged) {
         await queueDiscordResult(
           tx,
           slug,

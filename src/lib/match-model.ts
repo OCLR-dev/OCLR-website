@@ -235,6 +235,17 @@ const refereeResultGameSchema = z.strictObject({
 });
 export type RefereeResultGame = z.infer<typeof refereeResultGameSchema>;
 
+export const matchBanSchema = z
+  .object({
+    teamId: z.uuid(),
+    beatmapId: id,
+    category: z.string().trim().min(1).max(8),
+    slot: z.string().trim().min(1).max(16).optional(),
+    order: z.number().int().positive().max(200).optional(),
+  })
+  .strict();
+export type MatchBan = z.infer<typeof matchBanSchema>;
+
 export const reviewedResultSchema = z
   .object({
     exDeclarations: z
@@ -280,6 +291,7 @@ export const reviewedResultSchema = z
         games: z.array(refereeResultGameSchema).min(1).max(200),
       })
       .optional(),
+    bans: z.array(matchBanSchema).max(64).optional(),
     decisions: z.array(gameDecisionSchema).max(3000),
     publicNote: z.string().trim().max(1000),
     games: z
@@ -349,6 +361,14 @@ export const reviewedResultSchema = z
             r.referee.games.length
         : !r.games.length ||
           new Set(r.games.map((g) => g.gameId)).size !== r.games.length
+    )
+      return false;
+    if (
+      r.bans &&
+      (!r.bans.every(
+        (b) => r.teamIds.includes(b.teamId) && b.category.toUpperCase() !== "TB",
+      ) ||
+        new Set(r.bans.map((b) => b.beatmapId)).size !== r.bans.length)
     )
       return false;
     const games =

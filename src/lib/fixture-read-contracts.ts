@@ -8,6 +8,7 @@ import type { FixtureStatus } from "./fixture-status";
 import type { FixtureGroupSeeds } from "./knockout-model";
 import type { BeatmapMetadata, MappoolCategory } from "./mappool-model";
 import type {
+  MatchBan,
   MatchImportPreview,
   MatchSource,
   ReviewedResult,
@@ -79,6 +80,7 @@ type ReviewFixture = {
 
 type FixtureForReviewRead = {
   exDeclarations: { id: string; beatmapId: number; exMode: boolean }[];
+  refereeBans?: MatchBan[];
   fixture: ReviewFixture;
   round: ({ stage: Stage } & Round) | undefined;
   teams: readonly [ReviewTeam, ReviewTeam];
@@ -92,6 +94,8 @@ type FixtureForReviewRead = {
       beatmapId: number;
       category: MappoolCategory;
       position: number;
+      title?: string;
+      difficulty?: string;
     }[];
   } | null;
   result: Result | null;

@@ -2,7 +2,11 @@ import { fixtureStatuses } from "./fixture-status";
 import { z } from "zod";
 import { exhibitionSidesSchema } from "./exhibition-sides";
 import type { FixtureReadContracts } from "./fixture-read-contracts";
-import { gameDecisionSchema, matchSourceSchema } from "./match-model";
+import {
+  gameDecisionSchema,
+  matchBanSchema,
+  matchSourceSchema,
+} from "./match-model";
 import { defaultJsonBodyLimit } from "./request-body-limits";
 import type { WriteApiOperation } from "./write-api-contract";
 
@@ -35,6 +39,7 @@ const resultRequest = z.discriminatedUnion("action", [
       rulesConfirmed: z.literal(true).optional(),
       sourceChangesConfirmed: z.literal(true),
       decisions: z.array(gameDecisionSchema).max(3000),
+      bans: z.array(matchBanSchema).max(64).optional(),
       publicNote: z.string().trim().max(1000),
     })
     .strict(),
@@ -43,7 +48,14 @@ const resultRequest = z.discriminatedUnion("action", [
     action: z.literal("submit_referee"),
     refereeRevision: z.number().int().positive(),
     dependencyFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+    bans: z.array(matchBanSchema).max(64).optional(),
     publicNote: z.string().trim().max(1000),
+  }),
+  z.strictObject({
+    ...common,
+    action: z.literal("update_bans"),
+    revision: z.number().int().positive(),
+    bans: z.array(matchBanSchema).max(64),
   }),
   z
     .object({
@@ -228,9 +240,9 @@ export const changeMatchResultWrite = {
   path: `${base}/results`,
   maxBodyBytes: 512 * 1024,
   request: resultRequest,
-  summary: "Review, approve, publish, withdraw or void a result",
+  summary: "Review, approve, publish, update bans, withdraw or void a result",
   description:
-    "Submitting requires record_results. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection and void require approve_results. Publishing, unpublishing or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
+    "Submitting requires record_results. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
   successDescription: "The current private match review workspace.",
   response: { readResource: "matchReview" },
   errors: {

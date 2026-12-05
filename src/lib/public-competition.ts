@@ -406,6 +406,19 @@ async function databasePublicCompetition(
                     ),
                   }
                 : {}),
+              ...(p!.bans?.length
+                ? {
+                    bans: p!.bans.map(
+                      ({ teamId, beatmapId, category, slot, order }) => ({
+                        teamId,
+                        beatmapId,
+                        category,
+                        ...(slot ? { slot } : {}),
+                        ...(order !== undefined ? { order } : {}),
+                      }),
+                    ),
+                  }
+                : {}),
               publicNote: p!.publicNote,
               updatedAt: row.resultPublishedAt.toISOString(),
             }
