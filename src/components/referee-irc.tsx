@@ -715,42 +715,71 @@ export function RefereeIrc({
         </span>
       </header>
       <div className={styles.ircSessionControls}>
-        {!simulation && onMode && (
-          <label>
-            {tr("IRC connection method")}
-            <select
-              value={mode ?? "local"}
-              disabled={
-                !mode ||
-                connected ||
-                sending ||
-                (syncEvents.length > 0 && connected)
-              }
-              onChange={(e) =>
-                onMode(e.target.value === "https" ? "https" : "local")
-              }
+        {!simulation ? (
+          <>
+            <div
+              className={styles.ircToolbarRow}
+              data-stacked={!connected && launchUrl ? "true" : undefined}
             >
-              <option value="local">{tr("Local WebSocket")}</option>
-              <option value="https">{tr("OCLR server HTTPS")}</option>
-            </select>
-          </label>
-        )}
-        {!simulation && mode === "local" && subject && paused && (
-          <button type="button" onClick={() => setPaused(false)}>
-            {tr("Connect locally")}
-          </button>
-        )}
-        {!simulation &&
-          mode === "local" &&
-          subject &&
-          !paused &&
-          !relay?.connection &&
-          !pairFailed && <p role="status">{tr("Connecting to OCLR IRC…")}</p>}
-        {!simulation && mode === "local" && pairFailed && (
-          <p role="status">
-            {tr(
-              "Waiting for automatic pairing. Open an updated OCLR IRC, enable website IRC for this match with the same account and allow local network access in your browser.",
+              {onMode && (
+                <label className={styles.ircModeField}>
+                  <span className={styles.ircModeLabel}>
+                    {tr("IRC connection method")}
+                  </span>
+                  <select
+                    title={tr("IRC connection method")}
+                    value={mode ?? "local"}
+                    disabled={
+                      !mode ||
+                      connected ||
+                      sending ||
+                      (syncEvents.length > 0 && connected)
+                    }
+                    onChange={(e) =>
+                      onMode(e.target.value === "https" ? "https" : "local")
+                    }
+                  >
+                    <option value="local">{tr("Local WebSocket")}</option>
+                    <option value="https">{tr("OCLR server HTTPS")}</option>
+                  </select>
+                </label>
+              )}
+              <div className={styles.ircLaunchActions}>
+                {!connected && launchUrl && (
+                  <a className="button secondary" href={launchUrl}>
+                    {tr("Open OCLR IRC")}
+                  </a>
+                )}
+                <a className="button secondary" href="/desktop/sessions">
+                  {tr("Manage connections")}
+                </a>
+              </div>
+            </div>
+            {mode === "local" && subject && paused && (
+              <button type="button" onClick={() => setPaused(false)}>
+                {tr("Connect locally")}
+              </button>
             )}
+            {mode === "local" &&
+              subject &&
+              !paused &&
+              !relay?.connection &&
+              !pairFailed && (
+                <p role="status" className={styles.ircHint}>
+                  {tr("Connecting to OCLR IRC…")}
+                </p>
+              )}
+            {mode === "local" && pairFailed && (
+              <p role="status" className={styles.ircHint}>
+                {tr(
+                  "Waiting for automatic pairing. Open an updated OCLR IRC, enable website IRC for this match with the same account and allow local network access in your browser.",
+                )}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="small muted">
+            {tr("No real IRC connection. Simulated sends do not reach osu!.")}
           </p>
         )}
         {syncEvents.length > 0 && (
@@ -780,48 +809,30 @@ export function RefereeIrc({
             )}
           </div>
         )}
-        {simulation ? (
-          <p className="small muted">
-            {tr("No real IRC connection. Simulated sends do not reach osu!.")}
-          </p>
-        ) : (
-          <>
-            <div className={styles.ircLaunchActions}>
-              {!connected && launchUrl && (
-                <a className="button secondary" href={launchUrl}>
-                  {tr("Open OCLR IRC")}
+        {!simulation && relay?.connection && (
+          <div className={styles.ircConnection}>
+            <span className="small">
+              {relay.connection.ircUsername} ·{" "}
+              {relay.connection.roomId
+                ? `#mp_${relay.connection.roomId}`
+                : "BanchoBot"}
+            </span>
+            <div className={styles.ircConnectionActions}>
+              {rejoinUrl && (
+                <a className="button secondary" href={rejoinUrl}>
+                  {tr("Rejoin room")}
                 </a>
               )}
-              <a className="button secondary" href="/desktop/sessions">
-                {tr("Manage connections")}
-              </a>
+              <button
+                type="button"
+                className="secondary"
+                disabled={disabled || sending}
+                onClick={() => void disconnect()}
+              >
+                {tr("Disconnect relay")}
+              </button>
             </div>
-            {relay?.connection && (
-              <div className={styles.ircConnection}>
-                <span className="small">
-                  {relay.connection.ircUsername} ·{" "}
-                  {relay.connection.roomId
-                    ? `#mp_${relay.connection.roomId}`
-                    : "BanchoBot"}
-                </span>
-                <div className={styles.ircConnectionActions}>
-                  {rejoinUrl && (
-                    <a className="button secondary" href={rejoinUrl}>
-                      {tr("Rejoin room")}
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={disabled || sending}
-                    onClick={() => void disconnect()}
-                  >
-                    {tr("Disconnect relay")}
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
+          </div>
         )}
       </div>
       <div
