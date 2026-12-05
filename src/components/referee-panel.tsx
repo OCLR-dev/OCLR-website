@@ -100,6 +100,61 @@ function SequenceMessage({
   );
 }
 
+function RecordRow({
+  rowId,
+  current,
+  reviewKey,
+  children,
+  renderDetails,
+}: {
+  rowId: string;
+  current: boolean;
+  reviewKey: string | null;
+  children: ReactNode;
+  renderDetails: (titleId: string) => ReactNode;
+}) {
+  const [open, setOpen] = useState(Boolean(reviewKey));
+  const [previousReview, setPreviousReview] = useState(reviewKey);
+  if (previousReview !== reviewKey) {
+    setPreviousReview(reviewKey);
+    if (reviewKey) setOpen(true);
+  }
+  const button = useRef<HTMLButtonElement>(null);
+  const detailsId = `${rowId}-details`;
+  const titleId = `${detailsId}-title`;
+  return (
+    <li
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        event.preventDefault();
+        button.current?.focus({ preventScroll: true });
+        setOpen(false);
+      }}
+    >
+      <button
+        ref={button}
+        id={rowId}
+        type="button"
+        className={styles.recordRow}
+        aria-expanded={open}
+        aria-controls={detailsId}
+        data-current={current ? "" : undefined}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {children}
+      </button>
+      <section
+        id={detailsId}
+        className={styles.recordDetails}
+        aria-labelledby={open ? titleId : undefined}
+        hidden={!open}
+      >
+        {open && renderDetails(titleId)}
+      </section>
+    </li>
+  );
+}
+
 export function RefereePanel({
   data: initial,
   slug,
@@ -182,9 +237,6 @@ export function RefereePanel({
   }, [accessLost]);
   const [selected, setSelected] = useState("");
   const [inspectedMapId, setInspectedMapId] = useState<string | null>(null);
-  const [openRecordIds, setOpenRecordIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
   const [mpStatus, setMpStatus] = useState<RefereeMpStatus>({
     binding: null,
     error: false,
@@ -364,7 +416,6 @@ export function RefereePanel({
       setSentCommands([]);
       setSyncEvents([]);
       setInspectedMapId(null);
-      setOpenRecordIds(new Set());
       setError("");
       setSimulationEpoch((v) => v + 1);
       return;
@@ -731,13 +782,6 @@ export function RefereePanel({
     const map = data.maps.find((entry) => entry.id === selection.entryId);
     return { selection, attempt, outcome, source, issue, review, status, map };
   });
-  function toggleRecordDetails(id: string) {
-    setOpenRecordIds((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  }
   function attemptSummary(
     attempt: RefereeAttempt,
     superseded = false,
@@ -1745,10 +1789,6 @@ export function RefereePanel({
                 {recordItems.map(
                   (item) => {
                     const { selection, attempt, status, review, map } = item;
-                    const open = openRecordIds.has(selection.id);
-                    const rowId = `${controlId}-record-${selection.id}`;
-                    const detailsId = `${rowId}-details`;
-                    const titleId = `${detailsId}-title`;
                     const team = selection.teamId
                       ? teamName(selection.teamId, false)
                       : "";
@@ -1767,91 +1807,76 @@ export function RefereePanel({
                         ? refereeMessage(tr, attempt.status)
                         : tr("Banned"));
                     return (
-                      <li
+                      <RecordRow
                         key={selection.id}
-                        onKeyDown={(event) => {
-                          if (event.key !== "Escape" || !open) return;
-                          event.preventDefault();
-                          document
-                            .getElementById(rowId)
-                            ?.focus({ preventScroll: true });
-                          toggleRecordDetails(selection.id);
-                        }}
+                        rowId={`${controlId}-record-${selection.id}`}
+                        current={attemptOpen && selection.id === currentPick?.id}
+                        reviewKey={
+                          review
+                            ? JSON.stringify([
+                                attempt?.id,
+                                item.issue?.reason,
+                                item.issue?.gameId,
+                                item.source?.eventId,
+                              ])
+                            : null
+                        }
+                        renderDetails={(titleId) =>
+                          renderRecordDetails(item, titleId)
+                        }
                       >
-                        <button
-                          id={rowId}
-                          type="button"
-                          className={styles.recordRow}
-                          aria-expanded={open}
-                          aria-controls={detailsId}
-                          data-current={
-                            attemptOpen && selection.id === currentPick?.id
-                              ? ""
-                              : undefined
-                          }
-                          onClick={() => toggleRecordDetails(selection.id)}
+                        <span className={styles.recordStep}>
+                          {selection.stepIndex + 1}.
+                        </span>{" "}
+                        <span
+                          className={`${styles.recordTeam} ${styles.teamInk}`}
+                          data-team={side}
                         >
-                          <span className={styles.recordStep}>
-                            {selection.stepIndex + 1}.
+                          {team}
+                        </span>{" "}
+                        <span className={styles.recordMap}>
+                          <span
+                            className={styles.recordKindPill}
+                            data-kind={selection.kind}
+                          >
+                            {selection.kind.toUpperCase()}
+                          </span>{" "}
+                          <strong>
+                            {selection.category}
+                            {map?.position}
+                          </strong>{" "}
+                          {selection.exMode && (
+                            <span
+                              className={styles.recordEx}
+                              title={tr("EX mode")}
+                            >
+                              EX
+                            </span>
+                          )}
+                        </span>{" "}
+                        <span className={styles.recordOutcomeLine}>
+                          <span className={styles.recordOutcomeLabel}>
+                            {winner ? tr("Winner") : tr("Status")}
                           </span>{" "}
                           <span
-                            className={`${styles.recordTeam} ${styles.teamInk}`}
-                            data-team={side}
-                          >
-                            {team}
-                          </span>{" "}
-                          <span className={styles.recordMap}>
-                            <span
-                              className={styles.recordKindPill}
-                              data-kind={selection.kind}
-                            >
-                              {selection.kind.toUpperCase()}
-                            </span>{" "}
-                            <strong>
-                              {selection.category}
-                              {map?.position}
-                            </strong>{" "}
-                            {selection.exMode && (
-                              <span
-                                className={styles.recordEx}
-                                title={tr("EX mode")}
-                              >
-                                EX
-                              </span>
+                            aria-live={
+                              selection.id === currentPick?.id
+                                ? "polite"
+                                : undefined
+                            }
+                            className={`${styles.recordOutcome} ${styles.teamInk}`}
+                            data-team={refereeTeamSide(
+                              data.fixture,
+                              winner && !status
+                                ? attempt?.winnerTeamId
+                                : null,
                             )}
-                          </span>{" "}
-                          <span className={styles.recordOutcomeLine}>
-                            <span className={styles.recordOutcomeLabel}>
-                              {winner ? tr("Winner") : tr("Status")}
-                            </span>{" "}
-                            <span
-                              aria-live={
-                                selection.id === currentPick?.id
-                                  ? "polite"
-                                  : undefined
-                              }
-                              className={`${styles.recordOutcome} ${styles.teamInk}`}
-                              data-team={refereeTeamSide(
-                                data.fixture,
-                                winner && !status
-                                  ? attempt?.winnerTeamId
-                                  : null,
-                              )}
-                              data-review={review ? "" : undefined}
-                            >
-                              {outcome}
-                            </span>
+                            data-review={review ? "" : undefined}
+                          >
+                            {outcome}
                           </span>
-                        </button>
-                        <section
-                          id={detailsId}
-                          className={styles.recordDetails}
-                          aria-labelledby={open ? titleId : undefined}
-                          hidden={!open}
-                        >
-                          {open && renderRecordDetails(item, titleId)}
-                        </section>
-                      </li>
+                        </span>
+                      </RecordRow>
                     );
                   },
                 )}

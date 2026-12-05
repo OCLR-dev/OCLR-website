@@ -507,7 +507,6 @@ test("scoreboard automatic sync uses the saved offline IRC room, survives reload
   await expect(
     records(page).getByRole("link", { name: "MP 880001", exact: true }),
   ).toHaveAttribute("href", "https://osu.ppy.sh/community/matches/880001");
-  await sync.click();
   await expect(sync).toHaveAttribute("aria-pressed", "true");
   expect(mp.changes.map((c) => c.action)).toEqual(["bind_room"]);
   await records(page).screenshot({
@@ -518,7 +517,15 @@ test("scoreboard automatic sync uses the saved offline IRC room, survives reload
   expect(mp.changes).toHaveLength(1);
   await sync.click();
   await expect(sync).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect(
+    records(page).getByRole("link", { name: "MP 880001" }),
+  ).toBeVisible();
+  await expect(sync).toHaveAttribute("aria-pressed", "false");
   expect(mp.changes.map((c) => c.action)).toEqual(["bind_room", "unbind"]);
+  await sync.click();
+  await expect(sync).toHaveAttribute("aria-pressed", "true");
+  expect(mp.changes.map((c) => c.action)).toEqual(["bind_room", "unbind", "bind_room"]);
 });
 test("enabled sync follows a new saved IRC room and pauses without an MP room", async ({
   page,
@@ -529,7 +536,6 @@ test("enabled sync follows a new saved IRC room and pauses without an MP room", 
     name: "Automatic sync",
     exact: true,
   });
-  await sync.click();
   await expect(sync).toHaveAttribute("aria-pressed", "true");
   mp.room.roomId = 880002;
   await expect(
@@ -558,7 +564,6 @@ test("stopping automatic sync remains effective when the IRC room changes during
     name: "Automatic sync",
     exact: true,
   });
-  await sync.click();
   await expect(sync).toHaveAttribute("aria-pressed", "true");
   const held = mp.holdNextStatus();
   await sync.click();
@@ -578,13 +583,15 @@ test("automatic sync recovers an accepted bind with a lost response without a se
   page,
 }) => {
   const mp = await setupMp(page);
+  await page.clock.install();
   mp.loseNextBind();
   await page.goto("/referee-panel");
   const sync = records(page).getByRole("button", {
     name: "Automatic sync",
     exact: true,
   });
-  await sync.click();
+  await expect(records(page).getByRole("alert")).toBeVisible();
+  await page.clock.fastForward(60000);
   await expect(sync).toHaveAttribute("aria-pressed", "true");
   expect(mp.changes).toHaveLength(1);
 });
@@ -628,13 +635,9 @@ test("many MP review issues scroll within the scoreboard and remain keyboard acc
     name: "Automatic sync",
     exact: true,
   });
-  await sync.click();
   await expect(sync).toHaveAttribute("aria-pressed", "true");
   mp.reviewIssues(40);
   await page.reload();
-  await records(page)
-    .getByText("Manual review required: 40", { exact: true })
-    .click();
   const issues = records(page).getByRole("list", {
     name: "Manual review required: 40",
     exact: true,
@@ -1051,7 +1054,7 @@ test(`records with localized feedback in ${locale} at the workflow viewport`, as
   const rows = outcomes.locator("ul > li > button");
   await expect(rows).toHaveText([
     /1\.\s*Red\s*BAN\s*NM1\s*Status\s*Banned/,
-    /2\.\s*Red\s*PICK\s*NM2\s*Status\s*Pending/,
+    /2\.\s*Red\s*PICK\s*NM2\s*Status\s*Awaiting MP/,
   ]);
   await expect(rows.nth(1).getByText("Red", { exact: true })).toHaveCSS(
     "color",
@@ -1178,7 +1181,6 @@ test(`records with localized feedback in ${locale} at the workflow viewport`, as
     name: text("Automatic sync"),
     exact: true,
   });
-  await sync.click();
   await expect(sync).toHaveAttribute("aria-pressed", "true");
   const accessibility = await new AxeBuilder({ page })
     .include(`[aria-label="${text("Referee records")}"]`)
@@ -1383,7 +1385,11 @@ test("bound MP sync updates the red-left scoreboard, fences stale IRC reads and 
         syncing: false,
       };
     }
-    if (c.action === "sync") {
+    if (
+      c.action === "sync" &&
+      (syncs === 0 ||
+        state.current().projection.activeSelections.some((s) => s.kind !== "ban"))
+    ) {
       syncs++;
     }
     if (c.action === "sync" && syncs > 1) {
@@ -1441,9 +1447,9 @@ test("bound MP sync updates the red-left scoreboard, fences stale IRC reads and 
   await page.goto("/referee-panel?longnames");
   await recordPoolMap(page, "NM1", "Red team BAN");
   await recordPoolMap(page, "NM2", "Red team PICK");
-  await records(page)
-    .getByRole("button", { name: "Automatic sync", exact: true })
-    .click();
+  await expect(
+    records(page).getByRole("button", { name: "Automatic sync", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   const recordEditor = page.getByRole("region", {
     name: "Record and correct outcomes",
   });
@@ -1477,14 +1483,7 @@ test("bound MP sync updates the red-left scoreboard, fences stale IRC reads and 
   if (syncs < 3)
     await expect(records(page).locator("strong")).toHaveText(["1", "0"]);
   await expect(
-    page.getByText("Replay or repeated beatmap", { exact: true }),
-  ).toBeHidden();
-  await page
-    .getByText("Manual review required: 1", { exact: true })
-    .last()
-    .click();
-  await expect(
-    page.getByText("Replay or repeated beatmap", { exact: false }),
+    records(page).getByText("Replay or repeated beatmap", { exact: false }),
   ).toBeVisible();
   await expect(records(page).locator("strong")).toHaveText(["0", "0"]);
   await page
@@ -1495,9 +1494,13 @@ test("bound MP sync updates the red-left scoreboard, fences stale IRC reads and 
     name: "Record win: Red team",
     exact: true,
   });
-  await expect(win).toBeHidden();
-  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
   await expect(win).toBeVisible();
+  await row.click();
+  const previousSyncs = syncs;
+  await expect.poll(() => syncs).toBeGreaterThan(previousSyncs);
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  await expect(win).toBeHidden();
 });
 
 test("keeps Ban and Pick aligned when the exhibition skip switch changes", async ({
