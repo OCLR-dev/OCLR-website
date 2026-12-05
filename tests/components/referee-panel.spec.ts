@@ -1311,7 +1311,9 @@ test("withdraw stays outside collapsed details and score floats only within BP",
     false,
   );
   await recordPoolMap(page, "NM1", "Red team BAN");
+  const saved = page.getByText("Referee record saved.", { exact: true });
   await expect(undo).toBeEnabled();
+  await expect(saved).toBeVisible();
   await expect.poll(() => state.autos.length).toBe(1);
   await page.evaluate(() =>
     document.getElementById("referee-pool")!.scrollIntoView(),
@@ -1332,6 +1334,10 @@ test("withdraw stays outside collapsed details and score floats only within BP",
     .toBe(0);
   await expect.poll(() => state.autos.length).toBe(2);
   await expect(undo).toBeDisabled();
+  await expect(saved).toHaveCount(0);
+  await summary.getByRole("button", { name: "Restore withdrawn Ban / Pick" }).click();
+  await expect(undo).toBeEnabled();
+  await expect(saved).toHaveCount(0);
   await page.evaluate(() => {
     const post = document.getElementById("referee-post-match")!;
     post.style.minHeight = "1200px";

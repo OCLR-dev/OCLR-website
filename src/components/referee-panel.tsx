@@ -572,7 +572,8 @@ export function RefereePanel({
       accept(body.workspace);
       pending.current = null;
       setUncertain(false);
-      setNotice(tr("Referee record saved."));
+      if (payload.action !== "void_last" && payload.action !== "restore_last")
+        setNotice(tr("Referee record saved."));
       if (payload.action === "record_selection") {
         prepareRecordedSelection(body.workspace, payload.entryId);
       }
