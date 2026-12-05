@@ -4,6 +4,7 @@ import { cachedImageUrl } from "@/lib/osu-image-urls";
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import type { AppTranslator } from "@/i18n/translate";
 import { appearanceLabel } from "@/i18n/appearance";
 import { beatmapCoverUrl, beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { starColor } from "@/lib/beatmap-star-color";
@@ -172,7 +173,7 @@ function seasonLabel(
 /** Shared source label for the card and compact leaderboard row. */
 export function beatmapRankPoolLabel(
   map: BeatmapRankCardData,
-  tr: (message: string) => string,
+  tr: AppTranslator,
 ) {
   const origin = [
     seasonLabel(map.season, map.editionName, map.appearance, tr),
