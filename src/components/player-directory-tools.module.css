@@ -54,6 +54,41 @@
   border-radius: var(--radius-control, 8px);
 }
 
+:global(
+    html[data-appearance]:not([data-appearance="cute-pastel"]):not(
+        [data-appearance="frutiger-aero"]
+      )
+  )
+  :global(.themed-site)
+  .tools
+  .controls
+  select:not([multiple]):not([size]):not([data-select-compact]) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-inline-end: 2.15rem;
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
+}
+
+@media (forced-colors: active) {
+  :global(
+      html[data-appearance]:not([data-appearance="cute-pastel"]):not(
+          [data-appearance="frutiger-aero"]
+        )
+    )
+    :global(.themed-site)
+    .tools
+    .controls
+    select:not([multiple]):not([size]):not([data-select-compact]) {
+    appearance: auto;
+    -webkit-appearance: auto;
+    -moz-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
+}
+
 .search {
   position: relative;
   display: flex;
@@ -314,12 +349,20 @@
   .panel {
     padding: 0.6rem;
   }
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.45rem;
+  }
   .search {
-    flex: 1 1 100%;
+    grid-column: 1 / -1;
     min-width: 0;
   }
   .controls > .selectField {
-    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .actions {
+    grid-column: 1 / -1;
   }
   .toggle {
     display: inline-flex;
@@ -330,9 +373,9 @@
     display: none;
   }
   .filters.expanded:not(:empty) {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
-    flex-basis: 100%;
   }
   .filters > .selectField {
     flex: 1 1 8rem;

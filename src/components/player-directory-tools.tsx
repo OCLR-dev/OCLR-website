@@ -129,10 +129,12 @@ export function PlayerDirectoryTools({
   directory,
   grouping = false,
   actions,
+  hideStatus = false,
 }: {
   directory: ReturnType<typeof usePlayerDirectory>;
   grouping?: boolean;
   actions?: ReactNode;
+  hideStatus?: boolean;
 }) {
   const tr = useAppTranslations();
   const id = useId();
@@ -429,27 +431,31 @@ export function PlayerDirectoryTools({
             ))}
           </div>
         )}
-        <div className={styles.status}>
-          <p
-            className="muted"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {waitingForRating
-              ? tr("Loading o!TR ratings…")
-              : `${rows.length} / ${total} ${tr("Players")}`}
-          </p>
-          {canClear && (
-            <button
-              type="button"
-              className={`secondary ${styles.clearBtn}`}
-              onClick={reset}
-            >
-              {tr("Clear filters")}
-            </button>
-          )}
-        </div>
+        {(!hideStatus || canClear) && (
+          <div className={styles.status}>
+            {!hideStatus && (
+              <p
+                className="muted"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                {waitingForRating
+                  ? tr("Loading o!TR ratings…")
+                  : `${rows.length} / ${total} ${tr("Players")}`}
+              </p>
+            )}
+            {canClear && (
+              <button
+                type="button"
+                className={`secondary ${styles.clearBtn}`}
+                onClick={reset}
+              >
+                {tr("Clear filters")}
+              </button>
+            )}
+          </div>
+        )}
         {active.length > 0 && (
           <ul className={styles.applied} aria-label={tr("Applied filters")}>
             {active.map((key) => (
