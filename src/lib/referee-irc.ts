@@ -8,6 +8,7 @@ import {
   lt,
   ne,
   notLike,
+  notInArray,
   or,
   sql,
 } from "drizzle-orm";
@@ -26,6 +27,7 @@ import { changeRefereeIrcBrowserWrite } from "./referee-irc-browser-contract";
 import {
   allowedIrcCommand,
   allowedMakeCommand,
+  creationFailureReasons,
   type IrcStartAttempt,
 } from "./referee-irc-model";
 import {
@@ -257,10 +259,32 @@ export async function refereeIrcBrowserCommand(
         409,
         "Connect the local IRC app to this fixture first.",
       );
+    if (c.roomId > 0 && /^!mp make(?:\s|$)/i.test(action.text))
+      throw new HttpError(
+        409,
+        "OCLR IRC is already attached to a match room. Leave that room and reconnect website IRC before creating another one.",
+      );
     if (
       c.roomId === 0 &&
-      (await tx.select().from(commands).where(eq(commands.connectionId, c.id)))
-        .length
+      (
+        await tx
+          .select({ id: commands.id })
+          .from(commands)
+          .where(
+            and(
+              eq(commands.connectionId, c.id),
+              or(
+                ne(commands.status, "failed"),
+                isNull(commands.recordError),
+                notInArray(
+                  commands.recordError,
+                  creationFailureReasons.map((reason) => "relay:" + reason),
+                ),
+              ),
+            ),
+          )
+          .limit(1)
+      ).length
     )
       throw new HttpError(
         409,

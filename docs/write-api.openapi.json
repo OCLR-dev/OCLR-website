@@ -13457,7 +13457,16 @@
                                 "reply_timeout",
                                 "invalid_command",
                                 "target_changed",
-                                "local_rejected"
+                                "local_rejected",
+                                "make_previous_open",
+                                "make_mp_unavailable",
+                                "make_review",
+                                "make_bound_room",
+                                "make_storage",
+                                "make_tab_limit",
+                                "make_busy",
+                                "make_name",
+                                "make_access"
                               ]
                             },
                             "evidence": {
@@ -13576,6 +13585,9 @@
                           ]
                         },
                         "receiptReasons": {
+                          "type": "boolean"
+                        },
+                        "creationReasons": {
                           "type": "boolean"
                         },
                         "bpSync": {

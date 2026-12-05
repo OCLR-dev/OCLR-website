@@ -44,6 +44,18 @@ export const ircQueueSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("check_close"), commandId: z.uuid() }).strict(),
   z.object({ action: z.literal("disconnect") }).strict(),
 ]);
+export const creationFailureReasons = [
+  "make_previous_open",
+  "make_mp_unavailable",
+  "make_review",
+  "make_bound_room",
+  "make_storage",
+  "make_tab_limit",
+  "make_busy",
+  "make_name",
+  "make_access",
+] as const;
+
 export const relaySchema = z.discriminatedUnion("action", [
   z
     .object({
@@ -96,6 +108,7 @@ export const relaySchema = z.discriminatedUnion("action", [
                   "invalid_command",
                   "target_changed",
                   "local_rejected",
+                  ...creationFailureReasons,
                 ])
                 .optional(),
               evidence: z

@@ -14,6 +14,7 @@ const relayReceipt = z.object({
     })
     .nullable(),
   receiptReasons: z.boolean().optional(),
+  creationReasons: z.boolean().optional(),
   bpSync: z.boolean().optional(),
   scoreNotices: z.boolean().optional(),
   namedScoreNotices: z.boolean().optional(),

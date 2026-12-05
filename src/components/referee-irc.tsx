@@ -77,7 +77,9 @@ export function RefereeIrc({
   >([]);
   const [relay, setRelay] = useState<RefereeIrcBrowserView | null>(null),
     [sending, setSending] = useState(false),
-    [error, setError] = useState<"load" | "send" | "uncertain" | null>(null);
+    [error, setError] = useState<
+      "load" | "send" | "uncertain" | { detail: string } | null
+    >(null);
   const [retry, setRetry] = useState<QueueRequest | null>(null);
   const inFlight = useRef(false),
     log = useRef<HTMLDivElement>(null);
@@ -449,6 +451,33 @@ export function RefereeIrc({
     "The saved BP event changed. Reload before syncing.": tr(
       "The saved BP event changed. Reload before syncing.",
     ),
+    "relay:make_previous_open": tr(
+      "The previous MP room is still open. Close it before creating another room.",
+    ),
+    "relay:make_mp_unavailable": tr(
+      "The MP link did not confirm that the previous room has closed. Check the link and try again.",
+    ),
+    "relay:make_review": tr(
+      "A previous room creation is unresolved. Check BanchoBot messages and the creation record in OCLR IRC.",
+    ),
+    "relay:make_bound_room": tr(
+      "OCLR IRC is already attached to a match room. Leave that room and reconnect website IRC before creating another one.",
+    ),
+    "relay:make_storage": tr(
+      "OCLR IRC could not verify the saved creation record. Check local storage and sign in again.",
+    ),
+    "relay:make_tab_limit": tr(
+      "All eight IRC conversation tabs are in use. Close one before creating a room.",
+    ),
+    "relay:make_busy": tr(
+      "A room request is in progress. Wait for its result before requesting a new room.",
+    ),
+    "relay:make_name": tr(
+      "Use !mp make followed by a room name of 1–50 characters on one line.",
+    ),
+    "relay:make_access": tr(
+      "Room creation requires an active connection to the same referee account and match. Reconnect website IRC for this match.",
+    ),
     "relay:local_rejected": tr(
       "The local app rejected this command before sending. Check operation records and room state in OCLR IRC.",
     ),
@@ -502,6 +531,22 @@ export function RefereeIrc({
           requestKey: crypto.randomUUID(),
           text: draft,
         };
+        const make = /^!mp make(?:\s|$)/i.test(request.text);
+        if (make && !retry) {
+          const name = request.text.slice("!mp make ".length).trim();
+          const reason = relay?.connection?.roomId
+            ? "make_bound_room"
+            : !request.text.startsWith("!mp make ") ||
+                !name ||
+                [...name].length > 50 ||
+                /[\p{Cc}\p{Cf}\u2028\u2029]/u.test(name)
+              ? "make_name"
+              : null;
+          if (reason) {
+            setError({ detail: failureReasons["relay:" + reason] });
+            return;
+          }
+        }
         setRetry(request);
         if (mode === "local") {
           if (!local.current) throw Error();
@@ -518,7 +563,12 @@ export function RefereeIrc({
         if (!response.ok) {
           if (response.status < 500) {
             setRetry(null);
-            setError("send");
+            const body = make ? await response.json().catch(() => null) : null;
+            setError(
+              make && typeof body?.error === "string"
+                ? { detail: refereeMessage(tr, body.error) }
+                : "send",
+            );
           } else setError("uncertain");
           return;
         }
@@ -530,7 +580,10 @@ export function RefereeIrc({
         log.current?.scrollTo({ top: log.current.scrollHeight }),
       );
     } catch (e) {
-      if (e instanceof Error && e.message === "Command rejected") {
+      if (e instanceof Error && Object.hasOwn(failureReasons, e.message)) {
+        setRetry(null);
+        setError({ detail: failureReasons[e.message] });
+      } else if (e instanceof Error && e.message === "Command rejected") {
         setRetry(null);
         setError("send");
       } else setError(simulation ? "send" : "uncertain");
@@ -896,24 +949,26 @@ export function RefereeIrc({
         </button>
         {!simulation &&
           /^!mp make(?:\s|$)/i.test(draft) &&
-          relay?.connection?.roomId !== 0 && (
+          Boolean(relay?.connection?.roomId) && (
             <p className="small muted">
-              {tr("Create and join the room in oclr-irc first.")}
+              {failureReasons["relay:make_bound_room"]}
             </p>
           )}
         {error && (
           <p role="alert">
-            {error === "load"
-              ? tr(
-                  "IRC projection is unavailable. Sending is paused until it reconnects.",
-                )
-              : error === "uncertain"
+            {typeof error === "object"
+              ? error.detail
+              : error === "load"
                 ? tr(
-                    "The queue response was lost. Retry the same request; do not resend it as a new command.",
+                    "IRC projection is unavailable. Sending is paused until it reconnects.",
                   )
-                : tr(
-                    "Unable to send this command. Check its contents and try again.",
-                  )}
+                : error === "uncertain"
+                  ? tr(
+                      "The queue response was lost. Retry the same request; do not resend it as a new command.",
+                    )
+                  : tr(
+                      "Unable to send this command. Check its contents and try again.",
+                    )}
           </p>
         )}
       </form>

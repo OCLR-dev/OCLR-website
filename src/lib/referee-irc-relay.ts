@@ -123,6 +123,7 @@ export async function refereeIrcRelay(
         sequence: 0,
         command: null,
         receiptReasons: true,
+        creationReasons: true,
         bpSync: true,
         scoreNotices: true,
         namedScoreNotices: true,
@@ -173,13 +174,10 @@ export async function refereeIrcRelay(
           and(
             eq(commands.connectionId, c.id),
             eq(commands.target, "BanchoBot"),
+            inArray(commands.status, ["sending", "sent", "unknown"]),
           ),
         );
-      if (
-        !creation ||
-        !allowedMakeCommand(creation.text) ||
-        !["sending", "sent", "unknown"].includes(creation.status)
-      )
+      if (!creation || !allowedMakeCommand(creation.text))
         throw new HttpError(409, "No dispatched room creation.");
     }
     const messages = safeIrcMessages(action.projection.messages);
