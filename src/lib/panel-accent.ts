@@ -12,9 +12,11 @@ export function accentForScore(
   const colors =
     score < 0.45
       ? RATING_COLORS.red
-      : score > 0.55
-        ? RATING_COLORS.green
-        : RATING_COLORS.blue;
+      : score < 0.55
+        ? RATING_COLORS.yellow
+        : score < 0.6
+          ? RATING_COLORS.green
+          : RATING_COLORS.blue;
   return accentForColors(colors[1], colors[0]);
 }
 
