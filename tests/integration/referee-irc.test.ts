@@ -364,12 +364,11 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
       await saveSelection();
       const { workspace: picked } = await saveSelection();
       const pick = picked.projection.activeSelections.at(-1)!;
-      const at = new Date().toISOString();
       const message = (id: string, sender: string, text: string) => ({
         id,
         sender,
         text,
-        at,
+        at: new Date().toISOString(),
       });
       const bot = (id: string, text: string) => message(id, "BanchoBot", text);
       const oldStart = bot("1", "The match has started!");
@@ -383,10 +382,29 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
       const { command } = await sync([], [oldStart]);
       const echo = message("2", referee.username, "!mp start 10");
       const countdown = bot("3", "Match starts in 10 seconds");
-      const fake = message("4", "Player", "The match has started!");
-      const transcript = [oldStart, echo, countdown, fake];
-      await sync([{ commandId: command!.id, status: "sent" }], transcript);
+      const queued = bot("4", "Queued the match to start in 10 seconds");
+      const fake = message("5", "Player", "The match has started!");
+      const transcript = [oldStart, echo, countdown, queued, fake];
+      const commandId = command!.id;
+      await sync(
+        [
+          { commandId, status: "sent" },
+          changed
+            ? { commandId, status: "unknown", reason: "reply_timeout" }
+            : {
+                commandId,
+                status: "confirmed",
+                evidence: {
+                  sender: countdown.sender,
+                  text: countdown.text,
+                  target: "#mp_123",
+                },
+              },
+        ],
+        transcript,
+      );
       const state = () => refereeIrcView(referee, "test-cup", fixtureId);
+      expect((await state()).commands.at(-1)?.status).toBe("confirmed");
       expect(
         (await state()).workspace.projection.activeSelections
           .at(-1)
@@ -402,11 +420,18 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
           requestKey: randomUUID(),
         });
       }
-      transcript.push(bot("5", "The match has started!"));
+      transcript.push(bot("6", "Match starts in 5 seconds"));
+      transcript.push(bot("7", "Good luck, have fun!"));
+      transcript.push(bot("8", "The match has started!"));
       await sync([], transcript);
-      expect((await state()).commands.at(-1)?.status).toBe("sent");
+      expect((await state()).commands.at(-1)?.status).toBe("confirmed");
+      expect(
+        (await state()).workspace.projection.activeSelections
+          .at(-1)
+          ?.attempts.at(-1)?.status,
+      ).toBe("pending");
       transcript.push(
-        bot("6", `Beatmap: https://osu.ppy.sh/b/${pick.beatmapId} Synthetic`),
+        bot("9", `Beatmap: https://osu.ppy.sh/b/${pick.beatmapId} Synthetic`),
       );
       await sync([], transcript);
       await sync([], transcript);

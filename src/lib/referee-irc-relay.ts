@@ -11,7 +11,10 @@ import { assertOperationalEdition } from "./archive-guard";
 import type { User } from "./auth/sessions";
 import { HttpError } from "./http-error";
 import { refereeCommand } from "./referee";
-import { refereeCommands } from "./referee-commands";
+import {
+  refereeCommands,
+  refereeCountdownMaxSeconds,
+} from "./referee-commands";
 import {
   allowedMakeCommand,
   confirmsIrcCommand,
@@ -43,6 +46,20 @@ import {
 import { assertRefereeAccess, readRefereeWorkspace } from "./referee-workspace";
 
 type DesktopActor = User & { sessionId: string };
+
+function confirmedReceipt(
+  selection: (typeof commands.$inferSelect)["selection"],
+) {
+  return {
+    status: "confirmed" as const,
+    confirmedAt: new Date(),
+    recordError: null,
+    // Keep the pinned attempt available until the actual start is observed.
+    ...(selection && "attemptId" in selection
+      ? { selection: { ...selection, countdownConfirmed: true as const } }
+      : {}),
+  };
+}
 
 async function assigned(
   tx: IrcTransaction,
@@ -272,7 +289,7 @@ export async function refereeIrcRelay(
           .set(
             command.text === "!mp close"
               ? { status: "sent" }
-              : { status: "confirmed", confirmedAt: new Date() },
+              : confirmedReceipt(command.selection),
           )
           .where(eq(commands.id, command.id));
       } else
@@ -287,24 +304,34 @@ export async function refereeIrcRelay(
           .where(eq(commands.id, command.id));
     }
     if (action.projection.status === "connected" && c.roomId > 0) {
+      const now = Date.now();
       const [start] = await tx
         .select()
         .from(commands)
         .where(
           and(
             eq(commands.connectionId, c.id),
-            gt(commands.dispatchedAt, new Date(Date.now() - 45000)),
+            gt(
+              commands.dispatchedAt,
+              new Date(now - refereeCountdownMaxSeconds * 1000 - 10000),
+            ),
           ),
         )
         .orderBy(desc(commands.dispatchedAt), desc(commands.createdAt))
         .limit(1);
+      const awaitingReply =
+        start?.status === "sent" ||
+        (start?.status === "unknown" &&
+          start.recordError === "relay:reply_timeout");
+      const elapsed = start?.dispatchedAt
+        ? now - start.dispatchedAt.getTime()
+        : Infinity;
       if (
         start?.dispatchedAt &&
-        !start.selection &&
+        (!start.selection || "attemptId" in start.selection) &&
         start.target === `#mp_${c.roomId}` &&
-        (start.status === "sent" ||
-          (start.status === "unknown" &&
-            start.recordError === "relay:reply_timeout")) &&
+        awaitingReply &&
+        elapsed <= 45000 &&
         observedIrcReply(
           messages,
           start.baselineMessageIds,
@@ -316,17 +343,20 @@ export async function refereeIrcRelay(
       ) {
         await tx
           .update(commands)
-          .set({
-            status: "confirmed",
-            confirmedAt: new Date(),
-            recordError: null,
-          })
+          .set(confirmedReceipt(start.selection))
           .where(eq(commands.id, start.id));
       }
-      const attempt = start?.status === "sent" ? start.selection : null;
+      const attempt =
+        start?.selection && "attemptId" in start.selection
+          ? start.selection
+          : null;
+      const delay = Number(/^!mp start (\d+)$/.exec(start?.text ?? "")?.[1]);
       if (
+        start &&
         attempt &&
-        "attemptId" in attempt &&
+        (awaitingReply ||
+          (start.status === "confirmed" && attempt.countdownConfirmed)) &&
+        elapsed <= Math.max(45000, delay * 1000 + 10000) &&
         start.target === `#mp_${c.roomId}` &&
         observedIrcStart(
           messages,
@@ -360,12 +390,15 @@ export async function refereeIrcRelay(
           if (!(error instanceof HttpError)) throw error;
           recordError = error.message;
         }
+        const recordedAttempt = { ...attempt };
+        delete recordedAttempt.countdownConfirmed;
         await tx
           .update(commands)
           .set({
             status: recordError === null ? "confirmed" : "record_failed",
             recordError,
             confirmedAt: new Date(),
+            selection: recordedAttempt,
           })
           .where(eq(commands.id, start.id));
       }

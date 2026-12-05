@@ -49,6 +49,25 @@ describe("IRC relay boundary", () => {
     expect(observedIrcStart(messages, [], "Referee", "!mp start 10", 76)).toBe(
       false,
     );
+    messages.splice(
+      1,
+      0,
+      {
+        id: "old-countdown-aborted",
+        at: "",
+        sender: "BanchoBot",
+        text: "Countdown aborted",
+      },
+      {
+        id: "start-countdown",
+        at: "",
+        sender: "BanchoBot",
+        text: "Queued the match to start in 10 seconds",
+      },
+    );
+    expect(observedIrcStart(messages, [], "Referee", "!mp start 10", 75)).toBe(
+      true,
+    );
     messages.splice(1, 0, {
       id: "cancel",
       at: "",
@@ -58,6 +77,20 @@ describe("IRC relay boundary", () => {
     expect(observedIrcStart(messages, [], "Referee", "!mp start 10", 75)).toBe(
       false,
     );
+  });
+  it("confirms the requested start countdown and rejects unrelated or shorter notices", () => {
+    const confirms = (text: string) =>
+      confirmsIrcCommand("!mp start 10", "#mp_123", {
+        sender: "BanchoBot",
+        target: "#mp_123",
+        text,
+      });
+    expect(confirms("Match starts in 10 seconds")).toBe(true);
+    expect(confirms("Queued the match to start in 10 seconds")).toBe(true);
+    expect(confirms("Match starts in 5 seconds")).toBe(false);
+    expect(confirms("Countdown ends in 10 seconds")).toBe(false);
+    expect(confirms("Good luck, have fun!")).toBe(false);
+    expect(confirms("The match has started!")).toBe(false);
   });
   it("leaves settings and referee queries to the desktop room synchronizer", () => {
     expect(allowedIrcCommand("!mp settings")).toBe(false);
