@@ -145,8 +145,7 @@ export function RefereeIrc({
   useEffect(() => {
     if (simulation || mode !== "local" || !subject || paused) return;
     let active = true,
-      reconnect: ReturnType<typeof setTimeout>,
-      reconnects = 0;
+      reconnect: ReturnType<typeof setTimeout>;
     const controller = new AbortController();
     const failedStarts = new Set<string>();
     function receive(view: LocalIrcView) {
@@ -200,13 +199,9 @@ export function RefereeIrc({
       }
       setPairFailed(false);
       setError((value) => (value === "load" ? null : value));
-      reconnects = 0;
     }
     function retryConnection() {
-      reconnect = setTimeout(
-        connect,
-        Math.min(15000, 1000 * 2 ** Math.min(reconnects++, 4)),
-      );
+      reconnect = setTimeout(connect, 3000);
     }
     function connect() {
       try {
