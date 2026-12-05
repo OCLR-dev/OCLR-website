@@ -93,9 +93,9 @@ export function RefereeMp({
         if (stopped || run !== generation.current || current.current.disabled)
           return;
         if (
-          result.binding?.enabled &&
           roomId &&
-          result.binding.matchId !== roomId
+          (!result.binding ||
+            (result.binding.enabled && result.binding.matchId !== roomId))
         ) {
           result = await request(
             endpoint,
@@ -103,7 +103,7 @@ export function RefereeMp({
               ...(local
                 ? { action: "bind", match: String(roomId) }
                 : { action: "bind_room", expectedRoomId: roomId }),
-              expectedRevision: result.binding.revision,
+              expectedRevision: result.binding?.revision ?? 0,
               expectedSessionRevision: result.workspace.session?.revision ?? 0,
               dependencyFingerprint: result.workspace.dependencyFingerprint,
             },
@@ -288,7 +288,7 @@ export function RefereeMp({
         </p>
       )}
       {!!binding?.issues.length && (
-        <details>
+        <details open key={JSON.stringify(binding.issues)}>
           <summary>
             {tr("Manual review required: {count}", {
               count: binding.issueCount,

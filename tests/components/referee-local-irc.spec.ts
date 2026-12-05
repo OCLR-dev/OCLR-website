@@ -1,3 +1,4 @@
+import type { RefereeMpView } from "../../src/lib/referee-mp";
 import { localIrcProofs } from "../../src/lib/local-irc-proofs";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
@@ -48,9 +49,26 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
   const writes: string[] = [];
   let cloud = 0;
   await page.route(endpoint, (r) => r.fulfill({ json: w }));
-  await page.route(endpoint + "/mp", (r) =>
-    r.fulfill({ json: { binding: null, workspace: w } }),
-  );
+  let binding: RefereeMpView["binding"] = null;
+  await page.route(endpoint + "/mp", (r) => {
+    const command = r.request().postDataJSON();
+    if (command.action === "bind") {
+      expect(command.match).toBe(String(connection.roomId));
+      expect(command.expectedRevision).toBe(0);
+      binding = {
+        matchId: connection.roomId,
+        revision: 1,
+        enabled: true,
+        nextPollAt: new Date(Date.now() + 60000).toISOString(),
+        lastCheckedAt: null,
+        error: null,
+        issues: [],
+        issueCount: 0,
+        syncing: false,
+      };
+    }
+    return r.fulfill({ json: { binding, workspace: w } });
+  });
   await page.route(endpoint + "/irc", (r) => {
     cloud++;
     return r.fulfill({
@@ -131,6 +149,9 @@ test("defaults to local WebSocket, sends the timer directly and preserves explic
   await expect(method).toHaveValue("local");
   await expect(page.getByLabel("Pairing key from OCLR IRC")).toHaveCount(0);
   await expect(page.getByText("IRC connected", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Automatic sync", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("IRC command", { exact: true }).fill("!mp timer 90");
   await page.getByRole("button", { name: "Send to local IRC" }).click();
   await expect.poll(() => writes).toEqual(["!mp timer 90"]);
