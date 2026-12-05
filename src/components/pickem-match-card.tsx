@@ -15,6 +15,7 @@ import type { PickemFixture, PickemSaved } from "@/lib/pickem-types";
 import { MarqueeText } from "./marquee-text";
 import { TeamAvatar } from "./team-avatar";
 import { PickemNamedPredictions } from "./pickem-named-predictions";
+import { PickemOfficialScore } from "./pickem-official-score";
 import styles from "./pickem.module.css";
 
 type ScoreSelection = { homeWins: number; awayWins: number | null } | null;
@@ -520,13 +521,9 @@ export function PickemMatchCard({
               </div>
             )}
             {card.result && (
-              <div className={styles.summaryRow}>
+              <div className={styles.resultSummary}>
                 <span>{tr("Official result")}</span>
-                <strong>
-                  {name(card.result.outcomeKey)}
-                  {card.result.score &&
-                    ` · ${card.result.score.homeWins} : ${card.result.score.awayWins}`}
-                </strong>
+                <PickemOfficialScore card={card} tr={tr} />
               </div>
             )}
             {card.status !== "void" && !card.distribution && (

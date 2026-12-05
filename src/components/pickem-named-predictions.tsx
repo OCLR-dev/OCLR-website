@@ -60,19 +60,27 @@ export function PickemNamedPredictions({
       <div className={styles.namedBody}>
         {page?.rows.length ? (
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={`${styles.table} ${styles.namedTable}`}>
+              <caption>
+                {tr("Scores list {home} first, then {away}.", {
+                  home: card.home.name,
+                  away: card.away.name,
+                })}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">{tr("osu! name")}</th>
                   <th scope="col">{tr("Prediction")}</th>
-                  <th scope="col">{tr("Score")}</th>
+                  <th scope="col" className={styles.numericCell}>
+                    {tr("Score")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {page.rows.map(({ username, outcomeKey, score }, index) => (
                   <tr key={index}>
                     <th scope="row">{username}</th>
-                    <td>
+                    <td className={styles.namedChoice}>
                       {outcomeKey === "draw"
                         ? tr("Draw")
                         : card[outcomeKey].name}

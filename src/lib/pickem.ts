@@ -196,6 +196,7 @@ function decision(
   const comparable = legalPickemScore(window.rules, outcome, score);
   return {
     outcomeKey: outcome,
+    officialScore: score,
     score: comparable ? score : null,
     revision: official.revision,
   };

@@ -86,6 +86,38 @@ it("shows the player's saved prediction for an expired history offset", async ()
   expect(html).not.toContain('aria-label="Pagination"');
 });
 
+it("renders both teams with their own official score in prediction history", async () => {
+  const data = defaultFixtureData();
+  pickemReadMock.mockResolvedValue({
+    ...data,
+    cards: [
+      {
+        ...data.cards[0],
+        status: "settled",
+        away: { name: "Away club" },
+        result: {
+          outcomeKey: "away",
+          score: null,
+          officialScore: { homeWins: 2, awayWins: 5 },
+          revision: 1,
+        },
+      },
+    ],
+  });
+  const html = await render("mine", {});
+  expect(html).toMatch(/data-side="home"><dt>Home<\/dt><dd>2<\/dd>/);
+  expect(html).toMatch(
+    /data-side="away" data-winner="true"><dt>Away club.*?<\/dt><dd>5<\/dd>/,
+  );
+});
+
+it("names the leaderboard scope and the selected round", async () => {
+  expect(await render("leaderboard", {})).toContain(">Season leaderboard<");
+  const round = await render("leaderboard", { scope: "round" });
+  expect(round).toContain(">Round leaderboard<");
+  expect(round).toMatch(/>Round leaderboard<\/h2><span[^>]*>Round A</);
+});
+
 it("uses the actual last leaderboard page to build the previous link", async () => {
   const html = await render("leaderboard", { cursor: "100000" });
   expect(html).toContain(">Player 51<");

@@ -537,6 +537,15 @@ describe.skipIf(!dbUrl)(
         [1, true],
       ]);
       expect(corrected.seasonLeaderboard).toHaveLength(2);
+      await publish(4, 3, 5);
+      expect((await pickemRead(slug, alice)).cards[0]).toMatchObject({
+        result: {
+          outcomeKey: "away",
+          officialScore: { homeWins: 3, awayWins: 5 },
+          score: { homeWins: 3, awayWins: 5 },
+        },
+        points: { outcomePoints: 0, scorePoints: 0, points: 0 },
+      });
       await db()
         .update(matchResults)
         .set({ publishedAt: null, publishedRevision: null })
