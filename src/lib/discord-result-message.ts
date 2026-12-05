@@ -3,7 +3,7 @@ import en from "../../messages/en";
 import hans from "../../messages/zh-Hans";
 import hant from "../../messages/zh-Hant";
 import type { DiscordMappoolSlotChange } from "@/db/schema";
-import type { resultRundown } from "./discord-result-rundown";
+import type { publishedRundown } from "./discord-result-rundown";
 import { brandImage } from "../discord-bot/presentation";
 import type { Locale } from "../i18n/config";
 import { appTranslator } from "../i18n/translate";
@@ -517,7 +517,7 @@ export function discordResultMessage({
   editionName?: string;
   fixture?: PublicFixture;
   correcting: boolean;
-  rundown?: ReturnType<typeof resultRundown>;
+  rundown?: NonNullable<Awaited<ReturnType<typeof publishedRundown>>>;
   png?: Buffer;
   replacing?: boolean;
 }) {
@@ -578,8 +578,28 @@ export function discordResultMessage({
     `${team("red")} · ${redName}\n${team("blue")} · ${blueName}`;
   const legend = teamNames(red, blue);
   const inlineRundown = full && `${legend}\n\n${full}`;
-  const overflow = inlineRundown.length > 3800;
+  const summary = [
+    [
+      editionName && plain(editionName, 80),
+      plain(fixture.roundName, 60),
+      plain(fixture.label, 45),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    `**${red} ${result.homeWins}–${result.awayWins} ${blue}**`,
+    outcome,
+    `**${tr("Referee")}** · ${rundown?.referees.map((name) => plain(name, 24)).join(", ") || tr("Unassigned")}`,
+    `**${tr("Streamer")}** · ${rundown?.streamer ? plain(rundown.streamer, 32) : tr("Unassigned")}`,
+    `**${tr("Match time")}** · ${fixture.scheduledAt ? `<t:${Math.floor(Date.parse(fixture.scheduledAt) / 1000)}:F>` : tr("Time TBA")}`,
+    result.mpUrl && `[osu! MP](${result.mpUrl})`,
+  ]
+    .filter(Boolean)
+    .join("\n");
   const rundownTitle = tr("Match rundown");
+  const overflow =
+    inlineRundown.length > 3800 ||
+    summary.length + title.length + rundownTitle.length + inlineRundown.length >
+      6000;
   const rundownDescription = overflow
     ? `${legend}\n\n${tr("See the attachment for the full match rundown.")}`
     : inlineRundown;
@@ -609,20 +629,7 @@ export function discordResultMessage({
           : result.winnerTeamId === fixture.home.team.id
             ? 0xe35568
             : 0x497fd7,
-        description: [
-          [
-            editionName && plain(editionName, 80),
-            plain(fixture.roundName, 60),
-            plain(fixture.label, 45),
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          `**${red} ${result.homeWins}–${result.awayWins} ${blue}**`,
-          outcome,
-          result.mpUrl && `[osu! MP](${result.mpUrl})`,
-        ]
-          .filter(Boolean)
-          .join("\n"),
+        description: summary,
       },
       ...(rundownDescription
         ? [{ title: rundownTitle, description: rundownDescription }]

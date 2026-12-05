@@ -35,6 +35,7 @@ import {
   staffRoles,
   users,
   fixtureRecordings,
+  fixtureStreams,
   fixtures,
   tournamentRounds,
   tournamentStages,
@@ -570,6 +571,19 @@ describe.skipIf(!url)(
         ...enable,
         webhookUrl: secondWebhook,
       });
+      const start = new Date("2026-12-04T14:00:00Z");
+      await db()
+        .update(fixtures)
+        .set({ scheduledAt: start })
+        .where(eq(fixtures.id, fixtureId));
+      await db().insert(fixtureStreams).values({
+        fixtureId,
+        userId: mapper.osuId,
+        assignedBy: admin.osuId,
+        source: "staff",
+        confirmedTimeZone: "Asia/Taipei",
+        confirmedScheduledAt: start,
+      });
       let view = await imported();
       view = (
         await resultCommand(referee, "test-cup", fixtureId, submission(view))
@@ -600,6 +614,12 @@ describe.skipIf(!url)(
           { description: expect.stringContaining("**2–1**") },
         ],
       });
+      const summary = firstBody.embeds[0].description;
+      expect(summary).toContain(`**Referee** · ${referee.username}`);
+      expect(summary).toContain(`**Streamer** · ${mapper.username}`);
+      expect(summary).toContain(
+        `**Match time** · <t:${start.getTime() / 1000}:F>`,
+      );
       expect(firstBody.embeds[1].description.split("\n").slice(0, 2)).toEqual([
         "🟥 Red Team · Synthetic Directory Team 291001",
         "🟦 Blue Team · Synthetic Directory Team 292001",
