@@ -3,6 +3,7 @@ import path from "node:path";
 import sharp, { type OverlayOptions } from "sharp";
 import { english, type AppTranslator } from "@/i18n/translate";
 import type { PublicFixture } from "./competition-read-contracts";
+import { slotModInfo } from "./mod-colors";
 import { liruGallery } from "./wiki-articles";
 import type { RundownRow } from "./discord-result-rundown";
 
@@ -27,7 +28,7 @@ async function label(
   y: number,
   color = white,
   bold = false,
-): Promise<OverlayOptions> {
+): Promise<OverlayOptions & { left: number }> {
   const input = await sharp({
     text: {
       text: `<span foreground="${color}">${escape(text.trim() || "—")}</span>`,
@@ -59,6 +60,14 @@ export async function renderDiscordResultImage(
   const { home, away, result } = fixture;
   if (!result || !home.team || !away.team)
     throw new Error("A public score is required.");
+  const games = rows.filter((row) => row.score !== null);
+  const columnWidth = Math.max(
+    68,
+    Math.min(82, Math.floor(920 / Math.max(1, games.length))),
+  );
+  const gridWidth = games.length * columnWidth;
+  const extraWidth = Math.max(0, gridWidth - 920);
+  const headingOffset = Math.round(extraWidth / 2);
   const root = path.join(process.cwd(), "public");
   const art = gallery[randomInt(gallery.length)];
   const portrait = await sharp(path.join(root, art.src))
@@ -66,13 +75,7 @@ export async function renderDiscordResultImage(
     .resize(300, 452, { fit: "inside" })
     .png()
     .toBuffer({ resolveWithObject: true });
-  const layers: OverlayOptions[] = [
-    {
-      input: portrait.data,
-      left: Math.round(1155 - portrait.info.width / 2),
-      top: Math.round(254 - portrait.info.height / 2),
-    },
-  ];
+  const layers: (OverlayOptions & { left: number })[] = [];
   if (slug === "s11") {
     const logo = await sharp(
       path.join(root, "oclr-s11-classic-wordmark-soft.png"),
@@ -128,24 +131,54 @@ export async function renderDiscordResultImage(
       await label(tr("Winner"), 18, 70, 25, winnerX + 7, 295, "#f4ce74", true),
     );
   }
-  const games = rows.filter((row) => row.score !== null);
-  const chips = games.slice(0, 23).map((g, i) => ({
-    name: String(i + 1).padStart(2, "0"),
-    color: g.winner === "red" ? red : g.winner === "blue" ? blue : "#676775",
+  layers.unshift({
+    input: Buffer.from(
+      `<svg width="1008" height="280" xmlns="http://www.w3.org/2000/svg"><path d="M136 173h141l-9 34H127z" fill="${red}"/><path d="M744 173h141l-9 34H735z" fill="${blue}"/><path d="M46 273h308" stroke="${red}" stroke-width="3"/><path d="M654 273h308" stroke="${blue}" stroke-width="3"/></svg>`,
+    ),
+    left: 0,
+    top: 0,
+  });
+  // Keep the header centered over the whole series, with the portrait on the right.
+  const overlays = layers.map((layer) => ({
+    ...layer,
+    left: layer.left + headingOffset,
   }));
-  if (games.length > chips.length)
-    chips.push({ name: `+${games.length - chips.length}`, color: "#676775" });
-  const perRow = Math.min(12, chips.length);
-  const w = Math.min(82, Math.floor(920 / Math.max(1, perRow)));
-  const tileSvg = chips
-    .map((c, i) => {
-      const x = 504 - (perRow * w) / 2 + (i % perRow) * w,
-        y = 379 + Math.floor(i / perRow) * 46;
-      return `<path d="M${x + 9} ${y}h${w - 11}l-7 39h-${w - 11}z" fill="${c.color}"/><text x="${x + w / 2}" y="${y + 27}" text-anchor="middle" fill="white" font-family="sans-serif" font-weight="bold" font-size="21">${c.name}</text>`;
-    })
-    .join("");
+  overlays.push({
+    input: portrait.data,
+    left: Math.round(1155 + extraWidth - portrait.info.width / 2),
+    top: Math.round(254 - portrait.info.height / 2),
+  });
+
+  const gridLeft = Math.round(504 + headingOffset - gridWidth / 2);
+  for (const [i, game] of games.entries()) {
+    const winnerColor =
+      game.winner === "red" ? red : game.winner === "blue" ? blue : "#676775";
+    const badge = slotModInfo(game.slot);
+    const center = columnWidth / 2;
+    const badgeWidth = columnWidth - 10;
+    // The fallback beatmap ID may be longer than a normal slot such as HD2 or TB.
+    const fontSize = Math.min(
+      17,
+      (badgeWidth - 6) / (Math.max(game.slot.length, 1) * 0.78),
+    );
+    overlays.push({
+      input:
+        Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${columnWidth}" height="72" font-family="sans-serif" font-weight="bold" text-anchor="middle">
+        <path d="M9 0h${columnWidth - 11}l-7 39H2z" fill="${winnerColor}"/>
+        <text x="${center}" y="27" fill="white" font-size="21">${String(i + 1).padStart(2, "0")}</text>
+        <rect x="5" y="45" width="${badgeWidth}" height="26" rx="7" fill="${badge.bg}"/>
+        <text x="${center}" y="${58 + fontSize * 0.35}" fill="${badge.color}" font-size="${fontSize}">${escape(game.slot)}</text>
+      </svg>`),
+      left: gridLeft + i * columnWidth,
+      top: 379,
+    });
+  }
   const background = Buffer.from(
-    `<svg width="1360" height="500" xmlns="http://www.w3.org/2000/svg"><rect width="1360" height="500" rx="14" fill="#292731"/><path d="M136 173h141l-9 34H127z" fill="${red}"/><path d="M744 173h141l-9 34H735z" fill="${blue}"/><path d="M46 273h308" stroke="${red}" stroke-width="3"/><path d="M654 273h308" stroke="${blue}" stroke-width="3"/>${tileSvg}</svg>`,
+    '<svg width="1360" height="500" xmlns="http://www.w3.org/2000/svg"><rect width="1360" height="500" rx="14" fill="#292731"/></svg>',
   );
-  return sharp(background).composite(layers).png().toBuffer();
+  return sharp(background)
+    .resize(1360 + extraWidth, 500, { fit: "fill" })
+    .composite(overlays)
+    .png()
+    .toBuffer();
 }
