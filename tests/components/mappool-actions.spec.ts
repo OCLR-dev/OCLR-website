@@ -122,7 +122,7 @@ test("keeps the current Mod identifiable and the map actions within their row", 
     `/mappool-actions?published&discussion&playback&manage&theme=${isMobile ? "dark" : "light"}`,
   );
   const mods = page.getByRole("tablist", { name: "Mod categories" });
-  const selected = mods.getByRole("tab", { name: "NM (2)", exact: true });
+  const selected = mods.getByRole("tab", { name: "All mods (2)", exact: true });
   await expect(page.getByRole("heading", { name: "NM No Mod" })).toHaveCount(0);
   await expect(selected).toHaveCSS("border-radius", "0px");
   const ink = await selected.evaluate(
@@ -187,7 +187,7 @@ test("opens a pool and Mod permalink across stages and restores it through histo
 
   await pool.getByRole("link", { name: "Mappool permalink" }).click();
   await expect(page).toHaveURL(/#pool-knockout$/);
-  await expect(mods.getByRole("tab", { name: "NM (0)" })).toHaveAttribute(
+  await expect(mods.getByRole("tab", { name: "All mods (0)" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -195,6 +195,10 @@ test("opens a pool and Mod permalink across stages and restores it through histo
   await page.getByRole("tab", { name: "Group Stage" }).click();
   await expect(page).toHaveURL(/#pool-pool$/);
   await expect(pool).toHaveAttribute("id", "pool-pool");
+  await expect(mods.getByRole("tab", { name: "All mods (2)" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await mods.getByRole("tab", { name: "DT (0)" }).click();
   await expect(page).toHaveURL(/#pool-pool\/DT$/);
   await page.goBack();
@@ -214,6 +218,7 @@ test("Mod row actions follow the selected category and restore its draft order",
   await page.goto("/mappool-actions");
   const bar = page.locator(".mappool-mod-bar");
   const tabs = bar.getByRole("tablist");
+  await tabs.getByRole("tab", { name: "NM (2)" }).click();
   const save = bar.getByRole("button", { name: "Save order", exact: true });
   const reset = bar.getByRole("button", { name: "Reset order", exact: true });
   await expect(save).toBeDisabled();
@@ -816,6 +821,7 @@ test("orders Mod tabs and selects or clears all saved maps", async ({
   await page.goto("/mappool-actions");
   const tabs = page.getByRole("tablist", { name: "Mod categories" });
   await expect(tabs.getByRole("tab")).toHaveText([
+    "All mods (2)",
     "NM (2)",
     "HD (0)",
     "HR (0)",

@@ -779,7 +779,7 @@ function MappoolEditorContent({
     linkedRound ?? rounds.find((r) => r.id === fallbackRound) ?? rounds[0];
   const pools = data.pools.filter((p) => p.roundId === round?.id);
   const pool = pools.find((p) => p.id === linkedPool?.id) ?? pools[0];
-  const category: ModView = linkedRound ? (linkedMod ?? "NM") : "NM";
+  const category: ModView = linkedRound && linkedMod ? linkedMod : "all";
   const addCategory: MappoolCategory = category === "all" ? "NM" : category;
   const target =
     linkedRound && linkedPool ? poolAnchor(linkedPool.id, linkedMod) : null;

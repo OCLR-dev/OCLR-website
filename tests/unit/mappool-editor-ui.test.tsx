@@ -137,7 +137,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
 
-  it("shows category totals in the Mod tabs and identifies each map by its slot", () => {
+  it("opens on all mods and identifies each map by its slot", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         <MappoolEditor slug="s11" data={baseData} />
@@ -156,8 +156,11 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-tool-nav");
     expect(html).toContain("mappool-mod-bar");
 
-    // Exact Mod tab labels preserved (including All mods overview) with empty markers for zero-count categories
-    expect(html).toContain(">All mods (2)</button>");
+    expect(html).toMatch(
+      /<button[^>]*aria-selected="true"[^>]*>All mods \(2\)<\/button>/,
+    );
+    expect(html).toMatch(/<h4[^>]*data-category="NM">NM · 1<\/h4>/);
+    expect(html).toMatch(/<h4[^>]*data-category="HD">HD · 1<\/h4>/);
     expect(html).toContain(">NM (1)</button>");
     expect(html).toContain(">HD (1)</button>");
     expect(html).toContain('data-empty="true"');
