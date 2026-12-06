@@ -148,6 +148,7 @@ async function Issue271Page({
                   contacts={contacts}
                   discordReady={discordLinkReady()}
                   discordStatus={params.discord}
+                  variant="chips"
                 />
               </div>
             )}

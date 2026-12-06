@@ -41,6 +41,162 @@
 .copyFeedback[data-visible="false"] {
   visibility: hidden;
 }
+.compactFeedback[data-visible="false"] {
+  display: none;
+}
+
+/* Dashboard chip layout (variant="chips") */
+.chipsGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  scroll-margin-top: 7rem;
+}
+
+.chipsGroup :is(button, a).chip,
+:global(.themed-site) .chipsGroup :is(button, a).chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  box-shadow: none;
+  font-size: var(--text-label);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.chipsGroup :is(button, a).chipDashed,
+:global(.themed-site) .chipsGroup :is(button, a).chipDashed {
+  border-style: dashed;
+  border-color: var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-secondary-text, var(--site-foreground));
+}
+
+.chipsGroup :is(button, a).chip:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .chipsGroup
+  :is(button, a).chip:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-foreground);
+  transform: none;
+}
+
+.chipsGroup .chip svg,
+.chipPair svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.chipPair {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  overflow: hidden;
+  transition: border-color 140ms ease;
+}
+
+.chipPair:hover {
+  border-color: var(--site-accent);
+}
+
+.chipPair :is(button, a).pairControl,
+.chipPair :is(button, a).control,
+:global(.themed-site) .chipPair :is(button, a).pairControl,
+:global(.themed-site) .chipPair :is(button, a).control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.chipPair :is(button, a).pairControl,
+:global(.themed-site) .chipPair :is(button, a).pairControl {
+  padding-inline: 0.6rem;
+}
+
+.chipPair :is(button, a) + :is(button, a),
+:global(.themed-site) .chipPair :is(button, a) + :is(button, a) {
+  border-inline-start: 1px solid
+    color-mix(in srgb, var(--site-border) 85%, transparent);
+  padding-inline: 0.7rem;
+}
+
+.chipPair :is(button, a):is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .chipPair
+  :is(button, a):is(:hover, :focus-visible):not(:disabled) {
+  background: var(--site-tint);
+  transform: none;
+}
+
+.chipsGroup button.unlinkChip,
+:global(.themed-site) .chipsGroup button.unlinkChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.chipsGroup button.unlinkChip:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .chipsGroup
+  button.unlinkChip:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--site-danger);
+  background: color-mix(in srgb, var(--site-danger) 10%, transparent);
+  transform: none;
+}
+
+@media (pointer: coarse) {
+  .chipsGroup :is(button, a).chip,
+  :global(.themed-site) .chipsGroup :is(button, a).chip,
+  .chipPair :is(button, a).pairControl,
+  :global(.themed-site) .chipPair :is(button, a).pairControl,
+  .chipPair :is(button, a).control,
+  :global(.themed-site) .chipPair :is(button, a).control,
+  .chipsGroup button.unlinkChip,
+  :global(.themed-site) .chipsGroup button.unlinkChip {
+    min-height: 2.75rem;
+  }
+}
 .group .control:has(svg) {
   min-width: 2rem;
 }

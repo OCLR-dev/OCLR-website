@@ -8,16 +8,25 @@ import styles from "./player-contacts.module.css";
 export function DiscordProfileContact({
   discordId,
   username,
+  variant = "inline",
 }: {
   discordId: string;
   username: string | null;
+  variant?: "inline" | "chips";
 }) {
   const tr = useAppTranslations();
   const profileLabel = tr("Open Discord profile");
+  const isChips = variant === "chips";
   return (
-    <span className={`${styles.group} ${styles.contactPair}`}>
+    <span
+      className={
+        isChips
+          ? styles.chipPair
+          : `${styles.group} ${styles.contactPair}`
+      }
+    >
       <a
-        className={styles.control}
+        className={isChips ? styles.pairControl : styles.control}
         href={`https://discord.com/users/${discordId}`}
         target="_blank"
         rel="noopener noreferrer"
@@ -25,9 +34,15 @@ export function DiscordProfileContact({
         title={profileLabel}
       >
         <DiscordIcon />
-        {!username && discordId}
+        {!username && <span>{discordId}</span>}
       </a>
-      {username && <ContactCopyButton kind="discord" value={username} />}
+      {username && (
+        <ContactCopyButton
+          kind="discord"
+          value={username}
+          compactFeedback={isChips}
+        />
+      )}
     </span>
   );
 }
