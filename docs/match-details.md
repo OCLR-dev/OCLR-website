@@ -23,7 +23,7 @@ mislabeling unavailable game/player mods as NM.
 | Failed score policy                                                     | Ordinary approved policy; historical retained raw scores                                            | Separate original and effective values, never overwrite the actual score                           |
 | Historical score exclusions / roster-team override                      | Published review snapshot                                                                           | Excluded public player scores do not contribute; private/non-roster identities withheld            |
 | Official series score / technical adjudication                          | Existing official result remains authoritative                                                      | Official scoreboard separate from retained-game wins; administrative points create no scores       |
-| Effective approved games                                                | Existing `calculateRating` via `ratingSnapshot`; no SR                                              | MRA/ERA/DRA/RWS/appearances; invalid data has no substituted zero rating                           |
+| Effective approved games                                                | Single-fixture `calculateMraV4` via `matchRatingSnapshotV4`; no SR                                  | MRA v4/ERA/DRA/RWS/appearances; invalid data has no substituted zero rating                         |
 
 Raw events, provider warnings, reviewer reasons, private evidence and unapproved
 revisions are not public DTO fields. A null score is not zero. Excluded effective
@@ -52,8 +52,10 @@ It removes the fixed series-result explanation, failed-score policy paragraphs,
 missing-value glossary, source revision/fingerprint text, rating formula, policy
 code, comparison-group disclaimer and calculation-source disclosure. The nested
 YumuRating heading and its extra section spacing are also removed on match pages.
-The [rating reference](yumu-rating.md) retains the methodology. Round reports and
-the Admin rating workspace retain the full `PlayerRatings` presentation.
+The [rating reference](yumu-rating.md) retains the methodology. The match page
+uses the single-fixture v4 page policy over only its own approved games; round
+reports and the Admin rating workspace retain the full `PlayerRatings`
+presentation.
 
 Actual and reviewed scores/totals keep their separate labels. Only relevant
 conditions add short local notices: technical adjudication, partial MP sources,

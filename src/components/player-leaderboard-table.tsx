@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { fixedDecimal } from "@/lib/decimal-format";
 import { classRules, type PlayerClass } from "@/lib/player-class";
 import type { PlayerLeaderboardRow } from "@/lib/player-leaderboard";
 import { PlayerClassBadge } from "./player-class-badge";
@@ -102,7 +103,8 @@ function compareRows(a: Ranked, b: Ranked, sort: Sort) {
 }
 
 function number(value: number | null, digits: number) {
-  return value === null ? "—" : value.toFixed(digits);
+  if (value === null) return "—";
+  return digits === 2 ? fixedDecimal(value) : value.toFixed(digits);
 }
 
 export function PlayerLeaderboardTable({

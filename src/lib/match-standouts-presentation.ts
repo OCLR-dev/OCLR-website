@@ -1,4 +1,5 @@
 import type { AppTranslator } from "@/i18n/translate";
+import { fixedDecimal } from "./decimal-format";
 import type { StandoutMetric } from "./match-standouts-model";
 
 export function standoutMetricLabels(
@@ -20,11 +21,11 @@ export function formatStandoutMetric(
   locale: string,
 ) {
   if (value === null || !Number.isFinite(value)) return "—";
-  if (metric === "accuracy" || metric === "attendance")
-    return `${(value * 100).toFixed(metric === "accuracy" ? 2 : 0)}%`;
-  if (metric === "rws") return (value * 100).toFixed(2);
+  if (metric === "accuracy") return `${fixedDecimal(value * 100)}%`;
+  if (metric === "attendance") return `${(value * 100).toFixed(0)}%`;
+  if (metric === "rws") return fixedDecimal(value * 100);
   if (metric === "score") {
-    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
+    if (value >= 1_000_000) return `${fixedDecimal(value / 1_000_000)}M`;
     if (value >= 1_000) return `${Math.round(value / 1_000)}K`;
   }
   return Math.round(value).toLocaleString(locale);

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { playerClassificationReadContract } from "./player-leaderboard-model";
+import { MRA_V4_POLICY } from "./mra-v4";
 import { YUMU_POLICY } from "./yumu-rating";
 
 const nullableNumber = z.union([z.null(), z.number()]);
@@ -39,7 +40,10 @@ const rating = z.strictObject({
     }),
   ),
   fingerprint: z.string(),
-  policy: z.literal(YUMU_POLICY),
+  policy: z.union([
+    z.literal(YUMU_POLICY),
+    z.literal(MRA_V4_POLICY),
+  ]),
   gameCount: z.number(),
   scoreCount: z.number(),
   playerCount: z.number(),

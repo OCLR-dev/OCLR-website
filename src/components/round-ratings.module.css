@@ -539,7 +539,7 @@
 /* Keep decoration inside a real cell so it cannot create a table column.
    Reserve the MRA cell, then clip progress within the remaining row width. */
 .matchTable .matchBanner {
-  --banner-opacity: 0.3;
+  --banner-opacity: 0.18;
   --banner-fallback-opacity: 0.05;
   --banner-tint: 255 255 255;
   position: absolute;

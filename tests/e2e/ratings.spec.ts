@@ -54,7 +54,7 @@ test.describe("YumuRating publication", () => {
       adminRatings.getByRole("heading", { name: "YumuRating", exact: true }),
     ).toBeVisible();
     await expect(adminRatings).toContainText("No star weighting is applied.");
-    await expect(adminRatings).toContainText("yumu-mra-v1");
+    await expect(adminRatings).toContainText("yumu-mra-v4");
     await expect(
       adminRatings.getByText("Calculation sources", { exact: true }),
     ).toBeVisible();

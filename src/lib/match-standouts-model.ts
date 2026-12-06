@@ -3,6 +3,7 @@ import type {
   MatchDetailScore,
   MatchDetails,
 } from "./match-details-model";
+import { countsForMraV4, MRA_V4_POLICY } from "./mra-v4";
 import { replayPerformance } from "./replay-score";
 
 const gradeOrder = ["SSH", "SS", "SH", "S", "A", "B", "C", "D", "F"] as const;
@@ -126,6 +127,7 @@ export function matchPerformances(
   if (!details || !report || report.issues.length || !report.gameCount)
     return [];
   const evidence = new Set(report.evidence.map((g) => g.gameId));
+  const v4 = report.policy === MRA_V4_POLICY;
   const games = details.games.filter(
     (g) => g.included && evidence.has(g.gameId),
   );
@@ -143,7 +145,14 @@ export function matchPerformances(
             s.osuId === player.userId &&
             s.included &&
             s.teamId !== null &&
-            s.effectiveTotal !== null,
+            s.effectiveTotal !== null &&
+            (!v4 ||
+              countsForMraV4(game.scoringType, {
+                total: s.statisticsTotal ?? s.effectiveTotal ?? Number.NaN,
+                rawTotal: s.total,
+                accuracy: s.accuracy,
+                combo: s.combo,
+              })),
         )
         .map((score) => ({ game, score })),
     );

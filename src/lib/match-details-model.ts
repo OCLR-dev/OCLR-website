@@ -5,7 +5,7 @@ import {
   statisticsScores,
   type StatisticsSnapshot,
 } from "./archive-statistics-model";
-import type { ExplicitReadData } from "./explicit-read-contracts";
+import type { DisplayRatingSnapshot } from "./rating-snapshot";
 import { statisticsScore } from "./statistics-score";
 import { slotLabel } from "./mappool-model";
 
@@ -81,7 +81,7 @@ export type MatchDetails = {
   teamIds: [string, string];
   failedScorePolicy: "include" | "zero" | null;
   technicalAdjudication: boolean;
-  rating: ExplicitReadData<"matchRatingWorkspace"> | null;
+  rating: DisplayRatingSnapshot | null;
 };
 /** Statistical adjustments do not replace reviewed contributions or match wins. */
 export function withStatisticsScores(

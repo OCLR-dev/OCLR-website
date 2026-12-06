@@ -30,8 +30,8 @@ describe("shared provider beatmap formatting", () => {
   ] as const)("formats base attribute %s", (input, expected) => {
     expect(formatBeatmapNumber(input)).toBe(expected);
   });
-  it("keeps two decimal places for base and official mod SR", () => {
-    expect(formatBeatmapNumber(4, 2)).toBe("4.00");
+  it("trims redundant zeros from two-decimal base and official mod SR", () => {
+    expect(formatBeatmapNumber(4, 2)).toBe("4");
     expect(formatBeatmapNumber(6.756, 2)).toBe("6.76");
     expect(formatBeatmapNumber(null, 2)).toBe("—");
   });

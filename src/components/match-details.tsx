@@ -5,6 +5,7 @@ import { useAppTranslations } from "@/i18n/shared";
 import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { formatDate } from "@/lib/editions";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
+import { fixedDecimal } from "@/lib/decimal-format";
 import type {
   MatchDetailGame,
   MatchDetailScore,
@@ -713,7 +714,7 @@ export function MatchDetailsView({
                               <td className={styles.valueCell}>
                                 {s.accuracy === null
                                   ? tr("Not recorded")
-                                  : `${(s.accuracy * 100).toFixed(2)}%`}
+                                  : `${fixedDecimal(s.accuracy * 100)}%`}
                               </td>
                               <td className={styles.valueCell}>
                                 {number(s.combo)}

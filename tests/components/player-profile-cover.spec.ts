@@ -111,11 +111,11 @@ for (const display of ["rating-notes", "compact-notes"]) {
       "2025-06-02T12:00:00Z",
     );
     for (const [mod, value] of [
-      ["NM", "0.00 ★"],
+      ["NM", "0 ★"],
       ["HD", "5.13 ★"],
       ["HR", "No rating data"],
-      ["DT", "6.00 ★"],
-      ["FM", "4.00 ★"],
+      ["DT", "6 ★"],
+      ["FM", "4 ★"],
       ["Provisional rating", "Yes"],
       ["Outdated rating", "Unknown"],
     ]) {

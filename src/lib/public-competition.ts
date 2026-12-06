@@ -44,7 +44,7 @@ import {
 } from "./match-model";
 import { approvedRatingGames } from "./approved-rating-games";
 import { ratingIdentities } from "./rating-data";
-import { ratingSnapshot } from "./rating-snapshot";
+import { matchRatingSnapshotV4 } from "./match-rating-v4";
 import {
   reviewedMatchDetails,
   uniqueBeatmap,
@@ -695,7 +695,7 @@ async function databasePublicFixture(
       fixture.stage !== "exhibition" &&
       !ratedGames.some((g) => g.scores.some((s) => !identities.has(s.userId)))
     )
-      details.rating = ratingSnapshot(ratedGames, identities);
+      details.rating = matchRatingSnapshotV4(ratedGames, identities);
     return { ...fixture, details };
   };
   if (prepared) return load(prepared.tx);

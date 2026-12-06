@@ -134,7 +134,7 @@ test.describe("OBS identity and one-time transitions", () => {
             "#15,066",
           );
           await expect(page.locator("[data-featured] img")).toBeVisible();
-          await expect(page.locator("[data-featured]")).toContainText("8.50");
+          await expect(page.locator("[data-featured]")).toContainText("8.5");
           await expect(page.locator("[data-ratings] figure svg")).toHaveCount(
             2,
           );
@@ -254,7 +254,7 @@ test.describe("OBS identity and one-time transitions", () => {
     await page.waitForTimeout(2300);
     expect(await animated()).toEqual([]);
     const etx = page.locator('[data-pick-feature] [data-motion-number="etx"]');
-    await expect(etx).toHaveText("2.00");
+    await expect(etx).toHaveText("2");
     const grid = await page
       .locator("[data-ratings] svg > polygon")
       .first()
@@ -314,9 +314,9 @@ test.describe("OBS identity and one-time transitions", () => {
       { stat: "pp", text: "8,799", delay: 140, duration: 320 },
       { stat: "rank", text: "#15,066", delay: 170, duration: 320 },
       { stat: "sip", text: "126", delay: 230, duration: 320 },
-      { stat: "etx", text: "8.00", delay: 260, duration: 320 },
+      { stat: "etx", text: "8", delay: 260, duration: 320 },
     ]);
-    await expect(etx).toHaveText("8.00");
+    await expect(etx).toHaveText("8");
     await expect(
       page.locator('[data-motion-radar="etx"] circle').first(),
     ).toHaveAttribute("cy", "47.2");

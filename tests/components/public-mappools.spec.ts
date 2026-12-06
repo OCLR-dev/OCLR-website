@@ -661,7 +661,7 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
         page.locator(".mappool-sheet tbody[data-category]"),
       ).toHaveCount(5);
       await expect(page.locator(".mappool-base-sr").first()).toContainText(
-        "6.50",
+        "6.5",
       );
       expect(writes).toEqual([]);
     });
@@ -702,7 +702,7 @@ test("difficulty choices stay consistent across native/archive cards, tables and
       `/public-mappools?difficulty&appearance=skyline-pop&${archive ? "archive" : "detail"}`,
     );
     const summary = page.locator(".pool-summary");
-    if (!archive) await expect(summary).toContainText("6.00 ★ average base SR");
+    if (!archive) await expect(summary).toContainText("6 ★ average base SR");
     const toggle = page.getByRole("switch", {
       name: "Enable modded difficulty",
     });
@@ -770,7 +770,7 @@ test("difficulty choices stay consistent across native/archive cards, tables and
     await expect(fm.locator(".map-card-star")).toContainText("6.8");
     await fm.locator(".map-open-button").click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("6.80 ★");
+    await expect(dialog).toContainText("6.8 ★");
     await expect(dialog).toContainText("10 / 10 / 5.2 / 8.4");
     await page.keyboard.press("Escape");
     await page
@@ -784,12 +784,12 @@ test("difficulty choices stay consistent across native/archive cards, tables and
     await expect(row).toContainText("3.1");
     if (!archive) await expect(summary).toContainText("5.82 ★ average modded SR");
     await row.locator(".map-open-button").click();
-    await expect(dialog).toContainText("3.10 ★");
-    await expect(dialog).not.toContainText("6.80 ★");
+    await expect(dialog).toContainText("3.1 ★");
+    await expect(dialog).not.toContainText("6.8 ★");
     await page.keyboard.press("Escape");
     await toggle.uncheck();
     await expect(row).toContainText("5.7");
-    if (!archive) await expect(summary).toContainText("6.00 ★ average base SR");
+    if (!archive) await expect(summary).toContainText("6 ★ average base SR");
     const ez = selector.getByRole("button", { name: "EZ", exact: true });
     await expect(selector.getByRole("button", { pressed: true })).toHaveCount(
       0,
@@ -805,7 +805,7 @@ test("difficulty choices stay consistent across native/archive cards, tables and
     await ez.click();
     await expect(toggle).toBeChecked();
     await expect(ez).toHaveAttribute("aria-pressed", "false");
-    await expect(row.locator(".mappool-base-sr")).toHaveText("5.70 ★");
+    await expect(row.locator(".mappool-base-sr")).toHaveText("5.7 ★");
     await expect(row.locator(".map-difficulty-status")).toHaveCount(0);
     await expect(row.getByRole("rowheader")).toHaveText("FM1");
     await expect(row.getByText("FM", { exact: true })).toHaveCount(0);
@@ -865,7 +865,7 @@ test("missing official snapshots do not erase known native or recorded historica
     await toggle.uncheck();
     await expect(row).toContainText(archive ? "270" : "180");
     if (archive) {
-      await expect(row.locator(".mappool-base-sr")).toHaveText("8.80 ★");
+      await expect(row.locator(".mappool-base-sr")).toHaveText("8.8 ★");
       await expect(row.locator(".map-difficulty-status")).toHaveCount(0);
     }
   }

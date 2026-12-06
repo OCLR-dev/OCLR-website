@@ -7,6 +7,7 @@ import { MatchDetailsView } from "../../src/components/match-details";
 import { PlayerRatings } from "../../src/components/player-ratings";
 import { MatchRatings } from "../../src/components/match-ratings";
 import { PlayerRatingsTable } from "../../src/components/player-ratings-table";
+import { fixedDecimal } from "../../src/lib/decimal-format";
 import { formatDate } from "../../src/lib/editions";
 import { archiveMatchDetails } from "../../src/lib/match-details-model";
 import { teamStandouts } from "../../src/lib/match-standouts-model";
@@ -193,7 +194,7 @@ describe("match-page presentation", () => {
       expect(html).toContain("Accuracy");
       expect(html).toContain("300 / 100 / 50");
       expect(html).toContain("MRA");
-      expect(html).toContain(data.rating!.players[0].mra.toFixed(2));
+      expect(html).toContain(fixedDecimal(data.rating!.players[0].mra));
       expect(html).toContain("/players/");
       expect(html).not.toContain("/tournaments/s7/players/");
       for (const text of [
@@ -356,9 +357,9 @@ describe("match-page presentation", () => {
       ).toEqual(["attendance", "score", "accuracy", "combo"]);
       expect(section[2]).toContain(">MRA</th></tr></thead>");
       for (const player of expected) {
-        expect(section[2]).toContain(`>${player.mra.toFixed(2)}</strong>`);
+        expect(section[2]).toContain(`>${fixedDecimal(player.mra)}</strong>`);
         expect(section[2]).toContain(
-          ` (${(player.rws * 100).toFixed(2)})</span>`,
+          ` (${fixedDecimal(player.rws * 100)})</span>`,
         );
         expect(section[2]).toMatch(new RegExp(`>${player.rank}</span>`));
       }
@@ -436,7 +437,7 @@ describe("match-page presentation", () => {
     expect(playerCell).toContain('popover="auto"');
     expect(playerCell).toContain('role="note"');
     expect(playerCell).toContain(
-      `data-player-record="true">${wins}W-${1 - wins}L (${(player.rws * 100).toFixed(2)})</span>`,
+      `data-player-record="true">${wins}W-${1 - wins}L (${fixedDecimal(player.rws * 100)})</span>`,
     );
     expect(playerCell.indexOf(`>${player.username}</a>`)).toBeLessThan(
       playerCell.indexOf("<button"),
@@ -452,7 +453,7 @@ describe("match-page presentation", () => {
     expect(values).toEqual({
       attendance: "100%",
       score: "765K",
-      accuracy: "97.50%",
+      accuracy: "97.5%",
       combo: "2,345",
     });
     score.accuracy = null;

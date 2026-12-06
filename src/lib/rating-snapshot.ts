@@ -1,10 +1,19 @@
 import { createHash } from "node:crypto";
 import type { ExplicitReadData } from "./explicit-read-contracts";
+import { MRA_V4_POLICY } from "./mra-v4";
 import { classifyPlayer, PLAYER_CLASS_POLICY } from "./player-class";
 import { STATISTICS_SCORE_POLICY } from "./statistics-score";
 import { calculateRating, type RatingGame } from "./yumu-rating";
 
 export type RatingSnapshot = ExplicitReadData<"matchRatingWorkspace">;
+/**
+ * Single-fixture v4 report. The public fixture page uses this while the
+ * match-rating workspace and archive snapshots keep their v1 shape.
+ */
+export type MatchRatingSnapshot = Omit<RatingSnapshot, "policy"> & {
+  policy: typeof MRA_V4_POLICY;
+};
+export type DisplayRatingSnapshot = RatingSnapshot | MatchRatingSnapshot;
 
 export function ratingSnapshot(
   games: RatingGame[],

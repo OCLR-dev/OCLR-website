@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
+import { fixedDecimal } from "../../src/lib/decimal-format";
 import { historicalArchiveSchema } from "../../src/lib/historical-archive";
 import { closeDb } from "../../src/db";
 import { seedSession } from "./session";
@@ -1540,7 +1541,9 @@ test.describe("historical archive browser workflow", () => {
         `View ${first.slot}: ${first.title ?? "Not recorded"}`,
       );
       await expect(page.locator(".mappool-base-sr").first()).toContainText(
-        first.stars?.toFixed(2) ?? "—",
+        first.stars === undefined || first.stars === null
+          ? "—"
+          : fixedDecimal(first.stars),
       );
       await page
         .getByRole("searchbox", { name: "Search maps", exact: true })

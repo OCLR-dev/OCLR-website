@@ -5,7 +5,8 @@ import { Avatar } from "./avatar";
 import { PlayerClassBadge } from "./player-class-badge";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
-import type { RatingSnapshot } from "@/lib/rating-snapshot";
+import { fixedDecimal } from "@/lib/decimal-format";
+import type { DisplayRatingSnapshot } from "@/lib/rating-snapshot";
 import { classRules } from "@/lib/player-class";
 import {
   standoutMetrics,
@@ -30,7 +31,7 @@ export function PlayerRatingsTable({
   performances,
   playerCovers,
 }: {
-  players: RatingSnapshot["players"];
+  players: DisplayRatingSnapshot["players"];
   slug: string;
   maxMra: number;
   compact?: boolean;
@@ -176,7 +177,7 @@ export function PlayerRatingsTable({
               >
                 <div className={styles.mraCell}>
                   <strong className={styles.mraValue}>
-                    {p.mra.toFixed(compact ? 2 : 4)}
+                    {compact ? fixedDecimal(p.mra) : p.mra.toFixed(4)}
                   </strong>
                   {!performances && (
                     <span className={styles.mraTrack} aria-hidden="true">
@@ -289,7 +290,9 @@ export function PlayerRatingsTable({
                   })
                 ) : (
                   <td data-numeric="true" className={styles.rwsNum}>
-                    {compact ? (p.rws * 100).toFixed(2) : p.rws.toFixed(4)}
+                    {compact
+                      ? fixedDecimal(p.rws * 100)
+                      : p.rws.toFixed(4)}
                   </td>
                 )}
                 {performances && mraCell}

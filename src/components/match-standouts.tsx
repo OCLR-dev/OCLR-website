@@ -13,6 +13,7 @@ import {
   type StandoutBand,
   type StandoutComparison,
 } from "@/lib/match-standouts-model";
+import { fixedDecimal } from "@/lib/decimal-format";
 import {
   formatStandoutMetric,
   standoutMetricLabels,
@@ -167,6 +168,13 @@ export function MatchStandouts({
   const tr = useAppTranslations();
   if (!players.some(Boolean)) return null;
   const mraLabel = tr("standout_mra");
+  const mraMax = Math.max(
+    2,
+    ...players.flatMap((player) =>
+      player && Number.isFinite(player.mra) ? [player.mra] : [],
+    ),
+  );
+  const mraScale = fixedDecimal(mraMax);
   const labels = standoutMetricLabels(tr);
   const bands: Record<StandoutBand, string> = {
     excellent: tr("EXCELLENT"),
@@ -255,10 +263,10 @@ export function MatchStandouts({
                       <GaugeRing
                         value={player.mra}
                         min={0}
-                        max={2}
+                        max={mraMax}
                         colors={ratingColors}
                         label={mraLabel}
-                        ariaScale="/ 2"
+                        ariaScale={`/ ${mraScale}`}
                         hideValue
                       />
                     </div>
@@ -267,7 +275,7 @@ export function MatchStandouts({
                         <CardNumber
                           value={
                             Number.isFinite(player.mra)
-                              ? player.mra.toFixed(2)
+                              ? fixedDecimal(player.mra)
                               : "—"
                           }
                         />

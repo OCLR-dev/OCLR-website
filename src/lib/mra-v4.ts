@@ -10,12 +10,15 @@ import { minimumCountedScore } from "./player-map-performance-model";
  * use the edition EZ multiplier in both modes, defaulting to 1.5 when the
  * edition has none; no other mod bonus is applied.
  *
- * Every included score contributes one raw rating (RRA); the final MRA is
- * 70% scaled rating and 30% damage rating. Damage rating uses the square root
- * of each player's summed RRA, normalized by the sum of those roots, to keep
+ * Every included score contributes one raw rating (RRA); the final MRA uses
+ * the upstream golden-ratio weights: (sqrt(5) - 1) / 2 for scaled rating and
+ * the remainder for damage rating. Damage rating uses the square root of each
+ * player's summed RRA, normalized by the sum of those roots, to keep
  * high-volume totals from dominating the ranking.
  */
 export const MRA_V4_POLICY = "yumu-mra-v4";
+export const MRA_V4_ERA_WEIGHT = (Math.sqrt(5) - 1) / 2;
+export const MRA_V4_DRA_WEIGHT = 1 - MRA_V4_ERA_WEIGHT;
 
 export type MraV4ModPower = "nm" | "mod" | "hd" | "hr" | "dt";
 
@@ -66,6 +69,8 @@ export type MraV4Report = {
   scoreCount: number;
   mapCount: number;
   skippedMaps: number;
+  /** Games whose guidance and at least one score entered this report. */
+  preparedGameIds: number[];
 };
 
 const DIFFICULTY_MODS = new Set(["HD", "HR", "DT", "NC", "EZ", "FL"]);
@@ -132,6 +137,30 @@ function isScoreV2(game: MraV4Game) {
   return game.scoringType?.trim().toLowerCase() === "scorev2";
 }
 
+/**
+ * Whether one stored score enters the v4 guidance. This mirrors the score
+ * filter in `prepare` and lets single-fixture displays use the same appearances
+ * as the report without re-implementing the eligibility rules.
+ */
+export function countsForMraV4(
+  scoringType: string | null | undefined,
+  score: Pick<MraV4Score, "total" | "rawTotal" | "accuracy" | "combo">,
+): boolean {
+  if (!Number.isFinite(score.total) || score.total < 0) return false;
+  if (scoringType?.trim().toLowerCase() === "scorev2") {
+    const raw = score.rawTotal ?? score.total;
+    return Number.isFinite(raw) && raw >= minimumCountedScore;
+  }
+  const acc = accuracy(score.accuracy);
+  const value = combo(score.combo);
+  return (
+    acc !== null &&
+    acc >= MRA_V4_MIN_ACCURACY &&
+    value !== null &&
+    value >= MRA_V4_MIN_COMBO
+  );
+}
+
 function prepare(game: MraV4Game, power?: MraV4ModPower): PreparedGame | null {
   const scoreV2 = isScoreV2(game);
   const ezMultiplier = positiveMultiplier(game.ezScoreMultiplier) ?? 1.5;
@@ -149,8 +178,7 @@ function prepare(game: MraV4Game, power?: MraV4ModPower): PreparedGame | null {
     if (
       !Number.isSafeInteger(score.userId) ||
       score.userId <= 0 ||
-      !Number.isFinite(score.total) ||
-      score.total < 0
+      !countsForMraV4(game.scoringType, score)
     )
       return [];
     const mods = modSet(score.mods);
@@ -158,9 +186,6 @@ function prepare(game: MraV4Game, power?: MraV4ModPower): PreparedGame | null {
       // ScoreV2 already folds combo and accuracy into the total. Count only
       // scores treated as real appearances, so lobby occupants and quits
       // cannot move the guidance.
-      const rawTotal = score.rawTotal ?? score.total;
-      if (!Number.isFinite(rawTotal) || rawTotal < minimumCountedScore)
-        return [];
       // The stored total normally already contains the edition multiplier.
       // Rescale only when the effective multiplier differs, e.g. the edition
       // has no setting and the fallback 1.5 applies.
@@ -170,15 +195,8 @@ function prepare(game: MraV4Game, power?: MraV4ModPower): PreparedGame | null {
       if (!Number.isFinite(total) || total < 0) return [];
       return [{ score, expected: total, accuracy: 0, combo: 0, mods }];
     }
-    const acc = accuracy(score.accuracy);
-    const value = combo(score.combo);
-    if (
-      acc === null ||
-      acc < MRA_V4_MIN_ACCURACY ||
-      value === null ||
-      value < MRA_V4_MIN_COMBO
-    )
-      return [];
+    const acc = accuracy(score.accuracy)!;
+    const value = combo(score.combo)!;
     const normalizedCombo = Math.min(value, game.maxCombo);
     const base =
       700_000 * (normalizedCombo / game.maxCombo) +
@@ -276,7 +294,7 @@ function rate(
       sra: row.sra,
       dra,
       era,
-      mra: 0.7 * era + 0.3 * dra,
+      mra: MRA_V4_ERA_WEIGHT * era + MRA_V4_DRA_WEIGHT * dra,
     });
   }
   return rated;
@@ -316,5 +334,6 @@ export function calculateMraV4(input: readonly MraV4Game[]): MraV4Report {
     scoreCount: players.reduce((sum, row) => sum + row.appearances, 0),
     mapCount: prepared.length,
     skippedMaps: unique.length - prepared.length,
+    preparedGameIds: prepared.map((game) => game.gameId),
   };
 }
