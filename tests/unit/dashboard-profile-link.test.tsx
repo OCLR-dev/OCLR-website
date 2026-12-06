@@ -119,6 +119,8 @@ describe("dashboard OCLR profile navigation", () => {
       expect(playerParticipationHistory).toHaveBeenCalledWith(osuId);
       expect(html).toContain(`href="/players/${osuId}"`);
       expect(html).toContain(`href="https://osu.ppy.sh/users/${osuId}"`);
+      expect(html).toContain(`aria-label="Copy player ID: ${osuId}"`);
+      expect(html).toContain(`>#${osuId}</span>`);
       expect(html).not.toContain(`href="/players/${osuId}?edition=`);
     },
   );

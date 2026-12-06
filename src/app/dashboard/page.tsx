@@ -2,6 +2,8 @@ import { PlayerContactSettings } from "@/components/player-contact-settings";
 import { discordLinkReady, publicPlayerContacts } from "@/lib/player-contacts";
 import { Avatar } from "@/components/avatar";
 import { CountryFlag } from "@/components/country-flag";
+import { OsuIcon } from "@/components/osu-icon";
+import { PlayerIdBadge } from "@/components/player-id-badge";
 import { ConfirmMutation } from "@/components/confirm-mutation";
 import { PlayerHistory } from "@/components/player-history";
 import { CompactPlayerRatings } from "@/components/player-profile-ratings";
@@ -100,34 +102,38 @@ async function Issue271Page({
                 />
               </div>
               <div className={styles.identityMeta}>
-                <div className={styles.identityNameRow}>
-                  <h2 className={styles.identityName}>
-                    <a
-                      href={`https://osu.ppy.sh/users/${user.osuId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                <h2 className={styles.identityName}>
+                  <a
+                    href={`https://osu.ppy.sh/users/${user.osuId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>{user.username}</span>
+                    <span
+                      className={styles.externalMark}
+                      aria-label={tr("opens osu! profile in a new tab")}
                     >
-                      {user.username}
-                      <span
-                        className={styles.externalMark}
-                        aria-label={tr("opens osu! profile in a new tab")}
-                      >
-                        ↗
-                      </span>
-                    </a>
-                  </h2>
-                  {country && (
-                    <p className={styles.countryPill}>
-                      <CountryFlag code={country} size="small" decorative />
-                      {profile?.countryName ?? country}
-                    </p>
-                  )}
-                </div>
-                <div className={styles.identitySubRow}>
-                  <p>
-                    {tr("osu! ID: ")}
-                    {user.osuId}
+                      ↗
+                    </span>
+                  </a>
+                </h2>
+                {country && (
+                  <p className={styles.countryPill}>
+                    <CountryFlag code={country} size="small" decorative />
+                    {profile?.countryName ?? country}
                   </p>
+                )}
+                <div className={styles.identitySubRow}>
+                  <PlayerIdBadge
+                    osuId={user.osuId}
+                    palette={null}
+                    icon={
+                      <span className={styles.osuBadgeIcon} aria-hidden="true">
+                        <OsuIcon />
+                      </span>
+                    }
+                    className={styles.osuIdBadge}
+                  />
                   <span className={styles.metaDot} aria-hidden="true" />
                   <Link
                     className={styles.profileLink}
