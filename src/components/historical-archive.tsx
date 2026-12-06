@@ -70,7 +70,7 @@ import { ArchiveRosterSources } from "./archive-source-records";
 import { Avatar } from "./avatar";
 import { PlayerCard } from "./player-card";
 import { EventSchedule } from "./event-schedule";
-import { DraftRoundResults } from "./draft-round-results";
+import { DraftResultsExplorer } from "./draft-results-explorer";
 import { RulesHandbook } from "./rules-handbook";
 import { RulesSection } from "./rules-section";
 import { PageHeading } from "./ui";
@@ -166,11 +166,6 @@ async function HistoricalArchiveContent({
   const player = (id: number) => a.players.find((p) => p.osuId === id)!;
   const teamLink = (id: string) => (
     <Link href={href("teams", id)}>{team(id).name}</Link>
-  );
-  const playerLink = (p: Pick<PublicPlayer, "osuId" | "username">) => (
-    <Link prefetch={false} href={playerHref(p.osuId)}>
-      {p.username}
-    </Link>
   );
   const role = (
     p: Pick<HistoricalArchive["players"][number], "osuId" | "role" | "tier">,
@@ -1119,49 +1114,119 @@ async function HistoricalArchiveContent({
       notes = (
         <p>{tr("Final Tier allocations; selection order was not recorded.")}</p>
       );
-    content =
-      a.draftMode === "final-tiers" ? (
-        <div className="archive-draft">
-          {[
-            ...new Set(
-              a.players
-                .filter((p) => p.role === "player" && p.tier !== null)
-                .map((p) => p.tier!),
-            ),
-          ]
-            .sort((x, y) => x - y)
-            .map((tier) => (
-              <section key={tier} className="archive-draft-round">
-                <h2>{`Tier ${tier}`}</h2>
-                {roster(
-                  a.players.filter(
-                    (p) => p.role === "player" && p.tier === tier,
-                  ),
-                )}
-              </section>
-            ))}
-          {vicePlayers.length > 0 && (
-            <section className="archive-draft-round">
-              <h2>{role(vicePlayers[0])}</h2>
-              {roster(vicePlayers)}
-            </section>
-          )}
-        </div>
-      ) : (
-        <DraftRoundResults
+
+    const historicalRosters = a.teams
+      .map((t) => {
+        const members = a.players
+          .filter((p) => p.teamId === t.id && p.role !== "coach")
+          .sort((x, y) => {
+            const xOrder =
+              x.role === "captain" ? 0 : x.tier != null ? x.tier : 99;
+            const yOrder =
+              y.role === "captain" ? 0 : y.tier != null ? y.tier : 99;
+            return xOrder - yOrder || x.username.localeCompare(y.username);
+          })
+          .map((p) => ({
+            osuId: p.osuId,
+            username: p.username,
+            href: playerHref(p.osuId),
+            tier:
+              p.role === "captain"
+                ? 0
+                : p.role === "player" && p.tier != null && p.tier > 0
+                  ? p.tier
+                  : undefined,
+            roleLabel:
+              p.role === "captain" ||
+              (p.role === "player" && p.tier != null && p.tier > 0)
+                ? undefined
+                : role(p),
+          }));
+        return {
+          teamId: t.id,
+          teamName: t.name,
+          teamHref: href("teams", t.id),
+          members,
+        };
+      })
+      .filter((r) => r.members.length > 0);
+
+    if (a.draftMode === "final-tiers") {
+      const tiers = [
+        ...new Set(
+          a.players
+            .filter((p) => p.role === "player" && p.tier !== null)
+            .map((p) => p.tier!),
+        ),
+      ].sort((x, y) => x - y);
+      const tierGroups = [
+        ...tiers.map((tier) => ({
+          key: `tier-${tier}`,
+          title: `Tier ${tier}`,
+          tier,
+          members: a.players
+            .filter((p) => p.role === "player" && p.tier === tier)
+            .map((p) => {
+              const t = p.teamId ? team(p.teamId) : undefined;
+              return {
+                osuId: p.osuId,
+                username: p.username,
+                href: playerHref(p.osuId),
+                teamId: t?.id,
+                teamName: t?.name,
+                teamHref: t ? href("teams", t.id) : undefined,
+              };
+            }),
+        })),
+        ...(vicePlayers.length > 0
+          ? [
+              {
+                key: "vice",
+                title: role(vicePlayers[0]),
+                members: vicePlayers.map((p) => {
+                  const t = p.teamId ? team(p.teamId) : undefined;
+                  return {
+                    osuId: p.osuId,
+                    username: p.username,
+                    href: playerHref(p.osuId),
+                    teamId: t?.id,
+                    teamName: t?.name,
+                    teamHref: t ? href("teams", t.id) : undefined,
+                  };
+                }),
+              },
+            ]
+          : []),
+      ];
+      content = (
+        <DraftResultsExplorer
+          rosters={historicalRosters}
+          tierGroups={tierGroups}
+          defaultTab="picks"
+        />
+      );
+    } else {
+      content = (
+        <DraftResultsExplorer
+          rosters={historicalRosters}
           picks={a.picks.map((pick) => {
             const participant = player(pick.osuId);
+            const t = team(pick.teamId);
             return {
               id: `${pick.round}:${pick.pick}:${pick.osuId}`,
               round: pick.round,
               position: pick.pick,
               player: participant,
-              playerLabel: playerLink(participant),
-              teamLabel: teamLink(pick.teamId),
+              playerHref: playerHref(participant.osuId),
+              teamId: t.id,
+              teamName: t.name,
+              teamHref: href("teams", t.id),
             };
           })}
+          defaultTab="picks"
         />
       );
+    }
   } else if (section === "rules") {
     title = tr("Rules");
     content = rulesContent();
