@@ -6,6 +6,7 @@ import {
   gameDecisionSchema,
   matchBanSchema,
   matchSourceSchema,
+  supplementalMatchScoreSchema,
 } from "./match-model";
 import { defaultJsonBodyLimit } from "./request-body-limits";
 import type { WriteApiOperation } from "./write-api-contract";
@@ -31,6 +32,12 @@ const importRequest = z
   })
   .strict();
 const resultRequest = z.discriminatedUnion("action", [
+  z.strictObject({
+    ...common,
+    action: z.literal("submit_score_supplement"),
+    publishedRevision: z.number().int().positive(),
+    score: supplementalMatchScoreSchema,
+  }),
   z
     .object({
       ...common,
@@ -240,9 +247,10 @@ export const changeMatchResultWrite = {
   path: `${base}/results`,
   maxBodyBytes: 512 * 1024,
   request: resultRequest,
-  summary: "Review, approve, publish, update bans, withdraw or void a result",
+  summary:
+    "Review, supplement, approve, publish, update bans, withdraw or void a result",
   description:
-    "Submitting requires record_results. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
+    "Submitting and proposing a supplemental score require record_results. A supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
   successDescription: "The current private match review workspace.",
   response: { readResource: "matchReview" },
   errors: {

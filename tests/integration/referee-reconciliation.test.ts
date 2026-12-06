@@ -273,12 +273,38 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
   });
   it.each([
     "selected import",
+    "selected import with a missing score",
     "bound exhibition room",
     "room without a snapshot",
   ] as const)(
     "publishes an ended fixture's recorded score with its %s",
     async (evidence) => {
-      if (evidence !== "selected import") {
+      const withSupplement =
+        evidence === "selected import with a missing score";
+      let missingScore:
+        | ReturnType<
+            typeof matchSourceSchema.parse
+          >["games"][number]["scores"][number]
+        | undefined;
+      if (withSupplement) {
+        const [original] = await db()
+          .select()
+          .from(matchImports)
+          .where(eq(matchImports.fixtureId, fixtureId));
+        const source = matchSourceSchema.parse(original.source);
+        [missingScore] = source.games[0].scores.splice(1, 1);
+        await db()
+          .update(matchImports)
+          .set({ source })
+          .where(eq(matchImports.id, original.id));
+        await db()
+          .update(matchGames)
+          .set({ data: source.games[0] })
+          .where(
+            sql`${matchGames.importId} = ${original.id} and ${matchGames.externalGameId} = ${source.games[0].id}`,
+          );
+      }
+      if (!evidence.startsWith("selected import")) {
         await prepareFixture(true);
         await db()
           .update(matchResults)
@@ -448,6 +474,60 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
             }),
           );
         }
+      }
+      if (missingScore) {
+        const correction = await matchReview(actor, "test-cup", fixtureId);
+        const proposed = await resultCommand(actor, "test-cup", fixtureId, {
+          action: "submit_score_supplement",
+          confirmed: true,
+          requestKey: randomUUID(),
+          expectedVersion: correction.context.result!.version,
+          expectedFixtureVersion: correction.context.fixture.version,
+          publishedRevision: correction.published!.revision,
+          score: {
+            gameId: saved.games[0].id,
+            osuId: missingScore.osuId,
+            total: missingScore.total,
+            team: missingScore.team,
+            slot: null,
+            mods: ["NF"],
+            passed: true,
+            combo: null,
+            accuracy: null,
+            evidence: "Synthetic private referee note",
+          },
+        });
+        expect((await publicFixture("test-cup", fixtureId))?.details).toEqual(
+          detail?.details,
+        );
+        await resultCommand(admin, "test-cup", fixtureId, {
+          action: "approve_publish",
+          confirmed: true,
+          requestKey: randomUUID(),
+          expectedVersion: proposed.review.context.result!.version,
+          expectedFixtureVersion: proposed.review.context.fixture.version,
+          revision: proposed.review.current!.revision,
+          progressionAcknowledged: true,
+        });
+        const supplemented = await publicFixture("test-cup", fixtureId);
+        expect(supplemented?.result).toMatchObject({
+          mpId: room,
+          winnerTeamId: winner,
+          homeWins: 0,
+          awayWins: 1,
+        });
+        expect(supplemented?.details?.games[0].scores).toContainEqual(
+          expect.objectContaining({
+            osuId: missingScore.osuId,
+            total: missingScore.total,
+            slot: null,
+            mods: ["NF"],
+            supplemented: true,
+          }),
+        );
+        expect(JSON.stringify(supplemented)).not.toContain(
+          "Synthetic private referee note",
+        );
       }
     },
   );

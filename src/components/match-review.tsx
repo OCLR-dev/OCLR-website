@@ -27,6 +27,7 @@ import { gameReviewBlockers, previewMatch } from "@/lib/match-scoring";
 import { ConfirmMutation } from "./confirm-mutation";
 import { DiscordResultRepost } from "./discord-result-repost";
 import { MatchBansEditor, MatchBansSummary } from "./match-bans-editor";
+import { MatchScoreSupplement } from "./match-review-score-supplement";
 import styles from "./match-review.module.css";
 
 function Operation({
@@ -1477,6 +1478,7 @@ export function MatchReviewPanel({
                   )}
                 </dl>
 
+                <MatchScoreSupplement data={data} url={`${base}/results`} />
                 {context.canApprove ? (
                   <>
                     {showReleaseActions && (

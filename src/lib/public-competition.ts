@@ -9,23 +9,12 @@ import {
   matchGames,
   matchResults,
   resultRevisions,
-  resultAuditEvents,
   refereeEvents,
   teams,
   tournamentRounds,
   tournamentStages,
 } from "@/db/schema";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  isNotNull,
-  isNull,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { RatingReader } from "./approved-rating-games";
 import {
   groupConfigurationSchema,
@@ -55,6 +44,7 @@ import { calculateStandings } from "./standings";
 import { readTournament } from "./tournament-reads";
 import { openExhibitionSides } from "./exhibition-sides";
 import { publicMatchReferences } from "./public-url-aliases";
+import { publishedMpEvidence } from "./result-mp-evidence";
 import { z } from "zod";
 import type {
   PublicTeam,
@@ -71,58 +61,6 @@ export type {
 import type { ExplicitReadData } from "./explicit-read-contracts";
 type PublicCompetition = ExplicitReadData<"publicCompetition">;
 type PublicFixtureRead = ExplicitReadData<"publicFixture">;
-/** Resolve evidence for this published revision without following later imports. */
-function publishedMpEvidence(tx: RatingReader) {
-  const submission = tx
-    .select({
-      id: sql<string>`${resultAuditEvents.detail} #>> '{after,latestImportId}'`,
-    })
-    .from(resultAuditEvents)
-    .where(
-      and(
-        eq(resultAuditEvents.fixtureId, resultRevisions.fixtureId),
-        eq(resultAuditEvents.action, "result_submit_referee"),
-        sql`${resultAuditEvents.detail}->>'revision' = ${resultRevisions.revision}::text`,
-      ),
-    )
-    .limit(1);
-  // Stopping automatic scoring keeps the bound room and its saved games.
-  const binding = tx
-    .select({
-      id: sql<number>`(${resultAuditEvents.detail}->>'matchId')::bigint`,
-    })
-    .from(resultAuditEvents)
-    .where(
-      and(
-        eq(resultAuditEvents.fixtureId, resultRevisions.fixtureId),
-        eq(resultAuditEvents.action, "referee_mp_bound"),
-        lte(resultAuditEvents.createdAt, resultRevisions.createdAt),
-      ),
-    )
-    .orderBy(desc(resultAuditEvents.createdAt), desc(resultAuditEvents.id))
-    .limit(1);
-  const room = sql`case when ${resultRevisions.proposal} ? 'referee' then (${binding}) end`;
-  const snapshot = tx
-    .select({ id: matchImports.id })
-    .from(matchImports)
-    .where(
-      and(
-        eq(matchImports.fixtureId, resultRevisions.fixtureId),
-        eq(matchImports.externalMatchId, room),
-        lte(matchImports.createdAt, resultRevisions.createdAt),
-      ),
-    )
-    .orderBy(desc(matchImports.createdAt), desc(matchImports.id))
-    .limit(1);
-  return {
-    importId: sql`coalesce(${resultRevisions.importId}, case when ${resultRevisions.proposal} ? 'referee'
-      then coalesce((${submission})::uuid, (${snapshot})) end)`,
-    roomId: sql<
-      number | null
-    >`coalesce(${matchImports.externalMatchId}, ${room})`.mapWith(Number),
-  };
-}
-
 /** A replay's attempt ID differs from the pick on which EX was declared. */
 async function publishedExAttempts(
   tx: RatingReader,
@@ -314,7 +252,9 @@ async function databasePublicCompetition(
           const seed = f.groupSeeds?.[side];
           return {
             team,
-            label: team?.name ?? (seed ? `${seed.groupName} · #${seed.rank}` : "To be announced"),
+            label:
+              team?.name ??
+              (seed ? `${seed.groupName} · #${seed.rank}` : "To be announced"),
             sourceId: null,
             outcome: null,
           };
@@ -606,6 +546,8 @@ async function databasePublicFixture(
       (!proposal.data.referee &&
         proposal.data.sourceFingerprint !== row.fingerprint) ||
       source.data.match.id !== fixture.result.mpId ||
+      (proposal.data.scoreSupplement &&
+        proposal.data.scoreSupplement.sourceFingerprint !== row.fingerprint) ||
       source.data.fingerprint !== row.fingerprint
     )
       return result;
@@ -689,7 +631,8 @@ async function databasePublicFixture(
     const ratedGames = (
       prepared?.ratedGames ?? (await approvedRatingGames(slug, tx))
     ).filter(
-      (g) => g.fixtureId === fixtureId && g.revision === fixture.result!.revision,
+      (g) =>
+        g.fixtureId === fixtureId && g.revision === fixture.result!.revision,
     );
     if (
       fixture.stage !== "exhibition" &&

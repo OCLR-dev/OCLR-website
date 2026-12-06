@@ -572,6 +572,7 @@
         "operationId": "changeMatchResult",
         "access": "browser",
         "actions": [
+          "submit_score_supplement",
           "submit",
           "submit_referee",
           "update_bans",

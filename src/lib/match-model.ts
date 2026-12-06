@@ -37,6 +37,23 @@ export const matchScoreSchema = z
     problems: z.array(z.string().max(250)).max(32),
   })
   .strict();
+
+export const supplementalMatchScoreSchema = matchScoreSchema
+  .omit({ providerFields: true, problems: true })
+  .extend({
+    gameId: id,
+    osuId: id,
+    total: integer,
+    team: z.enum(["blue", "red"]),
+    slot: z.number().int().min(0).max(15).nullable(),
+    mods: z.array(z.string().regex(/^(?:[A-Z][A-Z0-9]{1,3}|[1-9]K)$/)).max(16),
+    evidence: z.string().trim().min(1).max(1000),
+  })
+  .strict();
+export type SupplementalMatchScore = z.infer<
+  typeof supplementalMatchScoreSchema
+>;
+
 export const matchGameSchema = z
   .object({
     id,
@@ -285,6 +302,14 @@ export const reviewedResultSchema = z
       .length(2),
     rulesSnapshot: scoringRulesSchema.nullable(),
     sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+    scoreSupplement: z
+      .strictObject({
+        baseRevision: id,
+        sourceImportId: z.uuid(),
+        sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+        scores: z.array(supplementalMatchScoreSchema).min(1).max(3000),
+      })
+      .optional(),
     referee: z
       .strictObject({
         revision: integer,
@@ -366,7 +391,8 @@ export const reviewedResultSchema = z
     if (
       r.bans &&
       (!r.bans.every(
-        (b) => r.teamIds.includes(b.teamId) && b.category.toUpperCase() !== "TB",
+        (b) =>
+          r.teamIds.includes(b.teamId) && b.category.toUpperCase() !== "TB",
       ) ||
         new Set(r.bans.map((b) => b.beatmapId)).size !== r.bans.length)
     )

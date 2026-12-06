@@ -55,7 +55,10 @@ function MapResultSummary({
         : tr("{count, plural, one {# minute} other {# minutes}}", {
             count: Math.round(seconds / 60),
           });
-  const [first, second] = game.effectiveTotals;
+  const supplementTotals =
+    mpRecordOnly && game.scores.some((score) => score.supplemented);
+  const totals = supplementTotals ? game.rawTotals : game.effectiveTotals;
+  const [first, second] = totals;
   const complete = first !== null && second !== null;
   const winner =
     game.included && complete && first !== second
@@ -138,9 +141,9 @@ function MapResultSummary({
           showStats={false}
         />
       </header>
-      {!mpRecordOnly && (
+      {(!mpRecordOnly || supplementTotals) && (
         <section className={styles.reviewedTotals}>
-          {game.included ? (
+          {game.included || supplementTotals ? (
             <>
               <dl className={styles.teamTotals}>
                 {teamNames.map((name, teamIndex) => (
@@ -159,7 +162,7 @@ function MapResultSummary({
                         </span>
                       )}
                     </dt>
-                    <dd>{number(game.effectiveTotals[teamIndex])}</dd>
+                    <dd>{number(totals[teamIndex])}</dd>
                   </div>
                 ))}
               </dl>
@@ -194,7 +197,7 @@ function MapResultSummary({
                   </span>
                 </div>
               )}
-              {!complete || first === second ? (
+              {!mpRecordOnly && (!complete || first === second) ? (
                 <p className="small muted">
                   {tr("Winner")}:{" "}
                   {complete ? tr("Approved tied map") : tr("Not recorded")}
@@ -604,6 +607,11 @@ export function MatchDetailsView({
                                         {tr("Substitute")}
                                       </span>
                                     )}
+                                    {s.supplemented && (
+                                      <span className="small">
+                                        {tr("Reviewed supplement")}
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
                               </th>
@@ -613,7 +621,7 @@ export function MatchDetailsView({
                                     s.included &&
                                     s.total !== s.effectiveTotal && (
                                       <InfoHint label={tr("score_review_note")}>
-                                        {tr("Original score")}:{" "}
+                                        {tr("original_score")}:{" "}
                                         {number(s.total)} ·{" "}
                                         {tr("Reviewed score")}:{" "}
                                         {number(s.effectiveTotal)}
