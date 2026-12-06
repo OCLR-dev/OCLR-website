@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 
 /**
@@ -10,10 +10,12 @@ import { useAppTranslations } from "@/i18n/shared";
 export function PlayerIdBadge({
   osuId,
   palette,
+  icon,
   className,
 }: {
   osuId: number;
   palette: { from: string; to: string; ink: string } | null;
+  icon?: ReactNode;
   className?: string;
 }) {
   const tr = useAppTranslations();
@@ -65,6 +67,7 @@ export function PlayerIdBadge({
         aria-label={`${tr("Copy player ID")}: ${osuId}`}
         onClick={() => void copyId()}
       >
+        {icon}
         <span className="profile-id-badge-value">#{osuId}</span>
         {copyState === "copied" ? (
           <svg
