@@ -732,6 +732,19 @@
   text-decoration: underline;
 }
 
+.scoreSupplementBadge {
+  flex: 0 0 auto;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--site-border);
+  border-radius: 999px;
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-foreground));
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 .scoreCell {
   display: inline-flex;
   align-items: center;

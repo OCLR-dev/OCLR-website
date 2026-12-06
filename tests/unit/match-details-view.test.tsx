@@ -603,7 +603,9 @@ describe("match-page presentation", () => {
 
     game.scores[0].supplemented = true;
     const supplemented = renderRecord();
-    expect(supplemented).toContain("Reviewed supplement");
+    expect(supplemented).toMatch(
+      /class="[^"]*scoreSupplementBadge[^"]*">Supplemented<\/span>/,
+    );
     expect(supplemented).toContain("<dd>17,654</dd>");
     expect(supplemented).toContain("<dd>8,765</dd>");
     expect(supplemented).not.toContain(">Winner</span>");

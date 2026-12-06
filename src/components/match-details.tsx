@@ -689,8 +689,10 @@ export function MatchDetailsView({
                                       </span>
                                     )}
                                     {s.supplemented && (
-                                      <span className="small">
-                                        {tr("Reviewed supplement")}
+                                      <span
+                                        className={styles.scoreSupplementBadge}
+                                      >
+                                        {tr("score_supplement_badge")}
                                       </span>
                                     )}
                                   </div>
