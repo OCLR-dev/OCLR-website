@@ -23,6 +23,8 @@ import { RemoteDataError } from "@/lib/remote-errors";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
+import styles from "./dashboard.module.css";
+
 export async function generateMetadata() {
   const tr = await getAppTranslations();
   return {
@@ -66,9 +68,9 @@ async function Issue271Page({
   const number = new Intl.NumberFormat(tr.locale, { maximumFractionDigits: 2 });
   const params = await searchParams;
   return (
-    <div className="container page player-workspace">
+    <div className={`container page player-workspace ${styles.dashboard}`}>
       <div className="workspace-main">
-        <div className="player-page-heading">
+        <div className={`player-page-heading ${styles.header}`}>
           <PageHeading title={tr("Player dashboard")} />
           {remoteMode() ? (
             <Action href="/remote">{tr("Manage remote connection")}</Action>
@@ -84,261 +86,345 @@ async function Issue271Page({
           </p>
         )}
         <section
-          className="panel identity-panel"
+          className={`panel ${styles.heroCard}`}
           id="identity"
           aria-label={tr("osu! identity")}
         >
-          <Avatar
-            osuId={user.osuId}
-            username={user.username}
-            avatarUrl={profile?.avatarUrl ?? undefined}
-          />
-          <div className="player-identity">
-            <p className="eyebrow">{tr("OSU! IDENTITY")}</p>
-            <h2>
-              <a
-                href={`https://osu.ppy.sh/users/${user.osuId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {user.username}{" "}
-                <span
-                  className="muted"
-                  aria-label={tr("opens osu! profile in a new tab")}
-                >
-                  ↗
-                </span>
-              </a>
-            </h2>
-            <p className="muted small">
-              {tr("osu! ID: ")}
-              {user.osuId}
-            </p>
-            <div className="identity-contact-row small">
-              <Link
-                className="text-link"
-                href={`/players/${user.osuId}`}
-                prefetch={false}
-              >
-                {tr("OCLR profile")} →
-              </Link>
-              {!remoteMode() && (
+          <div className={styles.heroIdentity}>
+            <div className={styles.identityTop}>
+              <div className={styles.avatarWrap}>
+                <Avatar
+                  osuId={user.osuId}
+                  username={user.username}
+                  avatarUrl={profile?.avatarUrl ?? undefined}
+                />
+              </div>
+              <div className={styles.identityMeta}>
+                <div className={styles.identityNameRow}>
+                  <h2 className={styles.identityName}>
+                    <a
+                      href={`https://osu.ppy.sh/users/${user.osuId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {user.username}
+                      <span
+                        className={styles.externalMark}
+                        aria-label={tr("opens osu! profile in a new tab")}
+                      >
+                        ↗
+                      </span>
+                    </a>
+                  </h2>
+                  {country && (
+                    <p className={styles.countryPill}>
+                      <CountryFlag code={country} size="small" decorative />
+                      {profile?.countryName ?? country}
+                    </p>
+                  )}
+                </div>
+                <div className={styles.identitySubRow}>
+                  <p>
+                    {tr("osu! ID: ")}
+                    {user.osuId}
+                  </p>
+                  <span className={styles.metaDot} aria-hidden="true" />
+                  <Link
+                    className={styles.profileLink}
+                    href={`/players/${user.osuId}`}
+                    prefetch={false}
+                  >
+                    {tr("OCLR profile")} →
+                  </Link>
+                </div>
+              </div>
+            </div>
+            {!remoteMode() && (
+              <div className={styles.contactsBar}>
+                <p className={styles.contactsLabel}>
+                  {tr("Public contact details")}
+                </p>
                 <PlayerContactSettings
                   contacts={contacts}
                   discordReady={discordLinkReady()}
                   discordStatus={params.discord}
                 />
-              )}
-            </div>
-            {country && (
-              <p className="identity-country small">
-                <CountryFlag code={country} size="small" decorative />
-                {profile?.countryName ?? country}
-              </p>
+              </div>
             )}
           </div>
-          <div className="player-statistics">
-            <p className="eyebrow">
-              {tr("OSU! · ")}
-              {snapshot?.stale ? tr("SAVED SNAPSHOT") : tr("PROFILE")}
-            </p>
-            <dl>
-              <div>
-                <dt>{tr("Global rank")}</dt>
-                <dd>
-                  {stats?.globalRank != null
-                    ? `#${number.format(stats.globalRank)}`
-                    : tr("Unavailable")}
-                </dd>
-              </div>
-              <div>
-                <dt>PP</dt>
-                <dd>
-                  {stats?.pp != null
-                    ? number.format(stats.pp)
-                    : tr("Unavailable")}
-                </dd>
-              </div>
-              <div>
-                <dt>{tr("Accuracy")}</dt>
-                <dd>
-                  {stats?.accuracy != null
-                    ? `${number.format(stats.accuracy)}%`
-                    : tr("Unavailable")}
-                </dd>
-              </div>
-            </dl>
-            <CompactPlayerRatings ratings={ratings} etxFractionDigits={2} />
-            <p className="muted small">
-              {profile
-                ? tr("Updated {value0}{value1}", {
-                    value0: tr(formatDate(profile.fetchedAt, "UTC", tr.locale)),
-                    value1: snapshot?.stale
-                      ? " · Refresh temporarily unavailable"
-                      : "",
-                  })
-                : tr("osu! statistics are temporarily unavailable.")}
-            </p>
+          <div className={styles.heroStats}>
+            <div className={styles.statsHead}>
+              <p className={styles.statsTitle}>
+                {snapshot?.stale
+                  ? tr("osu! & tournament ratings (saved snapshot)")
+                  : tr("osu! & tournament ratings")}
+              </p>
+              <p className={styles.statsUpdated}>
+                {profile
+                  ? tr("Updated {value0}{value1}", {
+                      value0: tr(
+                        formatDate(profile.fetchedAt, "UTC", tr.locale),
+                      ),
+                      value1: snapshot?.stale
+                        ? " · Refresh temporarily unavailable"
+                        : "",
+                    })
+                  : tr("osu! statistics are temporarily unavailable.")}
+              </p>
+            </div>
+            <div className={styles.metricsGrid}>
+              <dl className={styles.osuMetrics}>
+                <div>
+                  <dt>{tr("Global rank")}</dt>
+                  <dd>
+                    {stats?.globalRank != null
+                      ? `#${number.format(stats.globalRank)}`
+                      : tr("Unavailable")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>PP</dt>
+                  <dd>
+                    {stats?.pp != null
+                      ? number.format(stats.pp)
+                      : tr("Unavailable")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{tr("Accuracy")}</dt>
+                  <dd>
+                    {stats?.accuracy != null
+                      ? `${number.format(stats.accuracy)}%`
+                      : tr("Unavailable")}
+                  </dd>
+                </div>
+              </dl>
+              <CompactPlayerRatings ratings={ratings} etxFractionDigits={2} />
+            </div>
           </div>
         </section>
-        <PlayerHistory history={history} />
-        <HistoricalStaffHistory history={staffHistory} personal />
-        <section className="section-space" id="registrations">
-          <div className="section-title">
-            <h2>{tr("My registrations")}</h2>
-          </div>
-          {applications.length ? (
-            <div className="stack">
-              {applications.map(
-                ({
-                  registration: r,
-                  lastOperation,
-                  edition,
-                  withdrawable,
-                  reapplyAvailable,
-                  captainAssigned,
-                  acknowledgedConfiguration,
-                }) => (
-                  <article className="panel registration-card" key={r.id}>
-                    <header className="registration-heading">
-                      <div className="registration-cover" aria-hidden="true">
-                        {edition?.branding?.logo ? (
-                          <Image
-                            src={edition.branding.logo}
-                            alt=""
-                            width={120}
-                            height={120}
-                            unoptimized
-                          />
-                        ) : (
-                          <span>OCLR</span>
-                        )}
-                      </div>
-                      <div className="registration-details">
-                        <h3>
-                          {edition?.name ??
-                            tr("Edition: {value0}", { value0: r.editionSlug })}
-                        </h3>
-                        <p className="small muted">
-                          {tr("Submitted")}{" "}
-                          {tr(
-                            formatDate(
-                              r.createdAt,
-                              edition?.timeZone ?? "UTC",
-                              tr.locale,
-                            ),
-                          )}
-                        </p>
-                      </div>
-                      <span className={`badge status-${r.status}`}>
-                        {tr(r.status)}
-                      </span>
-                    </header>
-                    <p className="muted small">
-                      {r.status === "withdrawn" &&
-                      lastOperation === "staff_remove"
-                        ? tr(
-                            "Staff withdrew this registration. Your application history is retained.",
-                          )
-                        : r.status === "deferred"
-                          ? tr(
-                              "Your rank eligibility is awaiting further review. You have not been accepted or rejected.",
-                            )
-                          : tr(statusCopy[r.status])}
-                    </p>
-                    {r.source === "staff" && (
-                      <p className="small muted">
-                        {tr(
-                          "Staff-assisted entry. No player answers or acknowledgments are recorded.",
-                        )}
-                      </p>
-                    )}
-                    {r.statusReason && r.status !== "withdrawn" && (
-                      <p className="notice small">
-                        {tr("Staff explanation: ")}
-                        {r.statusReason}
-                      </p>
-                    )}
-                    {Object.keys(r.answers).length > 0 && (
-                      <details className="registration-answers">
-                        <summary>{tr("My application")}</summary>
-                        <dl className="detail-list">
-                          {applicationAnswers(
+
+        <div className={styles.body}>
+          <section className={styles.section} id="registrations">
+            <div className={styles.sectionHead}>
+              <div className={styles.sectionTitleWrap}>
+                <h2>{tr("My registrations")}</h2>
+                {applications.length > 0 && (
+                  <span className={styles.countPill}>
+                    {applications.length}
+                  </span>
+                )}
+              </div>
+            </div>
+            {applications.length ? (
+              <div className={styles.registrationStack}>
+                {applications.map(
+                  ({
+                    registration: r,
+                    lastOperation,
+                    edition,
+                    withdrawable,
+                    reapplyAvailable,
+                    captainAssigned,
+                    acknowledgedConfiguration,
+                  }) => {
+                    const answers =
+                      Object.keys(r.answers).length > 0
+                        ? applicationAnswers(
                             r.answers,
                             acknowledgedConfiguration,
-                          ).map(({ id, label, value }) => (
-                            <div key={id}>
-                              <dt>{label}</dt>
-                              <dd className="preserve-lines">
-                                {value || tr("No answer")}
-                              </dd>
+                          )
+                        : [];
+                    return (
+                      <article
+                        className={`panel registration-card ${styles.registrationCard}`}
+                        data-status={r.status}
+                        key={r.id}
+                      >
+                        <header className={styles.registrationTop}>
+                          <div
+                            className={styles.registrationCover}
+                            aria-hidden="true"
+                          >
+                            {edition?.branding?.logo ? (
+                              <Image
+                                src={edition.branding.logo}
+                                alt=""
+                                width={120}
+                                height={120}
+                                unoptimized
+                              />
+                            ) : (
+                              <span>OCLR</span>
+                            )}
+                          </div>
+                          <div className={styles.registrationMeta}>
+                            <div className={styles.registrationTitleRow}>
+                              <h3>
+                                {edition?.name ??
+                                  tr("Edition: {value0}", {
+                                    value0: r.editionSlug,
+                                  })}
+                              </h3>
+                              <span
+                                className={`badge status-${r.status} ${styles.statusBadge}`}
+                                data-status={r.status}
+                              >
+                                {tr(r.status)}
+                              </span>
                             </div>
-                          ))}
-                        </dl>
-                      </details>
-                    )}
-                    <div className="actions">
-                      {edition && reapplyAvailable && (
-                        <Action href={`/tournaments/${edition.slug}/register`}>
-                          {tr("Apply again")}
-                        </Action>
-                      )}
-                      {edition?.published &&
-                        !edition.archive &&
-                        !remoteMode() &&
-                        (r.status === "accepted" || captainAssigned) && (
-                          <Action
-                            href={`/tournaments/${edition.slug}/player/practice`}
-                            secondary={captainAssigned}
-                          >
-                            {tr("PLAYER WORKSPACE")}
-                          </Action>
+                            <p className={styles.registrationTime}>
+                              {tr("Submitted")}{" "}
+                              {tr(
+                                formatDate(
+                                  r.createdAt,
+                                  edition?.timeZone ?? "UTC",
+                                  tr.locale,
+                                ),
+                              )}
+                            </p>
+                          </div>
+                        </header>
+                        <p className={styles.registrationCopy}>
+                          {r.status === "withdrawn" &&
+                          lastOperation === "staff_remove"
+                            ? tr(
+                                "Staff withdrew this registration. Your application history is retained.",
+                              )
+                            : r.status === "deferred"
+                              ? tr(
+                                  "Your rank eligibility is awaiting further review. You have not been accepted or rejected.",
+                                )
+                              : tr(statusCopy[r.status])}
+                        </p>
+                        {r.source === "staff" && (
+                          <p className={styles.registrationCopy}>
+                            {tr(
+                              "Staff-assisted entry. No player answers or acknowledgments are recorded.",
+                            )}
+                          </p>
                         )}
-                      {edition && captainAssigned && (
-                        <>
-                          <Action
-                            href={`/tournaments/${edition.slug}/team`}
-                            secondary
+                        {r.statusReason && r.status !== "withdrawn" && (
+                          <p className="notice small">
+                            {tr("Staff explanation: ")}
+                            {r.statusReason}
+                          </p>
+                        )}
+                        {answers.length > 0 && (
+                          <details
+                            className={`registration-answers ${styles.registrationDetails}`}
                           >
-                            {tr("My captain team")}
-                          </Action>
-                          <Action
-                            href={`/tournaments/${edition.slug}/draft/captain`}
-                          >
-                            {tr("Captain draft room")}
-                          </Action>
-                        </>
-                      )}
-                      {edition && (
-                        <Action href={`/tournaments/${edition.slug}`} secondary>
-                          {tr("Edition details")}
-                        </Action>
-                      )}
-                      {withdrawable && (
-                        <ConfirmMutation
-                          loadingFeedback="button"
-                          label={tr("Withdraw application")}
-                          title={tr("Withdraw your application?")}
-                          description={tr(
-                            "This removes your application from consideration. You cannot resubmit automatically. Contact staff if you need help.",
+                            <summary>
+                              <span className={styles.summaryLeft}>
+                                <span>{tr("My application")}</span>
+                                <span className={styles.summaryCount}>
+                                  {tr(
+                                    "{count, plural, one {# answer} other {# answers}}",
+                                    { count: answers.length },
+                                  )}
+                                </span>
+                              </span>
+                              <svg
+                                className={styles.summaryChevron}
+                                viewBox="0 0 16 16"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="m4 6 4 4 4-4" />
+                              </svg>
+                            </summary>
+                            <dl className="detail-list">
+                              {answers.map(({ id, label, value }) => (
+                                <div key={id}>
+                                  <dt>{label}</dt>
+                                  <dd className="preserve-lines">
+                                    {value || tr("No answer")}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </details>
+                        )}
+                        <div className={`actions ${styles.registrationActions}`}>
+                          {edition && reapplyAvailable && (
+                            <Action
+                              href={`/tournaments/${edition.slug}/register`}
+                            >
+                              {tr("Apply again")}
+                            </Action>
                           )}
-                          url={`/api/registrations/${r.id}/withdraw`}
-                          payload={{ confirmed: true }}
-                        />
-                      )}
-                    </div>
-                  </article>
-                ),
-              )}
-            </div>
-          ) : (
-            <EmptyState title={tr("Your stage starts here.")}>
-              {tr(
-                "You have no applications yet. Browse the tournaments and apply individually when registration is open.",
-              )}
-            </EmptyState>
-          )}
-        </section>
+                          {edition?.published &&
+                            !edition.archive &&
+                            !remoteMode() &&
+                            (r.status === "accepted" || captainAssigned) && (
+                              <Action
+                                href={`/tournaments/${edition.slug}/player/practice`}
+                                secondary={captainAssigned}
+                              >
+                                {tr("PLAYER WORKSPACE")}
+                              </Action>
+                            )}
+                          {edition && captainAssigned && (
+                            <>
+                              <Action
+                                href={`/tournaments/${edition.slug}/team`}
+                                secondary
+                              >
+                                {tr("My captain team")}
+                              </Action>
+                              <Action
+                                href={`/tournaments/${edition.slug}/draft/captain`}
+                              >
+                                {tr("Captain draft room")}
+                              </Action>
+                            </>
+                          )}
+                          {edition && (
+                            <Action
+                              href={`/tournaments/${edition.slug}`}
+                              secondary
+                            >
+                              {tr("Edition details")}
+                            </Action>
+                          )}
+                          {withdrawable && (
+                            <span className={styles.withdrawSlot}>
+                              <ConfirmMutation
+                                loadingFeedback="button"
+                                label={tr("Withdraw application")}
+                                title={tr("Withdraw your application?")}
+                                description={tr(
+                                  "This removes your application from consideration. You cannot resubmit automatically. Contact staff if you need help.",
+                                )}
+                                url={`/api/registrations/${r.id}/withdraw`}
+                                payload={{ confirmed: true }}
+                              />
+                            </span>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  },
+                )}
+              </div>
+            ) : (
+              <EmptyState title={tr("Your stage starts here.")}>
+                {tr(
+                  "You have no applications yet. Browse the tournaments and apply individually when registration is open.",
+                )}
+              </EmptyState>
+            )}
+          </section>
+
+          <div className={styles.historySplit}>
+            <PlayerHistory history={history} compact />
+            <HistoricalStaffHistory history={staffHistory} personal compact />
+          </div>
+        </div>
       </div>
     </div>
   );

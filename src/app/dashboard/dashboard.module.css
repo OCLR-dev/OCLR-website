@@ -1,0 +1,621 @@
+/* Player dashboard (/dashboard) layout & visual polish */
+
+.dashboard {
+  padding-bottom: 3rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.header :global(.page-heading) {
+  margin-bottom: 0;
+}
+
+.header form {
+  margin: 0;
+}
+
+/* Unified Identity + Stats Hero Card */
+.heroCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+.heroIdentity {
+  display: grid;
+  gap: 1rem;
+  align-content: space-between;
+  padding: 1.35rem 1.5rem;
+  border-inline-end: 1px solid var(--site-border);
+  min-width: 0;
+}
+
+.identityTop {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.avatarWrap {
+  width: 4.85rem;
+  height: 4.85rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--site-accent) 36%, var(--site-border));
+  box-shadow: 0 4px 12px var(--site-soft-shadow);
+}
+
+.avatarWrap :global(.avatar) {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.identityMeta {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.identityNameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.identityName {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.identityName a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  color: var(--site-foreground);
+  text-decoration: none;
+}
+
+.identityName a:hover {
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.externalMark {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--site-muted);
+}
+
+.countryPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: var(--text-label);
+  font-weight: 650;
+  margin: 0;
+}
+
+.identitySubRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  font-size: var(--text-support);
+  color: var(--site-muted);
+}
+
+.identitySubRow p {
+  margin: 0;
+}
+
+.metaDot {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--site-control-border, var(--site-border));
+}
+
+.profileLink {
+  font-weight: 700;
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.profileLink:hover {
+  text-decoration: underline;
+}
+
+/* Public contacts row */
+.contactsBar {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid color-mix(in srgb, var(--site-border) 75%, transparent);
+}
+
+.contactsLabel {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--site-muted);
+  letter-spacing: 0.02em;
+}
+
+.contactsBar :global(#contacts) {
+  gap: 0.4rem;
+}
+
+.contactsBar :global(#contacts button),
+.contactsBar :global(#contacts a) {
+  min-height: 2.25rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.contactsBar :global(#contacts button:hover:not(:disabled)),
+.contactsBar :global(#contacts a:hover) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+}
+
+/* Right: Unified 6-Metric Stats Grid */
+.heroStats {
+  display: grid;
+  gap: 0.85rem;
+  align-content: space-between;
+  padding: 1.25rem 1.5rem 1.15rem;
+  background: color-mix(in srgb, var(--site-raised) 40%, var(--site-surface));
+  min-width: 0;
+}
+
+.statsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.statsTitle {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: 750;
+  color: var(--site-secondary-text, var(--site-foreground));
+}
+
+.statsUpdated {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--site-muted);
+}
+
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.osuMetrics,
+.metricsGrid :global(dl) {
+  display: contents;
+  margin: 0;
+}
+
+.metricsGrid :global(dl > div) {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+}
+
+.metricsGrid :global(dl:last-of-type > div) {
+  background: color-mix(in srgb, var(--site-raised) 52%, var(--site-surface));
+}
+
+.metricsGrid :global(dt) {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--site-muted);
+}
+
+.metricsGrid :global(dd) {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--site-foreground);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Main Dashboard Body */
+.body {
+  display: grid;
+  gap: 1.75rem;
+  margin-top: 1.5rem;
+}
+
+.section {
+  margin-top: 0;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.sectionTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sectionHead h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.countPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Registration Cards */
+.registrationStack {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.registrationCard {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 1.15rem 1.25rem 1.15rem 1.45rem;
+  border-radius: 1rem;
+}
+
+.registrationCard::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: var(--site-control-border, var(--site-border));
+}
+
+.registrationCard[data-status="accepted"]::before {
+  background: var(--site-success);
+}
+
+.registrationCard[data-status="pending"]::before,
+.registrationCard[data-status="deferred"]::before {
+  background: var(--site-warning);
+}
+
+.registrationCard[data-status="rejected"]::before {
+  background: var(--site-danger);
+}
+
+.registrationTop {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.registrationCover {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.7rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--site-border);
+  background:
+    linear-gradient(#261b4411, #0d142640),
+    url("/rookie-stage.svg") 67% center / cover;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-support);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+
+.registrationCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.registrationMeta {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.registrationTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+}
+
+.registrationTitleRow h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.registrationTime {
+  margin: 0;
+  font-size: var(--text-label);
+  color: var(--site-muted);
+}
+
+/* Light/dark semantic status badges */
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 750;
+  line-height: 1.3;
+  white-space: nowrap;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
+}
+
+.statusBadge::before {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.statusBadge[data-status="accepted"] {
+  background: light-dark(#e7f6f1, rgba(76, 186, 145, 0.16));
+  color: light-dark(#1c6554, #9bd9c5);
+  border-color: light-dark(#9fd7c5, rgba(155, 217, 197, 0.36));
+}
+
+.statusBadge[data-status="pending"],
+.statusBadge[data-status="deferred"] {
+  background: light-dark(#fef6e4, rgba(240, 207, 145, 0.16));
+  color: light-dark(#8a5600, #f0cf91);
+  border-color: light-dark(#edd08c, rgba(240, 207, 145, 0.36));
+}
+
+.statusBadge[data-status="rejected"] {
+  background: light-dark(#fdf0f3, rgba(255, 175, 198, 0.15));
+  color: light-dark(#a62648, #ffafc6);
+  border-color: light-dark(#ebbac7, rgba(255, 175, 198, 0.35));
+}
+
+.statusBadge[data-status="withdrawn"] {
+  background: light-dark(#f1edf7, rgba(180, 165, 200, 0.14));
+  color: light-dark(#524861, #c9bed7);
+  border-color: light-dark(#d5cadf, rgba(180, 165, 200, 0.3));
+}
+
+.registrationCopy {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--site-secondary-text, var(--site-muted));
+}
+
+/* Refined application details disclosure */
+.registrationDetails {
+  border: 1px solid var(--site-border);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--site-raised) 55%, var(--site-surface));
+  overflow: hidden;
+}
+
+.registrationDetails summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 0.9rem;
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--site-foreground);
+}
+
+.registrationDetails summary::-webkit-details-marker {
+  display: none;
+}
+
+.registrationDetails summary:hover {
+  background: var(--site-raised);
+}
+
+.summaryLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.summaryCount {
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--site-muted);
+}
+
+.summaryChevron {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+  color: var(--site-muted);
+  transition: transform 160ms ease;
+}
+
+.registrationDetails[open] .summaryChevron {
+  transform: rotate(180deg);
+}
+
+.registrationDetails :global(.detail-list) {
+  margin: 0;
+  padding: 0.15rem 0.9rem 0.65rem;
+  background: var(--site-surface);
+  border-top: 1px solid var(--site-border);
+}
+
+.registrationDetails :global(.detail-list > div) {
+  grid-template-columns: minmax(6.5rem, 25%) minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: 0.5rem 0;
+  border-bottom: 0;
+  border-top: 1px solid color-mix(in srgb, var(--site-border) 70%, transparent);
+}
+
+.registrationDetails :global(.detail-list > div:first-child) {
+  border-top: 0;
+}
+
+.registrationActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0;
+}
+
+.withdrawSlot {
+  margin-inline-start: auto;
+}
+
+/* Two-Column Career / History Split */
+.historySplit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.historySplit :global(.section-space) {
+  margin-top: 0;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 64rem) {
+  .heroCard {
+    grid-template-columns: 1fr;
+  }
+  .heroIdentity {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--site-border);
+  }
+}
+
+@media (max-width: 58rem) {
+  .historySplit {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 40rem) {
+  .dashboard {
+    padding-bottom: 5rem;
+  }
+  .heroIdentity,
+  .heroStats {
+    padding: 1rem;
+  }
+  .avatarWrap {
+    width: 3.85rem;
+    height: 3.85rem;
+  }
+  .metricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .metricsGrid :global(dd) {
+    font-size: 1.02rem;
+  }
+  .registrationCard {
+    padding: 1rem 1rem 1rem 1.2rem;
+  }
+  .registrationCover {
+    width: 2.65rem;
+    height: 2.65rem;
+  }
+  .registrationDetails :global(.detail-list > div) {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+  .withdrawSlot {
+    margin-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summaryChevron {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .heroCard,
+  .metricsGrid :global(dl > div),
+  .registrationCard,
+  .statusBadge {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}

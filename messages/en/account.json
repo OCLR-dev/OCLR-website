@@ -1,6 +1,7 @@
 {
   "m05a2d7332eb9": "Deny",
   "m08f64868f5fa": "The role preview form is invalid.",
+  "m0912908b7f2d": "{count, plural, one {# answer} other {# answers}}",
   "m0e4dbf48c2e0": "Choose an account",
   "m117aae2bfc8b": "Application submitted. Your saved status appears below.",
   "m13379d3e7dd4": "Revoke a session to stop its local IRC synchronization and queued commands.",
@@ -46,6 +47,7 @@
   "m6a3789af96ea": "Send a URL-encoded form.",
   "m6f3e0cae7e65": "osu! ID: ",
   "m70e24631793d": "Read our",
+  "m7122f29a9ffb": "osu! & tournament ratings",
   "m775ed4d8c6e9": "Authorize oclr-irc",
   "m78257aa7b694": "Read matches assigned to you",
   "m791868e76d52": "Desktop sessions",
@@ -79,6 +81,7 @@
   "mbe51407cb3cd": "Cookies and external services",
   "mc550d8131d71": "This removes your application from consideration. You cannot resubmit automatically. Contact staff if you need help.",
   "mc6726e1496ef": "Public profiles may show cached osu! statistics with their update time. Released mappools and approved, published results are public. Staff review imports and game scores privately; administrative changes are audited.",
+  "mc71dc7fa1130": "osu! & tournament ratings (saved snapshot)",
   "mccb1c7c33cdd": "Staff withdrew this registration. Your application history is retained.",
   "mcf48a770d7ab": "Tournament overview",
   "mde0c10221cd1": "That synthetic account is unavailable. Choose another account.",

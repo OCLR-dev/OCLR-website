@@ -2,6 +2,37 @@
   list-style: none;
   padding: 0;
   margin: 0;
+  overflow: hidden;
+}
+
+.compactSection {
+  margin-top: 0;
+}
+
+.compactHeadingRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.compactHeadingRow h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.countPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .record {
@@ -11,6 +42,20 @@
   gap: 1rem;
   padding: 1rem 1.25rem;
   overflow-wrap: anywhere;
+}
+
+.compactRecord {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 0.9rem;
+  padding: 0.85rem 1.05rem;
+  transition: background-color 120ms ease;
+}
+
+.compactRecord:hover {
+  background: color-mix(in srgb, var(--site-raised) 50%, transparent);
 }
 
 .record + .record {
@@ -28,7 +73,31 @@
 .record h3 {
   margin: 0;
   font-size: var(--text-body);
-  line-height: 1.5;
+  line-height: 1.45;
+}
+
+.seasonHeading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: var(--text-small);
+}
+
+.seasonTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  height: 1.45rem;
+  padding-inline: 0.4rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .experiences {
@@ -36,15 +105,15 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.65rem;
   min-width: 0;
 }
 
 .experience {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 0.75rem;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
   min-width: 0;
   font-size: var(--text-small);
 }
@@ -65,9 +134,13 @@
   .record {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
-    padding: 1rem;
+    padding: 0.9rem 1rem;
+  }
+  .compactRecord {
+    align-items: flex-start;
   }
 }
+
 .empty {
   max-width: none;
 }

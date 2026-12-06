@@ -4,28 +4,39 @@ import { archiveStaffRoleTitles } from "@/lib/archive-staff-groups";
 import type { HistoricalStaffHistory as StaffHistory } from "@/lib/archive-staff-history";
 import styles from "./player-history.module.css";
 
+function seasonTag(slug: string) {
+  return /^s\d+$/i.test(slug) ? slug.toUpperCase() : null;
+}
+
 export function HistoricalStaffHistory({
   history,
   personal = false,
+  compact = false,
 }: {
   history: StaffHistory | null;
   personal?: boolean;
+  compact?: boolean;
 }) {
   const tr = useAppTranslations();
   const titles = archiveStaffRoleTitles(tr);
   const roleTitle = (role: string) => titles.get(role) ?? role;
   return (
     <section
-      className="section-space"
+      className={`section-space ${compact ? styles.compactSection : ""}`}
       id="historical-staff-history"
       aria-labelledby="historical-staff-heading"
     >
-      <div className="section-title">
+      <div
+        className={`section-title ${compact ? styles.compactHeadingRow : ""}`}
+      >
         <h2 id="historical-staff-heading">
           {personal
             ? tr("My historical staff record")
             : tr("Historical staff record")}
         </h2>
+        {compact && history && history.length > 0 && (
+          <span className={styles.countPill}>{history.length}</span>
+        )}
       </div>
       {history === null ? (
         <p className="notice" role="status">
@@ -36,29 +47,35 @@ export function HistoricalStaffHistory({
           {tr("No historical staff duties are recorded yet.")}
         </p>
       ) : (
-        <ul className={`panel ${styles.history}`}>
-          {history.map((record) => (
-            <li
-              className={`${styles.record} ${styles.staffRecord}`}
-              key={record.editionSlug}
-            >
-              <h3>
-                <Link
-                  href={`/tournaments/${record.editionSlug}/staff`}
-                  className="context-link"
-                >
-                  {record.editionName}
-                </Link>
-              </h3>
-              <div className={styles.experience}>
-                {record.roles.map((role) => (
-                  <span className="badge" key={role}>
-                    {roleTitle(role)}
-                  </span>
-                ))}
-              </div>
-            </li>
-          ))}
+        <ul
+          className={`panel ${styles.history} ${compact ? styles.compactHistory : ""}`}
+        >
+          {history.map((record) => {
+            const tag = compact ? seasonTag(record.editionSlug) : null;
+            return (
+              <li
+                className={`${styles.record} ${styles.staffRecord} ${compact ? styles.compactRecord : ""}`}
+                key={record.editionSlug}
+              >
+                <h3 className={compact ? styles.seasonHeading : undefined}>
+                  {tag && <span className={styles.seasonTag}>{tag}</span>}
+                  <Link
+                    href={`/tournaments/${record.editionSlug}/staff`}
+                    className="context-link"
+                  >
+                    {record.editionName}
+                  </Link>
+                </h3>
+                <div className={styles.experience}>
+                  {record.roles.map((role) => (
+                    <span className="badge" key={role}>
+                      {roleTitle(role)}
+                    </span>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
