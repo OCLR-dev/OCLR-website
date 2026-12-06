@@ -11,11 +11,7 @@ import { getAppTranslations } from "@/i18n/server";
 import { formatDate } from "@/lib/editions";
 import { publicFixture } from "@/lib/public-competition";
 import { nextFixtureStart } from "@/lib/fixture-status";
-import { slotLabel } from "@/lib/mappool-model";
-import { publicMappools } from "@/lib/mappool-reads";
-import { uniqueBeatmap } from "@/lib/match-details-model";
 import { teamStandouts } from "@/lib/match-standouts-model";
-import { modCategoryFromLabel } from "@/lib/mod-category";
 import { remotePage } from "@/lib/remote-page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,12 +33,6 @@ async function Issue271Page({
   const f = await publicFixture(slug, fixtureId);
   if (!f) notFound();
   const result = f.result;
-  const refereeGames = result?.refereeGames ?? [];
-  const poolId = f.pool?.id;
-  const refereePool =
-    refereeGames.length && poolId
-      ? (await publicMappools(slug, poolId)).find((pool) => pool.id === poolId)
-      : undefined;
   const nextStart = nextFixtureStart([f]);
   const standoutDetails =
     f.stage !== "exhibition" && f.status !== "cancelled" ? f.details : null;
@@ -157,62 +147,6 @@ async function Issue271Page({
           {teamLabel(f.away, "away")}
         </div>
         {result?.draw && <p className={styles.draw}>{tr("Approved draw")}</p>}
-        {refereeGames.length > 0 && (
-          <section className={styles.outcomes}>
-            <h2>{tr("Referee-recorded map outcomes")}</h2>
-            <ol role="list">
-              {refereeGames.map((game, index) => {
-                const entry = uniqueBeatmap(
-                  refereePool?.entries.filter(
-                    (entry) => entry.category === game.category,
-                  ) ?? [],
-                  game.beatmapId,
-                );
-                const slot = entry
-                  ? slotLabel(entry.category, entry.position)
-                  : game.category;
-                const title =
-                  entry?.metadata.title ||
-                  f.details?.games.find(
-                    (recorded) =>
-                      recorded.beatmapId === game.beatmapId &&
-                      recorded.beatmap?.title,
-                  )?.beatmap?.title;
-                const side =
-                  game.winnerTeamId === f.home.team?.id
-                    ? "home"
-                    : game.winnerTeamId === f.away.team?.id
-                      ? "away"
-                      : undefined;
-                return (
-                  <li key={index}>
-                    <span className={styles.mapOrder}>{index + 1}</span>
-                    <a href={`https://osu.ppy.sh/beatmaps/${game.beatmapId}`}>
-                      <span
-                        className={styles.mapSlot}
-                        data-mod={modCategoryFromLabel(game.category)}
-                      >
-                        {slot}
-                      </span>
-                      {game.exMode && (
-                        <span className="badge">{tr("EX mode")}</span>
-                      )}
-                      <span>
-                        {title ||
-                          tr("Beatmap {value0}", { value0: game.beatmapId })}
-                      </span>
-                    </a>
-                    <span className={styles.outcome} data-side={side}>
-                      {side
-                        ? f[side].label
-                        : tr(game.winnerTeamId ? "Unresolved" : "Tied game")}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        )}
       </section>
       {standoutDetails && (
         <MatchStandoutsSection

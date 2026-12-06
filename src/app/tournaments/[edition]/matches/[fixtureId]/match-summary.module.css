@@ -163,89 +163,6 @@
 .updated {
   font-variant-numeric: tabular-nums;
 }
-
-.outcomes h2 {
-  margin: 0 0 0.5rem;
-  font-size: var(--text-body);
-}
-
-.outcomes ol {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 1.5rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.outcomes li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) fit-content(35%);
-  align-items: baseline;
-  gap: 0.5rem;
-  padding-block: 0.5rem;
-  border-block-end: 1px solid var(--site-border);
-  font-size: var(--text-small);
-}
-
-.mapOrder {
-  color: var(--site-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.outcomes a {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  color: var(--site-accent);
-  overflow-wrap: anywhere;
-}
-
-.mapSlot {
-  flex: none;
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.375rem;
-  background: var(--slot-background, var(--site-raised));
-  color: var(--slot-foreground, var(--site-foreground));
-  font-weight: 750;
-}
-
-.mapSlot[data-mod="NM"] {
-  --slot-background: var(--site-mod-nm-background);
-  --slot-foreground: var(--site-mod-nm-foreground);
-}
-
-.mapSlot[data-mod="HD"] {
-  --slot-background: var(--site-mod-hd-background);
-  --slot-foreground: var(--site-mod-hd-foreground);
-}
-
-.mapSlot[data-mod="HR"] {
-  --slot-background: var(--site-mod-hr-background);
-  --slot-foreground: var(--site-mod-hr-foreground);
-}
-
-.mapSlot[data-mod="DT"] {
-  --slot-background: var(--site-mod-dt-background);
-  --slot-foreground: var(--site-mod-dt-foreground);
-}
-
-.mapSlot[data-mod="FM"] {
-  --slot-background: var(--site-mod-fm-background);
-  --slot-foreground: var(--site-mod-fm-foreground);
-}
-
-.mapSlot[data-mod="TB"] {
-  --slot-background: var(--site-mod-tb-background);
-  --slot-foreground: var(--site-mod-tb-foreground);
-}
-
-.outcome {
-  color: var(--side-ink, var(--site-muted));
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
 @container (max-width: 38rem) {
   .scoreboard {
     grid-template-columns: 1fr;
@@ -260,18 +177,5 @@
   .team[data-side="away"] {
     justify-content: center;
     text-align: center;
-  }
-  .outcomes ol {
-    grid-template-columns: 1fr;
-  }
-}
-
-@container (max-width: 24rem) {
-  .outcomes li {
-    grid-template-columns: auto minmax(0, 1fr);
-    row-gap: 0.25rem;
-  }
-  .outcome {
-    grid-column: 2;
   }
 }
