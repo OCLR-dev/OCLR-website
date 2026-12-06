@@ -275,6 +275,35 @@ vi.mock("../../src/i18n/shared", () => ({
     Object.assign((message: string) => message, { locale: "en" }),
 }));
 import { EventPlayers } from "../../src/components/event-players";
+import { PlayerContactSettings } from "../../src/components/player-contact-settings";
+
+it("renders structured QQ popover controls for add and edit states", () => {
+  const addHtml = renderToStaticMarkup(
+    <PlayerContactSettings
+      contacts={null}
+      discordReady={false}
+      variant="chips"
+    />,
+  );
+  expect(addHtml).toContain("QQ · Add number");
+  expect(addHtml).toContain("Add QQ number");
+  expect(addHtml).toContain('placeholder="123456789"');
+  expect(addHtml).toContain("Cancel");
+  expect(addHtml).toContain("Save");
+  expect(addHtml).not.toContain("Remove QQ");
+
+  const editHtml = renderToStaticMarkup(
+    <PlayerContactSettings
+      contacts={{ qq: "123456789", discordId: null, discordUsername: null }}
+      discordReady={false}
+      variant="chips"
+    />,
+  );
+  expect(editHtml).toContain("Edit QQ number");
+  expect(editHtml).toContain("123456789");
+  expect(editHtml).toContain("Remove QQ");
+  expect(editHtml).toContain("Clear QQ number");
+});
 it("keeps the OCLR card link and compact registration layout without Captain/team badges", () => {
   const html = renderToStaticMarkup(
     <EventPlayers

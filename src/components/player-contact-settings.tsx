@@ -12,6 +12,8 @@ import { DiscordProfileContact } from "./discord-profile-contact";
 import { ContactCopyButton } from "./contact-copy-button";
 import styles from "./player-contacts.module.css";
 
+const validQqPattern = /^[1-9]\d{4,11}$/;
+
 export function PlayerContactSettings({
   contacts,
   discordReady,
@@ -27,6 +29,7 @@ export function PlayerContactSettings({
   const editor = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [savedQq, setSavedQq] = useState(contacts?.qq ?? "");
+  const [draftQq, setDraftQq] = useState(contacts?.qq ?? "");
   const [qqError, setQqError] = useState("");
   const [busy, setBusy] = useState(false);
   const { refreshing, refresh } = usePendingRefresh();
@@ -45,6 +48,10 @@ export function PlayerContactSettings({
     ? tr("Link Discord")
     : tr("Discord linking is unavailable.");
 
+  function closeEditor() {
+    editor.current?.hidePopover();
+  }
+
   async function submit(action: "link" | "unlink" | "qq", qq?: string) {
     setBusy(true);
     setNotice("");
@@ -60,9 +67,13 @@ export function PlayerContactSettings({
         return;
       }
       if (action === "qq") {
-        setSavedQq(qq ?? "");
-        editor.current?.hidePopover();
-        setNotice(tr("QQ contact updated."));
+        const nextQq = qq ?? "";
+        setSavedQq(nextQq);
+        setDraftQq(nextQq);
+        closeEditor();
+        setNotice(
+          nextQq ? tr("QQ contact updated.") : tr("QQ contact removed."),
+        );
       } else {
         setNotice(tr("Discord account unlinked."));
       }
@@ -77,7 +88,37 @@ export function PlayerContactSettings({
       setBusy(false);
     }
   }
+
   const isChips = variant === "chips";
+  const hasSavedQq = savedQq.length > 0;
+  const qqValid = validQqPattern.test(draftQq);
+  const canSave = !pending && draftQq !== savedQq && (draftQq === "" ? hasSavedQq : qqValid);
+
+  function handleQqSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const trimmed = draftQq.trim();
+    if (trimmed === savedQq) {
+      closeEditor();
+      return;
+    }
+    if (!trimmed) {
+      if (hasSavedQq) {
+        void submit("qq", "");
+      } else {
+        setQqError(tr("Enter 5–12 digits starting with 1–9."));
+        input.current?.focus();
+      }
+      return;
+    }
+    if (!validQqPattern.test(trimmed)) {
+      setQqError(tr("Enter 5–12 digits starting with 1–9."));
+      input.current?.focus();
+      return;
+    }
+    void submit("qq", trimmed);
+  }
+
   return (
     <>
       <div
@@ -86,13 +127,13 @@ export function PlayerContactSettings({
         role="group"
         aria-label={tr("Public contact details")}
       >
-        {isChips && !savedQq ? (
+        {isChips && !hasSavedQq ? (
           <button
             type="button"
             popoverTarget="qq-editor"
             className={`${styles.chip} ${styles.chipDashed}`}
-            title={tr("Edit QQ number")}
-            aria-label={tr("Edit QQ number")}
+            title={tr("Add QQ number")}
+            aria-label={tr("Add QQ number")}
           >
             <QqIcon />
             <span>{tr("QQ · Add number")}</span>
@@ -112,7 +153,7 @@ export function PlayerContactSettings({
             >
               <QqIcon />
             </button>
-            {savedQq && (
+            {hasSavedQq && (
               <ContactCopyButton
                 key={savedQq}
                 kind="qq"
@@ -126,39 +167,143 @@ export function PlayerContactSettings({
           id="qq-editor"
           ref={editor}
           popover="auto"
+          noValidate
           className={styles.editor}
           aria-label={tr("QQ number")}
           onToggle={(event) => {
-            if (event.newState === "open" && input.current) {
-              input.current.value = savedQq;
-              input.current.focus();
+            if (event.newState === "open") {
+              setDraftQq(savedQq);
               setQqError("");
+              requestAnimationFrame(() => {
+                input.current?.focus();
+                if (savedQq) input.current?.select();
+              });
             }
           }}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!pending) void submit("qq", input.current?.value.trim() ?? "");
-          }}
+          onSubmit={handleQqSubmit}
         >
-          <label htmlFor="public-qq">{tr("QQ number")}</label>
-          <div className={styles.entry}>
+          <div className={styles.editorHeader}>
+            <label className={styles.editorTitle} htmlFor="public-qq">
+              <span className={styles.editorIcon} aria-hidden="true">
+                <QqIcon />
+              </span>
+              <span>
+                {hasSavedQq ? tr("Edit QQ number") : tr("Add QQ number")}
+              </span>
+            </label>
+            <button
+              type="button"
+              className={styles.editorClose}
+              aria-label={tr("Close")}
+              onClick={closeEditor}
+            >
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          </div>
+          <div
+            className={styles.inputBox}
+            data-invalid={Boolean(qqError) || undefined}
+          >
             <input
               id="public-qq"
               ref={input}
               type="text"
               inputMode="numeric"
-              pattern="[1-9][0-9]{4,11}"
+              autoComplete="off"
+              spellCheck={false}
               maxLength={12}
-              defaultValue={savedQq}
-              aria-describedby="qq-help"
+              placeholder="123456789"
+              value={draftQq}
+              aria-describedby={qqError ? "qq-error qq-help" : "qq-help"}
+              aria-invalid={Boolean(qqError) || undefined}
               disabled={pending}
+              onChange={(event) => {
+                const digits = event.target.value
+                  .replace(/\D+/g, "")
+                  .slice(0, 12);
+                setDraftQq(digits);
+                if (qqError) setQqError("");
+              }}
             />
-            <button disabled={pending}>{tr("Confirm")}</button>
+            {draftQq.length > 0 && (
+              <span className={styles.inputTrailing}>
+                <span
+                  className={styles.digitCount}
+                  data-valid={qqValid || undefined}
+                >
+                  {draftQq.length}/12
+                </span>
+                <button
+                  type="button"
+                  className={styles.clearInput}
+                  aria-label={tr("Clear QQ number")}
+                  disabled={pending}
+                  onClick={() => {
+                    setDraftQq("");
+                    setQqError("");
+                    input.current?.focus();
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+                  </svg>
+                </button>
+              </span>
+            )}
           </div>
-          <p id="qq-help" className="small muted">
-            {tr("Enter 5–12 digits, or clear the field and save to remove QQ.")}
+          {qqError ? (
+            <p id="qq-error" className={styles.editorError} role="alert">
+              {qqError}
+            </p>
+          ) : null}
+          <p id="qq-help" className={styles.editorHelp}>
+            {tr("Shown on your public OCLR profile (5–12 digits).")}
           </p>
-          {qqError && <p role="alert">{qqError}</p>}
+          <div className={styles.editorActions}>
+            {hasSavedQq && (
+              <button
+                type="button"
+                className={styles.editorRemove}
+                disabled={pending}
+                onClick={() => void submit("qq", "")}
+              >
+                {tr("Remove QQ")}
+              </button>
+            )}
+            <div className={styles.editorPrimaryActions}>
+              <button
+                type="button"
+                className={styles.editorCancel}
+                disabled={pending}
+                onClick={closeEditor}
+              >
+                {tr("Cancel")}
+              </button>
+              <button
+                type="submit"
+                className={styles.editorSubmit}
+                disabled={!canSave}
+              >
+                {pending ? tr("Saving…") : tr("Save")}
+              </button>
+            </div>
+          </div>
         </form>
         {contacts?.discordId ? (
           <>
