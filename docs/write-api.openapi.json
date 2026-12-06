@@ -4474,7 +4474,7 @@
                   "type": "boolean"
                 },
                 "report": {
-                  "$ref": "#/components/schemas/Read0523ea24363b"
+                  "$ref": "#/components/schemas/Read9a0c7d94b31c"
                 }
               },
               "required": [
@@ -5085,7 +5085,7 @@
           "additionalProperties": false
         }
       },
-      "Read0523ea24363b": {
+      "Read9a0c7d94b31c": {
         "type": "object",
         "properties": {
           "classificationPolicy": {
@@ -5101,8 +5101,16 @@
             "type": "string"
           },
           "policy": {
-            "type": "string",
-            "const": "yumu-mra-v1"
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "yumu-mra-v1"
+              },
+              {
+                "type": "string",
+                "const": "yumu-mra-v4"
+              }
+            ]
           },
           "gameCount": {
             "type": "number"
