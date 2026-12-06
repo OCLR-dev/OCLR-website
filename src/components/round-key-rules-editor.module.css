@@ -28,8 +28,9 @@
   flex-shrink: 0;
 }
 
-.toolbarBtn {
+.editor button.toolbarBtn.toolbarBtn {
   min-height: 2.15rem;
+  min-block-size: 2.15rem;
   padding: 0.32rem 0.78rem;
   border-radius: 0.54rem;
   font-size: 0.8rem;
@@ -187,10 +188,12 @@
   flex-shrink: 0;
 }
 
-.iconBtn {
+.editor button.iconBtn.iconBtn {
   display: inline-grid;
   place-items: center;
   min-width: 2.05rem;
+  min-height: 2.2rem;
+  min-block-size: 2.2rem;
   height: 2.2rem;
   padding: 0 0.42rem;
   border-radius: 0.48rem;
@@ -199,25 +202,30 @@
   color: var(--site-secondary-text, var(--site-foreground));
   font-size: 0.8rem;
   font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
   cursor: pointer;
 }
 
-.iconBtn:is(:hover, :focus-visible):not(:disabled) {
+.editor button.iconBtn.iconBtn:is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--site-accent);
   background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
+  box-shadow: none;
+  transform: none;
 }
 
-.iconBtn:disabled {
+.editor button.iconBtn.iconBtn:disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }
 
-.deleteBtn {
+.editor button.iconBtn.deleteBtn {
   color: var(--site-danger, #dc2626);
 }
 
-.deleteBtn:is(:hover, :focus-visible):not(:disabled) {
+.editor button.iconBtn.deleteBtn:is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--site-danger, #dc2626);
   background: color-mix(in srgb, var(--site-danger, #dc2626) 10%, var(--site-surface));
   color: var(--site-danger, #dc2626);

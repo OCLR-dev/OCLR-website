@@ -62,7 +62,7 @@ export function RefereeKeyRulesWidget({
       }
       copyTimerRef.current = window.setTimeout(() => {
         setCopiedId((current) => (current === item.id ? null : current));
-      }, 1800);
+      }, 1500);
     } catch {
       setCopyFailed(true);
     }
@@ -97,30 +97,29 @@ export function RefereeKeyRulesWidget({
           <div className={styles.body}>
             {items.length > 0 ? (
               <ol className={styles.list}>
-                {items.map((item, index) => {
+                {items.map((item) => {
                   const copied = copiedId === item.id;
                   return (
-                    <li key={item.id} className={styles.item}>
-                      <div className={styles.itemHead}>
-                        <div className={styles.itemMeta}>
-                          <span className={styles.itemIndex} aria-hidden="true">
-                            {index + 1}
-                          </span>
-                          <span className={styles.itemTitle}>{item.title}</span>
-                        </div>
-                        <button
-                          type="button"
-                          className={styles.copyBtn}
-                          data-copied={copied ? "true" : undefined}
-                          aria-label={tr("Copy rule {title}", {
-                            title: item.title,
-                          })}
-                          onClick={() => copyItem(item)}
-                        >
-                          {copied ? tr("Copied") : tr("Copy")}
-                        </button>
-                      </div>
-                      <p className={styles.itemContent}>{item.content}</p>
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={styles.rowBtn}
+                        data-copied={copied ? "true" : undefined}
+                        aria-label={tr("Copy rule {title}", {
+                          title: item.title,
+                        })}
+                        onClick={() => copyItem(item)}
+                      >
+                        <span className={styles.itemTitle} title={item.title}>
+                          {item.title}
+                        </span>
+                        <span className={styles.itemContent}>
+                          {item.content}
+                        </span>
+                        <span className={styles.rowHint} aria-hidden="true">
+                          {copied ? `${tr("Copied")} ✓` : tr("Copy")}
+                        </span>
+                      </button>
                     </li>
                   );
                 })}
@@ -141,6 +140,12 @@ export function RefereeKeyRulesWidget({
               {copiedId ? tr("Copied") : ""}
             </span>
           </div>
+          {items.length > 0 && (
+            <div className={styles.footerHint}>
+              <span>{tr("Click a rule to copy")}</span>
+              <span>{`Esc · ${tr("Collapse")}`}</span>
+            </div>
+          )}
         </section>
       )}
       <button
@@ -152,12 +157,12 @@ export function RefereeKeyRulesWidget({
         onClick={() => setOpen((value) => !value)}
       >
         <svg
-          width="16"
-          height="16"
+          width="14"
+          height="14"
           viewBox="0 0 20 20"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
@@ -174,12 +179,12 @@ export function RefereeKeyRulesWidget({
         </span>
         <svg
           className={styles.chevron}
-          width="14"
-          height="14"
+          width="12"
+          height="12"
           viewBox="0 0 16 16"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
