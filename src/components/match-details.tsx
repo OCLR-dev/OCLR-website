@@ -1,38 +1,60 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
+import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { formatDate } from "@/lib/editions";
-import { mappoolDisplayName } from "@/lib/mappool-label";
+import { cachedImageUrl } from "@/lib/osu-image-urls";
 import type { MatchDetailGame, MatchDetails } from "@/lib/match-details-model";
 import { modCategoryFromLabel } from "@/lib/mod-category";
-import { PlayerRatings } from "./player-ratings";
+import { getModInfo } from "@/lib/mod-colors";
+import { playGradeFor } from "@/lib/match-standouts-model";
+import { gradeGradient, gradeInk } from "@/lib/grade-colors";
+import { MapCardBand } from "./map-card-band";
+import { Avatar } from "./avatar";
+import { InfoHint } from "./info-hint";
+import { MatchRatings } from "./match-ratings";
 import styles from "./match-details.module.css";
+import playerStatsStyles from "./player-match-stats.module.css";
 
 function MapResultSummary({
   game,
   index,
-  slug,
   teamNames,
   timeZone,
   exhibition,
-  historical,
   mpRecordOnly,
 }: {
   game: MatchDetailGame;
   index: number;
-  slug: string;
   teamNames: readonly [string, string];
   timeZone: string;
   exhibition: boolean;
-  historical: boolean;
   mpRecordOnly: boolean;
 }) {
   const tr = useAppTranslations();
   const number = (value: number | null) =>
     value === null ? tr("Not recorded") : value.toLocaleString(tr.locale);
   const date = (value: string | null) =>
-    value ? formatDate(value, timeZone, tr.locale) : tr("Not recorded");
+    value && Number.isFinite(Date.parse(value))
+      ? formatDate(value, timeZone, tr.locale)
+      : tr("Not finished");
+  const elapsed =
+    game.startTime && game.endTime
+      ? Date.parse(game.endTime) - Date.parse(game.startTime)
+      : NaN;
+  const seconds =
+    Number.isFinite(elapsed) && elapsed >= 0 ? Math.round(elapsed / 1000) : null;
+  const duration =
+    seconds === null
+      ? tr("Not finished")
+      : seconds < 60
+        ? tr("{count, plural, one {# second} other {# seconds}}", {
+            count: seconds,
+          })
+        : tr("{count, plural, one {# minute} other {# minutes}}", {
+            count: Math.round(seconds / 60),
+          });
   const [first, second] = game.effectiveTotals;
   const complete = first !== null && second !== null;
   const winner =
@@ -42,9 +64,19 @@ function MapResultSummary({
         : 1
       : -1;
   const sum = complete ? first + second : 0;
+  // Emphasise the gap: split the bar by score^1.5 while the totals stay literal.
+  const weightedHome = complete ? Math.pow(first!, 1.5) : 0;
+  const weightedAway = complete ? Math.pow(second!, 1.5) : 0;
+  const weightedSum = weightedHome + weightedAway;
   const homePct =
-    sum > 0 ? Math.max(8, Math.min(92, (first! / sum) * 100)) : 50;
+    weightedSum > 0
+      ? Math.max(8, Math.min(92, (weightedHome / weightedSum) * 100))
+      : 50;
   const margin = complete && first !== second ? Math.abs(first - second) : null;
+  const marginLabel =
+    margin !== null
+      ? tr("Margin +{value}", { value: margin.toLocaleString(tr.locale) })
+      : null;
   const slot = game.poolSlot;
   const slotMod = modCategoryFromLabel(slot?.slot);
 
@@ -53,23 +85,29 @@ function MapResultSummary({
       <header className={styles.mapHeader}>
         <div className={styles.mapContext}>
           <span className={styles.mapIndex}>
-            {tr("MAP ")}
-            {String(index + 1).padStart(2, "0")}
+            {tr("Game {value0}", {
+              value0: `#${index + 1} ${game.gameId}`,
+            })}
           </span>
-          {slot && (
-            <Link
-              className={`${styles.modBadge} ${styles.poolSlot}`}
-              data-mod={slotMod}
-              href={`/tournaments/${slug}/mappools?pool=${encodeURIComponent(slot.poolId)}#${encodeURIComponent(slot.anchor)}`}
-            >
-              <strong>{slot.slot}</strong>{" "}
-              {historical
-                ? mappoolDisplayName(tr, slot.poolName, slot.poolId)
-                : slot.poolName}{" "}
-              <span aria-hidden="true">↗</span>
-            </Link>
-          )}
           {game.exMode && <span className="badge">{tr("EX mode")}</span>}
+          <div className={styles.mapMeta}>
+            <span className={styles.mapSettings}>
+              <span className="sr-only">{tr("Settings")}: </span>
+              {game.teamType ?? tr("Not recorded")} ·{" "}
+              {game.scoringType ?? tr("Not recorded")}
+            </span>
+            <span className={styles.mapDuration}>
+              <span className="sr-only">{tr("Start time")}: </span>
+              {date(game.startTime)}
+            </span>
+            <span
+              className={styles.mapDuration}
+              title={`${date(game.startTime)} → ${date(game.endTime)}`}
+            >
+              <span className="sr-only">{tr("Game duration")}: </span>
+              {duration}
+            </span>
+          </div>
           {!mpRecordOnly && (
             <span
               className={styles.mapStatus}
@@ -78,48 +116,30 @@ function MapResultSummary({
               {game.included
                 ? exhibition
                   ? tr("Included in exhibition result")
-                  : tr("Included in official result")
+                  : tr("validated_result")
                 : exhibition
                   ? tr("Excluded from exhibition result")
                   : tr("Excluded from official result")}
             </span>
           )}
         </div>
-        <div className={styles.mapTitleRow}>
-          <div className={styles.mapTitleBlock}>
-            <h3>
-              {game.beatmap?.artist ? `${game.beatmap.artist} — ` : ""}
-              {game.beatmap?.title ?? tr("Beatmap unavailable")}
-            </h3>
-            <div className={styles.mapContext}>
-              <span className={styles.diffChip}>
-                {game.beatmap?.difficulty ?? tr("Not recorded")}
-              </span>
-            </div>
-          </div>
-          {game.beatmapId && (
-            <a
-              className={styles.beatmapLink}
-              href={`https://osu.ppy.sh/beatmaps/${game.beatmapId}`}
-              rel="noreferrer"
-            >
-              {tr("osu! beatmap")} ↗
-            </a>
-          )}
-        </div>
+        <MapCardBand
+          className={styles.mapBeatmap}
+          id={`beatmap-${game.mpId}-${game.gameId}`}
+          dataCategory={slotMod ?? ""}
+          slot={slot?.slot ?? `${tr("MAP ")}${String(index + 1).padStart(2, "0")}`}
+          title={game.beatmap?.title ?? tr("Beatmap unavailable")}
+          artist={game.beatmap?.artist}
+          difficulty={game.beatmap?.difficulty ?? tr("Not recorded")}
+          beatmapId={game.beatmapId}
+          setId={game.beatmap?.setId}
+          openLabel={tr("osu! beatmap")}
+          showMode={false}
+          showStats={false}
+        />
       </header>
       {!mpRecordOnly && (
         <section className={styles.reviewedTotals}>
-          <div className={styles.reviewedHeader}>
-            <h4>{tr("Reviewed totals")}</h4>
-            {game.included && margin !== null && (
-              <span className={styles.marginPill}>
-                {tr("Margin +{value}", {
-                  value: margin.toLocaleString(tr.locale),
-                })}
-              </span>
-            )}
-          </div>
           {game.included ? (
             <>
               <dl className={styles.teamTotals}>
@@ -144,15 +164,34 @@ function MapResultSummary({
                 ))}
               </dl>
               {complete && sum > 0 && (
-                <div className={styles.h2hBar} aria-hidden="true">
-                  <div
-                    className={styles.h2hBarHome}
-                    style={{ width: `${homePct}%` }}
-                  />
-                  <div
-                    className={styles.h2hBarAway}
-                    style={{ width: `${100 - homePct}%` }}
-                  />
+                <div className={styles.h2hBar}>
+                  {[styles.h2hBarHome, styles.h2hBarAway].map(
+                    (className, teamIndex) => (
+                      <div
+                        key={teamIndex}
+                        className={className}
+                        style={{
+                          width: `${teamIndex === 0 ? homePct : 100 - homePct}%`,
+                        }}
+                      >
+                        {teamIndex !== winner && marginLabel !== null && (
+                          <span className={styles.marginPill} title={marginLabel}>
+                            {marginLabel}
+                          </span>
+                        )}
+                      </div>
+                    ),
+                  )}
+                  <span
+                    className={playerStatsStyles.seam}
+                    style={{ left: `${homePct}%` }}
+                    aria-hidden="true"
+                  >
+                    <span className={playerStatsStyles.spark} />
+                    <span className={playerStatsStyles.spark} />
+                    <span className={playerStatsStyles.spark} />
+                    <span className={playerStatsStyles.spark} />
+                  </span>
                 </div>
               )}
               {!complete || first === second ? (
@@ -167,55 +206,6 @@ function MapResultSummary({
           )}
         </section>
       )}
-      <details className={styles.mpDetails} open={mpRecordOnly || undefined}>
-        <summary>{tr("Original MP and game details")}</summary>
-        <dl className="detail-list">
-          <div>
-            <dt>{tr("Actual MP totals")}</dt>
-            <dd>
-              {teamNames[0]}: {number(game.rawTotals[0])} · {teamNames[1]}:{" "}
-              {number(game.rawTotals[1])}
-            </dd>
-          </div>
-          <div>
-            <dt>{tr("Settings")}</dt>
-            <dd>
-              {game.modsKnown
-                ? game.mods.join(" / ") || "NM"
-                : tr("Not recorded")}{" "}
-              · {game.mode ?? tr("Not recorded")} ·{" "}
-              {game.teamType ?? tr("Not recorded")} ·{" "}
-              {game.scoringType ?? tr("Not recorded")}
-            </dd>
-          </div>
-          <div>
-            <dt>{tr("Time")}</dt>
-            <dd>
-              {date(game.startTime)} → {date(game.endTime)}
-            </dd>
-          </div>
-          <div>
-            <dt>{tr("Source")}</dt>
-            <dd>
-              {game.offline ? (
-                <>
-                  {tr("Offline source")}
-                  {game.sourceLabel ? <> · {game.sourceLabel}</> : null}
-                </>
-              ) : (
-                <a
-                  className="text-link"
-                  href={`https://osu.ppy.sh/community/matches/${game.mpId}`}
-                  rel="noreferrer"
-                >
-                  MP #{game.mpId}
-                </a>
-              )}{" "}
-              · {tr("Game {value0}", { value0: game.gameId })}
-            </dd>
-          </div>
-        </dl>
-      </details>
     </div>
   );
 }
@@ -227,6 +217,9 @@ export function MatchDetailsView({
   timeZone,
   historical = false,
   mpRecordOnly = false,
+  excludedPlayerIds = [],
+  ratingContent,
+  bans = [],
 }: {
   details: MatchDetails | null;
   slug: string;
@@ -234,12 +227,18 @@ export function MatchDetailsView({
   timeZone: string;
   historical?: boolean;
   mpRecordOnly?: boolean;
+  excludedPlayerIds?: number[];
+  ratingContent?: ReactNode;
+  bans?: readonly {
+    teamId: string;
+    beatmapId: number;
+    category: string;
+    slot?: string;
+    order?: number;
+  }[];
 }) {
   const tr = useAppTranslations();
-  const [scorecardsState, setScorecardsState] = useState<{
-    mode: "default" | "expanded" | "collapsed";
-    generation: number;
-  }>({ mode: "default", generation: 0 });
+  const [scoresOpen, setScoresOpen] = useState<boolean | null>(null);
   const exhibition = teams.some((t) => t.exhibition);
   const number = (value: number | null | undefined) =>
     value == null ? tr("Not recorded") : value.toLocaleString(tr.locale);
@@ -248,154 +247,222 @@ export function MatchDetailsView({
   if (!details)
     return (
       <section className="section-space stack">
-        <h2>{tr("Played maps")}</h2>
+        <h2>{tr("Scoreboard")}</h2>
         <p role="status" className="notice">
           {tr("Match details unavailable.")}
         </p>
       </section>
     );
   const wins = [0, 0];
-  for (const game of details.games.filter((g) => g.included)) {
-    const [a, b] = game.effectiveTotals;
-    if (a !== null && b !== null && a !== b) wins[a > b ? 0 : 1]++;
-  }
-  const allOpen =
-    scorecardsState.mode === "expanded" ||
-    (scorecardsState.mode === "default" &&
-      details.games.every((g) => mpRecordOnly || g.included));
-
+  const scoresOpenFor = (game: MatchDetailGame) =>
+    scoresOpen ?? (mpRecordOnly || game.included);
+  const gamesWithScores = details.games.filter((game) => game.scores.length);
+  const allScoresOpen =
+    gamesWithScores.length > 0 && gamesWithScores.every(scoresOpenFor);
+  const timelineGames = details.games.map((game) => {
+    const [first, second] = game.effectiveTotals;
+    const complete = first !== null && second !== null;
+    const winnerIndex =
+      !mpRecordOnly && game.included && complete && first !== second
+        ? first > second
+          ? 0
+          : 1
+        : -1;
+    if (winnerIndex !== -1) wins[winnerIndex]++;
+    return {
+      game,
+      winnerIndex,
+      homeWins: wins[0],
+      awayWins: wins[1],
+      margin: complete ? Math.abs(first - second) : null,
+    };
+  });
   return (
     <>
-      <section
-        className={`section-space ${styles.details}`}
-        aria-label={tr("Played maps")}
-      >
-        <div className={styles.overviewCard}>
-          <div className={styles.overviewTop}>
-            <div className={styles.overviewTitleGroup}>
-              <h2>{tr("Played maps")}</h2>
-              {!mpRecordOnly && (
-                <p className={styles.reviewedWins}>
-                  {tr("Reviewed played-map wins")}: {team(details.teamIds[0])}{" "}
-                  {wins[0]} : {wins[1]} {team(details.teamIds[1])}
-                </p>
-              )}
-            </div>
-            <div className={styles.overviewTools}>
-              {details.games.length > 1 && (
-                <button
-                  type="button"
-                  className={styles.toolBtn}
-                  onClick={() =>
-                    setScorecardsState((prev) => ({
-                      mode: allOpen ? "collapsed" : "expanded",
-                      generation: prev.generation + 1,
-                    }))
-                  }
-                >
-                  {allOpen
-                    ? tr("Collapse all scorecards")
-                    : tr("Expand all scorecards")}
-                </button>
-              )}
-              {!mpRecordOnly && (
-                <a className={styles.toolLink} href="#section-match-rating">
-                  {tr("Jump to Match Rating")} {"↓"}
-                </a>
-              )}
-            </div>
-          </div>
-
-          {details.technicalAdjudication && (
+      {!mpRecordOnly && (
+        <section
+          id="section-match-rating"
+          className={styles.ratingCard}
+          aria-label={tr("Match Rating")}
+        >
+          {exhibition ? (
             <p className="notice">
-              {tr("Technical adjudication; recorded series score")}
+              {tr(
+                "Exhibition results do not count toward official standings or career history.",
+              )}
+            </p>
+          ) : details.rating ? (
+            (ratingContent ?? (
+              <MatchRatings
+                details={details}
+                teams={teams}
+                slug={slug}
+                excludedPlayerIds={excludedPlayerIds}
+              />
+            ))
+          ) : (
+            <p role="status" className="notice">
+              {tr("Rating unavailable; approved score data needs review.")}
             </p>
           )}
-
-          {details.sources.length > 0 && (
-            <ul className={styles.sourceList}>
-              {details.sources.map((s) => (
-                <li key={s.mpId}>
-                  {s.offline ? (
-                    <>
-                      {tr("Offline source")}
-                      {s.label ? <> · {s.label}</> : null}
-                    </>
-                  ) : (
-                    <a
-                      className="text-link"
-                      href={`https://osu.ppy.sh/community/matches/${s.mpId}`}
-                      rel="noreferrer"
-                    >
-                      MP #{s.mpId}
-                    </a>
-                  )}
-                  {!s.complete && <> · {tr("Partial source")}</>}
-                </li>
-              ))}
-            </ul>
+        </section>
+      )}
+      <section
+        className={`spaced ${styles.details}`}
+        aria-labelledby="match-details-heading"
+      >
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle} id="match-details-heading">
+            {tr("Scoreboard")}
+          </h2>
+          {bans.length > 0 && (
+            <div className={styles.sectionBans}>
+              {details.teamIds.map((teamId, index) => {
+                const teamBans = bans.filter((ban) => ban.teamId === teamId);
+                return (
+                  <span className={styles.banGroup} key={teamId}>
+                    <span className={styles.banLabel}>
+                      {index === 0
+                        ? tr("red_bans_label")
+                        : tr("blue_bans_label")}
+                    </span>
+                    {teamBans.length > 0 ? (
+                      teamBans.map((ban, banIndex) => {
+                        const slot = ban.slot ?? ban.category;
+                        return (
+                          <span
+                            key={`${ban.beatmapId}:${banIndex}`}
+                            className={styles.modBadge}
+                            data-mod={modCategoryFromLabel(slot)}
+                          >
+                            {slot}
+                          </span>
+                        );
+                      })
+                    ) : (
+                      <span className={styles.banNone}>—</span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
           )}
-
-          {details.games.length > 0 && (
-            <nav
-              className={styles.timeline}
-              aria-label={tr("Played maps timeline")}
-            >
-              {details.games.map((g, i) => {
-                const [first, second] = g.effectiveTotals;
-                const winnerIndex =
-                  !mpRecordOnly &&
-                  g.included &&
-                  first !== null &&
-                  second !== null &&
-                  first !== second
-                    ? first > second
-                      ? 0
-                      : 1
-                    : -1;
+        </div>
+        {details.games.length > 0 && (
+          <nav
+            className={styles.timeline}
+            aria-label={tr("Played maps timeline")}
+          >
+            {timelineGames.map(
+              ({ game: g, winnerIndex, homeWins, awayWins, margin }, i) => {
                 const slotText = g.poolSlot?.slot ?? `#${i + 1}`;
                 const slotMod = modCategoryFromLabel(g.poolSlot?.slot);
+                const cover = beatmapListCoverUrl(g.beatmap?.setId);
+                const winnerSide =
+                  winnerIndex === 0
+                    ? "home"
+                    : winnerIndex === 1
+                      ? "away"
+                      : undefined;
+                const showScore =
+                  !mpRecordOnly && g.included && margin !== null;
+                const marginText =
+                  margin === null
+                    ? ""
+                    : margin.toLocaleString("en-US").replaceAll(",", "'");
                 const subText = mpRecordOnly
                   ? (g.beatmap?.title ??
                     tr("Game {value0}", { value0: g.gameId }))
                   : !g.included
                     ? tr("Excluded")
-                    : winnerIndex === 0
-                      ? team(details.teamIds[0])
-                      : winnerIndex === 1
-                        ? team(details.teamIds[1])
-                        : tr("Tied");
+                    : margin === null
+                      ? tr("Not recorded")
+                      : tr("Tied");
                 return (
                   <a
                     key={`${g.mpId}:${g.gameId}`}
                     className={styles.timelineChip}
                     href={`#game-${g.gameId}`}
+                    data-winner={winnerSide}
+                    data-tied={showScore && margin === 0 ? "true" : undefined}
                   >
+                    <span
+                      className={styles.timelineArt}
+                      style={
+                        cover
+                          ? {
+                              backgroundImage: `url("${cachedImageUrl(cover)}")`,
+                            }
+                          : undefined
+                      }
+                      aria-hidden="true"
+                    />
                     <span className={styles.timelineTop}>
-                      <span>{`#${String(i + 1).padStart(2, "0")}`}</span>
+                      <span className={styles.modBadge} data-mod={slotMod}>
+                        {`#${i + 1}`}
+                      </span>
                       <span className={styles.modBadge} data-mod={slotMod}>
                         {slotText}
                       </span>
                     </span>
-                    <span className={styles.timelineSub}>{subText}</span>
-                    <span
-                      className={styles.timelineBar}
-                      data-winner={
-                        winnerIndex === 0
-                          ? "home"
-                          : winnerIndex === 1
-                            ? "away"
-                            : undefined
-                      }
-                      aria-hidden="true"
-                    />
+                    {showScore ? (
+                      <>
+                        <span className={styles.timelineScore}>
+                          <span data-side="home">{homeWins}</span>
+                          <span>-</span>
+                          <span data-side="away">{awayWins}</span>
+                        </span>
+                        {winnerSide ? (
+                          <span className={styles.timelineMargin}>
+                            <span className="sr-only">
+                              {tr("Winner")}:{" "}
+                              {team(details.teamIds[winnerIndex])} ·{" "}
+                              {tr("Margin +{value}", { value: marginText })}
+                            </span>
+                            <span
+                              className={styles.timelineMarginValue}
+                              aria-hidden="true"
+                            >
+                              <span className={styles.timelineTriangle}>
+                                {winnerIndex === 0 ? "◀" : "▶"}
+                              </span>
+                              {marginText}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className={styles.timelineNote}>{subText}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className={styles.timelineSub}>{subText}</span>
+                    )}
                   </a>
                 );
-              })}
-            </nav>
+              },
+            )}
+          </nav>
+        )}
+      </section>
+      <section
+        className={`spaced ${styles.details}`}
+        aria-labelledby="matchup-details-heading"
+      >
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle} id="matchup-details-heading">
+            {tr("round_section_title")}
+          </h2>
+          {gamesWithScores.length > 0 && (
+            <button
+              type="button"
+              className={styles.scoresToggle}
+              onClick={() => setScoresOpen(!allScoresOpen)}
+            >
+              {allScoresOpen
+                ? tr("collapse_all_scores")
+                : tr("expand_all_scores")}
+            </button>
           )}
         </div>
-
         {!details.games.length && (
           <p>
             {mpRecordOnly
@@ -411,11 +478,6 @@ export function MatchDetailsView({
                 : max,
             0,
           );
-          const defaultOpen = mpRecordOnly || g.included;
-          const detailsOpen =
-            scorecardsState.mode === "default"
-              ? defaultOpen
-              : scorecardsState.mode === "expanded";
           return (
             <article
               className={`panel ${styles.mapCard}`}
@@ -426,11 +488,9 @@ export function MatchDetailsView({
               <MapResultSummary
                 game={g}
                 index={i}
-                slug={slug}
                 teamNames={[team(details.teamIds[0]), team(details.teamIds[1])]}
                 timeZone={timeZone}
                 exhibition={exhibition}
-                historical={historical}
                 mpRecordOnly={mpRecordOnly}
               />
               {g.rosterMapping && (
@@ -462,9 +522,8 @@ export function MatchDetailsView({
                 </p>
               ) : (
                 <details
-                  key={scorecardsState.generation}
                   className={styles.scoresDisclosure}
-                  open={detailsOpen}
+                  open={scoresOpenFor(g)}
                 >
                   <summary>{tr("Player scores")}</summary>
                   <div
@@ -474,28 +533,24 @@ export function MatchDetailsView({
                     aria-label={`${tr("Game {value0}", { value0: g.gameId })} · ${tr("Player scores; scroll horizontally")}`}
                   >
                     <table className={styles.scores}>
-                      <caption>
-                        {mpRecordOnly
-                          ? tr("Recorded MP scores")
-                          : tr("Actual MP scores and reviewed contribution")}
-                      </caption>
+                      {mpRecordOnly && (
+                        <caption>{tr("Recorded MP scores")}</caption>
+                      )}
                       <thead>
                         <tr>
                           <th scope="col">{tr("Player")}</th>
-                          <th scope="col">{tr("Team")}</th>
-                          <th scope="col">{tr("Lobby team / slot")}</th>
                           <th scope="col">{tr("Score")}</th>
-                          {!mpRecordOnly && (
-                            <th scope="col">{tr("Reviewed score")}</th>
-                          )}
                           {g.scores.some(
                             (s) => (s.statisticsMultiplier ?? 1) !== 1,
                           ) && <th scope="col">{tr("Statistics score")}</th>}
                           <th scope="col">{tr("Accuracy")}</th>
                           <th scope="col">{tr("Combo")}</th>
+                          <th scope="col">{tr("lobby_team_header")}</th>
+                          <th scope="col">{tr("lobby_slot_header")}</th>
+                          <th scope="col">{tr("Status")}</th>
                           <th scope="col">300 / 100 / 50 / {tr("Miss")}</th>
-                          <th scope="col">{tr("Mods")}</th>
-                          <th scope="col">{tr("Pass / fail")}</th>
+                          <th scope="col">{tr("standout_mods")}</th>
+                          <th scope="col">{tr("Grade")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -506,6 +561,7 @@ export function MatchDetailsView({
                             topEffective > 0 &&
                             s.included &&
                             s.effectiveTotal === topEffective;
+                          const grade = playGradeFor(g, s);
                           return (
                             <tr
                               key={`${s.osuId}:${index}`}
@@ -516,50 +572,77 @@ export function MatchDetailsView({
                               }
                             >
                               <th scope="row">
-                                {exhibition ? (
-                                  <a
-                                    className="text-link"
-                                    href={`https://osu.ppy.sh/users/${s.osuId}`}
-                                    rel="noreferrer"
-                                  >
-                                    {s.username}
-                                  </a>
-                                ) : (
-                                  <Link
-                                    className="text-link"
-                                    href={`/players/${s.osuId}?edition=${slug}`}
-                                  >
-                                    {s.username}
-                                  </Link>
-                                )}
-                                {isTop && (
-                                  <span className={styles.topScoreBadge}>
-                                    {"TOP"}
+                                <div className={styles.scorePlayer}>
+                                  <span className={styles.scorePlayerAvatar}>
+                                    <Avatar
+                                      osuId={s.osuId}
+                                      username={s.username}
+                                    />
+                                    {isTop && (
+                                      <span className={styles.topScoreBadge}>
+                                        {"TOP"}
+                                      </span>
+                                    )}
                                   </span>
-                                )}
-                                {s.mapping === "substitution" && (
-                                  <span className="small">
-                                    {" "}
-                                    · {tr("Substitute")}
-                                  </span>
-                                )}
+                                  <div className={styles.scorePlayerName}>
+                                    {exhibition ? (
+                                      <a
+                                        href={`https://osu.ppy.sh/users/${s.osuId}`}
+                                        rel="noreferrer"
+                                      >
+                                        {s.username}
+                                      </a>
+                                    ) : (
+                                      <Link
+                                        href={`/players/${s.osuId}?edition=${slug}`}
+                                      >
+                                        {s.username}
+                                      </Link>
+                                    )}
+                                    {s.mapping === "substitution" && (
+                                      <span className="small">
+                                        {tr("Substitute")}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
                               </th>
-                              <td>
-                                {s.teamId &&
-                                teams.some(
-                                  (t) => t.id === s.teamId && t.exhibition,
-                                ) ? (
-                                  team(s.teamId)
-                                ) : s.teamId ? (
-                                  <Link
-                                    className="text-link"
-                                    href={`/tournaments/${slug}/teams/${s.teamId}`}
-                                  >
-                                    {team(s.teamId)}
-                                  </Link>
-                                ) : (
-                                  tr("Unresolved")
-                                )}
+                              <td className={styles.valueCell}>
+                                <span className={styles.scoreCell}>
+                                  {!mpRecordOnly &&
+                                    s.included &&
+                                    s.total !== s.effectiveTotal && (
+                                      <InfoHint label={tr("score_review_note")}>
+                                        {tr("Original score")}:{" "}
+                                        {number(s.total)} ·{" "}
+                                        {tr("Reviewed score")}:{" "}
+                                        {number(s.effectiveTotal)}
+                                      </InfoHint>
+                                    )}
+                                  {mpRecordOnly
+                                    ? number(s.total)
+                                    : s.included
+                                      ? number(s.effectiveTotal)
+                                      : tr("Not applicable")}
+                                </span>
+                              </td>
+                              {g.scores.some(
+                                (row) => (row.statisticsMultiplier ?? 1) !== 1,
+                              ) && (
+                                <td className={styles.valueCell}>
+                                  {number(s.statisticsTotal)}
+                                  {(s.statisticsMultiplier ?? 1) !== 1 && (
+                                    <span className="small muted">{` · EZ × ${s.statisticsMultiplier}`}</span>
+                                  )}
+                                </td>
+                              )}
+                              <td className={styles.valueCell}>
+                                {s.accuracy === null
+                                  ? tr("Not recorded")
+                                  : `${(s.accuracy * 100).toFixed(2)}%`}
+                              </td>
+                              <td className={styles.valueCell}>
+                                {number(s.combo)}
                               </td>
                               <td>
                                 <span className={styles.lobbyTeam}>
@@ -570,33 +653,21 @@ export function MatchDetailsView({
                                       : s.lobbyTeam === "none"
                                         ? tr("No team")
                                         : tr("Not recorded")}
-                                </span>{" "}
-                                / {number(s.slot)}
+                                </span>
                               </td>
-                              <td>{number(s.total)}</td>
-                              {!mpRecordOnly && (
-                                <td>
-                                  {s.included
-                                    ? number(s.effectiveTotal)
-                                    : tr("Not applicable")}
-                                </td>
-                              )}
-                              {g.scores.some(
-                                (row) => (row.statisticsMultiplier ?? 1) !== 1,
-                              ) && (
-                                <td>
-                                  {number(s.statisticsTotal)}
-                                  {(s.statisticsMultiplier ?? 1) !== 1 && (
-                                    <span className="small muted">{` · EZ × ${s.statisticsMultiplier}`}</span>
-                                  )}
-                                </td>
-                              )}
+                              <td>{number(s.slot)}</td>
                               <td>
-                                {s.accuracy === null
-                                  ? tr("Not recorded")
-                                  : `${(s.accuracy * 100).toFixed(2)}%`}
+                                {s.passed === null ? (
+                                  tr("Not recorded")
+                                ) : (
+                                  <span
+                                    className={styles.passBadge}
+                                    data-passed={s.passed}
+                                  >
+                                    {s.passed ? tr("Pass") : tr("Fail")}
+                                  </span>
+                                )}
                               </td>
-                              <td>{number(s.combo)}</td>
                               <td>
                                 {[
                                   s.hits?.great,
@@ -610,37 +681,43 @@ export function MatchDetailsView({
                               <td>
                                 {!s.modsKnown ? (
                                   tr("Not recorded")
-                                ) : s.mods.length === 0 ? (
-                                  <span
-                                    className={styles.modChip}
-                                    data-mod="NM"
-                                  >
-                                    {"NM"}
-                                  </span>
                                 ) : (
                                   <span className={styles.modChipGroup}>
-                                    {s.mods.map((mod, modIdx) => (
-                                      <span
-                                        key={`${mod}:${modIdx}`}
-                                        className={styles.modChip}
-                                        data-mod={modCategoryFromLabel(mod)}
-                                      >
-                                        {mod}
-                                      </span>
-                                    ))}
+                                    {(s.mods.length ? s.mods : ["NM"]).map(
+                                      (mod, modIdx) => {
+                                        const info = getModInfo(mod);
+                                        return (
+                                          <span
+                                            key={`${mod}:${modIdx}`}
+                                            className={styles.modChip}
+                                            style={{
+                                              background: info.bg,
+                                              color: info.color,
+                                            }}
+                                            title={info.name}
+                                          >
+                                            {mod}
+                                          </span>
+                                        );
+                                      },
+                                    )}
                                   </span>
                                 )}
                               </td>
                               <td>
-                                {s.passed === null ? (
-                                  tr("Not recorded")
-                                ) : (
+                                {grade ? (
                                   <span
-                                    className={styles.passBadge}
-                                    data-passed={s.passed}
+                                    className={styles.playGrade}
+                                    style={{
+                                      backgroundImage: gradeGradient(grade),
+                                      color: gradeInk(grade),
+                                    }}
+                                    aria-label={`${tr("Grade")} ${grade}`}
                                   >
-                                    {s.passed ? tr("Pass") : tr("Fail")}
+                                    {grade}
                                   </span>
+                                ) : (
+                                  <span className="muted">—</span>
                                 )}
                               </td>
                             </tr>
@@ -649,60 +726,12 @@ export function MatchDetailsView({
                       </tbody>
                     </table>
                   </div>
-                  {g.scores.some((s) =>
-                    Object.values(s.providerScores).some((v) => v !== null),
-                  ) && (
-                    <details className={styles.providerDetails}>
-                      <summary>
-                        {tr("Additional provider score values")}
-                      </summary>
-                      <ul>
-                        {g.scores.map((s, index) => (
-                          <li key={`${s.osuId}:${index}`}>
-                            {s.username}
-                            {" · score: "}
-                            {number(s.providerScores.score)}
-                            {" · legacy_total_score: "}
-                            {number(s.providerScores.legacy)}
-                            {" · total_score: "}
-                            {number(s.providerScores.total)}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
                 </details>
               )}
             </article>
           );
         })}
       </section>
-      {!mpRecordOnly && (
-        <section
-          id="section-match-rating"
-          className={`section-space ${styles.ratingCard}`}
-        >
-          <h2>{tr("Match Rating")}</h2>
-          {exhibition ? (
-            <p className="notice">
-              {tr(
-                "Exhibition results do not count toward official standings or career history.",
-              )}
-            </p>
-          ) : details.rating ? (
-            <PlayerRatings
-              report={details.rating}
-              slug={slug}
-              historical={historical}
-              compact
-            />
-          ) : (
-            <p role="status" className="notice">
-              {tr("Rating unavailable; approved score data needs review.")}
-            </p>
-          )}
-        </section>
-      )}
     </>
   );
 }

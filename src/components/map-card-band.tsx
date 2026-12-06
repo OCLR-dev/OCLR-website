@@ -54,6 +54,7 @@ export function MapCardBand({
   onOpen,
   openHref,
   showMode = true,
+  showStats = true,
   variant = "band",
   chips,
   note,
@@ -96,6 +97,8 @@ export function MapCardBand({
   headingLevel?: 2 | 3 | 4 | 5;
   openLabel: string;
   showMode?: boolean;
+  /** Saved match records may contain identity without difficulty statistics. */
+  showStats?: boolean;
   variant?: "band" | "workbench";
   chips?: ReactNode;
   note?: ReactNode;
@@ -342,25 +345,27 @@ export function MapCardBand({
         <div className="map-card-footer">
           <div className="map-card-stats-row">
             <p className="map-card-meta map-card-meta--stats">
-              <span
-                className="map-card-star"
-                style={
-                  {
-                    "--map-star":
-                      starChange === "increased"
-                        ? "#9e1f44"
-                        : starChange === "decreased"
-                          ? "#145e46"
-                          : starColor(stars),
-                    "--map-star-ink":
-                      starChange || (stars != null && stars >= 4)
-                        ? "#ffffff"
-                        : "#000000",
-                  } as CSSProperties
-                }
-              >
-                {formatBeatmapNumber(stars)} ★
-              </span>
+              {showStats && (
+                <span
+                  className="map-card-star"
+                  style={
+                    {
+                      "--map-star":
+                        starChange === "increased"
+                          ? "#9e1f44"
+                          : starChange === "decreased"
+                            ? "#145e46"
+                            : starColor(stars),
+                      "--map-star-ink":
+                        starChange || (stars != null && stars >= 4)
+                          ? "#ffffff"
+                          : "#000000",
+                    } as CSSProperties
+                  }
+                >
+                  {formatBeatmapNumber(stars)} ★
+                </span>
+              )}
               <span className="map-card-difficulty">[{difficulty ?? "—"}]</span>
               {mapper ? (
                 <span className="map-card-mapper">({mapper})</span>
@@ -410,16 +415,18 @@ export function MapCardBand({
               </div>
             ) : null}
           </div>
-          <div className="map-card-values">
-            {variant === "workbench" ? (
-              <div className="map-card-parameters">{parameters}</div>
-            ) : (
-              parameters
-            )}
-            {side && sidePlacement === "values" ? (
-              <div className="map-card-side">{side}</div>
-            ) : null}
-          </div>
+          {showStats && (
+            <div className="map-card-values">
+              {variant === "workbench" ? (
+                <div className="map-card-parameters">{parameters}</div>
+              ) : (
+                parameters
+              )}
+              {side && sidePlacement === "values" ? (
+                <div className="map-card-side">{side}</div>
+              ) : null}
+            </div>
+          )}
         </div>
         {showMode && !bottomAction && (
           <span className="map-card-mode">

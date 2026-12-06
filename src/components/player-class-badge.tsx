@@ -1,4 +1,5 @@
 "use client";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { classColorVars, type PlayerClass } from "@/lib/player-class";
 import type { PlayerRating } from "@/lib/yumu-rating";
@@ -25,14 +26,64 @@ export function PlayerClassBadge({
 }) {
   const tr = useAppTranslations();
   const names = playerClassLabels(tr);
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const button = trigger.current;
+    const note = panel.current;
+    if (!open || !button || !note) return;
+    const viewport = window.visualViewport;
+
+    const position = (event?: Event) => {
+      if (event?.target instanceof Node && note.contains(event.target)) return;
+      const inset = 12;
+      const gap = 6;
+      const left = (viewport?.offsetLeft ?? 0) + inset;
+      const top = (viewport?.offsetTop ?? 0) + inset;
+      const right =
+        left +
+        (viewport?.width ?? document.documentElement.clientWidth) -
+        2 * inset;
+      const bottom = top + (viewport?.height ?? window.innerHeight) - 2 * inset;
+      note.style.maxWidth = `${Math.max(0, right - left)}px`;
+      note.style.maxHeight = `${Math.max(0, bottom - top)}px`;
+      const anchor = button.getBoundingClientRect();
+      const above = Math.min(bottom, Math.max(top, anchor.top - gap));
+      const below = Math.max(top, Math.min(bottom, anchor.bottom + gap));
+      const roomAbove = above - top;
+      const roomBelow = bottom - below;
+      const openAbove = roomBelow < note.offsetHeight && roomAbove > roomBelow;
+      note.style.maxHeight = `${Math.max(0, openAbove ? roomAbove : roomBelow)}px`;
+      note.style.left = `${Math.max(left, Math.min(anchor.left, right - note.offsetWidth))}px`;
+      note.style.top = `${openAbove ? above - note.offsetHeight : below}px`;
+      note.dataset.positioned = "";
+    };
+
+    position();
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    viewport?.addEventListener("resize", position);
+    viewport?.addEventListener("scroll", position);
+    return () => {
+      delete note.dataset.positioned;
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+      viewport?.removeEventListener("resize", position);
+      viewport?.removeEventListener("scroll", position);
+    };
+  }, [open]);
+
   if (!classification)
     return <span className="small">{tr("Insufficient comparison data")}</span>;
-  const label = (
-    <>
-      <span>{names[classification.code]}</span>
-      <span className={styles.categoryCode}>{classification.category}</span>
-    </>
-  );
+  const fullName = names[classification.code];
+  const isEnglish = tr.locale.startsWith("en");
+  const label = <span>{isEnglish ? classification.code : fullName}</span>;
+  const explanationTitle = `${names[classification.category]} · ${
+    isEnglish ? `${fullName} (${classification.code})` : classification.code
+  }`;
   const color = classColorVars(classification.category);
   // The unrated class has no indices or comparison population to explain.
   const unrated = classification.category === "UN";
@@ -41,24 +92,40 @@ export function PlayerClassBadge({
       <span
         className={`${styles.badge} ${styles.static}`}
         data-category={classification.category}
+        title={fullName}
         style={color}
       >
         {label}
       </span>
     );
   return (
-    <details className={styles.evaluation}>
-      <summary
+    <div className={styles.evaluation}>
+      <button
+        ref={trigger}
+        type="button"
+        popoverTarget={id}
+        aria-controls={id}
+        aria-expanded={open}
         className={styles.badge}
         data-category={classification.category}
+        title={fullName}
         style={color}
       >
         {label}
-      </summary>
-      <div className={styles.explanation}>
-        <p className={styles.explanationTitle}>
-          {names[classification.category]} · {classification.code}
-        </p>
+      </button>
+      <div
+        ref={panel}
+        id={id}
+        popover="auto"
+        role="note"
+        tabIndex={0}
+        aria-label={explanationTitle}
+        className={styles.explanation}
+        onToggle={(event) =>
+          setOpen(event.currentTarget.matches(":popover-open"))
+        }
+      >
+        <p className={styles.explanationTitle}>{explanationTitle}</p>
         <p className={styles.explanationNote}>
           {unrated
             ? tr(
@@ -101,6 +168,6 @@ export function PlayerClassBadge({
         )}
         <p className={styles.policyMeta}>{classification.policy}</p>
       </div>
-    </details>
+    </div>
   );
 }

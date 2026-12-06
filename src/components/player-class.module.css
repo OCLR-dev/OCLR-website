@@ -1,10 +1,35 @@
 .evaluation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
   max-width: 24rem;
   overflow-wrap: anywhere;
 }
 
 .badge {
+  cursor: pointer;
+}
+
+/* :is() keeps the themed trigger's specificity when CSS is optimized. */
+:is(
+  .badge,
+  :global(html[data-appearance]) :global(.themed-site) button.badge[data-category]
+) {
+  white-space: nowrap;
+  --class-color: var(--site-muted);
+  --player-class-badge-background: color-mix(
+    in srgb,
+    var(--class-color, var(--site-muted)) 11%,
+    var(--site-surface)
+  );
+  appearance: none;
   display: inline-flex;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
   align-items: center;
   gap: 0.36rem;
   padding: 0.16rem 0.5rem 0.16rem 0.4rem;
@@ -15,25 +40,22 @@
       var(--class-color, var(--site-muted)) 38%,
       var(--site-border)
     );
-  background: color-mix(
-    in srgb,
-    var(--class-color, var(--site-muted)) 11%,
-    var(--site-surface)
-  );
+  background: var(--player-class-badge-background);
   color: var(--site-foreground);
+  max-width: 100%;
+  font-family: inherit;
   font-size: 0.76rem;
   font-weight: 700;
   line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+  box-shadow: none;
+  transform: none;
   list-style: none;
-  cursor: pointer;
-  white-space: nowrap;
   transition:
     filter 120ms ease,
     border-color 120ms ease;
-}
-
-.badge::-webkit-details-marker {
-  display: none;
 }
 
 .badge::before {
@@ -43,6 +65,17 @@
   border-radius: 999px;
   background: var(--class-color, var(--site-muted));
   flex: none;
+}
+
+button.badge:is(:hover, :focus-visible, :active),
+:global(html[data-appearance])
+  :global(.themed-site)
+  button.badge[data-category]:is(:hover, :focus-visible, :active) {
+  background: var(--player-class-badge-background);
+  color: var(--site-foreground);
+  border-color: var(--class-color, var(--site-accent));
+  box-shadow: none;
+  transform: none;
 }
 
 .badge:hover {
@@ -58,29 +91,40 @@
   filter: none;
 }
 
-.categoryCode {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.02rem 0.28rem;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--site-surface) 76%, transparent);
-  color: var(--site-muted);
-  font-size: 0.65rem;
-  font-weight: 800;
-}
-
 .explanation {
-  display: grid;
+  display: none;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  visibility: hidden;
   gap: 0.5rem;
-  margin-top: 0.45rem;
   padding: 0.65rem 0.78rem;
   border: 1px solid var(--site-border);
   border-radius: 0.55rem;
   background: var(--site-surface);
+  color: var(--site-foreground);
   font-size: var(--text-label);
+  font-weight: 400;
   line-height: 1.5;
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
   white-space: normal;
   box-shadow: 0 4px 14px -8px var(--site-shadow);
+}
+
+.explanation:popover-open {
+  display: grid;
+}
+
+.explanation[data-positioned] {
+  visibility: visible;
 }
 
 .explanation p {

@@ -34,27 +34,31 @@ const clampFraction = (value: number, min: number, max: number) =>
 
 const placementColors = (
   value: number,
-  greenBelow: number,
+  blueAtMost: number,
+  greenAtMost: number,
   redAbove: number,
 ) =>
-  value < greenBelow
-    ? RATING_COLORS.green
-    : value > redAbove
-      ? RATING_COLORS.red
-      : RATING_COLORS.blue;
+  value <= blueAtMost
+    ? RATING_COLORS.blue
+    : value <= greenAtMost
+      ? RATING_COLORS.green
+      : value > redAbove
+        ? RATING_COLORS.red
+        : RATING_COLORS.yellow;
 
 /**
  * A three-quarter gauge with the gap at the bottom. Values run from `min` at
  * the lower-left end to `max` at the lower-right end; the accent arc follows
  * the animated value inside that range.
  */
-function GaugeRing({
+export function GaugeRing({
   value,
   min,
   max,
   colors,
   label,
   ariaScale,
+  hideValue = false,
 }: {
   value: number | null;
   min: number;
@@ -62,6 +66,7 @@ function GaugeRing({
   colors: (value: number) => readonly [string, string];
   label: string;
   ariaScale?: string;
+  hideValue?: boolean;
 }) {
   // The arc follows the previous value until the new one settles, so switching
   // an edition reads as a sweep instead of a jump.
@@ -105,15 +110,17 @@ function GaugeRing({
           strokeDasharray={`${RING_LENGTH} ${RING_CIRCUMFERENCE}`}
           transform="rotate(135 100 100)"
         />
-        <text
-          className={styles.ringValue}
-          x="100"
-          y="100"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          {display}
-        </text>
+        {!hideValue && (
+          <text
+            className={styles.ringValue}
+            x="100"
+            y="100"
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            {display}
+          </text>
+        )}
       </svg>
       {fraction > 0 && (
         <>
@@ -179,7 +186,7 @@ export function PlayerPerformanceSummary({
           value={record.averagePlacement3v3}
           min={6}
           max={1}
-          colors={(value) => placementColors(value, 3, 4)}
+          colors={(value) => placementColors(value, 2, 3, 4)}
           label={placement3Label}
         />
         <span className={styles.caption}>{placement3Label}</span>
@@ -189,7 +196,7 @@ export function PlayerPerformanceSummary({
           value={record.averagePlacement4v4}
           min={8}
           max={1}
-          colors={(value) => placementColors(value, 3.8, 5.2)}
+          colors={(value) => placementColors(value, 3, 3.8, 5.2)}
           label={placement4Label}
         />
         <span className={styles.caption}>{placement4Label}</span>

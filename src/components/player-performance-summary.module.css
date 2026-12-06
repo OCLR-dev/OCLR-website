@@ -152,7 +152,7 @@
     #000 70px 90px,
     transparent 91px
   );
-  animation: ring-bubble-rise 18s linear infinite;
+  animation: ring-bubble-rise 10s linear infinite;
 }
 
 @keyframes ring-bubble-rise {

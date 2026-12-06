@@ -52,10 +52,12 @@ test.describe("scoped player evaluation", () => {
             })
             .first();
           await expect(table.getByRole("row")).toHaveCount(5);
-          const badge = table.locator("summary").first();
+          const badge = table.locator("button[popovertarget]").first();
           await expect(badge).toBeVisible();
           await badge.click();
-          await expect(table).toContainText("yumu-player-class-v2-oclr-v1");
+          await expect(
+            table.locator('[popover="auto"]:popover-open'),
+          ).toContainText("yumu-player-class-v2-oclr-v1");
           expect(
             await page.evaluate(
               () =>

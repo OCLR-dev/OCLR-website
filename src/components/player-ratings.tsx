@@ -2,9 +2,7 @@
 
 import { InfoNote } from "@/components/info-note";
 
-import { Avatar } from "./avatar";
-import { PlayerClassBadge } from "./player-class-badge";
-import Link from "./pending-link";
+import { PlayerRatingsTable } from "./player-ratings-table";
 import { useAppTranslations } from "@/i18n/shared";
 import type { RatingSnapshot } from "@/lib/rating-snapshot";
 import styles from "./round-ratings.module.css";
@@ -90,108 +88,13 @@ export function PlayerRatings({
               {tr("Small comparison group; interpret this rating with care.")}
             </p>
           )}
-          <div
-            className={inRound ? styles.tableWrap : "table-scroll"}
-            role="region"
-            tabIndex={0}
-            aria-label={tr("Player ratings; scroll horizontally")}
-          >
-            <table className={styles.ratingTable}>
-              <caption>{tr("Player ratings")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{tr("Rank")}</th>
-                  <th scope="col">{tr("Player")}</th>
-                  <th scope="col" data-numeric="true">
-                    {tr("Appearances")}
-                  </th>
-                  <th scope="col">{tr("Player evaluation")}</th>
-                  <th
-                    scope="col"
-                    data-numeric="true"
-                    title={
-                      compact
-                        ? undefined
-                        : tr(
-                            "MRA combines 70% ERA and 30% DRA. Higher is better. No star weighting is applied.",
-                          )
-                    }
-                  >
-                    {"MRA"}
-                  </th>
-                  <th scope="col" data-numeric="true">
-                    {"ERA"}
-                  </th>
-                  <th scope="col" data-numeric="true">
-                    {"DRA"}
-                  </th>
-                  <th scope="col" data-numeric="true">
-                    {"RWS"}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.players.map((p) => {
-                  const pct = Math.max(4, Math.round((p.mra / maxMra) * 100));
-                  return (
-                    <tr key={p.userId}>
-                      <td>
-                        <span
-                          className={styles.rankPill}
-                          data-rank={p.rank <= 3 ? p.rank : undefined}
-                        >
-                          {p.rank}
-                        </span>
-                      </td>
-                      <th scope="row">
-                        <div className={styles.playerCell}>
-                          <Avatar osuId={p.userId} username={p.username} />
-                          <Link
-                            prefetch={false}
-                            className={styles.playerLink}
-                            href={`/players/${p.userId}?edition=${slug}`}
-                          >
-                            {p.username}
-                          </Link>
-                        </div>
-                      </th>
-                      <td data-numeric="true" className={styles.secNum}>
-                        {p.appearances}
-                      </td>
-                      <td>
-                        <PlayerClassBadge
-                          classification={p.classification}
-                          indices={p}
-                        />
-                      </td>
-                      <td data-numeric="true">
-                        <div className={styles.mraCell}>
-                          <strong className={styles.mraValue}>
-                            {p.mra.toFixed(4)}
-                          </strong>
-                          <span className={styles.mraTrack} aria-hidden="true">
-                            <span
-                              className={styles.mraFill}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </span>
-                        </div>
-                      </td>
-                      <td data-numeric="true" className={styles.secNum}>
-                        {p.era.toFixed(4)}
-                      </td>
-                      <td data-numeric="true" className={styles.secNum}>
-                        {p.dra.toFixed(4)}
-                      </td>
-                      <td data-numeric="true" className={styles.rwsNum}>
-                        {p.rws.toFixed(4)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <PlayerRatingsTable
+            players={report.players}
+            slug={slug}
+            maxMra={maxMra}
+            compact={compact}
+            inRound={inRound}
+          />
           {!compact &&
             (inRound ? (
               <div className={styles.footerDetails}>

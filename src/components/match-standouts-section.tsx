@@ -1,0 +1,122 @@
+import { Suspense } from "react";
+import type { MatchDetails } from "@/lib/match-details-model";
+import { publicSeasonMatchDetails } from "@/lib/public-competition";
+import { remoteMode } from "@/lib/data-source";
+import {
+  compareStandout,
+  matchPerformances,
+  teamStandouts,
+  type MatchStandout,
+  type StandoutComparison,
+} from "@/lib/match-standouts-model";
+import { MatchStandouts, type StandoutProfile } from "./match-standouts";
+
+type Props = {
+  slug: string;
+  fixtureId: string;
+  details: MatchDetails;
+  teams: { id: string; name: string }[];
+};
+
+async function readStandoutProfiles(
+  players: (MatchStandout | null)[],
+  slug: string,
+): Promise<Record<number, StandoutProfile>> {
+  const remote = remoteMode();
+  const ids = [...new Set(players.flatMap((p) => (p ? [p.userId] : [])))];
+  const loaded = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        // Public saved profiles only: never refresh the provider during this read.
+        const data = remote
+          ? await (
+              await import("@/lib/frontend-data")
+            ).frontendProfile(String(id), slug)
+          : await (
+              await import("@/lib/player-profiles")
+            ).publishedPlayerProfile(String(id), "osu", slug, undefined, true);
+        return { id, snapshot: data.snapshot };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const visible = loaded.filter((p) => p !== null);
+  const missingPp = visible
+    .filter(({ snapshot }) => (snapshot?.profile.statistics.pp ?? 0) <= 0)
+    .map(({ id }) => id);
+  let derived = new Map<number, number | null>();
+  if (!remote && missingPp.length) {
+    try {
+      derived = await (
+        await import("@/lib/player-best-scores")
+      ).readDerivedPlayerPp(missingPp);
+    } catch {
+      // Artwork and official pp remain usable if the saved BP cache is unavailable.
+    }
+  }
+  return Object.fromEntries(
+    visible.map(({ id, snapshot }) => {
+      const official = snapshot?.profile.statistics.pp ?? null;
+      const estimate = derived.get(id);
+      const ppEstimated =
+        (official === null || official <= 0) &&
+        typeof estimate === "number" &&
+        Number.isFinite(estimate) &&
+        estimate > 0;
+      return [
+        id,
+        {
+          coverUrl: snapshot?.profile.coverUrl ?? null,
+          pp: ppEstimated ? estimate : official,
+          ppEstimated,
+        },
+      ];
+    }),
+  );
+}
+
+async function ComparedStandouts(props: Props) {
+  const players = teamStandouts(props.details);
+  const profiles = readStandoutProfiles(players, props.slug);
+  let comparisons: (StandoutComparison | null)[] | undefined;
+  try {
+    const season = await publicSeasonMatchDetails(props.slug, props.fixtureId);
+    const population = [props.details, ...season].flatMap(matchPerformances);
+    comparisons = players.map((p) =>
+      p ? compareStandout(p, population) : null,
+    );
+  } catch {
+    // Never label a partially fetched population as the whole season.
+  }
+  return (
+    <MatchStandouts
+      slug={props.slug}
+      teams={props.teams}
+      players={players}
+      ratings={props.details.rating?.players}
+      comparisons={comparisons}
+      profiles={await profiles}
+    />
+  );
+}
+
+export function MatchStandoutsSection(props: Props) {
+  const players = teamStandouts(props.details);
+  if (!players.some(Boolean)) return null;
+  return (
+    <Suspense
+      fallback={
+        <MatchStandouts
+          slug={props.slug}
+          teams={props.teams}
+          players={players}
+          ratings={props.details.rating?.players}
+          comparing
+        />
+      }
+    >
+      <ComparedStandouts {...props} />
+    </Suspense>
+  );
+}

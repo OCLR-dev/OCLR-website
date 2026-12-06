@@ -1,6 +1,7 @@
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
 import { PageNotes } from "./page-notes";
 import { MatchDetailsView } from "./match-details";
+import { MatchRatingsSection } from "./match-ratings-section";
 import matchHeroStyles from "./archive-match-hero.module.css";
 import { publicArchiveStatistics } from "@/lib/archive-statistics-reads";
 import { statisticsArchiveKey } from "@/lib/archive-statistics-key";
@@ -1007,6 +1008,15 @@ async function HistoricalArchiveContent({
               teams={a.teams}
               timeZone={edition.timeZone}
               historical
+              ratingContent={
+                details ? (
+                  <MatchRatingsSection
+                    details={details}
+                    slug={edition.slug}
+                    teams={a.teams}
+                  />
+                ) : undefined
+              }
             />
           )}
         </>
