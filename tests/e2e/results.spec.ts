@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { and, eq } from "drizzle-orm";
-import { matchImports, matchGames } from "../../src/db/schema";
+import { mappoolEntries, matchImports, matchGames } from "../../src/db/schema";
 import { db, closeDb } from "../../src/db";
 import { seedSession } from "./session";
 import { seedResultReview } from "../fixtures/results";
@@ -34,6 +34,13 @@ test.describe("private referee review and Admin publication", () => {
       .update(JSON.stringify(source.games))
       .digest("hex");
     await db().transaction(async (tx) => {
+      await tx
+        .update(mappoolEntries)
+        .set({ category: "FM", position: 1 })
+        .where(and(
+          eq(mappoolEntries.poolId, seed.poolId!),
+          eq(mappoolEntries.beatmapId, 10002),
+        ));
       await tx
         .update(matchImports)
         .set({ source, fingerprint: source.fingerprint })

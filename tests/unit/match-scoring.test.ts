@@ -39,6 +39,41 @@ function context(change: Record<string, unknown> = {}): MatchContext {
   };
 }
 describe("fixture-bound candidate scoring and explicit game review", () => {
+  it.each(["free_mod", "force_mod"] as const)(
+    "includes an eligible FM game during post-match review in %s mode",
+    async (fmMode) => {
+      const source = await sourceOf([
+        syntheticApiGame(1, 200, 100),
+        syntheticApiGame(2, 100, 200),
+        syntheticApiGame(3),
+      ]);
+      const c = context();
+      c.pool = {
+        fmMode,
+        fmRestrictions: "Use the configured tournament Mods.",
+        entries: source.games.map((game, index) => ({
+          beatmapId: game.beatmapId!,
+          category: index === 1 ? "FM" : "NM",
+        })),
+      };
+      const decisions = choices([1, 2, 3]).map((decision) => ({
+        ...decision,
+        reason: "",
+      }));
+
+      const reviewed = previewMatch(source, c, decisions);
+      expect(reviewed.games[1]).toMatchObject({
+        warnings: [],
+        problems: [],
+        homeScore: 200,
+        awayScore: 400,
+        winnerTeamId: c.fixture.awayTeamId,
+      });
+      expect(reviewed.canSubmit).toBe(true);
+      expect(reviewed.series).toMatchObject({ homeWins: 2, awayWins: 1 });
+    },
+  );
+
   it("sums recorded exhibition scores across uneven sides and counts included games without round rules", async () => {
     const uneven = syntheticApiGame(1, 100, 75);
     uneven.scoring_type = "scorev2";

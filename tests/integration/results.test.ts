@@ -16,7 +16,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import {
   captainDiscordBindings,
@@ -1926,15 +1926,23 @@ describe.skipIf(!url)(
       ).not.toBeNull();
     });
     it("persists source evidence, requires referee review/Admin approval, and publishes only an approved revision", async () => {
+      await db()
+        .update(mappoolEntries)
+        .set({ category: "FM", position: 1 })
+        .where(and(
+          eq(mappoolEntries.poolId, poolId),
+          eq(mappoolEntries.beatmapId, 10002),
+        ));
       let view = await imported();
       expect(view.context.result).toMatchObject({
         state: "draft",
         currentRevision: 0,
         publishedRevision: null,
       });
-      view = (
-        await resultCommand(referee, "test-cup", fixtureId, submission(view))
-      ).review;
+      const cleanReview = submission(view);
+      cleanReview.decisions[1].reason = "";
+      view = (await resultCommand(referee, "test-cup", fixtureId, cleanReview))
+        .review;
       expect(view.context.result).toMatchObject({
         state: "submitted",
         currentRevision: 1,
@@ -2112,7 +2120,7 @@ describe.skipIf(!url)(
       expect(view.diff?.changed).toEqual([1]);
       expect(view.context.result?.publishedRevision).toBeNull();
     });
-    it("publishes an uneven map and preserves a lineup warning saved by an older reviewer", async () => {
+    it("publishes an uneven map and preserves lineup and FM warnings saved by an older reviewer", async () => {
       const { fixture } = await fixtureForReview(admin, "test-cup", fixtureId);
       await db()
         .update(tournamentRounds)
@@ -2135,6 +2143,7 @@ describe.skipIf(!url)(
       proposal.games[1].warnings = [
         ...(proposal.games[1].warnings ?? []),
         "Home team is understrength under the explicitly configured rule.",
+        "Verify the configured Free Mod restrictions against the recorded player mods.",
       ];
       await db()
         .update(resultRevisions)

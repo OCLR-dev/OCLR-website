@@ -131,6 +131,10 @@ export function planMpResults(
         !preview?.winnerTeamId ||
         preview.problems.length ||
         preview.warnings.length ||
+        // Keep live FM scoring under referee control.
+        w.maps.some(
+          (map) => map.beatmapId === game.beatmapId && map.category === "FM",
+        ) ||
         // The referee decides whether to keep a game with a different lineup.
         [context.fixture.homeTeamId, context.fixture.awayTeamId].some(
           (teamId) =>
