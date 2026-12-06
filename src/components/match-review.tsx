@@ -54,9 +54,11 @@ function Operation({
   const [requestKey, setKey] = useState(() => crypto.randomUUID());
   const [decisionNote, setDecisionNote] = useState("");
   const needsExplanation = action === "reject" || action === "void";
+  const submitting = action === "submit" || action === "submit_referee";
   return (
     <ConfirmMutation
       loadingFeedback="button"
+      refreshAfterRequest={!submitting}
       className={className}
       disabled={disabled}
       canConfirm={!needsExplanation || Boolean(decisionNote.trim())}
@@ -90,6 +92,13 @@ function Operation({
         ...extra,
       }}
       onSuccess={() => {
+        if (submitting) {
+          const fixtureId = encodeURIComponent(data.context.fixture.id);
+          window.location.replace(
+            `/admin/tournaments/${encodeURIComponent(slug)}/matches?submitted=${fixtureId}#match-${fixtureId}`,
+          );
+          return;
+        }
         setKey(crypto.randomUUID());
         onError("");
       }}

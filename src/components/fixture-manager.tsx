@@ -554,9 +554,11 @@ export function FixtureForm({
 export function FixtureManager({
   slug,
   data,
+  canApproveResults = false,
 }: {
   slug: string;
   data: FixtureWorkspace;
+  canApproveResults?: boolean;
 }) {
   const readOnly = useStaffReadOnly();
   const viewManagement = data.canManage || data.canViewAll;
@@ -567,6 +569,7 @@ export function FixtureManager({
   const router = useRouter(),
     query = useSearchParams();
   const requested = query?.get("view");
+  const submittedId = query?.get("submitted");
   const view =
     requested === "groups" || requested === "bracket" ? requested : "schedule";
   const [roundId, setRound] = useState("");
@@ -699,6 +702,11 @@ export function FixtureManager({
   function card(f: Fixture) {
     const round = roundById.get(f.roundId);
     const poolName = f.mappoolId ? poolNames.get(f.mappoolId) : undefined;
+    const awaitingApproval = f.result?.state === "submitted";
+    const submitted =
+      f.id === submittedId &&
+      (awaitingApproval || f.result?.state === "approved");
+    const canApprove = !readOnly && canApproveResults && awaitingApproval;
     const isMissingRef =
       f.referees.length === 0 &&
       f.status !== "ended" &&
@@ -715,7 +723,9 @@ export function FixtureManager({
       <>
         <header className="fixture-match-heading">
           <div className="fixture-id-row">
-            <h3 id={`match-${f.id}`}>{f.label}</h3>
+            <h3 id={`match-${f.id}`} tabIndex={submitted ? -1 : undefined}>
+              {f.label}
+            </h3>
             <span className="badge fixture-status-badge" data-tone={f.status}>
               {
                 {
@@ -734,6 +744,11 @@ export function FixtureManager({
           </p>
           {round && (
             <p className="fixture-round-sub small muted">{round.round.name}</p>
+          )}
+          {submitted && (
+            <p role="status" className="notice small">
+              {tr("Result submitted successfully.")}
+            </p>
           )}
         </header>
         <div className="fixture-matchup-zone">
@@ -805,7 +820,7 @@ export function FixtureManager({
                   {
                     {
                       draft: tr("Draft result"),
-                      submitted: tr("Submitted result"),
+                      submitted: tr("Awaiting approval"),
                       approved: tr("Approved result"),
                     }[f.result.state]
                   }
@@ -863,9 +878,9 @@ export function FixtureManager({
           </Link>
           <Link
             className="button secondary fixture-btn-open"
-            href={`/admin/tournaments/${slug}/matches/${f.id}`}
+            href={`/admin/tournaments/${slug}/matches/${f.id}${canApprove ? "#release-heading" : ""}`}
           >
-            {tr("Open match")}
+            {canApprove ? tr("Approve & publish result") : tr("Open match")}
           </Link>
           {!readOnly &&
             data.canManage &&

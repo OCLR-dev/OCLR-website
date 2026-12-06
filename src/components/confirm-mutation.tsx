@@ -24,6 +24,7 @@ export function ConfirmMutation({
   onOpen,
   onSuccess,
   onError,
+  refreshAfterRequest = true,
   requireConfirmation = true,
   canConfirm = true,
   confirmLabel,
@@ -45,6 +46,7 @@ export function ConfirmMutation({
   onOpen?: () => void;
   onSuccess?: () => void | Promise<void>;
   onError?: (message: string) => void;
+  refreshAfterRequest?: boolean;
   requireConfirmation?: boolean;
   canConfirm?: boolean;
   confirmLabel?: string;
@@ -87,12 +89,12 @@ export function ConfirmMutation({
         const message = result.error ?? "The action could not be completed.";
         setError(message);
         onError?.(message);
-        refresh();
+        if (refreshAfterRequest) refresh();
         return;
       }
       await onSuccess?.();
       dialog.current?.close();
-      refresh();
+      if (refreshAfterRequest) refresh();
     } catch {
       const message =
         "Connection interrupted. Refresh to check the saved state before retrying.";

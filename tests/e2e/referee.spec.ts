@@ -133,6 +133,36 @@ test.describe("referee command workspace", () => {
       },
     });
     expect(late.status()).toBe(409);
+
+    await action({
+      action: "resolve_attempt",
+      pickId,
+      status: "completed",
+      winnerTeamId: state.teams[0].id,
+    });
+    const match = `/admin/tournaments/test-cup/matches/${seeded.fixtureId}`;
+    await page.goto(match);
+    await page
+      .getByRole("combobox", { name: "Result source" })
+      .selectOption("referee");
+    await page
+      .getByRole("button", { name: "Submit proposed result", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(page).toHaveURL(
+      `/admin/tournaments/test-cup/matches?submitted=${seeded.fixtureId}#match-${seeded.fixtureId}`,
+    );
+    const submitted = page.locator(
+      `article[aria-labelledby="match-${seeded.fixtureId}"]`,
+    );
+    await expect(submitted.getByRole("status")).toHaveText(
+      "Result submitted successfully.",
+    );
+    const review = await (
+      await context.request.get(`/api${match}/results`)
+    ).json();
+    expect(review.context.result.state).toBe("submitted");
+    expect(review.current.proposal.referee).toBeTruthy();
   });
   test("keeps unpaired IRC disconnected and preserves authorized saved records", async ({
     page,
