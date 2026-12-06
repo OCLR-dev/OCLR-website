@@ -55,8 +55,11 @@ export function DeveloperAccess({
     handleMutationDenial,
     finishMutation,
     now,
+    confirmedAt,
     state,
     blocked,
+    historyLoaded,
+    setHistoryOpen,
   } = useApiAccessHistory(
     initialTokens,
     "/api/developer/tokens",
@@ -360,15 +363,16 @@ export function DeveloperAccess({
           expiresAt: entry.expiresAt,
           revokedAt: entry.revokedAt,
         }))}
-        emptyMessage={tr("No developer API access has been created.")}
+        historyLoaded={historyLoaded}
         expiryText={(date) => tr("Expires {date}", { date })}
         now={now}
-        confirmedAt={now}
+        confirmedAt={confirmedAt}
         state={state}
         permissionNotice={tr("Developer access is required.")}
         pending={pending}
         activeAction={activeAction}
         onRevoke={revoke}
+        onHistoryToggle={setHistoryOpen}
       />
     </div>
   );

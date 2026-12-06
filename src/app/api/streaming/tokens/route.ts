@@ -4,10 +4,12 @@ import { apiError, readJson, requireSameOrigin } from "@/lib/http";
 import { createStreamingAccessWrite } from "@/lib/streaming-write-contract";
 export async function GET(request: Request) {
   try {
+    const query = new URL(request.url).searchParams;
     return Response.json(
       await listStreamingTokens(
         await requireBrowserSession(),
-        new URL(request.url).searchParams.get("edition") ?? "",
+        query.get("edition") ?? "",
+        { activeOnly: query.get("active") === "1" },
       ),
       { headers: { "Cache-Control": "no-store" } },
     );

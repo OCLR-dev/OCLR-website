@@ -123,7 +123,7 @@ Internal errors never echo exception messages. `/me` accepts no query parameters
 
 Only the original same-origin browser session can use:
 
-- `GET /api/developer/tokens`: private metadata and configured choices.
+- `GET /api/developer/tokens`: private metadata and configured choices. Use `?active=1` to omit revoked and expired entries.
 - `POST /api/developer/tokens`: bounded JSON `{ origin, scopes }`, one-time raw token.
 - `DELETE /api/developer/tokens/{id}`: own credential revocation.
 

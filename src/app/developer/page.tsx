@@ -18,7 +18,9 @@ export default async function DeveloperPage() {
   if (remoteMode()) return <RemotePage />;
   return authorizedPage(async () => {
     const tr = await getAppTranslations();
-    const context = await listDeveloperTokens(await requireBrowserSession());
+    const context = await listDeveloperTokens(await requireBrowserSession(), {
+      activeOnly: true,
+    });
     return (
       <div className="container page auth-page api-access-page">
         <PageHeading title={tr("Developer API access")} />

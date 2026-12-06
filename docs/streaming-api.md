@@ -36,7 +36,7 @@ page, and at the displayed expiry. Reading the list does not renew a lease.
 Credential issuance/list/revocation uses the existing same-origin browser session:
 `POST /api/streaming/tokens` with `{ editionSlug, origin }`,
 `GET /api/streaming/tokens?edition=...`, and
-`DELETE /api/streaming/tokens/{tokenId}`. No bearer credential can issue or revoke
+`DELETE /api/streaming/tokens/{tokenId}`. Add `&active=1` to the GET query to omit revoked and expired entries. No bearer credential can issue or revoke
 credentials. Owners can revoke their own access even after losing Streamer.
 Credential hashes and audit metadata are stored separately from business records;
 raw tokens are never stored. Issuance is limited to 5/minute and 10 active tokens
