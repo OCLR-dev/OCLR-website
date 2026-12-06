@@ -93,9 +93,9 @@ test.describe("dense Admin mappool workspace", () => {
     await expect(page.getByLabel("Selected mappool")).toContainText("Free Mod");
     await page.getByRole("tab", { name: "Maps", exact: true }).click();
     await expect(
-      page.getByRole("tab", { name: "NM (12)", exact: true }),
+      page.getByRole("tab", { name: "All mods (18)", exact: true }),
     ).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator(".mappool-order > li:visible")).toHaveCount(12);
+    await expect(page.locator(".mappool-order > li:visible")).toHaveCount(18);
     await expect(
       page.locator(".mappool-order > li:visible").first(),
     ).toContainText("6.25");
