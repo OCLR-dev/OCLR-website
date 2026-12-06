@@ -520,7 +520,6 @@ export function BroadcastDraft({
     maximumFractionDigits: 2,
   });
   const etxNumber = new Intl.NumberFormat(tr.locale, {
-    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const order = board?.turnCount

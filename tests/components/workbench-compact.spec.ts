@@ -129,24 +129,24 @@ test("renders uniform mod-tinted stat tiles and compares FM base stats with HD a
   await expect(fm.getByTitle("Max combo")).toContainText("1150×");
   await expect(fmStats.getByText("HP", { exact: true })).toHaveCount(0);
   const fmBaseRow = fmStats.locator('[data-stat-tone="FM"]').first();
-  await expect(fmBaseRow.getByTitle("Base SR")).toContainText("6.90");
+  await expect(fmBaseRow.getByTitle("Base SR")).toContainText("6.9");
   await expect(fmBaseRow).toContainText("4.4");
   await expect(fmBaseRow).toContainText("9.6");
   await expect(fmBaseRow).toContainText("9.3");
   const hdRow = fmStats.locator('[data-stat-tone="HD"]').first();
-  await expect(hdRow).toContainText("7.10");
+  await expect(hdRow).toContainText("7.1");
   await expect(hdRow).toContainText("4.4");
   await expect(hdRow).toContainText("9.6");
   await expect(hdRow).toContainText("9.3");
   const hrRow = fmStats.locator('[data-stat-tone="HR"]').first();
-  await expect(hrRow).toContainText("7.60");
+  await expect(hrRow).toContainText("7.6");
   await expect(hrRow).toContainText("5.72");
   await expect(hrRow).toContainText("10");
 
   await fm.getByRole("button", { name: "Comments (0)", exact: true }).click();
   const discussion = page.getByRole("complementary", { name: "Comments (0)" });
   await expect(discussion).toBeVisible();
-  await expect(discussion.getByTitle("Base SR")).toHaveText("6.90 ★");
+  await expect(discussion.getByTitle("Base SR")).toHaveText("6.9 ★");
   await expect(discussion.getByText("155 BPM", { exact: true })).toHaveCount(1);
   await expect(discussion.getByText("3:22", { exact: true })).toHaveCount(1);
   await expect(

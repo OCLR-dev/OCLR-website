@@ -1,21 +1,57 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
 import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { formatDate } from "@/lib/editions";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
-import type { MatchDetailGame, MatchDetails } from "@/lib/match-details-model";
+import { fixedDecimal } from "@/lib/decimal-format";
+import type {
+  MatchDetailGame,
+  MatchDetailScore,
+  MatchDetails,
+} from "@/lib/match-details-model";
 import { modCategoryFromLabel } from "@/lib/mod-category";
 import { getModInfo } from "@/lib/mod-colors";
 import { playGradeFor } from "@/lib/match-standouts-model";
 import { gradeGradient, gradeInk } from "@/lib/grade-colors";
+import { RATING_COLORS } from "@/lib/rating-colors";
 import { MapCardBand } from "./map-card-band";
 import { Avatar } from "./avatar";
 import { InfoHint } from "./info-hint";
 import { MatchRatings } from "./match-ratings";
 import styles from "./match-details.module.css";
 import playerStatsStyles from "./player-match-stats.module.css";
+
+const hitColor = ([from, to]: readonly [string, string]) =>
+  `light-dark(color-mix(in srgb, ${from} 70%, #000), ${to})`;
+
+// Rank players inside their own lobby side: the table groups rows by red/blue
+// (then other sides), and each group shows its highest score first.
+function orderScoreRows(
+  scores: readonly MatchDetailScore[],
+  mpRecordOnly: boolean,
+): MatchDetailScore[] {
+  const groupRank = new Map<string, number>();
+  for (const score of scores) {
+    const group = score.lobbyTeam ?? "unrecorded";
+    if (!groupRank.has(group)) groupRank.set(group, groupRank.size);
+  }
+  const shown = (score: MatchDetailScore) =>
+    mpRecordOnly ? score.total : score.included ? score.effectiveTotal : null;
+  return [...scores].sort((a, b) => {
+    const group =
+      groupRank.get(a.lobbyTeam ?? "unrecorded")! -
+      groupRank.get(b.lobbyTeam ?? "unrecorded")!;
+    if (group !== 0) return group;
+    const left = shown(a);
+    const right = shown(b);
+    if (left === right) return 0;
+    if (left === null) return 1;
+    if (right === null) return -1;
+    return right - left;
+  });
+}
 
 function MapResultSummary({
   game,
@@ -44,7 +80,9 @@ function MapResultSummary({
       ? Date.parse(game.endTime) - Date.parse(game.startTime)
       : NaN;
   const seconds =
-    Number.isFinite(elapsed) && elapsed >= 0 ? Math.round(elapsed / 1000) : null;
+    Number.isFinite(elapsed) && elapsed >= 0
+      ? Math.round(elapsed / 1000)
+      : null;
   const duration =
     seconds === null
       ? tr("Not finished")
@@ -57,15 +95,13 @@ function MapResultSummary({
           });
   const supplementTotals =
     mpRecordOnly && game.scores.some((score) => score.supplemented);
+  const showTotals = game.included || supplementTotals;
   const totals = supplementTotals ? game.rawTotals : game.effectiveTotals;
   const [first, second] = totals;
   const complete = first !== null && second !== null;
-  const winner =
-    game.included && complete && first !== second
-      ? first > second
-        ? 0
-        : 1
-      : -1;
+  const higherTotalSide =
+    complete && first !== second ? (first > second ? 0 : 1) : -1;
+  const winner = !mpRecordOnly && game.included ? higherTotalSide : -1;
   const sum = complete ? first + second : 0;
   // Emphasise the gap: split the bar by score^1.5 while the totals stay literal.
   const weightedHome = complete ? Math.pow(first!, 1.5) : 0;
@@ -111,26 +147,27 @@ function MapResultSummary({
               {duration}
             </span>
           </div>
-          {!mpRecordOnly && (
-            <span
-              className={styles.mapStatus}
-              data-included={game.included || undefined}
-            >
-              {game.included
+          <span
+            className={styles.mapStatus}
+            data-included={!mpRecordOnly && game.included ? true : undefined}
+            data-recorded={mpRecordOnly || undefined}
+          >
+            {mpRecordOnly
+              ? tr("Recorded")
+              : game.included
                 ? exhibition
                   ? tr("Included in exhibition result")
                   : tr("validated_result")
-                : exhibition
-                  ? tr("Excluded from exhibition result")
-                  : tr("Excluded from official result")}
-            </span>
-          )}
+                : tr("Invalidated")}
+          </span>
         </div>
         <MapCardBand
           className={styles.mapBeatmap}
           id={`beatmap-${game.mpId}-${game.gameId}`}
           dataCategory={slotMod ?? ""}
-          slot={slot?.slot ?? `${tr("MAP ")}${String(index + 1).padStart(2, "0")}`}
+          slot={
+            slot?.slot ?? `${tr("MAP ")}${String(index + 1).padStart(2, "0")}`
+          }
           title={game.beatmap?.title ?? tr("Beatmap unavailable")}
           artist={game.beatmap?.artist}
           difficulty={game.beatmap?.difficulty ?? tr("Not recorded")}
@@ -142,8 +179,11 @@ function MapResultSummary({
         />
       </header>
       {(!mpRecordOnly || supplementTotals) && (
-        <section className={styles.reviewedTotals}>
-          {game.included || supplementTotals ? (
+        <section
+          className={styles.reviewedTotals}
+          data-excluded={showTotals ? undefined : "true"}
+        >
+          {showTotals ? (
             <>
               <dl className={styles.teamTotals}>
                 {teamNames.map((name, teamIndex) => (
@@ -173,15 +213,24 @@ function MapResultSummary({
                       <div
                         key={teamIndex}
                         className={className}
+                        data-loser={
+                          winner !== -1 && teamIndex !== winner
+                            ? "true"
+                            : undefined
+                        }
                         style={{
                           width: `${teamIndex === 0 ? homePct : 100 - homePct}%`,
                         }}
                       >
-                        {teamIndex !== winner && marginLabel !== null && (
-                          <span className={styles.marginPill} title={marginLabel}>
-                            {marginLabel}
-                          </span>
-                        )}
+                        {teamIndex !== higherTotalSide &&
+                          marginLabel !== null && (
+                            <span
+                              className={styles.marginPill}
+                              title={marginLabel}
+                            >
+                              {marginLabel}
+                            </span>
+                          )}
                       </div>
                     ),
                   )}
@@ -205,7 +254,9 @@ function MapResultSummary({
               ) : null}
             </>
           ) : (
-            <p className="muted">{tr("Not applicable")}</p>
+            <p className={`muted ${styles.notApplicable}`}>
+              {tr("Not applicable")}
+            </p>
           )}
         </section>
       )}
@@ -241,6 +292,12 @@ export function MatchDetailsView({
   }[];
 }) {
   const tr = useAppTranslations();
+  const hitJudgements = [
+    { key: "great", label: "300", colors: RATING_COLORS.blue },
+    { key: "ok", label: "100", colors: RATING_COLORS.green },
+    { key: "meh", label: "50", colors: RATING_COLORS.yellow },
+    { key: "miss", label: tr("Miss"), colors: RATING_COLORS.red },
+  ] as const;
   const [scoresOpen, setScoresOpen] = useState<boolean | null>(null);
   const exhibition = teams.some((t) => t.exhibition);
   const number = (value: number | null | undefined) =>
@@ -481,6 +538,7 @@ export function MatchDetailsView({
                 : max,
             0,
           );
+          const orderedScores = orderScoreRows(g.scores, mpRecordOnly);
           return (
             <article
               className={`panel ${styles.mapCard}`}
@@ -551,13 +609,36 @@ export function MatchDetailsView({
                           <th scope="col">{tr("lobby_team_header")}</th>
                           <th scope="col">{tr("lobby_slot_header")}</th>
                           <th scope="col">{tr("Status")}</th>
-                          <th scope="col">300 / 100 / 50 / {tr("Miss")}</th>
+                          <th scope="col">
+                            <span className={styles.hitBreakdown}>
+                              {hitJudgements.map(
+                                ({ key, label, colors }, index) => (
+                                  <Fragment key={key}>
+                                    {index > 0 && (
+                                      <span
+                                        className={styles.hitSeparator}
+                                        aria-hidden="true"
+                                      >
+                                        -
+                                      </span>
+                                    )}
+                                    <span
+                                      className={styles.hitCount}
+                                      style={{ color: hitColor(colors) }}
+                                    >
+                                      {label}
+                                    </span>
+                                  </Fragment>
+                                ),
+                              )}
+                            </span>
+                          </th>
                           <th scope="col">{tr("standout_mods")}</th>
                           <th scope="col">{tr("Grade")}</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {g.scores.map((s, index) => {
+                        {orderedScores.map((s, index) => {
                           const isTop =
                             !mpRecordOnly &&
                             g.included &&
@@ -647,7 +728,7 @@ export function MatchDetailsView({
                               <td className={styles.valueCell}>
                                 {s.accuracy === null
                                   ? tr("Not recorded")
-                                  : `${(s.accuracy * 100).toFixed(2)}%`}
+                                  : `${fixedDecimal(s.accuracy * 100)}%`}
                               </td>
                               <td className={styles.valueCell}>
                                 {number(s.combo)}
@@ -663,7 +744,11 @@ export function MatchDetailsView({
                                         : tr("Not recorded")}
                                 </span>
                               </td>
-                              <td>{number(s.slot)}</td>
+                              <td>
+                                {s.slot === null
+                                  ? tr("Not recorded")
+                                  : s.slot + 1}
+                              </td>
                               <td>
                                 {s.passed === null ? (
                                   tr("Not recorded")
@@ -677,14 +762,55 @@ export function MatchDetailsView({
                                 )}
                               </td>
                               <td>
-                                {[
-                                  s.hits?.great,
-                                  s.hits?.ok,
-                                  s.hits?.meh,
-                                  s.hits?.miss,
-                                ]
-                                  .map(number)
-                                  .join(" / ")}
+                                <span className={styles.hitBreakdown}>
+                                  {hitJudgements.map(
+                                    ({ key, colors }, index) => {
+                                      const value = s.hits?.[key] ?? null;
+                                      return (
+                                        <Fragment key={key}>
+                                          {index > 0 && (
+                                            <span
+                                              className={styles.hitSeparator}
+                                              aria-hidden="true"
+                                            >
+                                              -
+                                            </span>
+                                          )}
+                                          <span
+                                            className={styles.hitCount}
+                                            data-zero={
+                                              value === 0 ? "true" : undefined
+                                            }
+                                            data-missing={
+                                              value === null
+                                                ? "true"
+                                                : undefined
+                                            }
+                                            title={
+                                              value === null
+                                                ? tr("Not recorded")
+                                                : undefined
+                                            }
+                                            aria-label={
+                                              value === null
+                                                ? tr("Not recorded")
+                                                : undefined
+                                            }
+                                            style={
+                                              value === null || value === 0
+                                                ? undefined
+                                                : { color: hitColor(colors) }
+                                            }
+                                          >
+                                            {value === null
+                                              ? "?"
+                                              : number(value)}
+                                          </span>
+                                        </Fragment>
+                                      );
+                                    },
+                                  )}
+                                </span>
                               </td>
                               <td>
                                 {!s.modsKnown ? (

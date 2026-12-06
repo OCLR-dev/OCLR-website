@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import type { StatisticsWorkspace } from "@/lib/archive-statistics-reads";
 import { canExcludeStatisticsScore } from "@/lib/archive-statistics-model";
+import { fixedDecimal } from "@/lib/decimal-format";
 import { ConfirmMutation } from "./confirm-mutation";
 type Review = StatisticsWorkspace["reviews"][number];
 type ExclusionReason = NonNullable<Review["excludedGames"]>[number]["reason"];
@@ -346,7 +347,7 @@ export function SourceReview({
                           <span>
                             {s.accuracy === null
                               ? "—"
-                              : (s.accuracy * 100).toFixed(2) + "%"}
+                              : fixedDecimal(s.accuracy * 100) + "%"}
                           </span>
                           <span>{s.mods.join(" ") || "NM"}</span>
                           {(canExcludeStatisticsScore(s) ||

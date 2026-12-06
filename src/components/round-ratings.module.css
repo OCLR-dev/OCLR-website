@@ -539,7 +539,7 @@
 /* Keep decoration inside a real cell so it cannot create a table column.
    Reserve the MRA cell, then clip progress within the remaining row width. */
 .matchTable .matchBanner {
-  --banner-opacity: 0.3;
+  --banner-opacity: 0.18;
   --banner-fallback-opacity: 0.05;
   --banner-tint: 255 255 255;
   position: absolute;
@@ -658,6 +658,27 @@
 
 .matchTable .matchMraValueCell[data-category="BC"] .mraValue {
   color: #000;
+}
+
+/* Match the score table: keep the MRA column visible while narrow tables
+   scroll horizontally. The 36rem table still overflows above 500px. */
+@media (max-width: 40rem) {
+  .ratingTable.matchTable thead th:last-child {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 3;
+  }
+
+  .ratingTable.matchTable tbody td:last-child {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+  }
+
+  .ratingTable.matchTable thead th:last-child,
+  .ratingTable.matchTable tbody td:last-child {
+    box-shadow: inset 1px 0 0 var(--site-border);
+  }
 }
 
 /* Move one full gradient period across the enlarged background for a seamless loop. */

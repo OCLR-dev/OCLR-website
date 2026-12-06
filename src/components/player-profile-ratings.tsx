@@ -25,7 +25,6 @@ function etxTimeLabel(
 function number(locale: string, value: number, fractionDigits?: number) {
   if (fractionDigits !== undefined) {
     return new Intl.NumberFormat(locale, {
-      minimumFractionDigits: fractionDigits,
       maximumFractionDigits: fractionDigits,
     }).format(value);
   }

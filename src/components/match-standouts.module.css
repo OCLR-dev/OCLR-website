@@ -66,19 +66,25 @@
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: linear-gradient(180deg, #080c1859, #080c18d9);
+  /* Keep the cover artwork as a hint; light mode needs a light scrim so the
+     card does not turn into a dark block. */
+  background: linear-gradient(
+    180deg,
+    light-dark(#ffffffcc, #080c1859),
+    light-dark(#fffffff0, #080c18d9)
+  );
   pointer-events: none;
 }
 
 .identity[data-banner] .name > a,
 .identity[data-banner] .evaluation > span,
 .identity[data-banner] .pp {
-  color: #fff;
-  text-shadow: 0 1px 3px #0009;
+  color: light-dark(var(--site-foreground), #fff);
+  text-shadow: 0 1px 3px light-dark(#ffffffb3, #0009);
 }
 
 .identity[data-banner] .team {
-  text-shadow: 0 1px 3px #0009;
+  text-shadow: 0 1px 3px light-dark(#ffffffb3, #0009);
 }
 
 .avatarLink {
@@ -316,11 +322,6 @@
 
   .card[data-side="away"] .performance {
     grid-column: 1;
-  }
-
-  /* The unscaled number stays readable while the arc and effects are mirrored. */
-  .card[data-side="away"] .ringScale > [role="img"] {
-    transform: scaleX(-1);
   }
 }
 

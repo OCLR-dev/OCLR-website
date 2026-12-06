@@ -14,7 +14,11 @@ import { supportsRankingReads } from "./player-leaderboard";
 import { publicCompetition } from "./public-competition";
 import { ratingIdentities } from "./rating-data";
 import { seasonSeriesBuilder } from "./season-series-source";
-import { ratingSnapshot, type RatingSnapshot } from "./rating-snapshot";
+import { matchRatingSnapshotV4 } from "./match-rating-v4";
+import {
+  ratingSnapshot,
+  type MatchRatingSnapshot,
+} from "./rating-snapshot";
 import { readTournament } from "./tournament-reads";
 
 type PublicMatchRating = ExplicitReadData<"publicMatchRating">;
@@ -24,7 +28,7 @@ async function databaseMatchRatingWorkspace(
   actor: User,
   slug: string,
   fixtureId: string,
-): Promise<RatingSnapshot> {
+): Promise<MatchRatingSnapshot> {
   await assertReadCapability(actor, "approve_results", slug);
   return db().transaction(
     async (tx) => {
@@ -34,7 +38,10 @@ async function databaseMatchRatingWorkspace(
       const games = (await approvedRatingGames(slug, tx)).filter(
         (g) => g.fixtureId === fixtureId,
       );
-      return ratingSnapshot(games, await ratingIdentities(slug, tx));
+      return matchRatingSnapshotV4(
+        games,
+        await ratingIdentities(slug, tx),
+      );
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
@@ -43,10 +50,10 @@ export async function matchRatingWorkspace(
   actor: User,
   slug: string,
   fixtureId: string,
-): Promise<RatingSnapshot> {
+): Promise<MatchRatingSnapshot> {
   if (remoteMode()) {
     await assertRemoteSubject(actor.osuId);
-    return frontendResource<RatingSnapshot>("matchRatingWorkspace", {
+    return frontendResource<MatchRatingSnapshot>("matchRatingWorkspace", {
       slug,
       fixtureId,
     });
@@ -77,7 +84,7 @@ async function databasePublicMatchRating(
       // No public record may identify a private substitute, even via the source evidence.
       if (games.some((g) => g.scores.some((s) => !identities.has(s.userId))))
         return null;
-      return ratingSnapshot(games, identities);
+      return matchRatingSnapshotV4(games, identities);
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );

@@ -3093,7 +3093,7 @@ html[data-appearance]
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: #fff;
+  color: light-dark(var(--site-foreground, var(--color-foreground)), #fff);
   pointer-events: none;
 }
 .profile-level-bar {
@@ -3101,8 +3101,16 @@ html[data-appearance]
   width: 6.5rem;
   height: 0.25rem;
   border-radius: 999px;
-  background-color: rgb(9 13 25 / 62%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%);
+  background-color: light-dark(
+    color-mix(
+      in srgb,
+      var(--site-foreground, var(--color-foreground)) 16%,
+      transparent
+    ),
+    rgb(9 13 25 / 62%)
+  );
+  box-shadow: inset 0 0 0 1px
+    light-dark(var(--site-border, var(--color-border)), rgb(255 255 255 / 14%));
   overflow: hidden;
 }
 .profile-level-bar-fill {
@@ -3138,7 +3146,14 @@ html[data-appearance]
   mask-repeat: no-repeat;
 }
 .profile-level-plate {
-  background-color: rgb(9 13 25 / 58%);
+  background-color: light-dark(
+    color-mix(
+      in srgb,
+      var(--site-raised, var(--color-raised)) 88%,
+      transparent
+    ),
+    rgb(9 13 25 / 58%)
+  );
   -webkit-mask-image: var(--level-plate);
   mask-image: var(--level-plate);
 }
@@ -3165,7 +3180,7 @@ html[data-appearance]
   position: relative;
   z-index: 1;
   grid-area: 1 / 1;
-  color: #fff;
+  color: light-dark(var(--site-foreground, var(--color-foreground)), #fff);
   font-size: var(--text-heading);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -3235,7 +3250,8 @@ html[data-appearance]
   object-fit: cover;
   z-index: -2;
 }
-/* Darken the left edge so the overlaid player identity stays legible. */
+/* Keep the left edge readable for the overlaid player identity. Light mode
+   uses a white scrim so the card stays light; dark mode keeps the artwork. */
 .profile-cover::after {
   content: "";
   position: absolute;
@@ -3243,13 +3259,12 @@ html[data-appearance]
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  /* Soft left scrim keeps the overlaid heading legible without dimming the art. */
   background: linear-gradient(
     90deg,
-    rgb(0 0 0 / 58%) 0%,
-    rgb(0 0 0 / 46%) 32%,
-    rgb(0 0 0 / 24%) 62%,
-    rgb(0 0 0 / 0%) 92%
+    light-dark(rgb(255 255 255 / 96%), rgb(0 0 0 / 58%)) 0%,
+    light-dark(rgb(255 255 255 / 90%), rgb(0 0 0 / 46%)) 32%,
+    light-dark(rgb(255 255 255 / 70%), rgb(0 0 0 / 24%)) 62%,
+    light-dark(rgb(255 255 255 / 0%), rgb(0 0 0 / 0%)) 92%
   );
 }
 /* Without banner artwork the cover keeps its size, layout and flush edges, so
@@ -3312,7 +3327,7 @@ html:not([data-theme="dark"])
   width: 100%;
   min-width: 0;
   padding: var(--profile-cover-inset, 1.25rem);
-  color: #fff;
+  color: light-dark(var(--site-foreground, var(--color-foreground)), #fff);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -3569,25 +3584,50 @@ html[data-appearance]
   font-size: var(--text-label);
 }
 .profile-cover-content .bws-card {
-  --bws-note-color: rgb(255 255 255 / 72%);
-  --bws-note-hover: #fff;
-  --bws-hash-color: rgb(255 255 255 / 62%);
+  --bws-note-color: light-dark(
+    var(--site-muted, var(--color-muted)),
+    rgb(255 255 255 / 72%)
+  );
+  --bws-note-hover: light-dark(
+    var(--site-foreground, var(--color-foreground)),
+    #fff
+  );
+  --bws-hash-color: light-dark(
+    var(--site-muted, var(--color-muted)),
+    rgb(255 255 255 / 62%)
+  );
   margin: 0 0 0 auto;
-  border-color: rgb(255 255 255 / 16%);
-  background: rgb(9 13 25 / 58%);
-  box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 28%);
+  border-color: light-dark(
+    var(--site-border, var(--color-border)),
+    rgb(255 255 255 / 16%)
+  );
+  background: light-dark(
+    var(--site-raised, var(--color-raised)),
+    rgb(9 13 25 / 58%)
+  );
+  box-shadow: 0 0.35rem 1rem
+    light-dark(var(--site-panel-shadow, rgb(27 21 48 / 12%)), rgb(0 0 0 / 28%));
   backdrop-filter: blur(10px);
-  color: #fff;
+  color: light-dark(var(--site-foreground, var(--color-foreground)), #fff);
 }
 .profile-cover-content .bws-card-label,
 .profile-cover-content .bws-card-hint {
-  color: rgb(255 255 255 / 68%);
+  color: light-dark(
+    var(--site-muted, var(--color-muted)),
+    rgb(255 255 255 / 68%)
+  );
 }
 .profile-cover-content .bws-card-state {
-  color: rgb(255 255 255 / 84%);
+  color: light-dark(
+    var(--site-secondary-text, var(--site-foreground, var(--color-foreground))),
+    rgb(255 255 255 / 84%)
+  );
 }
 .profile-cover-content .bws-card-divider {
-  background: rgb(255 255 255 / 22%);
+  background: light-dark(
+    var(--site-border, var(--color-border)),
+    rgb(255 255 255 / 22%)
+  );
 }
 .bws-card--with-ratings {
   max-width: 100%;

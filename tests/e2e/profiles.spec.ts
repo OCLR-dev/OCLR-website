@@ -103,7 +103,7 @@ test.describe("published osu! profiles", () => {
     ).toHaveCount(0);
     await page.getByRole("button", { name: "About the ETX rating" }).click();
     const note = page.locator("[popover]:popover-open");
-    await expect(note).toContainText("0.00 ★");
+    await expect(note).toContainText("0 ★");
     await expect(note).toContainText("Elitebotix API · OCLR fetch time");
     await page.keyboard.press("Escape");
 

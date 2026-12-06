@@ -169,7 +169,7 @@ test.describe("published mappools and restricted editing", () => {
       await expect(
         preview.getByRole("link", { name: /Synthetic Browser Song/ }),
       ).toBeVisible();
-      await expect(preview).toContainText("4.50 ★ base");
+      await expect(preview).toContainText("4.5 ★ base");
       await expect(preview).toContainText("180 BPM 2:03");
       await expect(preview).toContainText("Official osu! API");
       await expect(preview).toContainText("Set 42");

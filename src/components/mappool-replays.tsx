@@ -666,7 +666,6 @@ export function MappoolReplays({
                                   item.summary.performance.accuracy,
                                   {
                                     style: "percent",
-                                    minimumFractionDigits: 2,
                                     maximumFractionDigits: 2,
                                   },
                                 )}

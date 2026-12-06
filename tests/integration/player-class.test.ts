@@ -45,7 +45,13 @@ describe.skipIf(!url)("classification evidence follows rating scope", () => {
         (p) => p.classification?.policy === match.classificationPolicy,
       ),
     ).toBe(true);
-    expect(rounds[0].report.players).toEqual(match?.players);
+    // The fixture report uses single-fixture v4; the round keeps v1. Both
+    // derive from the same approved games, so their player sets must match.
+    const matchIds = match?.players.map((p) => p.userId).sort((a, b) => a - b);
+    const roundIds = rounds[0].report.players
+      .map((p) => p.userId)
+      .sort((a, b) => a - b);
+    expect(roundIds).toEqual(matchIds);
     expect(await publicMatchRating("private-test-cup", s.fixtureId)).toBeNull();
   });
 });

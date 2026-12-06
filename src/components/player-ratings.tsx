@@ -4,7 +4,7 @@ import { InfoNote } from "@/components/info-note";
 
 import { PlayerRatingsTable } from "./player-ratings-table";
 import { useAppTranslations } from "@/i18n/shared";
-import type { RatingSnapshot } from "@/lib/rating-snapshot";
+import type { DisplayRatingSnapshot } from "@/lib/rating-snapshot";
 import styles from "./round-ratings.module.css";
 
 export function PlayerRatings({
@@ -14,7 +14,7 @@ export function PlayerRatings({
   compact = false,
   inRound = false,
 }: {
-  report: RatingSnapshot;
+  report: DisplayRatingSnapshot;
   slug: string;
   historical?: boolean;
   compact?: boolean;

@@ -103,7 +103,7 @@
 }
 
 .timelineChip {
-  --timeline-winner: #fff;
+  --timeline-winner: light-dark(var(--site-foreground), #fff);
   --timeline-border-width: 5px;
   --timeline-score-size: 1.75rem;
   --timeline-score-line-height: 1.05;
@@ -122,28 +122,37 @@
   border: var(--timeline-border-width) solid transparent;
   border-radius: var(--radius-panel, 0.75rem);
   background: var(--site-surface);
-  color: #fff;
+  color: light-dark(var(--site-foreground), #fff);
   text-align: center;
   text-decoration: none;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 45%);
+  text-shadow: 0 1px 3px light-dark(#ffffffe6, rgb(0 0 0 / 45%));
   transition:
     border-color 150ms ease,
     transform 150ms ease;
 }
 
 .timelineChip[data-winner="home"] {
-  --timeline-winner: color-mix(in srgb, var(--red-solid) 75%, #fff);
+  --timeline-winner: light-dark(
+    var(--red-solid),
+    color-mix(in srgb, var(--red-solid) 75%, #fff)
+  );
   border-color: var(--red-solid);
 }
 
 .timelineChip[data-winner="away"] {
-  --timeline-winner: color-mix(in srgb, var(--blue-solid) 75%, #fff);
+  --timeline-winner: light-dark(
+    var(--blue-solid),
+    color-mix(in srgb, var(--blue-solid) 75%, #fff)
+  );
   border-color: var(--blue-solid);
 }
 
 .timelineChip[data-tied="true"] {
-  border-color: #fff;
+  border-color: light-dark(
+    var(--site-control-border, var(--site-border)),
+    #fff
+  );
 }
 
 .timelineChip:hover {
@@ -159,7 +168,7 @@
   position: absolute;
   inset: -8px;
   z-index: -1;
-  background-color: #18202c;
+  background-color: light-dark(var(--site-raised), #18202c);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -171,7 +180,9 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(12 18 30 / 70%);
+  /* The cover stays visible; light mode keeps a wash that is strong enough
+     for the dark chip text without hiding the artwork. */
+  background: light-dark(rgb(255 255 255 / 60%), rgb(12 18 30 / 70%));
 }
 
 .timelineTop {
@@ -185,7 +196,7 @@
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.2;
-  color: #fff;
+  color: light-dark(var(--site-foreground), #fff);
 }
 
 .timelineTop .modBadge {
@@ -424,11 +435,27 @@
   color: var(--ok-ink);
 }
 
+.mapStatus[data-recorded="true"] {
+  background: var(--fail-bg);
+  border-color: var(--fail-border);
+  color: var(--fail-ink);
+}
+
 /* Head-to-Head Reviewed Totals */
 .reviewedTotals {
   padding: 0.95rem 1.2rem;
   display: grid;
-  gap: 0.6rem;
+  gap: 0.85rem;
+}
+
+.reviewedTotals[data-excluded="true"] {
+  padding-block: 1.1rem;
+}
+
+.notApplicable {
+  max-width: none;
+  margin: 0;
+  text-align: center;
 }
 
 .marginPill {
@@ -572,6 +599,16 @@
   background: var(--blue-solid);
 }
 
+/* Let the winner's side carry the colour; the losing side stays legible
+   but recedes behind the margin label. */
+.h2hBarHome[data-loser="true"] {
+  background: color-mix(in srgb, var(--red-solid) 34%, var(--site-surface));
+}
+
+.h2hBarAway[data-loser="true"] {
+  background: color-mix(in srgb, var(--blue-solid) 34%, var(--site-surface));
+}
+
 /* Card Inline Notices */
 .cardNotice {
   margin: 0 1.2rem 0.85rem;
@@ -706,6 +743,25 @@
   white-space: nowrap;
 }
 
+.hitBreakdown {
+  --hit-muted: light-dark(#6b7280, #7d8291);
+  font-variant-numeric: tabular-nums;
+}
+
+.hitSeparator {
+  margin-inline: 0.2rem;
+}
+
+.hitSeparator,
+.hitCount[data-zero="true"],
+.hitCount[data-missing="true"] {
+  color: var(--hit-muted);
+}
+
+.hitCount:not([data-zero="true"]):not([data-missing="true"]) {
+  font-weight: 800;
+}
+
 .scores tr[data-lobby-team="red"] {
   --lobby-tint: light-dark(#fcf0f2, #392631);
   --lobby-marker: light-dark(#bd4566, #ff8b9d);
@@ -832,12 +888,15 @@
 }
 
 .playGrade {
-  display: inline-block;
-  min-width: 2.1rem;
-  padding: 0.12rem 0.42rem;
-  border-radius: 0.4rem;
-  font-size: 0.72rem;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 1.25rem;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.65rem;
   font-weight: 800;
+  line-height: 1;
   background-size: 400% 400%;
   animation: grade-class-flow 10s linear infinite;
 }
@@ -880,10 +939,12 @@
 
 .noScores {
   margin: 0;
+  max-width: none;
   padding: 0.75rem 1.2rem 1rem;
   border-block-start: 1px solid var(--site-border);
   color: var(--site-muted);
   font-size: var(--text-small);
+  text-align: center;
 }
 
 /* Match rating tables sit directly in the page layout. */

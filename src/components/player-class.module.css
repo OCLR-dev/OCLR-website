@@ -166,17 +166,52 @@ button.badge:is(:hover, :focus-visible, :active),
 }
 
 .percentileTrack {
-  height: 5px;
+  --stat-from: var(--site-border);
+  --stat-to: var(--site-border);
+  --stat-position: 0%;
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr 1fr;
+  position: relative;
+  height: 6px;
   border-radius: 999px;
-  background: var(--site-raised);
-  overflow: hidden;
 }
 
-.percentileFill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--site-accent);
+.percentileSegment {
+  min-width: 0;
+  background: color-mix(
+    in srgb,
+    var(--site-foreground) 16%,
+    var(--site-surface)
+  );
+}
+
+.percentileSegment + .percentileSegment {
+  border-inline-start: 1px solid var(--site-surface);
+}
+
+.percentileSegment:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.percentileSegment:nth-child(4) {
+  border-radius: 0 999px 999px 0;
+}
+
+.percentileSegment[data-active="true"] {
+  background: linear-gradient(90deg, var(--stat-from), var(--stat-to));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--stat-to) 40%, transparent);
+}
+
+.percentileMarker {
+  position: absolute;
+  inset-block: -3px;
+  left: var(--stat-position);
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--stat-to);
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--site-foreground) 25%, transparent);
 }
 
 .policyMeta {

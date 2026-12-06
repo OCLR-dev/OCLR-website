@@ -125,7 +125,7 @@ describe("dashboard OCLR profile navigation", () => {
     },
   );
   it.each([
-    { value: 0, displayed: "0.00" },
+    { value: 0, displayed: "0" },
     { value: 6.02745665456774, displayed: "6.03" },
   ])(
     "shows compact saved totals without osu! statistics for ETX $value",

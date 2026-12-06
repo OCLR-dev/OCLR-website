@@ -7,6 +7,7 @@ import { MatchDetailsView } from "../../src/components/match-details";
 import { PlayerRatings } from "../../src/components/player-ratings";
 import { MatchRatings } from "../../src/components/match-ratings";
 import { PlayerRatingsTable } from "../../src/components/player-ratings-table";
+import { fixedDecimal } from "../../src/lib/decimal-format";
 import { formatDate } from "../../src/lib/editions";
 import { archiveMatchDetails } from "../../src/lib/match-details-model";
 import { teamStandouts } from "../../src/lib/match-standouts-model";
@@ -173,7 +174,9 @@ describe("match-page presentation", () => {
       }),
     );
     expect(publicFixtureForPage).toHaveBeenCalledWith("test", "A9");
-    expect(html).toContain('href="/tournaments/test/mappools?pool=group-stage"');
+    expect(html).toContain(
+      'href="/tournaments/test/mappools?pool=group-stage"',
+    );
     expect(html).toMatch(
       /data-side="home">2<\/span><span[^>]*> : <\/span><span data-side="away">1<\/span>/,
     );
@@ -191,9 +194,9 @@ describe("match-page presentation", () => {
       expect(html).not.toContain("/tournaments/s7/mappools?pool=final#map-NM1");
       expect(html).toContain(">Score</th>");
       expect(html).toContain("Accuracy");
-      expect(html).toContain("300 / 100 / 50");
+      expect(html).toMatch(/300<\/span>[\s\S]*?100<\/span>[\s\S]*?50<\/span>/);
       expect(html).toContain("MRA");
-      expect(html).toContain(data.rating!.players[0].mra.toFixed(2));
+      expect(html).toContain(fixedDecimal(data.rating!.players[0].mra));
       expect(html).toContain("/players/");
       expect(html).not.toContain("/tournaments/s7/players/");
       for (const text of [
@@ -356,9 +359,9 @@ describe("match-page presentation", () => {
       ).toEqual(["attendance", "score", "accuracy", "combo"]);
       expect(section[2]).toContain(">MRA</th></tr></thead>");
       for (const player of expected) {
-        expect(section[2]).toContain(`>${player.mra.toFixed(2)}</strong>`);
+        expect(section[2]).toContain(`>${fixedDecimal(player.mra)}</strong>`);
         expect(section[2]).toContain(
-          ` (${(player.rws * 100).toFixed(2)})</span>`,
+          ` (${fixedDecimal(player.rws * 100)})</span>`,
         );
         expect(section[2]).toMatch(new RegExp(`>${player.rank}</span>`));
       }
@@ -436,7 +439,7 @@ describe("match-page presentation", () => {
     expect(playerCell).toContain('popover="auto"');
     expect(playerCell).toContain('role="note"');
     expect(playerCell).toContain(
-      `data-player-record="true">${wins}W-${1 - wins}L (${(player.rws * 100).toFixed(2)})</span>`,
+      `data-player-record="true">${wins}W-${1 - wins}L (${fixedDecimal(player.rws * 100)})</span>`,
     );
     expect(playerCell.indexOf(`>${player.username}</a>`)).toBeLessThan(
       playerCell.indexOf("<button"),
@@ -452,7 +455,7 @@ describe("match-page presentation", () => {
     expect(values).toEqual({
       attendance: "100%",
       score: "765K",
-      accuracy: "97.50%",
+      accuracy: "97.5%",
       combo: "2,345",
     });
     score.accuracy = null;
@@ -560,36 +563,51 @@ describe("match-page presentation", () => {
       "Team mapping adjusted",
       "Player data incomplete",
       "Failed scores counted as 0",
-      "Excluded from official result",
+      "Invalidated",
       "Not applicable",
     ])
       expect(html).toContain(text);
     expect(html).toContain("Original score");
     expect(html).toContain("Reviewed score");
     expect(html).toContain("123");
-    expect(html).toContain(
-      "Not recorded / Not recorded / Not recorded / Not recorded",
-    );
+    expect(html.match(/aria-label="Not recorded"/g)).toHaveLength(4);
     game.scores[0].included = false;
     expect(match(data)).not.toContain("Failed scores counted as 0");
   });
 
   it("shows recorded MP scores alongside a referee result without assigning reviewed wins", () => {
     const data = details();
-    const html = render(
-      <MatchDetailsView
-        details={data}
-        slug="s7"
-        teams={statisticsArchive.teams}
-        timeZone="UTC"
-        mpRecordOnly
-      />,
-    );
+    const game = data.games[0];
+    data.games = [game];
+    game.included = false;
+    game.rawTotals = [17_654, 8_765];
+    game.effectiveTotals = [null, null];
+    const renderRecord = () =>
+      render(
+        <MatchDetailsView
+          details={data}
+          slug="s7"
+          teams={statisticsArchive.teams}
+          timeZone="UTC"
+          mpRecordOnly
+        />,
+      );
+    const html = renderRecord();
     expect(html).toContain("Recorded MP scores");
     expect(html).toContain(data.games[0].scores[0].username);
     expect(html).not.toContain("Reviewed played-map wins");
-    expect(html).not.toContain("Excluded from official result");
+    expect(html).not.toContain("Invalidated");
+    expect(html).toContain('data-recorded="true"');
     expect(html).not.toContain("Reviewed score");
+    expect(html).not.toContain("<dd>17,654</dd>");
+
+    game.scores[0].supplemented = true;
+    const supplemented = renderRecord();
+    expect(supplemented).toContain("Reviewed supplement");
+    expect(supplemented).toContain("<dd>17,654</dd>");
+    expect(supplemented).toContain("<dd>8,765</dd>");
+    expect(supplemented).not.toContain(">Winner</span>");
+    expect(supplemented).not.toContain('data-loser="true"');
   });
 
   it("marks the recorded lobby side regardless of reviewed team mapping", () => {

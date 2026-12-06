@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { PlayerMapPerformance } from "@/lib/player-map-performance";
+import { fixedDecimal } from "@/lib/decimal-format";
 import { RATING_COLORS, ratingColors } from "@/lib/rating-colors";
 import { accentForScore, averageOf } from "@/lib/panel-accent";
 import accentStyles from "./panel-accent.module.css";
@@ -11,7 +12,7 @@ import { PlacementTrophy } from "./player-trophy";
 import { useAnimatedNumber } from "./use-animated-number";
 
 const share = (value: number | null) =>
-  value === null ? "—" : `${(value * 100).toFixed(2)}%`;
+  value === null ? "—" : `${fixedDecimal(value * 100)}%`;
 
 const RING_RADIUS = 80;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -77,7 +78,7 @@ export function GaugeRing({
   const [from, to] = colors(animated);
   const display =
     typeof value === "number" && Number.isFinite(value)
-      ? value.toFixed(2)
+      ? fixedDecimal(value)
       : "—";
   const arcStart = pointOnRing(RING_START_ANGLE);
   const arcEnd = pointOnRing(RING_START_ANGLE + fraction * 270);

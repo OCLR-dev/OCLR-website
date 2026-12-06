@@ -7,7 +7,6 @@ import type {
 } from "./player-leaderboard-model";
 import { classifyPlayer } from "./player-class";
 import { minimumCountedScore } from "./player-map-performance-model";
-import { slotCategory } from "./mappool-model";
 import { calculateMraV4, type MraV4Game, type MraV4Player } from "./mra-v4";
 import { HttpError } from "./http-error";
 
@@ -36,8 +35,6 @@ function seasonNumber(slug: string) {
   return match ? Number(match[1]) : 0;
 }
 
-const POOL_MODS = new Set(["HD", "HR", "DT", "NC", "EZ", "FL"]);
-
 function indices<T>(
   rows: T[],
   compare: (a: T, b: T) => number,
@@ -56,30 +53,6 @@ function indices<T>(
     for (let i = start; i <= end; i++) set(sorted[i], index);
     start = end + 1;
   }
-}
-
-function poolMods(slot: string, plays: readonly { mods: readonly string[] }[]) {
-  const category = slotCategory(slot);
-  if (category === "HD") return ["HD"];
-  if (category === "HR") return ["HR"];
-  if (category === "DT") return ["DT"];
-  // Free Mod and Tie Breaker have no single pool mod. Use the most common
-  // difficulty-mod combination in the lobby for the guidance bonus.
-  const counts = new Map<string, number>();
-  for (const play of plays) {
-    const mods = [
-      ...new Set(
-        play.mods
-          .map((mod) => mod.trim().toUpperCase())
-          .filter((mod) => POOL_MODS.has(mod)),
-      ),
-    ].sort();
-    if (!mods.length) continue;
-    const key = mods.join("+");
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  const best = [...counts].sort((a, b) => b[1] - a[1])[0];
-  return best ? best[0].split("+") : [];
 }
 
 /**
@@ -139,6 +112,8 @@ export async function projectPlayerLeaderboard(
       continue;
     }
     available++;
+    const ezScoreMultiplier = edition.ezScoreMultiplier ?? 1.5;
+    const storedEzMultiplier = statistics.ezScoreMultiplier ?? 1;
     const season = seasonNumber(edition.slug);
     const teamNames = new Map(
       statistics.teams.map((team) => [team.id, team.name]),
@@ -223,8 +198,15 @@ export async function projectPlayerLeaderboard(
             : 0;
       }
 
+      const scoringType = plays[0]?.scoringType ?? null;
+      const scoreV2 = scoringType?.trim().toLowerCase() === "scorev2";
       const maxCombo = comboTable[String(plays[0].beatmapId)];
-      if (!maxCombo || !Number.isSafeInteger(maxCombo) || maxCombo <= 0) {
+      // ScoreV2 guidance uses the stored totals, so it does not need the
+      // static maximum-combo asset.
+      if (
+        !scoreV2 &&
+        (!maxCombo || !Number.isSafeInteger(maxCombo) || maxCombo <= 0)
+      ) {
         skippedMaps++;
         continue;
       }
@@ -234,12 +216,15 @@ export async function projectPlayerLeaderboard(
         gameId,
         teamIds: teams,
         winnerTeamId: winner,
-        maxCombo,
-        poolMods: poolMods(plays[0].slot, plays),
+        maxCombo: maxCombo ?? 0,
+        scoringType,
+        ezScoreMultiplier,
+        storedEzMultiplier,
         scores: plays.map((play) => ({
           userId: play.osuId,
           teamId: play.teamId,
           total: play.score,
+          rawTotal: play.rawScore ?? play.score,
           accuracy: play.accuracy,
           combo: play.combo,
           mods: play.mods,

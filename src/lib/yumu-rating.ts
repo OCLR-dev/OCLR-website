@@ -12,6 +12,8 @@ export type RatingScore = {
   teamId: string;
   /** Optional display fields; the rating formula ignores them. */
   accuracy?: number | null;
+  /** Optional combo for v4 guidance; the v1 formula ignores it. */
+  combo?: number | null;
   rawTotal?: number;
   /** Reviewed contribution before statistical scaling, including failed-score zeroing. */
   unadjustedTotal?: number;
@@ -70,11 +72,14 @@ export type RatingReport = {
   playerCount: number;
   issues: string[];
 };
-/** Midrank percentiles: identical metrics never get different classification inputs. */
-function indices(
-  rows: PlayerRating[],
-  compare: (a: PlayerRating, b: PlayerRating) => number,
-  key: "eraIndex" | "draIndex" | "rwsIndex",
+/**
+ * Midrank percentiles: identical metrics never get different classification
+ * inputs. Shared by the v1 and single-fixture v4 reports.
+ */
+export function midrankIndices<T>(
+  rows: T[],
+  compare: (a: T, b: T) => number,
+  set: (row: T, index: number) => void,
 ) {
   if (rows.length < 2) return;
   const sorted = [...rows].sort(compare);
@@ -86,7 +91,7 @@ function indices(
     )
       end++;
     const index = (start + end) / 2 / (sorted.length - 1);
-    for (let i = start; i <= end; i++) sorted[i][key] = index;
+    for (let i = start; i <= end; i++) set(sorted[i], index);
     start = end + 1;
   }
 }
@@ -195,9 +200,19 @@ export function calculateRating<T extends RatingSample>(
       rwsIndex: null,
     };
   });
-  indices(players, (a, b) => b.era - a.era, "eraIndex");
-  indices(players, (a, b) => b.dra - a.dra, "draIndex");
-  indices(players, (a, b) => b.rws - a.rws || b.dra - a.dra, "rwsIndex");
+  midrankIndices(players, (a, b) => b.era - a.era, (p, index) => {
+    p.eraIndex = index;
+  });
+  midrankIndices(players, (a, b) => b.dra - a.dra, (p, index) => {
+    p.draIndex = index;
+  });
+  midrankIndices(
+    players,
+    (a, b) => b.rws - a.rws || b.dra - a.dra,
+    (p, index) => {
+      p.rwsIndex = index;
+    },
+  );
   players.sort((a, b) => b.mra - a.mra || a.userId - b.userId);
   players.forEach((p, i) => {
     p.rank = i && p.mra === players[i - 1].mra ? players[i - 1].rank : i + 1;

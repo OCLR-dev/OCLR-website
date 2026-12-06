@@ -6,7 +6,7 @@ import {
   matchPerformances,
   type MatchStandout,
 } from "@/lib/match-standouts-model";
-import type { RatingSnapshot } from "@/lib/rating-snapshot";
+import type { DisplayRatingSnapshot } from "@/lib/rating-snapshot";
 import { PlayerRatings } from "./player-ratings";
 import { PlayerRatingsTable } from "./player-ratings-table";
 import styles from "./match-ratings.module.css";
@@ -21,7 +21,7 @@ function TeamRatings({
 }: {
   side: "home" | "away";
   name: string;
-  players: RatingSnapshot["players"];
+  players: DisplayRatingSnapshot["players"];
   slug: string;
   performances: ReadonlyMap<number, MatchStandout>;
   playerCovers?: Readonly<Record<number, string | null>>;

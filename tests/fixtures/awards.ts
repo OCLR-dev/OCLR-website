@@ -15,6 +15,9 @@ export const awardWeeks = [1, 2].map((number) => ({
   startsAt: `2026-10-${number === 1 ? "01" : "08"}T00:00:00Z`,
   endsAt: `2026-10-${number === 1 ? "08" : "15"}T00:00:00Z`,
 }));
+// Beatmaps present in the verified maximum-combo table, so single-fixture MRA
+// v4 can prepare the synthetic games used by rating and award tests.
+const ratedBeatmapIds = [67895, 136033, 137303];
 export async function seedAwardReview(
   adminId = 60001,
   refereeId = 60101,
@@ -26,6 +29,7 @@ export async function seedAwardReview(
   source.games = Array.from({ length: 6 }, (_, index) => ({
     ...source.games[index % 3],
     id: 1130000 + index,
+    beatmapId: ratedBeatmapIds[index % ratedBeatmapIds.length],
   }));
   source.events = source.games.map((g, i) => ({
     id: i + 1,

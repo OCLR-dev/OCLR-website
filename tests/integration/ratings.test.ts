@@ -19,6 +19,7 @@ import {
 } from "../../src/lib/ratings";
 import { ratingReadContracts } from "../../src/lib/rating-read-contracts";
 import { calculateRating } from "../../src/lib/yumu-rating";
+import { MRA_V4_POLICY } from "../../src/lib/mra-v4";
 import { seedEditions } from "../fixtures/editions";
 import { seedAwardReview } from "../fixtures/awards";
 import { assertTestDatabase } from "../database";
@@ -54,14 +55,14 @@ describe.skipIf(!url)("approved fixture ratings", () => {
     const games =
       series?.games.filter((g) => g.fixtureId === s.fixtureId) ?? [];
     expect(games).toHaveLength(6);
+    expect(r?.policy).toBe(MRA_V4_POLICY);
+    // The Series reader keeps the v1 aggregate; the single-match services use
+    // v4 over exactly the same approved games.
+    const seasonRating = calculateRating(games);
+    expect(seasonRating.gameCount).toBe(r!.gameCount);
     expect(
-      calculateRating(games).players.map((p) => [
-        p.userId,
-        p.appearances,
-        p.mra,
-        p.rws,
-      ]),
-    ).toEqual(r!.players.map((p) => [p.userId, p.appearances, p.mra, p.rws]));
+      seasonRating.players.map((player) => player.userId).sort((a, b) => a - b),
+    ).toEqual(r!.players.map((player) => player.userId).sort((a, b) => a - b));
     expect(series?.fixtures.find((f) => f.id === s.fixtureId)?.complete).toBe(
       true,
     );

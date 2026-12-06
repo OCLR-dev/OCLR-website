@@ -17,7 +17,7 @@ vi.mock("../../src/i18n/shared", () => ({
     Object.assign((text: string) => text, { locale: "en" }),
 }));
 
-it("labels SIP sources separately and shows profile ETX ratings to two decimal places", () => {
+it("labels SIP sources separately and shows profile ETX ratings with up to two decimals", () => {
   const time = "2025-06-04T12:34:00Z";
   const { modifications, skillsets } = sipResponse(1, 0);
   const ratings = profileRatingsSchema.parse({
@@ -53,8 +53,8 @@ it("labels SIP sources separately and shows profile ETX ratings to two decimal p
     "6.14 ★",
     "Provisional rating",
     "Outdated rating",
-    "0.00 ★",
-    "6.10 ★",
+    "0 ★",
+    "6.1 ★",
     "No rating data",
   ])
     expect(html).toContain(text);
@@ -104,7 +104,7 @@ it("preserves SIP API zero, CSV fallback and ETX details in rating notes", () =>
   expect(html).toContain("6.23 ★");
   expect(html).toContain("Provisional rating");
   expect(html).toContain("Outdated rating");
-  expect(html).toContain("<dt>NM</dt><dd>3.50 ★</dd>");
+  expect(html).toContain("<dt>NM</dt><dd>3.5 ★</dd>");
   expect(html).toContain(`dateTime="${fetchedAt}"`);
   expect(html).toContain(`dateTime="${etxReadTime}"`);
   expect(html).not.toContain(sipImportTime);
@@ -172,8 +172,8 @@ it("plots ETX mods and SIP skills separately with zero values and gaps", () => {
   expect(etx).not.toContain(">10</text>");
   expect(etx).toContain(">6.14</text>");
   expect(etx).toContain(">FM</text>");
-  expect(etx).toContain(">5.00");
-  expect(etx).toContain(">0.00");
+  expect(etx).toContain(">5<span");
+  expect(etx).toContain(">0<span");
   expect(etx?.match(/r="4\.5"/g)).toHaveLength(3);
   expect(etx?.match(/ L /g)).toHaveLength(1);
   expect(html).not.toContain("SIP · Mod ratings");

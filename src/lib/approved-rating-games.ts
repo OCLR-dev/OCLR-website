@@ -24,8 +24,9 @@ export async function approvedRatingGames(
   reader: RatingReader,
   options?: { includeReviewedPool?: boolean },
 ): Promise<RatingGame[]> {
-  const ezScoreMultiplier =
-    (await readTournament(slug, reader))?.edition.ezScoreMultiplier ?? 1;
+  const editionEzMultiplier =
+    (await readTournament(slug, reader))?.edition.ezScoreMultiplier ?? null;
+  const ezScoreMultiplier = editionEzMultiplier ?? 1;
   // Follow the published revision pointer, even while a newer correction awaits review.
   const sources = await reader
     .select({
@@ -93,7 +94,9 @@ export async function approvedRatingGames(
         .digest("hex"),
       teamIds: proposal.success ? proposal.data.teamIds : [],
       winnerTeamId: null as string | null,
-      ...(ezScoreMultiplier === 1 ? {} : { ezScoreMultiplier }),
+      ...(editionEzMultiplier === null
+        ? {}
+        : { ezScoreMultiplier: editionEzMultiplier }),
     };
     const rules = proposal.success ? proposal.data.rulesSnapshot : null;
     if (!proposal.success || !rules) {
@@ -191,6 +194,7 @@ export async function approvedRatingGames(
             scoreMultiplier: adjusted.scoreMultiplier,
             mods,
             accuracy: score.accuracy,
+            combo: score.combo,
           });
         }
       }

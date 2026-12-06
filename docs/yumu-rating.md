@@ -2,6 +2,27 @@
 
 OCLR adapts the mathematical rating model from [yumu-bot](https://github.com/yumu-bot/yumu-bot/tree/8b52582efaa621eec26e6ce9151924435c96a3d4), pinned commit `8b52582efaa621eec26e6ce9151924435c96a3d4`, `MatchRating.kt` blob `585b6886c52f508a4cb07c1026796159b389aea9`. The upstream is Apache-2.0; its license is preserved in `LICENSES/yumu-bot-Apache-2.0.txt`. OCLR's TypeScript adaptation and deviations are described here and in the source header. No upstream NOTICE file exists at this pinned revision.
 
+## Single-fixture page policy `yumu-mra-v4`
+
+The public fixture page (`/tournaments/[edition]/matches/[fixtureId]`) calculates
+MRA v4 from **only that fixture's approved published games**. Its population,
+guidance, ERA scaling and DRA normalization all use the players and scores in
+this match; no career or season aggregate is read. The same v4 report is exposed
+as the fixture's `details.rating` and by the single-match rating resources;
+rounds, weekly awards and the Series aggregation keep the v1 policy below.
+
+For each game, ScoreV2 uses the stored total as its guidance, while other modes
+use `700000 * min(combo, maxCombo) / maxCombo + 300000 * accuracy^8`. Scores
+below the counted-score floor or without usable accuracy/combo are omitted.
+`RRA = guidance_i / map_guidance`; `TRA_i` is the sum of the player's RRA,
+`ARA_i` its mean, and `SRA_i = ARA_i * N / sum(ARA)`. The final score is
+`ERA = (SRA - min(SRA) * s) / (1 - min(SRA) * s)`, with upstream's `s`, and
+`DRA = sqrt(TRA_i) * N / sum(sqrt(TRA))`, then
+**`MRA_i = ((sqrt(5)-1)/2) * ERA_i + (1 - (sqrt(5)-1)/2) * DRA_i`**
+(`0.6180339887 : 0.3819660113`). The square-root DRA stops high-volume
+totals from dominating. EZ uses the edition multiplier, defaulting to 1.5 when
+unset. Non-ScoreV2 maps without a verified maximum combo are skipped.
+
 ## Single-fixture policy `yumu-mra-v1`
 
 Only approved and published result revision pointers are read, never the latest import or pending correction. The adapter verifies game claims, scoring mode, source fingerprint, round and ordered fixture-team attribution. Effective score follows the approved failed-score policy. Games excluded by the reviewed proposal never enter the rating. A fixture's approved source may contain games from completed MP source histories; game ID, not room count or beatmap ID, defines a sample. A later legitimate play of the same beatmap is retained.

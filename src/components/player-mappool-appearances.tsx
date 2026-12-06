@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { fixedDecimal } from "@/lib/decimal-format";
 import { playerModBreakdown } from "@/lib/player-mod-breakdown";
 import type { PlayerMapPerformance } from "@/lib/player-map-performance";
 import { getModInfo, slotModInfo } from "@/lib/mod-colors";
@@ -107,7 +108,9 @@ export function PlayerMappoolAppearances({
                           {pool.ratedMaps} {tr("maps")}
                         </span>
                       </span>
-                      <span className={styles.value}>{value.toFixed(2)}</span>
+                      <span className={styles.value}>
+                        {fixedDecimal(value)}
+                      </span>
                     </div>
                     <div className={styles.track} aria-hidden="true">
                       <span

@@ -6,6 +6,21 @@ saved MRA. Ranking pages and their public API resources read saved results and s
 a pending state when a current snapshot is unavailable. The dominance page reads
 only a saved graph for all seasons or the selected season.
 
+## MRA v4 guidance by scoring mode
+
+For scored games, the career leaderboard compares each score with a guidance
+score built from the map's average combo and accuracy and its verified maximum
+combo. EZ scores use the edition EZ multiplier, defaulting to 1.5 when the
+edition has no setting. No other mod bonus is applied.
+
+Score v2 games (S5 and S11 results are recorded this way) use the stored
+Score v2 totals instead. The guidance is the map's average counted total. A
+stored total normally already includes the edition multiplier; when the
+effective multiplier differs from the stored one, it is rescaled once so the
+multiplier is not applied twice. Scores whose raw MP total is below the
+counted-score floor are excluded, so lobby occupants and quits cannot lower the
+guidance. A Score v2 map can be rated without the static maximum-combo asset.
+
 ## Consistency and retained data
 
 Migration `0081_background_player_leaderboards.sql` adds immutable typed result

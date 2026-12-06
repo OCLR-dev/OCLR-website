@@ -7,6 +7,7 @@ import { PlayerMappoolAppearances } from "@/components/player-mappool-appearance
 import { PlayerModUsage } from "@/components/player-mod-usage";
 import { PlayerRelationships } from "@/components/player-relationships";
 import { PlayerPerformanceSummary } from "@/components/player-performance-summary";
+import { fixedDecimal } from "@/lib/decimal-format";
 import type {
   PlayerMapEdition,
   PlayerMapPerformance,
@@ -14,7 +15,7 @@ import type {
 import styles from "./player-map-performance.module.css";
 
 const share = (value: number | null) =>
-  value === null ? "—" : `${(value * 100).toFixed(2)}%`;
+  value === null ? "—" : `${fixedDecimal(value * 100)}%`;
 
 const ratio = (value: number | null) =>
   value === null ? "—" : value.toFixed(3);
@@ -36,7 +37,7 @@ function totals(tr: ReturnType<typeof useAppTranslations>, value: Totals) {
       value:
         value.averagePlacement === null
           ? "—"
-          : value.averagePlacement.toFixed(2),
+          : fixedDecimal(value.averagePlacement),
     },
     { label: tr("First-place maps"), value: value.firstPlaces },
     { label: tr("Average accuracy"), value: share(value.averageAccuracy) },

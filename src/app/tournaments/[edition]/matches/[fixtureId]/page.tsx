@@ -160,6 +160,7 @@ async function Issue271Page({
         <MatchStandoutsSection
           slug={slug}
           fixtureId={f.id}
+          poolId={f.pool?.id ?? null}
           details={standoutDetails}
           teams={[f.home.team, f.away.team].flatMap((t) => (t ? [t] : []))}
         />

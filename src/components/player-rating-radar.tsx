@@ -287,7 +287,6 @@ function RatingPanel({
     ? accentForColor(getModInfo(strongest.mod).bg)
     : accentForColors(RATING_COLORS.blue[1], RATING_COLORS.blue[0]);
   const stars = new Intl.NumberFormat(tr.locale, {
-    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const largeStars = new Intl.NumberFormat(tr.locale, {
@@ -453,7 +452,6 @@ export const BroadcastRatingRadars = memo(
   function BroadcastRatingRadars({ ratings }: { ratings?: BroadcastRatings }) {
     const tr = useAppTranslations();
     const format = new Intl.NumberFormat(tr.locale, {
-      minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
     const charts: {

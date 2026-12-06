@@ -1,3 +1,5 @@
+import { fixedDecimal } from "./decimal-format";
+
 export const categories = ["NM", "HD", "DT", "HR", "FM", "TB"] as const;
 export type MappoolCategory = (typeof categories)[number];
 export const mappoolSlotOrder = [
@@ -65,9 +67,9 @@ export function formatBeatmapNumber(
   digits?: number,
 ) {
   if (value == null || !Number.isFinite(value)) return "—";
-  return digits === undefined
-    ? String(Number(value.toFixed(2)))
-    : value.toFixed(digits);
+  if (digits === undefined || digits === 2)
+    return fixedDecimal(value, 2);
+  return value.toFixed(digits);
 }
 export function formatBeatmapDuration(seconds: number | null | undefined) {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "—";
