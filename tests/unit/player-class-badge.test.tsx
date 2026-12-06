@@ -34,7 +34,9 @@ it.each([true, false])(
     expect(html).not.toContain(`<span>${en.ui.player_class_WCW}</span>`);
     expect(html).toContain(`title="${en.ui.player_class_WCW}"`);
     if (showNotes) {
-      expect(html).toContain(`${en.ui.player_class_WCW} (WCW)</p>`);
+      expect(html).toContain(
+        `${en.ui.player_class_WCW} (${en.ui.player_class_WR}) · WCW</p>`,
+      );
     }
   },
 );

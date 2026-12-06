@@ -1,4 +1,5 @@
 import type { AppTranslator } from "@/i18n/translate";
+import type { BaseClass, PlayerClassCode } from "./player-class";
 /** Stable upstream codes; display labels go through the normal interface catalogs. */
 export function playerClassLabels(tr: AppTranslator) {
   return {
@@ -48,5 +49,65 @@ export function playerClassLabels(tr: AppTranslator) {
     LTS: tr("player_class_LTS"),
     SCD: tr("player_class_SCD"),
     UNK: tr("player_class_UNK"),
+  };
+}
+/** One explanation for each PlayerClass V1 ERA/DRA category. */
+export function playerClassCategoryDescriptions(
+  tr: AppTranslator,
+): Record<BaseClass, string> {
+  return {
+    BC: tr("player_class_main_BC"),
+    CA: tr("player_class_main_CA"),
+    MF: tr("player_class_main_MF"),
+    SP: tr("player_class_main_SP"),
+    WR: tr("player_class_main_WR"),
+    OR: tr("player_class_main_OR"),
+    CO: tr("player_class_main_CO"),
+    SU: tr("player_class_main_SU"),
+    LI: tr("player_class_main_LI"),
+    NO: tr("player_class_main_NO"),
+    EB: tr("player_class_main_EB"),
+    UN: tr("player_class_main_UN"),
+  };
+}
+/** One short line for each RWS-refined V2 code. */
+export function playerClassRefinementDescriptions(
+  tr: AppTranslator,
+): Record<PlayerClassCode, string> {
+  return {
+    SMA: tr("player_class_sub_SMA"),
+    CMA: tr("player_class_sub_CMA"),
+    IMA: tr("player_class_sub_IMA"),
+    EGE: tr("player_class_sub_EGE"),
+    AGE: tr("player_class_sub_AGE"),
+    DGE: tr("player_class_sub_DGE"),
+    BMF: tr("player_class_sub_BMF"),
+    RMF: tr("player_class_sub_RMF"),
+    SMF: tr("player_class_sub_SMF"),
+    EAS: tr("player_class_sub_EAS"),
+    AAS: tr("player_class_sub_AAS"),
+    FAS: tr("player_class_sub_FAS"),
+    GCW: tr("player_class_sub_GCW"),
+    WCW: tr("player_class_sub_WCW"),
+    BCW: tr("player_class_sub_BCW"),
+    KPS: tr("player_class_sub_KPS"),
+    CMN: tr("player_class_sub_CMN"),
+    PSB: tr("player_class_sub_PSB"),
+    MAC: tr("player_class_sub_MAC"),
+    MIC: tr("player_class_sub_MIC"),
+    CRA: tr("player_class_sub_CRA"),
+    SAM: tr("player_class_sub_SAM"),
+    HAS: tr("player_class_sub_HAS"),
+    SES: tr("player_class_sub_SES"),
+    PCR: tr("player_class_sub_PCR"),
+    FRD: tr("player_class_sub_FRD"),
+    DWT: tr("player_class_sub_DWT"),
+    LKD: tr("player_class_sub_LKD"),
+    SKK: tr("player_class_sub_SKK"),
+    GRH: tr("player_class_sub_GRH"),
+    LSH: tr("player_class_sub_LSH"),
+    LTS: tr("player_class_sub_LTS"),
+    SCD: tr("player_class_sub_SCD"),
+    UNK: tr("player_class_sub_UNK"),
   };
 }

@@ -126,7 +126,7 @@
   text-align: center;
   text-decoration: none;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px light-dark(#ffffffb3, rgb(0 0 0 / 45%));
+  text-shadow: 0 1px 3px light-dark(#ffffffe6, rgb(0 0 0 / 45%));
   transition:
     border-color 150ms ease,
     transform 150ms ease;
@@ -180,9 +180,9 @@
   content: "";
   position: absolute;
   inset: 0;
-  /* The cover stays visible; light mode washes it out so the chip does not
-     become a dark block inside a light card. */
-  background: light-dark(rgb(255 255 255 / 84%), rgb(12 18 30 / 70%));
+  /* The cover stays visible; light mode keeps a wash that is strong enough
+     for the dark chip text without hiding the artwork. */
+  background: light-dark(rgb(255 255 255 / 60%), rgb(12 18 30 / 70%));
 }
 
 .timelineTop {
