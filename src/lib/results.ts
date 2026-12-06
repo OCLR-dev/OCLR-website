@@ -48,7 +48,9 @@ import { approvedResultMpSource } from "./result-mp-evidence";
 import { previewRefereeResult } from "./referee-result";
 import { readRefereeWorkspace } from "./referee-workspace";
 
-const retiredLineupWarnings = new Set([
+const retiredReviewWarnings = new Set([
+  "Verify the configured Free Mod restrictions against the recorded player mods.",
+  "Verify the configured Force Mod restrictions against the recorded player mods.",
   "Home team is understrength under the explicitly configured rule.",
   "Away team is understrength under the explicitly configured rule.",
 ]);
@@ -644,7 +646,7 @@ export async function resultCommand(
                   ? {
                       ...game,
                       warnings: game.warnings.filter(
-                        (warning) => !retiredLineupWarnings.has(warning),
+                        (warning) => !retiredReviewWarnings.has(warning),
                       ),
                     }
                   : game,

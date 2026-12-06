@@ -78,6 +78,7 @@ describe("automatic MP result plan", () => {
     "failed",
     "unknown player",
     "mods",
+    "FM",
     "incomplete",
     "old game",
     "unfinished",
@@ -92,6 +93,9 @@ describe("automatic MP result plan", () => {
       if (scenario === "failed") s.games[0].scores[0].passed = false;
       if (scenario === "unknown player") s.games[0].scores[0].osuId = 9999;
       if (scenario === "mods") s.games[0].scores[0].mods = ["HR"];
+      if (scenario === "FM")
+        w.maps.find((map) => map.beatmapId === s.games[0].beatmapId)!.category =
+          "FM";
       if (scenario === "incomplete") s.complete = false;
       if (scenario === "old game")
         s.games[0].startTime = "2020-01-01T00:00:00.000Z";

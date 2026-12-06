@@ -76,17 +76,15 @@ test.describe("open exhibition editing and reviewed publication", () => {
     // The seeded MP snapshot contains unregistered players, a changed player and per-map side switches.
     await page.goto(`/admin/tournaments/test-cup/matches/${seeded.fixtureId}`);
     await expect(
-      page.getByRole("heading", {
-        name: "Exhibition sides",
-        exact: true,
-      }),
+      page.getByText("Exhibition sides", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText("No published roster", { exact: true }),
     ).toHaveCount(0);
     for (let i = 1; i <= 3; i++) {
       await page
-        .getByText(new RegExp(`^Game ${i} · Synthetic Map ${i}`))
+        .locator("summary")
+        .getByText(`Synthetic Map ${i}`, { exact: true })
         .click();
       await page
         .getByRole("combobox", { name: new RegExp(`^Game ${i} decision`) })
@@ -109,12 +107,16 @@ test.describe("open exhibition editing and reviewed publication", () => {
       .click();
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(
-      page.getByText("Pending approval · Not published"),
+      page.getByText("Result submitted successfully.", { exact: true }),
     ).toBeVisible();
     const publicEndpoint = `/api/tournaments/test-cup/matches/${seeded.fixtureId}`;
     expect(
       (await (await context.request.get(publicEndpoint)).json()).result,
     ).toBeNull();
+    await page
+      .locator(`article[aria-labelledby="match-${seeded.fixtureId}"]`)
+      .getByRole("link", { name: "Approve & publish result", exact: true })
+      .click();
     await page
       .getByLabel(
         "I reviewed the effect on dependent fixtures and public standings or brackets",
@@ -126,7 +128,7 @@ test.describe("open exhibition editing and reviewed publication", () => {
       .click();
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(
-      page.getByText("Approved result · Published result"),
+      page.getByRole("tab", { name: "Approval, publication & bans Published" }),
     ).toBeVisible();
     const review = await (await context.request.get(endpoint)).json();
     expect(review.published.proposal.rulesSnapshot).toBeNull();

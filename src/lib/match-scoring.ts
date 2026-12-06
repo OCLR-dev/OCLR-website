@@ -191,10 +191,6 @@ function gamePreview(
       problems.push(
         "Force Mod restrictions are unconfirmed; compliance cannot be verified.",
       );
-    if (slot?.category === "FM")
-      warnings.push(
-        `Verify the configured ${context.pool?.fmMode === "force_mod" ? "Force Mod" : "Free Mod"} restrictions against the recorded player mods.`,
-      );
   }
   let homeScore: number | null = null;
   let awayScore: number | null = null;

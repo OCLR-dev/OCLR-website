@@ -1,10 +1,9 @@
 import { englishStorage } from "../fixtures/preferences";
-import { openTournamentTool } from "./navigation";
 import { createHash, randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { and, eq } from "drizzle-orm";
-import { matchImports, matchGames } from "../../src/db/schema";
+import { mappoolEntries, matchImports, matchGames } from "../../src/db/schema";
 import { db, closeDb } from "../../src/db";
 import { seedSession } from "./session";
 import { seedResultReview } from "../fixtures/results";
@@ -34,6 +33,13 @@ test.describe("private referee review and Admin publication", () => {
       .update(JSON.stringify(source.games))
       .digest("hex");
     await db().transaction(async (tx) => {
+      await tx
+        .update(mappoolEntries)
+        .set({ category: "FM", position: 1 })
+        .where(and(
+          eq(mappoolEntries.poolId, seed.poolId!),
+          eq(mappoolEntries.beatmapId, 10002),
+        ));
       await tx
         .update(matchImports)
         .set({ source, fingerprint: source.fingerprint })
@@ -72,13 +78,7 @@ test.describe("private referee review and Admin publication", () => {
         ).status(),
       ).toBe(405);
 
-      await openTournamentTool(
-        page,
-        "test-cup",
-        "Fixtures & results",
-        isMobile,
-      );
-      await page.locator(`a[href="${route}"]`).click();
+      await page.goto(route);
       await expect(
         page.getByLabel("osu! MP link or match ID", { exact: true }),
       ).toBeVisible();
@@ -88,7 +88,10 @@ test.describe("private referee review and Admin publication", () => {
           name: "Include eligible games and confirm rules (2)",
         })
         .click();
-      await page.getByText(/^Game 1 · Synthetic Map 1/).click();
+      await page
+        .locator("summary")
+        .getByText("Synthetic Map 1", { exact: true })
+        .click();
       await page
         .getByRole("combobox", { name: "Game 1 decision" })
         .selectOption("true");
@@ -110,7 +113,10 @@ test.describe("private referee review and Admin publication", () => {
       await page
         .getByRole("button", { name: "Exclude selected games" })
         .click();
-      await page.getByText(/^Game 2 · Synthetic Map 2/).click();
+      await page
+        .locator("summary")
+        .getByText("Synthetic Map 2", { exact: true })
+        .click();
       await expect(
         page.getByRole("textbox", { name: "Game 2 exclusion explanation" }),
       ).toHaveValue("Reviewing a possible rematch.");
@@ -149,16 +155,49 @@ test.describe("private referee review and Admin publication", () => {
         ).violations,
       ).toEqual([]);
 
-      await page
-        .getByRole("button", { name: "Submit proposed result", exact: true })
-        .click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      const submit = page.getByRole("button", {
+        name: "Submit proposed result",
+        exact: true,
+      });
+      const dialog = page.getByRole("dialog");
+      const conflict =
+        "Fixture or result changed. Refresh and review the authoritative state.";
+      await page.route(endpoint, (request) =>
+        request.request().method() === "POST"
+          ? request.fulfill({ status: 409, json: { error: conflict } })
+          : request.fallback(),
+      );
+      await submit.click();
+      await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+      await expect(dialog.getByRole("alert")).toHaveText(conflict);
+      await expect(page).toHaveURL(route);
+      await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(
-        page.getByText("Pending approval · Not published"),
+        page.getByRole("textbox", { name: "Game 1 scoring decision explanation" }),
+      ).toHaveValue(
+        "Synthetic roster evidence resolves the missing provider color.",
+      );
+      await page.unroute(endpoint);
+
+      await submit.click();
+      await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+      await expect(page).toHaveURL(
+        `/admin/tournaments/test-cup/matches?submitted=${seed.fixtureId}#match-${seed.fixtureId}`,
+      );
+      const submitted = page.locator(
+        `article[aria-labelledby="match-${seed.fixtureId}"]`,
+      );
+      await expect(submitted.getByRole("status")).toHaveText(
+        "Result submitted successfully.",
+      );
+      await expect(
+        submitted.getByText("Awaiting approval", { exact: true }),
       ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Approve & publish result" }),
-      ).toHaveCount(0);
+      const publication = submitted.getByRole("link", {
+        name: "Approve & publish result",
+        exact: true,
+      });
+      await expect(publication).toHaveCount(0);
       let review = await (await context.request.get(endpoint)).json();
       const command = {
         requestKey: randomUUID(),
@@ -180,6 +219,7 @@ test.describe("private referee review and Admin publication", () => {
       ).toBe(401);
       await context.addCookies([adminCookie]);
       await page.reload();
+      await publication.click();
       await page
         .getByLabel(
           "I reviewed the effect on dependent fixtures and public standings or brackets",
@@ -190,13 +230,12 @@ test.describe("private referee review and Admin publication", () => {
         .getByRole("button", { name: "Approve & publish result", exact: true })
         .click();
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
-      await expect(
-        page.getByText("Approved result · Published result"),
-      ).toBeVisible();
+      const publishedTab = page.getByRole("tab", {
+        name: "Approval, publication & bans Published",
+      });
+      await expect(publishedTab).toBeVisible();
       await page.reload();
-      await expect(
-        page.getByText("Approved result · Published result"),
-      ).toBeVisible();
+      await expect(publishedTab).toBeVisible();
       review = await (await context.request.get(endpoint)).json();
       const published = await (await guest.request.get(publicEndpoint)).json();
       expect(published.result).toMatchObject({
