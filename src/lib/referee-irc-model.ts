@@ -29,6 +29,8 @@ export type IrcStartAttempt = Omit<IrcSelection, "entryId"> & {
   beatmapId: number;
   countdownConfirmed?: true;
 };
+export type IrcCommandContext =
+  IrcSelection | IrcStartAttempt | { forceFromCommandId: string };
 export const ircQueueSchema = z.discriminatedUnion("action", [
   z
     .object({
@@ -36,6 +38,7 @@ export const ircQueueSchema = z.discriminatedUnion("action", [
       requestKey: z.uuid(),
       text: line(300),
       selection: ircSelectionSchema.optional(),
+      forceFromCommandId: z.uuid().optional(),
     })
     .strict(),
   z.object({ action: z.literal("sync_selection"), eventId: z.uuid() }).strict(),
@@ -45,6 +48,7 @@ export const ircQueueSchema = z.discriminatedUnion("action", [
 export const creationFailureReasons = [
   "make_previous_open",
   "make_mp_unavailable",
+  "make_force_available",
   "make_review",
   "make_bound_room",
   "make_storage",

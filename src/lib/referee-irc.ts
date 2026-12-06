@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   and,
+  desc,
   eq,
   inArray,
   isNotNull,
@@ -264,6 +265,31 @@ export async function refereeIrcBrowserCommand(
         409,
         "OCLR IRC is already attached to a match room. Leave that room and reconnect website IRC before creating another one.",
       );
+    if (action.forceFromCommandId) {
+      const [previous] =
+        c.roomId === 0 && !action.selection
+          ? await tx
+              .select()
+              .from(commands)
+              .where(eq(commands.connectionId, c.id))
+              .orderBy(desc(commands.createdAt), desc(commands.id))
+              .limit(1)
+          : [];
+      if (
+        previous?.id !== action.forceFromCommandId ||
+        previous.actorId !== actor.osuId ||
+        previous.target !== "BanchoBot" ||
+        previous.status !== "failed" ||
+        previous.recordError !== "relay:make_force_available" ||
+        previous.text !== action.text ||
+        !allowedMakeCommand(action.text)
+      ) {
+        throw new HttpError(
+          409,
+          "Check the previous room creation in the local IRC app before reconnecting.",
+        );
+      }
+    }
     if (
       c.roomId === 0 &&
       (
@@ -409,7 +435,9 @@ export async function refereeIrcBrowserCommand(
       requestHash: digest(action),
       text: action.text,
       target: c.roomId === 0 ? "BanchoBot" : `#mp_${c.roomId}`,
-      selection: action.selection ?? startAttempt,
+      selection: action.forceFromCommandId
+        ? { forceFromCommandId: action.forceFromCommandId }
+        : (action.selection ?? startAttempt),
     });
     return readRefereeIrcState(tx, actor, slug, fixtureId);
   });

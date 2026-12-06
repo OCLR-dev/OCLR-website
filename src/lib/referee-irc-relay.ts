@@ -141,6 +141,7 @@ export async function refereeIrcRelay(
         command: null,
         receiptReasons: true,
         creationReasons: true,
+        forceMake: true,
         bpSync: true,
         scoreNotices: true,
         namedScoreNotices: true,
@@ -403,7 +404,7 @@ export async function refereeIrcRelay(
           .where(eq(commands.id, start.id));
       }
     }
-    let command: null | { id: string; text: string; target: string } = null;
+    let command: RefereeRelayReceipt["command"] = null;
     if (
       action.projection.status === "connected" &&
       !(
@@ -522,7 +523,7 @@ export async function refereeIrcRelay(
                 "The saved BP event changed. Reload before syncing.",
               );
           }
-          if (queued.selection) {
+          if (queued.selection && "expectedRevision" in queued.selection) {
             const w = await readRefereeWorkspace(tx, issuer, slug, fixtureId);
             if (
               (w.session?.revision ?? 0) !==
@@ -558,7 +559,14 @@ export async function refereeIrcRelay(
             baselineMessageIds: messages.map((m) => m.id),
           })
           .where(eq(commands.id, queued.id));
-        command = { id: queued.id, text: dispatchText, target: queued.target };
+        command = {
+          id: queued.id,
+          text: dispatchText,
+          target: queued.target,
+          ...(queued.selection && "forceFromCommandId" in queued.selection
+            ? { forceFromCommandId: queued.selection.forceFromCommandId }
+            : {}),
+        };
       }
     }
     return { connectionId: c.id, sequence: action.sequence, command };

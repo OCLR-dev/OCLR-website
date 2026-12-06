@@ -16,6 +16,7 @@ type QueueRequest = {
   action: "queue";
   requestKey: string;
   text: string;
+  forceFromCommandId?: string;
 };
 export function RefereeIrc({
   id,
@@ -425,6 +426,15 @@ export function RefereeIrc({
   const launchUrl = desktopLaunchUrl(fixtureId);
   const rejoinUrl = desktopRoomJoinUrl(relay?.connection?.roomId);
   const connected = !!relay?.connection?.connected;
+  const previousCommand = relay?.commands.at(-1);
+  const forceMake =
+    !simulation &&
+    connected &&
+    relay?.connection?.roomId === 0 &&
+    previousCommand?.status === "failed" &&
+    previousCommand.forceMakeAvailable
+      ? previousCommand
+      : null;
   const statusLabels = {
     notified: tr("BP notification sent to local IRC"),
     queued: tr("Queued for local IRC"),
@@ -451,6 +461,9 @@ export function RefereeIrc({
     ),
     "relay:make_mp_unavailable": tr(
       "The MP link did not confirm that the previous room has closed. Check the link and try again.",
+    ),
+    "relay:make_force_available": tr(
+      "The MP link could not verify the previous room. The create command was not sent.",
     ),
     "relay:make_review": tr(
       "A previous room creation is unresolved. Check BanchoBot messages and the creation record in OCLR IRC.",
@@ -495,13 +508,15 @@ export function RefereeIrc({
       "The local room or connection changed before this command could be sent.",
     ),
   };
-  async function submit() {
+  async function submit(force = false) {
+    const text = retry?.text ?? (force ? forceMake?.text : draft);
     if (
       inFlight.current ||
       disabled ||
-      !draft.trim() ||
-      (draft.trim() === "!mp close" && !matchComplete) ||
-      /[\r\n\u0000]/.test(draft) ||
+      (force && (!forceMake || retry)) ||
+      !text?.trim() ||
+      (text.trim() === "!mp close" && !matchComplete) ||
+      /[\r\n\u0000]/.test(text) ||
       (!simulation && !connected && !retry)
     )
       return;
@@ -524,7 +539,8 @@ export function RefereeIrc({
         const request = retry ?? {
           action: "queue" as const,
           requestKey: crypto.randomUUID(),
-          text: draft,
+          text,
+          ...(force && forceMake ? { forceFromCommandId: forceMake.id } : {}),
         };
         const make = /^!mp make(?:\s|$)/i.test(request.text);
         if (make && !retry) {
@@ -891,10 +907,12 @@ export function RefereeIrc({
                     {command.recordError &&
                       failureReasons[command.recordError] && (
                         <small>
-                          {command.status === "unknown" &&
-                          command.recordError === "relay:target_changed"
-                            ? failureReasons["relay:reply_timeout"]
-                            : failureReasons[command.recordError]}
+                          {command.forceMakeAvailable
+                            ? failureReasons["relay:make_force_available"]
+                            : command.status === "unknown" &&
+                                command.recordError === "relay:target_changed"
+                              ? failureReasons["relay:reply_timeout"]
+                              : failureReasons[command.recordError]}
                         </small>
                       )}
                   </div>
@@ -936,10 +954,11 @@ export function RefereeIrc({
           disabled={
             disabled ||
             sending ||
-            !draft.trim() ||
-            (draft.trim() === "!mp close" && !matchComplete) ||
+            !(retry?.text ?? draft).trim() ||
+            ((retry?.text ?? draft).trim() === "!mp close" && !matchComplete) ||
             (!simulation && !connected && !retry) ||
-            (!simulation &&
+            (!retry &&
+              !simulation &&
               (relay?.connection?.roomId === 0
                 ? !/^!mp make .+$/u.test(draft)
                 : /^!mp make(?:\s|$)/i.test(draft)))
@@ -953,6 +972,24 @@ export function RefereeIrc({
                 ? tr("Simulate send")
                 : tr("Send to local IRC")}
         </button>
+        {forceMake && !locked && (
+          <details key={forceMake.id}>
+            <summary>{tr("Force create a new room")}</summary>
+            <p className="small">
+              {tr(
+                "The previous room may still exist. Confirm to create a new room with this command.",
+              )}
+            </p>
+            <code>{forceMake.text}</code>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void submit(true)}
+            >
+              {tr("Confirm new room")}
+            </button>
+          </details>
+        )}
         {!simulation &&
           /^!mp make(?:\s|$)/i.test(draft) &&
           Boolean(relay?.connection?.roomId) && (

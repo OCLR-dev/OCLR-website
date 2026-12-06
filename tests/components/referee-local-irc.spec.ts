@@ -47,6 +47,7 @@ test("retries local WebSocket every three seconds, sends the timer and preserves
   };
   const view = { connection, messages: [], commands: [] };
   const writes: string[] = [];
+  const forcedFrom: string[] = [];
   let cloud = 0;
   await page.route(endpoint, (r) => r.fulfill({ json: w }));
   let binding: RefereeMpView["binding"] = null;
@@ -138,6 +139,8 @@ test("retries local WebSocket every three seconds, sends the timer and preserves
         socket.send(JSON.stringify({ type: "state", view }));
       } else {
         writes.push(input.body.text);
+        if (input.body.forceFromCommandId)
+          forcedFrom.push(input.body.forceFromCommandId);
         socket.send(
           JSON.stringify({ type: "reply", id: input.id, ok: true, view }),
         );
@@ -217,6 +220,39 @@ test("retries local WebSocket every three seconds, sends the timer and preserves
       "The previous MP room is still open. Close it before creating another room.",
     ),
   ).toBeVisible();
+  await expect(page.getByText("Force create a new room")).toHaveCount(0);
+  for (const socket of desktop.clients) {
+    socket.send(
+      JSON.stringify({
+        type: "state",
+        view: {
+          ...view,
+          connection: { ...connection, roomId: 0 },
+          commands: [
+            {
+              id: id(405),
+              requestKey: id(406),
+              text: make,
+              target: "BanchoBot",
+              createdAt: new Date().toISOString(),
+              status: "failed",
+              recordError: "relay:make_mp_unavailable",
+              forceMakeAvailable: true,
+              automation: null,
+            },
+          ],
+        },
+      }),
+    );
+  }
+  await page.getByText("Force create a new room", { exact: true }).click();
+  await expect(
+    page.getByText("The previous room may still exist.", { exact: false }),
+  ).toBeVisible();
+  expect(writes).toEqual(["!mp timer 90"]);
+  await page.getByRole("button", { name: "Confirm new room" }).click();
+  await expect.poll(() => writes).toEqual(["!mp timer 90", make]);
+  expect(forcedFrom).toEqual([id(405)]);
   expect(cloud).toBe(0);
   await page.getByRole("button", { name: "Disconnect relay" }).click();
   await method.selectOption("https");
