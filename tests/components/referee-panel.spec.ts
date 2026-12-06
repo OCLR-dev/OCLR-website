@@ -1327,7 +1327,7 @@ test("withdraw stays outside collapsed details and score floats only within BP",
   await recordPoolMap(page, "NM1", "Red team BAN");
   const saved = page.getByText("Referee record saved.", { exact: true });
   await expect(undo).toBeEnabled();
-  await expect(saved).toBeVisible();
+  await expect(saved).toHaveCount(0);
   await expect.poll(() => state.autos.length).toBe(1);
   await page.evaluate(() =>
     document.getElementById("referee-pool")!.scrollIntoView(),
