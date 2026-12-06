@@ -16,10 +16,12 @@ export function PlayerContactSettings({
   contacts,
   discordReady,
   discordStatus,
+  variant = "inline",
 }: {
   contacts: OclrProfile["contacts"];
   discordReady: boolean;
   discordStatus?: string;
+  variant?: "inline" | "chips";
 }) {
   const tr = useAppTranslations();
   const editor = useRef<HTMLFormElement>(null);
@@ -75,28 +77,51 @@ export function PlayerContactSettings({
       setBusy(false);
     }
   }
+  const isChips = variant === "chips";
   return (
     <>
       <div
         id="contacts"
-        className={styles.group}
+        className={isChips ? styles.chipsGroup : styles.group}
         role="group"
         aria-label={tr("Public contact details")}
       >
-        <span className={`${styles.group} ${styles.contactPair}`}>
+        {isChips && !savedQq ? (
           <button
             type="button"
             popoverTarget="qq-editor"
-            className={styles.control}
+            className={`${styles.chip} ${styles.chipDashed}`}
             title={tr("Edit QQ number")}
             aria-label={tr("Edit QQ number")}
           >
             <QqIcon />
+            <span>{tr("QQ · Add number")}</span>
           </button>
-          {savedQq && (
-            <ContactCopyButton key={savedQq} kind="qq" value={savedQq} />
-          )}
-        </span>
+        ) : (
+          <span
+            className={
+              isChips ? styles.chipPair : `${styles.group} ${styles.contactPair}`
+            }
+          >
+            <button
+              type="button"
+              popoverTarget="qq-editor"
+              className={isChips ? styles.pairControl : styles.control}
+              title={tr("Edit QQ number")}
+              aria-label={tr("Edit QQ number")}
+            >
+              <QqIcon />
+            </button>
+            {savedQq && (
+              <ContactCopyButton
+                key={savedQq}
+                kind="qq"
+                value={savedQq}
+                compactFeedback={isChips}
+              />
+            )}
+          </span>
+        )}
         <form
           id="qq-editor"
           ref={editor}
@@ -140,10 +165,11 @@ export function PlayerContactSettings({
             <DiscordProfileContact
               discordId={contacts.discordId}
               username={contacts.discordUsername}
+              variant={variant}
             />
             <button
               type="button"
-              className={styles.unlink}
+              className={isChips ? styles.unlinkChip : styles.unlink}
               disabled={pending}
               onClick={() => void submit("unlink")}
             >
@@ -153,13 +179,16 @@ export function PlayerContactSettings({
         ) : (
           <button
             type="button"
-            className={styles.control}
+            className={
+              isChips ? `${styles.chip} ${styles.chipDashed}` : styles.control
+            }
             disabled={pending || !discordReady}
             aria-label={discordLabel}
             title={discordLabel}
             onClick={() => void submit("link")}
           >
             <DiscordIcon />
+            {isChips && <span>{tr("Link Discord")}</span>}
           </button>
         )}
       </div>

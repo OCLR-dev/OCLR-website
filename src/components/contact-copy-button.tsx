@@ -8,10 +8,12 @@ export function ContactCopyButton({
   kind,
   value,
   icon,
+  compactFeedback = false,
 }: {
   kind: "qq" | "discord";
   value: string;
   icon?: ReactNode;
+  compactFeedback?: boolean;
 }) {
   const tr = useAppTranslations();
   const [feedback, setFeedback] = useState<{
@@ -55,7 +57,7 @@ export function ContactCopyButton({
         {icon}
         <span>{displayValue}</span>
         <svg
-          className={styles.copyFeedback}
+          className={`${styles.copyFeedback} ${compactFeedback ? styles.compactFeedback : ""}`}
           data-visible={Boolean(feedback)}
           viewBox="0 0 24 24"
           fill="none"
