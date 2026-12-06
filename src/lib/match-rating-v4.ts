@@ -1,4 +1,4 @@
-import maxCombos from "@/data/beatmap-max-combos.json";
+import maxCombos from "@/data/beatmap-max-combos.json" with { type: "json" };
 import { createHash } from "node:crypto";
 import {
   calculateMraV4,
@@ -6,16 +6,10 @@ import {
   MRA_V4_POLICY,
   type MraV4Game,
 } from "./mra-v4";
-import {
-  PLAYER_CLASS_POLICY,
-  classifyPlayer,
-} from "./player-class";
+import { PLAYER_CLASS_POLICY, classifyPlayer } from "./player-class";
 import type { MatchRatingSnapshot, RatingSnapshot } from "./rating-snapshot";
 import { STATISTICS_SCORE_POLICY } from "./statistics-score";
-import {
-  midrankIndices,
-  type RatingGame,
-} from "./yumu-rating";
+import { midrankIndices, type RatingGame } from "./yumu-rating";
 
 const comboTable = maxCombos.combos as Record<string, number>;
 
@@ -53,10 +47,7 @@ function v4Games(games: readonly RatingGame[]): MraV4Game[] {
 }
 
 /** Display-only RWS, kept match-local and calculated from the counted v4 scores. */
-function matchRws(
-  games: readonly MraV4Game[],
-  prepared: ReadonlySet<number>,
-) {
+function matchRws(games: readonly MraV4Game[], prepared: ReadonlySet<number>) {
   const totals = new Map<number, { sum: number; count: number }>();
   for (const game of games) {
     if (!prepared.has(game.gameId)) continue;
@@ -138,12 +129,20 @@ export function matchRatingSnapshotV4(
       classification: null,
     };
   });
-  midrankIndices(rows, (a, b) => b.era - a.era, (row, index) => {
-    row.eraIndex = index;
-  });
-  midrankIndices(rows, (a, b) => b.dra - a.dra, (row, index) => {
-    row.draIndex = index;
-  });
+  midrankIndices(
+    rows,
+    (a, b) => b.era - a.era,
+    (row, index) => {
+      row.eraIndex = index;
+    },
+  );
+  midrankIndices(
+    rows,
+    (a, b) => b.dra - a.dra,
+    (row, index) => {
+      row.draIndex = index;
+    },
+  );
   midrankIndices(
     rows,
     (a, b) => b.rws - a.rws || b.dra - a.dra,

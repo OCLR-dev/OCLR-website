@@ -174,7 +174,9 @@ describe("match-page presentation", () => {
       }),
     );
     expect(publicFixtureForPage).toHaveBeenCalledWith("test", "A9");
-    expect(html).toContain('href="/tournaments/test/mappools?pool=group-stage"');
+    expect(html).toContain(
+      'href="/tournaments/test/mappools?pool=group-stage"',
+    );
     expect(html).toMatch(
       /data-side="home">2<\/span><span[^>]*> : <\/span><span data-side="away">1<\/span>/,
     );
@@ -192,7 +194,7 @@ describe("match-page presentation", () => {
       expect(html).not.toContain("/tournaments/s7/mappools?pool=final#map-NM1");
       expect(html).toContain(">Score</th>");
       expect(html).toContain("Accuracy");
-      expect(html).toContain("300 / 100 / 50");
+      expect(html).toMatch(/300<\/span>[\s\S]*?100<\/span>[\s\S]*?50<\/span>/);
       expect(html).toContain("MRA");
       expect(html).toContain(fixedDecimal(data.rating!.players[0].mra));
       expect(html).toContain("/players/");
@@ -568,9 +570,7 @@ describe("match-page presentation", () => {
     expect(html).toContain("Original score");
     expect(html).toContain("Reviewed score");
     expect(html).toContain("123");
-    expect(html).toContain(
-      "Not recorded / Not recorded / Not recorded / Not recorded",
-    );
+    expect(html.match(/aria-label="Not recorded"/g)).toHaveLength(4);
     game.scores[0].included = false;
     expect(match(data)).not.toContain("Failed scores counted as 0");
   });

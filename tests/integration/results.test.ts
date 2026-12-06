@@ -101,6 +101,9 @@ import { extendedSchemas } from "../../src/lib/extended-read-resources";
 import type { User } from "../../src/lib/auth/sessions";
 const origin = "https://oclr.example.test";
 let routeActor: User;
+vi.mock("@/data/beatmap-max-combos.json", () => ({
+  default: { combos: { "10001": 1000, "10002": 1000, "10003": 1000 } },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("../../src/lib/auth/user", async (original) => ({
   ...(await original<typeof import("../../src/lib/auth/user")>()),
@@ -1010,7 +1013,7 @@ describe.skipIf(!url)(
         status: e.status,
         timeZone: e.timeZone,
         branding: e.branding,
-        ezScoreMultiplier: 1.5,
+        ezScoreMultiplier: 2,
       });
       const games = await approvedRatingGames("test-cup", db());
       const raw = source.games[0].scores[0];
@@ -1019,8 +1022,8 @@ describe.skipIf(!url)(
         .scores.find((s) => s.userId === raw.osuId)!;
       expect(adjusted).toMatchObject({
         rawTotal: raw.total,
-        total: Math.round(raw.total! * 1.5),
-        scoreMultiplier: 1.5,
+        total: Math.round(raw.total! * 2),
+        scoreMultiplier: 2,
         mods: ["EZ"],
       });
       const after = (await publicFixture("test-cup", fixtureId))!;
