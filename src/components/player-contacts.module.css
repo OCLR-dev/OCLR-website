@@ -139,14 +139,14 @@
 
 .chipPair :is(button, a).pairControl,
 :global(.themed-site) .chipPair :is(button, a).pairControl {
-  padding-inline: 0.6rem;
+  padding-inline: 0.52rem;
 }
 
 .chipPair :is(button, a) + :is(button, a),
 :global(.themed-site) .chipPair :is(button, a) + :is(button, a) {
   border-inline-start: 1px solid
-    color-mix(in srgb, var(--site-border) 85%, transparent);
-  padding-inline: 0.7rem;
+    color-mix(in srgb, var(--site-border) 90%, transparent);
+  padding-inline: 0.6rem;
 }
 
 .chipPair :is(button, a):is(:hover, :focus-visible):not(:disabled),
@@ -212,30 +212,38 @@
   display: none;
 }
 .feedback {
-  font-size: var(--text-support);
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--site-success, var(--site-accent-strong));
   overflow-wrap: anywhere;
 }
+
+/* Redesigned QQ Editor Popover */
 .editor {
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(19rem, calc(100vw - 1.5rem));
+  width: min(21.5rem, calc(100vw - 1.5rem));
   height: fit-content;
-  padding: 1rem;
-  border: 1px solid var(--site-control-border);
-  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--site-border);
+  border-radius: 1rem;
   color: var(--site-foreground);
   background: var(--site-surface);
-  box-shadow: 0 0.4rem 1.5rem var(--site-soft-shadow);
+  box-shadow:
+    0 16px 36px -10px var(--site-dialog-shadow, var(--site-shadow)),
+    0 2px 6px var(--site-soft-shadow);
 }
 .editor:popover-open {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.7rem;
 }
 @supports (position-area: block-end span-inline-end) {
   .editor {
     inset: auto;
-    margin: 0.25rem 0;
+    margin: 0.45rem 0 0;
     position-area: block-end span-inline-end;
     position-try-fallbacks:
       flip-inline,
@@ -250,15 +258,271 @@
     }
   }
 }
-.entry {
+
+.editorHeader {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
 }
-.entry input {
-  min-width: 0;
-  flex: 1;
+
+.editorTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--text-small);
+  font-weight: 750;
+  color: var(--site-foreground);
 }
-.editor p {
+
+.editorIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.45rem;
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.editorIcon svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.editor button.editorClose,
+:global(.themed-site) .editor button.editorClose {
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  min-width: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-muted);
+}
+
+.editor button.editorClose:is(:hover, :focus-visible),
+:global(.themed-site) .editor button.editorClose:is(:hover, :focus-visible) {
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  transform: none;
+}
+
+.editorClose svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* Single unified input frame with clean focus ring */
+.inputBox {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.65rem;
+  padding-inline: 0.75rem 0.45rem;
+  border-radius: 0.65rem;
+  border: 1.5px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.inputBox:focus-within {
+  border-color: var(--site-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--site-accent) 18%, transparent);
+}
+
+.inputBox[data-invalid="true"] {
+  border-color: var(--site-danger);
+}
+
+.inputBox[data-invalid="true"]:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--site-danger) 18%, transparent);
+}
+
+.inputBox input,
+:global(.themed-site) .editor .inputBox input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  padding: 0.45rem 0;
+  background: transparent;
+  color: var(--site-foreground);
+  font-size: var(--text-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  box-shadow: none;
+  outline: none;
+}
+
+.inputBox input::placeholder {
+  color: var(--site-muted);
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.inputTrailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.digitCount {
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-muted);
+  padding-inline: 0.2rem;
+}
+
+.digitCount[data-valid="true"] {
+  color: var(--site-success);
+}
+
+.editor button.clearInput,
+:global(.themed-site) .editor button.clearInput {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  min-width: 1.6rem;
+  min-height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-muted);
+}
+
+.editor button.clearInput:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .editor
+  button.clearInput:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  transform: none;
+}
+
+.clearInput svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.editorError {
+  margin: -0.2rem 0 0;
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--site-danger);
+}
+
+.editorHelp {
   margin: 0;
+  font-size: var(--text-label);
+  line-height: 1.45;
+  color: var(--site-muted);
+}
+
+.editorActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.2rem;
+  border-top: 1px solid color-mix(in srgb, var(--site-border) 70%, transparent);
+}
+
+.editorPrimaryActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-inline-start: auto;
+}
+
+.editor button.editorRemove,
+:global(.themed-site) .editor button.editorRemove {
+  min-height: 2.15rem;
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-danger);
+  font-size: var(--text-label);
+  font-weight: 650;
+}
+
+.editor button.editorRemove:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .editor
+  button.editorRemove:is(:hover, :focus-visible):not(:disabled) {
+  background: color-mix(in srgb, var(--site-danger) 11%, transparent);
+  transform: none;
+}
+
+.editor button.editorCancel,
+:global(.themed-site) .editor button.editorCancel {
+  min-height: 2.15rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.55rem;
+  background: var(--site-surface);
+  box-shadow: none;
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: var(--text-label);
+  font-weight: 650;
+}
+
+.editor button.editorCancel:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .editor
+  button.editorCancel:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--site-raised);
+  border-color: var(--site-control-border, var(--site-accent));
+  color: var(--site-foreground);
+  transform: none;
+}
+
+.editor button.editorSubmit,
+:global(.themed-site) .editor button.editorSubmit {
+  min-height: 2.15rem;
+  padding: 0 0.95rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  background: var(--site-primary);
+  box-shadow: none;
+  color: var(--site-on-primary);
+  font-size: var(--text-label);
+  font-weight: 700;
+}
+
+.editor button.editorSubmit:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .editor
+  button.editorSubmit:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--site-primary-hover, var(--site-accent-strong));
+  transform: none;
+}
+
+.editor button.editorSubmit:disabled,
+:global(.themed-site) .editor button.editorSubmit:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .inputBox:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
 }
