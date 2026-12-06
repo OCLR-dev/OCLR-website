@@ -152,6 +152,7 @@ async function liveBrowserSession(
 export async function listStreamingTokens(
   session: BrowserSessionContext,
   editionSlug: string,
+  { activeOnly = false } = {},
 ) {
   await liveBrowserSession(session, db());
   if (!editionSchema.shape.slug.safeParse(editionSlug).success)
@@ -161,6 +162,7 @@ export async function listStreamingTokens(
       "Choose valid streaming query parameters.",
     );
   await assertStreamer(session.osuId, editionSlug);
+  const now = new Date();
   const rows = await db()
     .select({
       ...getTableColumns(streamingApiTokens),
@@ -175,6 +177,9 @@ export async function listStreamingTokens(
       and(
         eq(streamingApiTokens.userId, session.osuId),
         eq(streamingApiTokens.editionSlug, editionSlug),
+        activeOnly ? isNull(streamingApiTokens.revokedAt) : undefined,
+        activeOnly ? gt(streamingApiTokens.expiresAt, now) : undefined,
+        activeOnly ? gt(sessions.expiresAt, now) : undefined,
       ),
     )
     .orderBy(
@@ -184,6 +189,7 @@ export async function listStreamingTokens(
     .limit(50);
   // Recheck after I/O; do not return private metadata after a concurrent revocation.
   await liveBrowserSession(session, db());
+  await assertStreamer(session.osuId, editionSlug);
   return {
     backend: appUrl(),
     origins: streamingOrigins(),

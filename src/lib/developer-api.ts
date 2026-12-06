@@ -166,8 +166,12 @@ async function liveBrowserSession(
   await assertDeveloper(session.osuId, reader);
   return parent;
 }
-export async function listDeveloperTokens(session: BrowserSessionContext) {
+export async function listDeveloperTokens(
+  session: BrowserSessionContext,
+  { activeOnly = false } = {},
+) {
   await liveBrowserSession(session, db());
+  const now = new Date();
   const rows = await db()
     .select({
       ...getTableColumns(developerApiTokens),
@@ -178,7 +182,14 @@ export async function listDeveloperTokens(session: BrowserSessionContext) {
     })
     .from(developerApiTokens)
     .innerJoin(sessions, eq(sessions.tokenHash, developerApiTokens.sessionHash))
-    .where(eq(developerApiTokens.userId, session.osuId))
+    .where(
+      and(
+        eq(developerApiTokens.userId, session.osuId),
+        activeOnly ? isNull(developerApiTokens.revokedAt) : undefined,
+        activeOnly ? gt(developerApiTokens.expiresAt, now) : undefined,
+        activeOnly ? gt(sessions.expiresAt, now) : undefined,
+      ),
+    )
     .orderBy(
       sql`${developerApiTokens.revokedAt} NULLS FIRST`,
       desc(developerApiTokens.expiresAt),

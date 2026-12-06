@@ -34,22 +34,13 @@
   font-weight: 700;
   font-size: 0.88rem;
   color: var(--site-secondary-text, var(--color-ink));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
 }
 
-.archive > summary::after {
-  content: attr(data-count);
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: var(--site-surface, var(--color-surface));
-  border: 1px solid var(--site-border, var(--color-border));
+.archiveMessage {
+  margin: 0;
+  padding: 0 0.9rem 0.7rem;
   color: var(--site-muted, var(--color-muted));
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-support);
 }
 
 .archive > .list {

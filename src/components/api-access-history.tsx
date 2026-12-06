@@ -35,22 +35,24 @@ export function ApiAccessHistory({
   state,
   permissionNotice,
   entries,
-  emptyMessage,
+  historyLoaded,
   expiryText,
   pending,
   activeAction,
   onRevoke,
+  onHistoryToggle,
 }: {
   now: number;
   confirmedAt: number;
   state: AccessState;
   permissionNotice: string;
   entries: HistoryEntry[];
-  emptyMessage: string;
+  historyLoaded: boolean;
   expiryText: (date: string) => string;
   pending: boolean;
   activeAction: string | null;
   onRevoke: (id: string) => void;
+  onHistoryToggle: (open: boolean) => void;
 }) {
   const tr = useAppTranslations();
   const blocked = state === "signed-out" || state === "forbidden";
@@ -146,16 +148,31 @@ export function ApiAccessHistory({
           {notice}
         </p>
       )}
-      {current.length > 0 && renderEntries(current)}
-      {history.length > 0 && (
-        <details className={styles.archive}>
-          <summary data-count={history.length}>
-            {tr("API access history")}
-          </summary>
-          {renderEntries(history)}
-        </details>
-      )}
-      {!recentEntries.length && <p className={styles.empty}>{emptyMessage}</p>}
+      {current.length ? (
+        renderEntries(current)
+      ) : state === "ready" ? (
+        <p className={styles.empty}>{tr("No active API access.")}</p>
+      ) : null}
+      <details
+        className={styles.archive}
+        onToggle={(event) => onHistoryToggle(event.currentTarget.open)}
+      >
+        <summary>{tr("API access history")}</summary>
+        {!blocked &&
+          (historyLoaded ? (
+            history.length ? (
+              renderEntries(history)
+            ) : (
+              <p className={styles.archiveMessage}>
+                {tr("No API access history.")}
+              </p>
+            )
+          ) : state === "ready" ? (
+            <p className={styles.archiveMessage} role="status">
+              {tr("Loading…")}
+            </p>
+          ) : null)}
+      </details>
     </section>
   );
 }

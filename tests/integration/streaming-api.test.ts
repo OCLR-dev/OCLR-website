@@ -65,7 +65,10 @@ import { GET as showcaseReplays } from "../../src/app/api/v1/streaming/tournamen
 import showcaseReplayDownload from "../../src/pages/api/internal/streaming/tournaments/[edition]/showcase/pools/[poolId]/replays/[replayId]";
 import { GET as stream } from "../../src/app/api/v1/streaming/tournaments/[edition]/next/route";
 import { GET as me } from "../../src/app/api/v1/me/route";
-import { POST as issueAccess } from "../../src/app/api/streaming/tokens/route";
+import {
+  GET as listAccess,
+  POST as issueAccess,
+} from "../../src/app/api/streaming/tokens/route";
 import { DELETE as revokeAccess } from "../../src/app/api/streaming/tokens/[tokenId]/route";
 import {
   createStreamingAccessWrite,
@@ -1458,6 +1461,11 @@ describe.skipIf(!url)("streaming read channel #540", () => {
     );
     expect(metadata.id).toBe(accessId);
     expect(metadata.revokedAt).not.toBeNull();
+    const listUrl = backend + "/api/streaming/tokens?edition=" + slug;
+    const active = await listAccess(new Request(listUrl + "&active=1"));
+    expect((await active.json()).tokens).toEqual([body.access]);
+    const all = await listAccess(new Request(listUrl));
+    expect((await all.json()).tokens).toEqual([body.access, metadata]);
     const repeated = await revoke();
     expect(repeated.status).toBe(200);
     expect(await repeated.json()).toEqual(metadata);

@@ -58,6 +58,8 @@ export function StreamingAccess({
     confirmedAt,
     state,
     blocked,
+    historyLoaded,
+    setHistoryOpen,
   } = useApiAccessHistory(
     initialTokens,
     `/api/streaming/tokens?edition=${encodeURIComponent(editionSlug)}`,
@@ -267,7 +269,7 @@ export function StreamingAccess({
           expiresAt: entry.expiresAt,
           revokedAt: entry.revokedAt,
         }))}
-        emptyMessage={tr("No streaming API access has been created.")}
+        historyLoaded={historyLoaded}
         expiryText={(date) => tr("Idle access ends {date}", { date })}
         now={now}
         confirmedAt={confirmedAt}
@@ -276,6 +278,7 @@ export function StreamingAccess({
         pending={pending}
         activeAction={activeAction}
         onRevoke={revoke}
+        onHistoryToggle={setHistoryOpen}
       />
     </div>
   );

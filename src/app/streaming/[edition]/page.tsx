@@ -18,6 +18,7 @@ export default async function Page({
     const context = await listStreamingTokens(
       await requireBrowserSession(),
       edition,
+      { activeOnly: true },
     );
     const tr = await getAppTranslations();
     const { origin } = await searchParams;

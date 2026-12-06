@@ -17,6 +17,8 @@ export function useApiAccessHistory<T extends Entry>(
   const [now, setNow] = useState(Date.now);
   const [confirmedAt, setConfirmedAt] = useState(0);
   const [pending, setPending] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const historyOpen = useRef(false);
   const mutating = useRef(false);
   const request = useRef<AbortController | null>(null);
   const mounted = useRef(false);
@@ -31,8 +33,11 @@ export function useApiAccessHistory<T extends Entry>(
       request.current?.abort();
       const controller = new AbortController();
       request.current = controller;
+      const includeHistory = historyOpen.current;
+      const url = new URL(endpoint, window.location.origin);
+      if (!includeHistory) url.searchParams.set("active", "1");
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(url, {
           cache: "no-store",
           signal: AbortSignal.any([
             controller.signal,
@@ -50,6 +55,7 @@ export function useApiAccessHistory<T extends Entry>(
         if (controller.signal.aborted) return;
         const entries = schema.parse(body.tokens);
         setTokens(entries);
+        setHistoryLoaded(includeHistory);
         setConfirmedAt(started);
         setState("ready");
         setIssued((previous) =>
@@ -73,6 +79,13 @@ export function useApiAccessHistory<T extends Entry>(
     },
     [endpoint, schema],
   );
+
+  function setHistoryOpen(open: boolean) {
+    if (historyOpen.current === open) return;
+    historyOpen.current = open;
+    setHistoryLoaded(false);
+    void refresh(true);
+  }
 
   useEffect(() => {
     mounted.current = true;
@@ -152,6 +165,8 @@ export function useApiAccessHistory<T extends Entry>(
     state,
     blocked,
     pending,
+    historyLoaded,
+    setHistoryOpen,
     beginMutation,
     handleMutationDenial,
     finishMutation,

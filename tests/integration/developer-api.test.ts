@@ -443,10 +443,14 @@ describe.skipIf(!url)("Developer API credentials (isolated PostgreSQL)", () => {
   });
   it("requires browser management with same-origin and bounded JSON, not a bearer/cookie combination", async () => {
     const credential = await issued();
-    await expect(requireStaff()).resolves.toMatchObject({ osuId: owner!.osuId });
+    await expect(requireStaff()).resolves.toMatchObject({
+      osuId: owner!.osuId,
+    });
     browser.headers.set("Authorization", `Bearer ${credential.token}`);
     await expect(requireStaff()).rejects.toMatchObject({ status: 403 });
-    expect((await list()).status).toBe(403);
+    expect((await list(request("/api/developer/tokens?active=1"))).status).toBe(
+      403,
+    );
     const forbidden = request(
       "/api/developer/tokens",
       credential.token,
@@ -467,7 +471,7 @@ describe.skipIf(!url)("Developer API credentials (isolated PostgreSQL)", () => {
     ).toBe(403);
     browser.token = "";
     await expect(requireStaff()).rejects.toMatchObject({ status: 401 });
-    expect((await list()).status).toBe(401);
+    expect((await list(request("/api/developer/tokens"))).status).toBe(401);
     browser.token = ownerToken;
     const path = revokeDeveloperTokenWrite.path.replace(
       "{tokenId}",
@@ -492,6 +496,11 @@ describe.skipIf(!url)("Developer API credentials (isolated PostgreSQL)", () => {
     expect(repeated.status).toBe(200);
     expect(await repeated.json()).toEqual(metadata);
     expect(await db().select().from(developerApiEvents)).toHaveLength(2);
+    const active = await list(request("/api/developer/tokens?active=1"));
+    expect(active.headers.get("Cache-Control")).toBe("no-store");
+    expect((await active.json()).tokens).toEqual([]);
+    const all = await list(request("/api/developer/tokens"));
+    expect((await all.json()).tokens).toEqual([metadata]);
   });
   it("cannot borrow mixed-role Admin writes, legacy provider reads or v1 mutation methods", async () => {
     await db()
