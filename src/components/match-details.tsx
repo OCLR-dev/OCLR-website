@@ -219,6 +219,7 @@ export function MatchDetailsView({
   mpRecordOnly = false,
   excludedPlayerIds = [],
   ratingContent,
+  bans = [],
 }: {
   details: MatchDetails | null;
   slug: string;
@@ -228,6 +229,13 @@ export function MatchDetailsView({
   mpRecordOnly?: boolean;
   excludedPlayerIds?: number[];
   ratingContent?: ReactNode;
+  bans?: readonly {
+    teamId: string;
+    beatmapId: number;
+    category: string;
+    slot?: string;
+    order?: number;
+  }[];
 }) {
   const tr = useAppTranslations();
   const [scoresOpen, setScoresOpen] = useState<boolean | null>(null);
@@ -303,9 +311,43 @@ export function MatchDetailsView({
         className={`spaced ${styles.details}`}
         aria-labelledby="match-details-heading"
       >
-        <h2 className={styles.sectionTitle} id="match-details-heading">
-          {tr("Scoreboard")}
-        </h2>
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle} id="match-details-heading">
+            {tr("Scoreboard")}
+          </h2>
+          {bans.length > 0 && (
+            <div className={styles.sectionBans}>
+              {details.teamIds.map((teamId, index) => {
+                const teamBans = bans.filter((ban) => ban.teamId === teamId);
+                return (
+                  <span className={styles.banGroup} key={teamId}>
+                    <span className={styles.banLabel}>
+                      {index === 0
+                        ? tr("red_bans_label")
+                        : tr("blue_bans_label")}
+                    </span>
+                    {teamBans.length > 0 ? (
+                      teamBans.map((ban, banIndex) => {
+                        const slot = ban.slot ?? ban.category;
+                        return (
+                          <span
+                            key={`${ban.beatmapId}:${banIndex}`}
+                            className={styles.modBadge}
+                            data-mod={modCategoryFromLabel(slot)}
+                          >
+                            {slot}
+                          </span>
+                        );
+                      })
+                    ) : (
+                      <span className={styles.banNone}>—</span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
         {details.games.length > 0 && (
           <nav
             className={styles.timeline}

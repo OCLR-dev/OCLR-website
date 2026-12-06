@@ -55,6 +55,36 @@
   gap: 0.65rem 1rem;
 }
 
+/* Team bans sit on the heading line, right-aligned, and wrap below on narrow
+   screens without pushing the title out of the section. */
+.sectionBans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-inline-start: auto;
+  min-width: 0;
+  color: var(--site-muted);
+  font-size: var(--text-label);
+}
+
+.banGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.banLabel {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.banNone {
+  color: var(--site-muted);
+}
+
 .scoresToggle {
   flex-shrink: 0;
   margin-inline-start: auto;

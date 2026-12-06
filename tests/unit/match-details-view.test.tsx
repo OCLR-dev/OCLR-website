@@ -238,6 +238,35 @@ describe("match-page presentation", () => {
       expect(html).not.toContain("scored games ·");
     });
 
+  it("lists team bans beside the scoreboard heading in the timeline badge style", () => {
+    const data = details();
+    const html = render(
+      <MatchDetailsView
+        details={data}
+        slug="s7"
+        teams={statisticsArchive.teams}
+        timeZone="UTC"
+        bans={[
+          {
+            teamId: data.teamIds[0],
+            beatmapId: 1,
+            category: "NM",
+            slot: "NM1",
+          },
+          { teamId: data.teamIds[0], beatmapId: 2, category: "HD" },
+        ]}
+      />,
+    );
+    expect(html.indexOf("Scoreboard")).toBeLessThan(html.indexOf("Red bans:"));
+    expect(html.indexOf("Blue bans:")).toBeLessThan(
+      html.indexOf("Played maps timeline"),
+    );
+    expect(html).toContain('data-mod="NM">NM1</span>');
+    expect(html).toContain('data-mod="HD">HD</span>');
+    expect(html).toMatch(/Blue bans:<\/span><span[^>]*>—<\/span>/);
+    expect(match(data)).not.toContain("Red bans:");
+  });
+
   it.each([
     ["2020-01-01T00:04:00Z", "4 minutes"],
     ["2020-01-01T00:00:30Z", "30 seconds"],
