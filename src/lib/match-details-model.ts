@@ -8,6 +8,7 @@ import {
 import type { DisplayRatingSnapshot } from "./rating-snapshot";
 import { statisticsScore } from "./statistics-score";
 import { slotLabel } from "./mappool-model";
+import { applyScoreSupplements } from "./match-score-supplement";
 
 export type MatchDetailScore = {
   osuId: number;
@@ -24,6 +25,7 @@ export type MatchDetailScore = {
   passed: boolean | null;
   mods: string[];
   modsKnown: boolean;
+  supplemented?: true;
   hits: NonNullable<MatchScore["hitCounts"]> | null;
   included: boolean;
   mapping: "roster" | "substitution" | "provider" | null;
@@ -240,7 +242,9 @@ export function reviewedMatchDetails(
   useLobbySides = false,
 ): MatchDetails {
   const snapshot = proposal.poolSnapshot;
-  const projected = games.map((g) => {
+  const projected = games.map((game) => {
+    const supplements = proposal.scoreSupplement?.scores;
+    const g = applyScoreSupplements(game, supplements);
     const reviewed = proposal.games.find((r) => r.gameId === g.id);
     const decision = proposal.decisions.find((d) => d.gameId === g.id);
     const scores = g.scores.flatMap((s) => {
@@ -264,24 +268,27 @@ export function reviewedMatchDetails(
         attribution?.teamId ??
         (roster.length === 1 ? roster[0].teamId : substitution?.teamId) ??
         null;
-      return [
-        detailScore(
-          s,
-          username,
-          teamId,
-          !!reviewed,
-          proposal.rulesSnapshot?.failedScorePolicy === "zero",
-          lobbyTeamId
-            ? "provider"
-            : (attribution?.evidence ??
-                (roster.length === 1
-                  ? "roster"
-                  : substitution
-                    ? "substitution"
-                    : null)),
-          g.mode,
-        ),
-      ];
+      const result = detailScore(
+        s,
+        username,
+        teamId,
+        !!reviewed,
+        proposal.rulesSnapshot?.failedScorePolicy === "zero",
+        lobbyTeamId
+          ? "provider"
+          : (attribution?.evidence ??
+              (roster.length === 1
+                ? "roster"
+                : substitution
+                  ? "substitution"
+                  : null)),
+        g.mode,
+      );
+      if (
+        supplements?.some((row) => row.gameId === g.id && row.osuId === s.osuId)
+      )
+        result.supplemented = true;
+      return [result];
     });
     const result = detailGame(
       g,

@@ -2144,6 +2144,90 @@ describe.skipIf(!url)(
       view = await published(await approved(view));
       expect(view.published?.proposal).toEqual(proposal);
     });
+    it("releases a missing player's score only through a reviewed replacement and keeps the MP import intact", async () => {
+      source = await makeSource(false, 0, true);
+      vi.mocked(fetchMatchSource).mockResolvedValue(source);
+      let view = await imported();
+      view = (
+        await resultCommand(referee, "test-cup", fixtureId, submission(view))
+      ).review;
+      view = await published(await approved(view));
+
+      const game = source.games[1];
+      const osuId = view.context.teams[0].members.find(
+        (member) => !game.scores.some((score) => score.osuId === member.osuId),
+      )!.osuId;
+      const payload = {
+        ...base(view),
+        action: "submit_score_supplement",
+        publishedRevision: view.published!.revision,
+        score: {
+          gameId: game.id,
+          osuId,
+          total: 150,
+          mods: ["NF"],
+          team: "blue",
+          slot: 1,
+          passed: true,
+          accuracy: 0.9662,
+          combo: 351,
+          hitCounts: { great: 746, ok: 30, meh: 3, miss: 4 },
+          evidence: "Synthetic private referee evidence",
+        },
+      };
+      await expect(
+        resultCommand(outsider, "test-cup", fixtureId, payload),
+      ).rejects.toMatchObject({ status: 403 });
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, {
+          ...payload,
+          score: { ...payload.score, slot: 0 },
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+
+      const released = () => publicFixture("test-cup", fixtureId);
+      const before = await released();
+      view = (await resultCommand(referee, "test-cup", fixtureId, payload))
+        .review;
+      expect(
+        (await resultCommand(referee, "test-cup", fixtureId, payload)).review
+          .current?.revision,
+      ).toBe(view.current?.revision);
+      view = await approved(view);
+      expect(await released()).toEqual(before);
+      view = await published(view);
+
+      const after = await released();
+      expect(after?.result?.homeWins).toBe(before?.result?.homeWins);
+      expect(after?.details?.games[1]).toMatchObject({
+        rawTotals: [250, 400],
+        effectiveTotals: [250, 400],
+        scores: expect.arrayContaining([
+          expect.objectContaining({
+            osuId,
+            total: 150,
+            slot: 1,
+            supplemented: true,
+            mods: ["NF"],
+            accuracy: 0.9662,
+          }),
+        ]),
+      });
+      expect(JSON.stringify(after)).not.toContain(payload.score.evidence);
+      expect(view.source?.games[1].scores).toEqual(game.scores);
+      expect(
+        (await approvedRatingGames("test-cup", db())).find(
+          (row) => row.gameId === game.id,
+        )?.scores,
+      ).toContainEqual(expect.objectContaining({ userId: osuId, total: 150 }));
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, {
+          ...payload,
+          ...base(view),
+          publishedRevision: view.published!.revision,
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+    });
     it("detects changed upstream facts and preserves the published result until a new reviewed correction is approved/published", async () => {
       let view = await imported();
       view = (

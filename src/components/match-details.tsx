@@ -80,7 +80,9 @@ function MapResultSummary({
       ? Date.parse(game.endTime) - Date.parse(game.startTime)
       : NaN;
   const seconds =
-    Number.isFinite(elapsed) && elapsed >= 0 ? Math.round(elapsed / 1000) : null;
+    Number.isFinite(elapsed) && elapsed >= 0
+      ? Math.round(elapsed / 1000)
+      : null;
   const duration =
     seconds === null
       ? tr("Not finished")
@@ -91,14 +93,15 @@ function MapResultSummary({
         : tr("{count, plural, one {# minute} other {# minutes}}", {
             count: Math.round(seconds / 60),
           });
-  const [first, second] = game.effectiveTotals;
+  const supplementTotals =
+    mpRecordOnly && game.scores.some((score) => score.supplemented);
+  const showTotals = game.included || supplementTotals;
+  const totals = supplementTotals ? game.rawTotals : game.effectiveTotals;
+  const [first, second] = totals;
   const complete = first !== null && second !== null;
-  const winner =
-    game.included && complete && first !== second
-      ? first > second
-        ? 0
-        : 1
-      : -1;
+  const higherTotalSide =
+    complete && first !== second ? (first > second ? 0 : 1) : -1;
+  const winner = !mpRecordOnly && game.included ? higherTotalSide : -1;
   const sum = complete ? first + second : 0;
   // Emphasise the gap: split the bar by score^1.5 while the totals stay literal.
   const weightedHome = complete ? Math.pow(first!, 1.5) : 0;
@@ -162,7 +165,9 @@ function MapResultSummary({
           className={styles.mapBeatmap}
           id={`beatmap-${game.mpId}-${game.gameId}`}
           dataCategory={slotMod ?? ""}
-          slot={slot?.slot ?? `${tr("MAP ")}${String(index + 1).padStart(2, "0")}`}
+          slot={
+            slot?.slot ?? `${tr("MAP ")}${String(index + 1).padStart(2, "0")}`
+          }
           title={game.beatmap?.title ?? tr("Beatmap unavailable")}
           artist={game.beatmap?.artist}
           difficulty={game.beatmap?.difficulty ?? tr("Not recorded")}
@@ -173,12 +178,12 @@ function MapResultSummary({
           showStats={false}
         />
       </header>
-      {!mpRecordOnly && (
+      {(!mpRecordOnly || supplementTotals) && (
         <section
           className={styles.reviewedTotals}
-          data-excluded={game.included ? undefined : "true"}
+          data-excluded={showTotals ? undefined : "true"}
         >
-          {game.included ? (
+          {showTotals ? (
             <>
               <dl className={styles.teamTotals}>
                 {teamNames.map((name, teamIndex) => (
@@ -197,7 +202,7 @@ function MapResultSummary({
                         </span>
                       )}
                     </dt>
-                    <dd>{number(game.effectiveTotals[teamIndex])}</dd>
+                    <dd>{number(totals[teamIndex])}</dd>
                   </div>
                 ))}
               </dl>
@@ -217,11 +222,15 @@ function MapResultSummary({
                           width: `${teamIndex === 0 ? homePct : 100 - homePct}%`,
                         }}
                       >
-                        {teamIndex !== winner && marginLabel !== null && (
-                          <span className={styles.marginPill} title={marginLabel}>
-                            {marginLabel}
-                          </span>
-                        )}
+                        {teamIndex !== higherTotalSide &&
+                          marginLabel !== null && (
+                            <span
+                              className={styles.marginPill}
+                              title={marginLabel}
+                            >
+                              {marginLabel}
+                            </span>
+                          )}
                       </div>
                     ),
                   )}
@@ -237,7 +246,7 @@ function MapResultSummary({
                   </span>
                 </div>
               )}
-              {!complete || first === second ? (
+              {!mpRecordOnly && (!complete || first === second) ? (
                 <p className="small muted">
                   {tr("Winner")}:{" "}
                   {complete ? tr("Approved tied map") : tr("Not recorded")}
@@ -679,6 +688,11 @@ export function MatchDetailsView({
                                         {tr("Substitute")}
                                       </span>
                                     )}
+                                    {s.supplemented && (
+                                      <span className="small">
+                                        {tr("Reviewed supplement")}
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
                               </th>
@@ -688,7 +702,7 @@ export function MatchDetailsView({
                                     s.included &&
                                     s.total !== s.effectiveTotal && (
                                       <InfoHint label={tr("score_review_note")}>
-                                        {tr("Original score")}:{" "}
+                                        {tr("original_score")}:{" "}
                                         {number(s.total)} ·{" "}
                                         {tr("Reviewed score")}:{" "}
                                         {number(s.effectiveTotal)}
@@ -768,7 +782,9 @@ export function MatchDetailsView({
                                               value === 0 ? "true" : undefined
                                             }
                                             data-missing={
-                                              value === null ? "true" : undefined
+                                              value === null
+                                                ? "true"
+                                                : undefined
                                             }
                                             title={
                                               value === null
@@ -786,7 +802,9 @@ export function MatchDetailsView({
                                                 : { color: hitColor(colors) }
                                             }
                                           >
-                                            {value === null ? "?" : number(value)}
+                                            {value === null
+                                              ? "?"
+                                              : number(value)}
                                           </span>
                                         </Fragment>
                                       );

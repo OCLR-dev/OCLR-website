@@ -30,8 +30,13 @@ import {
   type MatchBan,
   type MatchSource,
   type ReviewedResult,
+  type SupplementalMatchScore,
 } from "./match-model";
 import { changeMatchResultWrite } from "./match-result-write-contracts";
+import {
+  applyScoreSupplements,
+  validateScoreSupplements,
+} from "./match-score-supplement";
 import { previewMatch } from "./match-scoring";
 import { checkedStoredMatchSource } from "./match-source";
 import {
@@ -39,6 +44,7 @@ import {
   resultRequestHash,
 } from "./result-command-receipts";
 import { matchReview, type MatchReview } from "./result-review";
+import { approvedResultMpSource } from "./result-mp-evidence";
 import { previewRefereeResult } from "./referee-result";
 import { readRefereeWorkspace } from "./referee-workspace";
 
@@ -114,7 +120,8 @@ export function normalizeReviewedBans(
         400,
         "Banned beatmaps must belong to the fixture mappool.",
       );
-    const category = matchedEntry?.category ?? ban.category.trim().toUpperCase();
+    const category =
+      matchedEntry?.category ?? ban.category.trim().toUpperCase();
     if (category.toUpperCase() === "TB")
       throw new HttpError(400, "Tiebreaker beatmaps cannot be banned.");
     seen.add(ban.beatmapId);
@@ -236,6 +243,84 @@ async function proposalFromReferee(
   });
 }
 
+async function supplementalScoreProposal(
+  tx: Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0],
+  context: FixtureReviewContext,
+  baseRevision: number,
+  newScore: SupplementalMatchScore,
+  bans?: readonly MatchBan[],
+) {
+  const fixtureId = context.fixture.id;
+  const [base] = await tx
+    .select()
+    .from(resultRevisions)
+    .where(
+      and(
+        eq(resultRevisions.fixtureId, fixtureId),
+        eq(resultRevisions.revision, baseRevision),
+      ),
+    );
+  const parsed = reviewedResultSchema.safeParse(base?.proposal);
+  const record = await approvedResultMpSource(tx, fixtureId, baseRevision);
+  if (!record || !parsed.success || context.fixture.openExhibition)
+    throw new HttpError(
+      409,
+      "A published match with saved multiplayer evidence is required.",
+    );
+
+  const previous = parsed.data;
+  const source = checkedStoredMatchSource(record.source, record.fingerprint);
+  if (
+    (previous.scoreSupplement &&
+      previous.scoreSupplement.sourceFingerprint !== source.fingerprint) ||
+    (!previous.referee && previous.sourceFingerprint !== source.fingerprint) ||
+    !isDeepStrictEqual(previous.teamIds, [
+      context.fixture.homeTeamId,
+      context.fixture.awayTeamId,
+    ]) ||
+    previous.roundId !== context.fixture.roundId
+  )
+    throw new HttpError(
+      409,
+      "The published result or its source changed. Refresh and review it again.",
+    );
+
+  const scores = [...(previous.scoreSupplement?.scores ?? []), newScore];
+  validateScoreSupplements(source.games, previous, scores);
+  const { bans: previousBans, ...previousProposal } = previous;
+  const reviewedBans = bans ?? previousBans;
+  const proposal = previous.referee
+    ? {
+        ...previousProposal,
+        ...(reviewedBans?.length ? { bans: [...reviewedBans] } : {}),
+      }
+    : proposalFrom(
+        context,
+        {
+          ...source,
+          games: source.games.map((game) =>
+            applyScoreSupplements(game, scores),
+          ),
+        },
+        previous.decisions,
+        previous.publicNote,
+        previous.rulesSnapshot !== null,
+        reviewedBans,
+      );
+  return {
+    importId: base.importId,
+    proposal: reviewedResultSchema.parse({
+      ...proposal,
+      scoreSupplement: {
+        baseRevision,
+        sourceImportId: record.id,
+        sourceFingerprint: record.fingerprint,
+        scores,
+      },
+    }),
+  };
+}
+
 export async function resultCommand(
   actor: User,
   slug: string,
@@ -251,7 +336,9 @@ export async function resultCommand(
     );
   const c = parsed.data;
   const capability =
-    c.action === "submit" || c.action === "submit_referee"
+    c.action === "submit" ||
+    c.action === "submit_referee" ||
+    c.action === "submit_score_supplement"
       ? "record_results"
       : c.action === "publish" ||
           c.action === "unpublish" ||
@@ -317,10 +404,32 @@ export async function resultCommand(
           : undefined;
       const before = { ...state };
       let detail: Record<string, unknown> = {};
-      if (c.action === "submit" || c.action === "submit_referee") {
+      if (
+        c.action === "submit" ||
+        c.action === "submit_referee" ||
+        c.action === "submit_score_supplement"
+      ) {
         let importId: string | null = null;
         let proposal: ReviewedResult;
-        if (c.action === "submit_referee") {
+        if (c.action === "submit_score_supplement") {
+          if (
+            !context.fixture.publishedAt ||
+            context.fixture.status === "cancelled" ||
+            state.publishedRevision !== c.publishedRevision ||
+            (state.currentRevision !== state.publishedRevision &&
+              state.state !== "draft")
+          )
+            throw new HttpError(
+              409,
+              "Resolve the active correction and refresh the published result before supplementing a score.",
+            );
+          ({ importId, proposal } = await supplementalScoreProposal(
+            tx,
+            context,
+            c.publishedRevision,
+            c.score,
+          ));
+        } else if (c.action === "submit_referee") {
           proposal = await proposalFromReferee(
             tx,
             actor,
@@ -402,6 +511,13 @@ export async function resultCommand(
           importId,
           refereeRevision: proposal.referee?.revision ?? null,
           series: proposal.series,
+          ...(c.action === "submit_score_supplement"
+            ? {
+                publishedRevision: c.publishedRevision,
+                gameId: c.score.gameId,
+                osuId: c.score.osuId,
+              }
+            : {}),
         };
       } else if (
         c.action === "approve" ||
@@ -432,7 +548,9 @@ export async function resultCommand(
           !proposal.success ||
           (proposal.data.referee
             ? revision.importId !== null
-            : !revision.importId || revision.importId !== state.latestImportId)
+            : !revision.importId ||
+              (!proposal.data.scoreSupplement &&
+                revision.importId !== state.latestImportId))
         )
           throw new HttpError(
             409,
@@ -454,7 +572,28 @@ export async function resultCommand(
             "Fixture, mappool or scoring rules changed after review. Submit a fresh proposal.",
           );
         let reconstructed: ReviewedResult;
-        if (p.referee) {
+        if (p.scoreSupplement) {
+          const { baseRevision, scores } = p.scoreSupplement;
+          if (
+            baseRevision >= c.revision ||
+            (state.publishedRevision !== null &&
+              state.publishedRevision !== baseRevision)
+          )
+            throw new HttpError(
+              409,
+              "The published result changed. Submit a fresh supplemental score.",
+            );
+          const supplemented = await supplementalScoreProposal(
+            tx,
+            context,
+            baseRevision,
+            scores[scores.length - 1],
+            p.bans ?? [],
+          );
+          if (supplemented.importId !== revision.importId)
+            throw new HttpError(409, "The proposal's source changed.");
+          reconstructed = supplemented.proposal;
+        } else if (p.referee) {
           reconstructed = await proposalFromReferee(
             tx,
             actor,

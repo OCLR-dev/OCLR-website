@@ -15,7 +15,12 @@ import { fixtureForReview, type FixtureReviewContext } from "./fixture-reads";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { matchSourceSchema, reviewedResultSchema } from "./match-model";
 import { previewMatch } from "./match-scoring";
+import {
+  applyScoreSupplements,
+  scoreSupplementGames,
+} from "./match-score-supplement";
 import { compareMatchSources } from "./match-source";
+import { approvedResultMpSource } from "./result-mp-evidence";
 import { previewRefereeResult } from "./referee-result";
 import { readRefereeWorkspace } from "./referee-workspace";
 
@@ -86,6 +91,29 @@ async function databaseMatchReview(
           };
         }
       }
+      const publishedMp =
+        published?.proposal &&
+        context.canRecord &&
+        !context.fixture.openExhibition
+          ? await approvedResultMpSource(tx, fixtureId, published.revision)
+          : undefined;
+      const publishedSource = matchSourceSchema.safeParse(publishedMp?.source);
+      const supplementGames =
+        published?.proposal &&
+        publishedSource.success &&
+        publishedSource.data.fingerprint === publishedMp?.fingerprint
+          ? scoreSupplementGames(
+              publishedSource.data.games,
+              published.proposal,
+            ).map((game) => ({
+              gameId: game.id,
+              title: game.beatmap?.title ?? null,
+              scoredOsuIds: applyScoreSupplements(
+                game,
+                published.proposal?.scoreSupplement?.scores,
+              ).scores.flatMap(({ osuId }) => (osuId === null ? [] : [osuId])),
+            }))
+          : [];
       const [baseline] =
         current?.importId && current.importId !== latest?.id
           ? await tx
@@ -183,6 +211,9 @@ async function databaseMatchReview(
         revisions,
         current,
         published,
+        ...(supplementGames.length
+          ? { scoreSupplementGames: supplementGames }
+          : {}),
         diff,
         dependents: all
           .filter((f) => f.id !== fixtureId && affected.has(f.id))

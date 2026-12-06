@@ -16,6 +16,7 @@ import type { RatingGame } from "./yumu-rating";
 import { readTournament } from "./tournament-reads";
 import { statisticsScore } from "./statistics-score";
 import { slotLabel } from "./mappool-model";
+import { applyScoreSupplements } from "./match-score-supplement";
 export type RatingReader = Pick<ReturnType<typeof db>, "select">;
 /** One authoritative adapter shared by ratings and awards. No imports/latest-pointer reads. */
 export async function approvedRatingGames(
@@ -132,7 +133,10 @@ export async function approvedRatingGames(
       ) {
         problem = "Approved game source or team attribution needs review.";
       } else {
-        const game = parsed.data;
+        const game = applyScoreSupplements(
+          parsed.data,
+          proposal.data.scoreSupplement?.scores,
+        );
         if (
           !game.endTime ||
           game.problems.length ||

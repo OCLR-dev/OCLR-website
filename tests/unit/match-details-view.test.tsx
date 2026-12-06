@@ -577,21 +577,37 @@ describe("match-page presentation", () => {
 
   it("shows recorded MP scores alongside a referee result without assigning reviewed wins", () => {
     const data = details();
-    const html = render(
-      <MatchDetailsView
-        details={data}
-        slug="s7"
-        teams={statisticsArchive.teams}
-        timeZone="UTC"
-        mpRecordOnly
-      />,
-    );
+    const game = data.games[0];
+    data.games = [game];
+    game.included = false;
+    game.rawTotals = [17_654, 8_765];
+    game.effectiveTotals = [null, null];
+    const renderRecord = () =>
+      render(
+        <MatchDetailsView
+          details={data}
+          slug="s7"
+          teams={statisticsArchive.teams}
+          timeZone="UTC"
+          mpRecordOnly
+        />,
+      );
+    const html = renderRecord();
     expect(html).toContain("Recorded MP scores");
     expect(html).toContain(data.games[0].scores[0].username);
     expect(html).not.toContain("Reviewed played-map wins");
     expect(html).not.toContain("Invalidated");
     expect(html).toContain('data-recorded="true"');
     expect(html).not.toContain("Reviewed score");
+    expect(html).not.toContain("<dd>17,654</dd>");
+
+    game.scores[0].supplemented = true;
+    const supplemented = renderRecord();
+    expect(supplemented).toContain("Reviewed supplement");
+    expect(supplemented).toContain("<dd>17,654</dd>");
+    expect(supplemented).toContain("<dd>8,765</dd>");
+    expect(supplemented).not.toContain(">Winner</span>");
+    expect(supplemented).not.toContain('data-loser="true"');
   });
 
   it("marks the recorded lobby side regardless of reviewed team mapping", () => {

@@ -113,6 +113,16 @@ Every import is fingerprinted and immutable. Identical imports reuse stored game
 
 Submitting creates a numbered immutable revision containing source, roster, pool and scoring-rule evidence, plus per-game attribution confidence and player/team evidence. Only Admin can approve, reject, withdraw or publish. The normal final action is **Approve & publish result**, after reviewing dependencies; older approved-only revisions can still be explicitly published. Approval reserves the included game IDs within the edition and permanently freezes the associated mappool. Publication requires both explicit Admin approval and a published fixture; imports or referee submissions never publish automatically. A correction follows the same review/approval/publication sequence. The old published revision remains authoritative until its replacement is explicitly published. Unpublishing withholds the public result; withdrawal also releases game claims, preserving all source/revision/audit history and inventing no forfeit. Active reports must be withdrawn before changing fixture identity; fixtures with approved history require a replacement for structural changes, preserving historical snapshots; scoring corrections receive a new policy release automatically and never rewrite saved approved snapshots. Unchanged scoring, standings and group-assignment saves retain their existing policy identifiers. Ordinary views show workflow states; technical identifiers remain in protected audit/provenance details. Published tournament Rules identifiers remain explicit because players acknowledge those releases.
 
+Use **Supplement player score** in the approval workspace to submit one missing
+player score for a completed game in a published match with saved MP evidence.
+Select the player from a published match roster and record the referee evidence.
+An unknown lobby slot can be left empty. Duplicate players and occupied slots
+are rejected. The published result stays visible while the supplement awaits
+Admin approval. Published score tables identify the supplemental row. Staff
+evidence and the original MP import are retained separately. MP-reviewed
+results are rescored using their review decisions. Referee-recorded results
+retain the referee's official outcomes and display the supplemented player totals.
+
 Automated validation uses synthetic official-shaped API responses, real PostgreSQL transactions and isolated desktop/mobile browser sessions. Browser tests seed stored synthetic snapshots directly into the test database; there is no production mock provider or authentication bypass. The organizer's real match and a hosted deployment still require live credentials and supervised verification.
 
 ### Saving and starting a private draft (#101)

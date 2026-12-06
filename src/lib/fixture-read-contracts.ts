@@ -141,6 +141,11 @@ export type MatchReview<
   revisions: ResultRevision[];
   current: ResultRevision | null;
   published: ResultRevision | null;
+  scoreSupplementGames?: {
+    gameId: number;
+    title: string | null;
+    scoredOsuIds: number[];
+  }[];
   diff: {
     added: number[];
     removed: number[];
