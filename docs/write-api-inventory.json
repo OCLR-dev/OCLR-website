@@ -785,6 +785,20 @@
     }
   },
   {
+    "route": "/api/admin/tournaments/{edition}/rounds/{roundId}/key-rules",
+    "source": "src/app/api/admin/tournaments/[edition]/rounds/[roundId]/key-rules/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "saveRoundKeyRules",
+        "access": "browser",
+        "consumers": [
+          "src/components/round-key-rules-editor.tsx"
+        ]
+      }
+    }
+  },
+  {
     "route": "/api/admin/tournaments/{edition}/rounds/{roundId}/referee-policy",
     "source": "src/app/api/admin/tournaments/[edition]/rounds/[roundId]/referee-policy/route.ts",
     "methods": {

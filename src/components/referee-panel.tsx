@@ -31,6 +31,7 @@ import { refereeTeamSide } from "@/lib/referee-team-side";
 import { refereeCommands } from "@/lib/referee-commands";
 import type { IrcMode } from "@/lib/referee-local-irc";
 import { RefereeIrc } from "./referee-irc";
+import { RefereeKeyRulesWidget } from "./referee-key-rules-widget";
 import { CommandCopyButton, RefereeCommands } from "./referee-commands";
 import { RefereeReconciliation } from "./referee-reconciliation";
 import { PublicationSwitch } from "./publication-switch";
@@ -1967,6 +1968,7 @@ export function RefereePanel({
             (incomingRevision !== currentRevision ||
               next.dependencyFingerprint !== data.dependencyFingerprint ||
               next.policyRevision !== data.policyRevision ||
+              next.keyRulesRevision !== data.keyRulesRevision ||
               JSON.stringify(next.defaultSettings) !==
                 JSON.stringify(data.defaultSettings))
           )
@@ -2017,6 +2019,10 @@ export function RefereePanel({
           setIrcSelection(null);
           return true;
         }}
+      />
+      <RefereeKeyRulesWidget
+        roundName={data.round.name}
+        items={data.keyRules ?? []}
       />
     </div>
   );

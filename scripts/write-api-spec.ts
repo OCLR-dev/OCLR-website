@@ -26,6 +26,7 @@ import {
   assignFixtureRefereesWrite,
   changeFixturesWrite,
   roundRefereePolicyWrite,
+  roundKeyRulesWrite,
 } from "../src/lib/fixture-write-contracts";
 import {
   changeStaffRolesWrite,
@@ -200,6 +201,7 @@ const operations: readonly WriteApiOperation[] = [
   changeFixturesWrite,
   assignFixtureRefereesWrite,
   roundRefereePolicyWrite,
+  roundKeyRulesWrite,
   importMatchResultWrite,
   previewMatchImportWrite,
   changeMatchResultWrite,

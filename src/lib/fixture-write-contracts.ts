@@ -12,6 +12,7 @@ import {
   type FixtureForceDeletePreview,
 } from "./fixture-force-delete-model";
 import { refereePolicySchema } from "./referee-model";
+import { refereeKeyRuleItemsSchema } from "./referee-key-rules-model";
 import { defaultJsonBodyLimit } from "./request-body-limits";
 import type { WriteApiOperation } from "./write-api-contract";
 
@@ -229,6 +230,13 @@ const roundRefereePolicyCommandSchema = z
   })
   .strict();
 
+const roundKeyRulesCommandSchema = z
+  .object({
+    expectedRevision: z.number().int().nonnegative(),
+    items: refereeKeyRuleItemsSchema,
+  })
+  .strict();
+
 export const forceDeletePreviewInput = z.strictObject({
   action: z.literal("preview_force_delete"),
   fixtureId: z.uuid(),
@@ -352,3 +360,28 @@ export const roundRefereePolicyWrite = {
 export type RoundRefereePolicyReceipt = z.output<
   typeof roundRefereePolicyWrite.response
 >;
+
+export const roundKeyRulesWrite = {
+  ...browser,
+  id: "saveRoundKeyRules",
+  path: `${base}/rounds/{roundId}/key-rules`,
+  method: "POST",
+  parameters: { roundId: z.uuid() },
+  request: roundKeyRulesCommandSchema,
+  summary: "Save the ordered referee key rules for a round",
+  description:
+    "Requires manage_fixtures and the current key-rules revision. Stores human-readable quick-reference items shown in the Referee Panel widget for fixtures in this round without altering BO/BP policies or match records.",
+  successDescription: "Saved key rules revision and ordered items.",
+  response: z.object({
+    revision: z.number().int().nonnegative(),
+    items: refereeKeyRuleItemsSchema,
+  }),
+  errors: {
+    ...commonErrors,
+    400: "Invalid key rules payload or round ID.",
+    409: "The key rules revision changed or the edition is archived.",
+  },
+  consumers: ["src/components/round-key-rules-editor.tsx"],
+} as const satisfies WriteApiOperation;
+
+export type RoundKeyRulesReceipt = z.output<typeof roundKeyRulesWrite.response>;

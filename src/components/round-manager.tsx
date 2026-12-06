@@ -15,6 +15,7 @@ import type { MappoolWorkspace } from "@/lib/mappool-reads";
 import { WorkspaceTabs } from "./workspace-tabs";
 import { ConfirmMutation } from "./confirm-mutation";
 import styles from "./round-manager.module.css";
+import { RoundKeyRulesEditor } from "./round-key-rules-editor";
 import { RoundRefereePolicy } from "./round-referee-policy";
 type Round = MappoolWorkspace["rounds"][number];
 
@@ -126,7 +127,10 @@ export function RoundManager({
   rounds: MappoolWorkspace["rounds"];
   initialStage: CompetitionStageKind;
   initialRoundId?: string;
-  refereeData?: Pick<MappoolWorkspace, "refereeRules" | "pools" | "entries">;
+  refereeData?: Pick<
+    MappoolWorkspace,
+    "refereeRules" | "keyRules" | "pools" | "entries"
+  >;
   season?: string | null;
   competitionData?: FixtureWorkspace;
   canManageRefereePolicy?: boolean;
@@ -154,6 +158,9 @@ export function RoundManager({
   );
   const refereeRuleByRound = new Map(
     (refereeData?.refereeRules ?? []).map((rule) => [rule.roundId, rule]),
+  );
+  const keyRulesByRound = new Map(
+    (refereeData?.keyRules ?? []).map((entry) => [entry.roundId, entry]),
   );
   const poolsByRound = new Map<string, number>();
   const mapsByRound = new Map<string, number>();
@@ -340,6 +347,11 @@ export function RoundManager({
               const isOpen = editing === round.id;
               const compEntry = competitionByRound.get(round.id);
               const refRule = refereeRuleByRound.get(round.id);
+              const keyRule = keyRulesByRound.get(round.id) ?? {
+                roundId: round.id,
+                revision: 0,
+                items: [],
+              };
               const scoring = compEntry?.round.scoringRules;
               const standings = compEntry?.round.standingsRules;
               const bo =
@@ -409,6 +421,19 @@ export function RoundManager({
                             ) : (
                               <span className={styles.chip} data-tone="warn">
                                 {tr("Referee policy draft")}
+                              </span>
+                            ))}
+                          {canManageRefereePolicy &&
+                            refereeData &&
+                            (keyRule.revision > 0 && keyRule.items.length > 0 ? (
+                              <span className={styles.chip} data-tone="ok">
+                                {tr("Key rules · {count}", {
+                                  count: keyRule.items.length,
+                                })}
+                              </span>
+                            ) : (
+                              <span className={styles.chip}>
+                                {tr("Key rules not set")}
                               </span>
                             ))}
                           {refereeData && (
@@ -508,6 +533,24 @@ export function RoundManager({
                                 aria-hidden="true"
                               />
                               {tr("Referee policy")}
+                            </a>
+                          )}
+                          {canManageRefereePolicy && refereeData && (
+                            <a
+                              className={styles.jumpPill}
+                              href={`#${id}-${round.id}-key-rules`}
+                            >
+                              <span
+                                className={styles.jumpDot}
+                                data-tone={
+                                  keyRule.revision > 0 &&
+                                  keyRule.items.length > 0
+                                    ? "ok"
+                                    : undefined
+                                }
+                                aria-hidden="true"
+                              />
+                              {tr("Key rules")}
                             </a>
                           )}
                         </div>
@@ -613,6 +656,35 @@ export function RoundManager({
                                     position,
                                   }),
                                 )}
+                            />
+                          </div>
+                        </section>
+                      )}
+                      {canManageRefereePolicy && refereeData && (
+                        <section
+                          id={`${id}-${round.id}-key-rules`}
+                          className={styles.subCard}
+                        >
+                          <div className={styles.subCardHead}>
+                            <h3>{tr("Key rules")}</h3>
+                            <span
+                              className={styles.chip}
+                              data-tone={
+                                keyRule.revision > 0 && keyRule.items.length > 0
+                                  ? "ok"
+                                  : undefined
+                              }
+                            >
+                              {keyRule.revision > 0
+                                ? `${tr("Saved")} · v${keyRule.revision} · ${tr("{count} items", { count: keyRule.items.length })}`
+                                : tr("Key rules not set")}
+                            </span>
+                          </div>
+                          <div className={styles.subCardBody}>
+                            <RoundKeyRulesEditor
+                              key={`${round.id}-key-rules-${keyRule.revision}`}
+                              slug={slug}
+                              initial={keyRule}
                             />
                           </div>
                         </section>

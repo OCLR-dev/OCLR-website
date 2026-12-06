@@ -11,6 +11,7 @@ import {
   mappoolShowcaseRecordings,
   mappools,
   resultRevisions,
+  refereeRoundKeyRules,
   refereeRoundPolicies,
   tournamentRounds,
   tournamentStages,
@@ -363,6 +364,10 @@ export async function mappoolCommand(
           .delete(refereeRoundPolicies)
           .where(eq(refereeRoundPolicies.roundId, round.id))
           .returning();
+        const [keyRules] = await tx
+          .delete(refereeRoundKeyRules)
+          .where(eq(refereeRoundKeyRules.roundId, round.id))
+          .returning();
         await tx
           .delete(tournamentRounds)
           .where(eq(tournamentRounds.id, round.id));
@@ -370,7 +375,11 @@ export async function mappoolCommand(
           editionSlug: slug,
           actorId: actor.osuId,
           action: "round_delete",
-          before: { ...round, refereePolicy: refereePolicy ?? null },
+          before: {
+            ...round,
+            refereePolicy: refereePolicy ?? null,
+            keyRules: keyRules ?? null,
+          },
           // This existing event store requires an after object. An explicit
           // tombstone keeps the stable entity ID without inventing a live row.
           after: { id: round.id, deleted: true },

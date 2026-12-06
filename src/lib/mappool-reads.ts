@@ -7,6 +7,7 @@ import {
   mappoolShowcaseAccess,
   mappoolShowcaseRecordings,
   mappools,
+  refereeRoundKeyRules,
   refereeRoundPolicies,
   tournamentRounds,
   tournamentStages,
@@ -30,7 +31,11 @@ import {
 } from "./saved-difficulty";
 import { eligibleBroadcastStaff } from "./streaming-staff";
 import { showcaseParticipantIds } from "./streaming-showcase-access";
-import type { RoundRefereeRule } from "./staff-workspace-read-contracts";
+import { refereeKeyRuleItemsSchema } from "./referee-key-rules-model";
+import type {
+  RoundKeyRules,
+  RoundRefereeRule,
+} from "./staff-workspace-read-contracts";
 
 /** Older saved-read backends omit this additive field. Current DB rows retain null. */
 function historicalSourceRead<
@@ -178,6 +183,18 @@ async function databaseMappoolWorkspace(
           eq(refereeRoundPolicies.roundId, tournamentRounds.id),
         )
         .where(eq(tournamentRounds.editionSlug, slug));
+      const keyRulesRows = await tx
+        .select({
+          roundId: tournamentRounds.id,
+          revision: refereeRoundKeyRules.revision,
+          items: refereeRoundKeyRules.items,
+        })
+        .from(tournamentRounds)
+        .leftJoin(
+          refereeRoundKeyRules,
+          eq(refereeRoundKeyRules.roundId, tournamentRounds.id),
+        )
+        .where(eq(tournamentRounds.editionSlug, slug));
       return {
         rounds,
         pools: pools.map((pool) => ({
@@ -211,7 +228,18 @@ async function databaseMappoolWorkspace(
               series: rules?.series ?? null,
             }),
           ),
-        } as { refereeRules?: RoundRefereeRule[] }),
+          keyRules: keyRulesRows.map(({ roundId, revision, items }) => {
+            const parsed = refereeKeyRuleItemsSchema.safeParse(items);
+            return {
+              roundId,
+              revision: revision ?? 0,
+              items: parsed.success ? parsed.data : [],
+            };
+          }),
+        } as {
+          refereeRules?: RoundRefereeRule[];
+          keyRules?: RoundKeyRules[];
+        }),
       };
     },
     { isolationLevel: "repeatable read" },
