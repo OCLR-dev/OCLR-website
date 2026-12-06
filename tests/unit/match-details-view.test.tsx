@@ -10,7 +10,6 @@ import { PlayerRatingsTable } from "../../src/components/player-ratings-table";
 import { formatDate } from "../../src/lib/editions";
 import { archiveMatchDetails } from "../../src/lib/match-details-model";
 import { teamStandouts } from "../../src/lib/match-standouts-model";
-import { publicMappools } from "../../src/lib/mappool-reads";
 import { modCategoryFromLabel } from "../../src/lib/mod-category";
 import { publicFixture } from "../../src/lib/public-competition";
 import { ratingSnapshot } from "../../src/lib/rating-snapshot";
@@ -31,7 +30,6 @@ vi.mock("../../src/i18n/server", async () => ({
   getAppTranslations: async () =>
     (await import("../../src/i18n/translate")).english,
 }));
-vi.mock("../../src/lib/mappool-reads", () => ({ publicMappools: vi.fn() }));
 vi.mock("../../src/lib/public-competition", () => ({ publicFixture: vi.fn() }));
 
 beforeEach(() => vi.stubGlobal("React", React));
@@ -96,7 +94,7 @@ function match(data: ReturnType<typeof details> | null, historical = false) {
 }
 
 describe("match-page presentation", () => {
-  it("shows referee outcome slots and titles from released map data", async () => {
+  it("shows the approved referee score and the saved MP record", async () => {
     const data = details();
     const game = data.games[0];
     game.beatmapId = 30002;
@@ -107,9 +105,10 @@ describe("match-page presentation", () => {
       difficulty: null,
     };
     const pool = { id: "released", name: "Group Pool" };
+    const mpUrl = `https://osu.ppy.sh/community/matches/${game.mpId}`;
     const publishedAt = "2026-01-01T00:00:00Z";
     const [homeTeam, awayTeam] = statisticsArchive.teams;
-    vi.mocked(publicFixture).mockResolvedValue({
+    vi.mocked(publicFixture).mockResolvedValueOnce({
       id: "fixture",
       label: "Test match",
       status: "ended",
@@ -145,8 +144,8 @@ describe("match-page presentation", () => {
         tiedMaps: 0,
         draw: false,
         winnerTeamId: homeTeam.id,
-        mpId: null,
-        mpUrl: null,
+        mpId: game.mpId,
+        mpUrl,
         publicNote: "",
         updatedAt: publishedAt,
         games: [],
@@ -157,57 +156,19 @@ describe("match-page presentation", () => {
         ],
       },
     });
-    vi.mocked(publicMappools).mockResolvedValue([
-      {
-        ...pool,
-        entries: [
-          {
-            id: "entry",
-            poolId: pool.id,
-            category: "NM",
-            position: 6,
-            beatmapId: 30001,
-            metadata: {
-              title: "Released Song Title",
-              setId: 1,
-              artist: "Artist",
-              difficulty: "Extra",
-              mapper: "Mapper",
-              stars: 6,
-              bpm: 180,
-              duration: 120,
-            },
-          },
-        ],
-        fmMode: null,
-        fmRestrictions: "",
-        publishedAt: new Date(publishedAt),
-        updatedAt: new Date(publishedAt),
-        roundId: "round",
-        roundName: "Group Stage",
-        roundPosition: 1,
-        stage: "group",
-      },
-    ]);
 
     const html = render(
       await MatchPage({
         params: Promise.resolve({ edition: "test", fixtureId: "fixture" }),
       }),
     );
-    expect(publicMappools).toHaveBeenCalledWith("test", pool.id);
-    expect(html).toContain(">Referee-recorded map outcomes</h2>");
     expect(html).toMatch(
-      /beatmaps\/30001[^>]*><span[^>]*>NM6<\/span><span>Released Song Title<\/span>/,
+      /data-side="home">2<\/span><span[^>]*> : <\/span><span data-side="away">1<\/span>/,
     );
-    expect(html).toContain(`data-side="home">${homeTeam.name}</span>`);
-    expect(html).toContain(`data-side="away">${awayTeam.name}</span>`);
-    expect(html).toMatch(
-      /beatmaps\/30002[^>]*><span[^>]*>FM<\/span><span>Saved MP Title<\/span>/,
-    );
-    expect(html).toMatch(
-      /beatmaps\/30003[^>]*><span[^>]*>HR<\/span><span>Beatmap 30003<\/span>/,
-    );
+    expect(html).toContain(`href="${mpUrl}"`);
+    expect(html).toContain("Saved MP Title");
+    expect(html).toContain("<caption>Recorded MP scores</caption>");
+    expect(html).not.toContain("Referee-recorded map outcomes");
   });
 
   for (const historical of [false, true])
