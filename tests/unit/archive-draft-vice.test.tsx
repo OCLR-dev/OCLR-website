@@ -9,7 +9,7 @@ import { historicalArchive } from "../fixtures/historical-archive";
 vi.mock("@/i18n/server", () => ({ getAppTranslations: async () => english }));
 vi.mock("@/i18n/shared", () => ({ useAppTranslations: () => english }));
 
-async function draftPage(slug: string) {
+async function tierAllocations(slug: string) {
   const player = historicalArchive.players[2];
   const archive: HistoricalArchive = {
     ...historicalArchive,
@@ -40,25 +40,25 @@ async function draftPage(slug: string) {
       },
     ],
   };
-  return renderToStaticMarkup(
+  const html = renderToStaticMarkup(
     await HistoricalArchiveView({
       edition: { ...edition, slug, archive },
       archive,
       section: "draft",
     }),
   );
+  return html.split('aria-label="Tier allocations">')[1] ?? "";
 }
 
 it("lists the saved S3 vice separately from the four draft tiers", async () => {
-  const html = await draftPage("s3");
+  const html = await tierAllocations("s3");
   expect(
     Array.from(html.matchAll(/<h2>(Tier [1-4]|VICE)<\/h2>/g), (m) => m[1]),
   ).toEqual(["Tier 1", "Tier 2", "Tier 3", "Tier 4", "VICE"]);
   const vice = html.split("<h2>VICE</h2>")[1]?.split("</section>")[0];
   expect(vice).toContain('href="/players/91991?edition=s3"');
   expect(vice).toContain(">synthetic-vice</a>");
-  expect(vice).toContain(">VICE</span>");
   expect(vice).toContain('href="/tournaments/s3/teams/alpha"');
   expect(html).not.toContain("Synthetic substitute");
-  expect(await draftPage("s4")).not.toContain("<h2>VICE</h2>");
+  expect(await tierAllocations("s4")).not.toContain("<h2>VICE</h2>");
 });

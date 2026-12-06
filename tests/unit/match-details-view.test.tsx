@@ -196,9 +196,12 @@ describe("match-page presentation", () => {
       }),
     );
     expect(publicMappools).toHaveBeenCalledWith("test", pool.id);
+    expect(html).toContain(">Referee-recorded map outcomes</h2>");
     expect(html).toMatch(
       /beatmaps\/30001[^>]*><span[^>]*>NM6<\/span><span>Released Song Title<\/span>/,
     );
+    expect(html).toContain(`data-side="home">${homeTeam.name}</span>`);
+    expect(html).toContain(`data-side="away">${awayTeam.name}</span>`);
     expect(html).toMatch(
       /beatmaps\/30002[^>]*><span[^>]*>FM<\/span><span>Saved MP Title<\/span>/,
     );
