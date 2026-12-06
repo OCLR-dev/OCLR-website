@@ -21008,62 +21008,6 @@
           { "$ref": "#/components/schemas/Readb5e2c5e7d797" }
         ]
       },
-      "Read0d8686bc35d5": {
-        "type": "object",
-        "properties": {
-          "schemaVersion": { "type": "number", "const": 1 },
-          "fixtureVersion": { "type": "number" },
-          "roundId": { "type": "string" },
-          "poolVersion": {
-            "anyOf": [{ "type": "null" }, { "type": "number" }]
-          },
-          "poolSnapshot": { "$ref": "#/components/schemas/Read4e7529ac2a29" },
-          "teamIds": {
-            "type": "array",
-            "prefixItems": [{ "type": "string" }, { "type": "string" }],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "rosterSnapshot": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "teamId": { "type": "string" },
-                "osuIds": { "type": "array", "items": { "type": "number" } }
-              },
-              "required": ["teamId", "osuIds"],
-              "additionalProperties": false
-            }
-          },
-          "rulesSnapshot": { "$ref": "#/components/schemas/Read18a79bebc577" },
-          "sourceFingerprint": { "type": "string" },
-          "decisions": { "$ref": "#/components/schemas/Read02651fcde76e" },
-          "publicNote": { "type": "string" },
-          "games": { "$ref": "#/components/schemas/Readb816614b908d" },
-          "series": { "$ref": "#/components/schemas/Readef880e72cb52" },
-          "exDeclarations": { "$ref": "#/components/schemas/Read398c4afb2a22" },
-          "referee": { "$ref": "#/components/schemas/Readcb996c5a9ea6" },
-          "bans": { "$ref": "#/components/schemas/Read087c758ab870" }
-        },
-        "required": [
-          "schemaVersion",
-          "fixtureVersion",
-          "roundId",
-          "poolVersion",
-          "poolSnapshot",
-          "teamIds",
-          "rosterSnapshot",
-          "rulesSnapshot",
-          "sourceFingerprint",
-          "decisions",
-          "publicNote",
-          "games",
-          "series"
-        ],
-        "additionalProperties": false
-      },
       "Read0f4271cdcfd8": {
         "type": "object",
         "properties": {
@@ -21100,6 +21044,46 @@
           { "type": "null", "x-oclr-undefined": true },
           { "$ref": "#/components/schemas/Readf00e518ff8aa" }
         ]
+      },
+      "Read10fc58db1239": {
+        "type": "object",
+        "properties": {
+          "passed": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "boolean", "const": false },
+              { "type": "boolean", "const": true }
+            ]
+          },
+          "accuracy": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "combo": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "gameId": { "type": "number" },
+          "osuId": { "type": "number" },
+          "total": { "type": "number" },
+          "team": {
+            "anyOf": [
+              { "type": "string", "const": "blue" },
+              { "type": "string", "const": "red" }
+            ]
+          },
+          "slot": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "mods": { "type": "array", "items": { "type": "string" } },
+          "evidence": { "type": "string" },
+          "hitCounts": { "$ref": "#/components/schemas/Read1abcc66ad442" }
+        },
+        "required": [
+          "passed",
+          "accuracy",
+          "combo",
+          "gameId",
+          "osuId",
+          "total",
+          "team",
+          "slot",
+          "mods",
+          "evidence"
+        ],
+        "additionalProperties": false
       },
       "Read120e18be4ad4": {
         "type": "object",
@@ -21181,11 +21165,105 @@
         ],
         "additionalProperties": false
       },
+      "Read12e1e23d291e": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": { "type": "number", "const": 1 },
+          "fixtureVersion": { "type": "number" },
+          "roundId": { "type": "string" },
+          "poolVersion": {
+            "anyOf": [{ "type": "null" }, { "type": "number" }]
+          },
+          "poolSnapshot": { "$ref": "#/components/schemas/Read4e7529ac2a29" },
+          "teamIds": {
+            "type": "array",
+            "prefixItems": [{ "type": "string" }, { "type": "string" }],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "rosterSnapshot": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "teamId": { "type": "string" },
+                "osuIds": { "type": "array", "items": { "type": "number" } }
+              },
+              "required": ["teamId", "osuIds"],
+              "additionalProperties": false
+            }
+          },
+          "rulesSnapshot": { "$ref": "#/components/schemas/Read18a79bebc577" },
+          "sourceFingerprint": { "type": "string" },
+          "decisions": { "$ref": "#/components/schemas/Read02651fcde76e" },
+          "publicNote": { "type": "string" },
+          "games": { "$ref": "#/components/schemas/Readb816614b908d" },
+          "series": { "$ref": "#/components/schemas/Readef880e72cb52" },
+          "exDeclarations": { "$ref": "#/components/schemas/Read398c4afb2a22" },
+          "scoreSupplement": {
+            "$ref": "#/components/schemas/Readb0834aa3d576"
+          },
+          "referee": { "$ref": "#/components/schemas/Readcb996c5a9ea6" },
+          "bans": { "$ref": "#/components/schemas/Read087c758ab870" }
+        },
+        "required": [
+          "schemaVersion",
+          "fixtureVersion",
+          "roundId",
+          "poolVersion",
+          "poolSnapshot",
+          "teamIds",
+          "rosterSnapshot",
+          "rulesSnapshot",
+          "sourceFingerprint",
+          "decisions",
+          "publicNote",
+          "games",
+          "series"
+        ],
+        "additionalProperties": false
+      },
       "Read140126bb5ad1": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
           { "$ref": "#/components/schemas/Readad28df21c24b" }
         ]
+      },
+      "Read142eabcbec42": {
+        "type": "object",
+        "properties": {
+          "proposal": { "$ref": "#/components/schemas/Read8f3f8f0c9fb0" },
+          "fixtureId": { "type": "string" },
+          "revision": { "type": "number" },
+          "importId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "reason": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "createdBy": { "type": "number" },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "x-oclr-date": true
+          },
+          "approvedBy": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "approvedAt": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "format": "date-time", "x-oclr-date": true }
+            ]
+          }
+        },
+        "required": [
+          "proposal",
+          "fixtureId",
+          "revision",
+          "importId",
+          "reason",
+          "createdBy",
+          "createdAt",
+          "approvedBy",
+          "approvedAt"
+        ],
+        "additionalProperties": false
       },
       "Read145b4391b016": {
         "type": "object",
@@ -21272,6 +21350,10 @@
           { "type": "null" },
           { "$ref": "#/components/schemas/Read4c0a952e974c" }
         ]
+      },
+      "Read14c4b7cf482e": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Read8874e40ede4c" }
       },
       "Read158785e31c6d": {
         "type": "object",
@@ -21528,81 +21610,6 @@
           { "type": "string", "const": "/archive/s1/key-visual.webp" }
         ]
       },
-      "Read2438b3a3409d": {
-        "type": "object",
-        "properties": {
-          "osuId": { "type": "number" },
-          "username": { "type": "string" },
-          "teamId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "lobbyTeam": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "const": "blue" },
-              { "type": "string", "const": "red" },
-              { "type": "string", "const": "none" }
-            ]
-          },
-          "slot": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "total": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "effectiveTotal": {
-            "anyOf": [{ "type": "null" }, { "type": "number" }]
-          },
-          "statisticsTotal": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "statisticsMultiplier": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "number" }
-            ]
-          },
-          "accuracy": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "combo": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "passed": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "boolean", "const": false },
-              { "type": "boolean", "const": true }
-            ]
-          },
-          "mods": { "type": "array", "items": { "type": "string" } },
-          "modsKnown": { "type": "boolean" },
-          "hits": { "$ref": "#/components/schemas/Read14862e7e6b76" },
-          "included": { "type": "boolean" },
-          "mapping": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "const": "roster" },
-              { "type": "string", "const": "substitution" },
-              { "type": "string", "const": "provider" }
-            ]
-          },
-          "providerScores": { "$ref": "#/components/schemas/Read3c8ffb879c68" }
-        },
-        "required": [
-          "osuId",
-          "username",
-          "teamId",
-          "lobbyTeam",
-          "slot",
-          "total",
-          "effectiveTotal",
-          "accuracy",
-          "combo",
-          "passed",
-          "mods",
-          "modsKnown",
-          "hits",
-          "included",
-          "mapping",
-          "providerScores"
-        ],
-        "additionalProperties": false
-      },
       "Read2591e2b8ab61": {
         "type": "object",
         "properties": {
@@ -21707,6 +21714,12 @@
         "required": ["mods", "freemod"],
         "additionalProperties": false
       },
+      "Read28ab04e9f712": {
+        "anyOf": [
+          { "type": "null" },
+          { "$ref": "#/components/schemas/Read142eabcbec42" }
+        ]
+      },
       "Read2a4f889f28f5": {
         "anyOf": [
           { "type": "string", "const": "aborted" },
@@ -21716,12 +21729,6 @@
           { "type": "string", "const": "setup" },
           { "type": "string", "const": "ready" },
           { "type": "string", "const": "finalized" }
-        ]
-      },
-      "Read2cf47cdea9e5": {
-        "anyOf": [
-          { "type": "null" },
-          { "$ref": "#/components/schemas/Read0d8686bc35d5" }
         ]
       },
       "Read2dea2f89fc1f": {
@@ -22030,41 +22037,6 @@
           { "type": "null", "x-oclr-undefined": true },
           { "$ref": "#/components/schemas/Read79d40c7d2bfd" }
         ]
-      },
-      "Read3a78ed9324e7": {
-        "type": "object",
-        "properties": {
-          "proposal": { "$ref": "#/components/schemas/Read2cf47cdea9e5" },
-          "fixtureId": { "type": "string" },
-          "revision": { "type": "number" },
-          "importId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "reason": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "createdBy": { "type": "number" },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "x-oclr-date": true
-          },
-          "approvedBy": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "approvedAt": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "format": "date-time", "x-oclr-date": true }
-            ]
-          }
-        },
-        "required": [
-          "proposal",
-          "fixtureId",
-          "revision",
-          "importId",
-          "reason",
-          "createdBy",
-          "createdAt",
-          "approvedBy",
-          "approvedAt"
-        ],
-        "additionalProperties": false
       },
       "Read3c8ffb879c68": {
         "type": "object",
@@ -22827,12 +22799,6 @@
         ],
         "additionalProperties": false
       },
-      "Read6a7798cb5a75": {
-        "anyOf": [
-          { "type": "null" },
-          { "$ref": "#/components/schemas/Read3a78ed9324e7" }
-        ]
-      },
       "Read6bbfd7d3e6d1": {
         "type": "object",
         "properties": {
@@ -23257,10 +23223,6 @@
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read8a31fc61f1be" }
       },
-      "Read80bad4831735": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Read2438b3a3409d" }
-      },
       "Read82b2a57f593c": {
         "anyOf": [
           { "type": "null" },
@@ -23350,6 +23312,91 @@
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read6073538469d6" }
       },
+      "Read8874e40ede4c": {
+        "type": "object",
+        "properties": {
+          "exMode": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "boolean", "const": false },
+              { "type": "boolean", "const": true }
+            ]
+          },
+          "offline": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "boolean", "const": true }
+            ]
+          },
+          "sourceLabel": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "string" }
+            ]
+          },
+          "mpId": { "type": "number" },
+          "gameId": { "type": "number" },
+          "revision": { "type": "string" },
+          "beatmapId": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "beatmap": { "$ref": "#/components/schemas/Reade30a93ef38fd" },
+          "poolSlot": { "$ref": "#/components/schemas/Read5a78ca8f85f6" },
+          "startTime": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "endTime": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "mode": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "teamType": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "scoringType": {
+            "anyOf": [{ "type": "null" }, { "type": "string" }]
+          },
+          "mods": { "type": "array", "items": { "type": "string" } },
+          "modsKnown": { "type": "boolean" },
+          "included": { "type": "boolean" },
+          "rosterMapping": { "type": "boolean" },
+          "excludedReason": { "$ref": "#/components/schemas/Read4c294287848a" },
+          "scores": { "$ref": "#/components/schemas/Reada82cf1145264" },
+          "withheldScores": { "type": "number" },
+          "rawTotals": {
+            "type": "array",
+            "prefixItems": [
+              { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+              { "anyOf": [{ "type": "null" }, { "type": "number" }] }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "effectiveTotals": {
+            "type": "array",
+            "prefixItems": [
+              { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+              { "anyOf": [{ "type": "null" }, { "type": "number" }] }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "mpId",
+          "gameId",
+          "revision",
+          "beatmapId",
+          "beatmap",
+          "startTime",
+          "endTime",
+          "mode",
+          "teamType",
+          "scoringType",
+          "mods",
+          "modsKnown",
+          "included",
+          "rosterMapping",
+          "scores",
+          "withheldScores",
+          "rawTotals",
+          "effectiveTotals"
+        ],
+        "additionalProperties": false
+      },
       "Read89a66b51d3eb": {
         "type": "object",
         "properties": {
@@ -23432,9 +23479,47 @@
         "required": ["version", "sections"],
         "additionalProperties": false
       },
+      "Read8d4809bdb29e": {
+        "type": "object",
+        "properties": {
+          "sources": { "$ref": "#/components/schemas/Read7c7e3849c3f1" },
+          "games": { "$ref": "#/components/schemas/Read14c4b7cf482e" },
+          "teamIds": {
+            "type": "array",
+            "prefixItems": [{ "type": "string" }, { "type": "string" }],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "failedScorePolicy": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "const": "include" },
+              { "type": "string", "const": "zero" }
+            ]
+          },
+          "technicalAdjudication": { "type": "boolean" },
+          "rating": { "$ref": "#/components/schemas/Readf57d61b9b7e5" }
+        },
+        "required": [
+          "sources",
+          "games",
+          "teamIds",
+          "failedScorePolicy",
+          "technicalAdjudication",
+          "rating"
+        ],
+        "additionalProperties": false
+      },
       "Read8d5a1c99ea0a": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read1ca88e138687" }
+      },
+      "Read8f3f8f0c9fb0": {
+        "anyOf": [
+          { "type": "null" },
+          { "$ref": "#/components/schemas/Read12e1e23d291e" }
+        ]
       },
       "Read90b4760f70c0": {
         "type": "object",
@@ -23630,6 +23715,10 @@
           { "$ref": "#/components/schemas/Read0bb5ac6c44c2" }
         ]
       },
+      "Reada35a93e67571": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Read10fc58db1239" }
+      },
       "Reada4c823587c3f": {
         "type": "object",
         "properties": {
@@ -23707,6 +23796,10 @@
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read5b5e24278e2c" }
       },
+      "Reada82cf1145264": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Readc7d071ca64f3" }
+      },
       "Reada9e56490da8c": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Readdd8bae067efc" }
@@ -23776,6 +23869,12 @@
       "Readad75230a28e1": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read0245375d3a3e" }
+      },
+      "Readb0834aa3d576": {
+        "anyOf": [
+          { "type": "null", "x-oclr-undefined": true },
+          { "$ref": "#/components/schemas/Readf8fc1ff91100" }
+        ]
       },
       "Readb2000d8f58f5": {
         "type": "object",
@@ -24178,35 +24277,84 @@
           }
         ]
       },
-      "Readc7bfbbef97b7": {
+      "Readc7d071ca64f3": {
         "type": "object",
         "properties": {
-          "sources": { "$ref": "#/components/schemas/Read7c7e3849c3f1" },
-          "games": { "$ref": "#/components/schemas/Reade7418473574f" },
-          "teamIds": {
-            "type": "array",
-            "prefixItems": [{ "type": "string" }, { "type": "string" }],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "failedScorePolicy": {
+          "osuId": { "type": "number" },
+          "username": { "type": "string" },
+          "teamId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "lobbyTeam": {
             "anyOf": [
               { "type": "null" },
-              { "type": "string", "const": "include" },
-              { "type": "string", "const": "zero" }
+              { "type": "string", "const": "blue" },
+              { "type": "string", "const": "red" },
+              { "type": "string", "const": "none" }
             ]
           },
-          "technicalAdjudication": { "type": "boolean" },
-          "rating": { "$ref": "#/components/schemas/Readf57d61b9b7e5" }
+          "slot": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "total": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "effectiveTotal": {
+            "anyOf": [{ "type": "null" }, { "type": "number" }]
+          },
+          "statisticsTotal": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "statisticsMultiplier": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "number" }
+            ]
+          },
+          "accuracy": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "combo": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+          "passed": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "boolean", "const": false },
+              { "type": "boolean", "const": true }
+            ]
+          },
+          "mods": { "type": "array", "items": { "type": "string" } },
+          "modsKnown": { "type": "boolean" },
+          "supplemented": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "boolean", "const": true }
+            ]
+          },
+          "hits": { "$ref": "#/components/schemas/Read14862e7e6b76" },
+          "included": { "type": "boolean" },
+          "mapping": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "const": "roster" },
+              { "type": "string", "const": "substitution" },
+              { "type": "string", "const": "provider" }
+            ]
+          },
+          "providerScores": { "$ref": "#/components/schemas/Read3c8ffb879c68" }
         },
         "required": [
-          "sources",
-          "games",
-          "teamIds",
-          "failedScorePolicy",
-          "technicalAdjudication",
-          "rating"
+          "osuId",
+          "username",
+          "teamId",
+          "lobbyTeam",
+          "slot",
+          "total",
+          "effectiveTotal",
+          "accuracy",
+          "combo",
+          "passed",
+          "mods",
+          "modsKnown",
+          "hits",
+          "included",
+          "mapping",
+          "providerScores"
         ],
         "additionalProperties": false
       },
@@ -24559,91 +24707,6 @@
           { "$ref": "#/components/schemas/Read5bb6bf0dbecf" }
         ]
       },
-      "Readdbc5b3f6eceb": {
-        "type": "object",
-        "properties": {
-          "exMode": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "boolean", "const": false },
-              { "type": "boolean", "const": true }
-            ]
-          },
-          "offline": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "boolean", "const": true }
-            ]
-          },
-          "sourceLabel": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "string" }
-            ]
-          },
-          "mpId": { "type": "number" },
-          "gameId": { "type": "number" },
-          "revision": { "type": "string" },
-          "beatmapId": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-          "beatmap": { "$ref": "#/components/schemas/Reade30a93ef38fd" },
-          "poolSlot": { "$ref": "#/components/schemas/Read5a78ca8f85f6" },
-          "startTime": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "endTime": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "mode": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "teamType": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "scoringType": {
-            "anyOf": [{ "type": "null" }, { "type": "string" }]
-          },
-          "mods": { "type": "array", "items": { "type": "string" } },
-          "modsKnown": { "type": "boolean" },
-          "included": { "type": "boolean" },
-          "rosterMapping": { "type": "boolean" },
-          "excludedReason": { "$ref": "#/components/schemas/Read4c294287848a" },
-          "scores": { "$ref": "#/components/schemas/Read80bad4831735" },
-          "withheldScores": { "type": "number" },
-          "rawTotals": {
-            "type": "array",
-            "prefixItems": [
-              { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-              { "anyOf": [{ "type": "null" }, { "type": "number" }] }
-            ],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "effectiveTotals": {
-            "type": "array",
-            "prefixItems": [
-              { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-              { "anyOf": [{ "type": "null" }, { "type": "number" }] }
-            ],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
-          }
-        },
-        "required": [
-          "mpId",
-          "gameId",
-          "revision",
-          "beatmapId",
-          "beatmap",
-          "startTime",
-          "endTime",
-          "mode",
-          "teamType",
-          "scoringType",
-          "mods",
-          "modsKnown",
-          "included",
-          "rosterMapping",
-          "scores",
-          "withheldScores",
-          "rawTotals",
-          "effectiveTotals"
-        ],
-        "additionalProperties": false
-      },
       "Readdd8bae067efc": {
         "type": "object",
         "properties": {
@@ -24749,10 +24812,6 @@
       "Reade733c3814088": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Readeb84ac527545" }
-      },
-      "Reade7418473574f": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Readdbc5b3f6eceb" }
       },
       "Reade746e56b1e73": {
         "type": "object",
@@ -25330,6 +25389,22 @@
           "mapsLost",
           "source",
           "group"
+        ],
+        "additionalProperties": false
+      },
+      "Readf8fc1ff91100": {
+        "type": "object",
+        "properties": {
+          "baseRevision": { "type": "number" },
+          "sourceImportId": { "type": "string" },
+          "sourceFingerprint": { "type": "string" },
+          "scores": { "$ref": "#/components/schemas/Reada35a93e67571" }
+        },
+        "required": [
+          "baseRevision",
+          "sourceImportId",
+          "sourceFingerprint",
+          "scores"
         ],
         "additionalProperties": false
       },
@@ -26522,7 +26597,7 @@
               "type": "object",
               "properties": {
                 "fixtureId": { "type": "string" },
-                "details": { "$ref": "#/components/schemas/Readc7bfbbef97b7" }
+                "details": { "$ref": "#/components/schemas/Read8d4809bdb29e" }
               },
               "required": ["fixtureId", "details"],
               "additionalProperties": false
@@ -26769,7 +26844,7 @@
               "details": {
                 "anyOf": [
                   { "type": "null" },
-                  { "$ref": "#/components/schemas/Readc7bfbbef97b7" }
+                  { "$ref": "#/components/schemas/Read8d4809bdb29e" }
                 ]
               }
             },
@@ -29226,10 +29301,33 @@
           },
           "revisions": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/Read3a78ed9324e7" }
+            "items": { "$ref": "#/components/schemas/Read142eabcbec42" }
           },
-          "current": { "$ref": "#/components/schemas/Read6a7798cb5a75" },
-          "published": { "$ref": "#/components/schemas/Read6a7798cb5a75" },
+          "current": { "$ref": "#/components/schemas/Read28ab04e9f712" },
+          "published": { "$ref": "#/components/schemas/Read28ab04e9f712" },
+          "scoreSupplementGames": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "gameId": { "type": "number" },
+                    "title": {
+                      "anyOf": [{ "type": "null" }, { "type": "string" }]
+                    },
+                    "scoredOsuIds": {
+                      "type": "array",
+                      "items": { "type": "number" }
+                    }
+                  },
+                  "required": ["gameId", "title", "scoredOsuIds"],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          },
           "diff": {
             "anyOf": [
               { "type": "null" },
