@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import { useAppTranslations } from "@/i18n/shared";
 import { RATING_COLORS, ratingColors } from "@/lib/rating-colors";
+import { gradeGradient, gradeInk } from "@/lib/grade-colors";
 import { getModInfo } from "@/lib/mod-colors";
 import type { MatchDetails } from "@/lib/match-details-model";
 import {
@@ -11,9 +12,11 @@ import {
   type MatchStandout,
   type StandoutBand,
   type StandoutComparison,
-  type StandoutGrade,
-  type StandoutMetric,
 } from "@/lib/match-standouts-model";
+import {
+  formatStandoutMetric,
+  standoutMetricLabels,
+} from "@/lib/match-standouts-presentation";
 import { Avatar } from "./avatar";
 import Link from "./pending-link";
 import { GaugeRing } from "./player-performance-summary";
@@ -27,18 +30,6 @@ const colors = {
   poor: RATING_COLORS.red,
 } as const;
 
-const gradeColors: Record<StandoutGrade, string> = {
-  SSH: "#FAFAFA",
-  SS: "#FFFF00",
-  SH: "#BDBDBD",
-  S: "#FF9800",
-  A: "#22AC38",
-  B: "#00A0E9",
-  C: "#9922EE",
-  D: "#D32F2F",
-  F: "#616161",
-};
-
 function StandoutTally({
   label,
   entries,
@@ -50,6 +41,7 @@ function StandoutTally({
     bg: string;
     color: string;
     name?: string;
+    flow?: boolean;
   }[];
 }) {
   return (
@@ -59,8 +51,16 @@ function StandoutTally({
         {entries.map((entry) => (
           <div className={styles.tallyRow} key={entry.label}>
             <dt
-              className={styles.tallyBadge}
-              style={{ backgroundColor: entry.bg, color: entry.color }}
+              className={
+                entry.flow
+                  ? `${styles.tallyBadge} ${styles.tallyBadgeFlow}`
+                  : styles.tallyBadge
+              }
+              style={
+                entry.flow
+                  ? { backgroundImage: entry.bg, color: entry.color }
+                  : { background: entry.bg, color: entry.color }
+              }
               title={entry.name}
             >
               {entry.label}
@@ -167,37 +167,15 @@ export function MatchStandouts({
   const tr = useAppTranslations();
   if (!players.some(Boolean)) return null;
   const mraLabel = tr("standout_mra");
-  const labels: Record<StandoutMetric, string> = {
-    wins: tr("Wins"),
-    rws: tr("standout_rws"),
-    attendance: tr("Participation rate"),
-    score: tr("Average score"),
-    accuracy: tr("Average accuracy"),
-    combo: tr("Average combo"),
-  };
+  const labels = standoutMetricLabels(tr);
   const bands: Record<StandoutBand, string> = {
     excellent: tr("EXCELLENT"),
     good: tr("GOOD"),
     okay: tr("OKAY"),
     poor: tr("POOR"),
   };
-  const format = (value: number | null, metric: StandoutMetric) => {
-    if (value === null) return "—";
-    if (metric === "accuracy" || metric === "attendance")
-      return `${(value * 100).toFixed(metric === "accuracy" ? 2 : 0)}%`;
-    if (metric === "rws") return (value * 100).toFixed(2);
-    if (metric === "score") {
-      if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
-      if (value >= 1_000) return `${Math.round(value / 1_000)}K`;
-    }
-    return Math.round(value).toLocaleString(tr.locale);
-  };
   return (
     <section className={styles.section} aria-label={tr("Match standouts")}>
-      <header className={styles.heading}>
-        <h2>{tr("Match standouts")}</h2>
-        <span>{tr("Highest MRA on each team")}</span>
-      </header>
       <div className={styles.cards}>
         {players.map((player, side) => {
           if (!player)
@@ -267,9 +245,9 @@ export function MatchStandouts({
                     entries={player.grades.map(({ grade, count }) => ({
                       label: grade,
                       count,
-                      bg: gradeColors[grade],
-                      color:
-                        grade === "SSH" || grade === "SS" ? "#000" : "#fff",
+                      bg: gradeGradient(grade),
+                      color: gradeInk(grade),
+                      flow: true,
                     }))}
                   />
                   <div className={styles.gauge}>
@@ -347,7 +325,11 @@ export function MatchStandouts({
                           }
                         >
                           <CardNumber
-                            value={format(player.metrics[metric], metric)}
+                            value={formatStandoutMetric(
+                              player.metrics[metric],
+                              metric,
+                              tr.locale,
+                            )}
                             smallThousands={metric === "combo"}
                           />
                         </dd>
@@ -401,11 +383,6 @@ export function MatchStandouts({
           );
         })}
       </div>
-      <p className={styles.note}>
-        {tr(
-          "Compared with player-match performances across this season. Equal values share the higher tier. Missing values are excluded.",
-        )}
-      </p>
     </section>
   );
 }

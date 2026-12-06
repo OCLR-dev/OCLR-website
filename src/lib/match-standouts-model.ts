@@ -46,6 +46,19 @@ function playGrade(
   return grade;
 }
 
+/** Grade for one recorded play; the per-map scoreboard reuses this calculation. */
+export function playGradeFor(
+  game: StandoutPlay["game"],
+  score: StandoutPlay["score"],
+): StandoutGrade | null {
+  const mods = new Set(
+    [...game.mods, ...score.mods]
+      .map((mod) => mod.trim().toUpperCase())
+      .filter(Boolean),
+  );
+  return playGrade({ game, score }, mods);
+}
+
 /** Counts only the same included plays used for this player's match rating. */
 export function standoutPlayCounts(plays: readonly StandoutPlay[]) {
   const grades = new Map<StandoutGrade, number>();
@@ -89,6 +102,8 @@ export type MatchStandout = {
   username: string;
   teamId: string;
   mra: number;
+  /** Losses in reviewed appearances; ties count as neither wins nor losses. */
+  losses: number | null;
   grades: { grade: StandoutGrade; count: number }[];
   mods: { mod: string; count: number }[];
   metrics: Record<StandoutMetric, number | null>;
@@ -149,6 +164,7 @@ export function matchPerformances(
         : null;
     };
     let wins = 0;
+    let losses = 0;
     let knownOutcomes = true;
     for (const { game } of plays) {
       const [home, away] = game.effectiveTotals;
@@ -156,8 +172,10 @@ export function matchPerformances(
         knownOutcomes = false;
         continue;
       }
-      if (home !== away && details.teamIds[home > away ? 0 : 1] === teamId)
-        wins++;
+      if (home !== away) {
+        if (details.teamIds[home > away ? 0 : 1] === teamId) wins++;
+        else losses++;
+      }
     }
     return [
       {
@@ -165,6 +183,7 @@ export function matchPerformances(
         username: player.username,
         teamId,
         mra: player.mra,
+        losses: knownOutcomes ? losses : null,
         ...standoutPlayCounts(plays),
         metrics: {
           wins: knownOutcomes ? wins : null,

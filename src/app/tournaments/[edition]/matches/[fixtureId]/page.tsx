@@ -1,6 +1,7 @@
 import { exhibitionNotice } from "@/lib/competition-stage";
 import { historicalPage } from "@/components/historical-archive";
 import { MatchDetailsView } from "@/components/match-details";
+import { MatchRatingsSection } from "@/components/match-ratings-section";
 import { MatchStandoutsSection } from "@/components/match-standouts-section";
 import { MappoolActionIcon } from "@/components/mappool-action-icon";
 import { RefreshAt } from "@/components/refresh-at";
@@ -10,6 +11,7 @@ import { getAppTranslations } from "@/i18n/server";
 import { formatDate } from "@/lib/editions";
 import { publicFixture } from "@/lib/public-competition";
 import { nextFixtureStart } from "@/lib/fixture-status";
+import { teamStandouts } from "@/lib/match-standouts-model";
 import { remotePage } from "@/lib/remote-page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,6 +34,11 @@ async function Issue271Page({
   if (!f) notFound();
   const result = f.result;
   const nextStart = nextFixtureStart([f]);
+  const standoutDetails =
+    f.stage !== "exhibition" && f.status !== "cancelled" ? f.details : null;
+  const standoutPlayerIds = teamStandouts(standoutDetails).flatMap((player) =>
+    player ? [player.userId] : [],
+  );
   function teamLabel(
     { team, label }: NonNullable<typeof f>["home"],
     side: "home" | "away",
@@ -141,11 +148,11 @@ async function Issue271Page({
         </div>
         {result?.draw && <p className={styles.draw}>{tr("Approved draw")}</p>}
       </section>
-      {f.details && f.stage !== "exhibition" && f.status !== "cancelled" && (
+      {standoutDetails && (
         <MatchStandoutsSection
           slug={slug}
           fixtureId={fixtureId}
-          details={f.details}
+          details={standoutDetails}
           teams={[f.home.team, f.away.team].flatMap((t) => (t ? [t] : []))}
         />
       )}
@@ -156,6 +163,19 @@ async function Issue271Page({
         <MatchDetailsView
           details={f.details}
           mpRecordOnly={Boolean(result?.refereeGames)}
+          excludedPlayerIds={standoutPlayerIds}
+          ratingContent={
+            f.details && !result?.refereeGames && f.stage !== "exhibition" ? (
+              <MatchRatingsSection
+                details={f.details}
+                slug={slug}
+                teams={[f.home.team, f.away.team].flatMap((t) =>
+                  t ? [t] : [],
+                )}
+                excludedPlayerIds={standoutPlayerIds}
+              />
+            ) : undefined
+          }
           slug={slug}
           teams={[f.home.team, f.away.team].flatMap((t) => (t ? [t] : []))}
           timeZone={f.timeZone}

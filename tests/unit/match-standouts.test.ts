@@ -125,6 +125,7 @@ describe("match standout percentile bands", () => {
       username: "Example",
       teamId: "a",
       mra: 1,
+      losses: 0,
       grades: [],
       mods: [],
       metrics: {

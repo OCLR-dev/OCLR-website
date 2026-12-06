@@ -399,6 +399,69 @@
   border: 1px solid var(--site-border);
 }
 
+.matchPlayerCell {
+  display: flex;
+  min-width: 0;
+  gap: 0.5rem;
+}
+
+.matchPlayerCell :global(.avatar) {
+  width: 3rem;
+  height: 3rem;
+  flex-basis: 3rem;
+  font-size: 0.9rem;
+}
+
+.matchPlayerAvatar {
+  position: relative;
+  flex: 0 0 3rem;
+}
+
+.matchPlayerInfo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  flex: 1;
+  justify-items: start;
+  gap: 0.25rem;
+}
+
+.matchPlayerHeading .playerLink {
+  flex: 0 1 auto;
+  min-width: 3ch;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.matchPlayerHeading {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.matchPlayerHeading > :not(.playerLink) {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: calc(100% - 3ch - 0.375rem);
+  white-space: normal;
+}
+
+.matchPlayerHeading button {
+  white-space: normal;
+}
+
+.playerRecord {
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 .playerLink {
   color: var(--site-foreground);
   font-weight: 700;
@@ -447,6 +510,170 @@
 .rwsNum {
   color: var(--site-muted);
   font-size: 0.8rem;
+}
+
+/* Reserve readable numeric columns and give the player the remaining space. */
+.ratingTable.matchTable {
+  --match-rank-gutter: 0.5rem;
+  --match-mra-width: 3.75rem;
+  min-width: 36rem;
+  table-layout: fixed;
+}
+
+.matchTable tbody tr {
+  --mra-banner-width: 0%;
+  --player-banner: none;
+  position: relative;
+  isolation: isolate;
+  background: var(--site-surface);
+}
+
+.matchTable tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--site-raised) 36%, var(--site-surface));
+}
+
+.matchTable tbody tr:hover {
+  background: var(--site-tint);
+}
+
+/* Keep decoration inside a real cell so it cannot create a table column.
+   Reserve the MRA cell, then clip progress within the remaining row width. */
+.matchTable .matchBanner {
+  --banner-opacity: 0.3;
+  --banner-fallback-opacity: 0.05;
+  --banner-tint: 255 255 255;
+  position: absolute;
+  inset: 0;
+  inset-inline-end: var(--match-mra-width);
+  z-index: -1;
+  clip-path: inset(0 calc(100% - var(--mra-banner-width)) 0 0);
+  pointer-events: none;
+  /* Compensate the tint alpha so missing/transparent images retain 5% tint. */
+  background-color: rgb(
+    var(--banner-tint) / calc(var(--banner-fallback-opacity) / var(--banner-opacity))
+  );
+  background-image: var(--player-banner);
+  background-size: cover;
+  background-position: center;
+  filter: blur(2px);
+  opacity: var(--banner-opacity);
+}
+
+:global(html[data-theme="light"]) .matchTable .matchBanner {
+  --banner-tint: 0 0 0;
+}
+
+.ratingTable.matchTable tbody tr :is(th, td),
+:global(.themed-site) .ratingTable.matchTable tbody tr :is(th, td) {
+  background: transparent;
+}
+
+.matchTable .matchMraColumn {
+  width: var(--match-mra-width);
+}
+
+.matchTable col[data-metric="attendance"] {
+  width: 4.5rem;
+}
+
+.matchTable col[data-metric="score"],
+.matchTable col[data-metric="combo"] {
+  width: 4rem;
+}
+
+.matchTable col[data-metric="accuracy"] {
+  width: 4.75rem;
+}
+
+.ratingTable.matchTable thead th,
+.ratingTable.matchTable tbody :is(th, td),
+:global(.themed-site) .ratingTable.matchTable thead th,
+:global(.themed-site) .ratingTable.matchTable tbody :is(th, td) {
+  padding-inline: 0.375rem;
+}
+
+.ratingTable.matchTable thead th:first-child,
+.ratingTable.matchTable tbody th[scope="row"],
+:global(.themed-site) .ratingTable.matchTable thead th:first-child,
+:global(.themed-site) .ratingTable.matchTable tbody th[scope="row"] {
+  padding-inline-start: calc(0.375rem + var(--match-rank-gutter));
+}
+
+.ratingTable.matchTable thead th,
+:global(.themed-site) .ratingTable.matchTable thead th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ratingTable.matchTable thead th[data-numeric="true"],
+.ratingTable.matchTable tbody td[data-numeric="true"],
+:global(.themed-site) .ratingTable.matchTable thead th[data-numeric="true"],
+:global(.themed-site) .ratingTable.matchTable tbody td[data-numeric="true"] {
+  text-align: center;
+}
+
+.ratingTable.matchTable tbody td[data-numeric="true"],
+:global(.themed-site) .ratingTable.matchTable tbody td[data-numeric="true"] {
+  font-size: var(--text-small);
+}
+
+.matchTable .rankPill {
+  position: absolute;
+  inset-block-start: -0.25rem;
+  /* Keep the badge anchored while the player content gains a left gutter. */
+  inset-inline-start: calc(-0.25rem - var(--match-rank-gutter));
+  z-index: 1;
+  min-width: 1.75rem;
+  padding-inline: 0.25rem;
+}
+
+.matchTable .rankPill::before {
+  content: none;
+}
+
+.matchTable .mraCell {
+  min-width: 0;
+  width: 100%;
+  justify-items: center;
+}
+
+.ratingTable.matchTable tbody td.matchMraValueCell,
+:global(.themed-site) .ratingTable.matchTable tbody td.matchMraValueCell {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--mra-class-start, var(--site-raised)) 0%,
+    var(--mra-class-end, var(--site-raised)) 25%,
+    var(--mra-class-start, var(--site-raised)) 50%
+  );
+  background-size: 400% 400%;
+}
+
+.matchTable .matchMraValueCell {
+  animation: mra-class-flow 10s linear infinite;
+}
+
+.matchTable .matchMraValueCell .mraValue {
+  color: #fff;
+}
+
+.matchTable .matchMraValueCell[data-category="BC"] .mraValue {
+  color: #000;
+}
+
+/* Move one full gradient period across the enlarged background for a seamless loop. */
+@keyframes mra-class-flow {
+  from {
+    background-position: 100% 100%;
+  }
+  to {
+    background-position: 33.3333333333% 33.3333333333%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matchTable .matchMraValueCell {
+    animation: none;
+  }
 }
 
 .emptyState {

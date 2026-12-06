@@ -1,0 +1,32 @@
+.teams {
+  display: grid;
+  /* Stack when two full rating tables (36rem plus borders) no longer fit. */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, calc(36rem + 2px)), 1fr)
+  );
+  align-items: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.team {
+  --side-color: light-dark(#ba3155, #f46689);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  border-block-start: 3px solid var(--side-color);
+  border-radius: var(--radius-panel, 0.95rem);
+  background: var(--site-surface);
+}
+
+.team[data-side="away"] {
+  --side-color: light-dark(#2474c2, #60a9f6);
+}
+
+.team > :global(.table-scroll) {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  max-width: 100%;
+}
