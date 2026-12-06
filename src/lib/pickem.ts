@@ -32,6 +32,7 @@ import { remoteMode } from "./data-source";
 import { HttpError } from "./http-error";
 import { buildGroupLookup } from "./group-tone";
 import { publicCompetition, type PublicFixture } from "./public-competition";
+import { publicMatchReferences } from "./public-url-aliases";
 import { readTournament } from "./tournament-reads";
 import {
   legalPickemScore,
@@ -522,6 +523,7 @@ export async function pickemRead(
           a.closesAt.localeCompare(b.closesAt) ||
           a.windowId.localeCompare(b.windowId),
       ),
+      matchReferences: publicMatchReferences(competition?.fixtures ?? []),
       rounds: orderedRounds,
       selectedRound,
       groups: groupLookup

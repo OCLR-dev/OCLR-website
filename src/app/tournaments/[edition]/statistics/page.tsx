@@ -6,6 +6,8 @@ import {
   type PublicArchiveStatistics,
 } from "@/lib/archive-statistics-reads";
 import { getPublicEdition } from "@/lib/content";
+import { recordedArchiveMatch } from "@/lib/historical-archive";
+import { publicMatchReferences } from "@/lib/public-url-aliases";
 import { previewScores, type EventScore } from "@/lib/event-statistics";
 import { HttpError } from "@/lib/http";
 import { remotePage } from "@/lib/remote-page";
@@ -22,7 +24,8 @@ async function Issue271Page({
   params: Promise<{ edition: string }>;
 }) {
   const { edition: slug } = await params;
-  if (!(await getPublicEdition(slug))) notFound();
+  const edition = await getPublicEdition(slug);
+  if (!edition) notFound();
   const preview = previewScores(slug);
   if (!remoteMode() && !process.env.DATABASE_URL)
     return <EventStatistics edition={slug} scores={preview ?? []} />;
@@ -70,11 +73,18 @@ async function Issue271Page({
   const [series, rounds] = coverage
     ? ([archiveSeasonSeries(coverage), null] as const)
     : await Promise.all([publicSeasonSeries(slug), publicRoundRatings(slug)]);
+  const references = publicMatchReferences(
+    edition.archive?.matches.filter(recordedArchiveMatch) ?? [],
+  );
   return (
     <EventStatistics
       edition={slug}
       scores={coverage ? scores : (preview ?? [])}
       coverage={coverage}
+      matchReferences={coverage?.fixtures.map(({ id }) => [
+        id,
+        references.referenceFor(id),
+      ])}
       series={series}
       roundRatings={rounds && <RoundRatings slug={slug} data={rounds} />}
     />

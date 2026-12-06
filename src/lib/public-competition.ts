@@ -54,6 +54,8 @@ import {
 import { calculateStandings } from "./standings";
 import { readTournament } from "./tournament-reads";
 import { openExhibitionSides } from "./exhibition-sides";
+import { publicMatchReferences } from "./public-url-aliases";
+import { z } from "zod";
 import type {
   PublicTeam,
   PublicSlot,
@@ -547,19 +549,30 @@ export type PublicGroup = {
 } & ReturnType<typeof calculateStandings>;
 async function databasePublicFixture(
   slug: string,
-  id: string,
-  prepared?: {
-    tx: RatingReader;
-    competition: PublicCompetition;
-    ratedGames: Awaited<ReturnType<typeof approvedRatingGames>>;
-  },
+  reference: string,
+  {
+    allowAlias = false,
+    prepared,
+  }: {
+    allowAlias?: boolean;
+    prepared?: {
+      tx: RatingReader;
+      competition: PublicCompetition;
+      ratedGames: Awaited<ReturnType<typeof approvedRatingGames>>;
+    };
+  } = {},
 ): Promise<PublicFixtureRead> {
   if (!process.env.DATABASE_URL) return null;
   const load = async (tx: RatingReader) => {
-    const fixture = (
-      prepared ? prepared.competition : await publicCompetition(slug, tx)
-    )?.fixtures.find((f) => f.id === id);
+    const publicFixtures =
+      (prepared ? prepared.competition : await publicCompetition(slug, tx))
+        ?.fixtures ?? [];
+    const id = allowAlias
+      ? publicMatchReferences(publicFixtures).resolve(reference)
+      : reference;
+    const fixture = publicFixtures.find((f) => f.id === id);
     if (!fixture) return null;
+    const { id: fixtureId } = fixture;
     const result = { ...fixture, details: null as MatchDetails | null };
     if (!fixture.result?.mpId) return result;
     const [row] = await tx
@@ -579,7 +592,7 @@ async function databasePublicFixture(
       )
       .where(
         and(
-          eq(resultRevisions.fixtureId, id),
+          eq(resultRevisions.fixtureId, fixtureId),
           eq(resultRevisions.revision, fixture.result.revision),
           isNotNull(resultRevisions.approvedAt),
           isNotNull(resultRevisions.approvedBy),
@@ -676,7 +689,7 @@ async function databasePublicFixture(
     const ratedGames = (
       prepared?.ratedGames ?? (await approvedRatingGames(slug, tx))
     ).filter(
-      (g) => g.fixtureId === id && g.revision === fixture.result!.revision,
+      (g) => g.fixtureId === fixtureId && g.revision === fixture.result!.revision,
     );
     if (
       fixture.stage !== "exhibition" &&
@@ -716,9 +729,7 @@ export async function publicSeasonMatchDetails(
         const details: MatchDetails[] = [];
         for (const fixture of eligible(competition)) {
           const record = await databasePublicFixture(slug, fixture.id, {
-            tx,
-            competition,
-            ratedGames,
+            prepared: { tx, competition, ratedGames },
           });
           if (record?.details) details.push(record.details);
         }
@@ -766,4 +777,18 @@ export async function publicFixture(
     );
   }
   return databasePublicFixture(slug, id);
+}
+
+/** Public page routes accept aliases while saved read resources use stored IDs. */
+export async function publicFixtureForPage(slug: string, reference: string) {
+  if (z.uuid().safeParse(reference).success)
+    return publicFixture(slug, reference);
+  if (!remoteMode()) {
+    return databasePublicFixture(slug, reference, { allowAlias: true });
+  }
+  const competition = await publicCompetition(slug);
+  const id = publicMatchReferences(competition?.fixtures ?? []).resolve(
+    reference,
+  );
+  return id ? publicFixture(slug, id) : null;
 }

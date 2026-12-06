@@ -10,6 +10,7 @@ import { pickemRead, PickemError } from "@/lib/pickem";
 import { pickemPage } from "@/lib/pickem-model";
 import { pickemStatusText } from "@/lib/pickem-labels";
 import type { PickemStatus } from "@/lib/pickem-types";
+import { publicMatchHref } from "@/lib/public-url-aliases";
 import {
   LeaderboardAvatar,
   PickemLeaderboardTable,
@@ -56,6 +57,8 @@ export async function PickemPlayerPage({
     throw error;
   });
   const round = data.selectedRound;
+  const matchHref = (id: string) =>
+    publicMatchHref(slug, data.matchReferences.referenceFor(id));
   const base = `/tournaments/${slug}/pickem`;
   const path = view === "matches" ? base : `${base}/${view}`;
   const signIn = `/auth/osu?pickem_return=${encodeURIComponent(path)}`;
@@ -314,6 +317,7 @@ export async function PickemPlayerPage({
                         key={card.windowId}
                         card={card}
                         slug={slug}
+                        matchHref={matchHref(card.fixtureId)}
                         signedIn={Boolean(user)}
                         userId={user?.osuId ?? null}
                         serverNow={data.serverNow}
@@ -465,9 +469,7 @@ export async function PickemPlayerPage({
                                 aria-hidden="true"
                               />
                             )}
-                            <Link
-                              href={`/tournaments/${slug}/matches/${card.fixtureId}`}
-                            >
+                            <Link href={matchHref(card.fixtureId)}>
                               {card.label}
                             </Link>
                             <span

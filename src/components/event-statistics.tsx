@@ -17,6 +17,7 @@ import type { PlayerRating } from "@/lib/yumu-rating";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
 import type { PublicArchiveStatistics } from "@/lib/archive-statistics-reads";
+import { publicMatchHref } from "@/lib/public-url-aliases";
 import { eventMappoolRows } from "@/lib/archive-mappool-statistics";
 import type { EventScore } from "@/lib/event-statistics";
 import {
@@ -52,12 +53,14 @@ const percentageColumns = new Set([
 export function EventStatistics({
   scores,
   coverage,
+  matchReferences,
   series = null,
   roundRatings,
   edition,
 }: {
   scores: EventScore[];
   coverage?: PublicArchiveStatistics;
+  matchReferences?: [string, string][];
   series?: SeasonSeries | null;
   roundRatings?: ReactNode;
   edition?: string;
@@ -91,6 +94,7 @@ export function EventStatistics({
   const coverageFixtures = coverage?.fixtures.filter(
     (f) => !round || f.stage === round,
   );
+  const referencesById = new Map(matchReferences);
   const format = useFormatter();
   const number = (
     value: number,
@@ -580,7 +584,9 @@ export function EventStatistics({
             <ul className="statistics-coverage">
               {coverageFixtures!.map((f) => (
                 <li key={f.id}>
-                  <Link href={`/tournaments/${coverage.slug}/matches/${f.id}`}>
+                  <Link
+                    href={publicMatchHref(coverage.slug, referencesById.get(f.id) ?? f.id)}
+                  >
                     {f.stage} · {f.label}
                   </Link>
                   <span>

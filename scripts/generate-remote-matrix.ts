@@ -52,6 +52,8 @@ const componentOps: Record<string, string[]> = {
     "publicArchiveStatistics",
     "listPublicPlayers",
   ],
+  publicFixtureForPage: ["publicCompetition", "publicFixture"],
+  publicMappoolPageReferences: ["publicMappools"],
   RegistrationList: ["listApplications", "listStaffTournaments", "staffAccess"],
   EventPlayers: ["publicPlayerMessages"],
   PlayerMessageBoard: ["publicPlayerMessages"],

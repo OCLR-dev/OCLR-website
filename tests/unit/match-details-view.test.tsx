@@ -10,8 +10,10 @@ import { PlayerRatingsTable } from "../../src/components/player-ratings-table";
 import { formatDate } from "../../src/lib/editions";
 import { archiveMatchDetails } from "../../src/lib/match-details-model";
 import { teamStandouts } from "../../src/lib/match-standouts-model";
+import { publicMappoolPageReferences } from "../../src/lib/mappool-reads";
 import { modCategoryFromLabel } from "../../src/lib/mod-category";
-import { publicFixture } from "../../src/lib/public-competition";
+import { publicFixtureForPage } from "../../src/lib/public-competition";
+import { publicMappoolReferences } from "../../src/lib/public-url-aliases";
 import { ratingSnapshot } from "../../src/lib/rating-snapshot";
 import {
   statisticsArchive,
@@ -30,7 +32,12 @@ vi.mock("../../src/i18n/server", async () => ({
   getAppTranslations: async () =>
     (await import("../../src/i18n/translate")).english,
 }));
-vi.mock("../../src/lib/public-competition", () => ({ publicFixture: vi.fn() }));
+vi.mock("../../src/lib/mappool-reads", () => ({
+  publicMappoolPageReferences: vi.fn(),
+}));
+vi.mock("../../src/lib/public-competition", () => ({
+  publicFixtureForPage: vi.fn(),
+}));
 
 beforeEach(() => vi.stubGlobal("React", React));
 afterEach(() => vi.unstubAllGlobals());
@@ -94,7 +101,7 @@ function match(data: ReturnType<typeof details> | null, historical = false) {
 }
 
 describe("match-page presentation", () => {
-  it("shows the approved referee score and the saved MP record", async () => {
+  it("shows the approved referee score and saved MP record with a short pool link", async () => {
     const data = details();
     const game = data.games[0];
     game.beatmapId = 30002;
@@ -108,7 +115,7 @@ describe("match-page presentation", () => {
     const mpUrl = `https://osu.ppy.sh/community/matches/${game.mpId}`;
     const publishedAt = "2026-01-01T00:00:00Z";
     const [homeTeam, awayTeam] = statisticsArchive.teams;
-    vi.mocked(publicFixture).mockResolvedValueOnce({
+    vi.mocked(publicFixtureForPage).mockResolvedValueOnce({
       id: "fixture",
       label: "Test match",
       status: "ended",
@@ -156,12 +163,17 @@ describe("match-page presentation", () => {
         ],
       },
     });
+    vi.mocked(publicMappoolPageReferences).mockResolvedValueOnce(
+      publicMappoolReferences([{ ...pool, stage: "group" }]),
+    );
 
     const html = render(
       await MatchPage({
-        params: Promise.resolve({ edition: "test", fixtureId: "fixture" }),
+        params: Promise.resolve({ edition: "test", fixtureId: "A9" }),
       }),
     );
+    expect(publicFixtureForPage).toHaveBeenCalledWith("test", "A9");
+    expect(html).toContain('href="/tournaments/test/mappools?pool=group-stage"');
     expect(html).toMatch(
       /data-side="home">2<\/span><span[^>]*> : <\/span><span data-side="away">1<\/span>/,
     );

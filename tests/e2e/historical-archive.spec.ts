@@ -1357,7 +1357,7 @@ test.describe("historical archive browser workflow", () => {
                 card.getByRole("link", { name: "Match details", exact: true }),
               ).toHaveAttribute(
                 "href",
-                `/tournaments/${slug}/matches/${match.id}`,
+                `/tournaments/${slug}/matches/${match.label}`,
               );
               await expect(
                 card.locator("[data-original-slot='0'] strong"),

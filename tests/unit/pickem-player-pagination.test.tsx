@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PickemPlayerPage } from "../../src/components/pickem-player-page";
+import { publicMatchReferences } from "../../src/lib/public-url-aliases";
 
 vi.mock("@/lib/auth/user", () => ({
   localBrowserUser: async () => ({ osuId: 1 }),
@@ -19,7 +20,10 @@ vi.mock("../../src/components/pickem-match-card", () => ({
 }));
 const pickemReadMock = vi.fn();
 vi.mock("@/lib/pickem", () => ({
-  pickemRead: (...args: unknown[]) => pickemReadMock(...args),
+  pickemRead: async (...args: unknown[]) => ({
+    matchReferences: publicMatchReferences([]),
+    ...(await pickemReadMock(...args)),
+  }),
 }));
 
 function defaultFixtureData() {

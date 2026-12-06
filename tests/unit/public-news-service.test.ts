@@ -5,6 +5,7 @@ import { announcements } from "../fixtures/announcements";
 const mocks = vi.hoisted(() => ({
   readTournaments: vi.fn(),
   db: vi.fn(),
+  publishedPools: vi.fn(),
   publicCompetition: vi.fn(),
   getAnnouncements: vi.fn(),
 }));
@@ -29,10 +30,14 @@ describe("News retention in the shared page/API source", () => {
     vi.resetAllMocks();
     mocks.getAnnouncements.mockReturnValue([]);
     mocks.publicCompetition.mockResolvedValue(null);
+    mocks.publishedPools.mockResolvedValue([]);
+    const query = {
+      from: () => query,
+      innerJoin: () => query,
+      where: mocks.publishedPools,
+    };
     mocks.db.mockReturnValue({
-      select: () => ({
-        from: () => ({ innerJoin: () => ({ where: async () => [] }) }),
-      }),
+      select: () => query,
     });
   });
 
@@ -81,6 +86,29 @@ describe("News retention in the shared page/API source", () => {
         registrationPaused: false,
       },
     ]);
+    mocks.publishedPools.mockResolvedValue([
+      {
+        id: "pool-id",
+        slug: "s11",
+        name: "Pool",
+        roundName: "Group Stage",
+        stage: "group",
+        at: now,
+      },
+    ]);
+    mocks.publicCompetition.mockResolvedValue({
+      fixtures: [
+        {
+          id: "match-id",
+          label: "A · 9",
+          stage: "group",
+          roundName: "Group Stage",
+          home: { label: "Home" },
+          away: { label: "Away" },
+          publishedAt: now.toISOString(),
+        },
+      ],
+    });
     const result = await publicNewsContext(now);
     expect(result.editions).toHaveLength(2);
     expect(mocks.publicCompetition).toHaveBeenCalledExactlyOnceWith("s11");
@@ -89,5 +117,11 @@ describe("News retention in the shared page/API source", () => {
         item.source?.url.startsWith("/tournaments/s11/"),
       ),
     ).toBe(true);
+    expect(result.items.map((item) => item.source?.url)).toEqual(
+      expect.arrayContaining([
+        "/tournaments/s11/matches/A9",
+        "/tournaments/s11/mappools?pool=group-stage",
+      ]),
+    );
   });
 });

@@ -9,7 +9,9 @@ import { SheetIcon } from "@/components/sheet-icon";
 import styles from "./match-summary.module.css";
 import { getAppTranslations } from "@/i18n/server";
 import { formatDate } from "@/lib/editions";
-import { publicFixture } from "@/lib/public-competition";
+import { publicFixtureForPage } from "@/lib/public-competition";
+import { publicMappoolPageReferences } from "@/lib/mappool-reads";
+import { publicMappoolHref } from "@/lib/public-url-aliases";
 import { nextFixtureStart } from "@/lib/fixture-status";
 import { teamStandouts } from "@/lib/match-standouts-model";
 import { remotePage } from "@/lib/remote-page";
@@ -30,8 +32,14 @@ async function Issue271Page({
   const { edition: slug, fixtureId } = await params;
   const archivePage = await historicalPage(slug, "match", fixtureId);
   if (archivePage) return archivePage;
-  const f = await publicFixture(slug, fixtureId);
+  const f = await publicFixtureForPage(slug, fixtureId);
   if (!f) notFound();
+  const poolHref = f.pool
+    ? publicMappoolHref(
+        slug,
+        (await publicMappoolPageReferences(slug)).referenceFor(f.pool.id),
+      )
+    : null;
   const result = f.result;
   const nextStart = nextFixtureStart([f]);
   const standoutDetails =
@@ -81,10 +89,10 @@ async function Issue271Page({
               {result.mpId} ↗
             </a>
           )}
-          {f.pool && (
+          {f.pool && poolHref && (
             <Link
               className="button secondary"
-              href={`/tournaments/${slug}/mappools?pool=${encodeURIComponent(f.pool.id)}`}
+              href={poolHref}
             >
               {tr("Mappool: {name}", { name: f.pool.name })}
             </Link>
@@ -151,7 +159,7 @@ async function Issue271Page({
       {standoutDetails && (
         <MatchStandoutsSection
           slug={slug}
-          fixtureId={fixtureId}
+          fixtureId={f.id}
           details={standoutDetails}
           teams={[f.home.team, f.away.team].flatMap((t) => (t ? [t] : []))}
         />

@@ -13,6 +13,7 @@ import {
   publicCompetition,
   type PublicFixture,
 } from "@/lib/public-competition";
+import { publicMatchHref, publicMatchReferences } from "@/lib/public-url-aliases";
 import { remotePage } from "@/lib/remote-page";
 import { notFound } from "next/navigation";
 
@@ -92,6 +93,7 @@ async function Issue271Page({
   ) as (keyof typeof stageArtwork)[])
     stageArtwork[stage] = [...new Set(stageArtwork[stage])];
   const fixtures = competition?.fixtures ?? [];
+  const references = publicMatchReferences(fixtures);
   const nextStart = nextFixtureStart(fixtures);
   const matches: EventMatch[] = fixtures.map((f) => {
     const scheduledAt =
@@ -125,7 +127,7 @@ async function Issue271Page({
       vod: f.result?.vodUrl ?? undefined,
       sourceRed: f.home.sourceId ?? undefined,
       sourceBlue: f.away.sourceId ?? undefined,
-      href: `/tournaments/${slug}/matches/${f.id}`,
+      href: publicMatchHref(slug, references.referenceFor(f.id)),
     };
   });
   return (
