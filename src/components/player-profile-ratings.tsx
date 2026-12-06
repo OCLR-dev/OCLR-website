@@ -49,11 +49,25 @@ function EtxTotal({
   const tr = useAppTranslations();
   if (!etx) return <>{tr("No rating data")}</>;
   return (
-    <>
-      {number(tr.locale, etx.value, fractionDigits)} ★
-      {etx.provisional && <> · {tr("Provisional rating")}</>}
-      {etx.outdated && <> · {tr("Outdated rating")}</>}
-    </>
+    <span className={styles.etxTotal}>
+      <span className={styles.etxValue}>
+        {number(tr.locale, etx.value, fractionDigits)} ★
+      </span>
+      {(etx.provisional || etx.outdated) && (
+        <span className={styles.ratingFlags}>
+          {etx.provisional && (
+            <span className={styles.ratingFlag} data-kind="provisional">
+              {tr("Provisional rating")}
+            </span>
+          )}
+          {etx.outdated && (
+            <span className={styles.ratingFlag} data-kind="outdated">
+              {tr("Outdated rating")}
+            </span>
+          )}
+        </span>
+      )}
+    </span>
   );
 }
 

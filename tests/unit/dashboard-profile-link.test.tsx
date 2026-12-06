@@ -149,10 +149,14 @@ describe("dashboard OCLR profile navigation", () => {
       expect(frontendDashboardRatings).toHaveBeenCalledWith(277003);
       expect(html).toContain("<dt>o!TR</dt><dd>421</dd>");
       expect(html).toContain("<dt>SIP</dt><dd>-12</dd>");
-      expect(html).toContain(
-        `<dt>ETX</dt><dd>${displayed} ★ · Provisional rating · Outdated rating</dd>`,
-      );
+      expect(html).toContain("<dt>ETX</dt>");
+      expect(html).toContain(`${displayed} ★`);
+      expect(html).toContain('data-kind="provisional">Provisional rating<');
+      expect(html).toContain('data-kind="outdated">Outdated rating<');
       expect(html).toContain("osu! statistics are temporarily unavailable.");
+      expect(html.indexOf('id="registrations"')).toBeLessThan(
+        html.indexOf('id="historical-staff-history"'),
+      );
     },
   );
   it("links a login-only account without requiring public participation", async () => {

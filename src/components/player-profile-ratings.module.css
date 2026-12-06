@@ -21,6 +21,49 @@ dl.compactMetrics {
   gap: 0.4rem;
 }
 
+.etxTotal {
+  display: inline-grid;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.etxValue {
+  white-space: nowrap;
+}
+
+.ratingFlags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.ratingFlag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.06rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+  white-space: nowrap;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-muted);
+}
+
+.ratingFlag[data-kind="provisional"] {
+  background: light-dark(#fef6e4, rgba(240, 207, 145, 0.14));
+  color: light-dark(#8a5600, #f0cf91);
+  border-color: light-dark(#edd08c, rgba(240, 207, 145, 0.35));
+}
+
+.ratingFlag[data-kind="outdated"] {
+  background: light-dark(#f1edf7, rgba(180, 165, 200, 0.13));
+  color: light-dark(#524861, #c9bed7);
+  border-color: light-dark(#d5cadf, rgba(180, 165, 200, 0.3));
+}
+
 .noteContent {
   font-size: var(--text-support);
   line-height: 1.4;
