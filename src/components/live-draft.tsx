@@ -73,7 +73,7 @@ export function LiveDraft({
           ownTurn={ownTurn}
           connection={connection}
         />
-      ) : (
+      ) : presenter || !board || captainId ? (
         <div className={captainId ? "captain-draft-status" : "section-title"}>
           {!captainId && <p className="eyebrow">{tr("OCLR / LIVE DRAFT")}</p>}
           <p className="connection-state small" role="status">
@@ -90,7 +90,7 @@ export function LiveDraft({
             </a>
           )}
         </div>
-      )}
+      ) : null}
       {board ? (
         <>
           {captainId && "eligiblePool" in board ? (
@@ -149,7 +149,13 @@ export function LiveDraft({
               );
             })()
           ) : (
-            <DraftBoardView board={board} slug={slug} />
+            <DraftBoardView
+              board={board}
+              slug={slug}
+              presenter={presenter}
+              connection={connection}
+              connected={connected}
+            />
           )}
         </>
       ) : (
