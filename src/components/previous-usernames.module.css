@@ -106,9 +106,9 @@
   }
 }
 
-/* Over the banner the aliases read white through the scrim; the artless card
-   keeps its surface tokens through the no-cover rules. */
+/* Over the banner the aliases follow the theme tokens: light mode uses a
+   light scrim, dark mode keeps the white-on-art treatment. */
 :global(.profile-cover-content) .previousNames {
-  color: rgb(255 255 255 / 78%);
-  text-shadow: 0 1px 3px rgb(0 0 0 / 65%);
+  color: var(--site-muted);
+  text-shadow: 0 1px 3px light-dark(rgb(0 0 0 / 0%), rgb(0 0 0 / 65%));
 }

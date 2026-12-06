@@ -296,7 +296,7 @@ export function MatchStandouts({
                       ? Number((placement.position * 100).toFixed(1))
                       : null;
                     const positionLabel = placement
-                      ? `${tr("Season percentile")}: ${percentile}% · ${bands[placement.band]}`
+                      ? `${tr("Mappool percentile")}: ${percentile}% · ${bands[placement.band]}`
                       : undefined;
                     return (
                       <div
@@ -339,7 +339,7 @@ export function MatchStandouts({
                             role={placement ? "meter" : undefined}
                             aria-label={
                               placement
-                                ? `${labels[metric]} · ${tr("Season percentile")}`
+                                ? `${labels[metric]} · ${tr("Mappool percentile")}`
                                 : undefined
                             }
                             aria-valuemin={placement ? 0 : undefined}

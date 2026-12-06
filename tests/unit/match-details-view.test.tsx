@@ -560,7 +560,7 @@ describe("match-page presentation", () => {
       "Team mapping adjusted",
       "Player data incomplete",
       "Failed scores counted as 0",
-      "Excluded from official result",
+      "Invalidated",
       "Not applicable",
     ])
       expect(html).toContain(text);
@@ -588,7 +588,8 @@ describe("match-page presentation", () => {
     expect(html).toContain("Recorded MP scores");
     expect(html).toContain(data.games[0].scores[0].username);
     expect(html).not.toContain("Reviewed played-map wins");
-    expect(html).not.toContain("Excluded from official result");
+    expect(html).not.toContain("Invalidated");
+    expect(html).toContain('data-recorded="true"');
     expect(html).not.toContain("Reviewed score");
   });
 

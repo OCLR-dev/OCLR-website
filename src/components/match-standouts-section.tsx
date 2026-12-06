@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { MatchDetails } from "@/lib/match-details-model";
-import { publicSeasonMatchDetails } from "@/lib/public-competition";
+import { publicMappoolMatchDetails } from "@/lib/public-competition";
+import { publicMappoolBeatmapsByPool } from "@/lib/mappool-reads";
 import { remoteMode } from "@/lib/data-source";
 import {
   compareStandout,
@@ -14,6 +15,7 @@ import { MatchStandouts, type StandoutProfile } from "./match-standouts";
 type Props = {
   slug: string;
   fixtureId: string;
+  poolId: string | null;
   details: MatchDetails;
   teams: { id: string; name: string }[];
 };
@@ -81,13 +83,29 @@ async function ComparedStandouts(props: Props) {
   const profiles = readStandoutProfiles(players, props.slug);
   let comparisons: (StandoutComparison | null)[] | undefined;
   try {
-    const season = await publicSeasonMatchDetails(props.slug, props.fixtureId);
-    const population = [props.details, ...season].flatMap(matchPerformances);
+    const poolBeatmaps = props.poolId
+      ? await publicMappoolBeatmapsByPool(props.slug)
+      : new Map<string, number[]>();
+    const beatmapIds = new Set(
+      props.poolId ? (poolBeatmaps.get(props.poolId) ?? []) : [],
+    );
+    if (!beatmapIds.size)
+      for (const game of props.details.games)
+        if (game.beatmapId !== null) beatmapIds.add(game.beatmapId);
+    const mappool = beatmapIds.size
+      ? await publicMappoolMatchDetails(
+          props.slug,
+          props.fixtureId,
+          beatmapIds,
+          poolBeatmaps,
+        )
+      : [];
+    const population = [props.details, ...mappool].flatMap(matchPerformances);
     comparisons = players.map((p) =>
       p ? compareStandout(p, population) : null,
     );
   } catch {
-    // Never label a partially fetched population as the whole season.
+    // Never label a partially fetched population as the whole mappool.
   }
   return (
     <MatchStandouts

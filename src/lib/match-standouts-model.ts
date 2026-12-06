@@ -110,7 +110,7 @@ export type MatchStandout = {
 };
 export type StandoutPlacement = {
   band: StandoutBand;
-  /** Season percentile, increasing left-to-right; ties share their best position. */
+  /** Mappool percentile, increasing left-to-right; ties share their best position. */
   position: number;
 };
 export type StandoutComparison = Record<

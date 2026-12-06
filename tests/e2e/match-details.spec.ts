@@ -147,7 +147,7 @@ test.describe("published match details", () => {
               }),
             ).toBeVisible();
             await expect(
-              page.getByText("Excluded from official result", { exact: true }),
+              page.getByText("Invalidated", { exact: true }),
             ).toHaveCount(2);
             await expect(page.locator("#game-1")).toContainText("NM");
             await expect(page.locator("#game-3")).toContainText("Not recorded");

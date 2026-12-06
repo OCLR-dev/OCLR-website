@@ -89,17 +89,18 @@
 }
 
 :global(.profile-cover-content) .headingText h1 {
-  color: #fff;
-  text-shadow: 0 1px 4px rgb(0 0 0 / 65%);
+  color: var(--site-foreground);
+  text-shadow: 0 1px 4px light-dark(rgb(0 0 0 / 0%), rgb(0 0 0 / 65%));
 }
 
 :global(.profile-cover-content) .headingText p {
-  color: rgb(255 255 255 / 88%);
-  text-shadow: 0 1px 3px rgb(0 0 0 / 65%);
+  color: var(--site-muted);
+  text-shadow: 0 1px 3px light-dark(rgb(0 0 0 / 0%), rgb(0 0 0 / 65%));
 }
 
 :global(.profile-cover-content) .heading :global(.avatar) {
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 35%);
+  box-shadow: 0 0 0 2px
+    light-dark(var(--site-border), rgb(255 255 255 / 35%));
 }
 
 .avatarLink {

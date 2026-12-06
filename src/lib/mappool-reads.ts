@@ -368,6 +368,21 @@ async function databasePublicMappools(
     { isolationLevel: "repeatable read" },
   );
 }
+/** Published beatmaps keyed by pool; repeated entries collapse to one id. */
+export async function publicMappoolBeatmapsByPool(
+  slug: string,
+): Promise<Map<string, number[]>> {
+  const pools = remoteMode()
+    ? await frontendResource<PublicMappools>("publicMappools", { slug })
+    : await databasePublicMappools(slug);
+  return new Map(
+    pools.map((pool) => [
+      pool.id,
+      [...new Set(pool.entries.map((entry) => entry.beatmapId))],
+    ]),
+  );
+}
+
 export async function publicMappools(
   slug: string,
   poolId?: string,

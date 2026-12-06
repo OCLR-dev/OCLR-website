@@ -706,9 +706,11 @@ async function databasePublicFixture(
 }
 
 /** Internal page helper; reuse the public projection and its publication checks. */
-export async function publicSeasonMatchDetails(
+export async function publicMappoolMatchDetails(
   slug: string,
   omitId: string,
+  beatmapIds: ReadonlySet<number>,
+  poolBeatmaps: ReadonlyMap<string, readonly number[]>,
 ): Promise<MatchDetails[]> {
   const eligible = (competition: PublicCompetition) =>
     competition?.fixtures.filter(
@@ -718,20 +720,37 @@ export async function publicSeasonMatchDetails(
         f.status !== "cancelled" &&
         f.stage !== "exhibition",
     ) ?? [];
+  // Both pools are compared in full when published; played maps only fill a
+  // missing pool. At least half of the smaller pool must overlap.
+  const inScope = (fixture: PublicFixture, details: MatchDetails) => {
+    const published = fixture.pool
+      ? poolBeatmaps.get(fixture.pool.id)
+      : undefined;
+    const candidate = new Set(published ?? []);
+    if (!candidate.size)
+      for (const game of details.games)
+        if (game.beatmapId !== null) candidate.add(game.beatmapId);
+    if (!candidate.size) return false;
+    let shared = 0;
+    for (const beatmapId of candidate)
+      if (beatmapIds.has(beatmapId)) shared++;
+    return shared * 2 >= Math.min(candidate.size, beatmapIds.size);
+  };
   if (!remoteMode()) {
     if (!process.env.DATABASE_URL) return [];
     return db().transaction(
       async (tx) => {
         const competition = await publicCompetition(slug, tx);
         if (!competition)
-          throw new Error("Public season comparison unavailable.");
+          throw new Error("Public mappool comparison unavailable.");
         const ratedGames = await approvedRatingGames(slug, tx);
         const details: MatchDetails[] = [];
         for (const fixture of eligible(competition)) {
           const record = await databasePublicFixture(slug, fixture.id, {
             prepared: { tx, competition, ratedGames },
           });
-          if (record?.details) details.push(record.details);
+          if (record?.details && inScope(fixture, record.details))
+            details.push(record.details);
         }
         return details;
       },
@@ -739,7 +758,7 @@ export async function publicSeasonMatchDetails(
     );
   }
   const competition = await publicCompetition(slug);
-  if (!competition) throw new Error("Public season comparison unavailable.");
+  if (!competition) throw new Error("Public mappool comparison unavailable.");
   const fixtures = eligible(competition);
   const details: MatchDetails[] = [];
   let next = 0;
@@ -751,7 +770,8 @@ export async function publicSeasonMatchDetails(
         try {
           const fixture = fixtures[next++];
           const record = await publicFixture(slug, fixture.id);
-          if (record?.details) details.push(record.details);
+          if (record?.details && inScope(fixture, record.details))
+            details.push(record.details);
         } catch (error) {
           failed = true;
           failure = error;
