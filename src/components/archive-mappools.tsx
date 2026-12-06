@@ -31,11 +31,13 @@ import {
   type DifficultyChoice,
 } from "@/lib/difficulty-display";
 import { DifficultyControls } from "./difficulty-display";
+import { publicMappoolReferences } from "@/lib/public-url-aliases";
 
 type MapEntry = ArchiveDisplayMap;
 type Pool = ArchiveDisplayPool;
 type ArchiveMappoolProps = {
   pool: Pool;
+  referenceFor?: (id: string) => string;
   artworkSetIds: Record<number, number | null>;
   missingBeatmapIds?: number[];
   stages: { id: string; name: string; artwork: string[] }[];
@@ -47,19 +49,31 @@ export function ArchiveMappoolCollection({
   initialPoolId,
   ...props
 }: Omit<ArchiveMappoolProps, "pool" | "missingBeatmapIds"> & {
-  pools: { pool: Pool; missingBeatmapIds: number[] }[];
+  pools: { pool: Pool; urlName?: string; missingBeatmapIds: number[] }[];
   initialPoolId?: string;
 }) {
+  const references = publicMappoolReferences(
+    pools.map(({ pool, urlName }) => ({ id: pool.id, name: urlName })),
+  );
   const selectedPool = useMappoolSelection(
     pools.map(({ pool }) => pool.id),
+    references,
     initialPoolId,
   );
   const active = pools.find(({ pool }) => pool.id === selectedPool) ?? pools[0];
-  return active ? <ArchiveMappools {...props} {...active} /> : null;
+  return active ? (
+    <ArchiveMappools
+      {...props}
+      pool={active.pool}
+      missingBeatmapIds={active.missingBeatmapIds}
+      referenceFor={references.referenceFor}
+    />
+  ) : null;
 }
 
 export function ArchiveMappools({
   pool,
+  referenceFor = (id) => id,
   stages,
   artworkSetIds,
   missingBeatmapIds = [],
@@ -234,7 +248,7 @@ export function ArchiveMappools({
           <ArchivePoolStage
             key={s.id}
             name={s.name}
-            onSelect={() => selectMappool(s.id, view)}
+            onSelect={() => selectMappool(referenceFor(s.id), view)}
             frame={stageFrames.get(s.id)}
             current={s.id === pool.id}
           />
@@ -271,7 +285,11 @@ export function ArchiveMappools({
             <option value="stars">{tr("SR")}</option>
           </select>
         </label>
-        <MappoolViewToggle poolId={pool.id} name={pool.name} view={view} />
+        <MappoolViewToggle
+          poolReference={referenceFor(pool.id)}
+          name={pool.name}
+          view={view}
+        />
       </div>
       <div className="map-browse-settings">
         <WorkspaceTabs

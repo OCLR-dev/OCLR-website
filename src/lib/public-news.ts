@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { mappools, tournamentRounds } from "@/db/schema";
+import { mappools, tournamentRounds, tournamentStages } from "@/db/schema";
 import { english, type AppTranslator } from "@/i18n/translate";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { cache } from "react";
@@ -14,6 +14,12 @@ import {
   publishesTournamentNews,
   type OfficialNewsEvent,
 } from "./public-news-model";
+import {
+  publicMappoolHref,
+  publicMappoolReferences,
+  publicMatchHref,
+  publicMatchReferences,
+} from "./public-url-aliases";
 import { readTournaments } from "./tournament-reads";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 type PublicNewsModel = ExplicitReadData<"publicNewsModel">;
@@ -33,10 +39,12 @@ async function loadNews(
         slug: mappools.editionSlug,
         name: mappools.name,
         at: mappools.publishedAt,
-        round: tournamentRounds.name,
+        roundName: tournamentRounds.name,
+        stage: tournamentStages.kind,
       })
       .from(mappools)
       .innerJoin(tournamentRounds, eq(tournamentRounds.id, mappools.roundId))
+      .innerJoin(tournamentStages, eq(tournamentStages.id, tournamentRounds.stageId))
       .where(
         and(
           isNotNull(mappools.publishedAt),
@@ -46,20 +54,21 @@ async function loadNews(
           ),
         ),
       );
-    events.push(
-      ...pools.map((p) => ({
-        editionSlug: p.slug,
+    for (const [slug, editionPools] of Object.entries(Object.groupBy(pools, (p) => p.slug))) {
+      const references = publicMappoolReferences(editionPools ?? []);
+      for (const p of editionPools ?? []) events.push({
+        editionSlug: slug,
         kind: "mappool" as const,
         id: p.id,
         title: tr("Mappool released: {name}", { name: p.name }),
         summary: tr("{name} for {round} is published.", {
           name: p.name,
-          round: p.round,
+          round: p.roundName,
         }),
         at: p.at!.toISOString(),
-        url: `/tournaments/${p.slug}/mappools?pool=${encodeURIComponent(p.id)}`,
-      })),
-    );
+        url: publicMappoolHref(slug, references.referenceFor(p.id)),
+      });
+    }
     // Reuse the existing privacy/progression projection; never publish imported or unapproved scores.
     const competitions: {
       slug: string;
@@ -70,8 +79,11 @@ async function loadNews(
         slug: edition.slug,
         data: await publicCompetition(edition.slug),
       });
-    for (const { slug, data } of competitions)
-      for (const f of data?.fixtures ?? []) {
+    for (const { slug, data } of competitions) {
+      const fixtures = data?.fixtures ?? [];
+      const references = publicMatchReferences(fixtures);
+      for (const f of fixtures) {
+        const url = publicMatchHref(slug, references.referenceFor(f.id));
         events.push({
           editionSlug: slug,
           kind: "fixture",
@@ -88,7 +100,7 @@ async function loadNews(
               : tr("Match time is to be announced."),
           }),
           at: f.publishedAt,
-          url: `/tournaments/${slug}/matches/${f.id}`,
+          url,
         });
         if (f.result)
           events.push({
@@ -104,9 +116,10 @@ async function loadNews(
               away: f.away.label,
             }),
             at: f.result.updatedAt,
-            url: `/tournaments/${slug}/matches/${f.id}`,
+            url,
           });
       }
+    }
   }
   return {
     editions: editions.map((r) => r.edition),

@@ -12,7 +12,9 @@ import {
 import { getPublicEdition } from "./content";
 import { remoteMode } from "./data-source";
 import { frontendResource } from "./frontend-resource";
+import { recordedArchiveMatch } from "./historical-archive";
 import { publicCompetition } from "./public-competition";
+import { publicMatchHref, publicMatchReferences } from "./public-url-aliases";
 import { publishedTeams } from "./team-reads";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 type PublicBracket = ExplicitReadData<"publicBracket">;
@@ -30,9 +32,12 @@ async function databasePublicBracket(slug: string): Promise<PublicBracket> {
   if (edition.archive) {
     const plan = await readArchiveProgression(slug);
     if (plan) {
+      const references = publicMatchReferences(
+        edition.archive.matches.filter(recordedArchiveMatch),
+      );
       const bracket = archiveBracket(
         edition.archive,
-        (id) => `/tournaments/${slug}/matches/${id}`,
+        (id) => publicMatchHref(slug, references.referenceFor(id)),
         plan,
       );
       const groups = bracket?.groups.filter((group) => group.showAdvancement);
@@ -41,6 +46,7 @@ async function databasePublicBracket(slug: string): Promise<PublicBracket> {
   }
   const competition = await publicCompetition(slug);
   if (competition?.databaseAuthority) {
+    const references = publicMatchReferences(competition.fixtures);
     const fixtures = competition.fixtures.filter((f) => f.stage === "knockout");
     if (!fixtures.length) return null;
     const rounds = [...new Set(fixtures.map((f) => f.roundId))].map((id) => {
@@ -74,7 +80,7 @@ async function databasePublicBracket(slug: string): Promise<PublicBracket> {
               : !f.confirmed
                 ? "Awaiting fixture confirmation."
                 : null,
-          detailsUrl: `/tournaments/${slug}/matches/${f.id}`,
+          detailsUrl: publicMatchHref(slug, references.referenceFor(f.id)),
         })),
       };
     });

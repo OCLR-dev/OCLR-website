@@ -15,6 +15,7 @@ import type { PickemFixture, PickemSaved } from "@/lib/pickem-types";
 import { MarqueeText } from "./marquee-text";
 import { TeamAvatar } from "./team-avatar";
 import { PickemNamedPredictions } from "./pickem-named-predictions";
+import { publicMatchHref } from "@/lib/public-url-aliases";
 import { PickemOfficialScore } from "./pickem-official-score";
 import styles from "./pickem.module.css";
 
@@ -139,12 +140,14 @@ function distributionPercent(counts: number[]) {
 export function PickemMatchCard({
   card,
   slug,
+  matchHref = publicMatchHref(slug, card.fixtureId),
   userId,
   signedIn,
   serverNow,
 }: {
   card: PickemFixture;
   slug: string;
+  matchHref?: string;
   userId: number | null;
   signedIn: boolean;
   serverNow: string;
@@ -323,7 +326,7 @@ export function PickemMatchCard({
           {groupTag && <span className="match-group-tag">{groupTag}</span>}
           <Link
             className={styles.matchLink}
-            href={`/tournaments/${slug}/matches/${card.fixtureId}`}
+            href={matchHref}
           >
             <span className={styles.matchLabel}>{card.label}</span>
             <span className={styles.roundTag}>{card.roundName}</span>

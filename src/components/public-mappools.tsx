@@ -7,6 +7,10 @@ import { competitionStageLabel } from "@/lib/competition-stage";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
+import {
+  publicMappoolHref,
+  publicMappoolReferences,
+} from "@/lib/public-url-aliases";
 import { MappoolBrowser } from "./mappool-browser";
 import { MappoolSpreadsheetDownload } from "./mappool-spreadsheet-download";
 import {
@@ -43,13 +47,16 @@ export function PublicMappools({
   const pools = (["group", "knockout", "exhibition"] as const).flatMap(
     (stage) => published.filter((pool) => pool.stage === stage),
   );
+  const references = publicMappoolReferences(pools);
   const selectedPool = useMappoolSelection(
     pools.map((pool) => pool.id),
+    references,
     initialPoolId,
   );
   const active = pools.find((pool) => pool.id === selectedPool) ?? pools[0];
   const view = useMappoolView(active?.id ?? "");
   if (!active) return null;
+  const activeReference = references.referenceFor(active.id);
   const poolLabel = (pool: Pool) =>
     pools.filter((other) => other.name === pool.name).length > 1
       ? [
@@ -97,13 +104,13 @@ export function PublicMappools({
           <Link
             className={styles.poolLink}
             href={mappoolViewHref(
-              `/tournaments/${slug}/mappools?pool=${encodeURIComponent(active.id)}`,
+              publicMappoolHref(slug, activeReference),
               view,
             )}
             prefetch={false}
             onNavigate={(event) => {
               event.preventDefault();
-              selectMappool(active.id, view);
+              selectMappool(activeReference, view);
             }}
             aria-label={`${tr("Mappool")}: ${active.name} ↗`}
             title={`${tr("Mappool")}: ${active.name}`}
@@ -129,7 +136,9 @@ export function PublicMappools({
           label={tr("Mappools")}
           appearance="line"
           value={active.id}
-          onChange={(poolId) => selectMappool(poolId, view)}
+          onChange={(poolId) =>
+            selectMappool(references.referenceFor(poolId), view)
+          }
           items={pools.map((pool) => ({
             value: pool.id,
             label: `${poolLabel(pool)} · ${pool.entries.length}`,
@@ -150,6 +159,7 @@ export function PublicMappools({
           key={active.id}
           slug={slug}
           pool={active}
+          poolReference={activeReference}
           replays={replays}
           reviewViewer={reviewViewer}
           reviewSummaries={reviewSummaries}

@@ -23,6 +23,7 @@ import { previewConfigurations } from "./difficulty-display";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
 import { compareMappoolSlots } from "./mappool-model";
+import { publicMappoolReferences } from "./public-url-aliases";
 import {
   loadSavedDifficulties,
   selectSavedDifficulty,
@@ -236,6 +237,34 @@ export type MappoolWorkspace =
 
 type PublicMappools =
   import("./explicit-read-contracts").ExplicitReadData<"publicMappools">;
+const publicPoolIdentity = {
+  id: mappools.id,
+  name: mappools.name,
+  roundName: tournamentRounds.name,
+  stage: tournamentStages.kind,
+};
+
+export async function publicMappoolPageReferences(slug: string) {
+  if (remoteMode()) {
+    return publicMappoolReferences(
+      await frontendResource<PublicMappools>("publicMappools", { slug }),
+    );
+  }
+  if (!process.env.DATABASE_URL || !(await getPublicEdition(slug))) {
+    return publicMappoolReferences([]);
+  }
+  const pools = await db()
+    .select(publicPoolIdentity)
+    .from(mappools)
+    .innerJoin(tournamentRounds, eq(tournamentRounds.id, mappools.roundId))
+    .innerJoin(
+      tournamentStages,
+      eq(tournamentStages.id, tournamentRounds.stageId),
+    )
+    .where(and(eq(mappools.editionSlug, slug), isNotNull(mappools.publishedAt)));
+  return publicMappoolReferences(pools);
+}
+
 async function databasePublicMappools(
   slug: string,
   poolId?: string,
@@ -246,8 +275,7 @@ async function databasePublicMappools(
     async (tx) => {
       const pools = await tx
         .select({
-          id: mappools.id,
-          name: mappools.name,
+          ...publicPoolIdentity,
           roundId: mappools.roundId,
           fmMode: editionState.fmMode,
           fmRestrictions: editionState.fmRestrictions,
@@ -255,9 +283,7 @@ async function databasePublicMappools(
           mappackUrl: mappools.mappackUrl,
           publishedAt: mappools.publishedAt,
           updatedAt: mappools.updatedAt,
-          roundName: tournamentRounds.name,
           roundPosition: tournamentRounds.position,
-          stage: tournamentStages.kind,
         })
         .from(mappools)
         .innerJoin(editionState, eq(editionState.slug, mappools.editionSlug))

@@ -36,6 +36,7 @@ type Entry = Pool["entries"][number];
 
 export function MappoolBrowser({
   pool,
+  poolReference = pool.id,
   slug,
   replays,
   reviewViewer,
@@ -43,6 +44,7 @@ export function MappoolBrowser({
   headingLevel = 2,
 }: {
   pool: Pool;
+  poolReference?: string;
   slug: string;
   replays?: PublicMappoolReplays;
   reviewViewer?: MappoolReviewViewer;
@@ -225,7 +227,11 @@ export function MappoolBrowser({
             <option value="stars">{tr("SR")}</option>
           </select>
         </label>
-        <MappoolViewToggle poolId={pool.id} name={pool.name} view={view} />
+        <MappoolViewToggle
+          poolReference={poolReference}
+          name={pool.name}
+          view={view}
+        />
       </div>
       <div className="map-browse-settings">
         <div className={styles.modTabs}>

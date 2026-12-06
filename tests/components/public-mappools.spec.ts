@@ -322,7 +322,7 @@ test("pool queries restore the selected public pool across navigation", async ({
   if (isMobile) await page.setViewportSize({ width: 320, height: 800 });
   const overview = `/public-mappools?duplicates&theme=${isMobile ? "dark" : "light"}`;
   const finalPool = (url: URL) =>
-    url.searchParams.get("pool") === "pool-2" &&
+    url.searchParams.get("pool") === "knockout-stage" &&
     !url.searchParams.has("compact") &&
     url.hash === "";
   const groupMap = page.locator("#map-entry-0-0");
@@ -386,7 +386,7 @@ test("pool queries restore the selected public pool across navigation", async ({
   await expect(page).toHaveURL(
     (url) =>
       url.searchParams.get("compact") === "true" &&
-      url.searchParams.get("pool") === "pool-2" &&
+      url.searchParams.get("pool") === "knockout-stage" &&
       url.hash === "",
   );
   await expect(page.locator("html")).toHaveAttribute(
@@ -409,7 +409,7 @@ test("pool queries restore the selected public pool across navigation", async ({
   await expect(page).toHaveURL(
     (url) =>
       url.searchParams.get("compact") === "true" &&
-      url.searchParams.get("pool") === "pool-1" &&
+      url.searchParams.get("pool") === "group-stage" &&
       url.hash === "",
   );
   await page.getByRole("tab", { name: /Final round/ }).click();
@@ -419,7 +419,7 @@ test("pool queries restore the selected public pool across navigation", async ({
   await expect(page).toHaveURL(
     (url) =>
       !url.searchParams.has("compact") &&
-      url.searchParams.get("pool") === "pool-2" &&
+      url.searchParams.get("pool") === "knockout-stage" &&
       url.hash === "",
   );
   await expect(page.locator(".map-card-grid #map-entry-1-0")).toBeVisible();
@@ -439,7 +439,7 @@ test("pool queries restore the selected public pool across navigation", async ({
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === "/public-mappools" &&
-        url.searchParams.get("pool") === "pool-1" &&
+        url.searchParams.get("pool") === "group-stage" &&
         url.searchParams.get("compact") === "true" &&
         url.searchParams.has("duplicates") &&
         url.searchParams.get("theme") === (isMobile ? "dark" : "light"),
@@ -456,6 +456,9 @@ test("pool queries restore the selected public pool across navigation", async ({
     );
     expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
   }
+
+  await page.goto(`${overview}&pool=pool-2&compact=true`);
+  await expect(page.locator("tr#map-entry-1-0")).toBeVisible();
 
   await page.goto("/public-mappools?single#pool-pool-2");
   await expect(groupMap).toBeVisible();
@@ -594,7 +597,7 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
       await page.keyboard.press("Escape");
       await expect(preview).toBeFocused();
       await expect(
-        page.locator('a[href="/tournaments/synthetic/mappools?pool=pool-1"]'),
+        page.locator('a[href="/tournaments/synthetic/mappools?pool=exhibition-1"]'),
       ).toBeVisible();
       const bounds = await card.evaluate((node) => {
         const cover = node

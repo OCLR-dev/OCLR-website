@@ -29,6 +29,12 @@ import {
   archiveScheduleGroups,
 } from "@/lib/archive-event-matches";
 import { archiveMatchLabel } from "@/lib/archive-match-label";
+import {
+  publicMappoolHref,
+  publicMappoolReferences,
+  publicMatchHref,
+  publicMatchReferences,
+} from "@/lib/public-url-aliases";
 import { mappoolDisplayName } from "@/lib/mappool-label";
 import { archiveStaff, archiveMatchStaffLabel } from "@/lib/archive-staff";
 import { archivePlayerRoleLabel } from "@/lib/archive-player-role";
@@ -145,12 +151,18 @@ async function HistoricalArchiveContent({
   const base = preview
     ? `/admin/tournaments/${edition.slug}/archive/preview`
     : `/tournaments/${edition.slug}`;
+  const matchReferences = publicMatchReferences(
+    a.matches.filter(recordedArchiveMatch),
+  );
+  const poolReferences = publicMappoolReferences(a.pools);
   const href = (section: string, id?: string) => {
     if (section === "mappools" && id) {
       return preview
         ? `${base}?section=mappools&pool=${encodeURIComponent(id)}`
-        : `${base}/mappools?pool=${encodeURIComponent(id)}`;
+        : publicMappoolHref(edition.slug, poolReferences.referenceFor(id));
     }
+    if (!preview && section === "matches" && id)
+      return publicMatchHref(edition.slug, matchReferences.referenceFor(id));
     return preview
       ? `${base}?section=${section}${id ? `&id=${encodeURIComponent(id)}` : ""}`
       : `${base}/${section}${id ? `/${id}` : ""}`;
@@ -959,11 +971,12 @@ async function HistoricalArchiveContent({
       </>
     );
   } else if (["schedule", "results", "match"].includes(section)) {
+    const matchId = id && !preview ? matchReferences.resolve(id) : id;
     const matches = a.matches
       .filter((m) => preview || recordedArchiveMatch(m))
       .filter((m) =>
         section === "match"
-          ? m.id === id
+          ? m.id === matchId
           : section !== "results" || recordedArchiveMatch(m),
       )
       .sort((x, y) => {
@@ -984,11 +997,12 @@ async function HistoricalArchiveContent({
       !preview &&
       supportsArchiveStatistics(edition.slug) &&
       (process.env.DATABASE_URL || remoteMode())
-        ? await publicArchiveStatistics(edition.slug, id)
+        ? await publicArchiveStatistics(edition.slug, matchId)
         : null;
     const details =
       statistics?.archiveKey === statisticsArchiveKey(a)
-        ? (statistics.matchDetails.find((m) => m.fixtureId === id)?.details ??
+        ? (statistics.matchDetails.find((m) => m.fixtureId === matchId)
+            ?.details ??
           null)
         : null;
     const bracket = section === "match" ? null : await competitionBracket();
@@ -1040,8 +1054,9 @@ async function HistoricalArchiveContent({
         />
       );
   } else if (section === "mappools" || section === "pool") {
+    const poolId = id && !preview ? poolReferences.resolve(id) : id;
     const pool =
-      a.pools.find((p) => p.id === id) ??
+      a.pools.find((p) => p.id === poolId) ??
       (section === "pool" ? undefined : a.pools[0]);
     if (section === "pool" && !pool) notFound();
     const pools =
@@ -1077,6 +1092,7 @@ async function HistoricalArchiveContent({
         <ArchiveMappoolCollection
           initialPoolId={pool.id}
           pools={displays.map((display) => ({
+            urlName: preview ? undefined : display.pool.name,
             pool: {
               ...display.pool,
               name: mappoolDisplayName(tr, display.pool.name, display.pool.id),

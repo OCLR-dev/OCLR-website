@@ -38,30 +38,39 @@ function useMappoolLocation(initialPoolId?: string) {
   ).split("\n");
 }
 
-export function useMappoolSelection(poolIds: string[], initialPoolId?: string) {
+export function useMappoolSelection(
+  poolIds: string[],
+  references: {
+    resolve: (reference: string) => string | undefined;
+    referenceFor: (id: string) => string;
+  },
+  initialPoolId?: string,
+) {
   const [search, hash] = useMappoolLocation(initialPoolId);
   const requestedPool = new URLSearchParams(search).get("pool");
-  const invalidPool =
-    requestedPool !== null && !poolIds.includes(requestedPool);
+  const resolvedPool =
+    requestedPool === null ? undefined : references.resolve(requestedPool);
+  const invalidPool = requestedPool !== null && !resolvedPool;
   const firstPool = poolIds[0];
+  const firstReference = firstPool && references.referenceFor(firstPool);
 
   useEffect(() => {
-    if (!invalidPool || !firstPool) return;
+    if (!invalidPool || !firstReference) return;
     const url = new URL(window.location.href);
     // Ignore a stale effect if another selection already changed the address.
     if (url.searchParams.get("pool") !== requestedPool) return;
-    url.searchParams.set("pool", firstPool);
+    url.searchParams.set("pool", firstReference);
     window.history.replaceState(
       window.history.state,
       "",
       `${url.pathname}${url.search}${url.hash}`,
     );
     window.dispatchEvent(new Event(VIEW_CHANGE_EVENT));
-  }, [invalidPool, firstPool, requestedPool]);
+  }, [invalidPool, firstReference, requestedPool]);
 
   return invalidPool
     ? firstPool
-    : (requestedPool ??
+    : (resolvedPool ??
         poolIds.find((id) => mappoolFragment(id) === hash.split("/")[0]));
 }
 
@@ -95,22 +104,22 @@ function selectLocation(url: URL) {
   }
 }
 
-export function selectMappool(poolId: string, view: View) {
+export function selectMappool(reference: string, view: View) {
   const url = new URL(
     mappoolViewHref(window.location.href, view),
     window.location.origin,
   );
-  url.searchParams.set("pool", poolId);
+  url.searchParams.set("pool", reference);
   if (url.hash.startsWith("#pool-")) url.hash = "";
   selectLocation(url);
 }
 
 export function MappoolViewToggle({
-  poolId,
+  poolReference,
   name,
   view,
 }: {
-  poolId: string;
+  poolReference: string;
   name: string;
   view: View;
 }) {
@@ -129,7 +138,7 @@ export function MappoolViewToggle({
             key={value}
             type="button"
             aria-pressed={view === value}
-            onClick={() => selectMappool(poolId, value)}
+            onClick={() => selectMappool(poolReference, value)}
           >
             <svg
               width="16"
