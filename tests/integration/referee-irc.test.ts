@@ -1218,10 +1218,46 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
         (c) => c.id === declined.id,
       )?.recordError,
     ).toBe("relay:make_previous_open");
+    await expect(
+      refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {
+        ...request,
+        forceFromCommandId: declined.id,
+      }),
+    ).rejects.toThrow();
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, request);
     await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, request);
+    const blocked = (await sync()).command!;
+    await refereeIrcRelay(actor, fixtureId, {
+      action: "sync",
+      connectionId,
+      sequence: ++seq,
+      projection: { status: "connected", messages: [] },
+      receipts: [
+        {
+          commandId: blocked.id,
+          status: "failed",
+          reason: "make_force_available",
+        },
+      ],
+    });
+    const state = await refereeIrcView(referee, "test-cup", fixtureId);
+    expect(state.commands.at(-1)?.forceMakeAvailable).toBe(true);
+    const forced = {
+      ...request,
+      requestKey: randomUUID(),
+      forceFromCommandId: blocked.id,
+    };
+    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, forced);
+    await refereeIrcBrowserCommand(referee, "test-cup", fixtureId, forced);
+    await expect(
+      refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {
+        ...forced,
+        requestKey: randomUUID(),
+      }),
+    ).rejects.toThrow();
     const first = await sync();
     expect(first.command?.target).toBe("BanchoBot");
+    expect(first.command?.forceFromCommandId).toBe(blocked.id);
     expect((await sync()).command).toBeNull();
     await expect(
       refereeIrcBrowserCommand(referee, "test-cup", fixtureId, {

@@ -11,10 +11,12 @@ const relayReceipt = z.object({
       id: z.uuid(),
       text: z.string().max(300),
       target: z.string().regex(/^(?:#mp_[1-9]\d*|BanchoBot)$/),
+      forceFromCommandId: z.uuid().optional(),
     })
     .nullable(),
   receiptReasons: z.boolean().optional(),
   creationReasons: z.boolean().optional(),
+  forceMake: z.boolean().optional(),
   bpSync: z.boolean().optional(),
   scoreNotices: z.boolean().optional(),
   namedScoreNotices: z.boolean().optional(),

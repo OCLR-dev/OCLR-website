@@ -70,7 +70,7 @@ export async function readRefereeIrcState(
         .select()
         .from(commands)
         .where(eq(commands.connectionId, c.id))
-        .orderBy(desc(commands.createdAt))
+        .orderBy(desc(commands.createdAt), desc(commands.id))
         .limit(50)
     : [];
   return {
@@ -93,6 +93,11 @@ export async function readRefereeIrcState(
       target: r.target,
       status: observedIrcCommandStatus(r),
       recordError: r.recordError,
+      ...(r.actorId === actor.osuId &&
+      r.status === "failed" &&
+      r.recordError === "relay:make_force_available"
+        ? { forceMakeAvailable: true as const }
+        : {}),
       ...(r.text === "!mp close" &&
       r.dispatchedAt &&
       ["sending", "sent", "unknown"].includes(r.status)

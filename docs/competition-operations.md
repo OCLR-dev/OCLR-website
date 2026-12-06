@@ -638,6 +638,8 @@ Until approval, public schedule data retains the original official time.
 
 relay wire 使用保留值 roomId 0 表示開房接收器，目標 BanchoBot；sync 可在已派送 make 後帶正整數 roomId 轉入已觀測房間。0 不代表合法 MP 房號，不需 DB migration。桌面與網站需一起更新；PKCE、scope、本人指派及暱稱人工配對保持有效。desktop panel 的 capturedAt／freshUntil 使用同一時鐘讀取，避免毫秒邊界超出 30 秒。
 
+新版 OCLR IRC 無法查明舊房狀態且尚未送出開房指令時，裁判可在網站選擇「強制開新房」，確認後才會再查舊房並嘗試建立新房。若查到舊房仍開放，須先關閉舊房。已送出的開房指令若未收到 BanchoBot 確認，裁判須先核對該次開房記錄。
+
 ### 網頁喚起 OCLR IRC（2026-10-31）
 
 執裁頁未連接 IRC 時，按「開啟 OCLR IRC」呼叫 `oclr-irc://connect?fixture=<UUID>`。瀏覽器可能要求確認開啟外部程式；沒有開啟時請下載最新版封裝程式並先啟動一次，Linux 另執行 portable 成品的 install-protocol.sh。桌面會帶入待連接場次；登入 IRC 後按「繼續連接」，必要時完成原系統瀏覽器 PKCE 授權，再確認帳號並啟用網站 IRC。網站只有收到既有 relay heartbeat 才顯示已連接，不以點擊或等待秒數宣稱成功。
