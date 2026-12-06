@@ -1934,6 +1934,31 @@ export const refereeRoundPolicies = pgTable(
     check("referee_policy_revision_positive", sql`${t.revision} > 0`),
   ],
 );
+// Round-scoped referee quick-reference reminders (#2084); independent of match-locked BP policies.
+export const refereeRoundKeyRules = pgTable(
+  "referee_round_key_rules",
+  {
+    roundId: uuid("round_id").primaryKey(),
+    editionSlug: text("edition_slug").notNull(),
+    revision: integer("revision").notNull(),
+    items: jsonb("items")
+      .$type<import("../lib/referee-key-rules-model").RefereeKeyRuleItem[]>()
+      .notNull(),
+    updatedBy: bigint("updated_by", { mode: "number" })
+      .notNull()
+      .references(() => users.osuId),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.roundId, t.editionSlug],
+      foreignColumns: [tournamentRounds.id, tournamentRounds.editionSlug],
+    }),
+    check("referee_key_rules_revision_positive", sql`${t.revision} > 0`),
+  ],
+);
 export const refereeSessions = pgTable(
   "referee_sessions",
   {

@@ -13,6 +13,7 @@ import type { ratingReadContracts } from "./rating-read-contracts";
 import type { BeatmapMetadata, MappoolCategory } from "./mappool-model";
 import type { SkillsetTag } from "./mappool-skillsets";
 import type { RefereePolicy } from "./referee-model";
+import type { RoundKeyRules } from "./referee-key-rules-model";
 
 type Identity = { osuId: number; username: string };
 type LabelledId = { id: string; name: string };
@@ -30,6 +31,7 @@ export type RoundRefereeRule = {
   policy: RefereePolicy | null;
   series: ScoringRules["series"] | null;
 };
+export type { RoundKeyRules };
 export type AwardReport = AwardWeek &
   AwardStanding & {
     policy: string;
@@ -112,6 +114,7 @@ type DraftRecords = {
 export type StaffWorkspaceReadContracts = {
   mappoolWorkspace: {
     refereeRules?: RoundRefereeRule[];
+    keyRules?: RoundKeyRules[];
     showcaseStreamers?: Identity[];
     rounds: (RoundSummary & { version: number })[];
     pools: (LabelledId & { roundId: string } & PoolRules & {

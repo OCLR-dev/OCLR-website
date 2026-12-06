@@ -22,6 +22,7 @@ import type {
   RefereePolicy,
   RefereeProjection,
 } from "./referee-model";
+import type { RefereeKeyRuleItem } from "./referee-key-rules-model";
 
 type Stage = "group" | "knockout" | "exhibition";
 type Identity = { osuId: number; username: string };
@@ -218,6 +219,8 @@ export type FixtureReadContracts = {
     series: ScoringRules["series"] | null;
     policy: RefereePolicy | null;
     policyRevision: number;
+    keyRules?: RefereeKeyRuleItem[];
+    keyRulesRevision?: number;
     session:
       | (RefereeOrders & {
           settings: RefereeSettings;

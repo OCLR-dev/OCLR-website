@@ -8,6 +8,7 @@ import {
   memberships,
   mappools,
   refereeEvents,
+  refereeRoundKeyRules,
   refereeRoundPolicies,
   refereeSessions,
   staffRoles,
@@ -50,6 +51,7 @@ import {
   defaultRefereeRoomName,
   emptyRefereeSettings,
 } from "./referee-commands";
+import { refereeKeyRuleItemsSchema } from "./referee-key-rules-model";
 import {
   projectReferee,
   refereePolicySchema,
@@ -137,6 +139,14 @@ export async function readRefereeWorkspace(
     .where(eq(refereeRoundPolicies.roundId, round.id));
   const parsedPolicy = refereePolicySchema.safeParse(savedPolicy?.policy);
   const policy = parsedPolicy.success ? parsedPolicy.data : null;
+  const [savedKeyRules] = await reader
+    .select()
+    .from(refereeRoundKeyRules)
+    .where(eq(refereeRoundKeyRules.roundId, round.id));
+  const parsedKeyRules = refereeKeyRuleItemsSchema.safeParse(
+    savedKeyRules?.items,
+  );
+  const keyRules = parsedKeyRules.success ? parsedKeyRules.data : [];
   // Only the current task's saved identity is needed by the referee workspace.
   const [streamer] = await reader
     .select({ username: users.username })
@@ -427,6 +437,8 @@ export async function readRefereeWorkspace(
     series: rules?.series ?? null,
     policy,
     policyRevision: savedPolicy?.revision ?? 0,
+    keyRules,
+    keyRulesRevision: savedKeyRules?.revision ?? 0,
     session: sessionRow
       ? {
           revision: sessionRow.revision,

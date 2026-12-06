@@ -6568,6 +6568,36 @@
             }
           ]
         },
+        "keyRules": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "roundId": { "type": "string" },
+                  "revision": { "type": "number" },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "string" },
+                        "title": { "type": "string" },
+                        "content": { "type": "string" }
+                      },
+                      "required": ["id", "title", "content"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["roundId", "revision", "items"],
+                "additionalProperties": false
+              }
+            }
+          ]
+        },
         "showcaseStreamers": { "$ref": "#/$defs/Read191c82966f01" },
         "rounds": {
           "type": "array",
@@ -9691,6 +9721,30 @@
         "series": { "$ref": "#/$defs/Read9ee538274272" },
         "policy": { "$ref": "#/$defs/Readcae8aa1efc15" },
         "policyRevision": { "type": "number" },
+        "keyRules": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "title": { "type": "string" },
+                  "content": { "type": "string" }
+                },
+                "required": ["id", "title", "content"],
+                "additionalProperties": false
+              }
+            }
+          ]
+        },
+        "keyRulesRevision": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "number" }
+          ]
+        },
         "session": {
           "anyOf": [
             { "type": "null" },
