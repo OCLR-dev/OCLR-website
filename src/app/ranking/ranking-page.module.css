@@ -3,3 +3,33 @@
 .page.page {
   padding-block-start: 0;
 }
+
+/* The display switch sits on the title row, pushed to the trailing edge. */
+.headingView {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.page :global(.page-heading-title) {
+  flex-wrap: wrap;
+}
+
+/* The description and the player/edition/map counts share one line, so the
+   subtitle uses the full content width instead of the reading measure that
+   themes apply to heading paragraphs. */
+:global(html[data-appearance]) .page.page :global(.page-heading) > p:has(> .summary) {
+  max-width: none;
+}
+
+@media (max-width: 640px) {
+  .headingView {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .headingView button {
+    flex: 1;
+  }
+}

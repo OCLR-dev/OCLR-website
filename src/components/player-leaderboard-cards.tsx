@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -61,6 +70,93 @@ export type LeaderboardColumn = {
 };
 
 type AnyRankCardData = PlayerRankCardData | PlayerCareerRankCardData;
+
+export type LeaderboardView = "cards" | "compact";
+
+type LeaderboardViewControls = {
+  view: LeaderboardView;
+  setView: (view: LeaderboardView) => void;
+};
+
+const LeaderboardViewContext = createContext<LeaderboardViewControls | null>(
+  null,
+);
+
+/**
+ * Lets a page move the cards/compact switch into its own heading while the
+ * board below keeps reading the same choice.
+ */
+export function LeaderboardViewProvider({ children }: { children: ReactNode }) {
+  const [view, setView] = useState<LeaderboardView>("cards");
+  const controls = useMemo<LeaderboardViewControls>(
+    () => ({ view, setView }),
+    [view],
+  );
+  return (
+    <LeaderboardViewContext value={controls}>{children}</LeaderboardViewContext>
+  );
+}
+
+function LeaderboardViewControl({
+  view,
+  setView,
+  className,
+  highlightActive = false,
+}: LeaderboardViewControls & {
+  className?: string;
+  highlightActive?: boolean;
+}) {
+  const tr = useAppTranslations();
+  return (
+    <div
+      className={`event-pills ${className ?? ""}`}
+      role="group"
+      aria-label={tr("Display mode")}
+    >
+      {(["cards", "compact"] as const).map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          className={
+            highlightActive && view === mode ? undefined : "secondary"
+          }
+          aria-pressed={view === mode}
+          onClick={() => setView(mode)}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path
+              d={mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
+            />
+          </svg>
+          {mode === "cards" ? tr("Cards") : tr("Compact table")}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Heading-level display switch; renders only inside a view provider. */
+export function LeaderboardViewToggle({ className }: { className?: string }) {
+  const controls = useContext(LeaderboardViewContext);
+  if (!controls) return null;
+  return (
+    <LeaderboardViewControl
+      {...controls}
+      className={className}
+      highlightActive
+    />
+  );
+}
 
 function UidCopyButton({ osuId }: { osuId: number }) {
   const tr = useAppTranslations();
@@ -267,7 +363,13 @@ export function PlayerLeaderboardCards({
   ariaLabel?: string;
 }) {
   const tr = useAppTranslations();
-  const [view, setView] = useState<"cards" | "compact">("cards");
+  const headingControls = useContext(LeaderboardViewContext);
+  const [localView, setLocalView] = useState<LeaderboardView>("cards");
+  const view = headingControls?.view ?? localView;
+  function setView(next: LeaderboardView) {
+    if (headingControls) headingControls.setView(next);
+    else setLocalView(next);
+  }
   const classLabels = playerClassLabels(tr);
   const [sort, setSort] = useState<Sort | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -356,40 +458,15 @@ export function PlayerLeaderboardCards({
           ? tr("Sorted ascending")
           : tr("Sorted descending")}
       </span>
-      <div className={styles.viewToolbar}>
-        <div
-          className={`event-pills ${styles.viewControl}`}
-          role="group"
-          aria-label={tr("Display mode")}
-        >
-          {(["cards", "compact"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className="secondary"
-              aria-pressed={view === mode}
-              onClick={() => setView(mode)}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <path
-                  d={mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
-                />
-              </svg>
-              {mode === "cards" ? tr("Cards") : tr("Compact table")}
-            </button>
-          ))}
+      {!headingControls && (
+        <div className={styles.viewToolbar}>
+          <LeaderboardViewControl
+            view={view}
+            setView={setView}
+            className={styles.viewControl}
+          />
         </div>
-      </div>
+      )}
       {view === "cards" ? (
         <>
           <LeaderboardSortToolbar
