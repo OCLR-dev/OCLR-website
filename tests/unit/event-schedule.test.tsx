@@ -144,6 +144,27 @@ describe("published schedule semantics", () => {
     expect(html).toContain(`id="row-${group.id}"`);
     expect(html).not.toContain(`id="row-${knockout.id}"`);
   });
+  it("renders independent pick and ban sides, ordered map slots and fixture staff in the recorded results table", async () => {
+    const match = fixture();
+    match.result = {
+      ...match.result!,
+      firstPickTeamId: teams[1].id,
+      firstBanTeamId: teams[0].id,
+      bans: [
+        { teamId: teams[0].id, beatmapId: 3, category: "HD", slot: "HD2", order: 3 },
+        { teamId: teams[0].id, beatmapId: 1, category: "NM", slot: "NM4", order: 1 },
+        { teamId: teams[1].id, beatmapId: 2, category: "DT", order: 2 },
+      ],
+    };
+    match.referees = ["Aki", "Rin"];
+    match.streamer = "Haru";
+    vi.mocked(publicCompetition).mockResolvedValue(competition([match], policy));
+
+    const html = await render("recorded");
+    expect(html).toContain('<th scope="col">First pick</th><th scope="col">First ban</th>');
+    expect(html).toContain("<td>Blue</td><td>Red</td><td>NM4 · HD2</td><td>DT #2</td>");
+    expect(html).toContain("<td>Aki · Rin</td><td>Haru</td>");
+  });
   it.each([
     ["in_progress", "GROUP STAGE"],
     ["ended", "Knockout"],

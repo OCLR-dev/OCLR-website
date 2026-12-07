@@ -36,7 +36,8 @@ export type EventMatch = {
   score: [number, number] | null;
   reviewScore?: [number, number] | null;
   status?: FixtureStatus;
-  first?: string;
+  firstPick?: string;
+  firstBan?: string;
   redBan?: string;
   blueBan?: string;
   mp?: string;
@@ -133,7 +134,7 @@ export function eventPreview(slug: string) {
         blue: blue.name,
         score,
         recorded: true,
-        first: m % 2 ? "red" : "blue",
+        firstPick: m % 2 ? red.name : blue.name,
         redBan: "HR2 · HD1",
         blueBan: "NM2 · DT2",
         referee: "HaruSignal",

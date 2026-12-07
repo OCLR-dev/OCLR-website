@@ -100,6 +100,17 @@ async function Issue271Page({
       f.confirmed || f.stage === "knockout"
         ? (f.scheduledAt ?? undefined)
         : undefined;
+    const bans = (f.result?.bans ?? [])
+      .map((ban, index) => ({ ban, position: ban.order ?? index + 1 }))
+      .sort((a, b) => a.position - b.position)
+      .map(({ ban }) => ban);
+    const bansForTeam = (teamId: string | undefined) =>
+      bans
+        .filter((ban) => ban.teamId === teamId)
+        .map((ban) => ban.slot ?? `${ban.category} #${ban.beatmapId}`)
+        .join(" · ") || undefined;
+    const teamName = (id: string | undefined) =>
+      [f.home.team, f.away.team].find((team) => team?.id === id)?.name;
     return {
       id: f.id,
       label: f.label,
@@ -122,6 +133,14 @@ async function Issue271Page({
             : null
         : null,
       status: f.status,
+      firstPick: teamName(f.result?.firstPickTeamId),
+      firstBan: teamName(
+        f.result?.firstBanTeamId ?? bans.find((ban) => ban.order === 1)?.teamId,
+      ),
+      redBan: bansForTeam(f.home.team?.id),
+      blueBan: bansForTeam(f.away.team?.id),
+      referee: f.referees?.join(" · ") || undefined,
+      streamer: f.streamer,
       mp: f.result?.mpUrl ?? undefined,
       mpId: f.result?.mpId ?? undefined,
       vod: f.result?.vodUrl ?? undefined,

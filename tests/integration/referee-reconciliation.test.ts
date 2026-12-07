@@ -16,11 +16,14 @@ import {
   resultGameClaims,
   refereeReconciliations,
   fixtureReferees,
+  fixtureStreams,
   matchImports,
   mappools,
   fixtures,
   resultAuditEvents,
+  staffRoles,
   tournamentRounds,
+  users,
 } from "../../src/db/schema";
 import {
   seedRefereeFixture,
@@ -148,6 +151,50 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
       gameId: game.id,
     };
   }
+  it("projects all publicly credited match staff and withholds hidden assignments", async () => {
+    const hidden = { osuId: 891003, username: "Synthetic Hidden Referee" };
+    await db().insert(users).values(hidden);
+    await db()
+      .insert(staffRoles)
+      .values(([
+        { userId: actor.osuId, role: "referee", aboutPublished: true },
+        {
+          userId: admin.osuId,
+          role: "referee",
+          editionSlug: "test-cup",
+          aboutPublished: true,
+        },
+        { userId: admin.osuId, role: "streamer", aboutPublished: true },
+        { userId: hidden.osuId, role: "referee", editionSlug: "test-cup" },
+      ] as const).map((grant) => ({ ...grant, grantedBy: admin.osuId })));
+    await db().insert(fixtureReferees).values(
+      [admin, hidden].map(({ osuId }) => ({
+        fixtureId,
+        userId: osuId,
+        assignedBy: admin.osuId,
+      })),
+    );
+    await db().insert(fixtureStreams).values({
+      fixtureId,
+      userId: admin.osuId,
+      assignedBy: admin.osuId,
+      source: "staff",
+      confirmedTimeZone: "Asia/Taipei",
+    });
+
+    expect((await publicCompetition("test-cup"))?.fixtures).toContainEqual(
+      expect.objectContaining({
+        id: fixtureId,
+        referees: [actor.username, admin.username],
+        streamer: admin.username,
+      }),
+    );
+    await db()
+      .update(fixtures)
+      .set({ publishedAt: null })
+      .where(eq(fixtures.id, fixtureId));
+    expect((await publicCompetition("test-cup"))?.fixtures).toEqual([]);
+  });
   it("publishes a reviewed referee series without MP data and rejects stale revisions", async () => {
     const [result] = await db()
       .delete(matchResults)
@@ -257,6 +304,12 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
       winnerTeamId: home,
       mpId: null,
       mpUrl: null,
+      firstPickTeamId: away,
+      firstBanTeamId: home,
+      bans: [
+        { teamId: home, slot: "NM4", order: 1 },
+        { teamId: away, slot: "NM5", order: 2 },
+      ],
       games: [],
       refereeGames: [
         { beatmapId: 10001, winnerTeamId: home, exMode: true },

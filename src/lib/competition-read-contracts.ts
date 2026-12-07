@@ -51,6 +51,8 @@ const publicMatchResult = z.strictObject({
   mpId: nullableNumber,
   mpUrl: nullableString,
   vodUrl: matchVodUrl.nullable().optional(),
+  firstPickTeamId: text.optional(),
+  firstBanTeamId: text.optional(),
   refereeGames: z
     .array(
       z.strictObject({
@@ -97,6 +99,8 @@ const publicFixture = z.strictObject({
   timeZone: text,
   status: z.enum(fixtureStatuses),
   result: z.union([z.null(), publicMatchResult]),
+  referees: z.array(text).optional(),
+  streamer: text.optional(),
   updatedAt: text,
 });
 export const publicCompetitionReadContract = z.union([
