@@ -48,7 +48,7 @@ const categories = {
     title: "Mappools",
     path: "mappools",
     subject:
-      /^(?:(?:不同|不重[複复]|去重)(?:的)?(?:[譜谱]面|[圖图])|(?:unique|distinct) (?:beat)?maps?)$/,
+      /^(?:(?:不同|不重[複复]|去重)(?:的)?(?:[譜谱]面|[圖图][譜谱]?)|(?:unique|distinct) (?:beat)?maps?)$/,
   },
   draftPicks: {
     title: "Draft",
@@ -90,7 +90,7 @@ export function seasonCountIntent(
   )
     return "upcoming";
   if (
-    /^[圖图]池(?:[裡里內内中])?(?:一共|[總总]共|共)?有(?:多少|[幾几])(?:[張张個个首])?(?:[圖图]|[譜谱]面|曲目)$/.test(
+    /^[圖图]池(?:[裡里內内中])?(?:一共|[總总]共|共)?有(?:多少|[幾几])(?:[張张個个首])?(?:[圖图][譜谱]?|[譜谱]面|曲目)$/.test(
       chinese,
     )
   )
@@ -101,10 +101,10 @@ export function seasonCountIntent(
     .replace(/^[圖图]池(?:[裡里內内中])?/, "");
   const mod =
     mapQuestion.match(
-      /^(?:一共|[總总]共|共)?有?(?:多少|[幾几])(?:[張张個个首])?\s*(nm|hd|hr|dt|fm|tb|ace)(?:[圖图]|[譜谱]面|[欄栏]位)?$/,
+      /^(?:一共|[總总]共|共)?有?(?:多少|[幾几])(?:[張张個个首])?\s*(nm|hd|hr|dt|fm|tb|ace)(?:[圖图][譜谱]?|[譜谱]面|[欄栏]位)?$/,
     )?.[1] ??
     mapQuestion.match(
-      /^(nm|hd|hr|dt|fm|tb|ace)(?:[圖图]|[譜谱]面|[欄栏]位)?\s*(?:一共|[總总]共|共)?有?(?:多少|[幾几])(?:[張张個个首])?$/,
+      /^(nm|hd|hr|dt|fm|tb|ace)(?:[圖图][譜谱]?|[譜谱]面|[欄栏]位)?\s*(?:一共|[總总]共|共)?有?(?:多少|[幾几])(?:[張张個个首])?$/,
     )?.[1] ??
     query.match(
       /^how many (nm|hd|hr|dt|fm|tb|ace) (?:maps|beatmaps|slots)(?: are there)?(?: (?:in |for )?this season)?$/,

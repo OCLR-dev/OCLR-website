@@ -909,7 +909,7 @@ test.describe("private Pooler/Tester selection workbench", () => {
           .getByLabel("目標圖池")
           .selectOption(targetPool.id);
         await expect(
-          promotionPreview.getByLabel("譜面連結或 ID"),
+          promotionPreview.getByLabel("圖譜連結或 ID"),
         ).toBeVisible();
         await promotionPreview
           .getByRole("button", { name: "關閉", exact: true })
