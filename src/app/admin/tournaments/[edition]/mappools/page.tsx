@@ -8,6 +8,8 @@ import { remoteMode } from "@/lib/data-source";
 import {
   draftMapCommentCounts,
   draftMapRecentComments,
+  mappoolSlotCommentCounts,
+  mappoolSlotRecentComments,
 } from "@/lib/mappool-discussion";
 import { mappoolWorkspace } from "@/lib/mappool-reads";
 import { mappoolSuggesterEditorData } from "@/lib/mappool-suggesters";
@@ -37,13 +39,25 @@ async function Issue271Page({
     const beatmapIds = [
       ...new Set(data.entries.map(({ beatmapId }) => beatmapId)),
     ];
+    const poolIds = data.pools.map(({ id }) => id);
+    const canReadDiscussion = canRead(grants, "select_mappools", edition);
+    const canWriteDiscussion = permits(grants, "select_mappools", edition);
     const draftDiscussion =
-      beatmapIds.length && canRead(grants, "select_mappools", edition)
+      beatmapIds.length && canReadDiscussion
         ? {
             viewerId: actor.osuId,
-            writable: permits(grants, "select_mappools", edition),
+            writable: canWriteDiscussion,
             counts: await draftMapCommentCounts(edition, beatmapIds),
             recent: await draftMapRecentComments(edition, beatmapIds),
+          }
+        : undefined;
+    const slotDiscussion =
+      data.entries.length && canReadDiscussion
+        ? {
+            viewerId: actor.osuId,
+            writable: canWriteDiscussion,
+            counts: await mappoolSlotCommentCounts(edition, poolIds),
+            recent: await mappoolSlotRecentComments(edition, poolIds),
           }
         : undefined;
     return (
@@ -58,6 +72,7 @@ async function Issue271Page({
           readOnlyMaps={!suggesters}
           suggesters={suggesters}
           draftDiscussion={draftDiscussion}
+          slotDiscussion={slotDiscussion}
           canConfigureShowcase={await hasCapability(
             actor,
             "configure_tournament",

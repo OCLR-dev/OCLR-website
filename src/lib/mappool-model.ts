@@ -54,6 +54,14 @@ export function slotLabel(category: string, position: number) {
   return category === "TB" && position === 1 ? "TB" : `${category}${position}`;
 }
 
+export function slotDiscussionKey(
+  poolId: string,
+  category: MappoolCategory,
+  position: number,
+) {
+  return `${poolId}:${category}:${position}`;
+}
+
 /** Reads the mappool category from a slot label such as `NM2` or `TB`. */
 export function slotCategory(slot: string): MappoolCategory | null {
   const prefix = slot.trim().toUpperCase().replace(/\d+$/, "");

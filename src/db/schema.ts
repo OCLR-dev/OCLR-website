@@ -2219,6 +2219,53 @@ export const mappoolCandidateComments = pgTable(
     ),
   ],
 );
+export const mappoolSlotComments = pgTable(
+  "mappool_slot_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    editionSlug: text("edition_slug")
+      .notNull()
+      .references(() => editionState.slug, { onDelete: "cascade" }),
+    poolId: uuid("pool_id").notNull(),
+    category: mappoolCategory("category").notNull(),
+    position: integer("position").notNull(),
+    requestId: uuid("request_id").notNull(),
+    authorId: bigint("author_id", { mode: "number" }).notNull(),
+    authorName: text("author_name").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.poolId, t.editionSlug],
+      foreignColumns: [mappools.id, mappools.editionSlug],
+    }).onDelete("cascade"),
+    check(
+      "mappool_slot_comment_position",
+      sql`${t.position} BETWEEN 1 AND 999`,
+    ),
+    check(
+      "mappool_slot_comment_body",
+      sql`char_length(btrim(${t.body})) BETWEEN 1 AND 2000`,
+    ),
+    unique("mappool_slot_comment_request_unique").on(
+      t.poolId,
+      t.category,
+      t.position,
+      t.authorId,
+      t.requestId,
+    ),
+    index("mappool_slot_comment_target_idx").on(
+      t.editionSlug,
+      t.poolId,
+      t.category,
+      t.position,
+      t.createdAt,
+    ),
+  ],
+);
 
 // Private scheduling data. Requests retain their immutable fixture snapshot after deletion.
 export const scheduleAvailability = pgTable(

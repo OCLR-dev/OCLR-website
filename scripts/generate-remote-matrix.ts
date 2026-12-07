@@ -300,9 +300,13 @@ const rows = files.map((file) => {
         "Public image response, per-image refresh and remote redirect",
     };
   }
-  const draftDiscussionRoute = file.endsWith(
-    "/mappools/entries/[entryId]/beatmaps/[beatmapId]/comments/route.ts",
-  );
+  const draftDiscussionRoute =
+    file.endsWith(
+      "/mappools/entries/[entryId]/beatmaps/[beatmapId]/comments/route.ts",
+    ) ||
+    file.endsWith(
+      "/mappools/pools/[poolId]/slots/[category]/[position]/comments/route.ts",
+    );
   if (draftDiscussionRoute || file.endsWith("/draft-mappool-discussion.tsx")) {
     return {
       file,
@@ -310,7 +314,7 @@ const rows = files.map((file) => {
       authority: "denied",
       operations: [],
       commands: "Browser-session discussion changes only",
-      metadata: "Private mappool beatmap discussion",
+      metadata: "Private mappool beatmap and slot discussion",
       services: ["src/lib/mappool-discussion.ts"],
       test: "integration/mappool-workbench.test.ts + components/mappool-actions.spec.ts",
       authorization:
@@ -318,7 +322,7 @@ const rows = files.map((file) => {
       adapter: "Native staff workspace",
       media: "Beatmap cover",
       requiredVerification:
-        "Shared BID across draft and published pools, current slot identity and edition isolation",
+        "Shared BID across draft and published pools, pool/slot isolation across map replacement and edition isolation",
     };
   }
   const beatmapCacheRoute = file.endsWith("/beatmap-cache/route.ts");

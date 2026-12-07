@@ -478,10 +478,21 @@ pools show a warning that additions become visible immediately; draft pools stay
 draft. Candidates and discussions remain private and are not removed or copied
 to the published entry. Refresh the pool after a conflict or uncertain response.
 
-Authorized staff can open the same private discussion from saved slots in
-draft and published pools in the management workspace. The discussion follows
-the edition and beatmap ID, including when the same beatmap is reused in
-multiple pools. The public pool page does not render these comments.
+Authorized staff can open both private **Slot comments** and **Map comments**
+from saved slots in draft and published pools in the management workspace.
+**Map comments** follow the edition and beatmap ID, including when the same
+beatmap is reused in multiple pools or slots. **Slot comments** are saved by
+edition, pool, category and position (`0162_mappool_slot_comments`), so
+replacing the beatmap in a slot leaves the original Slot comments on that slot
+while Map comments switch to the new beatmap. Both discussions follow
+edition-scoped `select_mappools` access, enforce author-only versioned edits
+and deletes, record transactional audit events in `mappool_events`, and stay
+private from public pool pages and APIs.
+
+Slot comments use `/api/admin/tournaments/{edition}/mappools/pools/{poolId}/slots/{category}/{position}/comments`
+(GET list / POST `comment`, `comment_edit`, `comment_delete`). Apply migration
+`0162_mappool_slot_comments` through the normal deployment workflow before
+serving the updated backend.
 
 Candidate metadata, comments and authors remain private even after an edition
 or official pool is published. The browser-session API is

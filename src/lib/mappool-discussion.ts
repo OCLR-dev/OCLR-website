@@ -9,12 +9,18 @@ import {
   mappoolEntries,
   mappoolEvents,
   mappools,
+  mappoolSlotComments as slotComments,
 } from "@/db/schema";
 import { assertOperationalEdition } from "./archive-guard";
 import type { User } from "./auth/sessions";
 import { assertCapability, assertReadCapability } from "./auth/staff";
 import { remoteMode } from "./data-source";
 import { HttpError } from "./http-error";
+import {
+  categories,
+  slotDiscussionKey,
+  type MappoolCategory,
+} from "./mappool-model";
 import { commentLimit } from "./mappool-workbench-model";
 import {
   draftMapCommentInput,
@@ -350,5 +356,376 @@ export async function changeDraftMapComments(
     return mutateMapDiscussion(tx, actor, slug, beatmapId, command.data, {
       entryId,
     });
+  });
+}
+
+type SlotTarget = {
+  poolId: string;
+  category: MappoolCategory;
+  position: number;
+};
+
+export function slotDiscussionScope(
+  slug: string,
+  poolId: string,
+  category: MappoolCategory,
+  position: number,
+) {
+  return and(
+    eq(slotComments.editionSlug, slug),
+    eq(slotComments.poolId, poolId),
+    eq(slotComments.category, category),
+    eq(slotComments.position, position),
+  );
+}
+
+export function readSlotDiscussion(
+  reader: Reader,
+  slug: string,
+  poolId: string,
+  category: MappoolCategory,
+  position: number,
+) {
+  return reader
+    .select({
+      id: slotComments.id,
+      authorId: slotComments.authorId,
+      authorName: slotComments.authorName,
+      body: slotComments.body,
+      version: sql<string>`xmin::text`,
+      createdAt: slotComments.createdAt,
+    })
+    .from(slotComments)
+    .where(slotDiscussionScope(slug, poolId, category, position))
+    .orderBy(slotComments.createdAt, slotComments.id);
+}
+
+async function mappoolSlotTarget(
+  reader: Reader,
+  slug: string,
+  poolId: string,
+  categoryInput: string,
+  positionInput: number | string,
+): Promise<SlotTarget> {
+  const parsedCategory = z.enum(categories).safeParse(categoryInput);
+  const validPositionInput =
+    typeof positionInput === "string"
+      ? /^[1-9]\d{0,2}$/.test(positionInput)
+      : Number.isSafeInteger(positionInput) &&
+        positionInput >= 1 &&
+        positionInput <= 999;
+  const position = Number(positionInput);
+  if (
+    !z.uuid().safeParse(poolId).success ||
+    !parsedCategory.success ||
+    !validPositionInput
+  )
+    throw new HttpError(404, "Map slot not found.");
+  const [entry] = await reader
+    .select({
+      poolId: mappoolEntries.poolId,
+      category: mappoolEntries.category,
+      position: mappoolEntries.position,
+    })
+    .from(mappoolEntries)
+    .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
+    .where(
+      and(
+        eq(mappools.editionSlug, slug),
+        eq(mappoolEntries.poolId, poolId),
+        eq(mappoolEntries.category, parsedCategory.data),
+        eq(mappoolEntries.position, position),
+      ),
+    )
+    .limit(1);
+  if (!entry) throw new HttpError(404, "Map slot not found.");
+  return entry;
+}
+
+export async function mutateSlotDiscussion(
+  tx: Transaction,
+  actor: User,
+  slug: string,
+  target: SlotTarget,
+  command: CommentCommand,
+): Promise<SelectionReceipt> {
+  const scope = slotDiscussionScope(
+    slug,
+    target.poolId,
+    target.category,
+    target.position,
+  );
+  const owned = and(scope, eq(slotComments.authorId, actor.osuId));
+  async function originalBodyHash(commentId: string, fallback: string) {
+    const [event] = await tx
+      .select({ after: mappoolEvents.after })
+      .from(mappoolEvents)
+      .where(
+        and(
+          eq(mappoolEvents.editionSlug, slug),
+          eq(mappoolEvents.poolId, target.poolId),
+          eq(mappoolEvents.actorId, actor.osuId),
+          inArray(mappoolEvents.action, [
+            "slot_comment",
+            "slot_comment_edit",
+            "slot_comment_delete",
+          ]),
+          sql`${mappoolEvents.after}->>'commentId' = ${commentId}`,
+          sql`${mappoolEvents.after}->>'requestBodyHash' IS NOT NULL`,
+        ),
+      )
+      .limit(1);
+    return typeof event?.after.requestBodyHash === "string"
+      ? event.after.requestBodyHash
+      : bodyHash(fallback);
+  }
+
+  if (command.action !== "comment") {
+    const [current] = await tx
+      .select({
+        id: slotComments.id,
+        requestId: slotComments.requestId,
+        body: slotComments.body,
+        version: sql<string>`xmin::text`,
+      })
+      .from(slotComments)
+      .where(and(owned, eq(slotComments.id, command.commentId)))
+      .for("update");
+    if (!current) throw new HttpError(404, "Comment not found.");
+    if (current.version !== command.version)
+      throw new HttpError(
+        409,
+        "This comment has changed. Cancel and refresh before trying again.",
+      );
+    const requestBodyHash = await originalBodyHash(current.id, current.body);
+    if (command.action === "comment_edit")
+      await tx
+        .update(slotComments)
+        .set({ body: command.body })
+        .where(eq(slotComments.id, current.id));
+    else await tx.delete(slotComments).where(eq(slotComments.id, current.id));
+    await tx.insert(mappoolEvents).values({
+      editionSlug: slug,
+      poolId: target.poolId,
+      actorId: actor.osuId,
+      action:
+        command.action === "comment_edit"
+          ? "slot_comment_edit"
+          : "slot_comment_delete",
+      before: {
+        ...target,
+        commentId: current.id,
+        version: current.version,
+      },
+      after: {
+        ...target,
+        commentId: current.id,
+        requestId: current.requestId,
+        requestBodyHash,
+      },
+    });
+    return { added: 0, skipped: 0 };
+  }
+
+  const sameRequest = await tx
+    .select({ id: slotComments.id, body: slotComments.body })
+    .from(slotComments)
+    .where(and(owned, eq(slotComments.requestId, command.requestId)));
+  if (sameRequest.length) {
+    const hashes = await Promise.all(
+      sameRequest.map(({ id, body }) => originalBodyHash(id, body)),
+    );
+    if (!hashes.includes(bodyHash(command.body)))
+      throw new HttpError(
+        409,
+        "This comment request was already used. Reload the comments.",
+      );
+    return { added: 0, skipped: 1 };
+  }
+
+  const [deleted] = await tx
+    .select({ id: mappoolEvents.id })
+    .from(mappoolEvents)
+    .where(
+      and(
+        eq(mappoolEvents.editionSlug, slug),
+        eq(mappoolEvents.poolId, target.poolId),
+        eq(mappoolEvents.actorId, actor.osuId),
+        eq(mappoolEvents.action, "slot_comment_delete"),
+        sql`${mappoolEvents.after}->>'requestId' = ${command.requestId}`,
+        sql`${mappoolEvents.after}->>'category' = ${target.category}`,
+        sql`${mappoolEvents.after}->>'position' = ${String(target.position)}`,
+      ),
+    )
+    .limit(1);
+  if (deleted)
+    throw new HttpError(
+      409,
+      "This comment request was already used. Reload the comments.",
+    );
+
+  const [count] = await tx
+    .select({ value: sql<number>`count(*)::int` })
+    .from(slotComments)
+    .where(scope);
+  if (count.value >= commentLimit)
+    throw new HttpError(409, "This map slot has reached its comment limit.");
+
+  const [comment] = await tx
+    .insert(slotComments)
+    .values({
+      editionSlug: slug,
+      poolId: target.poolId,
+      category: target.category,
+      position: target.position,
+      requestId: command.requestId,
+      body: command.body,
+      authorId: actor.osuId,
+      authorName: actor.username,
+    })
+    .returning({ id: slotComments.id });
+  await tx.insert(mappoolEvents).values({
+    editionSlug: slug,
+    poolId: target.poolId,
+    actorId: actor.osuId,
+    action: "slot_comment",
+    after: {
+      ...target,
+      commentId: comment.id,
+      requestId: command.requestId,
+      requestBodyHash: bodyHash(command.body),
+    },
+  });
+  return { added: 1, skipped: 0 };
+}
+
+export async function mappoolSlotCommentCounts(
+  slug: string,
+  poolIds: string[],
+): Promise<Record<string, number>> {
+  if (!poolIds.length) return {};
+  const rows = await db()
+    .select({
+      poolId: slotComments.poolId,
+      category: slotComments.category,
+      position: slotComments.position,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(slotComments)
+    .where(
+      and(
+        eq(slotComments.editionSlug, slug),
+        inArray(slotComments.poolId, poolIds),
+      ),
+    )
+    .groupBy(slotComments.poolId, slotComments.category, slotComments.position);
+  return Object.fromEntries(
+    rows.map(({ poolId, category, position, count }) => [
+      slotDiscussionKey(poolId, category, position),
+      count,
+    ]),
+  );
+}
+
+export async function mappoolSlotRecentComments(
+  slug: string,
+  poolIds: string[],
+): Promise<Record<string, DraftMapRecentComment[]>> {
+  if (!poolIds.length) return {};
+  const rows = await db()
+    .select({
+      id: slotComments.id,
+      poolId: slotComments.poolId,
+      category: slotComments.category,
+      position: slotComments.position,
+      authorId: slotComments.authorId,
+      authorName: slotComments.authorName,
+      body: slotComments.body,
+      createdAt: slotComments.createdAt,
+    })
+    .from(slotComments)
+    .where(
+      and(
+        eq(slotComments.editionSlug, slug),
+        inArray(slotComments.poolId, poolIds),
+      ),
+    )
+    .orderBy(desc(slotComments.createdAt), desc(slotComments.id));
+  const recent: Record<string, DraftMapRecentComment[]> = {};
+  for (const row of rows) {
+    const key = slotDiscussionKey(row.poolId, row.category, row.position);
+    const list = recent[key] ?? [];
+    if (list.length < 2) {
+      list.push({
+        id: row.id,
+        authorId: row.authorId,
+        authorName: row.authorName,
+        body: row.body,
+        createdAt: row.createdAt,
+      });
+      recent[key] = list;
+    }
+  }
+  return recent;
+}
+
+export async function mappoolSlotComments(
+  actor: User,
+  slug: string,
+  poolId: string,
+  category: string,
+  position: number | string,
+) {
+  if (remoteMode()) throw new HttpError(404, "Map slot not found.");
+  return db().transaction(
+    async (tx) => {
+      await assertReadCapability(actor, "select_mappools", slug, tx);
+      const target = await mappoolSlotTarget(
+        tx,
+        slug,
+        poolId,
+        category,
+        position,
+      );
+      return readSlotDiscussion(
+        tx,
+        slug,
+        target.poolId,
+        target.category,
+        target.position,
+      );
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+}
+
+export async function changeMappoolSlotComments(
+  actor: User,
+  slug: string,
+  poolId: string,
+  category: string,
+  position: number | string,
+  input: unknown,
+) {
+  await assertCapability(actor, "select_mappools", slug);
+  const command = draftMapCommentInput.safeParse(input);
+  if (!command.success)
+    throw new HttpError(400, "Enter a valid selection workbench change.");
+  return db().transaction(async (tx) => {
+    await tx
+      .select({ slug: editionState.slug })
+      .from(editionState)
+      .where(eq(editionState.slug, slug))
+      .for("update");
+    await assertCapability(actor, "select_mappools", slug, tx);
+    await assertOperationalEdition(slug, tx);
+    const target = await mappoolSlotTarget(
+      tx,
+      slug,
+      poolId,
+      category,
+      position,
+    );
+    return mutateSlotDiscussion(tx, actor, slug, target, command.data);
   });
 }

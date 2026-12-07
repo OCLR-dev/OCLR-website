@@ -549,3 +549,31 @@ export const changeDraftMappoolDiscussionWrite = {
     "src/components/mappool-discussion-panel.tsx",
   ],
 } as const satisfies WriteApiOperation;
+
+export const changeMappoolSlotDiscussionWrite = {
+  ...browserPost,
+  id: "changeMappoolSlotDiscussion",
+  path: `${editionPath}/mappools/pools/{poolId}/slots/{category}/{position}/comments`,
+  parameters: {
+    poolId: z.uuid(),
+    category: z.enum(categories),
+    position: z.string().regex(/^[1-9]\d{0,2}$/),
+  },
+  maxBodyBytes: defaultJsonBodyLimit,
+  request: draftMapCommentInput,
+  summary: "Comment on a slot in a managed mappool",
+  description:
+    "Requires select_mappools and a saved slot in the edition mappool. Slot comments stay attached to the edition, pool, category and position when the beatmap in the slot changes. Authors can edit and delete their own comments using the current version.",
+  successDescription: "Counts for the completed change.",
+  response: selectionReceipt,
+  errors: {
+    ...lookupErrors,
+    400: "Invalid comment command.",
+    404: "The slot or owned comment was not found.",
+    409: "A stale version, archive lock, comment limit or request ID conflict prevents the change.",
+  },
+  consumers: [
+    "src/components/draft-mappool-discussion.tsx",
+    "src/components/mappool-discussion-panel.tsx",
+  ],
+} as const satisfies WriteApiOperation;
