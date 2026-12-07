@@ -158,13 +158,10 @@ test.describe("published mappool mainsheet", () => {
       "Base values",
     );
     const hdRow = sheet.locator(`#pool-${poolId}-maps-HD tr`).first();
-    await expect(hdRow.locator(".mappool-base-sr").first()).toContainText(
-      "4.13",
-    );
     const toggle = page.getByRole("switch", {
       name: "Enable modded difficulty",
     });
-    await toggle.check();
+    await expect(toggle).toBeChecked();
     await expect(hdRow.locator(".mappool-base-sr").first()).toContainText(
       "4.25",
     );
@@ -172,6 +169,14 @@ test.describe("published mappool mainsheet", () => {
     await expect(
       sheet.locator(`#pool-${poolId}-maps-HD tr`).nth(1),
     ).toContainText("Not calculated");
+    await toggle.uncheck();
+    await expect(hdRow.locator(".mappool-base-sr").first()).toContainText(
+      "4.13",
+    );
+    await toggle.check();
+    await expect(hdRow.locator(".mappool-base-sr").first()).toContainText(
+      "4.25",
+    );
 
     await expect(sheet.locator(".mappool-category-links")).toHaveCount(0);
     const modFilter = page.getByRole("tablist", {

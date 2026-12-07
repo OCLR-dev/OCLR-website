@@ -1231,15 +1231,28 @@ export const mappoolReviews = pgTable(
   ],
 );
 
-export const mappoolEntrySuggesters = pgTable("mappool_entry_suggesters", {
-  entryId: uuid("entry_id")
-    .primaryKey()
-    .references(() => mappoolEntries.id, { onDelete: "cascade" }),
-  osuId: bigint("osu_id", { mode: "number" }).notNull(),
-  username: text("username").notNull(),
-  // Retain the original attribution if the private candidate is later removed.
-  candidateId: uuid("candidate_id"),
-});
+export const mappoolEntrySuggesters = pgTable(
+  "mappool_entry_suggesters",
+  {
+    entryId: uuid("entry_id")
+      .primaryKey()
+      .references(() => mappoolEntries.id, { onDelete: "cascade" }),
+    osuId: bigint("osu_id", { mode: "number" }),
+    username: text("username").notNull(),
+    // Retain the original attribution if the private candidate is later removed.
+    candidateId: uuid("candidate_id"),
+  },
+  (t) => [
+    check(
+      "mappool_entry_suggester_username",
+      sql`char_length(btrim(${t.username})) BETWEEN 1 AND 80`,
+    ),
+    check(
+      "mappool_entry_suggester_candidate_requires_osu",
+      sql`${t.candidateId} IS NULL OR ${t.osuId} IS NOT NULL`,
+    ),
+  ],
+);
 export const mappoolBeatmapCache = pgTable("mappool_beatmap_cache", {
   entryId: uuid("entry_id")
     .primaryKey()
