@@ -240,6 +240,10 @@ const mappoolRequest = z.discriminatedUnion("action", [
           source: z.literal("workbench"),
           candidateId: z.uuid(),
         }),
+        z.strictObject({
+          source: z.literal("manual"),
+          username: z.string().trim().min(1).max(80),
+        }),
       ])
       .nullable(),
   }),
@@ -521,7 +525,7 @@ export const changeMappoolWrite = {
   request: mappoolRequest,
   summary: "Manage rounds and official mappools",
   description:
-    "Requires manage_mappools and explicit confirmation. Existing pool and round edits check their current version. Batch imports resolve slots from the pasted text and load official metadata before saving. A null category requires an explicit slot per map. When preview rows are supplied, the slots and official metadata fingerprints must still match. Historical imports check the source fingerprint. Publication and map edits enforce the current pool and fixture locks. Exhibition pools can change public visibility even after a completed fixture locks their maps. A Mappack download URL can be saved before or after publication. A Showcase recording URL requires a published pool. Both links can be updated on pools locked by completed fixtures. Private suggester attribution uses a current Mappooler or a workbench candidate for the same edition and beatmap. Selection locking and Showcase access require configure_tournament. Grants apply to one eligible Streamer and the confirmed, locked, unpublished pool version. Replay access starts disabled and can be changed on an existing grant.",
+    "Requires manage_mappools and explicit confirmation. Existing pool and round edits check their current version. Batch imports resolve slots from the pasted text and load official metadata before saving. A null category requires an explicit slot per map. When preview rows are supplied, the slots and official metadata fingerprints must still match. Historical imports check the source fingerprint. Publication and map edits enforce the current pool and fixture locks. Exhibition pools can change public visibility even after a completed fixture locks their maps. A Mappack download URL can be saved before or after publication. A Showcase recording URL requires a published pool. Both links can be updated on pools locked by completed fixtures. Private suggester attribution uses a current Mappooler, a workbench candidate for the same edition and beatmap, or a manually entered name. Selection locking and Showcase access require configure_tournament. Grants apply to one eligible Streamer and the confirmed, locked, unpublished pool version. Replay access starts disabled and can be changed on an existing grant.",
   successDescription: "The current staff mappool workspace.",
   response: { readResource: "mappoolWorkspace" },
   errors: {

@@ -394,20 +394,35 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       { ...player, candidateId: candidate.id },
     ]);
     await mappoolCommand(mapper, edition.slug, {
+      ...change,
+      expectedVersion: 3,
+      suggester: { source: "manual", username: "  Guest Mapper  " },
+    });
+    expect((await editor())?.saved).toMatchObject([
+      { osuId: null, username: "Guest Mapper", candidateId: null },
+    ]);
+    expect((await auditEvents()).at(-1)).toMatchObject({
+      action: "entry_suggester_set",
+      before: { suggester: { ...player, candidateId: candidate.id } },
+      after: {
+        suggester: { osuId: null, username: "Guest Mapper", candidateId: null },
+      },
+    });
+    await mappoolCommand(mapper, edition.slug, {
       ...confirm,
       action: "pool_publish",
       poolId: pool.id,
-      expectedVersion: 3,
+      expectedVersion: 4,
       published: true,
     });
-    expect(JSON.stringify(await publicMappools(edition.slug))).not.toContain(
-      player.username,
-    );
+    const publicJson = JSON.stringify(await publicMappools(edition.slug));
+    expect(publicJson).not.toContain(player.username);
+    expect(publicJson).not.toContain("Guest Mapper");
     expect(
       await mappoolSuggesterEditorData(referee, edition.slug, [entry]),
     ).toBeNull();
     const replacement = await mappoolCommand(mapper, edition.slug, {
-      ...add(pool.id, 4, 1, "NM", "124"),
+      ...add(pool.id, 5, 1, "NM", "124"),
       entryId: entry.id,
     });
     expect(

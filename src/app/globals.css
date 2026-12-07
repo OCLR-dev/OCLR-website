@@ -7159,6 +7159,55 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .mappool-suggester-dialog {
   width: min(30rem, calc(100% - 2rem));
 }
+.mappool-suggester-card {
+  display: grid;
+  gap: 0.75rem;
+}
+.mappool-suggester-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 0.58rem;
+  border: 1px solid var(--site-border, var(--color-border));
+  background: var(--site-raised, var(--color-raised));
+}
+html .themed-site .mappool-suggester-mode button {
+  min-height: 2rem;
+  height: 2rem;
+  min-block-size: 2rem;
+  padding: 0 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.42rem;
+  background: transparent;
+  color: var(--site-muted, var(--color-muted));
+  font-size: var(--text-label, 0.8125rem);
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+html .themed-site .mappool-suggester-mode button[aria-pressed="true"] {
+  border-color: var(--site-border, var(--color-border));
+  background: var(--site-surface, var(--color-surface));
+  color: var(--site-accent-strong, var(--site-accent, var(--color-accent)));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+.mappool-suggester-footer {
+  justify-content: space-between;
+}
+.mappool-suggester-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+@media (pointer: coarse) {
+  html .themed-site .mappool-suggester-mode button {
+    min-height: 2.75rem;
+    height: auto;
+    min-block-size: 2.75rem;
+  }
+}
 .replay-dialog,
 .mappool-cache-dialog {
   width: min(43rem, calc(100% - 2rem));

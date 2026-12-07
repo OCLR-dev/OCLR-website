@@ -64,7 +64,7 @@ export function MappoolBrowser({
   });
   const view = useMappoolView(pool.id);
   const [choice, setChoice] = useState<DifficultyChoice>({
-    adjusted: false,
+    adjusted: true,
     fm: "",
   });
   const difficulty = (e: Entry) =>

@@ -159,6 +159,15 @@ export async function setMappoolEntrySuggester(
       osuId: candidate.osuId,
       username: candidate.username,
     };
+  } else if (suggester?.source === "manual") {
+    const username = suggester.username.trim();
+    if (!username || username.length > 80)
+      throw new HttpError(400, "Enter a suggester name.");
+    next = {
+      osuId: null,
+      username,
+      candidateId: null,
+    };
   }
 
   const [previous] = await tx
@@ -166,9 +175,9 @@ export async function setMappoolEntrySuggester(
     .from(mappoolEntrySuggesters)
     .where(eq(mappoolEntrySuggesters.entryId, entryId));
   if (
-    previous?.osuId === next?.osuId &&
+    (previous?.osuId ?? null) === (next?.osuId ?? null) &&
     previous?.username === next?.username &&
-    previous?.candidateId === next?.candidateId
+    (previous?.candidateId ?? null) === (next?.candidateId ?? null)
   )
     return;
   if (next)

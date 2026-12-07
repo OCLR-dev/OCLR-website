@@ -1,0 +1,3 @@
+ALTER TABLE "mappool_entry_suggesters" ALTER COLUMN "osu_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "mappool_entry_suggesters" ADD CONSTRAINT "mappool_entry_suggester_username" CHECK (char_length(btrim("mappool_entry_suggesters"."username")) BETWEEN 1 AND 80);--> statement-breakpoint
+ALTER TABLE "mappool_entry_suggesters" ADD CONSTRAINT "mappool_entry_suggester_candidate_requires_osu" CHECK ("mappool_entry_suggesters"."candidate_id" IS NULL OR "mappool_entry_suggesters"."osu_id" IS NOT NULL);

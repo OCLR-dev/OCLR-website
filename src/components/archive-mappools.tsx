@@ -101,7 +101,7 @@ export function ArchiveMappools({
     dir: "desc",
   });
   const [choice, setChoice] = useState<DifficultyChoice>({
-    adjusted: false,
+    adjusted: true,
     fm: "",
   });
   const replayAction = (map: MapEntry) => (

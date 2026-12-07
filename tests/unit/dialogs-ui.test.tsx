@@ -96,6 +96,23 @@ describe("unified OCLR dialog UI", () => {
           candidates={[]}
         />,
       ),
+      renderToStaticMarkup(
+        <MappoolSuggester
+          url="/api/admin/tournaments/s11/mappools"
+          poolId="pool-1"
+          version={1}
+          entryId="entry-1"
+          disabled={false}
+          mappoolers={[{ osuId: 101, username: "MapperA" }]}
+          candidates={[]}
+          saved={{
+            entryId: "entry-1",
+            osuId: null,
+            username: "Guest Mapper",
+            candidateId: null,
+          }}
+        />,
+      ),
       renderToStaticMarkup(<PlayerRatingImport />),
       renderToStaticMarkup(
         <ManualRegistration
@@ -167,6 +184,12 @@ describe("unified OCLR dialog UI", () => {
       // Header X is the sole Close button so role queries stay unambiguous.
       expect(html).not.toContain(">Close<");
     }
+
+    const manualSuggesterHtml = dialogs[1];
+    expect(manualSuggesterHtml).toContain(">Choose from list<");
+    expect(manualSuggesterHtml).toContain(">Enter manually<");
+    expect(manualSuggesterHtml).toContain('value="Guest Mapper"');
+    expect(manualSuggesterHtml).toContain(">Clear suggester<");
   });
 
   it("renders SignedMessageBoard in pinned review drawer mode", () => {

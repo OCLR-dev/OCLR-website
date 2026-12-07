@@ -702,11 +702,15 @@ test("difficulty choices stay consistent across native/archive cards, tables and
       `/public-mappools?difficulty&appearance=skyline-pop&${archive ? "archive" : "detail"}`,
     );
     const summary = page.locator(".pool-summary");
-    if (!archive) await expect(summary).toContainText("6 ★ average base SR");
     const toggle = page.getByRole("switch", {
       name: "Enable modded difficulty",
     });
+    await expect(toggle).toBeChecked();
+    if (!archive) await expect(summary).toContainText("6.25 ★ average modded SR");
     await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).not.toBeChecked();
+    if (!archive) await expect(summary).toContainText("6 ★ average base SR");
     await page.keyboard.press("Space");
     await expect(toggle).toBeChecked();
     if (!archive) await expect(summary).toContainText("6.25 ★ average modded SR");
@@ -828,7 +832,7 @@ test("missing official snapshots do not erase known native or recorded historica
     const toggle = page.getByRole("switch", {
       name: "Enable modded difficulty",
     });
-    await toggle.check();
+    await expect(toggle).toBeChecked();
     if (!archive) await expect(page.locator(".pool-summary")).not.toContainText("★");
     const dt = page.locator('.map-browse-card[data-category="DT"]');
     await expect(dt.locator(".map-card-values")).toContainText("270");
