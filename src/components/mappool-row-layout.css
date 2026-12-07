@@ -1,0 +1,15 @@
+/* Shared column-width rules for two-zone beatmap rows in both
+ * Admin Mappools (/admin/tournaments/[edition]/mappools) and
+ * Map Selection Workbench (/admin/tournaments/[edition]/mappool-workbench).
+ * Narrows the left beatmap sheet and widens the right comment tray consistently,
+ * then collapses to a single vertical column on narrow screens. */
+:root {
+  --mappool-row-split-columns: minmax(0, 1fr) minmax(0, min(42%, 30rem));
+  --mappool-row-stacked-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 900px) {
+  :root {
+    --mappool-row-split-columns: var(--mappool-row-stacked-columns);
+  }
+}

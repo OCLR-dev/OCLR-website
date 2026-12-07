@@ -46,6 +46,7 @@ import {
   type BidPreviewState,
 } from "./comment-bid-preview";
 import { DiscussionDrawer, request, Stamp } from "./mappool-discussion-panel";
+import "./mappool-row-layout.css";
 import styles from "./mappool-workbench.module.css";
 
 type Candidate = SelectionWorkspace["candidates"][number];
