@@ -431,58 +431,62 @@ export function PlayerDirectoryTools({
             ))}
           </div>
         )}
-        {(!hideStatus || canClear) && (
-          <div className={styles.status}>
-            {!hideStatus && (
-              <p
-                className="muted"
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-              >
-                {waitingForRating
-                  ? tr("Loading o!TR ratings…")
-                  : `${rows.length} / ${total} ${tr("Players")}`}
-              </p>
+        {(!hideStatus || canClear || active.length > 0) && (
+          <div className={styles.footer}>
+            {active.length > 0 && (
+              <ul className={styles.applied} aria-label={tr("Applied filters")}>
+                {active.map((key) => (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      className={`secondary ${styles.appliedPill}`}
+                      onClick={() =>
+                        update({ [key]: key === "sort" ? "default" : "" })
+                      }
+                    >
+                      {
+                        {
+                          q: tr("Search players"),
+                          team: tr("Team"),
+                          role: tr("Role"),
+                          sort: tr("Sort players"),
+                          ...rangeLabels,
+                        }[key]
+                      }
+                      {`: ${key === "sort" ? (labels[state.sort as keyof typeof labels] ?? state.sort) : key === "team" ? teamLabels.get(state.team) : key === "role" ? roleLabel(state.role) : state[key]}`}{" "}
+                      <span aria-hidden="true">×</span>
+                      <span className="sr-only"> {tr("Remove filter")}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-            {canClear && (
-              <button
-                type="button"
-                className={`secondary ${styles.clearBtn}`}
-                onClick={reset}
-              >
-                {tr("Clear filters")}
-              </button>
+            {(!hideStatus || canClear) && (
+              <div className={styles.status}>
+                {!hideStatus && (
+                  <p
+                    className="muted"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    {waitingForRating
+                      ? tr("Loading o!TR ratings…")
+                      : `${rows.length} / ${total} ${tr("Players")}`}
+                  </p>
+                )}
+                {canClear && (
+                  <button
+                    type="button"
+                    className={`secondary ${styles.clearBtn}`}
+                    onClick={reset}
+                  >
+                    {tr("Clear filters")}
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-        {active.length > 0 && (
-          <ul className={styles.applied} aria-label={tr("Applied filters")}>
-            {active.map((key) => (
-              <li key={key}>
-                <button
-                  type="button"
-                  className={`secondary ${styles.appliedPill}`}
-                  onClick={() =>
-                    update({ [key]: key === "sort" ? "default" : "" })
-                  }
-                >
-                  {
-                    {
-                      q: tr("Search players"),
-                      team: tr("Team"),
-                      role: tr("Role"),
-                      sort: tr("Sort players"),
-                      ...rangeLabels,
-                    }[key]
-                  }
-                  {`: ${key === "sort" ? (labels[state.sort as keyof typeof labels] ?? state.sort) : key === "team" ? teamLabels.get(state.team) : key === "role" ? roleLabel(state.role) : state[key]}`}{" "}
-                  <span aria-hidden="true">×</span>
-                  <span className="sr-only"> {tr("Remove filter")}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
         )}
       </div>
       {grouping && (
