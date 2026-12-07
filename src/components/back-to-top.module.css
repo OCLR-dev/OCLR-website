@@ -1,0 +1,153 @@
+/* ==========================================================================
+   Site-Wide Back-to-Top Floating Action Button
+   Coordinates vertically below Ask Liru in the bottom-right corner.
+   ========================================================================== */
+
+button.backToTop.backToTop {
+  --btt-size: 46px;
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--btt-size);
+  min-width: var(--btt-size);
+  height: var(--btt-size);
+  min-height: var(--btt-size);
+  padding: 0;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--site-raised, var(--site-surface)) 92%,
+    transparent
+  );
+  backdrop-filter: blur(10px);
+  color: var(--site-secondary-text, var(--site-foreground));
+  box-shadow: 0 8px 24px var(--site-shadow, rgba(24, 18, 31, 0.18));
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px) scale(0.92);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    visibility 180ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+button.backToTop.backToTop[data-back-to-top="visible"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+button.backToTop.backToTop:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  box-shadow: 0 10px 28px var(--site-shadow, rgba(24, 18, 31, 0.22));
+  transform: none;
+}
+
+button.backToTop.backToTop:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 3px;
+}
+
+.icon {
+  display: block;
+  flex: none;
+  transition: transform 150ms ease;
+}
+
+button.backToTop.backToTop:is(:hover, :focus-visible) .icon {
+  transform: translateY(-1.5px);
+}
+
+.tooltip {
+  position: absolute;
+  right: calc(100% + 0.55rem);
+  top: 50%;
+  transform: translateY(-50%) translateX(4px);
+  padding: 0.26rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  box-shadow: 0 6px 18px var(--site-shadow, rgba(24, 18, 31, 0.18));
+  font-size: var(--text-label, 0.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.backToTop.backToTop[data-back-to-top="visible"]:is(
+      :hover,
+      :focus-visible
+    )
+    .tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+@media (max-width: 640px) {
+  button.backToTop.backToTop {
+    --btt-size: 3.25rem;
+  }
+
+  .tooltip {
+    display: none;
+  }
+}
+
+@media (width > 760px) {
+  :global(.site-shell):has(> [data-back-to-top]) > :global(.site-footer) {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+:global(body:has([data-broadcast])) button.backToTop.backToTop {
+  display: none;
+}
+
+@media print {
+  button.backToTop.backToTop {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.backToTop.backToTop,
+  .icon,
+  .tooltip {
+    transition: none;
+  }
+
+  button.backToTop.backToTop,
+  button.backToTop.backToTop:is(:hover, :focus-visible) .icon {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  button.backToTop.backToTop {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+}
