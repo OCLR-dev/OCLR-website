@@ -1163,6 +1163,13 @@
       "when": 1796649971087,
       "tag": "0165_mappool_manual_suggester",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1796664825945,
+      "tag": "0166_player_leaderboard_class_indices",
+      "breakpoints": true
     }
   ]
 }

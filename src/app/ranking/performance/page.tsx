@@ -74,6 +74,15 @@ function positionsFor(
   return positions;
 }
 
+/** Saved rows from older backends omit all three indices. */
+function hasClassIndices(row: PlayerLeaderboardRow) {
+  return (
+    row.eraIndex !== undefined ||
+    row.draIndex !== undefined ||
+    row.rwsIndex !== undefined
+  );
+}
+
 /** Build the card props for every ranked row, using the bulk saved artwork. */
 async function rankCards(
   rows: PlayerLeaderboardRow[],
@@ -119,6 +128,13 @@ async function rankCards(
       mraPosition: mraPositions.get(row.osuId) ?? 0.5,
       statPositions,
       classification: row.classification,
+      classIndices: hasClassIndices(row)
+        ? {
+            eraIndex: row.eraIndex ?? null,
+            draIndex: row.draIndex ?? null,
+            rwsIndex: row.rwsIndex ?? null,
+          }
+        : null,
       avatarUrl: saved?.avatarUrl ?? null,
       coverUrl: saved?.coverUrl ?? null,
     };
@@ -202,7 +218,7 @@ async function LeaderboardContent() {
             )}
           </EmptyState>
         ) : data.players.length ? (
-          <PlayerLeaderboardCards players={cards} />
+          <PlayerLeaderboardCards players={cards} centerStatsFromType />
         ) : (
           <EmptyState title={tr("No player statistics yet")}>
             {tr(

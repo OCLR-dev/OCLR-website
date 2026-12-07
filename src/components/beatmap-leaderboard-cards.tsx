@@ -1,14 +1,24 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
+import { useLeaderboardViewControls } from "./player-leaderboard-cards";
 import {
   BeatmapRankCard,
   beatmapRankPoolLabel,
   type BeatmapRankCardData,
 } from "./beatmap-rank-card";
 import { BeatmapCover } from "./beatmap-cover";
+import { starColor } from "@/lib/beatmap-star-color";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { formatStat } from "@/lib/stat-format";
 import styles from "./player-leaderboard-cards.module.css";
 import compactStyles from "./beatmap-leaderboard-cards.module.css";
@@ -39,6 +49,8 @@ export type BeatmapLeaderboardColumn = {
 
 const DEFAULT_SORT: Sort = { key: "picks", dir: "desc" };
 const PAGE_SIZE = 50;
+// Must match `.table`'s min-width in the shared leaderboard stylesheet.
+const COMPACT_TABLE_MIN_WIDTH_REM = 75;
 
 function numericValue(map: BeatmapRankCardData, key: SortKey) {
   switch (key) {
@@ -78,6 +90,76 @@ function compareRows(left: Ranked, right: Ranked, sort: Sort) {
   return (a - b) * direction;
 }
 
+function BeatmapIdCopyButton({ beatmapId }: { beatmapId: number }) {
+  const tr = useAppTranslations();
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+
+  useEffect(() => {
+    if (copyState === "idle") return;
+    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  const feedback =
+    copyState === "copied"
+      ? tr("Beatmap ID copied.")
+      : copyState === "failed"
+        ? tr("Could not copy the beatmap ID.")
+        : "";
+
+  async function copyBid() {
+    try {
+      await copyTextToClipboard(String(beatmapId));
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={compactStyles.bidCopy}
+        title={feedback || tr("Copy beatmap ID")}
+        aria-label={`${tr("Copy beatmap ID")}: ${beatmapId}`}
+        onClick={() => void copyBid()}
+      >
+        {copyState === "copied" ? tr("Copied") : beatmapId}
+      </button>
+      <span role="status" className="sr-only">
+        {feedback}
+      </span>
+      {copyState === "failed" && (
+        <span className={compactStyles.copyError}>{feedback}</span>
+      )}
+    </>
+  );
+}
+
+/** Compact table keeps at most 20 artist characters plus an ellipsis. */
+function compactArtist(artist: string) {
+  const characters = Array.from(artist);
+  return characters.length > 23
+    ? `${characters.slice(0, 20).join("")}...`
+    : artist;
+}
+
+/** Fitted-difficulty text stays black below four stars and white above. */
+function fittedInk(stars: number | null) {
+  return stars !== null && Number.isFinite(stars) && stars >= 4
+    ? "#ffffff"
+    : "#000000";
+}
+
+/** Match the muted ink used for zero values in the other leaderboards. */
+function isZeroValue(map: BeatmapRankCardData, key: SortKey) {
+  const text = compactValue(map, key);
+  return text === "0" || text === "0%";
+}
+
 /** Keep the same precision, missing values and signed offset as the cards. */
 function compactValue(map: BeatmapRankCardData, key: SortKey) {
   const value = numericValue(map, key);
@@ -103,12 +185,38 @@ export function BeatmapLeaderboardCards({
   ariaLabel?: string;
 }) {
   const tr = useAppTranslations();
-  const [view, setView] = useState<"cards" | "compact">("cards");
+  const headingControls = useLeaderboardViewControls();
+  const [localView, setLocalView] = useState<"cards" | "compact">("cards");
+  const view = headingControls?.view ?? localView;
+  function setView(next: "cards" | "compact") {
+    if (headingControls) headingControls.setView(next);
+    else setLocalView(next);
+  }
   const [sort, setSort] = useState<Sort | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const boardRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const activeSort = sort ?? defaultSort;
   const sortDescriptionId = useId();
+
+  // Without a visitor choice, follow whether the compact table fits the board.
+  const setDefaultView = headingControls?.setDefaultView;
+  useLayoutEffect(() => {
+    if (!setDefaultView) return;
+    const board = boardRef.current;
+    if (!board) return;
+    const update = () => {
+      const rootSize =
+        Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
+        16;
+      const required = COMPACT_TABLE_MIN_WIDTH_REM * rootSize + 2;
+      setDefaultView(board.clientWidth >= required ? "compact" : "cards");
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [setDefaultView]);
 
   const columns: BeatmapLeaderboardColumn[] = providedColumns ?? [
     { key: "title", label: tr("Beatmap") },
@@ -122,10 +230,7 @@ export function BeatmapLeaderboardCards({
     { key: "averageCombo", label: tr("Average combo") },
   ];
 
-  const tableColumns: BeatmapLeaderboardColumn[] = [
-    { key: "beatmapId", label: tr("BID") },
-    ...columns.filter((column) => column.key !== "beatmapId"),
-  ];
+  const tableColumns = columns;
 
   const sorted = useMemo(() => {
     const ranked: Ranked[] = maps.map((map) => ({ map, rank: map.rank }));
@@ -180,46 +285,50 @@ export function BeatmapLeaderboardCards({
   }
 
   return (
-    <div className={styles.board}>
+    <div ref={boardRef} className={styles.board}>
       <span id={sortDescriptionId} className="sr-only" role="status">
         {activeSort.dir === "asc"
           ? tr("Sorted ascending")
           : tr("Sorted descending")}
       </span>
-      <div className={styles.viewToolbar}>
-        <div
-          className={`event-pills ${styles.viewControl}`}
-          role="group"
-          aria-label={tr("Display mode")}
-        >
-          {(["cards", "compact"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className="secondary"
-              aria-pressed={view === mode}
-              onClick={() => setView(mode)}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden="true"
-                focusable="false"
+      {!headingControls && (
+        <div className={styles.viewToolbar}>
+          <div
+            className={`event-pills ${styles.viewControl}`}
+            role="group"
+            aria-label={tr("Display mode")}
+          >
+            {(["cards", "compact"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className="secondary"
+                aria-pressed={view === mode}
+                onClick={() => setView(mode)}
               >
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <path
-                  d={mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
-                />
-              </svg>
-              {mode === "cards" ? tr("Cards") : tr("Compact table")}
-            </button>
-          ))}
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path
+                    d={
+                      mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"
+                    }
+                  />
+                </svg>
+                {mode === "cards" ? tr("Rich Card") : tr("Compact table")}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       {view === "cards" ? (
         <>
           <LeaderboardSortToolbar
@@ -278,7 +387,11 @@ export function BeatmapLeaderboardCards({
             </colgroup>
             <thead>
               <tr>
-                <th scope="col" className={styles.rankCell}>
+                <th
+                  scope="col"
+                  className={styles.rankCell}
+                  data-align="center"
+                >
                   #
                 </th>
                 {tableColumns.map((column) => {
@@ -288,6 +401,9 @@ export function BeatmapLeaderboardCards({
                       key={column.key}
                       scope="col"
                       data-column={column.key}
+                      data-align={
+                        column.key === "title" ? undefined : "center"
+                      }
                       className={
                         column.key === "title" ? styles.playerCell : undefined
                       }
@@ -322,7 +438,9 @@ export function BeatmapLeaderboardCards({
             <tbody>
               {shown.map(({ map, rank }) => (
                 <tr key={map.beatmapId}>
-                  <td className={styles.rankCell}>{rank}</td>
+                  <td className={styles.rankCell} data-align="center">
+                    {rank}
+                  </td>
                   {tableColumns.map((column) => {
                     if (column.key === "title") {
                       const poolLabel = beatmapRankPoolLabel(map, tr);
@@ -350,7 +468,7 @@ export function BeatmapLeaderboardCards({
                               >
                                 {map.artist && (
                                   <span className={compactStyles.artist}>
-                                    {map.artist} -{" "}
+                                    {compactArtist(map.artist)} -{" "}
                                   </span>
                                 )}
                                 <strong className={compactStyles.title}>
@@ -363,7 +481,13 @@ export function BeatmapLeaderboardCards({
                                   </span>
                                 )}
                               </a>
-                              <span title={poolLabel}>{poolLabel}</span>
+                              <span title={`${map.beatmapId} · ${poolLabel}`}>
+                                <BeatmapIdCopyButton
+                                  beatmapId={map.beatmapId}
+                                />
+                                {" · "}
+                                {poolLabel}
+                              </span>
                             </div>
                           </div>
                         </th>
@@ -373,19 +497,29 @@ export function BeatmapLeaderboardCards({
                       <td
                         key={column.key}
                         data-column={column.key}
+                        data-align="center"
                         data-active={activeSort.key === column.key || undefined}
+                        data-zero={
+                          isZeroValue(map, column.key) ? "true" : undefined
+                        }
+                        data-special-value={
+                          column.key === "fittedStars" ? "true" : undefined
+                        }
+                        className={
+                          column.key === "fittedStars"
+                            ? compactStyles.fittedCell
+                            : undefined
+                        }
+                        style={
+                          column.key === "fittedStars"
+                            ? {
+                                backgroundColor: starColor(map.fittedStars),
+                                color: fittedInk(map.fittedStars),
+                              }
+                            : undefined
+                        }
                       >
-                        {column.key === "beatmapId" ? (
-                          <a
-                            href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {map.beatmapId}
-                          </a>
-                        ) : (
-                          compactValue(map, column.key)
-                        )}
+                        {compactValue(map, column.key)}
                       </td>
                     );
                   })}

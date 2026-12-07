@@ -548,6 +548,12 @@ results also expose optional `firstPickTeamId` and `firstBanTeamId` from the
 referee order recorded at the published result's referee revision. Older
 backends may omit these fields.
 
+Contract 1.60.0 adds optional `eraIndex`, `draIndex` and `rwsIndex` to saved
+player-leaderboard rows. Each is a 0–1 midrank percentile (0 is best) over the
+same cross-season rating population used for player classes. The class badge
+draws them as its ERA/DRA/RWS bars; older saved-read backends omit the fields
+and their leaderboard rows keep the badge without bars.
+
 Contract 1.54.0 replaces the player-evaluation code vocabulary with the
 [current upstream names](yumu-rating.md#player-evaluation-194). The 11 base
 categories are now `BC`, `CA`, `MF`, `SP`, `WR`, `OR`, `CO`, `SU`, `LI`, `NO`

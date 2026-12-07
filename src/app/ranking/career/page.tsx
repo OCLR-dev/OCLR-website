@@ -5,8 +5,11 @@ import type {
   PlayerCareerRankCardData,
 } from "@/components/player-rank-card";
 import {
+  LeaderboardViewProvider,
+  LeaderboardViewToggle,
   PlayerLeaderboardCards,
   type LeaderboardColumn,
+  type Sort,
 } from "@/components/player-leaderboard-cards";
 import { RankingContext } from "@/components/ranking-context";
 import { getAppTranslations } from "@/i18n/server";
@@ -17,6 +20,19 @@ import { remoteMode } from "@/lib/data-source";
 import { remotePage } from "@/lib/remote-page";
 
 import styles from "../ranking-page.module.css";
+
+/** Default career order: podium finishes, then tournament and map places. */
+const CAREER_TIE_BREAKS: Sort[] = [
+  { key: "championships", dir: "desc" },
+  { key: "runnerUps", dir: "desc" },
+  { key: "thirdPlaces", dir: "desc" },
+  { key: "seasons", dir: "desc" },
+  { key: "firstPlaces", dir: "desc" },
+  { key: "secondPlaces", dir: "desc" },
+  { key: "thirdPlaceMaps", dir: "desc" },
+  { key: "mapsWon", dir: "desc" },
+  { key: "mapsLost", dir: "desc" },
+];
 
 /** Value used to rank each career stat; percentages are displayed as 0-100. */
 const CAREER_ACCESSORS: Record<
@@ -123,23 +139,28 @@ async function CareerContent() {
   const data = await careerLeaderboard();
   const cards = await rankCards(data.players);
   const columns: LeaderboardColumn[] = [
-    { key: "uid", label: "#" },
+    { key: "uid", label: "#", tableHidden: true },
     { key: "player", label: tr("Player") },
-    { key: "pp", label: tr("pp") },
-    { key: "type", label: tr("type") },
+    {
+      key: "pp",
+      label: tr("pp"),
+      tableHidden: true,
+      inlineWithPlayer: true,
+    },
+    { key: "type", label: tr("type"), classBadge: true },
     {
       key: "championships",
-      label: tr("Championships"),
+      label: tr("Champion"),
       trophy: "champion",
     },
     {
       key: "runnerUps",
-      label: tr("Runner-up finishes"),
+      label: tr("Runner-up"),
       trophy: "runnerUp",
     },
     {
       key: "thirdPlaces",
-      label: tr("Third-place finishes"),
+      label: tr("Third place"),
       trophy: "third",
     },
     { key: "seasons", label: tr("Tournament appearances") },
@@ -153,65 +174,80 @@ async function CareerContent() {
     { key: "longestWinStreak", label: tr("Longest win streak") },
   ];
   return (
-    <div className={`container page ${styles.page}`}>
-      <RankingContext current="career" />
-      <PageHeading
-        title={tr("Career leaderboard")}
-        info={
-          <InfoHint label={tr("Explanation")}>
-            <p className="muted small">
-              {tr(
-                "Championships, runner-up and third place follow each edition's published final placements. Map places rank every counted score on the map.",
+    <LeaderboardViewProvider>
+      <div className={`container page ${styles.page} ${styles.performance}`}>
+        <RankingContext current="career" />
+        <PageHeading
+          title={tr("Career leaderboard")}
+          info={
+            <>
+              <InfoHint label={tr("Explanation")}>
+                <p className="muted small">
+                  {tr(
+                    "Championships, runner-up and third place follow each edition's published final placements. Map places rank every counted score on the map.",
+                  )}
+                </p>
+                <p className="muted small">
+                  {tr(
+                    "Maps won, maps lost and map win rate follow the map result for the player's team. Average accuracy only includes counted maps with a recorded accuracy.",
+                  )}
+                </p>
+                <p className="muted small">
+                  {tr(
+                    "Tournament appearances count editions with a published roster. Longest win streak counts consecutive series wins across editions.",
+                  )}
+                </p>
+              </InfoHint>
+              {data.state === "ready" && data.players.length > 0 && (
+                <LeaderboardViewToggle className={styles.headingView} />
               )}
-            </p>
-            <p className="muted small">
+            </>
+          }
+        >
+          <span className={`small ${styles.summary}`}>
+            <span>
               {tr(
-                "Maps won, maps lost and map win rate follow the map result for the player's team. Average accuracy only includes counted maps with a recorded accuracy.",
+                "Tournament and map career totals built from published results.",
               )}
-            </p>
-            <p className="muted small">
-              {tr(
-                "Tournament appearances count editions with a published roster. Longest win streak counts consecutive series wins across editions.",
-              )}
-            </p>
-          </InfoHint>
-        }
-      >
-        {tr("Tournament and map career totals built from published results.")}
-      </PageHeading>
-      {data.state === "ready" && (
-        <p className="muted small">
-          {tr("{value0} players · {value1} editions", {
-            value0: data.players.length,
-            value1: data.editions,
-          })}
-          {data.unavailableEditions.length > 0 &&
-            ` · ${tr("{value0} editions unavailable", {
-              value0: data.unavailableEditions.length,
-            })}`}
-        </p>
-      )}
-      {data.state === "pending" ? (
-        <EmptyState title={tr("Leaderboard calculation pending")}>
-          {tr(
-            "The leaderboard is calculated in the background. Please check again shortly.",
-          )}
-        </EmptyState>
-      ) : data.players.length ? (
-        <PlayerLeaderboardCards
-          players={cards}
-          columns={columns}
-          defaultSort={{ key: "championships", dir: "desc" }}
-          ariaLabel={tr("Career leaderboard")}
-        />
-      ) : (
-        <EmptyState title={tr("No career statistics yet")}>
-          {tr(
-            "The career ranking appears after a season publishes its rosters and match statistics.",
-          )}
-        </EmptyState>
-      )}
-    </div>
+            </span>
+            {data.state === "ready" && (
+              <span className={styles.summaryStats}>
+                {tr("{value0} players · {value1} editions", {
+                  value0: data.players.length,
+                  value1: data.editions,
+                })}
+                {data.unavailableEditions.length > 0 &&
+                  ` · ${tr("{value0} editions unavailable", {
+                    value0: data.unavailableEditions.length,
+                  })}`}
+              </span>
+            )}
+          </span>
+        </PageHeading>
+        {data.state === "pending" ? (
+          <EmptyState title={tr("Leaderboard calculation pending")}>
+            {tr(
+              "The leaderboard is calculated in the background. Please check again shortly.",
+            )}
+          </EmptyState>
+        ) : data.players.length ? (
+          <PlayerLeaderboardCards
+            players={cards}
+            columns={columns}
+            defaultSort={{ key: "championships", dir: "desc" }}
+            tieBreakSorts={CAREER_TIE_BREAKS}
+            ariaLabel={tr("Career leaderboard")}
+            centerStatsFromType
+          />
+        ) : (
+          <EmptyState title={tr("No career statistics yet")}>
+            {tr(
+              "The career ranking appears after a season publishes its rosters and match statistics.",
+            )}
+          </EmptyState>
+        )}
+      </div>
+    </LeaderboardViewProvider>
   );
 }
 

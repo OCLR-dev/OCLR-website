@@ -252,6 +252,9 @@ export async function projectPlayerLeaderboard(
       pp: null,
       mra,
       rws,
+      eraIndex: null,
+      draIndex: null,
+      rwsIndex: null,
       classification: null,
       wins: row.wins,
       losses: row.losses,
@@ -310,6 +313,9 @@ export async function projectPlayerLeaderboard(
     (entry, index) => (entry.rwsIndex = index),
   );
   for (const entry of ranked) {
+    entry.row.eraIndex = entry.eraIndex;
+    entry.row.draIndex = entry.draIndex;
+    entry.row.rwsIndex = entry.rwsIndex;
     entry.row.classification = classifyPlayer(
       {
         appearances: entry.rating.appearances,

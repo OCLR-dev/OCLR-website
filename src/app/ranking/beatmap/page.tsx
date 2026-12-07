@@ -5,6 +5,10 @@ import type {
   BeatmapStatKey,
 } from "@/components/beatmap-rank-card";
 import { BeatmapLeaderboardCards } from "@/components/beatmap-leaderboard-cards";
+import {
+  LeaderboardViewProvider,
+  LeaderboardViewToggle,
+} from "@/components/player-leaderboard-cards";
 import { RankingContext } from "@/components/ranking-context";
 import { getAppTranslations } from "@/i18n/server";
 import type { BeatmapLeaderboardRow } from "@/lib/ranking-snapshot-model";
@@ -167,66 +171,77 @@ async function BeatmapContent() {
   const data = await beatmapLeaderboard();
   const cards = rankCards(data.maps);
   return (
-    <div className={`container page ${styles.page}`}>
-      <RankingContext current="beatmap" />
-      <PageHeading
-        title={tr("Beatmap leaderboard")}
-        info={
-          <InfoHint label={tr("Explanation")}>
-            <p className="muted small">
-              {tr(
-                "Each row groups one beatmap across the published editions that contained it. Difficulty uses the newest published star rating.",
+    <LeaderboardViewProvider>
+      <div className={`container page ${styles.page} ${styles.performance}`}>
+        <RankingContext current="beatmap" />
+        <PageHeading
+          title={tr("Beatmap leaderboard")}
+          info={
+            <>
+              <InfoHint label={tr("Explanation")}>
+                <p className="muted small">
+                  {tr(
+                    "Each row groups one beatmap across the published editions that contained it. Difficulty uses the newest published star rating.",
+                  )}
+                </p>
+                <p className="muted small">
+                  {tr(
+                    "Picks and bans count the map's appearances in published fixtures. Plays count every counted score on the map, and the averages only include scores that recorded that value.",
+                  )}
+                </p>
+                <p className="muted small">
+                  {tr(
+                    "Fitted difficulty blends the star ranking with a guidance-score ranking, then reads the result back off the pool's star distribution. The offset is the fitted value minus the star rating; its colour ranks the positive and the negative offsets into ten shades each.",
+                  )}
+                </p>
+              </InfoHint>
+              {data.state === "ready" && data.maps.length > 0 && (
+                <LeaderboardViewToggle className={styles.headingView} />
               )}
-            </p>
-            <p className="muted small">
+            </>
+          }
+        >
+          <span className={`small ${styles.summary}`}>
+            <span>
               {tr(
-                "Picks and bans count the map's appearances in published fixtures. Plays count every counted score on the map, and the averages only include scores that recorded that value.",
+                "Beatmap difficulty, picks, bans, plays and score averages built from published mappools and match statistics.",
               )}
-            </p>
-            <p className="muted small">
-              {tr(
-                "Fitted difficulty blends the star ranking with a guidance-score ranking, then reads the result back off the pool's star distribution. The offset is the fitted value minus the star rating; its colour ranks the positive and the negative offsets into ten shades each.",
-              )}
-            </p>
-          </InfoHint>
-        }
-      >
-        {tr(
-          "Beatmap difficulty, picks, bans, plays and score averages built from published mappools and match statistics.",
+            </span>
+            {data.state === "ready" && (
+              <span className={styles.summaryStats}>
+                {tr("{value0} maps · {value1} editions", {
+                  value0: data.maps.length,
+                  value1: data.editions,
+                })}
+                {data.unavailableEditions.length > 0 &&
+                  ` · ${tr("{value0} editions unavailable", {
+                    value0: data.unavailableEditions.length,
+                  })}`}
+              </span>
+            )}
+          </span>
+        </PageHeading>
+        {data.state === "pending" ? (
+          <EmptyState title={tr("Leaderboard calculation pending")}>
+            {tr(
+              "The leaderboard is calculated in the background. Please check again shortly.",
+            )}
+          </EmptyState>
+        ) : data.maps.length ? (
+          <BeatmapLeaderboardCards
+            maps={cards}
+            defaultSort={{ key: "picks", dir: "desc" }}
+            ariaLabel={tr("Beatmap leaderboard")}
+          />
+        ) : (
+          <EmptyState title={tr("No beatmap statistics yet")}>
+            {tr(
+              "The beatmap ranking appears after a season publishes its mappools and match statistics.",
+            )}
+          </EmptyState>
         )}
-      </PageHeading>
-      {data.state === "ready" && (
-        <p className="muted small">
-          {tr("{value0} maps · {value1} editions", {
-            value0: data.maps.length,
-            value1: data.editions,
-          })}
-          {data.unavailableEditions.length > 0 &&
-            ` · ${tr("{value0} editions unavailable", {
-              value0: data.unavailableEditions.length,
-            })}`}
-        </p>
-      )}
-      {data.state === "pending" ? (
-        <EmptyState title={tr("Leaderboard calculation pending")}>
-          {tr(
-            "The leaderboard is calculated in the background. Please check again shortly.",
-          )}
-        </EmptyState>
-      ) : data.maps.length ? (
-        <BeatmapLeaderboardCards
-          maps={cards}
-          defaultSort={{ key: "picks", dir: "desc" }}
-          ariaLabel={tr("Beatmap leaderboard")}
-        />
-      ) : (
-        <EmptyState title={tr("No beatmap statistics yet")}>
-          {tr(
-            "The beatmap ranking appears after a season publishes its mappools and match statistics.",
-          )}
-        </EmptyState>
-      )}
-    </div>
+      </div>
+    </LeaderboardViewProvider>
   );
 }
 

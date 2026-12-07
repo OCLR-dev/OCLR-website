@@ -155,7 +155,7 @@ export function MappoolViewToggle({
                 d={value === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
               />
             </svg>
-            {value === "cards" ? tr("Map cards") : tr("Compact table")}
+            {value === "cards" ? tr("Rich Card") : tr("Compact table")}
           </button>
         );
       })}

@@ -236,6 +236,11 @@ export type ClassifiablePlayer = Pick<
   PlayerRating,
   "appearances" | "eraIndex" | "draIndex" | "rwsIndex"
 >;
+/** The three midrank inputs (0 best, 1 worst) drawn as badge bars. */
+export type PlayerClassIndices = Pick<
+  PlayerRating,
+  "eraIndex" | "draIndex" | "rwsIndex"
+>;
 export function classifyPlayer(
   p: ClassifiablePlayer,
   playerCount: number,

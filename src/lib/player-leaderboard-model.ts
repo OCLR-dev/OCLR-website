@@ -26,6 +26,10 @@ const leaderboardRow = z.strictObject({
   pp: nullableNumber,
   mra: z.number(),
   rws: nullableNumber,
+  /** Midrank percentiles (0 best, 1 worst) shown by the class badge bars. */
+  eraIndex: nullableNumber.optional(),
+  draIndex: nullableNumber.optional(),
+  rwsIndex: nullableNumber.optional(),
   classification: z.union([z.null(), playerClassificationReadContract]),
   wins: z.number(),
   losses: z.number(),

@@ -2,12 +2,15 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import Link from "next/link";
@@ -17,7 +20,9 @@ import { playerClassLabels } from "@/lib/player-class-labels";
 import { formatStat } from "@/lib/stat-format";
 import { Avatar } from "./avatar";
 import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
+import { PlayerClassBadge } from "./player-class-badge";
 import { classRules, type PlayerClass } from "@/lib/player-class";
+import { TROPHY_STOPS } from "@/lib/rank-colors";
 import {
   PlayerRankCard,
   type PlayerCareerRankCardData,
@@ -67,6 +72,12 @@ export type LeaderboardColumn = {
   key: SortKey;
   label: string;
   trophy?: "champion" | "runnerUp" | "third";
+  /** Keep the sort control on cards but drop the column from the compact table. */
+  tableHidden?: boolean;
+  /** Show the value on a second line under the player name in the table. */
+  inlineWithPlayer?: boolean;
+  /** Render the type column as the shared player class badge. */
+  classBadge?: boolean;
 };
 
 type AnyRankCardData = PlayerRankCardData | PlayerCareerRankCardData;
@@ -75,7 +86,10 @@ export type LeaderboardView = "cards" | "compact";
 
 type LeaderboardViewControls = {
   view: LeaderboardView;
+  /** A visitor choice; it overrides the responsive default from then on. */
   setView: (view: LeaderboardView) => void;
+  /** Applies the default measured by the board until the visitor chooses. */
+  setDefaultView: (view: LeaderboardView) => void;
 };
 
 const LeaderboardViewContext = createContext<LeaderboardViewControls | null>(
@@ -87,10 +101,19 @@ const LeaderboardViewContext = createContext<LeaderboardViewControls | null>(
  * board below keeps reading the same choice.
  */
 export function LeaderboardViewProvider({ children }: { children: ReactNode }) {
-  const [view, setView] = useState<LeaderboardView>("cards");
+  const [view, setViewState] = useState<LeaderboardView>("cards");
+  const pinned = useRef(false);
+  const setView = useCallback((next: LeaderboardView) => {
+    pinned.current = true;
+    setViewState(next);
+  }, []);
+  const setDefaultView = useCallback((next: LeaderboardView) => {
+    if (pinned.current) return;
+    setViewState(next);
+  }, []);
   const controls = useMemo<LeaderboardViewControls>(
-    () => ({ view, setView }),
-    [view],
+    () => ({ view, setView, setDefaultView }),
+    [view, setView, setDefaultView],
   );
   return (
     <LeaderboardViewContext value={controls}>{children}</LeaderboardViewContext>
@@ -102,7 +125,7 @@ function LeaderboardViewControl({
   setView,
   className,
   highlightActive = false,
-}: LeaderboardViewControls & {
+}: Pick<LeaderboardViewControls, "view" | "setView"> & {
   className?: string;
   highlightActive?: boolean;
 }) {
@@ -138,11 +161,16 @@ function LeaderboardViewControl({
               d={mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
             />
           </svg>
-          {mode === "cards" ? tr("Cards") : tr("Compact table")}
+          {mode === "cards" ? tr("Rich Card") : tr("Compact table")}
         </button>
       ))}
     </div>
   );
+}
+
+/** Read the page-level display switch from a view provider. */
+export function useLeaderboardViewControls() {
+  return useContext(LeaderboardViewContext);
 }
 
 /** Heading-level display switch; renders only inside a view provider. */
@@ -151,7 +179,8 @@ export function LeaderboardViewToggle({ className }: { className?: string }) {
   if (!controls) return null;
   return (
     <LeaderboardViewControl
-      {...controls}
+      view={controls.view}
+      setView={controls.setView}
       className={className}
       highlightActive
     />
@@ -210,6 +239,9 @@ function UidCopyButton({ osuId }: { osuId: number }) {
 // The list starts on MRA descending; that is also how the table ranks players.
 const DEFAULT_SORT: Sort = { key: "mra", dir: "desc" };
 const PAGE_SIZE = 50;
+// Must match `.table`'s min-width in the stylesheet. A page that supplies a
+// view provider starts on the compact table only when its board is this wide.
+const COMPACT_TABLE_MIN_WIDTH_REM = 75;
 
 // The v1 category order: BC > CA > MF > SP > WR > OR > CO > SU > LI > NO > EB > UN.
 const CLASS_ORDER = Object.keys(classRules) as (keyof typeof classRules)[];
@@ -285,6 +317,14 @@ function numericValue(player: AnyRankCardData, key: SortKey) {
   }
 }
 
+function compareRowChain(a: Ranked, b: Ranked, sorts: readonly Sort[]) {
+  for (const sort of sorts) {
+    const result = compareRows(a, b, sort);
+    if (result !== 0) return result;
+  }
+  return 0;
+}
+
 function compareRows(a: Ranked, b: Ranked, sort: Sort) {
   const direction = sort.dir === "desc" ? -1 : 1;
   // The "#" control sorts by the stable osu! UID; the card order itself still
@@ -351,16 +391,40 @@ function compactValue(player: AnyRankCardData, key: SortKey) {
   return formatStat(value, digits, percentage && key !== "rws" ? "%" : "").text;
 }
 
+/** Match the muted ink used for zero values in match details. */
+function isZeroValue(player: AnyRankCardData, key: SortKey) {
+  const text = compactValue(player, key);
+  return text === "0" || text === "0%";
+}
+
+/** Class gradient stops used by the compact MRA cell. */
+function mraClassVars(
+  classification: PlayerClass | null,
+): CSSProperties | undefined {
+  if (!classification) return undefined;
+  const [start, end] = classRules[classification.category].colors;
+  return {
+    "--mra-class-start": start,
+    "--mra-class-end": end,
+  } as CSSProperties;
+}
+
 export function PlayerLeaderboardCards({
   players,
   columns: providedColumns,
   defaultSort = DEFAULT_SORT,
+  tieBreakSorts,
   ariaLabel,
+  centerStatsFromType = false,
 }: {
   players: AnyRankCardData[];
   columns?: LeaderboardColumn[];
   defaultSort?: Sort;
+  /** Ordered tie-breakers, after the active sort. */
+  tieBreakSorts?: Sort[];
   ariaLabel?: string;
+  /** Center compact-table columns from the player type column onward. */
+  centerStatsFromType?: boolean;
 }) {
   const tr = useAppTranslations();
   const headingControls = useContext(LeaderboardViewContext);
@@ -373,16 +437,43 @@ export function PlayerLeaderboardCards({
   const classLabels = playerClassLabels(tr);
   const [sort, setSort] = useState<Sort | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const boardRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const activeSort = sort ?? defaultSort;
   const sortDescriptionId = useId();
 
+  // Without a visitor choice, follow whether the compact table fits the board.
+  // Phones keep the cards; a wide board starts on the table without scrolling.
+  const setDefaultView = headingControls?.setDefaultView;
+  useLayoutEffect(() => {
+    if (!setDefaultView) return;
+    const board = boardRef.current;
+    if (!board) return;
+    const update = () => {
+      const rootSize =
+        Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
+        16;
+      // Include the table wrapper's 1px border on each side.
+      const required = COMPACT_TABLE_MIN_WIDTH_REM * rootSize + 2;
+      setDefaultView(board.clientWidth >= required ? "compact" : "cards");
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [setDefaultView]);
+
   const columns: LeaderboardColumn[] = providedColumns ?? [
-    { key: "uid", label: "#" },
+    { key: "uid", label: "#", tableHidden: true },
     { key: "player", label: tr("Player") },
-    { key: "pp", label: tr("pp") },
-    { key: "type", label: tr("type") },
-    { key: "mra", label: tr("MRA v4") },
+    {
+      key: "pp",
+      label: tr("pp"),
+      tableHidden: true,
+      inlineWithPlayer: true,
+    },
+    { key: "type", label: tr("type"), classBadge: true },
+    { key: "mra", label: tr("standout_mra") },
     { key: "rws", label: tr("RWS") },
     { key: "wins", label: tr("Wins") },
     { key: "losses", label: tr("Losses") },
@@ -396,18 +487,32 @@ export function PlayerLeaderboardCards({
     { key: "dt", label: tr("DT force") },
   ];
 
+  const tableColumns = columns.filter((column) => !column.tableHidden);
+  const inlinePpKey = columns.find((column) => column.inlineWithPlayer)?.key;
+  const typeIndex = tableColumns.findIndex((column) => column.key === "type");
+  const statsAlign =
+    centerStatsFromType && typeIndex >= 0
+      ? (index: number) => (index >= typeIndex ? "center" : undefined)
+      : () => undefined;
+
   const sorted = useMemo(() => {
     const ranked: Ranked[] = players.map((player) => ({
       player,
       rank: player.rank,
     }));
+    const sorts = [
+      activeSort,
+      ...(tieBreakSorts ?? []).filter(
+        (sort) => sort.key !== activeSort.key,
+      ),
+    ];
     return [...ranked].sort(
       (a, b) =>
-        compareRows(a, b, activeSort) ||
+        compareRowChain(a, b, sorts) ||
         a.rank - b.rank ||
         a.player.osuId - b.player.osuId,
     );
-  }, [players, activeSort]);
+  }, [players, activeSort, tieBreakSorts]);
 
   const shown = sorted.slice(0, visibleCount);
   const hasMore = visibleCount < sorted.length;
@@ -452,7 +557,7 @@ export function PlayerLeaderboardCards({
   }
 
   return (
-    <div className={styles.board}>
+    <div ref={boardRef} className={styles.board}>
       <span id={sortDescriptionId} className="sr-only" role="status">
         {activeSort.dir === "asc"
           ? tr("Sorted ascending")
@@ -527,7 +632,7 @@ export function PlayerLeaderboardCards({
             </caption>
             <colgroup>
               <col className={styles.rankColumn} />
-              {columns.map((column) => (
+              {tableColumns.map((column) => (
                 <col key={column.key} data-column={column.key} />
               ))}
             </colgroup>
@@ -536,11 +641,12 @@ export function PlayerLeaderboardCards({
                 <th scope="col" className={styles.rankCell}>
                   #
                 </th>
-                {columns.map((column) => (
+                {tableColumns.map((column, index) => (
                   <th
                     key={column.key}
                     scope="col"
                     data-column={column.key}
+                    data-align={statsAlign(index)}
                     className={
                       column.key === "player" ? styles.playerCell : undefined
                     }
@@ -577,8 +683,15 @@ export function PlayerLeaderboardCards({
               {shown.map(({ player }) => (
                 <tr key={player.osuId}>
                   <td className={styles.rankCell}>{player.rank}</td>
-                  {columns.map((column) => {
+                  {tableColumns.map((column, index) => {
                     const classification = player.classification;
+                    const zero = isZeroValue(player, column.key);
+                    const trophy =
+                      column.trophy && !zero ? column.trophy : undefined;
+                    const inlinePp =
+                      column.key === "player" && inlinePpKey
+                        ? compactValue(player, inlinePpKey)
+                        : null;
                     return column.key === "player" ? (
                       <th
                         scope="row"
@@ -595,31 +708,81 @@ export function PlayerLeaderboardCards({
                             username={player.username}
                             avatarUrl={player.avatarUrl ?? undefined}
                           />
-                          <span title={player.username}>{player.username}</span>
+                          <span
+                            className={styles.playerName}
+                            title={player.username}
+                          >
+                            {player.username}
+                          </span>
+                          {inlinePp !== null && (
+                            <span className={styles.playerMeta}>
+                              {inlinePp} PP
+                            </span>
+                          )}
                         </Link>
                       </th>
                     ) : (
                       <td
                         key={column.key}
                         data-column={column.key}
+                        data-align={statsAlign(index)}
                         data-active={activeSort.key === column.key || undefined}
+                        data-category={
+                          column.key === "mra"
+                            ? classification?.category
+                            : undefined
+                        }
+                        data-zero={zero ? "true" : undefined}
+                        data-trophy={trophy}
+                        data-special-value={
+                          column.key === "mra" || column.trophy
+                            ? "true"
+                            : undefined
+                        }
+                        className={
+                          column.key === "mra" ? styles.mraCell : undefined
+                        }
+                        style={
+                          column.key === "mra"
+                            ? mraClassVars(classification)
+                            : trophy
+                              ? ({
+                                  "--trophy-ink": TROPHY_STOPS[trophy].max,
+                                } as CSSProperties)
+                              : undefined
+                        }
                       >
                         {column.key === "uid" ? (
                           <UidCopyButton osuId={player.osuId} />
                         ) : column.key === "type" ? (
                           classification ? (
-                            <span
-                              className={styles.classification}
-                              title={`${classLabels[classification.code]} · ${classification.category}`}
-                            >
-                              <span className={styles.classificationLabel}>
-                                {classLabels[classification.code]}
+                            column.classBadge ? (
+                              <PlayerClassBadge
+                                classification={classification}
+                                indices={
+                                  "career" in player
+                                    ? undefined
+                                    : (player.classIndices ?? undefined)
+                                }
+                              />
+                            ) : (
+                              <span
+                                className={styles.classification}
+                                title={`${classLabels[classification.code]} · ${classification.category}`}
+                              >
+                                <span className={styles.classificationLabel}>
+                                  {classLabels[classification.code]}
+                                </span>
+                                <span>{classification.category}</span>
                               </span>
-                              <span>{classification.category}</span>
-                            </span>
+                            )
                           ) : (
                             "—"
                           )
+                        ) : column.key === "mra" ? (
+                          <span className={styles.mraValue}>
+                            {compactValue(player, column.key)}
+                          </span>
                         ) : (
                           compactValue(player, column.key)
                         )}
