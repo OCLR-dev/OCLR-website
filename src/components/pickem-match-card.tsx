@@ -144,6 +144,12 @@ export function PickemMatchCard({
   userId,
   signedIn,
   serverNow,
+  inspecting = false,
+  pulsing = false,
+  inspectPanelId,
+  onInspectNamed,
+  inspectButtonRef,
+  cardRef,
 }: {
   card: PickemFixture;
   slug: string;
@@ -151,6 +157,12 @@ export function PickemMatchCard({
   userId: number | null;
   signedIn: boolean;
   serverNow: string;
+  inspecting?: boolean;
+  pulsing?: boolean;
+  inspectPanelId?: string;
+  onInspectNamed?: () => void;
+  inspectButtonRef?: (node: HTMLButtonElement | null) => void;
+  cardRef?: (node: HTMLElement | null) => void;
 }) {
   const tr = useAppTranslations();
   const router = useRouter();
@@ -314,10 +326,13 @@ export function PickemMatchCard({
 
   return (
     <article
+      ref={cardRef}
       className={styles.card}
       data-group-tone={card.group?.tone}
       data-status={card.status}
       data-picked={stored ? "true" : undefined}
+      data-inspecting={inspecting ? "true" : undefined}
+      data-pulse={pulsing ? "true" : undefined}
       aria-label={`${card.roundName} · ${card.label}`}
     >
       <header className={styles.cardHeader}>
@@ -477,9 +492,35 @@ export function PickemMatchCard({
             )}
           </p>
         )}
-        {card.distribution && (
-          <PickemNamedPredictions key={card.windowId} slug={slug} card={card} />
-        )}
+        {card.distribution &&
+          (onInspectNamed ? (
+            <button
+              ref={inspectButtonRef}
+              type="button"
+              className={styles.namedTrigger}
+              aria-pressed={inspecting}
+              aria-controls={inspecting ? inspectPanelId : undefined}
+              onClick={onInspectNamed}
+            >
+              <span>
+                {inspecting
+                  ? tr("Viewing named predictions")
+                  : tr("View named predictions")}
+              </span>
+              <span className={styles.namedTriggerMeta} aria-hidden="true">
+                {card.predictionCount !== null && (
+                  <span>{card.predictionCount}</span>
+                )}
+                <span>{inspecting ? "×" : "→"}</span>
+              </span>
+            </button>
+          ) : (
+            <PickemNamedPredictions
+              key={card.windowId}
+              slug={slug}
+              card={card}
+            />
+          ))}
       </div>
       {card.status === "open" && signedIn && (
         <footer className={styles.cardFooter}>

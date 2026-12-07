@@ -52,6 +52,7 @@ export type PickemRank = {
 
 export type PickemNamedPage = {
   rows: {
+    osuId?: number;
     username: string;
     outcomeKey: PickemOutcome;
     score: PickemScore | null;

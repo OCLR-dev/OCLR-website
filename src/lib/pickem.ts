@@ -696,6 +696,7 @@ export async function pickemNamedPredictions(
     const pageSize = 25;
     const rows = await db()
       .select({
+        osuId: users.osuId,
         username: users.username,
         outcomeKey: pickemPicks.outcomeKey,
         homeWins: pickemPicks.homeWins,
@@ -715,7 +716,8 @@ export async function pickemNamedPredictions(
     return {
       rows: rows
         .slice(0, pageSize)
-        .map(({ username, outcomeKey, homeWins, awayWins }) => ({
+        .map(({ osuId, username, outcomeKey, homeWins, awayWins }) => ({
+          osuId,
           username,
           outcomeKey,
           score:

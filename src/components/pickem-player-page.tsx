@@ -15,7 +15,7 @@ import {
   LeaderboardAvatar,
   PickemLeaderboardTable,
 } from "./pickem-leaderboard-table";
-import { PickemMatchCard } from "./pickem-match-card";
+import { PickemMatchesWorkspace } from "./pickem-matches-workspace";
 import { PickemOfficialScore } from "./pickem-official-score";
 import styles from "./pickem.module.css";
 
@@ -222,12 +222,11 @@ export async function PickemPlayerPage({
         </div>
       )}
       {view === "matches" && (
-        <div className={styles.layout}>
-          <section
-            className={styles.mainColumn}
-            aria-label={tr("Round matches")}
-          >
-            {(user || showGroups) && (
+        <PickemMatchesWorkspace
+          slug={slug}
+          mainAriaLabel={tr("Round matches")}
+          toolbar={
+            (user || showGroups) && (
               <div className={styles.toolbar}>
                 {showGroups && (
                   <nav
@@ -295,134 +294,122 @@ export async function PickemPlayerPage({
                   </nav>
                 )}
               </div>
-            )}
-            {!visibleCards.rows.length && (
-              <p className={styles.emptyPanel}>
-                {tr("No matches match these filters.")}
-              </p>
-            )}
-            {groups.map((group) => {
-              const cards = visibleCards.rows.filter((card) =>
-                group.states.includes(card.status),
-              );
-              return cards.length ? (
-                <section className={styles.group} key={group.title}>
-                  <div className={styles.groupHeading}>
-                    <h2>{group.title}</h2>
-                    <span className={styles.groupCount}>{cards.length}</span>
-                  </div>
-                  <div className={styles.cards}>
-                    {cards.map((card) => (
-                      <PickemMatchCard
-                        key={card.windowId}
-                        card={card}
-                        slug={slug}
-                        matchHref={matchHref(card.fixtureId)}
-                        signedIn={Boolean(user)}
-                        userId={user?.osuId ?? null}
-                        serverNow={data.serverNow}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ) : null;
-            })}
-          </section>
-          <aside className={styles.sidebar}>
-            {user && (
-              <>
-                <section className={styles.aside}>
-                  <div className={styles.asideHead}>
-                    <h2>{tr("My progress")}</h2>
-                    <span className={styles.progressRatio}>
-                      {pickedOpen} / {openCards.length}
-                    </span>
-                  </div>
-                  <p className={styles.progressCaption}>
-                    {tr("{picked} of {total} open matches picked", {
-                      picked: pickedOpen,
-                      total: openCards.length,
-                    })}
-                  </p>
-                  <progress
-                    value={pickedOpen}
-                    max={Math.max(1, openCards.length)}
-                    aria-label={tr("My progress")}
-                  />
-                  <div className={styles.metrics}>
-                    <div className={styles.metricTile}>
-                      <strong>{data.myScore.points}</strong>
-                      <span>{tr("Round points")}</span>
+            )
+          }
+          emptyMessage={
+            !visibleCards.rows.length
+              ? tr("No matches match these filters.")
+              : undefined
+          }
+          groups={groups.map((group) => ({
+            title: group.title,
+            cards: visibleCards.rows
+              .filter((card) => group.states.includes(card.status))
+              .map((card) => ({
+                card,
+                matchHref: matchHref(card.fixtureId),
+              })),
+          }))}
+          signedIn={Boolean(user)}
+          userId={user?.osuId ?? null}
+          serverNow={data.serverNow}
+          sidebarDefault={
+            <>
+              {user && (
+                <>
+                  <section className={styles.aside}>
+                    <div className={styles.asideHead}>
+                      <h2>{tr("My progress")}</h2>
+                      <span className={styles.progressRatio}>
+                        {pickedOpen} / {openCards.length}
+                      </span>
                     </div>
-                    <div className={styles.metricTile}>
-                      <strong>{data.seasonScore.points}</strong>
-                      <span>{tr("Season points")}</span>
-                    </div>
-                  </div>
-                  {openCards[0] && (
-                    <p className={styles.deadlineNote}>
-                      <span>{tr("Next deadline")}</span>
-                      <time dateTime={openCards[0].closesAt}>
-                        {formatDate(
-                          openCards[0].closesAt,
-                          openCards[0].timeZone,
-                          tr.locale,
-                        )}
-                      </time>
+                    <p className={styles.progressCaption}>
+                      {tr("{picked} of {total} open matches picked", {
+                        picked: pickedOpen,
+                        total: openCards.length,
+                      })}
                     </p>
-                  )}
-                </section>
-                <section className={styles.aside}>
-                  <div className={styles.asideHead}>
-                    <div className={styles.asideTitleGroup}>
-                      <div className={styles.asideTitleRow}>
-                        <h2>{tr("Round leaderboard")}</h2>
-                        {round && (
-                          <span className={styles.asideRoundChip}>
-                            {round.name}
+                    <progress
+                      value={pickedOpen}
+                      max={Math.max(1, openCards.length)}
+                      aria-label={tr("My progress")}
+                    />
+                    <div className={styles.metrics}>
+                      <div className={styles.metricTile}>
+                        <strong>{data.myScore.points}</strong>
+                        <span>{tr("Round points")}</span>
+                      </div>
+                      <div className={styles.metricTile}>
+                        <strong>{data.seasonScore.points}</strong>
+                        <span>{tr("Season points")}</span>
+                      </div>
+                    </div>
+                    {openCards[0] && (
+                      <p className={styles.deadlineNote}>
+                        <span>{tr("Next deadline")}</span>
+                        <time dateTime={openCards[0].closesAt}>
+                          {formatDate(
+                            openCards[0].closesAt,
+                            openCards[0].timeZone,
+                            tr.locale,
+                          )}
+                        </time>
+                      </p>
+                    )}
+                  </section>
+                  <section className={styles.aside}>
+                    <div className={styles.asideHead}>
+                      <div className={styles.asideTitleGroup}>
+                        <div className={styles.asideTitleRow}>
+                          <h2>{tr("Round leaderboard")}</h2>
+                          {round && (
+                            <span className={styles.asideRoundChip}>
+                              {round.name}
+                            </span>
+                          )}
+                        </div>
+                        {data.leaderboard.length > 0 && (
+                          <span className={styles.asideSub}>
+                            {tr(
+                              "{count, plural, one {# player scored} other {# players scored}}",
+                              { count: data.leaderboard.length },
+                            )}
+                            {" · "}
+                            {tr(
+                              "{count, plural, one {# match settled} other {# matches settled}}",
+                              { count: roundSettledCount },
+                            )}
                           </span>
                         )}
                       </div>
-                      {data.leaderboard.length > 0 && (
-                        <span className={styles.asideSub}>
-                          {tr(
-                            "{count, plural, one {# player scored} other {# players scored}}",
-                            { count: data.leaderboard.length },
-                          )}
-                          {" · "}
-                          {tr(
-                            "{count, plural, one {# match settled} other {# matches settled}}",
-                            { count: roundSettledCount },
-                          )}
-                        </span>
-                      )}
+                      <Link
+                        className={styles.asideLink}
+                        href={withQuery(
+                          {
+                            scope: "round",
+                            status: undefined,
+                            group: undefined,
+                          },
+                          `${base}/leaderboard`,
+                        )}
+                      >
+                        {tr("View leaderboard")}
+                      </Link>
                     </div>
-                    <Link
-                      className={styles.asideLink}
-                      href={withQuery(
-                        {
-                          scope: "round",
-                          status: undefined,
-                          group: undefined,
-                        },
-                        `${base}/leaderboard`,
-                      )}
-                    >
-                      {tr("View leaderboard")}
-                    </Link>
-                  </div>
-                  <PickemLeaderboardTable
-                    rows={data.leaderboard.slice(0, 5)}
-                    tr={tr}
-                    preview
-                    pinnedMine={myRoundRow}
-                  />
-                </section>
-              </>
-            )}
-            <Rules tr={tr} />
-          </aside>
-        </div>
+                    <PickemLeaderboardTable
+                      rows={data.leaderboard.slice(0, 5)}
+                      tr={tr}
+                      preview
+                      pinnedMine={myRoundRow}
+                    />
+                  </section>
+                </>
+              )}
+              <Rules tr={tr} />
+            </>
+          }
+        />
       )}
       {view === "mine" && user && (
         <section className={styles.panel}>
