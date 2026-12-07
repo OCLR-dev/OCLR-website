@@ -24,9 +24,14 @@ import {
   users,
   staffRoles,
   mappoolCandidates,
-  mappools,
   mappoolEntries,
   mappoolEvents,
+  mappoolReplays,
+  mappoolSlotBackups,
+  mappoolSlotComments,
+  mappools,
+  matchResults,
+  resultRevisions,
   tournamentRounds,
 } from "../../src/db/schema";
 import {
@@ -2319,5 +2324,309 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       mappoolCommand(mapper, edition.slug, add(pool.id, 0)),
     ).rejects.toMatchObject({ status: 400 });
     expect((await mappoolWorkspace(mapper, edition.slug)).entries).toEqual([]);
+  });
+
+  it("deletes empty and populated draft pools while preserving round, workbench candidates, and audit history", async () => {
+    const emptyPool = await create();
+    const afterEmptyDelete = await mappoolCommand(mapper, edition.slug, {
+      ...confirm,
+      action: "pool_delete",
+      poolId: emptyPool.id,
+      expectedVersion: emptyPool.version,
+    });
+    expect(afterEmptyDelete.pools.some((p) => p.id === emptyPool.id)).toBe(
+      false,
+    );
+    expect(
+      afterEmptyDelete.rounds.some((r) => r.id === emptyPool.roundId),
+    ).toBe(true);
+
+    const populatedWorkspace = await mappoolCommand(mapper, edition.slug, {
+      ...confirm,
+      action: "pool_create",
+      roundId: emptyPool.roundId,
+      name: "Populated Draft",
+    });
+    const populatedPool = populatedWorkspace.pools.find(
+      (p) => p.name === "Populated Draft",
+    )!;
+    const withMap = await mappoolCommand(
+      mapper,
+      edition.slug,
+      add(populatedPool.id, populatedPool.version, 1, "NM", "123"),
+    );
+    const updatedPool = withMap.pools.find((p) => p.id === populatedPool.id)!;
+
+    const [candidate] = await db()
+      .insert(mappoolCandidates)
+      .values({
+        editionSlug: edition.slug,
+        beatmapId: 123,
+        category: "NM",
+        authorId: mapper.osuId,
+        authorName: mapper.username,
+        metadata,
+        metadataFetchedAt: new Date(),
+      })
+      .returning();
+    await db().insert(mappoolSlotComments).values({
+      editionSlug: edition.slug,
+      poolId: updatedPool.id,
+      category: "NM",
+      position: 1,
+      requestId: randomUUID(),
+      authorId: mapper.osuId,
+      authorName: mapper.username,
+      body: "Slot note before draft deletion",
+    });
+    await db().insert(mappoolSlotBackups).values({
+      editionSlug: edition.slug,
+      poolId: updatedPool.id,
+      category: "NM",
+      position: 1,
+      beatmapId: 456,
+      metadata,
+      addedById: mapper.osuId,
+      addedByName: mapper.username,
+    });
+
+    const eventsBefore = await auditEvents();
+    const afterPopulatedDelete = await mappoolCommand(mapper, edition.slug, {
+      ...confirm,
+      action: "pool_delete",
+      poolId: updatedPool.id,
+      expectedVersion: updatedPool.version,
+    });
+
+    expect(
+      afterPopulatedDelete.pools.some((p) => p.id === updatedPool.id),
+    ).toBe(false);
+    expect(
+      afterPopulatedDelete.entries.some((e) => e.poolId === updatedPool.id),
+    ).toBe(false);
+    expect(
+      afterPopulatedDelete.rounds.some((r) => r.id === updatedPool.roundId),
+    ).toBe(true);
+    expect(
+      await db()
+        .select()
+        .from(mappoolCandidates)
+        .where(eq(mappoolCandidates.id, candidate.id)),
+    ).toHaveLength(1);
+
+    const eventsAfter = await auditEvents();
+    expect(eventsAfter.length).toBe(eventsBefore.length + 1);
+    const deleteEvent = eventsAfter.at(-1)!;
+    expect(deleteEvent.action).toBe("pool_delete");
+    expect(deleteEvent.poolId).toBeNull();
+    expect(deleteEvent.after).toEqual({ id: updatedPool.id, deleted: true });
+    expect(
+      (deleteEvent.before as { entries: unknown[]; slotCommentCount: number; slotBackupCount: number })
+        .entries,
+    ).toHaveLength(1);
+    expect(
+      (deleteEvent.before as { slotCommentCount: number; slotBackupCount: number })
+        .slotCommentCount,
+    ).toBe(1);
+    expect(
+      (deleteEvent.before as { slotCommentCount: number; slotBackupCount: number })
+        .slotBackupCount,
+    ).toBe(1);
+  });
+
+  it("enforces permissions, version, state, fixture, result, and replay guards when deleting a draft pool", async () => {
+    const pool = await create();
+    const withMap = await mappoolCommand(
+      mapper,
+      edition.slug,
+      add(pool.id, pool.version, 1, "NM", "123"),
+    );
+    const current = withMap.pools.find((p) => p.id === pool.id)!;
+    const entry = withMap.entries.find((e) => e.poolId === pool.id)!;
+
+    // Permission check (edition-scoped manage_mappools required)
+    await expect(
+      mappoolCommand(referee, edition.slug, {
+        ...confirm,
+        action: "pool_delete",
+        poolId: current.id,
+        expectedVersion: current.version,
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+
+    // Stale version rejected
+    await expect(
+      mappoolCommand(mapper, edition.slug, {
+        ...confirm,
+        action: "pool_delete",
+        poolId: current.id,
+        expectedVersion: 0,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    // Published pool rejected
+    const published = await mappoolCommand(mapper, edition.slug, {
+      ...confirm,
+      action: "pool_publish",
+      poolId: current.id,
+      expectedVersion: current.version,
+      published: true,
+    });
+    const publishedPool = published.pools.find((p) => p.id === current.id)!;
+    await expect(
+      mappoolCommand(mapper, edition.slug, {
+        ...confirm,
+        action: "pool_delete",
+        poolId: publishedPool.id,
+        expectedVersion: publishedPool.version,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    // Unpublish, then test selection lock and completed-fixture lock
+    const unpublished = await mappoolCommand(mapper, edition.slug, {
+      ...confirm,
+      action: "pool_publish",
+      poolId: publishedPool.id,
+      expectedVersion: publishedPool.version,
+      published: false,
+    });
+    const draftAgain = unpublished.pools.find((p) => p.id === current.id)!;
+    const selectionLocked = await mappoolCommand(admin, edition.slug, {
+      ...confirm,
+      action: "pool_selection_lock",
+      poolId: draftAgain.id,
+      expectedVersion: draftAgain.version,
+      locked: true,
+    });
+    const selectionLockedPool = selectionLocked.pools.find(
+      (p) => p.id === current.id,
+    )!;
+    await expect(
+      mappoolCommand(admin, edition.slug, {
+        ...confirm,
+        action: "pool_delete",
+        poolId: selectionLockedPool.id,
+        expectedVersion: selectionLockedPool.version,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    const unlocked = await mappoolCommand(admin, edition.slug, {
+      ...confirm,
+      action: "pool_selection_lock",
+      poolId: selectionLockedPool.id,
+      expectedVersion: selectionLockedPool.version,
+      locked: false,
+    });
+    const unlockedPool = unlocked.pools.find((p) => p.id === current.id)!;
+
+    await db()
+      .update(mappools)
+      .set({ lockedAt: new Date() })
+      .where(eq(mappools.id, unlockedPool.id));
+    await expect(
+      mappoolCommand(admin, edition.slug, {
+        ...confirm,
+        action: "pool_delete",
+        poolId: unlockedPool.id,
+        expectedVersion: unlockedPool.version,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    await db()
+      .update(mappools)
+      .set({ lockedAt: null })
+      .where(eq(mappools.id, unlockedPool.id));
+
+    // Fixture reference rejected
+    const [fixtureRow] = await db()
+      .insert(fixtures)
+      .values({
+        editionSlug: edition.slug,
+        roundId: unlockedPool.roundId,
+        label: "GS-1",
+        timeZone: "UTC",
+        position: 1,
+        mappoolId: unlockedPool.id,
+      })
+      .returning();
+    await expect(
+      mappoolCommand(mapper, edition.slug, {
+        ...confirm,
+        action: "pool_delete",
+        poolId: unlockedPool.id,
+        expectedVersion: unlockedPool.version,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    // Result revision reference rejected even after fixture detaches mappoolId
+    await db()
+      .insert(matchResults)
+      .values({
+        fixtureId: fixtureRow.id,
+        state: "draft",
+        version: 1,
+        currentRevision: 1,
+      });
+    await db()
+      .insert(resultRevisions)
+      .values({
+        fixtureId: fixtureRow.id,
+        revision: 1,
+        createdBy: admin.osuId,
+        proposal: {
+          poolSnapshot: { poolId: unlockedPool.id },
+        },
+      });
+    await db()
+      .update(fixtures)
+      .set({ mappoolId: null })
+      .where(eq(fixtures.id, fixtureRow.id));
+    await expect(
+      mappoolCommand(mapper, edition.slug, {
+        ...confirm,
+        action: "pool_delete",
+        poolId: unlockedPool.id,
+        expectedVersion: unlockedPool.version,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    // Replay attachment rejected once fixture/result references are gone
+    await db()
+      .delete(resultRevisions)
+      .where(eq(resultRevisions.fixtureId, fixtureRow.id));
+    await db()
+      .delete(matchResults)
+      .where(eq(matchResults.fixtureId, fixtureRow.id));
+    await db().delete(fixtures).where(eq(fixtures.id, fixtureRow.id));
+    await db().insert(mappoolReplays).values({
+      entryId: entry.id,
+      sha256: "b".repeat(64),
+      filename: "test.osr",
+      size: 128,
+      uploaderId: admin.osuId,
+      uploaderName: admin.username,
+      summary: {
+        format: "stable",
+        mode: "osu",
+        version: 20240101,
+        beatmapMd5: "a".repeat(32),
+        playerName: "Synthetic Player",
+        mods: 0,
+      },
+    });
+    await expect(
+      mappoolCommand(mapper, edition.slug, {
+        ...confirm,
+        action: "pool_delete",
+        poolId: unlockedPool.id,
+        expectedVersion: unlockedPool.version,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    // Still intact in workspace after every rejected attempt
+    expect(
+      (await mappoolWorkspace(mapper, edition.slug)).pools.some(
+        (p) => p.id === unlockedPool.id,
+      ),
+    ).toBe(true);
   });
 });

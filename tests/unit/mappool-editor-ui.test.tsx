@@ -935,4 +935,137 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain('data-state="idle">Not set<');
     expect(html).not.toContain("<h3>Pool settings</h3>");
   });
+
+  it("renders a Danger zone for draft pools with removal summary and irreversible warning", () => {
+    const draftData: MappoolWorkspace = {
+      ...baseData,
+      pools: [
+        {
+          ...baseData.pools[1],
+          name: "Quarterfinals Draft",
+          plannedSlotCounts: { NM: 4, HD: 2 },
+        },
+      ],
+      entries: [
+        {
+          ...baseData.entries[0],
+          poolId: "p-gs-2",
+          category: "NM",
+          position: 1,
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={draftData}
+          slotDiscussion={{
+            viewerId: 1001,
+            writable: true,
+            counts: { "p-gs-2:NM:1": 3 },
+            recent: {},
+          }}
+          slotBackups={{
+            writable: true,
+            beatmapIds: { "p-gs-2:NM:1": [4412390, 4821034] },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toContain('class="mappool-danger-card"');
+    expect(html).toContain("Danger zone");
+    expect(html).toContain("destructive-action mappool-danger-btn");
+    expect(html).toContain('data-tone="danger"');
+    expect(html).toContain("Delete draft mappool “Quarterfinals Draft”?");
+    expect(html).toContain("This cannot be undone.");
+    expect(html).toContain("1 maps in this draft mappool");
+    expect(html).toContain(
+      "Pool settings, planned slot counts (6), and saved mappack link",
+    );
+    expect(html).toContain("3 slot comments in this pool");
+    expect(html).toContain("2 slot backup maps in this pool");
+    expect(html).toContain(
+      "Preserved: Round “Group Stage”, selection workbench candidates, and audit history.",
+    );
+
+    const emptyHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={{ ...draftData, entries: [] }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(emptyHtml).toContain("Empty draft mappool (0 maps)");
+
+    const zhHantHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="zh-Hant" messages={zhHant} timeZone="UTC">
+        <MappoolEditor slug="s11" data={draftData} />
+      </NextIntlClientProvider>,
+    );
+    expect(zhHantHtml).toContain("危險操作區");
+    expect(zhHantHtml).toContain("刪除草稿圖池");
+    expect(zhHantHtml).toContain("刪除後無法復原");
+  });
+
+  it("hides the Danger zone for read-only, published, or locked pools and warns on replay attachments", () => {
+    const draftData: MappoolWorkspace = {
+      ...baseData,
+      pools: [baseData.pools[1]],
+      entries: [],
+    };
+    const readOnlyHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor slug="s11" data={draftData} readOnlyMaps />
+      </NextIntlClientProvider>,
+    );
+    expect(readOnlyHtml).not.toContain("mappool-danger-card");
+    expect(readOnlyHtml).not.toContain("Delete draft mappool");
+
+    const publishedHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={{ ...baseData, pools: [baseData.pools[0]] }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(publishedHtml).not.toContain("mappool-danger-card");
+
+    const lockedHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={{
+            ...draftData,
+            pools: [{ ...baseData.pools[1], selectionLockedAt: now }],
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(lockedHtml).not.toContain("mappool-danger-card");
+
+    const replayBlockedHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={{
+            ...draftData,
+            entries: [
+              {
+                ...baseData.entries[0],
+                poolId: "p-gs-2",
+                replayCount: 2,
+              },
+            ],
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(replayBlockedHtml).toContain(
+      "Remove replay attachments from this draft mappool before deleting it.",
+    );
+  });
 });

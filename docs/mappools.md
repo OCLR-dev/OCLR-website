@@ -91,6 +91,8 @@ Admin and Mappooler assignments grant access to `/admin/tournaments/[edition]/ma
 
 **Pool settings** accepts an optional reference star rating (SR) for each pool. Enter a nonnegative number, or clear the field and save to remove the rating. The saved value is visible in the staff workspace and follows the pool's settings lock and audit rules. Apply migration `0158_mappool_reference_sr` before serving the updated editor.
 
+For an unpublished, unlocked draft pool, **Pool settings** includes a **Danger zone** to permanently delete the draft pool (whether empty or containing saved maps) after explicit confirmation. The server rechecks edition-scoped `manage_mappools` permission, current pool version, publication/lock state, fixture and result references, and replay attachments, rejecting ineligible pools with `409`. Deleting an eligible draft removes its pool-specific entries, slot comments, slot backups, and managed beatmap cache while preserving the round, selection workbench candidates, and audit history.
+
 Set **Free Mod** or **Force Mod** and any approved restrictions in **Tournament
 settings → General → Mappool FM policy**. The policy applies to every saved pool
 in the edition and to practice and result review. A tournament administrator
