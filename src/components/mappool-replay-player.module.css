@@ -107,6 +107,40 @@ dialog.viewer {
   color: var(--site-muted);
 }
 
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+}
+
+.replayer {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.08rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.replayerLabel {
+  color: var(--site-muted);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.replayerName {
+  color: var(--site-foreground);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
 .headerRight {
   display: inline-flex;
   align-items: center;

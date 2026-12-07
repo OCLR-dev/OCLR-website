@@ -384,7 +384,11 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
       expect((await read(asset)).status).toBe(404);
     await publish(true);
     expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
-      [entryId]: { replayId, beatmapMd5: checksum },
+      [entryId]: {
+        replayId,
+        beatmapMd5: checksum,
+        playerName: "Synthetic Replay Player",
+      },
     });
     for (const [asset, bytes] of assets) {
       const response = await read(asset);
@@ -399,12 +403,25 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
     }
     await prefer(second.id);
     expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
-      [entryId]: { replayId: second.id, beatmapMd5: checksum },
+      [entryId]: {
+        replayId: second.id,
+        beatmapMd5: checksum,
+        playerName: "Another player",
+      },
     });
     for (const [asset] of assets) {
       expect((await read(asset)).status).toBe(404);
       expect((await read(asset, second.id)).status).toBe(200);
     }
+    const unnamed = await upload(
+      tester,
+      syntheticReplay({ md5: checksum, player: "   " }),
+    );
+    await prefer(unnamed.id);
+    expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
+      [entryId]: { replayId: unnamed.id, beatmapMd5: checksum },
+    });
+    await prefer(second.id);
     await publish(false);
     expect(await publicMappoolReplays(edition.slug)).toEqual({});
     for (const [asset] of assets)

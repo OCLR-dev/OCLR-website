@@ -97,6 +97,7 @@ export function MappoolReplayViewer({
       id={id}
       slot={slot}
       map={`${entry.metadata.title} · ${entry.metadata.difficulty}`}
+      replayer={selected?.summary.playerName}
       headerActions={replayPicker}
       onClose={onClose}
     >

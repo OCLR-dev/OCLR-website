@@ -9,12 +9,14 @@ import { MappoolReplayPlayer } from "./mappool-replay-player";
 export function PublicMappoolReplayButton({
   assetsUrl,
   beatmapMd5,
+  playerName,
   slot,
   title,
   difficulty,
 }: {
   assetsUrl?: string;
   beatmapMd5?: string;
+  playerName?: string;
   slot: string;
   title: string;
   difficulty: string;
@@ -45,6 +47,7 @@ export function PublicMappoolReplayButton({
           id={id}
           slot={slot}
           map={`${title} · ${difficulty}`}
+          replayer={playerName}
           onClose={() => {
             setOpen(false);
             trigger.current?.focus();

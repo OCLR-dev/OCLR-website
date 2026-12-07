@@ -9,6 +9,7 @@ export function MappoolReplayDialog({
   id,
   slot,
   map,
+  replayer,
   headerActions,
   onClose,
   children,
@@ -16,6 +17,7 @@ export function MappoolReplayDialog({
   id: string;
   slot: string;
   map: string;
+  replayer?: string | null;
   headerActions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -24,6 +26,7 @@ export function MappoolReplayDialog({
   const panel = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const category = slotCategory(slot) ?? undefined;
+  const replayerName = replayer?.trim() || null;
   useLayoutEffect(() => {
     const dialog = panel.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -52,7 +55,19 @@ export function MappoolReplayDialog({
             <h3 ref={heading} tabIndex={-1} id={`${id}-title`}>
               {tr("Replay player for {value0}", { value0: slot })}
             </h3>
-            <p id={`${id}-map`}>{map}</p>
+            <div id={`${id}-map`} className={styles.metaRow}>
+              <p>{map}</p>
+              {replayerName && (
+                <span className={styles.replayer}>
+                  <span className={styles.replayerLabel}>
+                    {tr("Replayer")}
+                  </span>
+                  <strong className={styles.replayerName}>
+                    {replayerName}
+                  </strong>
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <div className={styles.headerRight}>
