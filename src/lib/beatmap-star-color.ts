@@ -59,6 +59,23 @@ export function starColor(value: number | null | undefined) {
   return `#${mix(r0, r1)}${mix(g0, g1)}${mix(b0, b1)}`;
 }
 
+const REVIEW_STAR_START = 2;
+const REVIEW_STAR_END = 4.9;
+
+/**
+ * Star-scale colour for a 1–5 review rating. Five stars use the 2.0 anchor,
+ * one star uses the 4.9 anchor, and values between interpolate across the
+ * osu! star-colour anchors.
+ */
+export function reviewRatingColor(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return UNKNOWN;
+  const clamped = Math.min(5, Math.max(1, value));
+  const star =
+    REVIEW_STAR_START +
+    ((5 - clamped) / 4) * (REVIEW_STAR_END - REVIEW_STAR_START);
+  return starColor(star);
+}
+
 /** Text colour that stays readable on top of {@link starColor}. */
 export function starInk(value: number | null | undefined) {
   return contrastInk(starColor(value));

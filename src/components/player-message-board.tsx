@@ -8,10 +8,12 @@ import {
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
+import { reviewRatingColor } from "@/lib/beatmap-star-color";
 import type { PostLiruGalleryMessageInput } from "@/lib/liru-gallery-message-write-contract";
 import type { LiruGalleryMessage as Message } from "@/lib/player-message-model";
 import type {
@@ -133,6 +135,7 @@ export function SignedMessageBoard({
   readOnly = false,
   showAll = false,
   pinnedComposer = false,
+  splitLayout = false,
   headerSlot,
   allowReplies = true,
   collectionAuthorIds,
@@ -148,6 +151,8 @@ export function SignedMessageBoard({
   readOnly?: boolean;
   showAll?: boolean;
   pinnedComposer?: boolean;
+  /** Place the summary beside the review list and the composer beneath both. */
+  splitLayout?: boolean;
   headerSlot?: ReactNode;
   allowReplies?: boolean;
   collectionAuthorIds?: number[];
@@ -836,6 +841,13 @@ export function SignedMessageBoard({
                     aria-label={tr("Rating: {value0} out of 5", {
                       value0: message.rating,
                     })}
+                    style={
+                      {
+                        "--review-rating-color": reviewRatingColor(
+                          message.rating,
+                        ),
+                      } as CSSProperties
+                    }
                   >
                     <span aria-hidden="true">
                       {"★ "}
@@ -920,6 +932,11 @@ export function SignedMessageBoard({
         className="map-review-score"
         role="img"
         aria-label={tr("Rating: {value0} out of 5", { value0: message.rating })}
+        style={
+          {
+            "--review-rating-color": reviewRatingColor(message.rating),
+          } as CSSProperties
+        }
       >
         <span aria-hidden="true">
           {"★".repeat(message.rating)}
@@ -998,82 +1015,103 @@ export function SignedMessageBoard({
       showSignedOut ||
       Boolean(draftRecovery) ||
       Boolean(!editing && !deleting && !replyTo && errorPanel);
+    const threadHead = (
+      <div className="event-thread-head">
+        <div className="event-thread-title">
+          <h3>{review ? tr("Map reviews") : tr("Message board")}</h3>
+          <span className="event-thread-count">{messages.length}</span>
+        </div>
+        {loaded && (
+          <button
+            type="button"
+            className="secondary event-thread-refresh"
+            disabled={pending}
+            onClick={reload}
+            aria-label={tr("Reload messages")}
+            title={tr("Reload messages")}
+          >
+            <span aria-hidden="true">{"↻"}</span>
+          </button>
+        )}
+      </div>
+    );
+    const messageList = (
+      <div
+        ref={region}
+        className="event-message-list"
+        role="region"
+        aria-label={tr("Messages for {name}", { name })}
+      >
+        {visibleMessages.length > 0 ? (
+          visibleMessages.map((message) => {
+            const replies = repliesByParent.get(message.id);
+            return renderMessage(
+              message,
+              replies && (
+                <div className="event-message-replies">
+                  {replies.toReversed().map((reply) => renderMessage(reply))}
+                </div>
+              ),
+            );
+          })
+        ) : loaded ? (
+          <div className="event-empty-board">
+            <p>{tr("No comments yet.")}</p>
+          </div>
+        ) : !review ? (
+          <p className="small muted">{tr("Loading…")}</p>
+        ) : !error ? (
+          <p
+            className="event-empty-board"
+            role="status"
+            aria-label={tr("Loading…")}
+          >
+            <Spinner compact />
+          </p>
+        ) : null}
+      </div>
+    );
+    const drawerComposer = showDrawerComposer && (
+      <div className="event-drawer-composer">
+        {draftRecovery}
+        {!editing && !deleting && !replyTo && errorPanel}
+        {showBottomForm ? (
+          form
+        ) : showSignedOut ? (
+          <div className="event-signed-out-bar">
+            <Link className="text-link small" href="/login">
+              {review
+                ? tr("Sign in with osu! to review this map")
+                : tr("Sign in with osu! to leave a signed message")}
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    );
+    if (splitLayout) {
+      return (
+        <div className="event-drawer-board">
+          <div className="map-review-split-body">
+            {headerSlot ? (
+              <div className="map-review-split-summary">{headerSlot}</div>
+            ) : null}
+            <div className="map-review-split-reviews">
+              {threadHead}
+              {messageList}
+            </div>
+          </div>
+          {drawerComposer}
+        </div>
+      );
+    }
     return (
       <div className="event-drawer-board">
         <div className="event-drawer-scroll">
           {headerSlot}
-          <div className="event-thread-head">
-            <div className="event-thread-title">
-              <h3>{review ? tr("Map reviews") : tr("Message board")}</h3>
-              <span className="event-thread-count">{messages.length}</span>
-            </div>
-            {loaded && (
-              <button
-                type="button"
-                className="secondary event-thread-refresh"
-                disabled={pending}
-                onClick={reload}
-                aria-label={tr("Reload messages")}
-                title={tr("Reload messages")}
-              >
-                <span aria-hidden="true">{"↻"}</span>
-              </button>
-            )}
-          </div>
-          <div
-            ref={region}
-            className="event-message-list"
-            role="region"
-            aria-label={tr("Messages for {name}", { name })}
-          >
-            {visibleMessages.length > 0 ? (
-              visibleMessages.map((message) => {
-                const replies = repliesByParent.get(message.id);
-                return renderMessage(
-                  message,
-                  replies && (
-                    <div className="event-message-replies">
-                      {replies
-                        .toReversed()
-                        .map((reply) => renderMessage(reply))}
-                    </div>
-                  ),
-                );
-              })
-            ) : loaded ? (
-              <div className="event-empty-board">
-                <p>{tr("No comments yet.")}</p>
-              </div>
-            ) : !review ? (
-              <p className="small muted">{tr("Loading…")}</p>
-            ) : !error ? (
-              <p
-                className="event-empty-board"
-                role="status"
-                aria-label={tr("Loading…")}
-              >
-                <Spinner compact />
-              </p>
-            ) : null}
-          </div>
+          {threadHead}
+          {messageList}
         </div>
-        {showDrawerComposer && (
-          <div className="event-drawer-composer">
-            {draftRecovery}
-            {!editing && !deleting && !replyTo && errorPanel}
-            {showBottomForm ? (
-              form
-            ) : showSignedOut ? (
-              <div className="event-signed-out-bar">
-                <Link className="text-link small" href="/login">
-                  {review
-                    ? tr("Sign in with osu! to review this map")
-                    : tr("Sign in with osu! to leave a signed message")}
-                </Link>
-              </div>
-            ) : null}
-          </div>
-        )}
+        {drawerComposer}
       </div>
     );
   }

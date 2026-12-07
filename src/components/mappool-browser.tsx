@@ -2,7 +2,8 @@
 
 import { useAppTranslations } from "@/i18n/shared";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
@@ -18,6 +19,8 @@ import { MappoolView, type CompactMappoolSort } from "./mappool-view";
 import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
 import {
   MappoolReviewButton,
+  MappoolReviewPanel,
+  MappoolReviewTrigger,
   type MappoolReviewMapItem,
   type MappoolReviewViewer,
 } from "./mappool-review-button";
@@ -52,12 +55,30 @@ export function MappoolBrowser({
   headingLevel?: 2 | 4 | 5;
 }) {
   const tr = useAppTranslations();
+  const router = useRouter();
   const browser = useRef<HTMLDivElement>(null);
 
   const tabId = useId();
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("slot");
+  const [openReview, setOpenReview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openReview) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      const entryId = openReview;
+      setOpenReview(null);
+      requestAnimationFrame(() => {
+        document
+          .getElementById(`map-${entryId}-review-trigger`)
+          ?.focus({ preventScroll: true });
+      });
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [openReview]);
   const [compactSort, setCompactSort] = useState<CompactMappoolSort>({
     key: "slot",
     dir: "desc",
@@ -126,6 +147,11 @@ export function MappoolBrowser({
       summary: summary?.beatmapId === entry.beatmapId ? summary : undefined,
     };
   });
+
+  function reviewSummary(entry: Entry) {
+    const summary = reviewSummaries?.[entry.id];
+    return summary?.beatmapId === entry.beatmapId ? summary : undefined;
+  }
 
   function reviewAction(entry: Entry, showAverage = false) {
     if (!reviewViewer || !pool.publishedAt) return null;
@@ -295,45 +321,75 @@ export function MappoolBrowser({
                 const d = difficulty(e),
                   values = d.values;
                 const replay = replayAction(e);
+                const panelId = `map-${e.id}-review`;
+                const triggerId = `${panelId}-trigger`;
+                const isReviewOpen = openReview === e.id;
+                const summary = reviewSummary(e);
                 return (
-                  <MapCardBand
-                    key={e.id}
-                    className={replay ? styles.withReplay : undefined}
-                    id={`map-${e.id}`}
-                    dataCategory={e.category}
-                    slot={slot}
-                    title={e.metadata.title}
-                    artist={e.metadata.artist}
-                    difficulty={e.metadata.difficulty}
-                    mapper={e.metadata.mapper}
-                    beatmapId={e.beatmapId}
-                    downloadMirror={e.downloadMirror}
-                    setId={e.metadata.setId}
-                    stars={values.stars}
-                    starChange={d.starChange}
-                    bpm={values.bpm}
-                    durationSeconds={values.duration}
-                    cs={values.cs}
-                    ar={values.ar}
-                    od={values.od}
-                    hp={values.hp}
-                    showMode={false}
-                    headingLevel={headingLevel}
-                    openLabel={tr("View {value0}: {value1}", {
-                      value0: slot,
-                      value1: e.metadata.title,
-                    })}
-                    actions={replay}
-                    bottomAction={reviewAction(e, true)}
-                    note={
-                      e.category === "FM" && (
-                        <p className="map-fm-policy muted small">
-                          {fmPolicyName(pool.fmMode) ??
-                            tr("FM policy not configured")}
-                        </p>
-                      )
-                    }
-                  />
+                  <div className="map-card-review-stack" key={e.id}>
+                    <MapCardBand
+                      className={replay ? styles.withReplay : undefined}
+                      id={`map-${e.id}`}
+                      dataCategory={e.category}
+                      slot={slot}
+                      title={e.metadata.title}
+                      artist={e.metadata.artist}
+                      difficulty={e.metadata.difficulty}
+                      mapper={e.metadata.mapper}
+                      beatmapId={e.beatmapId}
+                      downloadMirror={e.downloadMirror}
+                      setId={e.metadata.setId}
+                      stars={values.stars}
+                      starChange={d.starChange}
+                      bpm={values.bpm}
+                      durationSeconds={values.duration}
+                      cs={values.cs}
+                      ar={values.ar}
+                      od={values.od}
+                      hp={values.hp}
+                      showMode={false}
+                      headingLevel={headingLevel}
+                      openLabel={tr("View {value0}: {value1}", {
+                        value0: slot,
+                        value1: e.metadata.title,
+                      })}
+                      actions={replay}
+                      bottomAction={
+                        reviewViewer && pool.publishedAt ? (
+                          <MappoolReviewTrigger
+                            slot={slot}
+                            summary={summary}
+                            expanded={isReviewOpen}
+                            controls={panelId}
+                            triggerId={triggerId}
+                            onToggle={() =>
+                              setOpenReview(isReviewOpen ? null : e.id)
+                            }
+                          />
+                        ) : undefined
+                      }
+                      note={
+                        e.category === "FM" && (
+                          <p className="map-fm-policy muted small">
+                            {fmPolicyName(pool.fmMode) ??
+                              tr("FM policy not configured")}
+                          </p>
+                        )
+                      }
+                    />
+                    {reviewViewer && pool.publishedAt && isReviewOpen ? (
+                      <div className="map-card-review-dropdown" id={panelId}>
+                        <MappoolReviewPanel
+                          endpoint={`/api/tournaments/${encodeURIComponent(slug)}/mappools/entries/${e.id}/beatmaps/${e.beatmapId}/reviews`}
+                          title={e.metadata.title}
+                          slot={slot}
+                          viewer={reviewViewer}
+                          summary={summary}
+                          onChange={() => router.refresh()}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>

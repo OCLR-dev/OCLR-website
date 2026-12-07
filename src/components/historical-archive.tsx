@@ -1252,7 +1252,7 @@ async function HistoricalArchiveContent({
   }
   return (
     <div
-      className={`historical-archive stack${section === "mappools" || section === "pool" ? " archive-pool-page" : ""}`}
+      className={`historical-archive stack${section === "mappools" || section === "pool" ? " archive-pool-page" : ""}${section === "overview" ? " archive-overview-page" : ""}`}
     >
       <PageHeading eyebrow={tr("Historical archive")} title={title}>
         {section === "overview"

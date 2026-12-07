@@ -105,7 +105,13 @@ async function Issue271Page({
   if (!edition) notFound();
   const preview = previewScores(slug);
   if (!remoteMode() && !process.env.DATABASE_URL)
-    return <EventStatistics edition={slug} scores={preview ?? []} />;
+    return (
+      <EventStatistics
+        edition={slug}
+        scores={preview ?? []}
+        archive={Boolean(edition.archive)}
+      />
+    );
   let scores: EventScore[] = [];
   let coverage: PublicArchiveStatistics | undefined;
   try {
@@ -229,6 +235,7 @@ async function Issue271Page({
   return (
     <EventStatistics
       edition={slug}
+      archive={Boolean(edition.archive)}
       scores={coverage ? scores : (preview ?? [])}
       coverage={coverage}
       matchReferences={coverage?.fixtures.map(({ id }) => [

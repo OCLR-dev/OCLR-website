@@ -17,6 +17,7 @@ import {
   formatBeatmapNumber,
 } from "@/lib/mappool-model";
 import { slotModInfo } from "@/lib/mod-colors";
+import { reviewRatingColor } from "@/lib/beatmap-star-color";
 import { BeatmapCover } from "./beatmap-cover";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import { SignedMessageBoard, type SignedMessage } from "./player-message-board";
@@ -39,6 +40,217 @@ export type MappoolReviewMapItem = {
   maxCombo?: number | null;
   summary?: { average: number; count: number };
 };
+
+function reviewRatingSummary(
+  summary: { average: number; count: number } | undefined,
+  rows: SignedMessage[] | null,
+) {
+  const ratedRows =
+    rows?.filter(
+      (row): row is SignedMessage & { rating: number } =>
+        typeof row.rating === "number" && row.rating >= 1 && row.rating <= 5,
+    ) ?? [];
+  const effective =
+    ratedRows.length > 0
+      ? {
+          average:
+            ratedRows.reduce((sum, row) => sum + row.rating, 0) /
+            ratedRows.length,
+          count: ratedRows.length,
+        }
+      : summary;
+  return { ratedRows, effective };
+}
+
+function ReviewSummaryCard({
+  summary,
+  rows,
+}: {
+  summary?: { average: number; count: number };
+  rows: SignedMessage[] | null;
+}) {
+  const tr = useAppTranslations();
+  const { ratedRows, effective } = reviewRatingSummary(summary, rows);
+  const average = effective?.average.toLocaleString(tr.locale, {
+    maximumFractionDigits: 2,
+  });
+  const averageLabel =
+    average === undefined
+      ? tr("No ratings yet")
+      : tr("Average rating: {score} out of 5", { score: average });
+  return (
+    <div className="map-review-summary">
+      {effective && average !== undefined ? (
+        <>
+          <div className="map-review-summary-main">
+            <strong
+              className="map-review-average"
+              style={
+                {
+                  "--review-rating-color": reviewRatingColor(effective.average),
+                } as CSSProperties
+              }
+            >
+              <span className="sr-only">{averageLabel}</span>
+              <span className="map-review-average-star" aria-hidden="true">
+                {"★"}
+              </span>
+              <span aria-hidden="true">
+                {average} <small>{"/ 5"}</small>
+              </span>
+            </strong>
+            <div className="map-review-summary-copy">
+              <span aria-hidden="true">{tr("Average rating")}</span>
+              <span className="muted">
+                {tr("{count, plural, one {# rating} other {# ratings}}", {
+                  count: effective.count,
+                })}
+              </span>
+            </div>
+          </div>
+          {ratedRows.length > 0 && (
+            <div className="map-review-bars" aria-hidden="true">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const count = ratedRows.filter(
+                  (row) => Math.round(row.rating) === star,
+                ).length;
+                const pct = Math.round((count / ratedRows.length) * 100);
+                return (
+                  <div
+                    key={star}
+                    className="map-review-bar-row"
+                    style={
+                      {
+                        "--review-rating-color": reviewRatingColor(star),
+                      } as CSSProperties
+                    }
+                  >
+                    <span>
+                      {star}
+                      {"★"}
+                    </span>
+                    <div className="map-review-bar-track">
+                      <div
+                        className="map-review-bar-fill"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span data-zero={count === 0 ? "true" : undefined}>
+                      {count}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="map-review-summary-copy">
+          <span>{tr("Average rating")}</span>
+          <span className="muted">{averageLabel}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Review content expanded beneath a beatmap card. */
+export function MappoolReviewPanel({
+  endpoint,
+  title,
+  slot,
+  viewer,
+  summary,
+  onChange,
+}: {
+  endpoint: string;
+  title: string;
+  slot: string;
+  viewer: MappoolReviewViewer;
+  summary?: { average: number; count: number };
+  onChange?: () => void;
+}) {
+  const [rows, setRows] = useState<SignedMessage[] | null>(null);
+  const mod = slotModInfo(slot);
+  return (
+    <div
+      className="map-review-body map-review-inline"
+      style={
+        {
+          "--review-mod-bg": mod.bg,
+          "--review-mod-ink": mod.color,
+        } as CSSProperties
+      }
+    >
+      <SignedMessageBoard
+        key={endpoint}
+        endpoint={endpoint}
+        name={title}
+        signedIn={viewer.id !== undefined}
+        viewerId={viewer.id}
+        showAll
+        pinnedComposer
+        splitLayout
+        review
+        headerSlot={<ReviewSummaryCard summary={summary} rows={rows} />}
+        onMessagesChange={setRows}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
+/** Trigger that opens the inline review panel beneath a beatmap card. */
+export function MappoolReviewTrigger({
+  slot,
+  summary,
+  expanded,
+  controls,
+  triggerId,
+  onToggle,
+}: {
+  slot: string;
+  summary?: { average: number; count: number };
+  expanded: boolean;
+  controls: string;
+  triggerId: string;
+  onToggle: () => void;
+}) {
+  const tr = useAppTranslations();
+  const average = summary?.average.toLocaleString(tr.locale, {
+    maximumFractionDigits: 2,
+  });
+  const averageLabel =
+    average === undefined
+      ? tr("No ratings yet")
+      : tr("Average rating: {score} out of 5", { score: average });
+  return (
+    <>
+      {average !== undefined && (
+        <span className="map-card-review-rating" title={averageLabel}>
+          <span className="sr-only">{averageLabel}</span>
+          <span aria-hidden="true">
+            {"★ "}
+            {average}
+            {" / 5"}
+          </span>
+        </span>
+      )}
+      <button
+        id={triggerId}
+        className="secondary mappool-icon-action"
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={controls}
+        aria-label={tr("Review map {value0}", { value0: slot })}
+        title={tr("Map reviews")}
+        onClick={onToggle}
+      >
+        <MappoolActionIcon kind="review" />
+      </button>
+    </>
+  );
+}
 
 export function MappoolReviewButton({
   endpoint,
@@ -126,27 +338,10 @@ export function MappoolReviewButton({
 
   const activeRows =
     loadedReviews?.endpoint === active.endpoint ? loadedReviews.rows : null;
-  const ratedRows =
-    activeRows?.filter(
-      (row): row is SignedMessage & { rating: number } =>
-        typeof row.rating === "number" && row.rating >= 1 && row.rating <= 5,
-    ) ?? [];
-  const effectiveSummary =
-    ratedRows.length > 0
-      ? {
-          average:
-            ratedRows.reduce((sum, row) => sum + row.rating, 0) /
-            ratedRows.length,
-          count: ratedRows.length,
-        }
-      : active.summary;
-  const activeAverage = effectiveSummary?.average.toLocaleString(tr.locale, {
-    maximumFractionDigits: 2,
-  });
-  const activeAverageLabel =
-    activeAverage === undefined
-      ? tr("No ratings yet")
-      : tr("Average rating: {score} out of 5", { score: activeAverage });
+  const { effective: effectiveSummary } = reviewRatingSummary(
+    active.summary,
+    activeRows,
+  );
   const activeMod = slotModInfo(active.slot);
   const activeCount = activeRows
     ? activeRows.length
@@ -174,61 +369,7 @@ export function MappoolReviewButton({
     active.maxCombo != null;
 
   const summarySlot = (
-    <div className="map-review-summary">
-      {effectiveSummary && activeAverage !== undefined ? (
-        <>
-          <div className="map-review-summary-main">
-            <strong className="map-review-average">
-              <span className="sr-only">{activeAverageLabel}</span>
-              <span className="map-review-average-star" aria-hidden="true">
-                {"★"}
-              </span>
-              <span aria-hidden="true">
-                {activeAverage} <small>{"/ 5"}</small>
-              </span>
-            </strong>
-            <div className="map-review-summary-copy">
-              <span aria-hidden="true">{tr("Average rating")}</span>
-              <span className="muted">
-                {tr("{count, plural, one {# rating} other {# ratings}}", {
-                  count: effectiveSummary.count,
-                })}
-              </span>
-            </div>
-          </div>
-          {ratedRows.length > 0 && (
-            <div className="map-review-bars" aria-hidden="true">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const count = ratedRows.filter(
-                  (row) => Math.round(row.rating) === star,
-                ).length;
-                const pct = Math.round((count / ratedRows.length) * 100);
-                return (
-                  <div key={star} className="map-review-bar-row">
-                    <span>
-                      {star}
-                      {"★"}
-                    </span>
-                    <div className="map-review-bar-track">
-                      <div
-                        className="map-review-bar-fill"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <span>{count}</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="map-review-summary-copy">
-          <span>{tr("Average rating")}</span>
-          <span className="muted">{activeAverageLabel}</span>
-        </div>
-      )}
-    </div>
+    <ReviewSummaryCard summary={active.summary} rows={activeRows} />
   );
 
   return (

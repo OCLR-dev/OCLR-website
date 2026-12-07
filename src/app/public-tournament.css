@@ -203,6 +203,8 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
 .public-tournament {
   --tournament-header-height: 76px;
   --tournament-scroll-offset: 160px;
+  /* Shared distance between a page title and the first content block. */
+  --tournament-page-title-gap: 1.25rem;
   container: tournament / inline-size;
   width: min(var(--content-max), calc(100% - 2 * var(--gutter)));
   margin-inline: auto;
@@ -308,7 +310,7 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
   min-width: 0;
 }
 .public-tournament .page-heading {
-  margin-block: 0 1.25rem;
+  margin-block: 0 var(--tournament-page-title-gap, 1.25rem);
   padding-block: 0.5rem;
 }
 .public-tournament .page-heading h1 {
@@ -987,7 +989,7 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
   gap: 0;
   min-height: 9.75rem;
   /* Reserve a full-height star rail before the artwork and the text block. */
-  padding: 0 0 0 20px;
+  padding: 0 0 0 var(--map-card-rail-width, 20px);
   overflow: clip;
 }
 .map-browse-card--band::before {
@@ -995,14 +997,14 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
   position: absolute;
   inset: 0 auto 0 0;
   z-index: 3;
-  width: 20px;
+  width: var(--map-card-rail-width, 20px);
   background: var(--map-star, var(--site-accent));
 }
 .map-card-art {
   position: absolute;
-  /* Start after the 20px star rail: the artwork is 20px narrower than the card,
+  /* Start after the star rail: the artwork is one rail narrower than the card,
      with both right edges aligned. */
-  inset: 0 0 0 20px;
+  inset: 0 0 0 var(--map-card-rail-width, 20px);
   z-index: 0;
   background-position: center;
   background-size: cover;
@@ -1259,6 +1261,140 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* The review card is independent from the beatmap card. It sits just below
+   it and tucks slightly underneath so the beatmap card keeps its own corners
+   and surface intact. */
+.map-card-review-stack {
+  --map-card-rail-width: 20px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.map-card-review-stack > .map-browse-card {
+  position: relative;
+  z-index: 1;
+}
+.map-card-review-dropdown {
+  position: relative;
+  z-index: 0;
+  min-width: 0;
+  margin-top: -0.75rem;
+  border: 1px solid var(--site-border);
+  border-radius: 1.15rem;
+  background: var(--site-surface);
+  box-shadow: 0 14px 36px var(--site-dialog-shadow);
+  overflow: clip;
+}
+.map-review-inline {
+  --review-mod-text: color-mix(
+    in srgb,
+    var(--review-mod-bg, var(--site-accent)) 55%,
+    var(--site-foreground)
+  );
+  --review-mod-tint: color-mix(
+    in srgb,
+    var(--review-mod-bg, var(--site-accent)) 14%,
+    var(--site-surface)
+  );
+  display: flex;
+  flex-direction: column;
+  max-height: 900px;
+  min-height: 0;
+  padding-top: 1.25rem;
+  overflow: hidden;
+}
+.map-review-inline .event-drawer-board {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.map-review-split-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+.map-review-split-summary {
+  /* The card's preview column plus the coloured rail that sticks out on the
+     left, so the rating box ends where the preview image ends. */
+  flex: 0 0 clamp(220px, calc(24% + 15.2px), 320px);
+  min-width: 0;
+  padding: 0.55rem 0 0.9rem var(--map-card-rail-width, 20px);
+}
+.map-review-inline .map-review-split-summary .map-review-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.9rem;
+  background: var(--site-raised);
+}
+.map-review-inline
+  .map-review-split-summary
+  .map-review-summary:has(.map-review-bars)
+  .map-review-summary-main,
+.map-review-inline .map-review-split-summary .map-review-summary-main {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-inline-end: 0;
+  border-inline-end: 0;
+  text-align: start;
+}
+.map-review-inline .map-review-split-summary .map-review-summary-copy {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-inline-start: auto;
+  text-align: end;
+}
+.map-review-split-reviews {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.55rem 1rem 1rem;
+}
+.map-review-body .map-review-split-reviews .event-thread-head {
+  position: relative;
+  flex-shrink: 0;
+  align-items: flex-start;
+  padding-inline-end: 2rem;
+}
+.map-review-body .map-review-split-reviews .event-thread-title {
+  align-items: flex-start;
+}
+.map-review-body .map-review-split-reviews .event-thread-title h3 {
+  line-height: 1;
+}
+.map-review-body .map-review-split-reviews .event-thread-refresh {
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-end: 0;
+  place-items: start center;
+}
+.map-review-body .map-review-split-reviews .event-thread-count {
+  height: 14px;
+  line-height: 1;
+}
+.map-review-body .map-review-split-reviews .event-message-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-block-start: 0.5rem;
+  padding-inline-end: 0.3rem;
+}
+.map-review-inline .event-drawer-composer {
+  flex-shrink: 0;
 }
 .map-card-star {
   flex-shrink: 0;
@@ -1751,7 +1887,16 @@ dialog.map-review-dialog {
   display: flex;
   align-items: baseline;
   gap: 0.32rem;
-  color: var(--review-mod-text);
+  /* Match the match-details hit-count treatment: darken on light themes,
+     keep the vivid rating colour on dark themes. */
+  color: light-dark(
+    color-mix(
+      in srgb,
+      var(--review-rating-color, var(--review-mod-text)) 70%,
+      #000
+    ),
+    var(--review-rating-color, var(--review-mod-text))
+  );
   font-size: 1.65rem;
   font-weight: 850;
   font-variant-numeric: tabular-nums;
@@ -1786,11 +1931,21 @@ dialog.map-review-dialog {
   align-items: center;
   gap: 0.42rem;
   font-size: 0.68rem;
-  color: var(--site-muted);
+  color: light-dark(
+    color-mix(
+      in srgb,
+      var(--review-rating-color, var(--review-mod-text)) 70%,
+      #000
+    ),
+    var(--review-rating-color, var(--review-mod-text))
+  );
   font-variant-numeric: tabular-nums;
 }
 .map-review-bar-row > span:last-child {
   text-align: end;
+}
+.map-review-bar-row > span:last-child[data-zero="true"] {
+  color: var(--site-muted);
 }
 .map-review-bar-track {
   height: 6px;
@@ -1802,7 +1957,14 @@ dialog.map-review-dialog {
 .map-review-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--review-mod-text);
+  background: light-dark(
+    color-mix(
+      in srgb,
+      var(--review-rating-color, var(--review-mod-text)) 70%,
+      #000
+    ),
+    var(--review-rating-color, var(--review-mod-text))
+  );
 }
 .map-review-body .event-thread-head {
   display: flex;
@@ -1836,7 +1998,9 @@ dialog.map-review-dialog {
   font-variant-numeric: tabular-nums;
 }
 .themed-site .map-review-dialog button.event-thread-refresh,
-.map-review-dialog button.event-thread-refresh {
+.themed-site .map-review-inline button.event-thread-refresh,
+.map-review-dialog button.event-thread-refresh,
+.map-review-inline button.event-thread-refresh {
   width: 26px;
   min-width: 26px;
   height: 26px;
@@ -1856,7 +2020,12 @@ dialog.map-review-dialog {
 .themed-site
   .map-review-dialog
   button.event-thread-refresh:is(:hover, :focus-visible):not(:disabled),
+.themed-site
+  .map-review-inline
+  button.event-thread-refresh:is(:hover, :focus-visible):not(:disabled),
 .map-review-dialog
+  button.event-thread-refresh:is(:hover, :focus-visible):not(:disabled),
+.map-review-inline
   button.event-thread-refresh:is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--review-mod-text);
   background: var(--review-mod-tint);
@@ -1970,8 +2139,19 @@ dialog.map-review-dialog {
   height: 20px;
   padding: 0 0.46rem;
   border-radius: 999px;
-  background: var(--review-mod-tint);
-  color: var(--review-mod-text);
+  background: color-mix(
+    in srgb,
+    var(--review-rating-color, var(--review-mod-bg)) 16%,
+    var(--site-surface)
+  );
+  color: light-dark(
+    color-mix(
+      in srgb,
+      var(--review-rating-color, var(--review-mod-text)) 70%,
+      #000
+    ),
+    var(--review-rating-color, var(--review-mod-text))
+  );
   font-size: 0.7rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -1990,7 +2170,9 @@ dialog.map-review-dialog {
   opacity: 1;
 }
 .themed-site .map-review-dialog .event-message-inline-actions button,
-.map-review-dialog .event-message-inline-actions button {
+.themed-site .map-review-inline .event-message-inline-actions button,
+.map-review-dialog .event-message-inline-actions button,
+.map-review-inline .event-message-inline-actions button {
   min-height: 22px;
   min-block-size: 22px;
   height: 22px;
@@ -2008,7 +2190,14 @@ dialog.map-review-dialog {
   .map-review-dialog
   .event-message-inline-actions
   button:is(:hover, :focus-visible),
+.themed-site
+  .map-review-inline
+  .event-message-inline-actions
+  button:is(:hover, :focus-visible),
 .map-review-dialog
+  .event-message-inline-actions
+  button:is(:hover, :focus-visible),
+.map-review-inline
   .event-message-inline-actions
   button:is(:hover, :focus-visible) {
   background: var(--site-raised);
@@ -2105,7 +2294,9 @@ dialog.map-review-dialog {
   font-variant-numeric: tabular-nums;
 }
 .themed-site .map-review-dialog .event-composer-foot button,
-.map-review-dialog .event-composer-foot button {
+.themed-site .map-review-inline .event-composer-foot button,
+.map-review-dialog .event-composer-foot button,
+.map-review-inline .event-composer-foot button {
   min-height: 30px;
   min-block-size: 30px;
   height: 30px;
@@ -2115,7 +2306,9 @@ dialog.map-review-dialog {
   font-weight: 750;
 }
 .themed-site .map-review-dialog .event-composer-foot button.primary,
-.map-review-dialog .event-composer-foot button.primary {
+.themed-site .map-review-inline .event-composer-foot button.primary,
+.map-review-dialog .event-composer-foot button.primary,
+.map-review-inline .event-composer-foot button.primary {
   background: var(--review-mod-bg);
   border-color: var(--review-mod-bg);
   color: var(--review-mod-ink);
@@ -2124,7 +2317,12 @@ dialog.map-review-dialog {
   .map-review-dialog
   .event-composer-foot
   button.primary:hover:not(:disabled),
-.map-review-dialog .event-composer-foot button.primary:hover:not(:disabled) {
+.themed-site
+  .map-review-inline
+  .event-composer-foot
+  button.primary:hover:not(:disabled),
+.map-review-dialog .event-composer-foot button.primary:hover:not(:disabled),
+.map-review-inline .event-composer-foot button.primary:hover:not(:disabled) {
   box-shadow: inset 0 0 0 1px var(--review-mod-ink);
 }
 .map-review-body .event-signed-out-bar {
@@ -2511,6 +2709,19 @@ body:has(dialog[open].map-dialog) {
   }
   .map-card-end {
     position: static;
+  }
+  .map-review-split-body {
+    flex-direction: column;
+  }
+  .map-review-split-summary {
+    flex: 0 0 auto;
+    padding: 0.8rem 0.9rem;
+  }
+  .map-review-split-reviews {
+    /* The column must claim its content height; a zero flex-basis collapses the
+       list to nothing and lets the composer cover it. */
+    flex: 1 1 auto;
+    padding: 0.8rem 0.9rem 0.9rem;
   }
   .map-review-meta {
     grid-template-columns: auto minmax(0, 1fr);

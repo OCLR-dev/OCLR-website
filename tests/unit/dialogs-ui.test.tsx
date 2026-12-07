@@ -227,6 +227,25 @@ describe("unified OCLR dialog UI", () => {
     expect(canReview).toContain("map-review-stars-inline");
     expect(canReview).toContain("Post review");
 
+    const splitReview = renderToStaticMarkup(
+      <SignedMessageBoard
+        endpoint="/api/tournaments/s11/mappools/entries/e1/beatmaps/123/reviews"
+        name="Kingslayer"
+        signedIn
+        viewerId={999}
+        showAll
+        pinnedComposer
+        splitLayout
+        review
+        headerSlot={<div className="map-review-summary">Summary</div>}
+        initialMessages={sampleReviews}
+      />,
+    );
+    expect(splitReview).toContain("map-review-split-body");
+    expect(splitReview).toContain("map-review-split-summary");
+    expect(splitReview).toContain("map-review-split-reviews");
+    expect(splitReview).toContain("event-drawer-composer");
+
     const alreadyReviewed = renderToStaticMarkup(
       <SignedMessageBoard
         endpoint="/api/tournaments/s11/mappools/entries/e1/beatmaps/123/reviews"
