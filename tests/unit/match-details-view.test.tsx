@@ -605,7 +605,15 @@ describe("match-page presentation", () => {
     game.scores[0].supplemented = true;
     const supplemented = renderRecord();
     expect(supplemented).toMatch(
-      /class="[^"]*scoreSupplementBadge[^"]*" title="A score restored after it was lost due to a disconnect or another reason\.">Supplemented<\/span>/,
+      /<button type="button" popovertarget="[^"]+" class="[^"]*scoreSupplementBadge[^"]*" aria-label="Supplemented score"[^>]*><span>Supplemented<\/span>/i,
+    );
+    expect(supplemented).not.toContain(
+      'title="A score restored after it was lost due to a disconnect or another reason."',
+    );
+    expect(supplemented).toContain("scoreSupplementPanel");
+    expect(supplemented).toContain("Supplemented score");
+    expect(supplemented).toContain(
+      "A score restored after it was lost due to a disconnect or another reason.",
     );
     expect(supplemented).toContain("<dd>17,654</dd>");
     expect(supplemented).toContain("<dd>8,765</dd>");

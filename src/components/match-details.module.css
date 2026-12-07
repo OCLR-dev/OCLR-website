@@ -732,17 +732,124 @@
   text-decoration: underline;
 }
 
-.scoreSupplementBadge {
+:global(html[data-appearance])
+  :global(.themed-site)
+  .scorePlayerName
+  button.scoreSupplementBadge,
+.scorePlayerName button.scoreSupplementBadge.scoreSupplementBadge {
+  --supplement-ink: #b45309;
+  --supplement-bg: #fef3c7;
+  --supplement-border: #f59e0b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24rem;
   flex: 0 0 auto;
-  padding: 0.12rem 0.4rem;
-  border: 1px solid var(--site-border);
+  min-width: 0;
+  min-height: 0;
+  min-block-size: 0;
+  padding: 0.12rem 0.38rem 0.12rem 0.44rem;
+  border: 1px solid
+    color-mix(in srgb, var(--supplement-border) 56%, var(--site-border));
   border-radius: 999px;
-  background: var(--site-tint);
-  color: var(--site-accent-strong, var(--site-foreground));
+  background: var(--supplement-bg);
+  background-image: none;
+  color: var(--supplement-ink);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.25;
   white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+  cursor: help;
+  transition:
+    border-color 110ms ease,
+    box-shadow 110ms ease,
+    background-color 110ms ease;
+}
+
+:global(html[data-theme="dark"])
+  .scorePlayerName
+  button.scoreSupplementBadge.scoreSupplementBadge,
+:global(html[data-appearance="retro-arcade"])
+  .scorePlayerName
+  button.scoreSupplementBadge.scoreSupplementBadge {
+  --supplement-ink: #fbbf24;
+  --supplement-bg: rgba(245, 158, 11, 0.16);
+  --supplement-border: rgba(251, 191, 36, 0.55);
+}
+
+:global(html[data-appearance])
+  :global(.themed-site)
+  .scorePlayerName
+  button.scoreSupplementBadge:is(:hover, :focus-visible, :active),
+.scorePlayerName
+  button.scoreSupplementBadge.scoreSupplementBadge:is(
+    :hover,
+    :focus-visible,
+    :active
+  ) {
+  border-color: var(--supplement-border);
+  background: var(--supplement-bg);
+  background-image: none;
+  color: var(--supplement-ink);
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--supplement-border) 24%, transparent);
+  transform: none;
+}
+
+:global(html[data-appearance])
+  :global(.themed-site)
+  .scorePlayerName
+  button.scoreSupplementBadge:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
+}
+
+.scoreSupplementMark {
+  display: inline-grid;
+  place-items: center;
+  width: 0.82rem;
+  height: 0.82rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--supplement-ink) 16%, transparent);
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.scoreSupplementPanel {
+  --supplement-ink: #b45309;
+  --supplement-border: #f59e0b;
+  max-inline-size: min(17.5rem, var(--bws-note-width, calc(100vw - 1.5rem)));
+  padding: 0.56rem 0.72rem;
+  border-radius: 0.68rem;
+  border-inline-start: 3px solid var(--supplement-border);
+  box-shadow: 0 10px 28px var(--site-dialog-shadow, rgba(24, 14, 42, 0.18));
+}
+
+:global(html[data-theme="dark"]) .scoreSupplementPanel,
+:global(html[data-appearance="retro-arcade"]) .scoreSupplementPanel {
+  --supplement-ink: #fbbf24;
+  --supplement-border: #fbbf24;
+}
+
+.scoreSupplementTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.2rem;
+  color: var(--supplement-ink);
+  font-size: var(--text-label);
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.scoreSupplementBody {
+  margin: 0;
+  color: var(--site-foreground);
+  font-size: var(--text-small);
+  line-height: 1.48;
 }
 
 .scoreCell {

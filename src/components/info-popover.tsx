@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -19,13 +20,19 @@ const HOVER_CLOSE_DELAY = 160;
 /** Shared explanation: hover to preview, click/tap or keyboard to keep open. */
 export function InfoPopover({
   label,
+  trigger,
+  triggerClassName,
+  panelClassName,
   children,
 }: {
   label: string;
+  trigger?: ReactNode;
+  triggerClassName?: string;
+  panelClassName?: string;
   children: ReactNode;
 }) {
   const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   // Whether the pointer opened the current note. Click/keyboard notes stay open
@@ -71,7 +78,7 @@ export function InfoPopover({
   }, []);
 
   useLayoutEffect(() => {
-    const button = trigger.current;
+    const button = triggerRef.current;
     const note = panel.current;
     if (!open || !button || !note) return;
     const header = document.querySelector("header.site-header");
@@ -109,6 +116,7 @@ export function InfoPopover({
       note.style.setProperty("--bws-note-height", `${Math.max(0, room)}px`);
       note.style.left = `${Math.max(left, Math.min(anchor.left + (anchor.width - width) / 2, right - width))}px`;
       note.style.top = `${openAbove ? above - note.offsetHeight : below}px`;
+      note.dataset.placement = openAbove ? "top" : "bottom";
       note.dataset.positioned = "";
     };
     update();
@@ -119,6 +127,7 @@ export function InfoPopover({
     viewport?.addEventListener("scroll", update);
     return () => {
       delete note.dataset.positioned;
+      delete note.dataset.placement;
       note.removeEventListener("toggle", update, true);
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update);
@@ -127,31 +136,52 @@ export function InfoPopover({
     };
   }, [open]);
 
+  const handleTriggerClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    // A mouse click always lands on a trigger the pointer already hovered,
+    // so the note is open; let clicking it keep the note instead of
+    // toggling it away.
+    if (hoverOpened.current) {
+      event.preventDefault();
+      hoverOpened.current = false;
+      cancelPendingClose();
+    }
+  };
+
   return (
     <div
       className="bws-card-note"
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
-      <InfoTrigger
-        ref={trigger}
-        popoverTarget={id}
-        onOpenLabel={label}
-        onClick={(event) => {
-          // A mouse click always lands on an icon the pointer already hovered,
-          // so the note is open; let clicking it keep the note instead of
-          // toggling it away.
-          if (hoverOpened.current) {
-            event.preventDefault();
-            hoverOpened.current = false;
-            cancelPendingClose();
-          }
-        }}
-      />
+      {trigger !== undefined ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          popoverTarget={id}
+          className={triggerClassName}
+          aria-label={label}
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={handleTriggerClick}
+        >
+          {trigger}
+        </button>
+      ) : (
+        <InfoTrigger
+          ref={triggerRef}
+          popoverTarget={id}
+          onOpenLabel={label}
+          onClick={handleTriggerClick}
+        />
+      )}
       <div
         ref={panel}
         id={id}
-        className="bws-card-note-panel"
+        className={
+          panelClassName
+            ? `bws-card-note-panel ${panelClassName}`
+            : "bws-card-note-panel"
+        }
         role="note"
         aria-label={label}
         popover="auto"
