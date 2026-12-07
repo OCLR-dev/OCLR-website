@@ -137,7 +137,7 @@ test.describe("private replay workflow", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Reload replay list", exact: true }),
+      page.getByRole("button", { name: /^Reload replay list/ }),
     ).toBeFocused();
     await page
       .getByRole("button", { name: "Delete replay", exact: true })

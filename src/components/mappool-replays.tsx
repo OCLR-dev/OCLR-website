@@ -46,6 +46,7 @@ export function MappoolReplays({
   canManage,
   canPlay,
   canManageCache,
+  metadataRefreshUrl,
   playbackId,
   playbackOpen,
   onOpenPlayback,
@@ -57,6 +58,7 @@ export function MappoolReplays({
   canManage: boolean;
   canPlay?: boolean;
   canManageCache?: boolean;
+  metadataRefreshUrl?: string;
   playbackId?: string;
   playbackOpen?: boolean;
   onOpenPlayback?: (url: string, trigger: HTMLButtonElement) => void;
@@ -92,10 +94,22 @@ export function MappoolReplays({
       ? observedCache.cached
       : entry.beatmapCached;
   const slot = slotLabel(entry.category, entry.position);
+  const [refreshedBeatmap, setRefreshedBeatmap] = useState<
+    { version: number } & Pick<Entry, "beatmapId" | "metadata">
+  >();
+  const metadata =
+    refreshedBeatmap &&
+    refreshedBeatmap.version > pool.version &&
+    refreshedBeatmap.beatmapId === entry.beatmapId
+      ? refreshedBeatmap.metadata
+      : entry.metadata;
   function comboText(summary: ReplayItem["summary"]) {
     const achieved = summary.performance?.maxCombo;
     if (achieved === undefined) return tr("Unavailable");
-    const maximum = replayBeatmapMaxCombo(entry, summary);
+    const maximum = replayBeatmapMaxCombo(
+      { beatmapId: entry.beatmapId, metadata },
+      summary,
+    );
     return `${format.number(achieved)} / ${maximum === undefined ? "—" : format.number(maximum)}`;
   }
   const [loaded, setLoaded] = useState(false),
@@ -104,9 +118,15 @@ export function MappoolReplays({
     [description, setDescription] = useState("");
   const [requestPending, setPending] = useState(false),
     [progress, setProgress] = useState(0);
-  const [operation, setOperation] = useState<"upload" | "delete" | null>(null);
+  const [operation, setOperation] = useState<
+    "upload" | "delete" | "refresh" | null
+  >(null);
   const pending = requestPending || refreshing;
   const uploading = requestPending && operation === "upload";
+  const refreshingData = operation === "refresh";
+  const reloadLabel = metadataRefreshUrl
+    ? tr("Reload replay list and beatmap metadata")
+    : tr("Reload replay list");
   const [error, setError] = useState(""),
     [listError, setListError] = useState(""),
     [status, setStatus] = useState("");
@@ -169,13 +189,18 @@ export function MappoolReplays({
       setItems(data);
       setObservedCount({ version: atVersion, count: data.length });
       setLoaded(true);
+      return true;
     } catch (err) {
       if (listRequest.current !== controller || controller.signal.aborted)
         return;
+      const message =
+        err instanceof Error && err.message
+          ? tr(err.message)
+          : tr("Could not load replays. Retry the list.");
       setListError(
-        err instanceof Error
-          ? err.message
-          : tr("Could not load replays. Retry the list."),
+        showProgress && metadataRefreshUrl
+          ? tr("Could not refresh the replay list: {message}", { message })
+          : message,
       );
     } finally {
       if (listRequest.current === controller) {
@@ -188,6 +213,86 @@ export function MappoolReplays({
         )
           setExpanded(true);
       }
+    }
+  }
+  async function refreshBeatmapMetadata(refreshUrl: string) {
+    const failure = tr("Could not refresh beatmap metadata.");
+    try {
+      const response = await fetch(refreshUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "entry_refresh",
+          confirmed: true,
+          poolId: pool.id,
+          entryId: entry.id,
+          expectedVersion: version,
+        }),
+      });
+      const saved: Partial<Pick<MappoolWorkspace, "pools" | "entries">> & {
+        error?: string;
+      } = await response.json();
+      if (!response.ok) {
+        setError(
+          typeof saved?.error === "string"
+            ? tr("Could not refresh beatmap metadata: {message}", {
+                message: tr(saved.error),
+              })
+            : failure,
+        );
+        if (response.status === 409) refresh();
+        return false;
+      }
+      const updatedPool = saved.pools?.find((item) => item.id === pool.id);
+      const updatedEntry = saved.entries?.find(
+        (item) =>
+          item.id === entry.id &&
+          item.poolId === pool.id &&
+          item.beatmapId === entry.beatmapId,
+      );
+      if (
+        !updatedPool ||
+        !Number.isSafeInteger(updatedPool.version) ||
+        updatedPool.version <= version ||
+        !updatedEntry?.metadata
+      ) {
+        setError(failure);
+        refresh();
+        return false;
+      }
+      setRefreshedBeatmap({
+        beatmapId: updatedEntry.beatmapId,
+        metadata: updatedEntry.metadata,
+        version: updatedPool.version,
+      });
+      setKnownVersion(updatedPool.version);
+      refresh();
+      return true;
+    } catch {
+      setError(failure);
+      return false;
+    }
+  }
+  async function reloadReplays() {
+    if (pending || listRequest.current) return;
+    setError("");
+    if (!metadataRefreshUrl) {
+      await load(version, { showProgress: true });
+      return;
+    }
+    setPending(true);
+    setOperation("refresh");
+    setStatus("");
+    try {
+      const [listUpdated, metadataUpdated] = await Promise.all([
+        load(version, { showProgress: true }),
+        refreshBeatmapMetadata(metadataRefreshUrl),
+      ]);
+      if (listUpdated && metadataUpdated)
+        setStatus(tr("Replay list and beatmap metadata refreshed."));
+    } finally {
+      setOperation(null);
+      setPending(false);
     }
   }
   async function changePreference(item: ReplayItem) {
@@ -499,9 +604,7 @@ export function MappoolReplays({
                   .replace("{edition}", slug)
                   .replace("{entryId}", entry.id)}
                 version={version}
-                officialUrl={
-                  beatmapLinks(entry.beatmapId, entry.metadata.setId).web
-                }
+                officialUrl={beatmapLinks(entry.beatmapId, metadata.setId).web}
                 disabled={pending}
                 onSavingChange={setCacheSaving}
                 onStatus={observeCache}
@@ -555,7 +658,7 @@ export function MappoolReplays({
                 )}
               </div>
               <p id={`${id}-map`} className="small muted">
-                {entry.metadata.title} [{entry.metadata.difficulty}]
+                {metadata.title} [{metadata.difficulty}]
               </p>
             </div>
           </div>
@@ -564,14 +667,11 @@ export function MappoolReplays({
               type="button"
               ref={reload}
               className="secondary mappool-icon-action replay-dialog-icon-btn"
-              aria-label={tr("Reload replay list")}
-              title={tr("Reload replay list")}
-              aria-busy={reloading}
-              onClick={() => {
-                setError("");
-                void load(version, { showProgress: true });
-              }}
-              disabled={reloading}
+              aria-label={reloadLabel}
+              title={reloadLabel}
+              aria-busy={reloading || refreshingData}
+              onClick={() => void reloadReplays()}
+              disabled={reloading || pending}
             >
               <MappoolActionIcon kind="refresh" />
             </button>
@@ -781,14 +881,16 @@ export function MappoolReplays({
               })}
             </ul>
           )}
-          {status && (
+          {(refreshingData || status) && (
             <p className="replay-status-banner" role="status">
-              {tr(status)}
+              {refreshingData
+                ? tr("Refreshing replay list and beatmap metadata…")
+                : tr(status)}
             </p>
           )}
           {listError && (
             <p role="alert" className="error-text">
-              {tr(listError)}
+              {listError}
             </p>
           )}
           {error && !deleting && (

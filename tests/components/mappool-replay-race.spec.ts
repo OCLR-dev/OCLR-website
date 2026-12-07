@@ -27,6 +27,10 @@ for (const stale of ["success", "error"]) {
       verification: "matched",
     });
     await page.route("**/api/osu-images/{cover,list}/*", (route) => route.abort());
+    await page.route("**/api/admin/tournaments/synthetic/mappools", (route) => {
+      writes.push(route.request().method());
+      return route.abort();
+    });
     await page.route("**/api/**/replays", async (route) => {
       if (route.request().method() !== "GET")
         writes.push(route.request().method());
@@ -48,7 +52,7 @@ for (const stale of ["success", "error"]) {
         await finish;
       } else await route.fulfill({ json: [replay(1), replay(2)] });
     });
-    await page.goto("/mappool-actions?replay-count=1");
+    await page.goto("/mappool-actions?replay-count=1&readonly");
     const trigger = page
       .locator('[data-map-entry="entry-1"]')
       .getByRole("button", { name: "Saved replays (1)", exact: true });

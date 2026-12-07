@@ -2585,6 +2585,11 @@ function MappoolEditorContent({
                                   entry={entry}
                                   canManage={canManageReplays}
                                   canPlay={canPlayReplays}
+                                  metadataRefreshUrl={
+                                    editable && !readOnly && !disabled
+                                      ? change.url
+                                      : undefined
+                                  }
                                   playbackId={replayViewerId}
                                   playbackOpen={replayEntry?.id === entry.id}
                                   onOpenPlayback={(url, trigger) => {

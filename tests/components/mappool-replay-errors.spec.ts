@@ -30,6 +30,120 @@ const file = {
   buffer: Buffer.from("synthetic mock upload"),
 };
 
+test("refreshes saved replays and beatmap metadata in place and reports partial failures", async ({
+  page,
+}) => {
+  let listReads = 0;
+  const expectedVersions: number[] = [];
+  const providerResponse = Promise.withResolvers<void>();
+  const initial = {
+    ...replay,
+    summary: {
+      ...replay.summary,
+      performance: { ...replay.summary.performance, maxCombo: 2607 },
+    },
+  };
+  const refreshed = { ...initial, filename: "Refreshed.osr" };
+
+  await page.route("**/api/osu-images/{cover,list}/*", (route) =>
+    route.abort(),
+  );
+  await page.route("**/entries/entry-1/replays", async (route) => {
+    listReads++;
+    await route.fulfill(
+      listReads === 3
+        ? { status: 503, json: { error: "Synthetic replay list failure" } }
+        : { json: [listReads === 1 ? initial : refreshed] },
+    );
+  });
+  await page.route(
+    "**/api/admin/tournaments/synthetic/mappools",
+    async (route) => {
+      expect(route.request().method()).toBe("POST");
+      const { expectedVersion, ...command } = route.request().postDataJSON();
+      expect(command).toEqual({
+        action: "entry_refresh",
+        confirmed: true,
+        entryId: "entry-1",
+        poolId: "pool",
+      });
+      expectedVersions.push(expectedVersion);
+      if (expectedVersions.length === 1) {
+        await providerResponse.promise;
+        await route.fulfill({
+          status: 429,
+          json: {
+            error: "Wait at least one minute between metadata refreshes.",
+          },
+        });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          pools: [{ id: "pool", version: expectedVersion + 1 }],
+          entries: [
+            {
+              id: "entry-1",
+              poolId: "pool",
+              beatmapId: 101,
+              metadata: {
+                title: "Updated beatmap",
+                difficulty: "Extra",
+                mode: "osu",
+                checksum: replay.summary.beatmapMd5,
+                maxCombo: expectedVersion === 7 ? 2750 : 2800,
+              },
+            },
+          ],
+        },
+      });
+    },
+  );
+
+  await page.goto("/mappool-actions?replay-count=1");
+  await page.getByRole("button", { name: "Saved replays (1)" }).click();
+  const dialog = page.getByRole("dialog", { name: "Replays for NM1" });
+  const reload = dialog.getByRole("button", {
+    name: "Reload replay list and beatmap metadata",
+  });
+  const combo = dialog.locator(".replay-performance dd").nth(3);
+  await expect(combo).toHaveText("2,607 / —");
+  try {
+    await reload.click();
+    await expect(reload).toHaveAttribute("aria-busy", "true");
+    await expect(reload).toBeDisabled();
+    await expect(
+      dialog.getByText("Refreshed.osr", { exact: true }),
+    ).toBeVisible();
+    await expect(dialog.getByRole("status")).toHaveText(
+      "Refreshing replay list and beatmap metadata…",
+    );
+  } finally {
+    providerResponse.resolve();
+  }
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Could not refresh beatmap metadata: Wait at least one minute between metadata refreshes.",
+  );
+  await expect(combo).toHaveText("2,607 / —");
+  await expect(dialog.getByRole("status")).toHaveCount(0);
+
+  await reload.click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Could not refresh the replay list: Synthetic replay list failure",
+  );
+  await expect(dialog.getByText("Updated beatmap [Extra]")).toBeVisible();
+  await expect(combo).toHaveText("2,607 / 2,750");
+  await expect(dialog.getByRole("status")).toHaveCount(0);
+
+  await reload.click();
+  await expect(combo).toHaveText("2,607 / 2,800");
+  await expect(dialog.getByRole("status")).toHaveText(
+    "Replay list and beatmap metadata refreshed.",
+  );
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  expect(expectedVersions).toEqual([7, 7, 8]);
+});
+
 test("saved replays can set and clear the preferred replay", async ({
   page,
 }) => {
@@ -303,7 +417,7 @@ test("list and deletion failures stay visible together until manual reload, with
       await route.fulfill({ status: 409, json: { error: deleteFailure } });
     }
   });
-  await page.goto("/mappool-actions?manage");
+  await page.goto("/mappool-actions?manage&locked");
   await page
     .locator('[data-map-entry="entry-1"]')
     .getByRole("button", { name: /^Upload replays/ })
