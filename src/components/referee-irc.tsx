@@ -16,6 +16,7 @@ import {
   deriveWebsiteIrcFlowStatus,
   REFEREE_COMMAND_LEGEND,
 } from "@/lib/referee-command-highlight";
+import { InfoPopover } from "./info-popover";
 import styles from "./referee-panel.module.css";
 
 type QueueRequest = {
@@ -106,7 +107,6 @@ export function RefereeIrc({
   const followingLog = useRef(true);
   const [paused, setPaused] = useState(false);
   const [pairFailed, setPairFailed] = useState(false);
-  const [legendOpen, setLegendOpen] = useState(false);
   const local = useRef<LocalIrcClient | null>(null);
   const localWorkspace = useRef(workspace);
   localWorkspace.current = workspace;
@@ -913,6 +913,42 @@ export function RefereeIrc({
               </div>
             </>
           )}
+          <InfoPopover
+            label={tr("Command color legend")}
+            triggerClassName={styles.ircLegendTrigger}
+            panelClassName={styles.commandLegendPanel}
+            trigger={
+              <span className={styles.legendSwatchIcon} aria-hidden="true">
+                <i className={styles.swatchBp} />
+                <i className={styles.swatchMap} />
+                <i className={styles.swatchTimer} />
+                <i className={styles.swatchMatch} />
+              </span>
+            }
+          >
+            <p className={styles.commandLegendTitle}>
+              {tr("Command color legend")}
+            </p>
+            <div className={styles.commandLegendGrid}>
+              {REFEREE_COMMAND_LEGEND.map((item) => (
+                <div key={item.category} className={styles.commandLegendItem}>
+                  <span
+                    className={styles.commandBox}
+                    data-command-category={item.category}
+                    data-command-role="command"
+                  >
+                    {item.sample}
+                  </span>
+                  <span>{tr(item.label)}</span>
+                </div>
+              ))}
+            </div>
+            <p className={styles.commandLegendNote}>
+              {tr(
+                "Bold left border marks sent commands; soft box marks BanchoBot receipts; red frame or alert badge signals manual review or intervention.",
+              )}
+            </p>
+          </InfoPopover>
         </div>
         <span
           className={`badge ${styles.ircStatusPill}`}
@@ -1093,42 +1129,7 @@ export function RefereeIrc({
           <span className={styles.flowNext} title={tr(flowStatus.nextStep)}>
             {tr(flowStatus.nextStep)}
           </span>
-          <button
-            type="button"
-            className={styles.flowLegendToggle}
-            aria-expanded={legendOpen}
-            onClick={() => setLegendOpen((open) => !open)}
-          >
-            {tr("Legend")}
-          </button>
         </div>
-        {legendOpen && (
-          <div
-            className={styles.commandLegendPanel}
-            role="region"
-            aria-label={tr("Command color legend")}
-          >
-            <div className={styles.commandLegendGrid}>
-              {REFEREE_COMMAND_LEGEND.map((item) => (
-                <div key={item.category} className={styles.commandLegendItem}>
-                  <span
-                    className={styles.commandBox}
-                    data-command-category={item.category}
-                    data-command-role="command"
-                  >
-                    {item.sample}
-                  </span>
-                  <span>{tr(item.label)}</span>
-                </div>
-              ))}
-            </div>
-            <p className={styles.commandLegendNote}>
-              {tr(
-                "Bold left border marks sent commands; soft box marks BanchoBot receipts; red frame or alert badge signals manual review or intervention.",
-              )}
-            </p>
-          </div>
-        )}
       </div>
       <div
         className={styles.ircLog}
