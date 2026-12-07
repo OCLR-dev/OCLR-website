@@ -492,7 +492,7 @@ export function EventStatistics({
   );
   const seriesMetricHints: Partial<Record<string, string>> = {
     MRA: tr(
-      "MRA combines 70% ERA and 30% DRA. Higher is better. No star weighting is applied.",
+      "MRA v4 combines 61.8% ERA and 38.2% DRA from guidance-score ratings. Higher is better. No star weighting is applied.",
     ),
     ERA: tr("Expected performance rating based on map score distribution."),
     DRA: tr("Direct performance rating measuring match score margin."),

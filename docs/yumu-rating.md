@@ -2,14 +2,14 @@
 
 OCLR adapts the mathematical rating model from [yumu-bot](https://github.com/yumu-bot/yumu-bot/tree/8b52582efaa621eec26e6ce9151924435c96a3d4), pinned commit `8b52582efaa621eec26e6ce9151924435c96a3d4`, `MatchRating.kt` blob `585b6886c52f508a4cb07c1026796159b389aea9`. The upstream is Apache-2.0; its license is preserved in `LICENSES/yumu-bot-Apache-2.0.txt`. OCLR's TypeScript adaptation and deviations are described here and in the source header. No upstream NOTICE file exists at this pinned revision.
 
-## Single-fixture page policy `yumu-mra-v4`
+## Current policy `yumu-mra-v4`
 
-The public fixture page (`/tournaments/[edition]/matches/[fixtureId]`) calculates
-MRA v4 from **only that fixture's approved published games**. Its population,
-guidance, ERA scaling and DRA normalization all use the players and scores in
-this match; no career or season aggregate is read. The same v4 report is exposed
-as the fixture's `details.rating` and by the single-match rating resources;
-rounds, weekly awards and the Series aggregation keep the v1 policy below.
+Every current rating scope calculates MRA v4: the public fixture page
+(`/tournaments/[edition]/matches/[fixtureId]`) uses only that fixture's approved
+published games; rounds, the YumuRating Series, weekly awards and archive match
+details aggregate their own approved game set and run the same v4 formula once
+over that scope. No scope averages per-fixture ratings or mixes populations,
+and no career or season aggregate leaks into a single fixture.
 
 For each game, ScoreV2 uses the stored total as its guidance, while other modes
 use `700000 * min(combo, maxCombo) / maxCombo + 300000 * accuracy^8`. Scores
@@ -23,7 +23,11 @@ below the counted-score floor or without usable accuracy/combo are omitted.
 totals from dominating. EZ uses the edition multiplier, defaulting to 1.5 when
 unset. Non-ScoreV2 maps without a verified maximum combo are skipped.
 
-## Single-fixture policy `yumu-mra-v1`
+## Legacy policy `yumu-mra-v1`
+
+`yumu-mra-v1` remains readable for stored award releases and older read
+clients, but no current calculation path calls it. The formula below documents
+those historical values only.
 
 Only approved and published result revision pointers are read, never the latest import or pending correction. The adapter verifies game claims, scoring mode, source fingerprint, round and ordered fixture-team attribution. Effective score follows the approved failed-score policy. Games excluded by the reviewed proposal never enter the rating. A fixture's approved source may contain games from completed MP source histories; game ID, not room count or beatmap ID, defines a sample. A later legitimate play of the same beatmap is retained.
 
@@ -46,21 +50,23 @@ For game g, n_g is the number of observed, attributed scores (including valid ze
 - **`MRA_i = 0.7*ERA_i + 0.3*DRA_i`**, higher first.
 - Per-game RWS is the player's score divided by their winning team's total, only for an approved winning team; losing teams and tied games contribute zero. Player RWS is the mean over actual appearances.
 
+These 70/30 weights and score-only RRA apply only to historical `yumu-mra-v1` release values.
+
 Computations use JavaScript binary64 in ascending game ID / player ID order; published metrics round to nearest 9 decimals (nonnegative half up). Rank comparisons use these metrics. Equal MRA retains competition rank ties; UID only orders display rows. Percentile inputs use average tied positions divided by N-1 (0 is best, 1 worst); RWS is ordered by RWS then DRA as upstream does. A single player's percentile inputs are null, and small comparison populations are placed in the unrated class. These are relative population measures, not globally comparable skill scores.
 
 To avoid cancellation for large N, the ERA implementation uses the complementary scaling factor. Its continuous equal-population limit is ERA=1 when the complement underflows. Invalid/unsafe scores, zero-sum games, conflicting duplicate game identities, unresolved teams or missing sources mark the report unavailable; no fabricated metric or partial official table is emitted. Valid zero scores still count as appearances and contribute RRA=0, unlike upstream's zero-score skip. No upstream low-score deletion, same-BID deduplication, skip/ignore or implicit EZ multiplier is reapplied to approved scores; only the explicit edition statistics policy above adjusts EZ scores.
 
-**Single-fixture ratings never use SR.** No weight option or provider SR lookup exists. Beatmap metadata updates cannot alter scores. Ratings are derived from immutable approved result inputs and the named policy; source revision/fingerprint evidence accompanies them. Reapproving a correction changes the derived report only after the existing result review/publication transaction. No second score store or rating-specific mutation is introduced. Public projection runs within one repeatable-read snapshot, reuses fixture/progression/team publication checks and withholds a report if any scoring identity is not public. Admin reads remain edition-scoped. Legacy weekly award calculations are unchanged by #192.
+**Ratings never use SR.** No weight option or provider SR lookup exists. Beatmap metadata updates cannot alter scores. Ratings are derived from immutable approved result inputs and the named policy; source revision/fingerprint evidence accompanies them. Reapproving a correction changes the derived report only after the existing result review/publication transaction. No second score store or rating-specific mutation is introduced. Public projection runs within one repeatable-read snapshot, reuses fixture/progression/team publication checks and withholds a report if any scoring identity is not public. Admin reads remain edition-scoped.
 
 ## Rounds and weekly awards (#193)
 
-`SeriesRating.kt` blob `091791e0d5c315f176a45a58c659b8932e3fc0a8` at the same pinned upstream commit is the reference. Each edition/stage/round is reaggregated from its approved raw games and player union; group-scoped tables use only fixtures between published group members. This is not an average of fixture MRA or class labels. Coverage counts describe published fixtures; an unpublished fixture or private scoring identity prevents a complete-round claim. Missing or invalid games withhold numeric standings. Admin previews reuse the same engine, with private authorization and full coverage awareness.
+`SeriesRating.kt` blob `091791e0d5c315f176a45a58c659b8932e3fc0a8` at the same pinned upstream commit is the reference. Each edition/stage/round is reaggregated from its approved raw games and player union through the MRA v4 formula; group-scoped tables use only fixtures between published group members. This is not an average of fixture MRA or class labels. Coverage counts describe published fixtures; an unpublished fixture or private scoring identity prevents a complete-round claim. Missing or invalid games withhold numeric standings. Admin previews reuse the same engine, with private authorization and full coverage awareness.
 
 Yumu weekly publication is blocked while scheduled, non-cancelled fixtures in that week lack approved published game data; an incomplete round cannot silently produce final weekly winners.
 
-Weekly awards keep the configured calendar (start inclusive, end exclusive) and whole-fixture scheduled-time assignment. A week may contain multiple rounds; all its raw games are reaggregated together. Round membership and approval fingerprints are captured in new-policy reports, so corrections and moves invalidate affected reports and following-week MIP. Weekly and round MRA need not be numerically equal because populations differ. MIP uses absolute adjacent-week MRA gain with the same policy, with a warning that population normalization can itself influence changes. It remains a relative tournament metric, not proof of absolute skill improvement.
+Weekly awards keep the configured calendar (start inclusive, end exclusive) and whole-fixture scheduled-time assignment. A week may contain multiple rounds; all its raw games are aggregated and rated with MRA v4 together. Round membership, guidance inputs and approval fingerprints are captured in new-policy reports, so corrections and moves invalidate affected reports and following-week MIP. Weekly and round MRA need not be numerically equal because populations differ. MIP uses absolute adjacent-week MRA gain with the same policy, with a warning that population normalization can itself influence changes. It remains a relative tournament metric, not proof of absolute skill improvement.
 
-Migration `0034_yumu_award_policy.sql` adds one policy column with a **legacy default** for already-existing configuration rows. It does not change old reports or publish winners. New workspaces initially suggest `yumu-mra-v1`; Admin deliberately saves the selected policy and reviews before publishing. Existing configurations retain `relative-game-mean-v1`, and old releases retain their old policy/values. Changing policy marks affected current releases stale until deliberate republishing; every immutable historical row remains retained. Legacy report structure/source fingerprints are preserved. The source adapter is shared, not a second score store. MVP >=6, MIP >=5 in both adjacent weeks with positive gain, Rookie >=5 and draft Tier >=4 remain unchanged; Captain 0 and unknown Tier never qualify for Rookie. MRA and deltas display as rating numbers, never misleading percentages.
+Migration `0034_yumu_award_policy.sql` adds one policy column with a **legacy default** for already-existing configuration rows. It does not change old reports or publish winners. New workspaces now use `yumu-mra-v4`; Admin deliberately saves the selected policy and reviews before publishing. Stored `yumu-mra-v1` settings are read as v4 and persisted as v4 on the next deliberate save. Existing `relative-game-mean-v1` configurations remain available, and old releases retain their old policy/values. Changing policy marks affected current releases stale until deliberate republishing; every immutable historical row remains retained. Legacy report structure/source fingerprints are preserved. The source adapter is shared, not a second score store. MVP >=6, MIP >=5 in both adjacent weeks with positive gain, Rookie >=5 and draft Tier >=4 remain unchanged; Captain 0 and unknown Tier never qualify for Rookie. MRA and deltas display as rating numbers, never misleading percentages.
 
 ### Difficulty weighting decision
 
@@ -68,9 +74,9 @@ This release adopts **no SR weighting** in either fixture or series metrics. Sin
 
 ## Season statistics (#400)
 
-The **YumuRating Series** tab on `/tournaments/[edition]/statistics` runs `calculateRating` over all eligible public games by default. Round and map select whole games for a new calculation. Team, player search and column sorting only change the display: the rank column is always the competition rank by MRA in the selected population.
+The **YumuRating Series** tab on `/tournaments/[edition]/statistics` runs the same MRA v4 calculation over all eligible public games by default. Round and map select whole games for a new calculation. Team, player search and column sorting only change the display: the rank column is always the competition rank by MRA in the selected population.
 
-For live competition the saved-read resource `publicSeasonSeries` (`/tournaments/{edition}/statistics/series`) intersects the public fixture's game list and published revision with `approvedRatingGames` in one read-only repeatable-read transaction. A private scorer withholds that fixture. Only the public fixture/round scope, map identity, sides, reviewed winner, attributed effective scores and required display identities leave the reader. For archives the tab consumes the same edition-wide `publicArchiveStatistics` release as the other tables, without fixture detail requests. Its score is already adjusted; its recorded winner (absent for a tie) is not recomputed from adjusted or surviving player scores. Older summaries without fixture sides require exactly two identifiable public teams across that fixture's released plays. Neither reader needs an import, provider lookup or persisted season ranking. The remote development snapshot cache does not retain either statistics input.
+For live competition the saved-read resource `publicSeasonSeries` (`/tournaments/{edition}/statistics/series`) intersects the public fixture's game list and published revision with `approvedRatingGames` in one read-only repeatable-read transaction. A private scorer withholds that fixture. The public response carries the counted score, raw score, accuracy, combo, mods, scoring mode and edition EZ multiplier needed for guidance; it still omits review evidence and private labels. For archives the tab consumes the same edition-wide `publicArchiveStatistics` release as the other tables, without fixture detail requests. Its score is already adjusted; its recorded winner (absent for a tie) is not recomputed from adjusted or surviving player scores. Older summaries without fixture sides require exactly two identifiable public teams across that fixture's released plays. Neither reader needs an import, provider lookup or persisted season ranking. The remote development snapshot cache does not retain either statistics input.
 
 Copies are compared before filtering: one actual game ID, one effective score per osu! UID. Conflicting attribution, score sets, winners or scope exclude that game everywhere. A replay with a new game ID counts. Missing, incomparable and all-zero games contribute no appearances; an observed zero in a rateable game still counts. Preview rows and administrative series points are not games. Coverage compares fully rated fixtures with the **public fixtures in the round scope**, before any map filter. Game and appearance counts describe the actual selected sample. A partial Series is descriptive of that sample, not an official full-season result or a change to match ratings or awards.
 

@@ -1,10 +1,23 @@
 import type { PlayerClass } from "./player-class";
-import { calculateRating, YUMU_POLICY, type PlayerRating } from "./yumu-rating";
+import { MRA_V4_POLICY } from "./mra-v4";
+import { calculateRatingV4, toMraV4Games } from "./rating-v4";
+import { YUMU_POLICY, type PlayerRating } from "./yumu-rating";
 import { z } from "zod";
 import { STATISTICS_SCORE_POLICY } from "./statistics-score";
 export const AWARD_POLICY = "relative-game-mean-v1";
-export type AwardPolicy = typeof AWARD_POLICY | typeof YUMU_POLICY;
-export const awardPolicySchema = z.enum([AWARD_POLICY, YUMU_POLICY]);
+export type AwardPolicy =
+  | typeof AWARD_POLICY
+  | typeof YUMU_POLICY
+  | typeof MRA_V4_POLICY;
+/** Stored v1 reports stay readable; all current MRA award calculations use v4. */
+export const awardPolicySchema = z.enum([
+  AWARD_POLICY,
+  YUMU_POLICY,
+  MRA_V4_POLICY,
+]);
+export function isMraPolicy(policy: string) {
+  return policy === YUMU_POLICY || policy === MRA_V4_POLICY;
+}
 export const awardWeekSchema = z
   .object({
     number: z.number().int().min(1).max(52),
@@ -19,7 +32,7 @@ export const awardWeekSchema = z
 export const awardConfigurationSchema = z
   .object({
     weeks: z.array(awardWeekSchema).max(52),
-    policy: awardPolicySchema.default(AWARD_POLICY),
+    policy: awardPolicySchema.default(MRA_V4_POLICY),
   })
   .strict()
   .superRefine(({ weeks }, context) => {
@@ -171,26 +184,31 @@ export function weeklyStandings(
     Number(
       (value.units + BigInt(Math.floor(value.count / 2))) / BigInt(value.count),
     );
-  const ratings =
-    policy === YUMU_POLICY
-      ? weeks.map((week) =>
-          calculateRating(
-            games
-              .filter(
-                (g) =>
-                  g.at &&
-                  Date.parse(g.at) >= Date.parse(week.startsAt) &&
-                  Date.parse(g.at) < Date.parse(week.endsAt),
-              )
-              .map((g) => ({
-                ...g,
-                teamIds: g.teamIds ?? [],
-                winnerTeamId: g.winnerTeamId ?? null,
-                scores: g.scores.map((s) => ({ ...s, teamId: s.teamId ?? "" })),
-              })),
+  const ratings = isMraPolicy(policy)
+    ? weeks.map((week) => {
+        const weekGames = games
+          .filter(
+            (g) =>
+              g.at &&
+              Date.parse(g.at) >= Date.parse(week.startsAt) &&
+              Date.parse(g.at) < Date.parse(week.endsAt),
+          )
+          .map((g) => ({
+            ...g,
+            teamIds: g.teamIds ?? [],
+            winnerTeamId: g.winnerTeamId ?? null,
+            scores: g.scores.map((s) => ({ ...s, teamId: s.teamId ?? "" })),
+          }));
+        const result = calculateRatingV4(toMraV4Games(weekGames));
+        return {
+          players: result.players,
+          playerCount: result.report.playerCount,
+          issues: weekGames.flatMap((g) =>
+            g.problem ? [`Game ${g.gameId}: ${g.problem}`] : [],
           ),
-        )
-      : [];
+        };
+      })
+    : [];
   const tierMap = new Map(tiers.map((tier) => [tier.userId, tier.tier]));
   return weeks.map((week, index): AwardWeek & AwardStanding => {
     const rated = ratings[index];
@@ -202,11 +220,11 @@ export function weeklyStandings(
           ? ratings[index - 1]?.players.find((p) => p.userId === userId)
           : undefined;
         const performance =
-            policy === YUMU_POLICY
+            isMraPolicy(policy)
               ? Math.round((rating?.mra ?? 0) * 1e9)
               : mean(value),
           previousPerformance =
-            policy === YUMU_POLICY
+            isMraPolicy(policy)
               ? previousRating
                 ? Math.round(previousRating.mra * 1e9)
                 : null
@@ -287,7 +305,7 @@ export function awardPercentage(units: number) {
 }
 
 export function awardValue(units: number, policy: string) {
-  return policy === YUMU_POLICY
+  return isMraPolicy(policy)
     ? (units / 1e9).toFixed(4)
     : awardPercentage(units);
 }

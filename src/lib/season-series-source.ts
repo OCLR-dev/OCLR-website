@@ -29,14 +29,28 @@ export function seasonSeriesBuilder(
     )
       return exclude(fixtureId, gameId);
     const observed = new Map<number, SeriesGame["scores"][number]>();
-    for (const { userId, teamId, total } of raw.scores) {
-      const prior = observed.get(userId);
+    for (const score of raw.scores) {
+      const prior = observed.get(score.userId);
       if (
-        !names.has(userId) ||
-        (prior && (prior.teamId !== teamId || prior.total !== total))
+        !names.has(score.userId) ||
+        (prior &&
+          (prior.teamId !== score.teamId || prior.total !== score.total))
       )
         return exclude(fixtureId, gameId);
-      if (!prior) observed.set(userId, { userId, teamId, total });
+      if (!prior)
+        observed.set(score.userId, {
+          userId: score.userId,
+          teamId: score.teamId,
+          total: score.total,
+          ...(score.rawTotal !== undefined
+            ? { rawTotal: score.rawTotal }
+            : {}),
+          ...(score.accuracy !== undefined
+            ? { accuracy: score.accuracy }
+            : {}),
+          ...(score.combo !== undefined ? { combo: score.combo } : {}),
+          ...(score.mods !== undefined ? { mods: score.mods } : {}),
+        });
     }
     // Construct the wire facts explicitly: no review evidence, source payload or private labels.
     const game = {
@@ -46,6 +60,15 @@ export function seasonSeriesBuilder(
       slot,
       winnerTeamId,
       teamIds: [...raw.teamIds].sort(),
+      ...(raw.scoringType !== undefined
+        ? { scoringType: raw.scoringType }
+        : {}),
+      ...(raw.ezScoreMultiplier !== undefined
+        ? { ezScoreMultiplier: raw.ezScoreMultiplier }
+        : {}),
+      ...(raw.storedEzMultiplier !== undefined
+        ? { storedEzMultiplier: raw.storedEzMultiplier }
+        : {}),
       scores: [...observed.values()].sort((a, b) => a.userId - b.userId),
     };
     const previous = games.get(gameId);
@@ -79,6 +102,7 @@ export function seasonSeriesBuilder(
 }
 
 type ArchiveSeriesInput = {
+  ezScoreMultiplier?: number;
   fixtures: Pick<
     ArchiveStatisticsSummary["fixtures"][number],
     "id" | "stage" | "covered"
@@ -89,7 +113,7 @@ type ArchiveSeriesInput = {
     ArchiveStatisticsSummary["players"][number],
     "osuId" | "username"
   >[];
-  plays: Pick<
+  plays: (Pick<
     StatisticsPlay,
     | "fixtureId"
     | "mpId"
@@ -101,7 +125,13 @@ type ArchiveSeriesInput = {
     | "teamId"
     | "winnerTeamId"
     | "score"
-  >[];
+  > &
+    Partial<
+      Pick<
+        StatisticsPlay,
+        "rawScore" | "scoringType" | "accuracy" | "combo" | "mods"
+      >
+    >)[];
 };
 
 /** Consumes one public release, regardless of relational or snapshot storage. */
@@ -161,10 +191,19 @@ export function archiveSeasonSeries(data: ArchiveSeriesInput): SeasonSeries {
         ...observedSides.get(fixtureId)!,
       ],
       winnerTeamId: first.winnerTeamId ?? null,
+      ...(first.scoringType !== undefined
+        ? { scoringType: first.scoringType }
+        : {}),
+      ezScoreMultiplier: data.ezScoreMultiplier ?? 1.5,
+      storedEzMultiplier: data.ezScoreMultiplier ?? 1,
       scores: rows.map((p) => ({
         userId: p.osuId,
         teamId: p.teamId,
         total: p.score,
+        rawTotal: p.rawScore ?? p.score,
+        accuracy: p.accuracy ?? null,
+        combo: p.combo ?? null,
+        mods: p.mods ?? [],
       })),
     });
   }

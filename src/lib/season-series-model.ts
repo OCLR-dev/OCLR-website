@@ -1,6 +1,7 @@
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import { eventMapKey } from "./event-statistics-model";
-import { calculateRating } from "./yumu-rating";
+import type { MraV4Game } from "./mra-v4";
+import { calculateRatingV4, maxComboFor } from "./rating-v4";
 
 export type SeasonSeries = NonNullable<ExplicitReadData<"publicSeasonSeries">>;
 export type SeriesGame = SeasonSeries["games"][number];
@@ -58,7 +59,26 @@ export function rateSeasonSeries(
     const f = fixtures.get(g.fixtureId);
     return f && (!slot || mapKey(g, f.roundId) === slot);
   });
-  const report = calculateRating(games);
+  const inputs: MraV4Game[] = games.map((game) => ({
+    gameId: game.gameId,
+    teamIds: game.teamIds,
+    winnerTeamId: game.winnerTeamId,
+    maxCombo: maxComboFor(game.beatmapId),
+    scoringType: game.scoringType ?? null,
+    ezScoreMultiplier: game.ezScoreMultiplier ?? 1.5,
+    storedEzMultiplier:
+      game.storedEzMultiplier ?? game.ezScoreMultiplier ?? 1,
+    scores: game.scores.map((score) => ({
+      userId: score.userId,
+      teamId: score.teamId,
+      total: score.total,
+      rawTotal: score.rawTotal ?? null,
+      accuracy: score.accuracy ?? null,
+      combo: score.combo ?? null,
+      mods: score.mods ?? [],
+    })),
+  }));
+  const { report, players: rated } = calculateRatingV4(inputs);
   const names = new Map(
     (series?.players ?? []).map((p) => [p.userId, p.username]),
   );
@@ -74,9 +94,9 @@ export function rateSeasonSeries(
   return {
     publicFixtures: fixtures.size,
     fullyRated: [...fixtures.values()].filter((f) => f.complete).length,
-    gameCount: report.gameCount,
+    gameCount: report.mapCount,
     scoreCount: report.scoreCount,
-    players: report.players.map((p) => {
+    players: rated.map((p) => {
       const teamIds = [...appearances.get(p.userId)!].sort();
       return {
         ...p,

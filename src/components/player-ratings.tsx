@@ -25,7 +25,7 @@ export function PlayerRatings({
   const methodology = (
     <p className="muted small">
       {tr(
-        "MRA combines 70% ERA and 30% DRA. Higher is better. No star weighting is applied.",
+        "MRA v4 combines 61.8% ERA and 38.2% DRA from guidance-score ratings. Higher is better. No star weighting is applied.",
       )}
     </p>
   );

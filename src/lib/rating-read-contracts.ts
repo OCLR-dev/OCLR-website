@@ -112,11 +112,19 @@ export const ratingReadContracts = {
           beatmapId: z.number().int().positive().nullable(),
           teamIds: z.array(z.string()).length(2),
           winnerTeamId: z.string().nullable(),
+          /** MRA v4 guidance inputs; older saved payloads may omit them. */
+          scoringType: z.string().nullable().optional(),
+          ezScoreMultiplier: z.number().optional(),
+          storedEzMultiplier: z.number().optional(),
           scores: z.array(
             z.strictObject({
               userId: z.number().int().positive(),
               teamId: z.string(),
               total: z.number().int().nonnegative(),
+              rawTotal: z.number().optional(),
+              accuracy: nullableNumber.optional(),
+              combo: nullableNumber.optional(),
+              mods: z.array(z.string()).optional(),
             }),
           ),
         }),

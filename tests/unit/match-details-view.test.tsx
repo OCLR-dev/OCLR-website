@@ -69,10 +69,15 @@ function details() {
         fingerprint: "public-source-fingerprint",
         teamIds: data.teamIds,
         winnerTeamId: data.teamIds[0],
+        beatmapId: 67895,
+        scoringType: "score",
         scores: data.games[0].scores.map((s) => ({
           userId: s.osuId,
           teamId: s.teamId!,
           total: s.total!,
+          accuracy: s.accuracy ?? 0.98,
+          combo: s.combo ?? 900,
+          mods: s.mods,
         })),
       },
     ],
@@ -201,7 +206,7 @@ describe("match-page presentation", () => {
       expect(html).not.toContain("/tournaments/s7/players/");
       for (const text of [
         "Failed-score policy",
-        "MRA combines",
+        "MRA v4 combines",
         "Calculation sources",
         "public-source-fingerprint",
         data.rating!.policy,
@@ -653,7 +658,7 @@ describe("match-page presentation", () => {
     expect(full).toContain(">RWS</th>");
     expect(full).not.toContain('data-player-record="true"');
     for (const text of [
-      "MRA combines",
+      "MRA v4 combines",
       "Calculation sources",
       "Revision 7",
       data.rating!.policy,

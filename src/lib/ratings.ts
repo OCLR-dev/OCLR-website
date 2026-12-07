@@ -135,6 +135,10 @@ async function databasePublicSeasonSeries(
           beatmapId: rating.beatmapId ?? null,
           teamIds: sides,
           winnerTeamId: rating.winnerTeamId,
+          scoringType: rating.scoringType ?? null,
+          ...(rating.ezScoreMultiplier === undefined
+            ? {}
+            : { ezScoreMultiplier: rating.ezScoreMultiplier }),
           scores: rating.scores,
         });
       }

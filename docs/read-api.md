@@ -505,7 +505,12 @@ Contract 1.40.0 adds the public saved read
 `/tournaments/{edition}/statistics/series` for live editions. It returns
 published fixtures, public identities and eligible game scores together.
 Historical Series use the same published archive statistics release as the
-other statistics views. See [YumuRating](yumu-rating.md).
+other statistics views. The response also carries the optional MRA v4 guidance
+inputs (`scoringType`, `ezScoreMultiplier`, `storedEzMultiplier`, and each
+score's `rawTotal`, `accuracy`, `combo` and `mods`). A backend without these fields
+cannot reproduce v4 ratings; older remote frontends remain readable but their
+Series table should be upgraded alongside the backend. See
+[YumuRating](yumu-rating.md).
 
 Contract 1.55.0 accepts `contacts=1` on public and self OCLR profile reads. It returns the player’s published QQ and Discord identity, or `null` when both are absent. Omit the parameter for the previous response shape.
 

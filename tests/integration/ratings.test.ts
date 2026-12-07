@@ -18,7 +18,7 @@ import {
   publicSeasonSeries,
 } from "../../src/lib/ratings";
 import { ratingReadContracts } from "../../src/lib/rating-read-contracts";
-import { calculateRating } from "../../src/lib/yumu-rating";
+import { calculateRatingV4, maxComboFor } from "../../src/lib/rating-v4";
 import { MRA_V4_POLICY } from "../../src/lib/mra-v4";
 import { seedEditions } from "../fixtures/editions";
 import { seedAwardReview } from "../fixtures/awards";
@@ -56,12 +56,33 @@ describe.skipIf(!url)("approved fixture ratings", () => {
       series?.games.filter((g) => g.fixtureId === s.fixtureId) ?? [];
     expect(games).toHaveLength(6);
     expect(r?.policy).toBe(MRA_V4_POLICY);
-    // The Series reader keeps the v1 aggregate; the single-match services use
-    // v4 over exactly the same approved games.
-    const seasonRating = calculateRating(games);
-    expect(seasonRating.gameCount).toBe(r!.gameCount);
+    // The Series reader aggregates the same approved games with MRA v4.
+    const seasonRating = calculateRatingV4(
+      games.map((game) => ({
+        gameId: game.gameId,
+        teamIds: game.teamIds,
+        winnerTeamId: game.winnerTeamId,
+        maxCombo: maxComboFor(game.beatmapId),
+        scoringType: game.scoringType ?? null,
+        ezScoreMultiplier: game.ezScoreMultiplier ?? 1.5,
+        storedEzMultiplier:
+          game.storedEzMultiplier ?? game.ezScoreMultiplier ?? 1,
+        scores: game.scores.map((score) => ({
+          userId: score.userId,
+          teamId: score.teamId,
+          total: score.total,
+          rawTotal: score.rawTotal ?? null,
+          accuracy: score.accuracy ?? null,
+          combo: score.combo ?? null,
+          mods: score.mods ?? [],
+        })),
+      })),
+    );
+    expect(seasonRating.report.mapCount).toBe(r!.gameCount);
     expect(
-      seasonRating.players.map((player) => player.userId).sort((a, b) => a - b),
+      seasonRating.players
+        .map((player) => player.userId)
+        .sort((a, b) => a - b),
     ).toEqual(r!.players.map((player) => player.userId).sort((a, b) => a - b));
     expect(series?.fixtures.find((f) => f.id === s.fixtureId)?.complete).toBe(
       true,

@@ -58,7 +58,7 @@ describe.skipIf(!url)("edition weekly award review and publication", () => {
     vi.unstubAllEnvs();
   });
   async function configure(
-    policy: "relative-game-mean-v1" | "yumu-mra-v1" = "relative-game-mean-v1",
+    policy: "relative-game-mean-v1" | "yumu-mra-v4" = "relative-game-mean-v1",
   ) {
     const seeded = await seedAwardReview(admin.osuId, referee.osuId);
     const data = await awardCommand(admin, "test-cup", {
@@ -78,7 +78,7 @@ describe.skipIf(!url)("edition weekly award review and publication", () => {
       week: 1,
       fingerprint,
     });
-  it.each(["relative-game-mean-v1", "yumu-mra-v1"] as const)(
+  it.each(["relative-game-mean-v1", "yumu-mra-v4"] as const)(
     "invalidates %s award releases after a multiplier change while retaining their immutable snapshot",
     async (policy) => {
       const { data } = await configure(policy);

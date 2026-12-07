@@ -1,4 +1,7 @@
 /**
+ * Legacy YumuRating v1 formula, retained for stored award releases and read
+ * compatibility. Current rating scopes use `mra-v4.ts` via `rating-v4.ts`.
+ *
  * YumuRating formula adapted from yumu-bot (Apache-2.0), commit
  * 8b52582efaa621eec26e6ce9151924435c96a3d4. OCLR changes: approved games only,
  * zero-score appearances retained, tied maps have zero RWS, deterministic ties,
