@@ -63,13 +63,11 @@ export function CommandCopyButton({
 function CommandLine({
   command,
   compact = false,
-  onPrepare,
   onCopy,
   sent = false,
 }: {
   command: RefereeCommand;
   compact?: boolean;
-  onPrepare?: (text: string) => void;
   onCopy?: (text: string) => void;
   sent?: boolean;
 }) {
@@ -136,14 +134,6 @@ function CommandLine({
       });
     }
   }
-  async function copy() {
-    if (!command.text) return;
-    if (onPrepare) {
-      onPrepare(command.text);
-      return;
-    }
-    await copyToClipboard();
-  }
   const category = commandCategoryFromKind(command.kind);
   const categoryName = commandCategoryLabel(category);
   const isFreemod =
@@ -197,58 +187,30 @@ function CommandLine({
         )}
       </div>
       <div className={styles.copyAction}>
-        <div className={styles.copyButtons}>
-          {compact && onPrepare && (
-            <button
-              type="button"
-              className={`secondary ${styles.ircPrepareBtn}`}
-              data-copied={sent}
-              title={sent ? tr("Simulation confirmed") : tr("Prepare in IRC")}
-              disabled={!command.text || status === "copying"}
-              onClick={copy}
-              aria-label={tr("Prepare {value0} in IRC", { value0: label })}
-            >
-              <span aria-hidden="true">↗</span>
-              <span>{"IRC"}</span>
-            </button>
-          )}
-          {compact ? (
-            <CommandCopyButton
-              label={tr("Copy {value0}", { value0: label })}
-              copied={copied}
-              disabled={!command.text || status === "copying"}
-              onClick={copyToClipboard}
-            />
-          ) : (
-            <button
-              type="button"
-              className="secondary"
-              data-copied={onPrepare ? sent : copied}
-              title={
-                onPrepare
-                  ? sent
-                    ? tr("Simulation confirmed")
-                    : tr("Prepare in IRC")
-                  : copied
-                    ? tr("Copied")
-                    : tr("Copy command")
-              }
-              disabled={!command.text || status === "copying"}
-              onClick={copy}
-              aria-label={
-                onPrepare
-                  ? tr("Prepare {value0} in IRC", { value0: label })
-                  : tr("Copy {value0}", { value0: label })
-              }
-            >
-              {status === "copying"
-                ? tr("Copying…")
-                : status === "copied"
-                  ? tr("Copied")
-                  : tr("Copy command")}
-            </button>
-          )}
-        </div>
+        {compact ? (
+          <CommandCopyButton
+            label={tr("Copy {value0}", { value0: label })}
+            copied={copied || sent}
+            disabled={!command.text || status === "copying"}
+            onClick={copyToClipboard}
+          />
+        ) : (
+          <button
+            type="button"
+            className="secondary"
+            data-copied={copied || sent}
+            title={copied || sent ? tr("Copied") : tr("Copy command")}
+            disabled={!command.text || status === "copying"}
+            onClick={copyToClipboard}
+            aria-label={tr("Copy {value0}", { value0: label })}
+          >
+            {status === "copying"
+              ? tr("Copying…")
+              : status === "copied"
+                ? tr("Copied")
+                : tr("Copy command")}
+          </button>
+        )}
         <span
           className={`small muted ${styles.copyStatus} ${compact && status !== "manual" ? "sr-only" : ""}`}
           role="status"
@@ -393,12 +355,7 @@ export function RefereeCommands({
                           key={`${command.id}:${command.text}`}
                           command={command}
                           onCopy={
-                            stage === "preparation" && command.kind !== "invite"
-                              ? onPrepare
-                              : undefined
-                          }
-                          onPrepare={
-                            command.kind === "invite" ? onPrepare : undefined
+                            stage === "preparation" ? onPrepare : undefined
                           }
                           sent={
                             !!command.text &&
