@@ -693,7 +693,7 @@
   font-size: var(--text-body);
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
+  grid-template-columns: var(--mappool-row-split-columns);
   border: 1px solid var(--site-border);
   border-radius: 17px;
   background: color-mix(
@@ -733,6 +733,7 @@
 
 /* Left Elevated Beatmap Sheet */
 .cardMain {
+  container: mappool-row-main / inline-size;
   background: var(--site-surface);
   border-radius: 16px;
   padding: 0.52rem 0.78rem 0.56rem;
@@ -818,7 +819,7 @@
 .cardMid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.45rem 0.75rem;
+  gap: 0.45rem 0.6rem;
   align-items: center;
   min-width: 0;
 }
@@ -1317,12 +1318,13 @@
 
 .workbench.workbench.workbench.workbench button.trayCommentCard {
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   min-height: 0;
   height: auto;
   border: 0;
   border-radius: 10px;
-  padding: 0.32rem 0.5rem;
+  padding: 0.36rem 0.54rem;
   background: color-mix(
     in srgb,
     var(--site-surface) 38%,
@@ -1332,10 +1334,11 @@
   box-shadow: none;
   transform: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-start;
-  gap: 0.44rem;
+  gap: 0.48rem;
   text-align: left;
+  overflow: hidden;
   cursor: pointer;
   transition: background-color 140ms ease;
 }
@@ -1359,6 +1362,7 @@
 .trayCommentAvatar {
   width: 24px;
   height: 24px;
+  margin-top: 1px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -1378,7 +1382,9 @@
   min-width: 0;
   flex: 1;
   display: grid;
-  gap: 0.06rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.08rem;
+  overflow: hidden;
 }
 
 .trayCommentAuthor {
@@ -1392,17 +1398,21 @@
 }
 
 .trayCommentText {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 450;
   color: var(--site-secondary-text);
-  line-height: 1.25;
-  white-space: nowrap;
+  line-height: 1.32;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .workbench.workbench.workbench.workbench button.trayEmptyBtn {
   width: 100%;
+  max-width: 100%;
   min-height: 36px;
   height: auto;
   padding: 0.5rem 0.45rem;
@@ -1415,6 +1425,8 @@
   font-size: 0.72rem;
   font-weight: 600;
   text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -1435,6 +1447,8 @@
 }
 
 .workbench.workbench.workbench.workbench button.trayMoreBtn {
+  min-width: 0;
+  max-width: 100%;
   min-height: 24px;
   height: auto;
   padding: 0.08rem 0.25rem;
@@ -1449,6 +1463,8 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .workbench.workbench.workbench.workbench
@@ -3951,19 +3967,35 @@ dialog.skillsetDialog button.skillsetApplyBtn {
   }
 }
 
-@media (max-width: 1080px) {
-  .denseRow {
-    grid-template-columns: minmax(0, 1fr) 224px;
+@container mappool-row-main (max-width: 460px) {
+  .cardMid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .denseStats {
+    justify-items: stretch;
+  }
+
+  .statBlock {
+    width: 100%;
+  }
+
+  .statTileRow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container mappool-row-main (max-width: 260px) {
+  .statTile {
+    padding: 0 0.24rem;
+    gap: 0.12rem;
   }
 }
 
 @media (max-width: 900px) {
-  .denseRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .cardMain {
     border-radius: 16px;
+    box-shadow: 0 3px 10px -8px var(--site-shadow, rgba(49, 17, 59, 0.16));
   }
 
   .discussionDrawer:not(.discussionDrawerSlideOver) {

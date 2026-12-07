@@ -24,6 +24,7 @@ import {
 } from "@/lib/mappool-model";
 import { mappoolDisplayName } from "@/lib/mappool-label";
 import { BeatmapCover } from "./beatmap-cover";
+import "./mappool-row-layout.css";
 
 type Entry = MappoolWorkspace["entries"][number];
 type Target = { id: string; after: boolean };

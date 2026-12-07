@@ -66,6 +66,7 @@ import {
   type SlotDiscussionAccess,
 } from "./draft-mappool-discussion";
 import showcaseStyles from "./mappool-showcase-access.module.css";
+import "./mappool-row-layout.css";
 import "./mappool-editor.css";
 type Pool = MappoolWorkspace["pools"][number];
 type Entry = MappoolWorkspace["entries"][number];
