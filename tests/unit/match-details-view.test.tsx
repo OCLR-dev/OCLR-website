@@ -22,6 +22,10 @@ import {
 } from "../fixtures/archive-statistics";
 import en from "../../messages/en";
 
+vi.mock("@/data/beatmap-max-combos.json", () => ({
+  default: { combos: { "10001": 1000 } },
+}));
+
 vi.mock("../../src/components/historical-archive", () => ({
   historicalPage: async () => null,
 }));
@@ -69,14 +73,14 @@ function details() {
         fingerprint: "public-source-fingerprint",
         teamIds: data.teamIds,
         winnerTeamId: data.teamIds[0],
-        beatmapId: 67895,
-        scoringType: "score",
+        beatmapId: data.games[0].beatmapId,
+        scoringType: data.games[0].scoringType,
         scores: data.games[0].scores.map((s) => ({
           userId: s.osuId,
           teamId: s.teamId!,
           total: s.total!,
-          accuracy: s.accuracy ?? 0.98,
-          combo: s.combo ?? 900,
+          accuracy: s.accuracy,
+          combo: s.combo,
           mods: s.mods,
         })),
       },
@@ -476,9 +480,8 @@ describe("match-page presentation", () => {
     );
     expect(unknown).toMatch(/data-metric="accuracy"[^>]*>—<\/td>/);
     expect(unknown).toMatch(/data-metric="combo"[^>]*>—<\/td>/);
-    expect(unknown).toContain(
-      `data-player-record="true">${wins}W-${1 - wins}L (—)</span>`,
-    );
+    // Without accuracy and combo, a Score play no longer qualifies for v4.
+    expect(unknown).toContain('data-player-record="true">— (—)</span>');
   });
 
   it("counts neither a win nor a loss for tied maps and leaves unknown results unavailable", () => {

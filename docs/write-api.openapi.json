@@ -4478,60 +4478,7 @@
                   "type": "boolean"
                 },
                 "report": {
-                  "type": "object",
-                  "properties": {
-                    "classificationPolicy": {
-                      "type": "string"
-                    },
-                    "players": {
-                      "$ref": "#/components/schemas/Read8725b0c2532d"
-                    },
-                    "evidence": {
-                      "$ref": "#/components/schemas/Read7014bf550cfe"
-                    },
-                    "fingerprint": {
-                      "type": "string"
-                    },
-                    "policy": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "const": "yumu-mra-v1"
-                        },
-                        {
-                          "type": "string",
-                          "const": "yumu-mra-v4"
-                        }
-                      ]
-                    },
-                    "gameCount": {
-                      "type": "number"
-                    },
-                    "scoreCount": {
-                      "type": "number"
-                    },
-                    "playerCount": {
-                      "type": "number"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "required": [
-                    "classificationPolicy",
-                    "players",
-                    "evidence",
-                    "fingerprint",
-                    "policy",
-                    "gameCount",
-                    "scoreCount",
-                    "playerCount",
-                    "issues"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/Read9a0c7d94b31c"
                 }
               },
               "required": [
@@ -5141,6 +5088,62 @@
           ],
           "additionalProperties": false
         }
+      },
+      "Read9a0c7d94b31c": {
+        "type": "object",
+        "properties": {
+          "classificationPolicy": {
+            "type": "string"
+          },
+          "players": {
+            "$ref": "#/components/schemas/Read8725b0c2532d"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Read7014bf550cfe"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "yumu-mra-v1"
+              },
+              {
+                "type": "string",
+                "const": "yumu-mra-v4"
+              }
+            ]
+          },
+          "gameCount": {
+            "type": "number"
+          },
+          "scoreCount": {
+            "type": "number"
+          },
+          "playerCount": {
+            "type": "number"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "classificationPolicy",
+          "players",
+          "evidence",
+          "fingerprint",
+          "policy",
+          "gameCount",
+          "scoreCount",
+          "playerCount",
+          "issues"
+        ],
+        "additionalProperties": false
       },
       "Read8725b0c2532d": {
         "type": "array",

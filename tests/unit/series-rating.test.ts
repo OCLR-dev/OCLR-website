@@ -50,14 +50,11 @@ describe("weekly YumuRating policy", () => {
     expect(second.mip).toEqual([1]);
     expect(second.rookie).toEqual([2]);
     const row = second.candidates.find((p) => p.userId === 1)!;
-    expect(row.performance).toBe(
-      Math.round(
-        calculateRatingV4(toMraV4Games(games(2, 6))).players[0].mra * 1e9,
-      ),
-    );
+    const rating = calculateRatingV4(toMraV4Games(games(2, 6))).players[0].mra;
+    expect(row.performance).toBe(Math.round(rating * 1e9));
     expect(row.previousPerformance).toBe(1e9);
     expect(row.improvement).toBeGreaterThan(0);
-    expect(row.rating?.mra).toBe(row.performance / 1e9);
+    expect(row.rating?.mra).toBe(rating);
   });
   it("rejects insufficient appearances, missing prior week and nonpositive growth", () => {
     const [a, b] = weeklyStandings(
@@ -68,9 +65,9 @@ describe("weekly YumuRating policy", () => {
     );
     expect(a.mvp).toEqual([]);
     expect(b.mip).toEqual([]);
-    expect(weeklyStandings(weeks, [], games(2, 6), MRA_V4_POLICY)[1].mip).toEqual(
-      [],
-    );
+    expect(
+      weeklyStandings(weeks, [], games(2, 6), MRA_V4_POLICY)[1].mip,
+    ).toEqual([]);
     const same = [
       ...games(1, 6),
       ...games(2, 6).map((g) => ({

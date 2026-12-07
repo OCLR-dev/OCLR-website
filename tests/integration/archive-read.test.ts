@@ -48,6 +48,10 @@ import { playerParticipationHistory } from "../../src/lib/player-history";
 import { playerCompetitionRecord } from "../../src/lib/player-competition";
 import { playerMapPerformance } from "../../src/lib/player-map-performance";
 
+vi.mock("@/data/beatmap-max-combos.json", () => ({
+  default: { combos: { "10001": 1000, "10002": 1000 } },
+}));
+
 const url = process.env.TEST_DATABASE_URL;
 async function historicalSeries() {
   return rateSeasonSeries(
@@ -162,7 +166,7 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
         osuId: 91003,
         stage: "Final",
         teamId: "alpha",
-        beatmapId: 67895,
+        beatmapId: 10001,
       }),
     ).toEqual(
       before.statistics.plays.filter(
@@ -170,7 +174,7 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
           p.osuId === 91003 &&
           p.stage === "Final" &&
           p.teamId === "alpha" &&
-          p.beatmapId === 67895,
+          p.beatmapId === 10001,
       ),
     );
   });
