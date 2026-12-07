@@ -244,13 +244,28 @@ test("the card review panel submits a star rating and signed text", async ({
     page.locator("#map-entry-0-0 .map-card-review-rating"),
   ).toHaveText(/★ 3.5/);
   await opener.click();
+  await expect(opener).toHaveClass(/primary/);
   const panel = page.locator("#map-entry-0-0-review");
   await expect(panel.getByText("Average rating: 3.5 out of 5")).toBeVisible();
   await expect(panel.getByText("2 ratings")).toBeVisible();
   const loading = panel.getByRole("status", { name: "Loading…" });
   try {
     await expect.poll(() => reads).toBe(1);
-    await expect(loading.locator("[data-spinner]")).toHaveCSS("opacity", "1");
+    await expect(
+      loading.locator(".event-review-skeleton-card"),
+    ).toHaveCount(3);
+    await expect(
+      loading.locator(".event-review-skeleton-card").first(),
+    ).toBeVisible();
+    await expect(
+      panel.locator(".map-review-bars .map-review-bar-row"),
+    ).toHaveCount(5);
+    await expect(
+      panel.locator(".map-review-bar-count-skeleton"),
+    ).toHaveCount(5);
+    await expect(
+      panel.locator(".map-review-bar-count-skeleton").first(),
+    ).toBeVisible();
     await expect(panel.getByText("Loading…", { exact: true })).toHaveCount(0);
     await expect(panel.getByText("No comments yet.")).toHaveCount(0);
   } finally {
@@ -258,6 +273,7 @@ test("the card review panel submits a star rating and signed text", async ({
   }
   await expect(panel.getByText("No comments yet.")).toBeVisible();
   await expect(loading).toHaveCount(0);
+  await expect(panel.locator(".map-review-bar-count-skeleton")).toHaveCount(0);
   const choose = (value: number) =>
     panel
       .locator("label")
@@ -288,6 +304,7 @@ test("the card review panel submits a star rating and signed text", async ({
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(opener).toBeFocused();
+  await expect(opener).toHaveClass(/secondary/);
 
   await page.getByRole("button", { name: "Compact table" }).click();
   const reviewTrigger = page

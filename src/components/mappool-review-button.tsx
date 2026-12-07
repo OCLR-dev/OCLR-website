@@ -19,6 +19,7 @@ import {
 } from "@/lib/mappool-model";
 import { slotModInfo } from "@/lib/mod-colors";
 import { reviewRatingColor } from "@/lib/beatmap-star-color";
+import { mappoolReviewShareHref } from "@/lib/mappool-deep-link";
 import { BeatmapCover } from "./beatmap-cover";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import { SignedMessageBoard, type SignedMessage } from "./player-message-board";
@@ -63,6 +64,16 @@ function reviewRatingSummary(
   return { ratedRows, effective };
 }
 
+/** White star fill for a 0–5 review score; 20% opacity is the empty step. */
+function reviewStarOpacity(value: number, index: number) {
+  const clamped = Math.min(5, Math.max(0, value));
+  const full = Math.floor(clamped);
+  const fraction = clamped - full;
+  if (index <= full) return 1;
+  if (index === full + 1 && fraction > 0) return 0.2 + fraction * 0.8;
+  return 0.2;
+}
+
 function ReviewSummaryCard({
   summary,
   rows,
@@ -71,6 +82,7 @@ function ReviewSummaryCard({
   rows: SignedMessage[] | null;
 }) {
   const tr = useAppTranslations();
+  const loading = rows === null;
   const { ratedRows, effective } = reviewRatingSummary(summary, rows);
   const average = effective?.average.toLocaleString(tr.locale, {
     maximumFractionDigits: 2,
@@ -79,78 +91,118 @@ function ReviewSummaryCard({
     average === undefined
       ? tr("No ratings yet")
       : tr("Average rating: {score} out of 5", { score: average });
+  const hasAverage = effective !== undefined && average !== undefined;
+  const showAverageSkeleton = loading && !hasAverage;
   return (
     <div className="map-review-summary">
-      {effective && average !== undefined ? (
-        <>
-          <div className="map-review-summary-main">
-            <strong
-              className="map-review-average"
+      <div className="map-review-summary-main">
+        {showAverageSkeleton ? (
+          <span
+            className="map-review-skeleton-block map-review-average-skeleton"
+            aria-hidden="true"
+          />
+        ) : (
+          <strong
+            className={`map-review-average${hasAverage ? "" : " map-review-average-empty"}`}
+            style={
+              hasAverage
+                ? ({
+                    "--review-rating-color": reviewRatingColor(
+                      effective.average,
+                    ),
+                  } as CSSProperties)
+                : undefined
+            }
+          >
+            <span className="sr-only">{averageLabel}</span>
+            <span className="map-review-average-star" aria-hidden="true">
+              {"★"}
+            </span>
+            <span aria-hidden="true">
+              {hasAverage ? average : "0"} <small>{"/ 5"}</small>
+            </span>
+          </strong>
+        )}
+        <div className="map-review-summary-copy">
+          <span aria-hidden={showAverageSkeleton ? true : undefined}>
+            {tr("Average rating")}
+          </span>
+          {hasAverage ? (
+            <span className="muted">
+              {tr("{count, plural, one {# rating} other {# ratings}}", {
+                count: effective.count,
+              })}
+            </span>
+          ) : loading ? (
+            <span
+              className="map-review-skeleton-block map-review-count-skeleton"
+              aria-hidden="true"
+            />
+          ) : (
+            <span className="muted">{tr("No ratings yet")}</span>
+          )}
+        </div>
+      </div>
+      <div className="map-review-bars" aria-hidden="true">
+        {[5, 4, 3, 2, 1].map((star, index) => {
+          if (loading) {
+            const skeletonWidth = [82, 64, 44, 27, 15][index];
+            return (
+              <div
+                key={star}
+                className="map-review-bar-row"
+                style={
+                  {
+                    "--review-rating-color": reviewRatingColor(star),
+                  } as CSSProperties
+                }
+              >
+                <span>
+                  {star}
+                  {"★"}
+                </span>
+                <div className="map-review-bar-track">
+                  <span
+                    className="map-review-skeleton-block map-review-bar-fill-skeleton"
+                    style={{ width: `${skeletonWidth}%` }}
+                  />
+                </div>
+                <span className="map-review-skeleton-block map-review-bar-count-skeleton" />
+              </div>
+            );
+          }
+          const count = ratedRows.filter(
+            (row) => Math.round(row.rating) === star,
+          ).length;
+          const pct =
+            ratedRows.length > 0
+              ? Math.round((count / ratedRows.length) * 100)
+              : 0;
+          return (
+            <div
+              key={star}
+              className="map-review-bar-row"
               style={
                 {
-                  "--review-rating-color": reviewRatingColor(effective.average),
+                  "--review-rating-color": reviewRatingColor(star),
                 } as CSSProperties
               }
             >
-              <span className="sr-only">{averageLabel}</span>
-              <span className="map-review-average-star" aria-hidden="true">
+              <span>
+                {star}
                 {"★"}
               </span>
-              <span aria-hidden="true">
-                {average} <small>{"/ 5"}</small>
-              </span>
-            </strong>
-            <div className="map-review-summary-copy">
-              <span aria-hidden="true">{tr("Average rating")}</span>
-              <span className="muted">
-                {tr("{count, plural, one {# rating} other {# ratings}}", {
-                  count: effective.count,
-                })}
-              </span>
+              <div className="map-review-bar-track">
+                <div
+                  className="map-review-bar-fill"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <span data-zero={count === 0 ? "true" : undefined}>{count}</span>
             </div>
-          </div>
-          {ratedRows.length > 0 && (
-            <div className="map-review-bars" aria-hidden="true">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const count = ratedRows.filter(
-                  (row) => Math.round(row.rating) === star,
-                ).length;
-                const pct = Math.round((count / ratedRows.length) * 100);
-                return (
-                  <div
-                    key={star}
-                    className="map-review-bar-row"
-                    style={
-                      {
-                        "--review-rating-color": reviewRatingColor(star),
-                      } as CSSProperties
-                    }
-                  >
-                    <span>
-                      {star}
-                      {"★"}
-                    </span>
-                    <div className="map-review-bar-track">
-                      <div
-                        className="map-review-bar-fill"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <span data-zero={count === 0 ? "true" : undefined}>
-                      {count}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="map-review-summary-copy">
-          <span>{tr("Average rating")}</span>
-          <span className="muted">{averageLabel}</span>
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -162,6 +214,7 @@ export function MappoolReviewPanel({
   slot,
   viewer,
   summary,
+  shareHref,
   onChange,
 }: {
   endpoint: string;
@@ -169,6 +222,7 @@ export function MappoolReviewPanel({
   slot: string;
   viewer: MappoolReviewViewer;
   summary?: { average: number; count: number };
+  shareHref?: string;
   onChange?: () => void;
 }) {
   const [rows, setRows] = useState<SignedMessage[] | null>(null);
@@ -193,6 +247,7 @@ export function MappoolReviewPanel({
         pinnedComposer
         splitLayout
         review
+        shareHref={shareHref}
         headerSlot={<ReviewSummaryCard summary={summary} rows={rows} />}
         onMessagesChange={setRows}
         onChange={onChange}
@@ -218,7 +273,8 @@ export function MappoolReviewTrigger({
   onToggle: () => void;
 }) {
   const tr = useAppTranslations();
-  const average = summary?.average.toLocaleString(tr.locale, {
+  const rating = summary?.average;
+  const average = rating?.toLocaleString(tr.locale, {
     maximumFractionDigits: 2,
   });
   const averageLabel =
@@ -227,19 +283,37 @@ export function MappoolReviewTrigger({
       : tr("Average rating: {score} out of 5", { score: average });
   return (
     <>
-      {average !== undefined && (
+      {rating !== undefined && (
         <span className="map-card-review-rating" title={averageLabel}>
           <span className="sr-only">{averageLabel}</span>
-          <span aria-hidden="true">
+          <span className="map-card-review-rating-value" aria-hidden="true">
             {"★ "}
             {average}
             {" / 5"}
+          </span>
+          <span
+            className="map-card-review-stars"
+            aria-hidden="true"
+            style={
+              {
+                "--review-rating-color": reviewRatingColor(rating),
+              } as CSSProperties
+            }
+          >
+            {[1, 2, 3, 4, 5].map((star) => (
+              <span
+                key={star}
+                style={{ opacity: reviewStarOpacity(rating, star) }}
+              >
+                {"★"}
+              </span>
+            ))}
           </span>
         </span>
       )}
       <button
         id={triggerId}
-        className="secondary mappool-icon-action"
+        className={`${expanded ? "primary" : "secondary"} mappool-icon-action`}
         type="button"
         aria-expanded={expanded}
         aria-controls={controls}
@@ -272,6 +346,7 @@ export function MappoolReviewButton({
   portalHost,
   showAverage = false,
   autoOpen = false,
+  slug,
 }: {
   endpoint: string;
   slot: string;
@@ -291,6 +366,7 @@ export function MappoolReviewButton({
   portalHost: RefObject<HTMLDivElement | null>;
   showAverage?: boolean;
   autoOpen?: boolean;
+  slug: string;
 }) {
   const tr = useAppTranslations();
   const router = useRouter();
@@ -567,6 +643,7 @@ export function MappoolReviewButton({
                   showAll
                   pinnedComposer
                   review
+                  shareHref={mappoolReviewShareHref(slug, active)}
                   headerSlot={summarySlot}
                   onMessagesChange={(rows) =>
                     setLoadedReviews({ endpoint: active.endpoint, rows })

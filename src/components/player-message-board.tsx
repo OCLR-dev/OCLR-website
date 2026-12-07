@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import { reviewRatingColor } from "@/lib/beatmap-star-color";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import type { PostLiruGalleryMessageInput } from "@/lib/liru-gallery-message-write-contract";
 import type { LiruGalleryMessage as Message } from "@/lib/player-message-model";
 import type {
@@ -127,6 +128,51 @@ export function PlayerMessageBoard({
   );
 }
 
+function ReviewSkeleton({ label }: { label: string }) {
+  return (
+    <div className="event-review-skeleton" role="status" aria-label={label}>
+      {[0, 1, 2].map((row) => (
+        <div
+          key={row}
+          className="event-review-skeleton-card"
+          aria-hidden="true"
+        >
+          <span className="event-review-skeleton-avatar" />
+          <span className="event-review-skeleton-copy">
+            <span className="event-review-skeleton-meta">
+              <span className="event-review-skeleton-name" />
+              <span className="event-review-skeleton-stars" />
+            </span>
+            <span className="event-review-skeleton-line" />
+            <span className="event-review-skeleton-line is-short" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ReviewScore({ rating }: { rating: number }) {
+  return (
+    <>
+      <span className="map-review-score-value" aria-hidden="true">
+        {"★ "}
+        {rating}
+        {" / 5"}
+      </span>
+      <span className="map-review-score" aria-hidden="true">
+        <span className="map-review-score-stars">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <span key={star} style={{ opacity: star <= rating ? 1 : 0.2 }}>
+              {"★"}
+            </span>
+          ))}
+        </span>
+      </span>
+    </>
+  );
+}
+
 export function SignedMessageBoard({
   endpoint,
   name,
@@ -140,6 +186,7 @@ export function SignedMessageBoard({
   allowReplies = true,
   collectionAuthorIds,
   review = false,
+  shareHref,
   initialMessages,
   onMessagesChange,
   onChange,
@@ -157,6 +204,8 @@ export function SignedMessageBoard({
   allowReplies?: boolean;
   collectionAuthorIds?: number[];
   review?: boolean;
+  /** Public page that reopens this thread; copied by the share action. */
+  shareHref?: string;
   initialMessages?: SignedMessage[];
   onMessagesChange?: (rows: SignedMessage[]) => void;
   onChange?: () => void;
@@ -194,7 +243,13 @@ export function SignedMessageBoard({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reloading, setReloading] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const pending = busy || reloading;
+  useEffect(() => {
+    if (!shareCopied) return;
+    const timer = window.setTimeout(() => setShareCopied(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [shareCopied]);
   const region = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -394,6 +449,16 @@ export function SignedMessageBoard({
       setError(tr("This request could not be completed. Please try again."));
     } finally {
       setBusy(false);
+    }
+  }
+  async function shareThread() {
+    if (!shareHref) return;
+    try {
+      const url = new URL(shareHref, window.location.origin).toString();
+      await copyTextToClipboard(url);
+      setShareCopied(true);
+    } catch {
+      // Sharing is optional; a denied clipboard leaves the page unchanged.
     }
   }
   async function reload() {
@@ -786,6 +851,7 @@ export function SignedMessageBoard({
     const isOwn =
       signedIn && viewerId !== undefined && message.authorId === viewerId;
     if (drawerMode) {
+      const rating = message.rating;
       const formattedTime = new Date(message.createdAt).toLocaleString(
         tr.locale,
         {
@@ -834,26 +900,20 @@ export function SignedMessageBoard({
                 </time>
               </div>
               <div className="event-message-meta-right">
-                {review && message.rating !== undefined && (
+                {review && rating !== undefined && (
                   <span
-                    className="map-review-score"
+                    className="map-review-score-cluster"
                     role="img"
                     aria-label={tr("Rating: {value0} out of 5", {
-                      value0: message.rating,
+                      value0: rating,
                     })}
                     style={
                       {
-                        "--review-rating-color": reviewRatingColor(
-                          message.rating,
-                        ),
+                        "--review-rating-color": reviewRatingColor(rating),
                       } as CSSProperties
                     }
                   >
-                    <span aria-hidden="true">
-                      {"★ "}
-                      {message.rating}
-                      {" / 5"}
-                    </span>
+                    <ReviewScore rating={rating} />
                   </span>
                 )}
                 {isOwn && !open && !deleting && (
@@ -927,21 +987,19 @@ export function SignedMessageBoard({
         </time>
       </>
     );
-    const score = review && message.rating !== undefined && (
+    const rating = message.rating;
+    const score = review && rating !== undefined && (
       <span
-        className="map-review-score"
+        className="map-review-score-cluster"
         role="img"
-        aria-label={tr("Rating: {value0} out of 5", { value0: message.rating })}
+        aria-label={tr("Rating: {value0} out of 5", { value0: rating })}
         style={
           {
-            "--review-rating-color": reviewRatingColor(message.rating),
+            "--review-rating-color": reviewRatingColor(rating),
           } as CSSProperties
         }
       >
-        <span aria-hidden="true">
-          {"★".repeat(message.rating)}
-          {"☆".repeat(5 - message.rating)}
-        </span>
+        <ReviewScore rating={rating} />
       </span>
     );
     return (
@@ -1022,16 +1080,62 @@ export function SignedMessageBoard({
           <span className="event-thread-count">{messages.length}</span>
         </div>
         {loaded && (
-          <button
-            type="button"
-            className="secondary event-thread-refresh"
-            disabled={pending}
-            onClick={reload}
-            aria-label={tr("Reload messages")}
-            title={tr("Reload messages")}
-          >
-            <span aria-hidden="true">{"↻"}</span>
-          </button>
+          <div className="event-thread-actions">
+            {shareHref && (
+              <button
+                type="button"
+                className="secondary event-thread-share"
+                onClick={() => void shareThread()}
+                aria-label={tr("Copy URL")}
+                title={shareCopied ? tr("Copied") : tr("Copy URL")}
+              >
+                {shareCopied ? (
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M4 12.5 9.5 18 20 6.5" />
+                  </svg>
+                ) : (
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <circle cx="18" cy="5" r="2.5" />
+                    <circle cx="6" cy="12" r="2.5" />
+                    <circle cx="18" cy="19" r="2.5" />
+                    <path d="m8.2 10.8 7.6-4.6m-7.6 7 7.6 4.6" />
+                  </svg>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              className="secondary event-thread-refresh"
+              disabled={pending}
+              onClick={reload}
+              aria-label={tr("Reload messages")}
+              title={tr("Reload messages")}
+            >
+              <span aria-hidden="true">{"↻"}</span>
+            </button>
+          </div>
         )}
       </div>
     );
@@ -1061,13 +1165,7 @@ export function SignedMessageBoard({
         ) : !review ? (
           <p className="small muted">{tr("Loading…")}</p>
         ) : !error ? (
-          <p
-            className="event-empty-board"
-            role="status"
-            aria-label={tr("Loading…")}
-          >
-            <Spinner compact />
-          </p>
+          <ReviewSkeleton label={tr("Loading…")} />
         ) : null}
       </div>
     );

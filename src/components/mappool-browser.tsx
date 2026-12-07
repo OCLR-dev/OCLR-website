@@ -14,6 +14,7 @@ import {
   slotLabel,
   formatBeatmapNumber as number,
 } from "@/lib/mappool-model";
+import { mappoolReviewShareHref } from "@/lib/mappool-deep-link";
 import { MapCardBand } from "./map-card-band";
 import { MappoolView, type CompactMappoolSort } from "./mappool-view";
 import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
@@ -193,6 +194,7 @@ export function MappoolBrowser({
         maps={reviewItems}
         showAverage={showAverage}
         autoOpen={autoOpen}
+        slug={slug}
         portalHost={browser}
       />
     );
@@ -407,6 +409,10 @@ export function MappoolBrowser({
                           slot={slot}
                           viewer={reviewViewer}
                           summary={summary}
+                          shareHref={mappoolReviewShareHref(slug, {
+                            beatmapId: e.beatmapId,
+                            slot,
+                          })}
                           onChange={() => router.refresh()}
                         />
                       </div>

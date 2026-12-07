@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import en from "../../messages/en";
 import { MappoolView } from "../../src/components/mappool-view";
 import { MappoolBrowser } from "../../src/components/mappool-browser";
+import { MappoolReviewTrigger } from "../../src/components/mappool-review-button";
 import { ArchiveMappools } from "../../src/components/archive-mappools";
 import { MapCardBand } from "../../src/components/map-card-band";
 import { syntheticPublicPools } from "../fixtures/public-mappools";
@@ -170,5 +171,27 @@ describe("MappoolView compact table", () => {
     expect(archiveHtml).toMatch(
       /Enable modded difficulty[\s\S]*?<input[^>]*role="switch"[^>]*checked=""/,
     );
+  });
+});
+
+describe("map card review rating", () => {
+  it("renders five white stars with interpolated fractional opacity", () => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReviewTrigger
+          slot="NM1"
+          summary={{ average: 2.5, count: 4 }}
+          expanded={false}
+          controls="review-panel"
+          triggerId="review-trigger"
+          onToggle={() => {}}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain("map-card-review-stars");
+    expect(html.match(/opacity:1/g)).toHaveLength(2);
+    expect(html).toContain("opacity:0.6");
+    expect(html.match(/opacity:0.2/g)).toHaveLength(2);
+    expect(html.match(/★<\/span>/g)).toHaveLength(5);
   });
 });

@@ -1244,11 +1244,11 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
 }
 .map-card-end {
   position: absolute;
-  inset-inline-end: 1.1rem;
-  bottom: 0.65rem;
+  inset-inline-end: 0.8rem;
+  bottom: 0.8rem;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: flex-end;
   gap: 0.5rem;
 }
@@ -1256,11 +1256,42 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
   position: static;
 }
 .map-card-review-rating {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  align-self: flex-end;
+  gap: 0.28rem;
+  min-height: 44px;
   color: var(--site-accent);
   font-size: var(--text-support);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.map-card-review-rating-value {
+  line-height: 1.2;
+}
+.map-card-review-stars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 1.25rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--review-rating-color, var(--site-accent));
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px #ffffff24;
+}
+.map-card-review-stars > span {
+  line-height: 1;
+  transform: translateY(-1px);
+}
+.map-card-end > .mappool-icon-action {
+  align-self: flex-end;
 }
 /* The review card is independent from the beatmap card. It sits just below
    it and tucks slightly underneath so the beatmap card keeps its own corners
@@ -1363,22 +1394,14 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
   padding: 0.55rem 1rem 1rem;
 }
 .map-review-body .map-review-split-reviews .event-thread-head {
-  position: relative;
   flex-shrink: 0;
-  align-items: flex-start;
-  padding-inline-end: 2rem;
+  align-items: center;
 }
 .map-review-body .map-review-split-reviews .event-thread-title {
-  align-items: flex-start;
+  align-items: center;
 }
 .map-review-body .map-review-split-reviews .event-thread-title h3 {
   line-height: 1;
-}
-.map-review-body .map-review-split-reviews .event-thread-refresh {
-  position: absolute;
-  inset-block-start: -1px;
-  inset-inline-end: 0;
-  place-items: start center;
 }
 .map-review-body .map-review-split-reviews .event-thread-count {
   height: 14px;
@@ -1548,9 +1571,11 @@ html[data-appearance]
 .map-browse-card--band .map-card-copy > .beatmap-actions {
   position: absolute;
   top: 0.8rem;
-  right: 0.8rem;
+  inset-inline-end: 0.8rem;
   z-index: 4;
-  gap: 0.65rem;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
   margin: 0;
 }
 .map-dialog {
@@ -1911,6 +1936,9 @@ dialog.map-review-dialog {
   font-size: var(--text-support);
   font-weight: 650;
 }
+.map-review-average.map-review-average-empty {
+  color: var(--site-muted);
+}
 .map-review-summary-copy {
   display: grid;
   gap: 0.1rem;
@@ -1966,11 +1994,63 @@ dialog.map-review-dialog {
     var(--review-rating-color, var(--review-mod-text))
   );
 }
+.map-review-skeleton-block {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--site-muted) 16%, var(--site-surface));
+}
+.map-review-skeleton-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--site-foreground) 10%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: review-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.map-review-average-skeleton {
+  width: 3.1rem;
+  height: 1.15rem;
+  border-radius: 0.4rem;
+}
+.map-review-count-skeleton {
+  width: 4.5rem;
+  height: 0.62rem;
+}
+.map-review-bar-fill-skeleton {
+  height: 100%;
+  border-radius: 999px;
+}
+.map-review-bar-count-skeleton {
+  width: 1rem;
+  height: 0.6rem;
+  justify-self: end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-review-skeleton-block::after {
+    animation: none;
+    transform: none;
+  }
+}
 .map-review-body .event-thread-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+.map-review-body .event-thread-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  margin-block: -0.375rem;
+  margin-inline-start: auto;
 }
 .map-review-body .event-thread-title {
   display: inline-flex;
@@ -1997,10 +2077,15 @@ dialog.map-review-dialog {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.themed-site .map-review-dialog button.event-thread-refresh,
-.themed-site .map-review-inline button.event-thread-refresh,
-.map-review-dialog button.event-thread-refresh,
-.map-review-inline button.event-thread-refresh {
+.themed-site .map-review-dialog .event-thread-actions > button,
+.themed-site .map-review-inline .event-thread-actions > button,
+.map-review-dialog .event-thread-actions > button,
+.map-review-inline .event-thread-actions > button {
+  position: static;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   width: 26px;
   min-width: 26px;
   height: 26px;
@@ -2019,14 +2104,18 @@ dialog.map-review-dialog {
 }
 .themed-site
   .map-review-dialog
-  button.event-thread-refresh:is(:hover, :focus-visible):not(:disabled),
+  .event-thread-actions
+  > button:is(:hover, :focus-visible):not(:disabled),
 .themed-site
   .map-review-inline
-  button.event-thread-refresh:is(:hover, :focus-visible):not(:disabled),
+  .event-thread-actions
+  > button:is(:hover, :focus-visible):not(:disabled),
 .map-review-dialog
-  button.event-thread-refresh:is(:hover, :focus-visible):not(:disabled),
+  .event-thread-actions
+  > button:is(:hover, :focus-visible):not(:disabled),
 .map-review-inline
-  button.event-thread-refresh:is(:hover, :focus-visible):not(:disabled) {
+  .event-thread-actions
+  > button:is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--review-mod-text);
   background: var(--review-mod-tint);
   color: var(--review-mod-text);
@@ -2037,6 +2126,95 @@ dialog.map-review-dialog {
   display: flex;
   flex-direction: column;
   gap: 0.52rem;
+}
+.map-review-body .event-review-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+.map-review-body .event-review-skeleton-card {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 0.62rem;
+  align-items: start;
+  padding: 0.62rem 0.74rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.75rem;
+  background: var(--site-surface);
+}
+.map-review-body .event-review-skeleton-avatar,
+.map-review-body .event-review-skeleton-name,
+.map-review-body .event-review-skeleton-stars,
+.map-review-body .event-review-skeleton-line {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--site-muted) 16%, var(--site-surface));
+}
+.map-review-body .event-review-skeleton-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.map-review-body .event-review-skeleton-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.42rem;
+}
+.map-review-body .event-review-skeleton-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.map-review-body .event-review-skeleton-name {
+  width: min(42%, 8rem);
+  height: 11px;
+  border-radius: 5px;
+}
+.map-review-body .event-review-skeleton-stars {
+  width: 62px;
+  height: 10px;
+  border-radius: 999px;
+}
+.map-review-body .event-review-skeleton-line {
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+}
+.map-review-body .event-review-skeleton-line.is-short {
+  width: 68%;
+}
+.map-review-body
+  :is(
+    .event-review-skeleton-avatar,
+    .event-review-skeleton-name,
+    .event-review-skeleton-stars,
+    .event-review-skeleton-line
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--site-foreground) 10%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: review-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-review-body
+    :is(
+      .event-review-skeleton-avatar,
+      .event-review-skeleton-name,
+      .event-review-skeleton-stars,
+      .event-review-skeleton-line
+    )::after {
+    animation: none;
+    transform: none;
+  }
 }
 .map-review-body .event-message-entry.is-threaded {
   padding: 0.62rem 0.74rem;
@@ -2133,6 +2311,23 @@ dialog.map-review-dialog {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.map-review-score-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: light-dark(
+    color-mix(
+      in srgb,
+      var(--review-rating-color, var(--review-mod-text)) 70%,
+      #000
+    ),
+    var(--review-rating-color, var(--review-mod-text))
+  );
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .map-review-score {
   display: inline-flex;
   align-items: center;
@@ -2156,6 +2351,19 @@ dialog.map-review-dialog {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.map-review-score-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08rem;
+  line-height: 1;
+}
+.map-review-score-value {
+  line-height: 1;
+  white-space: nowrap;
+}
+.map-review-score-stars > span {
+  line-height: 1;
 }
 .map-review-body .event-message-inline-actions {
   display: inline-flex;

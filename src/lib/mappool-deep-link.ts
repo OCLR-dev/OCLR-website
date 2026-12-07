@@ -38,6 +38,18 @@ export function normalizeMappoolSlot(value: string | null | undefined) {
   return /^[A-Z]{1,4}\d{0,2}$/.test(text) ? text : null;
 }
 
+/** Public link that reopens a map's review area. */
+export function mappoolReviewShareHref(
+  slug: string,
+  entry: { beatmapId?: number | null; slot: string },
+) {
+  const search = new URLSearchParams();
+  if (entry.beatmapId) search.set("bid", String(entry.beatmapId));
+  else search.set("slot", entry.slot);
+  search.set("comment", "true");
+  return `/tournaments/${encodeURIComponent(slug)}/mappools?${search}`;
+}
+
 /**
  * Resolves a public mappool deep link. `bid` identifies a beatmap directly;
  * `slot` covers archive entries without a beatmap ID. A `comment` flag only

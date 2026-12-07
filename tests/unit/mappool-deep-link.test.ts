@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findMappoolDeepLinkTarget,
+  mappoolReviewShareHref,
   normalizeMappoolSlot,
 } from "../../src/lib/mappool-deep-link";
 
@@ -93,5 +94,20 @@ describe("public mappool deep links", () => {
       entryId: "NM6",
       comment: false,
     });
+  });
+
+  it("builds review share links that reopen the same map comments", () => {
+    expect(
+      mappoolReviewShareHref("synthetic", {
+        beatmapId: 123467,
+        slot: "NM1",
+      }),
+    ).toBe("/tournaments/synthetic/mappools?bid=123467&comment=true");
+    expect(
+      mappoolReviewShareHref("synthetic", {
+        beatmapId: null,
+        slot: "TB",
+      }),
+    ).toBe("/tournaments/synthetic/mappools?slot=TB&comment=true");
   });
 });

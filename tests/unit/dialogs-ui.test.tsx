@@ -215,17 +215,39 @@ describe("unified OCLR dialog UI", () => {
         showAll
         pinnedComposer
         review
+        shareHref="/tournaments/s11/mappools?bid=123&comment=true"
         headerSlot={<div className="map-review-summary">Summary</div>}
         initialMessages={sampleReviews}
       />,
     );
     expect(canReview).toContain("event-drawer-board");
     expect(canReview).toContain("event-drawer-scroll");
+    expect(canReview).toContain("event-thread-actions");
+    expect(canReview).toContain("event-thread-share");
+    expect(canReview).toContain('aria-label="Copy URL"');
     expect(canReview).toContain("event-message-entry is-threaded");
     expect(canReview).toContain('aria-label="Rating: 4 out of 5"');
+    expect(canReview).toContain("map-review-score-value");
+    expect(canReview.match(/opacity:1/g)).toHaveLength(4);
+    expect(canReview.match(/opacity:0\.2/g)).toHaveLength(1);
     expect(canReview).toContain("event-drawer-composer");
     expect(canReview).toContain("map-review-stars-inline");
     expect(canReview).toContain("Post review");
+
+    const loadingReview = renderToStaticMarkup(
+      <SignedMessageBoard
+        endpoint="/api/tournaments/s11/mappools/entries/e1/beatmaps/123/reviews"
+        name="Kingslayer"
+        signedIn={false}
+        showAll
+        pinnedComposer
+        review
+        headerSlot={<div className="map-review-summary">Summary</div>}
+      />,
+    );
+    expect(loadingReview).toContain("event-review-skeleton");
+    expect(loadingReview).toContain('aria-label="Loading…"');
+    expect(loadingReview.match(/event-review-skeleton-card/g)).toHaveLength(3);
 
     const splitReview = renderToStaticMarkup(
       <SignedMessageBoard

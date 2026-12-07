@@ -697,6 +697,14 @@ button:hover {
     transform: scale(1);
   }
 }
+@keyframes review-skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
 @media (max-width: 1000px) {
   .edition-card {
     grid-template-columns: 112px minmax(0, 1fr);
