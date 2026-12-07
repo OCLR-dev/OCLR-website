@@ -1119,6 +1119,8 @@
 .inspectorCard {
   display: flex;
   flex-direction: column;
+  height: calc(100dvh - var(--tournament-header-height, 76px) - 6.2rem);
+  min-height: 24rem;
   max-height: calc(100dvh - var(--tournament-header-height, 76px) - 6.2rem);
   border-radius: 0.9rem;
   border: 1.5px solid
@@ -1338,6 +1340,83 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.inspectorScroll .tableWrap {
+  border: 0;
+  border-radius: 0;
+}
+
+.skeletonAvatar,
+.skeletonBar,
+.skeletonPill,
+.skeletonScore,
+.skeletonFooterText {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 62%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: inspectorShimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes inspectorShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.skeletonAvatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.skeletonBar {
+  height: 0.78rem;
+  border-radius: 0.35rem;
+}
+
+.skeletonPill {
+  height: 1.65rem;
+  border-radius: 999px;
+}
+
+.skeletonPillSm {
+  width: 4.5rem;
+}
+
+.skeletonPillMd {
+  width: 6.4rem;
+}
+
+.skeletonChoice {
+  width: 4.9rem;
+  height: 1.35rem;
+  border-radius: 0.4rem;
+}
+
+.skeletonScore {
+  width: 2.6rem;
+  height: 0.82rem;
+  border-radius: 0.35rem;
+}
+
+.skeletonFooterText {
+  width: 5.5rem;
+  height: 0.78rem;
+  border-radius: 0.35rem;
+}
+
+.skeletonRow :is(th, td) {
+  padding-block: 0.56rem;
 }
 
 .inspectorTable thead th {

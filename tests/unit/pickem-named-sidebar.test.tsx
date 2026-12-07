@@ -114,10 +114,30 @@ describe("Pick'em right-sidebar named predictions UI (#2136)", () => {
       expect(html).toContain("LegacyUser");
       expect(html).toContain(">Le<");
 
-      // Hit and exact-score indicators + pagination
+      // Hit and exact-score indicators + pagination + visually hidden score-order caption
       expect(html).toContain('data-hit="true"');
       expect(html).toContain("Exact score");
       expect(html).toContain("Load more");
+      expect(html).toMatch(/<caption class="[^"]*sr[^"]*">Scores list/);
+
+      // Uncached initial state renders full-height skeleton rows instead of collapsing
+      const loadingHtml = renderToStaticMarkup(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <PickemNamedPredictionsPanel
+            slug="s11"
+            card={card}
+            mode="sidebar"
+            panelId="named-panel-loading"
+            cache={new Map()}
+            onClose={() => {}}
+            onJumpToCard={() => {}}
+          />
+        </NextIntlClientProvider>,
+      );
+      expect(loadingHtml).toContain('aria-busy="true"');
+      expect(loadingHtml).toContain("Loading…");
+      expect(loadingHtml).toContain("skeletonRow");
+      expect(loadingHtml).toContain("skeletonAvatar");
     } finally {
       vi.unstubAllGlobals();
     }
