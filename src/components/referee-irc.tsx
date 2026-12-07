@@ -5,6 +5,7 @@ import type { RefereeIrcBrowserView } from "@/lib/referee-irc-browser-contract";
 import type { RefereeWorkspace } from "@/lib/referee-workspace";
 import { refereeMessage } from "@/i18n/referee";
 import {
+  IrcTransportError,
   LocalIrcClient,
   type LocalIrcView,
   type IrcMode,
@@ -18,6 +19,13 @@ type QueueRequest = {
   text: string;
   forceFromCommandId?: string;
 };
+const retryDelay = 3000;
+const httpRetryable = (status: number) => status >= 500 || status === 429;
+const retryable = (error: unknown) =>
+  error instanceof IrcTransportError ||
+  error instanceof TypeError ||
+  (error instanceof DOMException && error.name === "TimeoutError");
+
 export function RefereeIrc({
   id,
   composerRef,
@@ -51,7 +59,7 @@ export function RefereeIrc({
   onMode?: (mode: IrcMode) => void;
   workspace?: RefereeWorkspace;
   subject?: number;
-  syncEvents?: readonly { id: string; text: string }[];
+  syncEvents?: readonly { id: string; text: string; roomId?: number }[];
   onSynced?: (eventId: string) => void;
   draft: string;
   fixtureId: string;
@@ -73,6 +81,9 @@ export function RefereeIrc({
 }) {
   const tr = useAppTranslations();
   const helpId = useId();
+  const connectionChanged = tr(
+    "The IRC connection changed. Check the command in OCLR IRC before sending again.",
+  );
   const [history, setHistory] = useState<
     { text: string; time: string; selection: string | null }[]
   >([]);
@@ -82,6 +93,8 @@ export function RefereeIrc({
       "load" | "send" | "uncertain" | { detail: string } | null
     >(null);
   const [retry, setRetry] = useState<QueueRequest | null>(null);
+  const retryScope = useRef<string | undefined>(undefined);
+  const retryAt = useRef(0);
   const inFlight = useRef(false),
     log = useRef<HTMLDivElement>(null);
   const commandStatus = useRef<HTMLDetailsElement>(null);
@@ -98,7 +111,9 @@ export function RefereeIrc({
       mounted.current = false;
     };
   }, []);
-  const localSession = useRef<string | null>(null);
+  const [startRecords, setStartRecords] = useState<
+    Record<string, "saving" | "saved" | "failed">
+  >({});
   const recordedStarts = useRef(new Set<string>());
   const latestMessage = relay?.messages.at(-1)?.id;
   useEffect(() => {
@@ -148,61 +163,128 @@ export function RefereeIrc({
     let active = true,
       reconnect: ReturnType<typeof setTimeout>;
     const controller = new AbortController();
-    const failedStarts = new Set<string>();
+    const startTimers = new Set<ReturnType<typeof setTimeout>>();
+    const writingStarts = new Set<string>();
+    const workspaceEndpoint = endpoint.replace(/\/irc$/, "");
+    function recordStatus(id: string, status: "saving" | "saved" | "failed") {
+      if (active) setStartRecords((current) => ({ ...current, [id]: status }));
+    }
+    function hasStart(w: RefereeWorkspace, attemptId: string) {
+      return w.events.some(
+        ({ payload }) =>
+          payload.type === "attempt_started" && payload.attemptId === attemptId,
+      );
+    }
+    function recordStart(
+      id: string,
+      start: NonNullable<LocalIrcView["commands"][number]["start"]>,
+    ) {
+      if (writingStarts.has(id) || recordedStarts.current.has(id)) return;
+      writingStarts.add(id);
+      const { pickId, attemptId, dependencyFingerprint } = start;
+      let expectedRevision = start.expectedRevision;
+      function finish(status: "saved" | "failed") {
+        writingStarts.delete(id);
+        recordedStarts.current.add(id);
+        recordStatus(id, status);
+      }
+      function schedule() {
+        if (!active) return;
+        const timer = setTimeout(() => {
+          startTimers.delete(timer);
+          void save();
+        }, retryDelay);
+        startTimers.add(timer);
+      }
+      function signal() {
+        return AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+      }
+      async function save() {
+        if (!active) return;
+        const current = localWorkspace.current;
+        if (current && hasStart(current, attemptId)) {
+          finish("saved");
+          return;
+        }
+        try {
+          const response = await fetch(workspaceEndpoint, {
+            method: "PATCH",
+            signal: signal(),
+            headers: {
+              "Content-Type": "application/json",
+              "X-OCLR-IRC-Transport": "local",
+            },
+            body: JSON.stringify({
+              action: "start_attempt",
+              pickId,
+              expectedRevision,
+              dependencyFingerprint,
+              requestKey: id,
+            }),
+          });
+          if (!active) return;
+          if (response.ok) {
+            const result = await response.json();
+            if (!active) return;
+            callbacks.current.onWorkspace(result.workspace);
+            finish("saved");
+          } else if (httpRetryable(response.status)) {
+            schedule();
+          } else if (response.status === 409) {
+            const reload = await fetch(workspaceEndpoint, {
+              cache: "no-store",
+              signal: signal(),
+            });
+            if (!active) return;
+            if (httpRetryable(reload.status)) {
+              schedule();
+              return;
+            }
+            if (!reload.ok) {
+              finish("failed");
+              return;
+            }
+            const w: RefereeWorkspace = await reload.json();
+            if (!active) return;
+            callbacks.current.onWorkspace(w);
+            const pick = w.projection.activeSelections.at(-1);
+            const attempt = pick?.attempts.at(-1);
+            if (hasStart(w, attemptId)) {
+              finish("saved");
+            } else if (
+              w.canRecord &&
+              w.session &&
+              w.dependencyFingerprint === dependencyFingerprint &&
+              pick?.id === pickId &&
+              attempt?.id === attemptId &&
+              attempt.status === "pending" &&
+              w.session.revision > expectedRevision
+            ) {
+              expectedRevision = w.session.revision;
+              schedule();
+            } else finish("failed");
+          } else finish("failed");
+        } catch (error) {
+          if (retryable(error) || error instanceof SyntaxError) schedule();
+          else if (active) finish("failed");
+        }
+      }
+      recordStatus(id, "saving");
+      void save();
+    }
     function receive(view: LocalIrcView) {
       const w = localWorkspace.current;
       if (!active || !w) return;
-      const id = view.connection?.id;
-      if (localSession.current && id !== localSession.current) setRetry(null);
-      localSession.current = id ?? null;
-      const commands = view.commands.map((c) =>
-        failedStarts.has(c.id) ? { ...c, status: "record_failed" as const } : c,
-      );
-      applyView({ ...view, commands, workspace: w });
-      for (const c of view.commands) {
-        if (
-          c.status !== "confirmed" ||
-          !c.start ||
-          recordedStarts.current.has(c.id)
-        )
-          continue;
-        const { pickId, attemptId, expectedRevision, dependencyFingerprint } =
-          c.start;
-        if (
-          w.events.some(
-            (e) =>
-              e.payload.type === "attempt_started" &&
-              e.payload.attemptId === attemptId,
-          )
-        )
-          continue;
-        recordedStarts.current.add(c.id);
-        void fetch(endpoint.replace(/\/irc$/, ""), {
-          method: "PATCH",
-          signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "start_attempt",
-            pickId,
-            expectedRevision,
-            dependencyFingerprint,
-            requestKey: c.id,
-          }),
-        })
-          .then(async (response) => {
-            if (!response.ok) throw Error();
-            const result = await response.json();
-            if (active) callbacks.current.onWorkspace(result.workspace);
-          })
-          .catch(() => {
-            if (active) failedStarts.add(c.id);
-          });
+      applyView({ ...view, workspace: w });
+      for (const command of view.commands) {
+        if (command.status === "confirmed" && command.start)
+          recordStart(command.id, command.start);
       }
       setPairFailed(false);
       setError((value) => (value === "load" ? null : value));
     }
     function retryConnection() {
-      reconnect = setTimeout(connect, 3000);
+      reconnect = setTimeout(connect, retryDelay);
     }
     function connect() {
       try {
@@ -240,6 +322,7 @@ export function RefereeIrc({
       active = false;
       controller.abort();
       clearTimeout(reconnect);
+      for (const timer of startTimers) clearTimeout(timer);
       local.current?.close();
       local.current = null;
     };
@@ -253,7 +336,10 @@ export function RefereeIrc({
       try {
         const response = await fetch(endpoint, {
           cache: "no-store",
-          signal: controller.signal,
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(10000),
+          ]),
         });
         if (!response.ok) throw Error();
         const view = (await response.json()) as RefereeIrcBrowserView;
@@ -332,22 +418,39 @@ export function RefereeIrc({
   const syncDone = useRef(new Set<string>()),
     syncBusy = useRef(false),
     syncPaused = useRef(false);
+  const syncScopes = useRef(new Map<string, string>());
+  const failedSync = useRef<string | undefined>(undefined);
+  const [syncWaiting, setSyncWaiting] = useState(false);
+  const syncRetryAt = useRef(0);
   const [syncError, setSyncError] = useState(false),
     [syncRetry, setSyncRetry] = useState(0);
   const [syncDetail, setSyncDetail] = useState("");
   const syncCallback = useRef(onSynced);
   syncCallback.current = onSynced;
+  const connectionId = relay?.connection?.id;
+  const roomId = relay?.connection?.roomId;
+  const connected = !!relay?.connection?.connected;
+  useEffect(() => {
+    if (!syncWaiting || !connected || disabled || paused) return;
+    const timer = setTimeout(
+      () => setSyncWaiting(false),
+      Math.max(0, syncRetryAt.current - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [syncWaiting, connected, disabled, paused]);
   useEffect(() => {
     let active = true;
     async function drain() {
       if (
         syncBusy.current ||
         syncPaused.current ||
+        syncWaiting ||
         (!simulation &&
-          (!mode || (mode === "local" && !relay?.connection?.connected)))
+          (disabled || paused || !mode || !connected || !connectionId))
       )
         return;
       syncBusy.current = true;
+      let currentEvent: string | undefined;
       try {
         for (;;) {
           if (!mounted.current) return;
@@ -355,6 +458,16 @@ export function RefereeIrc({
             (e) => !syncDone.current.has(e.id),
           );
           if (!item) break;
+          currentEvent = item.id;
+          if (!simulation && connectionId) {
+            const attempted = syncScopes.current.get(item.id);
+            if (
+              (attempted && attempted !== connectionId) ||
+              (item.roomId && item.roomId !== roomId)
+            )
+              throw new Error("IRC connection changed");
+            syncScopes.current.set(item.id, connectionId);
+          }
           if (simulation) {
             setHistory((current) => [
               ...current,
@@ -365,21 +478,29 @@ export function RefereeIrc({
               },
             ]);
           } else if (mode === "local") {
-            if (!local.current || !workspace) throw Error();
-            await local.current.request({
-              action: "sync_selection",
-              eventId: item.id,
-            });
+            if (!local.current || !workspace)
+              throw new IrcTransportError("Disconnected");
+            await local.current.request(
+              {
+                action: "sync_selection",
+                eventId: item.id,
+              },
+              connectionId,
+            );
           } else {
             const response = await fetch(endpoint, {
               method: "POST",
+              signal: AbortSignal.timeout(10000),
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 action: "sync_selection",
                 eventId: item.id,
+                expectedConnectionId: connectionId,
               }),
             });
             if (!response.ok) {
+              if (httpRetryable(response.status))
+                throw new IrcTransportError("Sync unavailable");
               const body = await response.json().catch(() => ({}));
               throw new Error(
                 body.error ||
@@ -391,18 +512,28 @@ export function RefereeIrc({
           }
           if (!mounted.current) return;
           syncDone.current.add(item.id);
+          syncScopes.current.delete(item.id);
           syncCallback.current?.(item.id);
         }
         setSyncError(false);
       } catch (error) {
+        if (!mounted.current) return;
+        if (retryable(error)) {
+          syncRetryAt.current = Date.now() + retryDelay;
+          setSyncWaiting(true);
+          return;
+        }
         setSyncDetail(
           refereeMessage(
             tr,
-            error instanceof Error && !(error instanceof TypeError)
-              ? error.message
-              : "Unable to send this command. Check its contents and try again.",
+            error instanceof Error && error.message === "IRC connection changed"
+              ? connectionChanged
+              : error instanceof Error
+                ? error.message
+                : "Unable to send this command. Check its contents and try again.",
           ),
         );
+        failedSync.current = currentEvent;
         syncPaused.current = true;
         setSyncError(true);
       } finally {
@@ -421,11 +552,15 @@ export function RefereeIrc({
     simulation,
     syncRetry,
     mode,
-    relay?.connection?.connected,
+    connected,
+    connectionId,
+    roomId,
+    disabled,
+    paused,
+    syncWaiting,
   ]);
   const launchUrl = desktopLaunchUrl(fixtureId);
-  const rejoinUrl = desktopRoomJoinUrl(relay?.connection?.roomId);
-  const connected = !!relay?.connection?.connected;
+  const rejoinUrl = desktopRoomJoinUrl(roomId);
   const previousCommand = relay?.commands.at(-1);
   const forceMake =
     !simulation &&
@@ -437,9 +572,9 @@ export function RefereeIrc({
       : null;
   const statusLabels = {
     notified: tr("BP notification sent to local IRC"),
-    queued: tr("Queued for local IRC"),
+    queued: tr("Accepted by desktop IRC"),
     sending: tr("Sending to IRC"),
-    sent: tr("Sent; awaiting room confirmation"),
+    sent: tr("Sent; awaiting BanchoBot confirmation"),
     confirmed: tr("Confirmed by IRC"),
     failed: tr("Command failed"),
     unknown: tr("Outcome unknown"),
@@ -517,7 +652,7 @@ export function RefereeIrc({
       !text?.trim() ||
       (text.trim() === "!mp close" && !matchComplete) ||
       /[\r\n\u0000]/.test(text) ||
-      (!simulation && !connected && !retry)
+      (!simulation && (!connected || !subject || !connectionId || paused))
     )
       return;
     inFlight.current = true;
@@ -536,6 +671,12 @@ export function RefereeIrc({
           { text, selection: label, time: new Date().toLocaleTimeString() },
         ]);
       } else {
+        if (retry && retryScope.current !== connectionId) {
+          setRetry(null);
+          setError({ detail: connectionChanged });
+          return;
+        }
+        retryScope.current = connectionId;
         const request = retry ?? {
           action: "queue" as const,
           requestKey: crypto.randomUUID(),
@@ -560,8 +701,8 @@ export function RefereeIrc({
         }
         setRetry(request);
         if (mode === "local") {
-          if (!local.current) throw Error();
-          await local.current.request(request);
+          if (!local.current) throw new IrcTransportError("Disconnected");
+          await local.current.request(request, connectionId);
           setRetry(null);
           onQueued();
           return;
@@ -569,10 +710,14 @@ export function RefereeIrc({
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(request),
+          signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({
+            ...request,
+            expectedConnectionId: connectionId,
+          }),
         });
         if (!response.ok) {
-          if (response.status < 500) {
+          if (!httpRetryable(response.status)) {
             setRetry(null);
             const body = make ? await response.json().catch(() => null) : null;
             setError(
@@ -580,7 +725,10 @@ export function RefereeIrc({
                 ? { detail: refereeMessage(tr, body.error) }
                 : "send",
             );
-          } else setError("uncertain");
+          } else {
+            retryAt.current = Date.now() + retryDelay;
+            setError("uncertain");
+          }
           return;
         }
         applyView(await response.json());
@@ -591,20 +739,55 @@ export function RefereeIrc({
         log.current?.scrollTo({ top: log.current.scrollHeight }),
       );
     } catch (e) {
-      if (e instanceof Error && Object.hasOwn(failureReasons, e.message)) {
+      if (e instanceof Error && e.message === "IRC connection changed") {
+        setRetry(null);
+        setError({ detail: connectionChanged });
+      } else if (
+        e instanceof Error &&
+        Object.hasOwn(failureReasons, e.message)
+      ) {
         setRetry(null);
         setError({ detail: failureReasons[e.message] });
       } else if (e instanceof Error && e.message === "Command rejected") {
         setRetry(null);
         setError("send");
-      } else setError(simulation ? "send" : "uncertain");
+      } else {
+        retryAt.current = Date.now() + retryDelay;
+        setError(simulation ? "send" : "uncertain");
+      }
     } finally {
       inFlight.current = false;
       setSending(false);
     }
   }
+  const retrySubmit = useRef(submit);
+  useEffect(() => {
+    retrySubmit.current = submit;
+  });
+  useEffect(() => {
+    if (!retry || !connected || sending || disabled || !subject || paused)
+      return;
+    const timer = setTimeout(
+      () => void retrySubmit.current(),
+      Math.max(0, retryAt.current - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [retry, connected, sending, disabled, subject, paused]);
   async function disconnect() {
     if (mode === "local") {
+      const client = local.current;
+      if (client?.supportsRecovery && connected && !inFlight.current) {
+        inFlight.current = true;
+        setSending(true);
+        try {
+          await client.request({ action: "detach" }, connectionId);
+        } catch {
+          // Closing still prevents new browser requests while the desktop is unreachable.
+        } finally {
+          inFlight.current = false;
+          setSending(false);
+        }
+      }
       setPaused(true);
       setPairFailed(false);
       setRelay(null);
@@ -805,7 +988,11 @@ export function RefereeIrc({
                 ? tr(
                     "BP saved. IRC sync is pending. Check the connection and retry safely.",
                   )
-                : tr("Syncing saved BP to IRC…")}
+                : syncWaiting
+                  ? tr(
+                      "Waiting for the desktop receipt. The same request retries automatically every 3 seconds.",
+                    )
+                  : tr("Syncing saved BP to IRC…")}
             </span>
             {syncError && syncDetail && (
               <span className="small">{syncDetail}</span>
@@ -821,6 +1008,25 @@ export function RefereeIrc({
                 }}
               >
                 {tr("Retry IRC sync")}
+              </button>
+            )}
+            {syncError && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  const id = failedSync.current;
+                  if (id) {
+                    syncScopes.current.delete(id);
+                    syncDone.current.add(id);
+                    syncCallback.current?.(id);
+                  }
+                  syncPaused.current = false;
+                  setSyncError(false);
+                  setSyncRetry((n) => n + 1);
+                }}
+              >
+                {tr("Dismiss IRC sync")}
               </button>
             )}
           </div>
@@ -899,8 +1105,20 @@ export function RefereeIrc({
                       {command.text === "!mp close" &&
                       command.status === "confirmed"
                         ? tr("MP link confirms room closure")
-                        : statusLabels[command.status]}
+                        : command.status === "sent" &&
+                            command.text.startsWith("!mp make ")
+                          ? tr("Sent; awaiting room confirmation")
+                          : statusLabels[command.status]}
                     </small>
+                    {startRecords[command.id] === "saving" && (
+                      <small>{tr("Saving confirmed match start…")}</small>
+                    )}
+                    {startRecords[command.id] === "saved" && (
+                      <small>{tr("Match start saved on the website")}</small>
+                    )}
+                    {startRecords[command.id] === "failed" && (
+                      <small>{statusLabels.record_failed}</small>
+                    )}
                     {command.id === pendingCloseId && (
                       <small>{tr("Checking room closure via MP link")}</small>
                     )}
@@ -956,7 +1174,7 @@ export function RefereeIrc({
             sending ||
             !(retry?.text ?? draft).trim() ||
             ((retry?.text ?? draft).trim() === "!mp close" && !matchComplete) ||
-            (!simulation && !connected && !retry) ||
+            (!simulation && !connected) ||
             (!retry &&
               !simulation &&
               (relay?.connection?.roomId === 0
@@ -1007,7 +1225,7 @@ export function RefereeIrc({
                   )
                 : error === "uncertain"
                   ? tr(
-                      "The queue response was lost. Retry the same request; do not resend it as a new command.",
+                      "Waiting for the desktop receipt. The same request retries automatically every 3 seconds.",
                     )
                   : tr(
                       "Unable to send this command. Check its contents and try again.",

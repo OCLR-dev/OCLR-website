@@ -703,6 +703,44 @@ describe.skipIf(!url)("IRC relay persistence and confirmation", () => {
     expect(state.commands[1].status).toBe("confirmed");
     expect(state.workspace.events).toEqual(picked.workspace.events);
   });
+  it("resumes a BP plan after a late matching Bancho reply without sending map twice", async () => {
+    await autoPick();
+    const notice = (await sync()).command!;
+    const map = (await sync([{ commandId: notice.id, status: "notified" }]))
+      .command!;
+    const at = new Date().toISOString();
+    const echo = {
+      id: "map-echo",
+      sender: referee.username,
+      text: map.text,
+      at,
+    };
+    const late = {
+      id: "late-map",
+      sender: "BanchoBot",
+      text: "Changed beatmap to https://osu.ppy.sh/b/10002 Synthetic",
+      at,
+    };
+    expect(
+      (
+        await sync(
+          [{ commandId: map.id, status: "unknown", reason: "reply_timeout" }],
+          [echo],
+        )
+      ).command,
+    ).toBeNull();
+    expect((await sync([], [echo, late])).command).toMatchObject({
+      text: "!mp mods NF",
+    });
+    const view = await refereeIrcView(referee, "test-cup", fixtureId);
+    expect(view.commands.filter((command) => command.id === map.id)).toEqual([
+      expect.objectContaining({ text: map.text, status: "confirmed" }),
+    ]);
+    expect(view.commands.at(-1)).toMatchObject({
+      text: "!mp timer 120",
+      status: "queued",
+    });
+  });
   it("stops Mods after failed map execution and does not roll back BP", async () => {
     await autoPick();
     const notice = (await sync()).command!;
