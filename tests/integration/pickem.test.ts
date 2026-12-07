@@ -484,6 +484,7 @@ describe.skipIf(!dbUrl)(
       expect(await revealed.json()).toEqual({
         rows: [
           {
+            osuId: alice.osuId,
             username: alice.username,
             outcomeKey: "home",
             score: { homeWins: 5, awayWins: 3 },

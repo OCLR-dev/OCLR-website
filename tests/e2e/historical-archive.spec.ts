@@ -1581,7 +1581,7 @@ test.describe("historical archive browser workflow", () => {
     );
     for (const [locale, searchLabel] of [
       ["zh-Hans", "搜索谱面"],
-      ["zh-Hant", "搜尋譜面"],
+      ["zh-Hant", "搜尋圖譜"],
     ]) {
       await context.addCookies([
         { name: "oclr-locale", value: locale, domain: "127.0.0.1", path: "/" },

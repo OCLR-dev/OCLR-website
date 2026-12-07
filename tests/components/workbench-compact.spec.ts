@@ -723,7 +723,7 @@ for (const theme of ["light", "dark"]) {
         exact: true,
       });
       const bid = row.getByRole("button", {
-        name: "複製譜面 ID: 5722291",
+        name: "複製圖譜 ID: 5722291",
         exact: true,
       });
       await expect(mod).toBeVisible();
