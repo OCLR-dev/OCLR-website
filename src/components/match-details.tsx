@@ -691,6 +691,7 @@ export function MatchDetailsView({
                                     {s.supplemented && (
                                       <span
                                         className={styles.scoreSupplementBadge}
+                                        title={tr("score_supplement_tooltip")}
                                       >
                                         {tr("score_supplement_badge")}
                                       </span>

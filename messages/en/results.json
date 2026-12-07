@@ -361,6 +361,7 @@
   "round_section_title": "Round",
   "score_review_note": "Reviewed score differs from the original score",
   "score_supplement_badge": "Supplemented",
+  "score_supplement_tooltip": "A score restored after it was lost due to a disconnect or another reason.",
   "standout_mods": "Mods",
   "standout_mra": "MRA",
   "standout_rws": "RWS",
