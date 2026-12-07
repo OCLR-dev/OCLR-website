@@ -29,6 +29,7 @@ import {
 } from "@/lib/referee-sync";
 import { refereeTeamSide } from "@/lib/referee-team-side";
 import { refereeCommands } from "@/lib/referee-commands";
+import { classifyIrcText } from "@/lib/referee-command-highlight";
 import type { IrcMode } from "@/lib/referee-local-irc";
 import { RefereeIrc } from "./referee-irc";
 import { RefereeKeyRulesWidget } from "./referee-key-rules-widget";
@@ -83,11 +84,18 @@ function SequenceMessage({
       setStatus("manual");
     }
   }
+  const highlight = classifyIrcText(text);
   return (
     <div className={styles.sequenceMessage}>
-      <span>
+      <span className={styles.sequenceMessageContent}>
         {label && <small>{label} · </small>}
-        <code>{text}</code>
+        <code
+          className={highlight ? styles.commandBox : undefined}
+          data-command-category={highlight?.category}
+          data-command-role={highlight ? "command" : undefined}
+        >
+          {text}
+        </code>
       </span>
       <CommandCopyButton
         label={`${tr("Copy command")} · ${text}`}
