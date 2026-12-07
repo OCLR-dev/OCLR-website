@@ -74,7 +74,13 @@ describe.skipIf(!base)("edition FM policy migration", () => {
         ]);
         expect(
           (await pool.query("SELECT * FROM mappools ORDER BY name")).rows,
-        ).toEqual(before.map((row) => ({ ...row, reference_sr: null })));
+        ).toEqual(
+          before.map((row) => ({
+            ...row,
+            reference_sr: null,
+            planned_slot_counts: {},
+          })),
+        );
       } finally {
         rmSync(folder, { recursive: true, force: true });
       }
@@ -1375,14 +1381,15 @@ describe.skipIf(!base)(
             expect(
               (
                 await pool.query(
-                  "SELECT selection_locked_at, showcase_at, mappack_url, reference_sr FROM mappools",
+                  "SELECT selection_locked_at, showcase_at, mappack_url, reference_sr, planned_slot_counts = '{}'::jsonb AS empty_slot_plan FROM mappools",
                 )
               ).rows.every(
                 (row) =>
                   row.selection_locked_at === null &&
                   row.showcase_at === null &&
                   row.mappack_url === null &&
-                  row.reference_sr === null,
+                  row.reference_sr === null &&
+                  row.empty_slot_plan === true,
               ),
             ).toBe(true);
             expect(
@@ -1398,7 +1405,7 @@ describe.skipIf(!base)(
               expect(
                 (
                   await pool.query(
-                    `SELECT ${table === "registrations" ? "to_jsonb(t) - 'configuration_version' - 'eligibility_acknowledged' - 'source' - 'eligibility_verification' - 'attempt'" : table === "fixtures" ? "to_jsonb(t) - 'assignment_revision' - 'stream_revision' - 'exhibition_sides' - 'group_seeds'" : table === "staff_roles" ? "to_jsonb(t) - 'about_published'" : table === "teams" ? "to_jsonb(t) - 'avatar_key'" : table === "mappools" ? "to_jsonb(t) - 'selection_locked_at' - 'showcase_at' - 'mappack_url' - 'reference_sr'" : table === "mappool_entries" ? "to_jsonb(t) - 'source' - 'download_mirror'" : "to_jsonb(t)"} AS row FROM ${table} t ORDER BY to_jsonb(t)::text`,
+                    `SELECT ${table === "registrations" ? "to_jsonb(t) - 'configuration_version' - 'eligibility_acknowledged' - 'source' - 'eligibility_verification' - 'attempt'" : table === "fixtures" ? "to_jsonb(t) - 'assignment_revision' - 'stream_revision' - 'exhibition_sides' - 'group_seeds'" : table === "staff_roles" ? "to_jsonb(t) - 'about_published'" : table === "teams" ? "to_jsonb(t) - 'avatar_key'" : table === "mappools" ? "to_jsonb(t) - 'selection_locked_at' - 'showcase_at' - 'mappack_url' - 'reference_sr' - 'planned_slot_counts'" : table === "mappool_entries" ? "to_jsonb(t) - 'source' - 'download_mirror'" : "to_jsonb(t)"} AS row FROM ${table} t ORDER BY to_jsonb(t)::text`,
                   )
                 ).rows,
               ).toEqual(before.get(table));
