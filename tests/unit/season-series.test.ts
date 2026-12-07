@@ -6,7 +6,7 @@ import {
   visibleSeriesPlayers,
 } from "../../src/lib/season-series-model";
 import { ratingReadContracts } from "../../src/lib/rating-read-contracts";
-import { calculateRating } from "../../src/lib/yumu-rating";
+import { calculateRatingV4, maxComboFor } from "../../src/lib/rating-v4";
 
 type Release = Parameters<typeof archiveSeasonSeries>[0];
 const first = {
@@ -14,17 +14,28 @@ const first = {
   stage: "Group",
   gameId: 11,
   mpId: 100,
-  beatmapId: 99,
+  beatmapId: 67895,
   slot: "NM1",
   osuId: 1,
   teamId: "A",
   score: 200,
   winnerTeamId: "B",
+  scoringType: "score",
+  accuracy: 0.99,
+  combo: 950,
+  mods: [],
 };
 const group = [
   first,
-  { ...first, osuId: 2, score: 100 },
-  { ...first, osuId: 3, teamId: "B", score: 100 },
+  { ...first, osuId: 2, score: 100, accuracy: 0.97, combo: 850 },
+  {
+    ...first,
+    osuId: 3,
+    teamId: "B",
+    score: 100,
+    accuracy: 0.98,
+    combo: 900,
+  },
 ];
 const final = [group[0], group[2]].map((p) => ({
   ...p,
@@ -34,6 +45,8 @@ const final = [group[0], group[2]].map((p) => ({
   mpId: 101,
   score: 100,
   winnerTeamId: undefined,
+  accuracy: 0.98,
+  combo: 900,
 }));
 const release: Release = {
   players: [
@@ -60,15 +73,22 @@ describe("season Series from a released edition", () => {
       series,
     );
     const all = rateSeasonSeries(series);
-    const expected = calculateRating(
+    const expected = calculateRatingV4(
       [group, final].map((rows) => ({
         gameId: rows[0].gameId,
         teamIds: ["A", "B"],
         winnerTeamId: rows[0].winnerTeamId ?? null,
+        maxCombo: maxComboFor(rows[0].beatmapId),
+        scoringType: rows[0].scoringType,
+        ezScoreMultiplier: 1.5,
+        storedEzMultiplier: 1,
         scores: rows.map((p) => ({
           userId: p.osuId,
           teamId: p.teamId,
           total: p.score,
+          accuracy: p.accuracy,
+          combo: p.combo,
+          mods: [],
         })),
       })),
     );
@@ -183,10 +203,11 @@ describe("season Series from a released edition", () => {
     ).toEqual([]);
     const withZero = archiveSeasonSeries({
       ...sides,
-      plays: [one, { ...one, osuId: 2, score: 0 }],
+      plays: [one, { ...one, osuId: 2, score: 0, accuracy: 0, combo: 0 }],
     });
+    // v4 omits a score without usable accuracy/combo instead of rating it as zero.
     expect(
       rateSeasonSeries(withZero).players.find((p) => p.userId === 2),
-    ).toMatchObject({ appearances: 1, mra: 0 });
+    ).toBeUndefined();
   });
 });

@@ -18,7 +18,7 @@ export const statisticsArchive: HistoricalArchive = {
       maps: [1, 2].map((id) => ({
         ...historicalArchive.pools[0].maps[0],
         slot: "NM" + id,
-        beatmapId: 10000 + id,
+        beatmapId: [67895, 136033][id - 1],
         title: "Synthetic statistics map " + id,
       })),
     },
@@ -27,7 +27,7 @@ export const statisticsArchive: HistoricalArchive = {
 export function statisticsApiGames() {
   return [1, 2, 3, 4].map((id) => {
     const game = syntheticApiGame(id);
-    if (id === 4) game.beatmap_id = 10001;
+    game.beatmap_id = [67895, 136033][id % 2];
     game.beatmap.id = game.beatmap_id;
     const ids = [91001, 91003, 91002, 91004];
     return {

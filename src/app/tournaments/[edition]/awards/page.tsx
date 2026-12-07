@@ -5,7 +5,7 @@ import { historicalPage } from "@/components/historical-archive";
 import { PlayerClassBadge } from "@/components/player-class-badge";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
-import { awardValue } from "@/lib/award-model";
+import { awardValue, isMraPolicy } from "@/lib/award-model";
 import { publicAwards } from "@/lib/award-reads";
 import { awardTierLabel } from "@/lib/award-tiers";
 import { displayTimeZone } from "@/lib/edition-time";
@@ -292,8 +292,9 @@ async function Issue271Page({
                                       <div className={styles.winnerMetricRow}>
                                         <span className={styles.winnerMetric}>
                                           {kind === "mip"
-                                            ? selectedRelease.policy ===
-                                              "yumu-mra-v1"
+                                            ? isMraPolicy(
+                                                selectedRelease.policy,
+                                              )
                                               ? `+${awardValue(player.improvement!, selectedRelease.policy)}`
                                               : tr(
                                                   "{value0} percentage points",
@@ -306,8 +307,9 @@ async function Issue271Page({
                                                 selectedRelease.policy,
                                               )}
                                         </span>
-                                        {selectedRelease.policy ===
-                                          "yumu-mra-v1" && (
+                                        {isMraPolicy(
+                                          selectedRelease.policy,
+                                        ) && (
                                           <span className={styles.winnerUnit}>
                                             {"MRA"}
                                           </span>
@@ -349,8 +351,9 @@ async function Issue271Page({
                                             value0: player.appearances,
                                           })}
                                         </span>
-                                        {selectedRelease.policy ===
-                                          "yumu-mra-v1" &&
+                                        {isMraPolicy(
+                                          selectedRelease.policy,
+                                        ) &&
                                           player.ratingClass && (
                                             <PlayerClassBadge
                                               classification={

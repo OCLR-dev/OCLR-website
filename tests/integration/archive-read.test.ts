@@ -162,7 +162,7 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
         osuId: 91003,
         stage: "Final",
         teamId: "alpha",
-        beatmapId: 10001,
+        beatmapId: 67895,
       }),
     ).toEqual(
       before.statistics.plays.filter(
@@ -170,7 +170,7 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
           p.osuId === 91003 &&
           p.stage === "Final" &&
           p.teamId === "alpha" &&
-          p.beatmapId === 10001,
+          p.beatmapId === 67895,
       ),
     );
   });

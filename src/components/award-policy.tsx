@@ -4,6 +4,7 @@ import { InfoNote } from "@/components/info-note";
 
 import { useId } from "react";
 import styles from "./award-policy.module.css";
+import { isMraPolicy } from "@/lib/award-model";
 import { useAppTranslations } from "@/i18n/shared";
 export function AwardPolicy({
   policy = "relative-game-mean-v1",
@@ -25,7 +26,7 @@ export function AwardPolicy({
         <code className={styles.version}>{policy}</code>
       </header>
       <p>
-        {policy === "yumu-mra-v1"
+        {isMraPolicy(policy)
           ? tr(
               "One approved scored game is one appearance. Weekly performance is YumuRating MRA recomputed from all approved games in the configured week, without star weighting. The fixture belongs to its scheduled week.",
             )
@@ -52,7 +53,7 @@ export function AwardPolicy({
         </p>
         <InfoNote>
           <p className="muted small">
-            {policy === "yumu-mra-v1"
+            {isMraPolicy(policy)
               ? tr(
                   "MRA is rounded to 9 decimal places. MIP uses the absolute MRA gain between adjacent weeks. Different comparison groups can affect relative ratings. Only reviewed and published awards are public.",
                 )

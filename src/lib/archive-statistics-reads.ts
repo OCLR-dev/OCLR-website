@@ -217,6 +217,8 @@ function publicArchiveMatchDetails(
         ...(ezScoreMultiplier === 1 ? {} : { ezScoreMultiplier }),
         at: g.startTime,
         teamIds: details.teamIds,
+        beatmapId: g.beatmapId,
+        scoringType: g.scoringType,
         winnerTeamId:
           g.effectiveTotals[0] === g.effectiveTotals[1]
             ? null
@@ -234,6 +236,8 @@ function publicArchiveMatchDetails(
               ezScoreMultiplier,
             ).score,
             rawTotal: s.total!,
+            accuracy: s.accuracy,
+            combo: s.combo,
             mods: [...new Set([...g.mods, ...s.mods])].sort(),
           })),
       }));

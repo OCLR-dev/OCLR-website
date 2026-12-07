@@ -42,13 +42,13 @@ test.describe("round ratings and MRA awards", () => {
             confirmed: true,
             expectedVersion: 0,
             weeks: awardWeeks,
-            policy: "yumu-mra-v1",
+            policy: "yumu-mra-v4",
           },
         })
       ).status(),
     ).toBe(200);
     await page.goto("/admin/tournaments/test-cup/awards");
-    await expect(page.getByLabel("Rating policy")).toHaveValue("yumu-mra-v1");
+    await expect(page.getByLabel("Rating policy")).toHaveValue("yumu-mra-v4");
     page.once("dialog", (dialog) => dialog.accept());
     await page
       .getByRole("button", { name: "Approve & publish", exact: true })

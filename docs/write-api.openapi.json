@@ -4427,6 +4427,10 @@
               },
               {
                 "type": "string",
+                "const": "yumu-mra-v4"
+              },
+              {
+                "type": "string",
                 "const": "relative-game-mean-v1"
               }
             ]
@@ -4474,7 +4478,60 @@
                   "type": "boolean"
                 },
                 "report": {
-                  "$ref": "#/components/schemas/Read9a0c7d94b31c"
+                  "type": "object",
+                  "properties": {
+                    "classificationPolicy": {
+                      "type": "string"
+                    },
+                    "players": {
+                      "$ref": "#/components/schemas/Read8725b0c2532d"
+                    },
+                    "evidence": {
+                      "$ref": "#/components/schemas/Read7014bf550cfe"
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "policy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "yumu-mra-v1"
+                        },
+                        {
+                          "type": "string",
+                          "const": "yumu-mra-v4"
+                        }
+                      ]
+                    },
+                    "gameCount": {
+                      "type": "number"
+                    },
+                    "scoreCount": {
+                      "type": "number"
+                    },
+                    "playerCount": {
+                      "type": "number"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "classificationPolicy",
+                    "players",
+                    "evidence",
+                    "fingerprint",
+                    "policy",
+                    "gameCount",
+                    "scoreCount",
+                    "playerCount",
+                    "issues"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -5084,62 +5141,6 @@
           ],
           "additionalProperties": false
         }
-      },
-      "Read9a0c7d94b31c": {
-        "type": "object",
-        "properties": {
-          "classificationPolicy": {
-            "type": "string"
-          },
-          "players": {
-            "$ref": "#/components/schemas/Read8725b0c2532d"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Read7014bf550cfe"
-          },
-          "fingerprint": {
-            "type": "string"
-          },
-          "policy": {
-            "anyOf": [
-              {
-                "type": "string",
-                "const": "yumu-mra-v1"
-              },
-              {
-                "type": "string",
-                "const": "yumu-mra-v4"
-              }
-            ]
-          },
-          "gameCount": {
-            "type": "number"
-          },
-          "scoreCount": {
-            "type": "number"
-          },
-          "playerCount": {
-            "type": "number"
-          },
-          "issues": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "classificationPolicy",
-          "players",
-          "evidence",
-          "fingerprint",
-          "policy",
-          "gameCount",
-          "scoreCount",
-          "playerCount",
-          "issues"
-        ],
-        "additionalProperties": false
       },
       "Read8725b0c2532d": {
         "type": "array",
@@ -24044,7 +24045,8 @@
                         "type": "string",
                         "enum": [
                           "relative-game-mean-v1",
-                          "yumu-mra-v1"
+                          "yumu-mra-v1",
+                          "yumu-mra-v4"
                         ]
                       }
                     },

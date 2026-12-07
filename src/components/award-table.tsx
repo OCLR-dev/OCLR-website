@@ -4,7 +4,7 @@ import { Avatar } from "./avatar";
 import { PlayerClassBadge } from "./player-class-badge";
 import { useAppTranslations } from "@/i18n/shared";
 import { awardTierLabel } from "@/lib/award-tiers";
-import { awardValue, type AwardCandidate } from "@/lib/award-model";
+import { awardValue, isMraPolicy, type AwardCandidate } from "@/lib/award-model";
 import styles from "./award-table.module.css";
 
 type CandidateFilter = "all" | "winners" | "mvp" | "rookie";
@@ -134,7 +134,7 @@ export function AwardTable({
               <th>{tr("Tier")}</th>
               <th className={styles.num}>{tr("Appearances")}</th>
               <th className={styles.num}>{tr("Weekly performance")}</th>
-              {policy === "yumu-mra-v1" && <th>{tr("Player evaluation")}</th>}
+              {isMraPolicy(policy) && <th>{tr("Player evaluation")}</th>}
               <th className={styles.num}>{tr("Previous week")}</th>
               <th className={styles.num}>{tr("Improvement")}</th>
               <th>{tr("Awards")}</th>
@@ -232,7 +232,7 @@ export function AwardTable({
                       )}
                     </div>
                   </td>
-                  {policy === "yumu-mra-v1" && (
+                  {isMraPolicy(policy) && (
                     <td>
                       <PlayerClassBadge
                         classification={row.ratingClass ?? null}
@@ -256,7 +256,7 @@ export function AwardTable({
                             : styles.deltaNegative
                         }
                       >
-                        {policy === "yumu-mra-v1"
+                        {isMraPolicy(policy)
                           ? `${row.improvement > 0 ? "+" : ""}${awardValue(row.improvement, policy)}`
                           : tr("{value0} percentage points", {
                               value0: `${row.improvement > 0 ? "+" : ""}${(row.improvement / 10_000_000).toFixed(7)}`,

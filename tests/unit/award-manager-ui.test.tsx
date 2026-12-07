@@ -16,7 +16,7 @@ function sampleWorkspace(): AwardWorkspaceData {
       timeZone: "Asia/Shanghai",
     },
     version: 3,
-    policy: "yumu-mra-v1",
+    policy: "yumu-mra-v4",
     weeks: [
       {
         number: 1,
@@ -68,7 +68,7 @@ function sampleWorkspace(): AwardWorkspaceData {
         number: 1,
         startsAt: "2026-10-26T00:00:00.000Z",
         endsAt: "2026-11-02T00:00:00.000Z",
-        policy: "yumu-mra-v1",
+        policy: "yumu-mra-v4",
         timeZone: "Asia/Shanghai",
         fingerprint: "a".repeat(64),
         mvp: [1001],
@@ -123,7 +123,7 @@ function sampleWorkspace(): AwardWorkspaceData {
         number: 2,
         startsAt: "2026-11-02T00:00:00.000Z",
         endsAt: "2026-11-09T00:00:00.000Z",
-        policy: "yumu-mra-v1",
+        policy: "yumu-mra-v4",
         timeZone: "Asia/Shanghai",
         fingerprint: "b".repeat(64),
         mvp: [1001],
@@ -149,7 +149,7 @@ function sampleWorkspace(): AwardWorkspaceData {
         ratedFixtures: 6,
         complete: true,
         report: {
-          policy: "yumu-mra-v1",
+          policy: "yumu-mra-v4",
           classificationPolicy: "yumu-class-v1",
           fingerprint: "r".repeat(64),
           gameCount: 24,

@@ -15,10 +15,15 @@ import {
   weeklyAwardReleases,
 } from "@/db/schema";
 import { approvedRatingGames } from "./approved-rating-games";
-import { awardConfigurationSchema, weeklyStandings } from "./award-model";
+import {
+  awardConfigurationSchema,
+  isMraPolicy,
+  weeklyStandings,
+} from "./award-model";
 import { draftAwardTiers } from "./award-tiers";
 import { HttpError } from "./http-error";
 import { draftTurnSequence } from "./live-season-columns";
+import { MRA_V4_POLICY } from "./mra-v4";
 import {
   classifyPlayer,
   normalizeStoredClassification,
@@ -28,7 +33,6 @@ import {
 import { staffRoundRatings } from "./rating-data";
 import type { AwardReport } from "./staff-workspace-read-contracts";
 import { readTournament } from "./tournament-reads";
-import { YUMU_POLICY } from "./yumu-rating";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 export async function calculateAwardWorkspace(slug: string, reader: Reader) {
@@ -38,9 +42,14 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
     .select()
     .from(awardSettings)
     .where(eq(awardSettings.editionSlug, slug));
+  // Stored v1 settings are read as v4; the next deliberate save persists v4.
+  const policy =
+    stored?.policy && !isMraPolicy(stored.policy)
+      ? stored.policy
+      : MRA_V4_POLICY;
   const configuration = awardConfigurationSchema.parse({
     weeks: stored?.weeks ?? [],
-    policy: stored?.policy ?? YUMU_POLICY,
+    policy,
   });
   const [session] = await reader
     .select({
@@ -98,7 +107,7 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
     .where(eq(registrations.editionSlug, slug));
   const games = await approvedRatingGames(slug, reader);
   const scheduledFixtures =
-    configuration.policy === YUMU_POLICY
+    configuration.policy === MRA_V4_POLICY
       ? await reader
           .select({ id: fixtures.id, at: fixtures.scheduledAt })
           .from(fixtures)
@@ -134,7 +143,7 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
     });
     const report = {
       ...standing,
-      ...(configuration.policy === YUMU_POLICY
+      ...(configuration.policy === MRA_V4_POLICY
         ? {
             classificationPolicy: PLAYER_CLASS_POLICY,
             candidates: standing.candidates.map((c) => ({
@@ -159,7 +168,7 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
       identities,
       issues: [
         ...standing.issues,
-        ...(configuration.policy === YUMU_POLICY &&
+        ...(configuration.policy === MRA_V4_POLICY &&
         scheduledFixtures.some(
           (f) =>
             f.at &&

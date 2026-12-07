@@ -15,9 +15,11 @@ import { awardTierLabel } from "@/lib/award-tiers";
 import type { awardWorkspace } from "@/lib/award-reads";
 import {
   awardValue,
+  isMraPolicy,
   type AwardWeek,
   type AwardPolicy as Policy,
 } from "@/lib/award-model";
+import { MRA_V4_POLICY } from "@/lib/mra-v4";
 import { ZonedDateInput } from "./zoned-date-input";
 import Link from "./pending-link";
 import { Avatar } from "./avatar";
@@ -194,9 +196,7 @@ export function AwardManager({ initial }: { initial: Data }) {
     release && report && release.fingerprint !== report.fingerprint,
   );
   const policyLabel =
-    policy === "yumu-mra-v1"
-      ? tr("YumuRating")
-      : tr("Legacy relative-score mean");
+    isMraPolicy(policy) ? tr("MRA v4") : tr("Legacy relative-score mean");
 
   const candidatesWithNames = useMemo(
     () =>
@@ -515,7 +515,7 @@ export function AwardManager({ initial }: { initial: Data }) {
                                   winner.previousPerformance !== null ? (
                                     <>
                                       <span className={styles.winnerDelta}>
-                                        {report.policy === "yumu-mra-v1"
+                                        {isMraPolicy(report.policy)
                                           ? `+${awardValue(winner.improvement, report.policy)}`
                                           : tr("{value0} percentage points", {
                                               value0: `+${(winner.improvement / 10_000_000).toFixed(7)}`,
@@ -688,7 +688,7 @@ export function AwardManager({ initial }: { initial: Data }) {
                       value={policy}
                       onChange={(e) => setPolicy(e.target.value as Policy)}
                     >
-                      <option value="yumu-mra-v1">{tr("YumuRating")}</option>
+                      <option value={MRA_V4_POLICY}>{tr("MRA v4")}</option>
                       <option value="relative-game-mean-v1">
                         {tr("Legacy relative-score mean")}
                       </option>

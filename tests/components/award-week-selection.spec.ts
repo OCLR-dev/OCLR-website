@@ -23,7 +23,7 @@ for (const draft of ["policy", "weeks"] as const) {
     await page.getByText("Weeks and player Tiers", { exact: true }).click();
     const save = page.getByRole("button", { name: "Save configuration" });
     if (draft === "policy") {
-      await page.getByLabel("Rating policy").selectOption("yumu-mra-v1");
+      await page.getByLabel("Rating policy").selectOption("yumu-mra-v4");
     } else {
       await page.getByRole("button", { name: "Remove last week" }).click();
     }
@@ -46,7 +46,7 @@ for (const draft of ["policy", "weeks"] as const) {
     expect(writes).toEqual([
       expect.objectContaining({
         action: "configure",
-        policy: draft === "policy" ? "yumu-mra-v1" : initial.policy,
+        policy: draft === "policy" ? "yumu-mra-v4" : initial.policy,
         weeks: draft === "weeks" ? initial.weeks.slice(0, 1) : initial.weeks,
       }),
     ]);
@@ -192,11 +192,11 @@ test("keeps the configuration draft when unpublishing an award", async ({
 
   await page.getByText("Weeks and player Tiers", { exact: true }).click();
   const policy = page.getByRole("combobox", { name: "Rating policy" });
-  await policy.selectOption("yumu-mra-v1");
+  await policy.selectOption("yumu-mra-v4");
   await page.getByRole("button", { name: "Remove last week" }).click();
   await page.getByRole("button", { name: "Unpublish" }).press("Enter");
   await expect(page.getByText("Draft", { exact: true })).toBeVisible();
-  await expect(policy).toHaveValue("yumu-mra-v1");
+  await expect(policy).toHaveValue("yumu-mra-v4");
   await expect(page.getByRole("group", { name: "Week 2" })).toHaveCount(0);
 
   const save = page.getByRole("button", { name: "Save configuration" });
@@ -206,7 +206,7 @@ test("keeps the configuration draft when unpublishing an award", async ({
   expect(writes[2]).toMatchObject({
     action: "configure",
     expectedVersion: 3,
-    policy: "yumu-mra-v1",
+    policy: "yumu-mra-v4",
     weeks: data.weeks.slice(0, 1),
   });
 });

@@ -1,10 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { weeklyStandings } from "../../src/lib/award-model";
-import {
-  calculateRating,
-  YUMU_POLICY,
-  type RatingGame,
-} from "../../src/lib/yumu-rating";
+import { calculateRatingV4, toMraV4Games } from "../../src/lib/rating-v4";
+import { MRA_V4_POLICY } from "../../src/lib/mra-v4";
+import type { RatingGame } from "../../src/lib/yumu-rating";
 const weeks = [
   {
     number: 1,
@@ -26,10 +24,15 @@ const games = (week: number, count: number): RatingGame[] =>
     fingerprint: "source",
     teamIds: ["home", "away"],
     winnerTeamId: "home",
+    beatmapId: 67895,
+    scoringType: "score",
     scores: [1, 2, 3, 4].map((userId) => ({
       userId,
       teamId: userId <= 2 ? "home" : "away",
       total: week === 2 && userId === 1 ? 300 : 100,
+      accuracy: week === 2 && userId === 1 ? 0.99 : 0.95,
+      combo: week === 2 && userId === 1 ? 950 : 800,
+      mods: [],
     })),
   }));
 describe("weekly YumuRating policy", () => {
@@ -40,7 +43,7 @@ describe("weekly YumuRating policy", () => {
         { userId: 2, tier: 4 },
         { userId: 3, tier: 3 },
       ];
-    const [first, second] = weeklyStandings(weeks, tiers, input, YUMU_POLICY);
+    const [first, second] = weeklyStandings(weeks, tiers, input, MRA_V4_POLICY);
     expect(first.mvp).toEqual([]);
     expect(first.mip).toEqual([]);
     expect(second.mvp).toEqual([1]);
@@ -48,7 +51,9 @@ describe("weekly YumuRating policy", () => {
     expect(second.rookie).toEqual([2]);
     const row = second.candidates.find((p) => p.userId === 1)!;
     expect(row.performance).toBe(
-      Math.round(calculateRating(games(2, 6)).players[0].mra * 1e9),
+      Math.round(
+        calculateRatingV4(toMraV4Games(games(2, 6))).players[0].mra * 1e9,
+      ),
     );
     expect(row.previousPerformance).toBe(1e9);
     expect(row.improvement).toBeGreaterThan(0);
@@ -59,26 +64,31 @@ describe("weekly YumuRating policy", () => {
       weeks,
       [],
       [...games(1, 4), ...games(2, 6)],
-      YUMU_POLICY,
+      MRA_V4_POLICY,
     );
     expect(a.mvp).toEqual([]);
     expect(b.mip).toEqual([]);
-    expect(weeklyStandings(weeks, [], games(2, 6), YUMU_POLICY)[1].mip).toEqual(
+    expect(weeklyStandings(weeks, [], games(2, 6), MRA_V4_POLICY)[1].mip).toEqual(
       [],
     );
     const same = [
       ...games(1, 6),
       ...games(2, 6).map((g) => ({
         ...g,
-        scores: g.scores.map((s) => ({ ...s, total: 100 })),
+        scores: g.scores.map((s) => ({
+          ...s,
+          total: 100,
+          accuracy: 0.95,
+          combo: 800,
+        })),
       })),
     ];
-    expect(weeklyStandings(weeks, [], same, YUMU_POLICY)[1].mip).toEqual([]);
+    expect(weeklyStandings(weeks, [], same, MRA_V4_POLICY)[1].mip).toEqual([]);
   });
   it("keeps weeks start-inclusive and end-exclusive regardless of round labels", () => {
     const g = games(1, 1)[0];
     g.at = weeks[1].startsAt;
-    const [a, b] = weeklyStandings(weeks, [], [g], YUMU_POLICY);
+    const [a, b] = weeklyStandings(weeks, [], [g], MRA_V4_POLICY);
     expect(a.candidates).toEqual([]);
     expect(b.candidates).toHaveLength(4);
   });

@@ -43,7 +43,7 @@ describe.skipIf(!url)("round ratings and versioned awards", () => {
   it("keeps legacy snapshots intact, switches policies explicitly and requires republication", async () => {
     await seedAwardReview(admin.osuId, 193002, 193100);
     expect((await awardWorkspace(admin, "test-cup")).policy).toBe(
-      "yumu-mra-v1",
+      "yumu-mra-v4",
     );
     let d = await awardCommand(admin, "test-cup", {
       action: "configure",
@@ -65,7 +65,7 @@ describe.skipIf(!url)("round ratings and versioned awards", () => {
       confirmed: true,
       expectedVersion: 1,
       weeks: awardWeeks,
-      policy: "yumu-mra-v1",
+      policy: "yumu-mra-v4",
     });
     d = await awardCommand(admin, "test-cup", {
       action: "configure",
@@ -73,9 +73,9 @@ describe.skipIf(!url)("round ratings and versioned awards", () => {
       expectedVersion: 2,
       weeks: awardWeeks,
     });
-    expect(d.policy).toBe("yumu-mra-v1");
+    expect(d.policy).toBe("yumu-mra-v4");
     expect((await publicAwards("test-cup"))?.[0].stale).toBe(true);
-    expect(d.reports[0].policy).toBe("yumu-mra-v1");
+    expect(d.reports[0].policy).toBe("yumu-mra-v4");
     expect(d.reports[0].candidates[0].rating).toBeDefined();
     await awardCommand(admin, "test-cup", {
       action: "publish",
@@ -85,7 +85,7 @@ describe.skipIf(!url)("round ratings and versioned awards", () => {
       fingerprint: d.reports[0].fingerprint,
     });
     expect((await publicAwards("test-cup"))?.[0]).toMatchObject({
-      policy: "yumu-mra-v1",
+      policy: "yumu-mra-v4",
       stale: false,
     });
     const history = await db().select().from(weeklyAwardReleases);
@@ -94,7 +94,7 @@ describe.skipIf(!url)("round ratings and versioned awards", () => {
       legacy.report,
     );
     expect((await db().select().from(awardSettings))[0].policy).toBe(
-      "yumu-mra-v1",
+      "yumu-mra-v4",
     );
   });
   it("marks incomplete rounds provisional, excludes other editions, follows fixture withdrawal", async () => {
@@ -130,7 +130,7 @@ describe.skipIf(!url)("round ratings and versioned awards", () => {
       confirmed: true,
       expectedVersion: 0,
       weeks: awardWeeks,
-      policy: "yumu-mra-v1",
+      policy: "yumu-mra-v4",
     });
     expect(workspace.reports[0].issues).toContain(
       "This award week still has fixtures awaiting approved published game data.",

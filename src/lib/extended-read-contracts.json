@@ -958,6 +958,38 @@
     "Read28ab04e9f712": {
       "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read142eabcbec42" }]
     },
+    "Read2a3172eca490": {
+      "type": "object",
+      "properties": {
+        "sources": { "$ref": "#/$defs/Read7c7e3849c3f1" },
+        "games": { "$ref": "#/$defs/Read14c4b7cf482e" },
+        "teamIds": {
+          "type": "array",
+          "prefixItems": [{ "type": "string" }, { "type": "string" }],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "failedScorePolicy": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "const": "include" },
+            { "type": "string", "const": "zero" }
+          ]
+        },
+        "technicalAdjudication": { "type": "boolean" },
+        "rating": { "$ref": "#/$defs/Readeba41aeb40b5" }
+      },
+      "required": [
+        "sources",
+        "games",
+        "teamIds",
+        "failedScorePolicy",
+        "technicalAdjudication",
+        "rating"
+      ],
+      "additionalProperties": false
+    },
     "Read2a4f889f28f5": {
       "anyOf": [
         { "type": "string", "const": "aborted" },
@@ -2107,13 +2139,6 @@
       "required": ["name", "note", "rows"],
       "additionalProperties": false
     },
-    "Read72dda9b7497d": {
-      "anyOf": [
-        { "type": "null" },
-        { "$ref": "#/$defs/Read9a0c7d94b31c" },
-        { "$ref": "#/$defs/Reada939795b1b5b" }
-      ]
-    },
     "Read730987e4e34a": {
       "type": "object",
       "properties": {
@@ -2747,37 +2772,6 @@
     "Read99e202cb645f": {
       "type": "array",
       "items": { "$ref": "#/$defs/Read0ffbed7abc76" }
-    },
-    "Read9a0c7d94b31c": {
-      "type": "object",
-      "properties": {
-        "classificationPolicy": { "type": "string" },
-        "players": { "$ref": "#/$defs/Read8725b0c2532d" },
-        "evidence": { "$ref": "#/$defs/Read7014bf550cfe" },
-        "fingerprint": { "type": "string" },
-        "policy": {
-          "anyOf": [
-            { "type": "string", "const": "yumu-mra-v1" },
-            { "type": "string", "const": "yumu-mra-v4" }
-          ]
-        },
-        "gameCount": { "type": "number" },
-        "scoreCount": { "type": "number" },
-        "playerCount": { "type": "number" },
-        "issues": { "type": "array", "items": { "type": "string" } }
-      },
-      "required": [
-        "classificationPolicy",
-        "players",
-        "evidence",
-        "fingerprint",
-        "policy",
-        "gameCount",
-        "scoreCount",
-        "playerCount",
-        "issues"
-      ],
-      "additionalProperties": false
     },
     "Read9bb87d63b908": {
       "type": "object",
@@ -4083,38 +4077,6 @@
     "Reade8693424c8e5": {
       "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read38888921c9c6" }]
     },
-    "Readeaba295ec90a": {
-      "type": "object",
-      "properties": {
-        "sources": { "$ref": "#/$defs/Read7c7e3849c3f1" },
-        "games": { "$ref": "#/$defs/Read14c4b7cf482e" },
-        "teamIds": {
-          "type": "array",
-          "prefixItems": [{ "type": "string" }, { "type": "string" }],
-          "items": false,
-          "minItems": 2,
-          "maxItems": 2
-        },
-        "failedScorePolicy": {
-          "anyOf": [
-            { "type": "null" },
-            { "type": "string", "const": "include" },
-            { "type": "string", "const": "zero" }
-          ]
-        },
-        "technicalAdjudication": { "type": "boolean" },
-        "rating": { "$ref": "#/$defs/Read72dda9b7497d" }
-      },
-      "required": [
-        "sources",
-        "games",
-        "teamIds",
-        "failedScorePolicy",
-        "technicalAdjudication",
-        "rating"
-      ],
-      "additionalProperties": false
-    },
     "Readeb84ac527545": {
       "type": "object",
       "properties": {
@@ -4131,6 +4093,9 @@
       },
       "required": ["beatmapId", "category", "winnerTeamId"],
       "additionalProperties": false
+    },
+    "Readeba41aeb40b5": {
+      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Reada939795b1b5b" }]
     },
     "Readed45c4cb4ec0": {
       "type": "object",
@@ -5551,6 +5516,25 @@
                   "winnerTeamId": {
                     "anyOf": [{ "type": "string" }, { "type": "null" }]
                   },
+                  "scoringType": {
+                    "anyOf": [
+                      { "type": "null", "x-oclr-undefined": true },
+                      { "type": "string" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "ezScoreMultiplier": {
+                    "anyOf": [
+                      { "type": "null", "x-oclr-undefined": true },
+                      { "type": "number" }
+                    ]
+                  },
+                  "storedEzMultiplier": {
+                    "anyOf": [
+                      { "type": "null", "x-oclr-undefined": true },
+                      { "type": "number" }
+                    ]
+                  },
                   "scores": {
                     "type": "array",
                     "items": {
@@ -5566,6 +5550,32 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "rawTotal": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "number" }
+                          ]
+                        },
+                        "accuracy": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "null" },
+                            { "type": "number" }
+                          ]
+                        },
+                        "combo": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "null" },
+                            { "type": "number" }
+                          ]
+                        },
+                        "mods": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "array", "items": { "type": "string" } }
+                          ]
                         }
                       },
                       "required": ["userId", "teamId", "total"],
@@ -5760,7 +5770,7 @@
             "type": "object",
             "properties": {
               "fixtureId": { "type": "string" },
-              "details": { "$ref": "#/$defs/Readeaba295ec90a" }
+              "details": { "$ref": "#/$defs/Read2a3172eca490" }
             },
             "required": ["fixtureId", "details"],
             "additionalProperties": false
@@ -6012,7 +6022,7 @@
             "details": {
               "anyOf": [
                 { "type": "null" },
-                { "$ref": "#/$defs/Readeaba295ec90a" }
+                { "$ref": "#/$defs/Read2a3172eca490" }
               ]
             }
           },
@@ -7384,6 +7394,7 @@
         "policy": {
           "anyOf": [
             { "type": "string", "const": "yumu-mra-v1" },
+            { "type": "string", "const": "yumu-mra-v4" },
             { "type": "string", "const": "relative-game-mean-v1" }
           ]
         },
@@ -7406,7 +7417,37 @@
               "publishedFixtures": { "type": "number" },
               "ratedFixtures": { "type": "number" },
               "complete": { "type": "boolean" },
-              "report": { "$ref": "#/$defs/Read9a0c7d94b31c" }
+              "report": {
+                "type": "object",
+                "properties": {
+                  "classificationPolicy": { "type": "string" },
+                  "players": { "$ref": "#/$defs/Read8725b0c2532d" },
+                  "evidence": { "$ref": "#/$defs/Read7014bf550cfe" },
+                  "fingerprint": { "type": "string" },
+                  "policy": {
+                    "anyOf": [
+                      { "type": "string", "const": "yumu-mra-v1" },
+                      { "type": "string", "const": "yumu-mra-v4" }
+                    ]
+                  },
+                  "gameCount": { "type": "number" },
+                  "scoreCount": { "type": "number" },
+                  "playerCount": { "type": "number" },
+                  "issues": { "type": "array", "items": { "type": "string" } }
+                },
+                "required": [
+                  "classificationPolicy",
+                  "players",
+                  "evidence",
+                  "fingerprint",
+                  "policy",
+                  "gameCount",
+                  "scoreCount",
+                  "playerCount",
+                  "issues"
+                ],
+                "additionalProperties": false
+              }
             },
             "required": [
               "roundId",
