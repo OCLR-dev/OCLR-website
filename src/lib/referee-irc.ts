@@ -147,6 +147,11 @@ export async function refereeIrcBrowserCommand(
       }
       return readRefereeIrcState(tx, actor, slug, fixtureId);
     }
+    if (action.expectedConnectionId && c?.id !== action.expectedConnectionId)
+      throw new HttpError(
+        409,
+        "The IRC connection changed. Check the command in OCLR IRC before sending again.",
+      );
     if (action.action === "sync_selection") {
       const w = await readRefereeWorkspace(tx, actor, slug, fixtureId);
       const source = bpSyncSource(w, action.eventId);
@@ -176,6 +181,16 @@ export async function refereeIrcBrowserCommand(
           );
         return readRefereeIrcState(tx, actor, slug, fixtureId);
       }
+      if (
+        action.expectedConnectionId &&
+        c &&
+        c.status !== "revoked" &&
+        !isIrcConnected(c)
+      )
+        throw new HttpError(
+          503,
+          "Connect the local IRC app to this fixture first.",
+        );
       if (!c || !isIrcConnected(c) || !c.roomId)
         throw new HttpError(
           409,
@@ -255,6 +270,16 @@ export async function refereeIrcBrowserCommand(
         );
       return readRefereeIrcState(tx, actor, slug, fixtureId);
     }
+    if (
+      action.expectedConnectionId &&
+      c &&
+      c.status !== "revoked" &&
+      !isIrcConnected(c)
+    )
+      throw new HttpError(
+        503,
+        "Connect the local IRC app to this fixture first.",
+      );
     if (!c || !isIrcConnected(c))
       throw new HttpError(
         409,

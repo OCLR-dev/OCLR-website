@@ -47,6 +47,7 @@ test("retries local WebSocket every three seconds, sends the timer and preserves
   };
   const view = { connection, messages: [], commands: [] };
   const writes: string[] = [];
+  const timerKeys: string[] = [];
   const forcedFrom: string[] = [];
   let cloud = 0;
   await page.route(endpoint, (r) => r.fulfill({ json: w }));
@@ -138,6 +139,24 @@ test("retries local WebSocket every three seconds, sends the timer and preserves
         );
         socket.send(JSON.stringify({ type: "state", view }));
       } else {
+        if (input.body.text === "!mp timer 90") {
+          timerKeys.push(input.body.requestKey);
+          if (timerKeys.length === 1) {
+            socket.terminate();
+            return;
+          }
+          if (timerKeys.length <= 3) {
+            socket.send(
+              JSON.stringify({
+                type: "reply",
+                id: input.id,
+                ok: false,
+                retryable: true,
+              }),
+            );
+            return;
+          }
+        }
         writes.push(input.body.text);
         if (input.body.forceFromCommandId)
           forcedFrom.push(input.body.forceFromCommandId);
@@ -190,7 +209,9 @@ test("retries local WebSocket every three seconds, sends the timer and preserves
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("IRC command", { exact: true }).fill("!mp timer 90");
   await page.getByRole("button", { name: "Send to local IRC" }).click();
-  await expect.poll(() => writes).toEqual(["!mp timer 90"]);
+  await expect.poll(() => writes, { timeout: 15000 }).toEqual(["!mp timer 90"]);
+  expect(timerKeys).toHaveLength(4);
+  expect(new Set(timerKeys).size).toBe(1);
   const make = "!mp make OCLR S11: (紅隊) vs (藍隊)";
   for (const socket of desktop.clients) {
     socket.send(

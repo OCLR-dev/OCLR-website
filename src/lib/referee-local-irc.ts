@@ -6,6 +6,7 @@ import {
 
 export type LocalIrcView = z.output<typeof localIrcViewSchema>;
 export type IrcMode = "local" | "https";
+export class IrcTransportError extends Error {}
 const hex = (bytes: ArrayBuffer | Uint8Array) =>
   Array.from(new Uint8Array(bytes), (n) =>
     n.toString(16).padStart(2, "0"),
@@ -23,6 +24,11 @@ export class LocalIrcClient {
   };
   private serial = Promise.resolve();
   private authenticated = false;
+  private connectionId?: string;
+  private recovery = false;
+  get supportsRecovery() {
+    return this.recovery;
+  }
   constructor(
     endpoint: string,
     fixtureId: string,
@@ -36,6 +42,7 @@ export class LocalIrcClient {
     const timeout = setTimeout(() => this.close(), 15000);
     const nonce = hex(crypto.getRandomValues(new Uint8Array(24)));
     let expected: string | undefined;
+    let lastState = Date.now();
     let incoming = Promise.resolve();
     worker.onmessage = (event) => {
       if (this.closed) return;
@@ -94,12 +101,18 @@ export class LocalIrcClient {
               m.proof === expected
             ) {
               this.authenticated = true;
+              this.recovery = m.recovery === true;
+              lastState = Date.now();
               clearTimeout(timeout);
             } else throw Error();
             return;
           }
-          if (m.type === "state") onState(localIrcViewSchema.parse(m.view));
-          else if (
+          if (m.type === "state") {
+            const view = localIrcViewSchema.parse(m.view);
+            this.connectionId = view.connection?.id;
+            lastState = Date.now();
+            onState(view);
+          } else if (
             m.type === "reply" &&
             m.id === this.pending?.id &&
             this.pending
@@ -109,7 +122,17 @@ export class LocalIrcClient {
               m.ok === true ? localIrcViewSchema.parse(m.view) : null;
             this.pending = undefined;
             clearTimeout(pending.timeout);
-            if (view) pending.resolve(view);
+            if (view) {
+              this.connectionId = view.connection?.id;
+              lastState = Date.now();
+              onState(view);
+              pending.resolve(view);
+            } else if (m.retryable === true)
+              pending.reject(
+                new IrcTransportError(
+                  "Desktop state is temporarily unavailable",
+                ),
+              );
             else
               pending.reject(
                 new Error(
@@ -123,27 +146,44 @@ export class LocalIrcClient {
         })
         .catch(() => this.close());
     };
+    const health = setInterval(() => {
+      if (
+        this.recovery &&
+        this.authenticated &&
+        !this.pending &&
+        Date.now() - lastState >= 6000
+      )
+        void this.request({ action: "status" }).catch(() => this.close());
+    }, 3000);
     this.disconnect = () => {
       if (this.closed) return;
       this.closed = true;
       worker.terminate();
+      clearInterval(health);
       controller.abort();
       clearTimeout(timeout);
       if (this.pending) {
         clearTimeout(this.pending.timeout);
-        this.pending.reject(new Error("Disconnected"));
+        this.pending.reject(new IrcTransportError("Disconnected"));
         this.pending = undefined;
       }
       onClose();
     };
     worker.onerror = worker.onmessageerror = () => this.close();
   }
-  request(body: object): Promise<LocalIrcView> {
+  request(body: object, expectedConnectionId?: string): Promise<LocalIrcView> {
     const next = this.serial.then(
       () =>
         new Promise<LocalIrcView>((resolve, reject) => {
           if (!this.authenticated || this.closed) {
-            reject(new Error("Disconnected"));
+            reject(new IrcTransportError("Disconnected"));
+            return;
+          }
+          if (
+            expectedConnectionId &&
+            expectedConnectionId !== this.connectionId
+          ) {
+            reject(new Error("IRC connection changed"));
             return;
           }
           const id = crypto.randomUUID();

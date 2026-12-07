@@ -39,9 +39,16 @@ export const ircQueueSchema = z.discriminatedUnion("action", [
       text: line(300),
       selection: ircSelectionSchema.optional(),
       forceFromCommandId: z.uuid().optional(),
+      expectedConnectionId: z.uuid().optional(),
     })
     .strict(),
-  z.object({ action: z.literal("sync_selection"), eventId: z.uuid() }).strict(),
+  z
+    .object({
+      action: z.literal("sync_selection"),
+      eventId: z.uuid(),
+      expectedConnectionId: z.uuid().optional(),
+    })
+    .strict(),
   z.object({ action: z.literal("check_close"), commandId: z.uuid() }).strict(),
   z.object({ action: z.literal("disconnect") }).strict(),
 ]);
@@ -149,7 +156,11 @@ export function observedIrcReply(
   dispatchedAt: Date,
 ) {
   // A scheduled countdown is an IRC acknowledgement, independent of saving a start.
-  if (!/^!mp (?:map |mods |timer |start |abort$|aborttimer$)/.test(command))
+  if (
+    !/^!mp (?:map |mods |set |invite |addref |timer |start |abort$|aborttimer$)/.test(
+      command,
+    )
+  )
     return false;
   let ownEcho = false;
   for (const message of messages) {
@@ -306,6 +317,14 @@ export function confirmsIrcCommand(
     addref &&
     added &&
     normalizedIrcUsername(addref[1]) === normalizedIrcUsername(added[1])
+  )
+    return true;
+  const invite = /^!mp invite ([A-Za-z0-9_\[\]-]{1,50})$/.exec(text);
+  const invited = /^Invited (.+) to the room\.?$/.exec(evidence.text);
+  if (
+    invite &&
+    invited &&
+    normalizedIrcUsername(invite[1]) === normalizedIrcUsername(invited[1])
   )
     return true;
   if (text === "!mp close")

@@ -269,14 +269,16 @@ export function RefereePanel({
     firstPickTeamId: initial.session?.firstPickTeamId ?? null,
     skipBans: initial.session?.basis.skipBans,
   });
-  const [syncEvents, setSyncEvents] = useState<{ id: string; text: string }[]>(
-    [],
-  );
+  const [syncEvents, setSyncEvents] = useState<
+    { id: string; text: string; roomId?: number }[]
+  >([]);
+  const lastIrcRoom = useRef<number | null>(null);
   const [chosenMode, setIrcMode] = useState<IrcMode>(readMode);
   const hydrated = useSyncExternalStore(subscribeMode, () => true, () => false);
   const ircMode = hydrated ? chosenMode : null;
   function changeIrcMode(mode: IrcMode) {
     setSyncEvents([]);
+    lastIrcRoom.current = null;
     setIrcRoomId(null);
     setSentCommands([]);
     try {
@@ -290,7 +292,7 @@ export function RefereePanel({
     const localTurn =
       !simulation &&
       ircMode === "local" &&
-      ircRoomId &&
+      lastIrcRoom.current &&
       event &&
       ["order_set", "attempt_resolved"].includes(event.payload.type);
     if (source || localTurn)
@@ -300,7 +302,10 @@ export function RefereePanel({
           : current;
         return pending.some((e) => e.id === eventId)
           ? pending
-          : [...pending, { id: eventId, text: source?.text ?? "" }];
+          : [
+              ...pending,
+              { id: eventId, text: source?.text ?? "", roomId: lastIrcRoom.current ?? undefined },
+            ];
       });
   }
   const [ircDraft, setIrcDraft] = useState("");
@@ -1959,7 +1964,10 @@ export function RefereePanel({
         subject={readOnly || !data.canRecord ? undefined : subject}
         workspace={data}
         endpoint={`${endpoint}/irc`}
-        onRoomChange={setIrcRoomId}
+        onRoomChange={(roomId) => {
+          if (roomId) lastIrcRoom.current = roomId;
+          setIrcRoomId(roomId);
+        }}
         onWorkspace={(next) => {
           const incomingRevision = next.session?.revision ?? 0;
           const currentRevision = data.session?.revision ?? 0;

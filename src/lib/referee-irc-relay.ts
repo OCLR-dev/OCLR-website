@@ -323,7 +323,10 @@ export async function refereeIrcRelay(
       const awaitingReply =
         start?.status === "sent" ||
         (start?.status === "unknown" &&
-          start.recordError === "relay:reply_timeout");
+          start.recordError === "relay:reply_timeout") ||
+        (start?.automation &&
+          start.status === "failed" &&
+          start.recordError === "relay:bancho_rejected");
       const elapsed = start?.dispatchedAt
         ? now - start.dispatchedAt.getTime()
         : Infinity;
@@ -426,6 +429,22 @@ export async function refereeIrcRelay(
           and(
             eq(commands.connectionId, c.id),
             eq(commands.status, "queued"),
+            // A timed-out predecessor may still be confirmed from a late IRC reply.
+            // Leave its dependents queued while unrelated commands remain eligible.
+            sql`not exists (
+              select 1 from ${commands} as predecessor
+              where predecessor.id::text = ${commands.automation}->>'predecessorId'
+                and (
+                  predecessor.status in ('queued', 'sending', 'sent')
+                  or (
+                    predecessor.dispatched_at > now() - interval '45 seconds'
+                    and (
+                      (predecessor.status = 'unknown' and predecessor.record_error = 'relay:reply_timeout')
+                      or (predecessor.status = 'failed' and predecessor.record_error = 'relay:bancho_rejected')
+                    )
+                  )
+                )
+            )`,
             action.scoreNotices && action.bpSync
               ? undefined
               : and(
