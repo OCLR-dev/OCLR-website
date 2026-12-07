@@ -86,7 +86,7 @@ it("generates fresh strict script nonces, HSTS and no-store API responses", () =
   expect(a.headers.get("cache-control")).toBe("no-store");
 });
 
-it("delegates cache policy only for public osu! image reads", () => {
+it("delegates cache policy for public osu! image reads", () => {
   const origin = "https://oclr.example.test";
   vi.stubEnv("APP_URL", origin);
   const options = { headers: { host: "oclr.example.test" } };
@@ -126,6 +126,39 @@ it("delegates cache policy only for public osu! image reads", () => {
       }),
     );
     expect(response.headers.get("cache-control")).toBe("no-store");
+  }
+});
+it("keeps no-store outside the canonical anonymous OpenAPI request", () => {
+  const origin = "https://oclr.example.test";
+  const path = "/api/v1/openapi.json";
+  vi.stubEnv("APP_URL", origin);
+  const headers = { host: "oclr.example.test" };
+  for (const method of ["GET", "HEAD"]) {
+    const response = proxy(new NextRequest(origin + path, { method, headers }));
+    expect(response.headers.get("cache-control")).toBeNull();
+  }
+  for (const init of [
+    { method: "OPTIONS", headers },
+    { headers: { ...headers, authorization: "Bearer synthetic" } },
+    { headers: { ...headers, cookie: "oclr_session=synthetic" } },
+    { headers: { ...headers, origin: "http://127.0.0.1:3000" } },
+    { headers: { ...headers, range: "bytes=0-20" } },
+  ]) {
+    const response = proxy(new NextRequest(origin + path, init));
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  }
+  for (const pathname of [
+    path + "?x=1",
+    "/api/v1/public/tournaments",
+    "/api/players",
+    "/api/players/42",
+    "/api/tournaments/example/awards",
+    "/api/tournaments/example/bracket",
+    "/api/tournaments/example/mappools",
+    "/api/tournaments/example/matches",
+  ]) {
+    const response = proxy(new NextRequest(origin + pathname, { headers }));
+    expect(response.headers.get("cache-control"), pathname).toBe("no-store");
   }
 });
 it("rejects invalid canonical URLs without exposing userinfo or issuing a redirect", () => {

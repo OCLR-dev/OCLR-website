@@ -8,6 +8,7 @@ import {
 import { appUrl } from "@/lib/http";
 import { isDevelopmentNetworkRequest } from "@/lib/site-origin";
 import { localeCookie, readLocale } from "@/i18n/config";
+import { cacheableOpenApiRequest } from "@/lib/public-api-cache";
 import {
   accountPreviewAction,
   accountPreviewCookie,
@@ -179,14 +180,16 @@ export function proxy(request: NextRequest) {
   response.headers.set("Content-Security-Policy", policy);
   if (canonical?.protocol === "https:")
     response.headers.set("Strict-Transport-Security", "max-age=31536000");
-  // Only this image handler can opt out of the API-wide no-store policy.
+  // Only the public image and OpenAPI document handlers set a shared policy.
   const osuImageRead =
     ["GET", "HEAD"].includes(request.method) &&
     /^\/api\/osu-images\/(avatar|cover|list)\/[1-9]\d{0,9}$/.test(path);
   if (
     preview ||
     remote ||
-    (path.startsWith("/api/") && !osuImageRead) ||
+    (path.startsWith("/api/") &&
+      !osuImageRead &&
+      !cacheableOpenApiRequest(request)) ||
     path.startsWith("/auth/")
   )
     response.headers.set("Cache-Control", "no-store");

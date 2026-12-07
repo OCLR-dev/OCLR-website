@@ -13,6 +13,7 @@ import { editionSchema } from "./editions";
 import { extendedRead } from "./extended-read";
 import { extendedResources } from "./extended-read-resources";
 import { profileMode } from "./osu-profile-model";
+import { cacheableOpenApiRequest } from "./public-api-cache";
 import {
   privateTournamentListModel,
   privateTournamentModel,
@@ -104,7 +105,13 @@ export function readApiRoute(request: Request) {
       request,
       "identity:read",
       async () => ({ data: readApiSpecification() }),
-      { anonymous: true, maxBytes: 2097152, rawDocument: true },
+      {
+        anonymous: true,
+        maxBytes: 2097152,
+        rawDocument: {
+          shared: cacheableOpenApiRequest(request),
+        },
+      },
     );
   const segments = path.split("/");
   let params: Record<string, string> = {};

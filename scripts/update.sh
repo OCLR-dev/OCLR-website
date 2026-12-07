@@ -28,7 +28,7 @@ if "$dry_run"; then
     "Expected database: ${OCLR_EXPECTED_DB_HOST:-not configured}/${OCLR_EXPECTED_DB_NAME:-not configured}" \
     "Acquire environment lock at $install_dir/.update.lock" \
     'Fetch and verify the reviewed commit on origin/main; leave the running checkout untouched.' \
-    "Prepare a new versioned directory under $install_dir/releases (npm ci, check, build)." \
+    "Prepare a new versioned directory under $install_dir/releases (npm ci, check, build, retain the previous Next.js static assets)." \
     'Compare runtime schema definitions; require migrations for runtime changes, allow type-only edits.' \
     'Verify runtime/migration targets and applied migration hashes; show pending migrations.' \
     "Stop $service; recheck pending migrations under a PostgreSQL advisory lock." \
@@ -50,6 +50,8 @@ done
 systemctl_bin=$(command -v systemctl)
 [[ -d "$install_dir/releases" && -w "$install_dir" ]] || fail 'Configure a writable install directory with releases/.'
 install_dir=$(cd -- "$install_dir" && pwd -P)
+exec 9>"$install_dir/.update.lock"
+flock -n 9 || fail 'Another update is already running for this installation.'
 previous=''
 if "$initial"; then
   [[ ! -e "$install_dir/current" && ! -L "$install_dir/current" && ! -e "$install_dir/previous" && ! -L "$install_dir/previous" ]] || fail 'An installation already exists; use update or inspect recovery before proceeding.'
@@ -59,8 +61,6 @@ else
   [[ "$previous" == "$install_dir/releases/"* && -d "$previous" ]] || fail 'Current must point to an existing release inside the configured releases directory.'
 fi
 [[ ! -e "$install_dir/previous" || -L "$install_dir/previous" ]] || fail 'The previous path is not a symlink; preserve it and investigate.'
-exec 9>"$install_dir/.update.lock"
-flock -n 9 || fail 'Another update is already running for this installation.'
 bash "$source_dir/scripts/backup-release-access.sh" --check
 [[ -z $(git -C "$source_dir" status --porcelain) ]] || fail 'The operator checkout has uncommitted changes. Preserve them; use a clean checkout for updates.'
 [[ $("$systemctl_bin" show --property=User --value "$service") == "$(id -un)" ]] || fail 'Run as the configured service user.'
@@ -142,10 +142,15 @@ for name in .env .env.local .env.production .env.production.local; do
   [[ ! -e "$release/$name" ]] || fail 'Production secrets must stay outside the release.'
 done
 printf '%s\n' "$sha" > "$release/.oclr-release"
+printf '%s\n' "${release##*/}" > "$release/.oclr-deployment-id"
 cd -- "$release"
 log 'Preparing the new release while the old service stays online.'
 phase='building and checking the new release'
 run bash scripts/production.sh prepare --apply
+if [[ -f scripts/retain-next-static.mjs ]]; then
+  phase='retaining static assets from the previous release'
+  run node scripts/retain-next-static.mjs "$release" "$previous"
+fi
 phase='checking schema changes against committed migrations'
 # Preparation installs the locked TypeScript parser in the candidate release.
 # This comparison never loads schema/config modules and runs before maintenance.

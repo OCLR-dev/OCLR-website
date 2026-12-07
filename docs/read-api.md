@@ -14,6 +14,11 @@ hand-edited; `npm run read-api:generate` refreshes it together with the other
 generated contracts, and `npm run read-api:check` verifies it before a push (see
 [generating and checking contracts](#generating-and-checking-contracts)).
 
+The canonical document supports ETag revalidation and a 30-second shared
+cache for anonymous GET and HEAD requests without a query or Cookie,
+Authorization, Origin, or Range headers. See the
+[staging rule and purge procedure](static-asset-caching.md#staging-the-public-document).
+
 ## Resources and authorization
 
 Contract 1.41 adds an optional `parentId` to Liru gallery messages. It identifies

@@ -30,12 +30,15 @@ describe("public asset cache boundary", () => {
 
       const rules = publicAssetCacheHeaders(root, true);
       expect(rules.length).toBeLessThan(1_000);
-      const cacheControl = async (path: string) => {
+      const cacheHeaders = async (path: string) => {
         const response = await unstable_getResponseFromNextConfig({
           url: `http://localhost${path}`,
           nextConfig: { headers: async () => rules },
         });
-        return response.headers.get("Cache-Control");
+        return [
+          response.headers.get("Cache-Control"),
+          response.headers.get("Cloudflare-CDN-Cache-Control"),
+        ];
       };
 
       for (const path of [
@@ -45,9 +48,10 @@ describe("public asset cache boundary", () => {
         "/reactions/reaction-0000.png",
         "/reactions/reaction-1099.png",
       ]) {
-        expect(await cacheControl(path)).toBe(
+        expect(await cacheHeaders(path)).toEqual([
           "public, max-age=300, must-revalidate",
-        );
+          "public, max-age=300, must-revalidate",
+        ]);
       }
       for (const path of [
         "/README.md",
@@ -59,7 +63,7 @@ describe("public asset cache boundary", () => {
         "/branding/alternate.svg",
         "/reactions/reaction-1100.png",
       ]) {
-        expect(await cacheControl(path)).toBeNull();
+        expect(await cacheHeaders(path)).toEqual([null, null]);
       }
       expect(publicAssetCacheHeaders(root, false)).toEqual([]);
     } finally {
