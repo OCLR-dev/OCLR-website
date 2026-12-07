@@ -30,6 +30,7 @@ import { isShowcaseParticipant } from "./streaming-showcase-access";
 import {
   categories,
   moveMappoolEntries,
+  normalizePlannedSlotCounts,
   parseBeatmapId,
   parseMappoolRows,
   type BeatmapMetadata,
@@ -936,6 +937,20 @@ export async function mappoolCommand(
             name: c.name,
             referenceSr:
               c.referenceSr === undefined ? pool.referenceSr : c.referenceSr,
+            ...(c.plannedSlotCounts !== undefined
+              ? {
+                  plannedSlotCounts: normalizePlannedSlotCounts(
+                    c.plannedSlotCounts,
+                  ),
+                }
+              : {}),
+          })
+          .where(eq(mappools.id, pool.id));
+      } else if (c.action === "pool_slot_counts") {
+        await tx
+          .update(mappools)
+          .set({
+            plannedSlotCounts: normalizePlannedSlotCounts(c.plannedSlotCounts),
           })
           .where(eq(mappools.id, pool.id));
       } else if (c.action === "pool_publish") {

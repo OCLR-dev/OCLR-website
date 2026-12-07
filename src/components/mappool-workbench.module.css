@@ -1836,6 +1836,10 @@
   background: var(--site-raised);
 }
 
+.drawerScopeTabs[data-tab-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .workbench.workbench.workbench.workbench button.drawerScopeTab {
   display: inline-flex;
   align-items: center;
@@ -4184,4 +4188,428 @@ dialog.skillsetDialog button.skillsetApplyBtn {
     --wb-tile-tb-bg: Canvas;
     --wb-tile-tb-bd: CanvasText;
   }
+}
+
+/* #2163 & #2164 Pending Slot Drawer Header, Backups Tab, Direct BID Adder & Popover Box */
+.drawerMapCardPending {
+  border-style: dashed;
+  background: var(--site-raised);
+}
+
+.drawerPendingThumb {
+  width: 62px;
+  height: 40px;
+  border-radius: 6px;
+  border: 1px dashed var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-muted);
+  display: inline-grid;
+  place-items: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.drawerModPillPending {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.35rem;
+  height: 20px;
+  padding: 0 0.42rem;
+  border-radius: 5px;
+  background: #6c7382;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 850;
+}
+
+.drawerPendingTag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 0.44rem;
+  border-radius: 5px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.drawerPendingTitle {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--site-muted);
+}
+
+.workbench.workbench.workbench.workbench button.drawerPendingFillBtn {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 0.6rem;
+  border-radius: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  flex-shrink: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.bidRefDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: 0.24rem;
+  border-radius: 999px;
+  background: var(--wb-ok-fg);
+  vertical-align: middle;
+}
+
+.bidBackupBox {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.56rem 0.68rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-tint);
+}
+
+.bidBackupBox[data-status="added"] {
+  border-color: var(--wb-ok-bd);
+  background: var(--wb-ok-bg);
+}
+
+.bidBackupBox[data-status="duplicate"] {
+  border-color: rgba(196, 124, 10, 0.42);
+  background: rgba(212, 138, 18, 0.12);
+}
+
+.bidBackupBox[data-status="error"] {
+  border-color: var(--wb-err-bd);
+  background: var(--wb-err-bg);
+}
+
+.bidBackupBox[data-status="readonly"] {
+  border-color: var(--site-border);
+  background: var(--site-raised);
+}
+
+.bidBackupTargetRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.73rem;
+  font-weight: 800;
+  color: var(--site-foreground);
+}
+
+.bidBackupHint {
+  margin: 0;
+  font-size: 0.71rem;
+  line-height: 1.38;
+  color: var(--site-secondary-text, var(--site-muted));
+}
+
+.bidBackupActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.workbench.workbench.workbench.workbench .bidBackupActions > button {
+  flex: 1 1 auto;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 0.62rem;
+  border-radius: 0.46rem;
+  font-size: 0.74rem;
+  font-weight: 750;
+  box-shadow: none;
+  transform: none;
+}
+
+.backupList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.backupCard {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.62rem 0.72rem;
+  border-radius: 0.72rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+}
+
+.backupCardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.backupCardInfo {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.backupCardBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.backupStatusOfficial,
+.backupStatusPrivate {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 0.42rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 750;
+}
+
+.backupStatusOfficial {
+  border: 1px solid var(--wb-ok-bd);
+  background: var(--wb-ok-bg);
+  color: var(--wb-ok-fg);
+}
+
+.backupStatusPrivate {
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.backupCardTitle {
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: var(--site-foreground);
+  text-decoration: none;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.backupCardTitle:is(:hover, :focus-visible) {
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: underline;
+}
+
+.backupCardSub {
+  font-size: 0.72rem;
+  color: var(--site-muted);
+}
+
+.backupCardStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.26rem;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.backupCardStats > span {
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-weight: 700;
+}
+
+.backupCardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-top: 0.36rem;
+  border-top: 1px solid var(--site-border);
+  font-size: 0.7rem;
+  color: var(--site-muted);
+}
+
+.backupCardMeta {
+  min-width: 0;
+}
+
+.backupCardActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.workbench.workbench.workbench.workbench button.backupActionBtn {
+  min-height: 26px;
+  height: 26px;
+  padding: 0 0.52rem;
+  border-radius: 0.42rem;
+  font-size: 0.71rem;
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+
+.backupAdderForm {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.backupAdderHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--site-foreground);
+}
+
+.backupAdderSlotTag {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 0.42rem;
+  border-radius: 5px;
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.67rem;
+  font-weight: 850;
+}
+
+.backupAdderRow {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.backupAdderInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+.backupAdderInput:focus {
+  outline: none;
+  border-color: var(--site-accent);
+  background: var(--site-surface);
+}
+
+.workbench.workbench.workbench.workbench button.backupAdderSubmit {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+
+.backupAdderPreview,
+.backupAdderNotice {
+  margin: 0;
+  padding: 0.45rem 0.58rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: 0.72rem;
+  line-height: 1.38;
+}
+
+.backupAdderPreview[data-tone="ok"],
+.backupAdderNotice[data-tone="ok"] {
+  border-color: var(--wb-ok-bd);
+  background: var(--wb-ok-bg);
+  color: var(--wb-ok-fg);
+}
+
+.backupAdderPreview[data-tone="warn"],
+.backupAdderNotice[data-tone="warn"] {
+  border-color: rgba(196, 124, 10, 0.42);
+  background: rgba(212, 138, 18, 0.12);
+}
+
+.backupAdderNotice[data-tone="error"] {
+  border-color: var(--wb-err-bd);
+  background: var(--wb-err-bg);
+  color: var(--wb-err-fg);
+}
+
+.backupAdderPreviewRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.backupAdderThumb {
+  width: 56px;
+  height: 34px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  flex-shrink: 0;
+}
+
+.backupAdderThumb :global(.beatmap-cover) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+}
+
+.backupAdderThumb :global(.beatmap-cover img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.backupAdderPreviewMeta {
+  display: grid;
+  gap: 0.08rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.backupAdderPreviewMeta strong {
+  font-size: 0.76rem;
+  color: var(--site-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.backupAdderPreviewMeta span {
+  font-size: 0.69rem;
+  color: var(--site-muted);
+}
+
+.backupAdderDupLine {
+  margin: 0.32rem 0 0;
+  font-weight: 750;
+}
+
+.backupAdderHint {
+  margin: 0;
+  font-size: 0.69rem;
+  color: var(--site-muted);
 }

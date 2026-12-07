@@ -1142,6 +1142,20 @@
       "when": 1796611905022,
       "tag": "0162_mappool_slot_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1796632466218,
+      "tag": "0163_mappool_slot_planning",
+      "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1796632523187,
+      "tag": "0164_mappool_slot_backups",
+      "breakpoints": true
     }
   ]
 }

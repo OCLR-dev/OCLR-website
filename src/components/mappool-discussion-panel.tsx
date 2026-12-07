@@ -230,6 +230,7 @@ function CommentItem({
   canManage,
   writeUrl,
   candidateId,
+  backupBeatmapIds,
   onChange,
   onSelectBid,
 }: {
@@ -238,6 +239,7 @@ function CommentItem({
   canManage: boolean;
   writeUrl: string;
   candidateId?: string;
+  backupBeatmapIds?: ReadonlySet<number>;
   onChange: (deleted: boolean) => Promise<void>;
   onSelectBid: (beatmapId: number, anchor: HTMLButtonElement) => void;
 }) {
@@ -392,7 +394,11 @@ function CommentItem({
             </div>
           </form>
         ) : (
-          <CommentBodyWithBids body={c.body} onSelectBid={onSelectBid} />
+          <CommentBodyWithBids
+            body={c.body}
+            onSelectBid={onSelectBid}
+            backupBeatmapIds={backupBeatmapIds}
+          />
         )}
         {mode === "delete" && (
           <div
@@ -443,6 +449,7 @@ function CommentItem({
 export function DiscussionDrawer({
   id,
   map,
+  emptyMapHeader,
   badge,
   title,
   countLabel,
@@ -459,6 +466,10 @@ export function DiscussionDrawer({
   draft,
   slideOver = false,
   focusComposerTick = 0,
+  backupBeatmapIds,
+  customBody,
+  customFooter,
+  hideRefresh = false,
   onDraftChange,
   onChange,
   onCountChange,
@@ -473,7 +484,8 @@ export function DiscussionDrawer({
     metadata: BeatmapMetadata;
     commentCount?: number;
     category?: CandidateCategory;
-  };
+  } | null;
+  emptyMapHeader?: ReactNode;
   badge?: { label: string; category: CandidateCategory };
   title?: string;
   countLabel?: string;
@@ -481,8 +493,8 @@ export function DiscussionDrawer({
   scopeNote?: ReactNode;
   emptyTitle?: string;
   limitHintText?: string;
-  readUrl: string;
-  writeUrl: string;
+  readUrl: string | null;
+  writeUrl: string | null;
   candidateId?: string;
   summary?: ReactNode;
   writable: boolean;
@@ -490,6 +502,10 @@ export function DiscussionDrawer({
   draft: string;
   slideOver?: boolean;
   focusComposerTick?: number;
+  backupBeatmapIds?: ReadonlySet<number>;
+  customBody?: ReactNode;
+  customFooter?: ReactNode;
+  hideRefresh?: boolean;
   onDraftChange: (value: string) => void;
   onChange?: () => Promise<void>;
   onCountChange?: (beatmapId: number, count: number) => void;
@@ -516,8 +532,8 @@ export function DiscussionDrawer({
   const submission = useRef<{ url: string; body: string; id: string } | null>(
     null,
   );
-  const comments = loaded?.url === readUrl ? loaded.rows : null;
-  const error = errorState?.url === readUrl ? errorState.message : "";
+  const comments = readUrl && loaded?.url === readUrl ? loaded.rows : null;
+  const error = readUrl && errorState?.url === readUrl ? errorState.message : "";
 
   useEffect(() => {
     const input = composer.current;
@@ -550,6 +566,7 @@ export function DiscussionDrawer({
   }, [slideOver, onClose]);
 
   const load = useCallback(async () => {
+    if (!readUrl) return;
     const generation = ++readGeneration.current;
     const rows = await request<CandidateComments>(readUrl);
     if (generation === readGeneration.current) {
@@ -559,6 +576,7 @@ export function DiscussionDrawer({
   }, [readUrl]);
 
   useEffect(() => {
+    if (!readUrl) return;
     let active = true;
     const generation = ++readGeneration.current;
     request<CandidateComments>(readUrl)
@@ -579,13 +597,13 @@ export function DiscussionDrawer({
 
   useEffect(() => {
     if (comments !== null) {
-      onCountChange?.(map.beatmapId, comments.length);
+      if (map) onCountChange?.(map.beatmapId, comments.length);
       onCommentsChange?.(comments);
     }
-  }, [comments, map.beatmapId, onCountChange, onCommentsChange]);
+  }, [comments, map, onCountChange, onCommentsChange]);
 
   async function refresh() {
-    if (pending.current) return;
+    if (!readUrl || pending.current) return;
     pending.current = true;
     setBusy(true);
     setErrorState(null);
@@ -600,21 +618,23 @@ export function DiscussionDrawer({
   }
 
   const displayedComments = comments ?? [];
-  const count = comments?.length ?? map.commentCount;
+  const count = customBody !== undefined ? undefined : (comments?.length ?? map?.commentCount);
   const heading = title ?? tr("Comments");
   const label =
     countLabel ??
     (count == null ? heading : tr("Comments ({count})", { count }));
-  const effectiveCategory = badge?.category ?? map.category;
+  const effectiveCategory = badge?.category ?? map?.category;
   const fullHintText =
     limitHintText ??
     tr(
       "Use #BID (e.g. #4512389) for clickable beatmap previews. Up to {count} characters per comment; {limit} comments per map.",
       { count: commentLength, limit: commentLimit },
     );
-  const fullMapLabel = map.metadata.difficulty
-    ? `${map.metadata.title} [${map.metadata.difficulty}]`
-    : map.metadata.title;
+  const fullMapLabel = map
+    ? map.metadata.difficulty
+      ? `${map.metadata.title} [${map.metadata.difficulty}]`
+      : map.metadata.title
+    : "";
 
   const aside = (
     <aside
@@ -664,17 +684,19 @@ export function DiscussionDrawer({
                 </button>
               </div>
             )}
-            <button
-              type="button"
-              className="secondary mappool-icon-action"
-              aria-label={tr("Refresh comments")}
-              title={tr("Refresh comments")}
-              disabled={busy}
-              ref={refreshTrigger}
-              onClick={() => void refresh()}
-            >
-              <MappoolActionIcon kind="refresh" />
-            </button>
+            {!hideRefresh && readUrl && (
+              <button
+                type="button"
+                className="secondary mappool-icon-action"
+                aria-label={tr("Refresh comments")}
+                title={tr("Refresh comments")}
+                disabled={busy}
+                ref={refreshTrigger}
+                onClick={() => void refresh()}
+              >
+                <MappoolActionIcon kind="refresh" />
+              </button>
+            )}
             <button
               type="button"
               className={`secondary ${styles.drawerNavBtn}`}
@@ -687,114 +709,125 @@ export function DiscussionDrawer({
           </div>
         </div>
         {headerTabs}
-        <div className={styles.drawerMapCard}>
-          <div className={styles.drawerMapSummary}>
-            <div className={styles.drawerMapCover}>
-              <BeatmapCover setId={map.metadata.setId} compact />
-            </div>
-            <div className={styles.drawerMapMeta}>
-              <div className={styles.drawerMapBadges}>
-                {badge && (
-                  <span
-                    className={styles.drawerModPill}
-                    data-category={badge.category}
-                  >
-                    {badge.label}
-                  </span>
-                )}
-                <DrawerBidButton beatmapId={map.beatmapId} />
+        {map ? (
+          <div className={styles.drawerMapCard}>
+            <div className={styles.drawerMapSummary}>
+              <div className={styles.drawerMapCover}>
+                <BeatmapCover setId={map.metadata.setId} compact />
               </div>
-              <a
-                className={styles.drawerMapTitle}
-                href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
-                target="_blank"
-                rel="noreferrer"
-                title={fullMapLabel}
-              >
-                {map.metadata.title}
-                {map.metadata.difficulty ? (
-                  <>
-                    {" "}
-                    <span className={styles.drawerMapDiff}>
-                      [{map.metadata.difficulty}]
+              <div className={styles.drawerMapMeta}>
+                <div className={styles.drawerMapBadges}>
+                  {badge && (
+                    <span
+                      className={styles.drawerModPill}
+                      data-category={badge.category}
+                    >
+                      {badge.label}
                     </span>
-                  </>
-                ) : null}
-              </a>
+                  )}
+                  <DrawerBidButton beatmapId={map.beatmapId} />
+                </div>
+                <a
+                  className={styles.drawerMapTitle}
+                  href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={fullMapLabel}
+                >
+                  {map.metadata.title}
+                  {map.metadata.difficulty ? (
+                    <>
+                      {" "}
+                      <span className={styles.drawerMapDiff}>
+                        [{map.metadata.difficulty}]
+                      </span>
+                    </>
+                  ) : null}
+                </a>
+              </div>
             </div>
+            {summary ??
+              (effectiveCategory ? (
+                <DrawerMapStats
+                  beatmapId={map.beatmapId}
+                  category={effectiveCategory}
+                  metadata={map.metadata}
+                />
+              ) : null)}
           </div>
-          {summary ??
-            (effectiveCategory ? (
-              <DrawerMapStats
-                beatmapId={map.beatmapId}
-                category={effectiveCategory}
-                metadata={map.metadata}
-              />
-            ) : null)}
-        </div>
+        ) : (
+          emptyMapHeader
+        )}
         {scopeNote && <p className={styles.drawerScopeNote}>{scopeNote}</p>}
       </div>
 
-      <div
-        className={styles.drawerThread}
-        aria-busy={comments === null && !error}
-      >
-        {comments?.length === 0 && (
-          <div className={styles.drawerEmpty}>
-            <div className={styles.drawerEmptyIcon} aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-                <path
-                  d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H10l-4.2 3.15A.5.5 0 0 1 5 18.75V6.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinejoin="round"
-                />
-              </svg>
+      {customBody !== undefined ? (
+        customBody
+      ) : (
+        <div
+          className={styles.drawerThread}
+          aria-busy={comments === null && !error}
+        >
+          {comments?.length === 0 && (
+            <div className={styles.drawerEmpty}>
+              <div className={styles.drawerEmptyIcon} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+                  <path
+                    d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H10l-4.2 3.15A.5.5 0 0 1 5 18.75V6.5Z"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <strong>{emptyTitle ?? tr("No comments yet.")}</strong>
+              {writable && (
+                <p>
+                  {tr(
+                    "Share your notes below. Mention #BID (e.g. #4512389) for a clickable beatmap preview.",
+                  )}
+                </p>
+              )}
             </div>
-            <strong>{emptyTitle ?? tr("No comments yet.")}</strong>
-            {writable && (
-              <p>
-                {tr(
-                  "Share your notes below. Mention #BID (e.g. #4512389) for a clickable beatmap preview.",
-                )}
-              </p>
-            )}
-          </div>
-        )}
-        <ol className={styles.comments} tabIndex={0} aria-label={label}>
-          {displayedComments.map((c) => {
-            const isOwn = viewerId === c.authorId;
-            return (
-              <CommentItem
-                key={c.id}
-                comment={c}
-                isOwn={isOwn}
-                canManage={writable && isOwn}
-                writeUrl={writeUrl}
-                candidateId={candidateId}
-                onSelectBid={onSelectBid}
-                onChange={async (deleted) => {
-                  await load();
-                  await onChange?.();
-                  if (deleted) refreshTrigger.current?.focus();
-                }}
-              />
-            );
-          })}
-        </ol>
-        {busy && (
-          <p className={styles.drawerStatus} role="status">
-            {tr("Working…")}
-          </p>
-        )}
-        {error && (
-          <p className="error" role="alert">
-            {tr(error)}
-          </p>
-        )}
-      </div>
+          )}
+          <ol className={styles.comments} tabIndex={0} aria-label={label}>
+            {displayedComments.map((c) => {
+              const isOwn = viewerId === c.authorId;
+              return (
+                <CommentItem
+                  key={c.id}
+                  comment={c}
+                  isOwn={isOwn}
+                  canManage={writable && isOwn}
+                  writeUrl={writeUrl ?? ""}
+                  candidateId={candidateId}
+                  backupBeatmapIds={backupBeatmapIds}
+                  onSelectBid={onSelectBid}
+                  onChange={async (deleted) => {
+                    await load();
+                    await onChange?.();
+                    if (deleted) refreshTrigger.current?.focus();
+                  }}
+                />
+              );
+            })}
+          </ol>
+          {busy && (
+            <p className={styles.drawerStatus} role="status">
+              {tr("Working…")}
+            </p>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {tr(error)}
+            </p>
+          )}
+        </div>
+      )}
 
-      {writable ? (
+      {customFooter !== undefined ? (
+        customFooter
+      ) : writable && writeUrl ? (
         <div className={styles.drawerComposerWrap}>
           <form
             className={styles.composerForm}
@@ -827,7 +860,7 @@ export function DiscussionDrawer({
                 await onChange?.();
               } catch (e) {
                 setErrorState({
-                  url: readUrl,
+                  url: readUrl ?? writeUrl,
                   message: (e as Error).message,
                 });
               } finally {

@@ -18,6 +18,7 @@ import { remoteMode } from "./data-source";
 import { HttpError } from "./http-error";
 import {
   categories,
+  plannedSlotCount,
   slotDiscussionKey,
   type MappoolCategory,
 } from "./mappool-model";
@@ -400,13 +401,19 @@ export function readSlotDiscussion(
     .orderBy(slotComments.createdAt, slotComments.id);
 }
 
-async function mappoolSlotTarget(
+export async function resolveMappoolSlotTarget(
   reader: Reader,
   slug: string,
   poolId: string,
   categoryInput: string,
   positionInput: number | string,
-): Promise<SlotTarget> {
+): Promise<
+  SlotTarget & {
+    lockedAt: Date | null;
+    selectionLockedAt: Date | null;
+    hasEntry: boolean;
+  }
+> {
   const parsedCategory = z.enum(categories).safeParse(categoryInput);
   const validPositionInput =
     typeof positionInput === "string"
@@ -421,25 +428,62 @@ async function mappoolSlotTarget(
     !validPositionInput
   )
     throw new HttpError(404, "Map slot not found.");
+  const [pool] = await reader
+    .select({
+      id: mappools.id,
+      plannedSlotCounts: mappools.plannedSlotCounts,
+      lockedAt: mappools.lockedAt,
+      selectionLockedAt: mappools.selectionLockedAt,
+    })
+    .from(mappools)
+    .where(and(eq(mappools.id, poolId), eq(mappools.editionSlug, slug)))
+    .limit(1);
+  if (!pool) throw new HttpError(404, "Map slot not found.");
   const [entry] = await reader
     .select({
-      poolId: mappoolEntries.poolId,
-      category: mappoolEntries.category,
-      position: mappoolEntries.position,
+      id: mappoolEntries.id,
     })
     .from(mappoolEntries)
-    .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
     .where(
       and(
-        eq(mappools.editionSlug, slug),
         eq(mappoolEntries.poolId, poolId),
         eq(mappoolEntries.category, parsedCategory.data),
         eq(mappoolEntries.position, position),
       ),
     )
     .limit(1);
-  if (!entry) throw new HttpError(404, "Map slot not found.");
-  return entry;
+  const planned = plannedSlotCount(pool.plannedSlotCounts, parsedCategory.data);
+  if (!entry && position > planned)
+    throw new HttpError(404, "Map slot not found.");
+  return {
+    poolId: pool.id,
+    category: parsedCategory.data,
+    position,
+    lockedAt: pool.lockedAt,
+    selectionLockedAt: pool.selectionLockedAt,
+    hasEntry: Boolean(entry),
+  };
+}
+
+async function mappoolSlotTarget(
+  reader: Reader,
+  slug: string,
+  poolId: string,
+  categoryInput: string,
+  positionInput: number | string,
+): Promise<SlotTarget> {
+  const target = await resolveMappoolSlotTarget(
+    reader,
+    slug,
+    poolId,
+    categoryInput,
+    positionInput,
+  );
+  return {
+    poolId: target.poolId,
+    category: target.category,
+    position: target.position,
+  };
 }
 
 export async function mutateSlotDiscussion(

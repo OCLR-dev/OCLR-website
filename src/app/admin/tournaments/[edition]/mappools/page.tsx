@@ -11,6 +11,7 @@ import {
   mappoolSlotCommentCounts,
   mappoolSlotRecentComments,
 } from "@/lib/mappool-discussion";
+import { mappoolSlotBackupBeatmapIds } from "@/lib/mappool-slot-backups";
 import { mappoolWorkspace } from "@/lib/mappool-reads";
 import { mappoolSuggesterEditorData } from "@/lib/mappool-suggesters";
 import { remotePage } from "@/lib/remote-page";
@@ -42,22 +43,34 @@ async function Issue271Page({
     const poolIds = data.pools.map(({ id }) => id);
     const canReadDiscussion = canRead(grants, "select_mappools", edition);
     const canWriteDiscussion = permits(grants, "select_mappools", edition);
+    const canWriteMappools = permits(grants, "manage_mappools", edition);
     const draftDiscussion =
-      beatmapIds.length && canReadDiscussion
+      poolIds.length && canReadDiscussion
         ? {
             viewerId: actor.osuId,
             writable: canWriteDiscussion,
-            counts: await draftMapCommentCounts(edition, beatmapIds),
-            recent: await draftMapRecentComments(edition, beatmapIds),
+            counts: beatmapIds.length
+              ? await draftMapCommentCounts(edition, beatmapIds)
+              : {},
+            recent: beatmapIds.length
+              ? await draftMapRecentComments(edition, beatmapIds)
+              : {},
           }
         : undefined;
     const slotDiscussion =
-      data.entries.length && canReadDiscussion
+      poolIds.length && canReadDiscussion
         ? {
             viewerId: actor.osuId,
             writable: canWriteDiscussion,
             counts: await mappoolSlotCommentCounts(edition, poolIds),
             recent: await mappoolSlotRecentComments(edition, poolIds),
+          }
+        : undefined;
+    const slotBackups =
+      poolIds.length && canReadDiscussion
+        ? {
+            writable: canWriteMappools,
+            beatmapIds: await mappoolSlotBackupBeatmapIds(edition, poolIds),
           }
         : undefined;
     return (
@@ -73,6 +86,7 @@ async function Issue271Page({
           suggesters={suggesters}
           draftDiscussion={draftDiscussion}
           slotDiscussion={slotDiscussion}
+          slotBackups={slotBackups}
           canConfigureShowcase={await hasCapability(
             actor,
             "configure_tournament",

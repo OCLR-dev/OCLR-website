@@ -20,6 +20,7 @@ import {
   mappoolEvents,
   mappools,
   mappoolEntries,
+  mappoolSlotBackups,
   mappoolSlotComments,
   tournamentStages,
   tournamentRounds,
@@ -40,6 +41,12 @@ import {
   mappoolSlotRecentComments,
 } from "../../src/lib/mappool-discussion";
 import { slotDiscussionKey } from "../../src/lib/mappool-model";
+import { mappoolWorkspace, publicMappools } from "../../src/lib/mappool-reads";
+import {
+  changeMappoolSlotBackups,
+  mappoolSlotBackupBeatmapIds,
+  mappoolSlotBackups as readSlotBackupsService,
+} from "../../src/lib/mappool-slot-backups";
 import { candidateHistory } from "../../src/lib/mappool-history";
 import { mappoolCommand } from "../../src/lib/mappools";
 import { fetchBeatmaps } from "../../src/lib/osu-beatmaps";
@@ -61,6 +68,10 @@ import {
   GET as slotDiscussionGet,
   POST as slotDiscussionPost,
 } from "../../src/app/api/admin/tournaments/[edition]/mappools/pools/[poolId]/slots/[category]/[position]/comments/route";
+import {
+  GET as slotBackupsGet,
+  POST as slotBackupsPost,
+} from "../../src/app/api/admin/tournaments/[edition]/mappools/pools/[poolId]/slots/[category]/[position]/backups/route";
 import {
   candidatePreviewResponse,
   changeMappoolWorkbenchWrite,
@@ -1633,5 +1644,217 @@ describe.skipIf(!url)("private selection collaboration", () => {
     expect(await getRes.json()).toMatchObject([
       { body: "Pool A FM1 should allow comfortable HR" },
     ]);
+  });
+
+  it("supports per-pool planned slot counts, empty-slot comments, and isolated slot backups (#2163, #2164)", async () => {
+    const [stage] = await db()
+      .insert(tournamentStages)
+      .values({ editionSlug: slug, kind: "group" })
+      .returning();
+    const [round] = await db()
+      .insert(tournamentRounds)
+      .values({ editionSlug: slug, stageId: stage.id, name: "Group", position: 1 })
+      .returning();
+    const [pool] = await db()
+      .insert(mappools)
+      .values({ editionSlug: slug, roundId: round.id, name: "Planned Pool" })
+      .returning();
+
+    // #2163: save per-pool mod slot counts and verify persistence in staff workspace
+    const afterPlan = await mappoolCommand(pooler, slug, {
+      action: "pool_slot_counts",
+      poolId: pool.id,
+      expectedVersion: pool.version,
+      plannedSlotCounts: { NM: 6, HD: 0, TB: 1 },
+      confirmed: true,
+    });
+    const plannedPool = afterPlan.pools.find((p) => p.id === pool.id)!;
+    expect(plannedPool.plannedSlotCounts).toEqual({ NM: 6, TB: 1 });
+    expect(afterPlan.entries).toHaveLength(0);
+
+    // #2163: allow Slot comments on planned empty slots (NM2, TB1) and reject out-of-range slots (NM7)
+    await expect(
+      changeMappoolSlotComments(tester, slug, pool.id, "NM", 7, {
+        action: "comment",
+        requestId: randomUUID(),
+        body: "Out of planned range",
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+
+    await changeMappoolSlotComments(tester, slug, pool.id, "NM", 2, {
+      action: "comment",
+      requestId: randomUUID(),
+      body: "Planned empty NM2 note mentioning #76",
+    });
+    expect(
+      await readSlotCommentsService(tester, slug, pool.id, "NM", 2),
+    ).toMatchObject([{ body: "Planned empty NM2 note mentioning #76" }]);
+
+    // #2164: enforce manage_mappools write permission on slot backups (tester/developer read-only)
+    await expect(
+      changeMappoolSlotBackups(tester, slug, pool.id, "NM", 2, {
+        action: "add",
+        beatmap: "76",
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      changeMappoolSlotBackups(developer, slug, pool.id, "NM", 2, {
+        action: "add",
+        beatmap: "76",
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+
+    // #2164: pooler adds backup to planned empty slot NM2, rejects duplicates, keeps official entries untouched
+    const addEmptyResult = await changeMappoolSlotBackups(
+      pooler,
+      slug,
+      pool.id,
+      "NM",
+      2,
+      { action: "add", beatmap: "#76" },
+    );
+    expect(addEmptyResult.added).toBe(1);
+    expect(addEmptyResult.backups).toMatchObject([{ beatmapId: 76 }]);
+    expect(
+      await db()
+        .select()
+        .from(mappoolEntries)
+        .where(eq(mappoolEntries.poolId, pool.id)),
+    ).toHaveLength(0);
+
+    await expect(
+      changeMappoolSlotBackups(pooler, slug, pool.id, "NM", 2, {
+        action: "add",
+        beatmap: "76",
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    // #2164: batch direct add adds new BID and skips duplicate cleanly
+    const batchResult = await changeMappoolSlotBackups(
+      pooler,
+      slug,
+      pool.id,
+      "NM",
+      2,
+      { action: "add_batch", beatmaps: ["76", "https://osu.ppy.sh/beatmaps/77"] },
+    );
+    expect(batchResult.added).toBe(1);
+    expect(batchResult.skipped).toBe(1);
+    expect(batchResult.backups.map((b) => b.beatmapId).sort()).toEqual([76, 77]);
+
+    // #2163 + #2164: fill NM2 with official beatmap 75; existing Slot comments and backups stay attached
+    const [nm2Entry] = await db()
+      .insert(mappoolEntries)
+      .values({
+        poolId: pool.id,
+        beatmapId: 75,
+        category: "NM",
+        position: 2,
+        metadata,
+      })
+      .returning();
+    expect(
+      await readSlotCommentsService(tester, slug, pool.id, "NM", 2),
+    ).toMatchObject([{ body: "Planned empty NM2 note mentioning #76" }]);
+    expect(
+      (await readSlotBackupsService(tester, slug, pool.id, "NM", 2))
+        .map((b) => b.beatmapId)
+        .sort(),
+    ).toEqual([76, 77]);
+    expect(await mappoolSlotBackupBeatmapIds(slug, [pool.id])).toEqual({
+      [slotDiscussionKey(pool.id, "NM", 2)]: expect.arrayContaining([76, 77]),
+    });
+
+    // Public mappool publishes ONLY official entries (never empty planned slots or backups)
+    await db()
+      .update(mappools)
+      .set({ publishedAt: new Date() })
+      .where(eq(mappools.id, pool.id));
+    await db()
+      .update(editionState)
+      .set({ configuration: sql`jsonb_set(configuration, '{published}', 'true'::jsonb)` })
+      .where(eq(editionState.slug, slug));
+    const publicList = await publicMappools(slug);
+    expect(publicList).toHaveLength(1);
+    expect(publicList[0].entries.map((e) => `${e.category}${e.position}`)).toEqual([
+      "NM2",
+    ]);
+    expect(JSON.stringify(publicList)).not.toContain("plannedSlotCounts");
+    expect(nm2Entry.beatmapId).toBe(75);
+
+    // Route GET and POST for backups
+    routeActor = pooler;
+    const postBackupRes = await slotBackupsPost(
+      new Request(
+        `${origin}/api/admin/tournaments/${slug}/mappools/pools/${pool.id}/slots/NM/2/backups`,
+        {
+          method: "POST",
+          headers: { origin, "content-type": "application/json" },
+          body: JSON.stringify({ action: "add", beatmap: "78" }),
+        },
+      ),
+      {
+        params: Promise.resolve({
+          edition: slug,
+          poolId: pool.id,
+          category: "NM",
+          position: "2",
+        }),
+      },
+    );
+    expect(postBackupRes.status).toBe(200);
+    const postedBody = await postBackupRes.json();
+    expect(postedBody.added).toBe(1);
+
+    routeActor = developer;
+    const getBackupRes = await slotBackupsGet(
+      new Request(
+        `${origin}/api/admin/tournaments/${slug}/mappools/pools/${pool.id}/slots/NM/2/backups`,
+      ),
+      {
+        params: Promise.resolve({
+          edition: slug,
+          poolId: pool.id,
+          category: "NM",
+          position: "2",
+        }),
+      },
+    );
+    expect(getBackupRes.status).toBe(200);
+    expect((await getBackupRes.json()).map((b: { beatmapId: number }) => b.beatmapId).sort()).toEqual([
+      76, 77, 78,
+    ]);
+
+    // Remove one backup and verify selection-locked pool rejects backup writes
+    const targetBackupId = postedBody.backups.find(
+      (b: { beatmapId: number }) => b.beatmapId === 78,
+    ).id;
+    await changeMappoolSlotBackups(pooler, slug, pool.id, "NM", 2, {
+      action: "remove",
+      backupId: targetBackupId,
+    });
+    expect(
+      await db()
+        .select()
+        .from(mappoolSlotBackups)
+        .where(eq(mappoolSlotBackups.poolId, pool.id)),
+    ).toHaveLength(2);
+
+    await db()
+      .update(mappools)
+      .set({ selectionLockedAt: new Date() })
+      .where(eq(mappools.id, pool.id));
+    await expect(
+      changeMappoolSlotBackups(pooler, slug, pool.id, "NM", 2, {
+        action: "add",
+        beatmap: "79",
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    const workspace = await mappoolWorkspace(pooler, slug);
+    expect(workspace.pools.find((p) => p.id === pool.id)?.plannedSlotCounts).toEqual({
+      NM: 6,
+      TB: 1,
+    });
   });
 });
