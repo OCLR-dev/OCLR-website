@@ -34,7 +34,6 @@ import { localBrowserUser } from "@/lib/auth/user";
 import { after } from "next/server";
 import { remoteMode } from "@/lib/data-source";
 import { profileBws, profileBwsMany } from "@/lib/bws";
-import { publicRoundRatings } from "@/lib/ratings";
 import { remotePage } from "@/lib/remote-page";
 import { notFound, redirect } from "next/navigation";
 import styles from "./profile.module.css";
@@ -199,7 +198,6 @@ async function ProfileContent({
     competition,
     mapPerformance,
     leaderboard,
-    ratingsByEdition,
     liruCards,
     derivedPp,
     relationships,
@@ -209,31 +207,6 @@ async function ProfileContent({
     participation.length
       ? publicPlayerMra(Number(osuId)).catch(() => null)
       : Promise.resolve(null),
-    Promise.all(
-      selectableEditions.map(async (entry) => {
-        const playerId = Number(osuId);
-        const rows = (await publicRoundRatings(entry.editionSlug))
-          .filter((rating) =>
-            rating.report.players.some((person) => person.userId === playerId),
-          )
-          .map((rating) => ({
-            ...rating,
-            report: {
-              ...rating.report,
-              players: rating.report.players.filter(
-                (person) => person.userId === playerId,
-              ),
-            },
-          }));
-        return [entry.editionSlug, rows] as const;
-      }),
-    ).then(
-      (entries) =>
-        Object.fromEntries(entries) as Record<
-          string,
-          Awaited<ReturnType<typeof publicRoundRatings>>
-        >,
-    ),
     !remoteMode() && process.env.DATABASE_URL
       ? readLiruCollection(data.identity.osuId, tr)
       : null,
@@ -355,7 +328,6 @@ async function ProfileContent({
       mra={mra}
       timelines={timelines}
       allTimeline={allTimeline}
-      ratingsByEdition={ratingsByEdition}
     />
   );
 }
