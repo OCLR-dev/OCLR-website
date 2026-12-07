@@ -244,6 +244,160 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
     </ReadOnlyFields>
   );
 }
+function PoolDangerZone({
+  change,
+  pool,
+  roundName,
+  entries,
+  slotCommentCount,
+  slotBackupCount,
+  hasSlotCounts,
+  onDeleted,
+}: {
+  change: Change;
+  pool: Pool;
+  roundName: string;
+  entries: Entry[];
+  slotCommentCount: number;
+  slotBackupCount: number;
+  hasSlotCounts: boolean;
+  onDeleted: () => void;
+}) {
+  const tr = useAppTranslations();
+  const replayCount = entries.reduce(
+    (sum, entry) => sum + (entry.replayCount ?? 0),
+    0,
+  );
+  const plannedCount = totalPlannedSlotCount(pool.plannedSlotCounts);
+  return (
+    <ReadOnlyFields>
+      <section className="mappool-danger-card" aria-label={tr("Danger zone")}>
+        <div className="mappool-danger-head">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <h4>{tr("Danger zone")}</h4>
+        </div>
+        <div className="mappool-danger-body">
+          <div className="mappool-danger-copy">
+            <p className="mappool-danger-title">{tr("Delete draft mappool")}</p>
+            <p className="muted small">
+              {tr(
+                "Permanently delete this unpublished draft mappool and its pool-specific data. The round, selection workbench candidates, and audit history are preserved.",
+              )}
+            </p>
+          </div>
+          <ConfirmMutation
+            className="secondary destructive-action mappool-danger-btn"
+            destructive
+            label={tr("Delete draft mappool")}
+            confirmLabel={tr("Delete draft mappool")}
+            title={tr("Delete draft mappool “{name}”?", { name: pool.name })}
+            description={tr(
+              "This cannot be undone. Published, locked, or fixture- and result-referenced mappools cannot be deleted.",
+            )}
+            url={change.url}
+            canConfirm={replayCount === 0}
+            payload={{
+              action: "pool_delete",
+              poolId: pool.id,
+              expectedVersion: pool.version,
+              confirmed: true,
+            }}
+            onSuccess={onDeleted}
+          >
+            <div className="mappool-delete-summary">
+              <div className="mappool-delete-target">
+                <span className="mappool-delete-target-label">
+                  {tr("Selected draft mappool")}
+                </span>
+                <strong className="mappool-delete-target-name">
+                  {pool.name}
+                </strong>
+                <span className="muted small">
+                  {roundName} · {tr("Draft")}
+                </span>
+              </div>
+              <div className="mappool-delete-section">
+                <p className="mappool-delete-section-title">
+                  {tr("Content to be removed")}
+                </p>
+                <ul className="mappool-delete-list">
+                  <li>
+                    {entries.length > 0
+                      ? tr("{count} maps in this draft mappool", {
+                          count: entries.length,
+                        })
+                      : tr("Empty draft mappool (0 maps)")}
+                  </li>
+                  <li>
+                    {plannedCount > 0
+                      ? tr(
+                          "Pool settings, planned slot counts ({count}), and saved mappack link",
+                          { count: plannedCount },
+                        )
+                      : tr(
+                          "Pool settings, planned slot counts, and saved mappack link",
+                        )}
+                  </li>
+                  {hasSlotCounts ? (
+                    <>
+                      {slotCommentCount > 0 && (
+                        <li>
+                          {tr("{count} slot comments in this pool", {
+                            count: slotCommentCount,
+                          })}
+                        </li>
+                      )}
+                      {slotBackupCount > 0 && (
+                        <li>
+                          {tr("{count} slot backup maps in this pool", {
+                            count: slotBackupCount,
+                          })}
+                        </li>
+                      )}
+                    </>
+                  ) : (
+                    <li>
+                      {tr(
+                        "Any slot comments and slot backup maps in this pool",
+                      )}
+                    </li>
+                  )}
+                </ul>
+              </div>
+              {replayCount > 0 && (
+                <p role="alert" className="notice error-text">
+                  {tr(
+                    "Remove replay attachments from this draft mappool before deleting it.",
+                  )}
+                </p>
+              )}
+              <p className="mappool-delete-keep">
+                {tr(
+                  "Preserved: Round “{round}”, selection workbench candidates, and audit history.",
+                  { round: roundName },
+                )}
+              </p>
+            </div>
+          </ConfirmMutation>
+        </div>
+      </section>
+    </ReadOnlyFields>
+  );
+}
 function PoolSlotCountsPlanner({
   change,
   pool,
@@ -1215,6 +1369,7 @@ function MappoolEditorContent({
   }, [discussionTargetKey, focusDiscussion]);
   const [feedback, updateFeedback] = useState("");
   const [feedbackFailed, setFeedbackFailed] = useState(false);
+  const [preserveFeedback, setPreserveFeedback] = useState(false);
   function setFeedback(message: string, failed = false) {
     updateFeedback(message);
     setFeedbackFailed(failed);
@@ -1245,8 +1400,10 @@ function MappoolEditorContent({
     previousLocation.poolId !== pool?.id
   ) {
     setPreviousLocation({ fragment, poolId: pool?.id });
-    if (previousLocation.poolId !== pool?.id) resetContext();
-    else if (target) {
+    if (previousLocation.poolId !== pool?.id) {
+      resetContext(preserveFeedback);
+      if (preserveFeedback) setPreserveFeedback(false);
+    } else if (target) {
       setTask("maps");
       setReplayTarget(null);
       setDiscussionTarget(null);
@@ -1432,7 +1589,7 @@ function MappoolEditorContent({
       !pool.lockedAt ||
       stage === "exhibition"),
   );
-  function resetContext() {
+  function resetContext(keepFeedback = false) {
     setReplayTarget(null);
     setDiscussionTarget(null);
     setTask("maps");
@@ -1441,7 +1598,7 @@ function MappoolEditorContent({
     setEditingEntry(null);
     setEditingInitialBeatmapId(undefined);
     setFillingSlot(null);
-    setFeedback("");
+    if (!keepFeedback) setFeedback("");
   }
   function navigate(anchor: string) {
     const next = anchor ? `#${anchor}` : "";
@@ -2874,6 +3031,45 @@ function MappoolEditorContent({
                   entries={poolEntries}
                   onSuccess={() => setFeedback(tr("Pool slot plan saved."))}
                 />
+                {!readOnly && (
+                  <PoolDangerZone
+                    key={`${pool.id}-danger-${pool.version}`}
+                    change={change}
+                    pool={pool}
+                    roundName={round?.name ?? pool.name}
+                    entries={poolEntries}
+                    hasSlotCounts={Boolean(slotDiscussion || slotBackups)}
+                    slotCommentCount={Object.entries({
+                      ...slotDiscussion?.counts,
+                      ...slotDiscussionCounts,
+                    }).reduce(
+                      (sum, [key, count]) =>
+                        key.startsWith(`${pool.id}:`) ? sum + count : sum,
+                      0,
+                    )}
+                    slotBackupCount={Object.entries({
+                      ...slotBackups?.beatmapIds,
+                      ...slotBackupIdsState,
+                    }).reduce(
+                      (sum, [key, ids]) =>
+                        key.startsWith(`${pool.id}:`) ? sum + ids.length : sum,
+                      0,
+                    )}
+                    onDeleted={() => {
+                      const remainingPool = pools.find(
+                        (item) => item.id !== pool.id,
+                      );
+                      setPreserveFeedback(true);
+                      setFallbackStage(stage);
+                      setFallbackRound(round?.id ?? "");
+                      resetContext(true);
+                      setFeedback(tr("Draft mappool deleted."));
+                      navigate(
+                        remainingPool ? poolAnchor(remainingPool.id) : "",
+                      );
+                    }}
+                  />
+                )}
               </div>
             )}
           </div>

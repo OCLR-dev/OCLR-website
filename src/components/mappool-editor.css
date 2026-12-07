@@ -2399,10 +2399,173 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   transform: none;
 }
 
+.mappool-danger-card {
+  border: 1px solid var(--mp-err-border);
+  border-radius: 0.82rem;
+  background: color-mix(in srgb, var(--mp-err-fill) 36%, var(--site-surface));
+  overflow: hidden;
+}
+
+.mappool-danger-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.72rem 1rem;
+  border-bottom: 1px solid var(--mp-err-border);
+  background: var(--mp-err-fill);
+  color: var(--mp-err-ink);
+}
+
+.mappool-danger-head h4 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--mp-err-ink);
+}
+
+.mappool-danger-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  padding: 1rem;
+}
+
+.mappool-danger-copy {
+  display: grid;
+  gap: 0.25rem;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.mappool-danger-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.mappool-danger-copy p:last-child {
+  margin: 0;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  button.mappool-danger-btn {
+  height: 36px;
+  min-height: 36px;
+  min-block-size: 36px;
+  padding: 0 1rem;
+  border-radius: 0.56rem;
+  border: 1px solid var(--mp-err-border);
+  background: var(--mp-err-fill);
+  color: var(--mp-err-ink);
+  font-size: 0.82rem;
+  font-weight: 750;
+  box-shadow: none;
+  transform: none;
+  flex-shrink: 0;
+}
+
+.themed-site.private-site
+  .mappool-workbench
+  button.mappool-danger-btn:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--site-danger, #be2640);
+  background: var(--site-danger, #be2640);
+  color: #ffffff;
+  transform: none;
+}
+
+html[data-theme="dark"]
+  .themed-site.private-site
+  .mappool-workbench
+  button.mappool-danger-btn:is(:hover, :focus-visible):not(:disabled) {
+  border-color: #d93b56;
+  background: #c42843;
+  color: #ffffff;
+}
+
+.mappool-delete-summary {
+  display: grid;
+  gap: 0.72rem;
+}
+
+.mappool-delete-target {
+  display: grid;
+  gap: 0.16rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 0.62rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+}
+
+.mappool-delete-target-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--site-muted);
+}
+
+.mappool-delete-target-name {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--site-foreground);
+  overflow-wrap: anywhere;
+}
+
+.mappool-delete-section {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.mappool-delete-section-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.mappool-delete-list {
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--site-secondary-text, var(--site-foreground));
+}
+
+.mappool-delete-keep {
+  margin: 0;
+  padding: 0.58rem 0.75rem;
+  border-radius: 0.56rem;
+  border: 1px solid var(--site-border);
+  background: color-mix(in srgb, var(--site-raised) 65%, var(--site-surface));
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--site-muted);
+}
+
+[data-appearance="retro-arcade"] .mappool-danger-card,
+[data-appearance="retro-arcade"] .mappool-delete-target,
+[data-appearance="retro-arcade"] .mappool-delete-keep {
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .mappool-danger-card {
+    border: 1px solid CanvasText;
+  }
+}
+
 @media (pointer: coarse) {
   .themed-site.private-site
     .mappool-workbench
-    button.mappool-settings-save-btn {
+    button.mappool-settings-save-btn,
+  .themed-site.private-site
+    .mappool-workbench
+    button.mappool-danger-btn {
     height: 44px;
     min-height: 44px;
     min-block-size: 44px;

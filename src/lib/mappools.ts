@@ -9,6 +9,8 @@ import {
   mappoolReplays,
   mappoolShowcaseAccess,
   mappoolShowcaseRecordings,
+  mappoolSlotBackups,
+  mappoolSlotComments,
   mappools,
   resultRevisions,
   refereeRoundKeyRules,
@@ -21,6 +23,7 @@ import type { z } from "zod";
 import { assertOperationalEdition } from "./archive-guard";
 import type { User } from "./auth/sessions";
 import { assertCapability } from "./auth/staff";
+import { removeCachedBeatmapPackage } from "./beatmap-cache-storage";
 import { getEdition } from "./content";
 import { queueMappoolNotice } from "./discord-mappool-queue";
 import { resolveHistoricalPool } from "./exhibition-pools";
@@ -118,6 +121,7 @@ export async function mappoolCommand(
     snapshot: BeatmapSnapshot;
   }> = [];
   const refreshedEntries = new Map<string, BeatmapSnapshot>();
+  let obsoleteBeatmapCaches: string[] = [];
   if (c.action === "history_import") {
     const [target] = await db()
       .select({ pool: mappools, stage: tournamentStages.kind })
@@ -513,6 +517,104 @@ export async function mappoolCommand(
           409,
           "This pool changed. Refresh before confirming.",
         );
+      if (c.action === "pool_delete") {
+        if (pool.publishedAt)
+          throw new HttpError(409, "Published mappools cannot be deleted.");
+        if (pool.lockedAt || pool.selectionLockedAt)
+          throw new HttpError(409, "Locked mappools cannot be deleted.");
+        const [fixtureRef] = await tx
+          .select({ id: fixtures.id })
+          .from(fixtures)
+          .where(eq(fixtures.mappoolId, pool.id))
+          .limit(1);
+        if (fixtureRef)
+          throw new HttpError(
+            409,
+            "This mappool is referenced by a fixture and cannot be deleted.",
+          );
+        const [resultRef] = await tx
+          .select({ fixtureId: resultRevisions.fixtureId })
+          .from(resultRevisions)
+          .innerJoin(fixtures, eq(fixtures.id, resultRevisions.fixtureId))
+          .where(
+            and(
+              eq(fixtures.editionSlug, slug),
+              sql`${resultRevisions.proposal}->'poolSnapshot'->>'poolId' = ${pool.id}`,
+            ),
+          )
+          .limit(1);
+        if (resultRef)
+          throw new HttpError(
+            409,
+            "This mappool is referenced by a match result and cannot be deleted.",
+          );
+        const entries = await tx
+          .select()
+          .from(mappoolEntries)
+          .where(eq(mappoolEntries.poolId, pool.id))
+          .orderBy(mappoolEntries.category, mappoolEntries.position);
+        const entryIds = entries.map((entry) => entry.id);
+        if (entryIds.length) {
+          const [replayRef] = await tx
+            .select({ id: mappoolReplays.id })
+            .from(mappoolReplays)
+            .where(inArray(mappoolReplays.entryId, entryIds))
+            .limit(1);
+          if (replayRef)
+            throw new HttpError(
+              409,
+              "Remove replay attachments from this draft mappool before deleting it.",
+            );
+          const cachedRows = await tx
+            .select({ fileKey: mappoolBeatmapCache.fileKey })
+            .from(mappoolBeatmapCache)
+            .where(inArray(mappoolBeatmapCache.entryId, entryIds));
+          obsoleteBeatmapCaches = cachedRows.map((row) => row.fileKey);
+        }
+        const [{ count: slotCommentCount }] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(mappoolSlotComments)
+          .where(
+            and(
+              eq(mappoolSlotComments.editionSlug, slug),
+              eq(mappoolSlotComments.poolId, pool.id),
+            ),
+          );
+        const [{ count: slotBackupCount }] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(mappoolSlotBackups)
+          .where(
+            and(
+              eq(mappoolSlotBackups.editionSlug, slug),
+              eq(mappoolSlotBackups.poolId, pool.id),
+            ),
+          );
+        // Detach existing audit rows from the live pool FK while retaining every audit record.
+        await tx
+          .update(mappoolEvents)
+          .set({ poolId: null })
+          .where(eq(mappoolEvents.poolId, pool.id));
+        if (entryIds.length)
+          await tx
+            .delete(mappoolEntries)
+            .where(eq(mappoolEntries.poolId, pool.id));
+        await tx.delete(mappools).where(eq(mappools.id, pool.id));
+        await tx.insert(mappoolEvents).values({
+          editionSlug: slug,
+          actorId: actor.osuId,
+          action: "pool_delete",
+          before: {
+            pool,
+            entries,
+            slotCommentCount,
+            slotBackupCount,
+          },
+          // This existing event store requires an after object. An explicit
+          // tombstone keeps the stable entity ID without inventing a live row.
+          after: { id: pool.id, deleted: true },
+        });
+        return;
+      }
       if (c.action === "pool_mappack") {
         if (pool.mappackUrl === c.mappackUrl) return;
         await tx
@@ -1071,12 +1173,27 @@ export async function mappoolCommand(
         409,
         "This round gained dependent records. Refresh and handle its dependencies before deleting.",
       );
+    if (
+      c.action === "pool_delete" &&
+      (cause as { code?: string })?.code === "23503"
+    )
+      throw new HttpError(
+        409,
+        "This mappool gained dependent records. Refresh and handle its dependencies before deleting.",
+      );
     if ((cause as { code?: string })?.code === "23505")
       throw new HttpError(
         409,
         "This round position, pool name or map slot already exists. Refresh and choose another.",
       );
     throw error;
+  }
+  if (obsoleteBeatmapCaches.length) {
+    await Promise.all(
+      obsoleteBeatmapCaches.map((fileKey) =>
+        removeCachedBeatmapPackage(fileKey).catch(() => {}),
+      ),
+    );
   }
   return mappoolWorkspace(actor, slug);
 }

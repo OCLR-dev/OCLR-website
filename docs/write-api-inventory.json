@@ -439,6 +439,7 @@
           "round_edit",
           "round_delete",
           "pool_create",
+          "pool_delete",
           "pool_settings",
           "pool_slot_counts",
           "pool_publish",

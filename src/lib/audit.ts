@@ -107,8 +107,22 @@ const projection = sql`
     jsonb_build_object('status', e.from_status), jsonb_build_object('status', e.to_status), jsonb_build_object('reason', e.reason, 'attempt', e.attempt, 'registrationSource', COALESCE(past.snapshot->>'source', r.source), 'osuId', r.user_id, 'configurationVersion', COALESCE(past.snapshot->'configurationVersion', to_jsonb(r.configuration_version))), e.created_at
   FROM registration_events e JOIN registrations r ON r.id=e.registration_id LEFT JOIN registration_attempts past ON past.registration_id=r.id AND past.attempt=e.attempt
   UNION ALL
-  SELECT 'mappool', id, edition_slug, actor_id, action, 'mappools', CASE WHEN pool_id IS NULL THEN 'round' ELSE 'mappool' END,
-    COALESCE(pool_id::text, after->>'id', edition_slug), before, after, jsonb_build_object('reason', reason), created_at FROM mappool_events
+  SELECT 'mappool', id, edition_slug, actor_id, action, 'mappools',
+    CASE
+      WHEN pool_id IS NOT NULL
+        OR action LIKE 'pool_%'
+        OR action LIKE 'entry_%'
+        OR action LIKE 'batch_%'
+        OR action LIKE 'history_%'
+        OR action = 'reorder'
+        OR action LIKE 'slot_%'
+        OR action LIKE 'replay_%'
+        OR action LIKE 'beatmap_cache_%'
+      THEN 'mappool'
+      ELSE 'round'
+    END,
+    COALESCE(pool_id::text, after->>'id', after->'pool'->>'id', before->'pool'->>'id', edition_slug),
+    before, after, jsonb_build_object('reason', reason), created_at FROM mappool_events
   UNION ALL
   SELECT 'staff', id, edition_slug, actor_id, 'staff_' || action, 'staff', 'staff assignment', grant_id::text,
     before, after, jsonb_build_object('targetOsuId', target_id, 'role', role, 'reason', reason), created_at FROM staff_role_events
