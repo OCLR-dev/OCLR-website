@@ -6,7 +6,11 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { contrastInk } from "@/lib/color-contrast";
 import { modColors } from "@/lib/mod-colors";
-import { classColorVars, type PlayerClass } from "@/lib/player-class";
+import {
+  classColorVars,
+  type PlayerClass,
+  type PlayerClassIndices,
+} from "@/lib/player-class";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import {
   APPEARANCE_STOPS,
@@ -140,6 +144,8 @@ export type PlayerRankCardData = {
   /** 0-1 position of each stat, keyed by the stat name. */
   statPositions: Record<RankStatKey, number | null>;
   classification: PlayerClass | null;
+  /** Midrank ERA/DRA/RWS indices drawn by the class badge bars. */
+  classIndices: PlayerClassIndices | null;
   avatarUrl: string | null;
   coverUrl: string | null;
 };

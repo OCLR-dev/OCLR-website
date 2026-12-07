@@ -3,3 +3,59 @@
 .page.page {
   padding-block-start: 0;
 }
+
+/* The display switch sits on the title row, pushed to the trailing edge. */
+.headingView {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.page :global(.page-heading-title) {
+  flex-wrap: wrap;
+}
+
+/* The description and the player/edition/map counts share one compact line
+   under the title, so this page keeps the heading tighter than the default
+   rhythm and gives the subtitle the full content width. */
+.performance :global(.page-heading-title) {
+  margin-bottom: 0.5rem;
+}
+
+.performance :global(.page-heading) {
+  margin-bottom: 1rem;
+}
+
+:global(html[data-appearance]) .page.page.performance :global(.page-heading) > p:has(> .summary) {
+  margin: 0;
+  max-width: none;
+}
+
+/* The description and the statistics are separate fields: the description
+   stays left, the statistics sit against the trailing edge. */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 1.5rem;
+  row-gap: 0.25rem;
+  width: 100%;
+}
+
+.summaryStats {
+  margin-left: auto;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .headingView {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .headingView button {
+    flex: 1;
+  }
+}

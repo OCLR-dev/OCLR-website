@@ -29,6 +29,8 @@
   scrollbar-width: thin;
 }
 
+/* The default view starts compact only when the board reaches this width;
+   keep it in sync with COMPACT_TABLE_MIN_WIDTH_REM in the component. */
 .table {
   width: 100%;
   min-width: 75rem;
@@ -71,6 +73,10 @@
   text-align: left;
 }
 
+.table :is(th, td)[data-align="center"] {
+  text-align: center;
+}
+
 .table thead th {
   padding-block: 0;
   text-align: left;
@@ -96,9 +102,66 @@
   border-bottom: 0;
 }
 
-.table td[data-active] {
+.table td[data-active]:not(:where([data-special-value])) {
   color: var(--site-accent-strong);
   font-weight: 700;
+}
+
+/* Compact MRA cells reuse the class-coloured, flowing cell from match details. */
+.table td.mraCell {
+  text-align: center;
+}
+
+.table td.mraCell[data-category] {
+  color: #fff;
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--mra-class-start, var(--site-raised)) 0%,
+    var(--mra-class-end, var(--site-raised)) 25%,
+    var(--mra-class-start, var(--site-raised)) 50%
+  );
+  background-size: 400% 400%;
+  animation: mra-class-flow 10s linear infinite;
+}
+
+.table td.mraCell[data-category="BC"] {
+  color: #000;
+}
+
+.table td.mraCell .mraValue {
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* Zero values use the same muted ink as zero counts in match details. */
+.table td[data-zero="true"],
+.table td.mraCell[data-category][data-zero="true"] {
+  color: light-dark(#6b7280, #7d8291);
+}
+
+/* Podium counts keep the medal colours used by the career cards. */
+.table td[data-trophy] {
+  color: light-dark(
+    color-mix(in srgb, var(--trophy-ink) 70%, #000),
+    var(--trophy-ink)
+  );
+  font-weight: 800;
+}
+
+@keyframes mra-class-flow {
+  from {
+    background-position: 100% 100%;
+  }
+  to {
+    background-position: 33.3333333333% 33.3333333333%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table td.mraCell[data-category] {
+    animation: none;
+  }
 }
 
 .table .rankCell {
@@ -123,9 +186,10 @@
 }
 
 .playerLink {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.5rem;
+  column-gap: 0.5rem;
   min-width: 0;
   min-height: 2rem;
   color: var(--site-foreground);
@@ -133,14 +197,26 @@
   font-weight: 600;
 }
 
-.playerLink > span {
+.playerLink .playerName {
+  grid-column: 2;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.playerLink .playerMeta {
+  grid-column: 2;
+  margin-top: 0.1rem;
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 .playerLink :global(.avatar) {
-  flex: none;
+  grid-row: 1 / span 2;
   width: 2rem;
   height: 2rem;
   border-radius: 0.5rem;
@@ -182,6 +258,15 @@
 
 :global(.themed-site) .board .table thead th.playerCell > button.tableSort {
   justify-content: flex-start;
+}
+
+:global(.themed-site)
+  .board
+  .table
+  thead
+  th[data-align="center"]
+  > button.tableSort {
+  justify-content: center;
 }
 
 :global(.themed-site)

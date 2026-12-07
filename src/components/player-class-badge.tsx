@@ -1,6 +1,6 @@
 "use client";
 import {
-  useEffect,
+  useCallback,
   useId,
   useLayoutEffect,
   useRef,
@@ -8,9 +8,12 @@ import {
   type CSSProperties,
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { classColorVars, type PlayerClass } from "@/lib/player-class";
+import {
+  classColorVars,
+  type PlayerClass,
+  type PlayerClassIndices,
+} from "@/lib/player-class";
 import { RATING_COLORS } from "@/lib/rating-colors";
-import type { PlayerRating } from "@/lib/yumu-rating";
 import {
   playerClassCategoryDescriptions,
   playerClassLabels,
@@ -55,7 +58,7 @@ export function PlayerClassBadge({
   showNotes = true,
 }: {
   classification: PlayerClass | null;
-  indices?: PlayerRating;
+  indices?: PlayerClassIndices;
   showNotes?: boolean;
 }) {
   const tr = useAppTranslations();
@@ -63,38 +66,50 @@ export function PlayerClassBadge({
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const hideTimer = useRef<number | null>(null);
+  // Whether the pointer (not a click or the keyboard) opened the card, so
+  // pointer movement should close it again.
+  const hoverOpened = useRef(false);
   const [open, setOpen] = useState(false);
 
-  const cancelHide = () => {
-    if (hideTimer.current === null) return;
-    window.clearTimeout(hideTimer.current);
-    hideTimer.current = null;
-  };
-
   const showExplanation = () => {
-    cancelHide();
+    hoverOpened.current = true;
     const note = panel.current;
     if (!note || note.matches(":popover-open")) return;
     note.showPopover();
   };
 
-  const scheduleHide = () => {
-    cancelHide();
-    hideTimer.current = window.setTimeout(() => {
-      hideTimer.current = null;
-      const active = document.activeElement;
-      if (active instanceof Node && panel.current?.contains(active)) return;
-      if (panel.current?.matches(":popover-open")) panel.current.hidePopover();
-    }, 140);
-  };
+  const hideExplanation = useCallback(() => {
+    const note = panel.current;
+    if (!note || !note.matches(":popover-open")) return;
+    // Keyboard focus inside the card keeps it open while the pointer leaves.
+    const active = document.activeElement;
+    if (active instanceof Node && note.contains(active)) return;
+    note.hidePopover();
+  }, []);
 
-  useEffect(
-    () => () => {
-      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
-    },
-    [],
-  );
+  // The hover region is a 品 shape: the badge, the 6px gap under or over it
+  // (badge width only), and the card. Keeping the pointer anywhere in it
+  // leaves the card open.
+  const pointerInRegion = useCallback((x: number, y: number) => {
+    const button = trigger.current;
+    const note = panel.current;
+    if (!button || !note) return false;
+    const anchor = button.getBoundingClientRect();
+    const card = note.getBoundingClientRect();
+    const inRect = (rect: DOMRect) =>
+      x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    if (inRect(anchor) || inRect(card)) return true;
+    const cardBelow = card.top >= anchor.bottom;
+    // A one-pixel slack bridges integer pointer coordinates and fractional
+    // layout boundaries while crossing the gap.
+    const slack = 1;
+    return (
+      x >= anchor.left - slack &&
+      x <= anchor.right + slack &&
+      y >= (cardBelow ? anchor.bottom : card.bottom) - slack &&
+      y <= (cardBelow ? card.top : anchor.top) + slack
+    );
+  }, []);
 
   useLayoutEffect(() => {
     const button = trigger.current;
@@ -105,7 +120,6 @@ export function PlayerClassBadge({
     const position = (event?: Event) => {
       if (event?.target instanceof Node && note.contains(event.target)) return;
       const inset = 12;
-      const gap = 6;
       const left = (viewport?.offsetLeft ?? 0) + inset;
       const top = (viewport?.offsetTop ?? 0) + inset;
       const right =
@@ -116,30 +130,63 @@ export function PlayerClassBadge({
       note.style.maxWidth = `${Math.max(0, right - left)}px`;
       note.style.maxHeight = `${Math.max(0, bottom - top)}px`;
       const anchor = button.getBoundingClientRect();
+      const gap = 6;
       const above = Math.min(bottom, Math.max(top, anchor.top - gap));
       const below = Math.max(top, Math.min(bottom, anchor.bottom + gap));
       const roomAbove = above - top;
       const roomBelow = bottom - below;
       const openAbove = roomBelow < note.offsetHeight && roomAbove > roomBelow;
       note.style.maxHeight = `${Math.max(0, openAbove ? roomAbove : roomBelow)}px`;
-      note.style.left = `${Math.max(left, Math.min(anchor.left, right - note.offsetWidth))}px`;
+      // Keep the card centred on its badge, then nudge it back inside the
+      // viewport when the badge sits near an edge.
+      note.style.left = `${Math.max(
+        left,
+        Math.min(
+          anchor.left + (anchor.width - note.offsetWidth) / 2,
+          right - note.offsetWidth,
+        ),
+      )}px`;
       note.style.top = `${openAbove ? above - note.offsetHeight : below}px`;
       note.dataset.positioned = "";
     };
 
+    // Native light dismiss covers most cases, but touch browsers can keep the
+    // popover open after a tap outside it. Close it explicitly for pointer
+    // taps anywhere outside the badge and the card.
+    const dismissOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (note.contains(target) || button.contains(target)) return;
+      if (note.matches(":popover-open")) note.hidePopover();
+    };
+
+    // Close a hover-opened card as soon as the pointer leaves the 品 region.
+    // pointermove covers leaving the gap sideways, where the wrapper no longer
+    // emits a pointerleave.
+    const trackPointer = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      if (!hoverOpened.current) return;
+      if (pointerInRegion(event.clientX, event.clientY)) return;
+      hideExplanation();
+    };
+
     position();
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("pointermove", trackPointer, true);
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
     viewport?.addEventListener("resize", position);
     viewport?.addEventListener("scroll", position);
     return () => {
       delete note.dataset.positioned;
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("pointermove", trackPointer, true);
       window.removeEventListener("resize", position);
       window.removeEventListener("scroll", position, true);
       viewport?.removeEventListener("resize", position);
       viewport?.removeEventListener("scroll", position);
     };
-  }, [open]);
+  }, [open, hideExplanation, pointerInRegion]);
 
   if (!classification)
     return <span className="small">{tr("Insufficient comparison data")}</span>;
@@ -173,8 +220,12 @@ export function PlayerClassBadge({
           showExplanation();
       }}
       onPointerLeave={(event) => {
-        if (event.pointerType === "mouse" || event.pointerType === "pen")
-          scheduleHide();
+        if (event.pointerType !== "mouse" && event.pointerType !== "pen")
+          return;
+        // The badge's own box ends at the gap, so moving toward the card
+        // leaves the wrapper while still inside the hover region.
+        if (pointerInRegion(event.clientX, event.clientY)) return;
+        hideExplanation();
       }}
     >
       <button
@@ -186,7 +237,6 @@ export function PlayerClassBadge({
         className={styles.badge}
         data-category={classification.category}
         style={color}
-        onPointerEnter={cancelHide}
       >
         {label}
       </button>
@@ -198,14 +248,11 @@ export function PlayerClassBadge({
         tabIndex={0}
         aria-label={explanationTitle}
         className={styles.explanation}
-        onPointerEnter={cancelHide}
-        onPointerLeave={(event) => {
-          if (event.pointerType === "mouse" || event.pointerType === "pen")
-            scheduleHide();
+        onToggle={(event) => {
+          const isOpen = event.currentTarget.matches(":popover-open");
+          if (!isOpen) hoverOpened.current = false;
+          setOpen(isOpen);
         }}
-        onToggle={(event) =>
-          setOpen(event.currentTarget.matches(":popover-open"))
-        }
       >
         <p className={styles.explanationTitle}>{explanationTitle}</p>
         <p className={styles.explanationNote}>

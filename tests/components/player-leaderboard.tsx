@@ -42,6 +42,7 @@ const players: PlayerRankCardData[] = [3, 2, 1].map((mra, index) => ({
   mraPosition: 0.5,
   statPositions,
   classification: null,
+  classIndices: null,
   avatarUrl: null,
   coverUrl: null,
 }));

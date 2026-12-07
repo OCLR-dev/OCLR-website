@@ -222,7 +222,7 @@ function MapResultSummary({
                           width: `${teamIndex === 0 ? homePct : 100 - homePct}%`,
                         }}
                       >
-                        {teamIndex !== higherTotalSide &&
+                        {teamIndex === higherTotalSide &&
                           marginLabel !== null && (
                             <span
                               className={styles.marginPill}

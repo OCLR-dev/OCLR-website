@@ -10997,6 +10997,27 @@
               "pp": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
               "mra": { "type": "number" },
               "rws": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+              "eraIndex": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "null" },
+                  { "type": "number" }
+                ]
+              },
+              "draIndex": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "null" },
+                  { "type": "number" }
+                ]
+              },
+              "rwsIndex": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "null" },
+                  { "type": "number" }
+                ]
+              },
               "classification": { "$ref": "#/$defs/Read4865ae5d1135" },
               "wins": { "type": "number" },
               "losses": { "type": "number" },

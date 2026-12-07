@@ -3379,6 +3379,9 @@ export const playerLeaderboardRows = pgTable(
     team: text("team"),
     mra: doublePrecision("mra").notNull(),
     rws: doublePrecision("rws"),
+    eraIndex: doublePrecision("era_index"),
+    draIndex: doublePrecision("dra_index"),
+    rwsIndex: doublePrecision("rws_index"),
     classCategory:
       text("class_category").$type<import("@/lib/player-class").BaseClass>(),
     classCode:
@@ -3405,6 +3408,12 @@ export const playerLeaderboardRows = pgTable(
     check(
       "player_leaderboard_row_class",
       sql`(${t.classCategory} IS NULL) = (${t.classCode} IS NULL)`,
+    ),
+    check(
+      "player_leaderboard_row_indices",
+      sql`(${t.eraIndex} IS NULL OR (${t.eraIndex} >= 0 AND ${t.eraIndex} <= 1))
+        AND (${t.draIndex} IS NULL OR (${t.draIndex} >= 0 AND ${t.draIndex} <= 1))
+        AND (${t.rwsIndex} IS NULL OR (${t.rwsIndex} >= 0 AND ${t.rwsIndex} <= 1))`,
     ),
   ],
 );

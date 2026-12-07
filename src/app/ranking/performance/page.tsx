@@ -4,7 +4,11 @@ import {
   type PlayerRankCardData,
   type RankStatKey,
 } from "@/components/player-rank-card";
-import { PlayerLeaderboardCards } from "@/components/player-leaderboard-cards";
+import {
+  LeaderboardViewProvider,
+  LeaderboardViewToggle,
+  PlayerLeaderboardCards,
+} from "@/components/player-leaderboard-cards";
 import { RankingContext } from "@/components/ranking-context";
 import { getAppTranslations } from "@/i18n/server";
 import {
@@ -70,6 +74,15 @@ function positionsFor(
   return positions;
 }
 
+/** Saved rows from older backends omit all three indices. */
+function hasClassIndices(row: PlayerLeaderboardRow) {
+  return (
+    row.eraIndex !== undefined ||
+    row.draIndex !== undefined ||
+    row.rwsIndex !== undefined
+  );
+}
+
 /** Build the card props for every ranked row, using the bulk saved artwork. */
 async function rankCards(
   rows: PlayerLeaderboardRow[],
@@ -115,6 +128,13 @@ async function rankCards(
       mraPosition: mraPositions.get(row.osuId) ?? 0.5,
       statPositions,
       classification: row.classification,
+      classIndices: hasClassIndices(row)
+        ? {
+            eraIndex: row.eraIndex ?? null,
+            draIndex: row.draIndex ?? null,
+            rwsIndex: row.rwsIndex ?? null,
+          }
+        : null,
       avatarUrl: saved?.avatarUrl ?? null,
       coverUrl: saved?.coverUrl ?? null,
     };
@@ -135,64 +155,79 @@ async function LeaderboardContent() {
   const tr = await getAppTranslations();
   const data = await playerLeaderboard();
   const cards = await rankCards(data.players, data.art);
-  return (
-    <div className={`container page ${styles.page}`}>
-      <RankingContext />
-      <PageHeading
-        title={tr("Player leaderboard")}
-        info={
-          <InfoHint label={tr("Explanation")}>
-            <p className="muted small">
-              {tr(
-                "MRA v4 compares each score with a guidance score built from the map's average combo and accuracy plus its verified maximum combo. Score v2 maps use their average counted score instead. EZ scores use the edition EZ multiplier, defaulting to 1.5 when unset; no other mod bonus is applied. Maps without a maximum combo are excluded unless they are Score v2.",
-              )}
-            </p>
-            <p className="muted small">
-              {tr(
-                "Player type is calculated from a player's career DRA, ERA and RWS percentile ranks. Participation is a player's counted maps divided by their team's maps.",
-              )}
-            </p>
-            <p className="muted small">
-              {tr(
-                "PP is the player's latest published osu! pp. Wins, losses, appearances and participation are counted per map.",
-              )}
-            </p>
-          </InfoHint>
-        }
-      >
-        {tr(
-          "Career YumuRating MRA v4 ranking built from published match statistics.",
-        )}
-      </PageHeading>
-      {data.state === "ready" && (
-        <p className="muted small">
-          {tr("{value0} players · {value1} editions · {value2} maps", {
+  const description = tr(
+    "Career YumuRating MRA v4 ranking built from published match statistics.",
+  );
+  const stats =
+    data.state === "ready"
+      ? [
+          tr("{value0} players · {value1} editions · {value2} maps", {
             value0: data.players.length,
             value1: data.editions,
             value2: data.maps,
-          })}
-          {data.skippedMaps > 0 &&
-            ` · ${tr("{value0} maps skipped for missing maximum combo", {
-              value0: data.skippedMaps,
-            })}`}
-        </p>
-      )}
-      {data.state === "pending" ? (
-        <EmptyState title={tr("Leaderboard calculation pending")}>
-          {tr(
-            "The leaderboard is calculated in the background. Please check again shortly.",
-          )}
-        </EmptyState>
-      ) : data.players.length ? (
-        <PlayerLeaderboardCards players={cards} />
-      ) : (
-        <EmptyState title={tr("No player statistics yet")}>
-          {tr(
-            "The leaderboard appears after a season publishes its match statistics.",
-          )}
-        </EmptyState>
-      )}
-    </div>
+          }),
+          ...(data.skippedMaps > 0
+            ? [
+                tr("{value0} maps skipped for missing maximum combo", {
+                  value0: data.skippedMaps,
+                }),
+              ]
+            : []),
+        ].join(" · ")
+      : "";
+  return (
+    <LeaderboardViewProvider>
+      <div className={`container page ${styles.page} ${styles.performance}`}>
+        <RankingContext />
+        <PageHeading
+          title={tr("Player leaderboard")}
+          info={
+            <>
+              <InfoHint label={tr("Explanation")}>
+                <p className="muted small">
+                  {tr(
+                    "MRA v4 compares each score with a guidance score built from the map's average combo and accuracy plus its verified maximum combo. Score v2 maps use their average counted score instead. EZ scores use the edition EZ multiplier, defaulting to 1.5 when unset; no other mod bonus is applied. Maps without a maximum combo are excluded unless they are Score v2.",
+                  )}
+                </p>
+                <p className="muted small">
+                  {tr(
+                    "Player type is calculated from a player's career DRA, ERA and RWS percentile ranks. Participation is a player's counted maps divided by their team's maps.",
+                  )}
+                </p>
+                <p className="muted small">
+                  {tr(
+                    "PP is the player's latest published osu! pp. Wins, losses, appearances and participation are counted per map.",
+                  )}
+                </p>
+              </InfoHint>
+              {data.state === "ready" && data.players.length > 0 && (
+                <LeaderboardViewToggle className={styles.headingView} />
+              )}
+            </>
+          }
+        >
+          <span className={`small ${styles.summary}`}>
+            <span>{description}</span>
+            {stats && <span className={styles.summaryStats}>{stats}</span>}
+          </span>
+        </PageHeading>
+        {data.state === "pending" ? (
+          <EmptyState title={tr("Leaderboard calculation pending")}>
+            {tr(
+              "The leaderboard is calculated in the background. Please check again shortly.",
+            )}
+          </EmptyState>
+        ) : data.players.length ? (
+          <PlayerLeaderboardCards players={cards} centerStatsFromType />
+        ) : (
+          <EmptyState title={tr("No player statistics yet")}>
+            {tr(
+              "The leaderboard appears after a season publishes its match statistics.",
+            )}
+          </EmptyState>
+        )}
+      </div>
+    </LeaderboardViewProvider>
   );
 }
 

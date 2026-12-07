@@ -214,6 +214,9 @@ retain the prior public-score compatibility calculation until upgraded. A remote
 frontend needs no local DB. Contract **1.35.0** adds `GET /api/v1/rankings/career`
 and `GET /api/v1/rankings/beatmap`. The career and beatmap pages show pending
 with earlier backends. The worker requires an operator database for calculation and writes.
+Contract **1.60.0** adds optional `eraIndex`, `draIndex` and `rwsIndex` to each
+saved performance row for the class badge bars; earlier rows remain readable
+without them.
 
 All seasons share these readers and the job. Costly player profiles are no longer
 automatically prefetched from directory/ranking/roster links; clicking and edition
