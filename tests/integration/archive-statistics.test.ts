@@ -42,6 +42,9 @@ import { extendedSchemas } from "../../src/lib/extended-read-resources";
 import { readApiRoute } from "../../src/lib/read-api";
 import { archiveSeasonSeries } from "../../src/lib/season-series-source";
 import { rateSeasonSeries } from "../../src/lib/season-series-model";
+vi.mock("@/data/beatmap-max-combos.json", () => ({
+  default: { combos: { "10001": 1000, "10002": 1000 } },
+}));
 const origin = "https://oclr.example.test";
 vi.mock("../../src/lib/auth/user", async (original) => ({
   ...(await original<typeof import("../../src/lib/auth/user")>()),
@@ -322,7 +325,8 @@ describe.skipIf(!url)("historical statistics transactions", () => {
       status: e.status,
       timeZone: e.timeZone,
       branding: e.branding,
-      ezScoreMultiplier: 1.5,
+      // MRA v4 already uses 1.5 when the edition has no saved multiplier.
+      ezScoreMultiplier: 2,
     });
     const after = await publicArchiveStatistics("s7", "one");
     const original = before.plays.find((p) => p.mods.includes("EZ"))!;
@@ -331,10 +335,10 @@ describe.skipIf(!url)("historical statistics transactions", () => {
     )!;
     expect(changed).toMatchObject({
       rawScore: original.score,
-      score: Math.round(original.score * 1.5),
-      scoreMultiplier: 1.5,
+      score: original.score * 2,
+      scoreMultiplier: 2,
     });
-    expect(after.ezScoreMultiplier).toBe(1.5);
+    expect(after.ezScoreMultiplier).toBe(2);
     expect(after.archiveKey).toBe(before.archiveKey);
     expect(after.fixtures).toEqual(before.fixtures);
     expect((await publicArchiveStatistics("s7", "one")).plays).toEqual(
