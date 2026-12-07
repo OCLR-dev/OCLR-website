@@ -204,6 +204,7 @@ export function SeriesStandouts({
 }) {
   const tr = useAppTranslations();
   if (!players.length) return null;
+  const mraLabel = tr("standout_mra");
   const mraMax = Math.max(2, maxMra);
   const mraScale = fixedDecimal(mraMax);
   const labels = standoutMetricLabels(tr);
@@ -320,7 +321,7 @@ export function SeriesStandouts({
                         min={0}
                         max={mraMax}
                         colors={ratingColors}
-                        label="MRA"
+                        label={mraLabel}
                         ariaScale={`/ ${mraScale}`}
                         hideValue
                       />
@@ -336,7 +337,7 @@ export function SeriesStandouts({
                         />
                       </span>
                     </div>
-                    <span className={matchStyles.gaugeLabel}>MRA</span>
+                    <span className={matchStyles.gaugeLabel}>{mraLabel}</span>
                   </div>
                   <StandoutTally
                     label={tr("standout_mods")}
