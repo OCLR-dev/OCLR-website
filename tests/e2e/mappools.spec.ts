@@ -387,9 +387,12 @@ test.describe("published mappools and restricted editing", () => {
       page
         .getByRole("region", { name: "Selected mappool", exact: true })
         .getByRole("combobox"),
-    ).toHaveCount(1);
+    ).toHaveCount(0);
     await expect(
-      page.getByLabel("Position for NM1", { exact: true }),
+      page
+        .getByRole("region", { name: "Selected mappool", exact: true })
+        .locator(".mappool-slot-badge")
+        .filter({ hasText: /^NM1$/ }),
     ).toBeVisible();
     const maps = page.getByRole("tab", { name: "Maps", exact: true });
     await expect(

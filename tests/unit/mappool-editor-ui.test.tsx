@@ -177,14 +177,14 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain('data-empty="true"');
     expect(html).toContain(">HR (0)</button>");
 
-    // Two-zone slot card with drag handle, solid Mod slot badge, and footer reorder stepper
+    // Two-zone slot card with drag handle, solid Mod slot badge, and no legacy stepper
     expect(html).toContain("mappool-slot-main");
 
     expect(html).toContain("mappool-order-primary");
-    expect(html).toContain("mappool-order-stepper");
-    expect(html).toMatch(
-      /aria-label="Position for HD3"[^>]*><option[^>]*>#3<\/option>/,
-    );
+    expect(html).not.toContain("mappool-order-stepper");
+    expect(html).not.toContain('aria-label="Position for ');
+    expect(html).not.toContain('aria-label="Move NM1 up"');
+    expect(html).not.toContain('aria-label="Move NM1 down"');
     expect(html).toContain(
       'class="mappool-slot-badge" data-category="NM">NM1<',
     );

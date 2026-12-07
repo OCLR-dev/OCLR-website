@@ -292,14 +292,10 @@ test("Mod row actions follow the selected category and restore its draft order",
     "entry-1",
   );
   const firstMap = page.locator('[data-map-entry="entry-1"]');
-  const position = firstMap.getByRole("combobox", { name: "Position for NM1" });
-  await expect(position.locator("option:checked")).toHaveText("#1");
-  await position.selectOption({ label: "#2" });
-  await expect(
-    firstMap
-      .getByRole("combobox", { name: "Position for NM2" })
-      .locator("option:checked"),
-  ).toHaveText("#2");
+  await expect(firstMap.getByRole("combobox")).toHaveCount(0);
+  await expect(firstMap.locator(".mappool-slot-badge")).toHaveText("NM1");
+  await firstMap.locator(".mappool-drag-handle").press("ArrowDown");
+  await expect(firstMap.locator(".mappool-slot-badge")).toHaveText("NM2");
 });
 
 test("two fingers on separate handles leave the first finger in control", async ({
@@ -444,8 +440,8 @@ test("sorting disables edits and leaves replays accessible", async ({
     .getByRole("button", { name: "Edit or replace NM1", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Move NM1 down", exact: true })
-    .click();
+    .getByRole("button", { name: "Move NM1", exact: true })
+    .press("ArrowDown");
   const entry = page.locator('[data-map-entry="entry-1"]');
   for (const button of await entry
     .locator(".mappool-entry-actions")

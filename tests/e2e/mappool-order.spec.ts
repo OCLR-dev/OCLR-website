@@ -270,13 +270,11 @@ test.describe("quick paste and mappool ordering", () => {
     await expect(save).toBeDisabled();
     expect(writes).toBe(1);
     const first = page.locator(`[data-map-entry="${ordered[0]}"]`);
-    await first.getByRole("combobox").selectOption("5");
+    await expect(first.getByRole("combobox")).toHaveCount(0);
+    await first.locator(".mappool-drag-handle").press("End");
     await expect.poll(uiOrder).toEqual([...ordered.slice(1), ordered[0]]);
     await expect(first.locator(".mappool-drag-handle")).toBeFocused();
-    await first
-      .getByRole("button", { name: "Move NM5 up", exact: true })
-      .focus();
-    await page.keyboard.press("Enter");
+    await first.locator(".mappool-drag-handle").press("ArrowUp");
     await expect
       .poll(uiOrder)
       .toEqual([ordered[1], ordered[2], ordered[3], ordered[0], ordered[4]]);

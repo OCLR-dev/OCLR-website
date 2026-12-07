@@ -126,8 +126,8 @@ test.describe("dense Admin mappool workspace", () => {
     const publicApi = `/api/tournaments/test-cup/mappools/${pool.id}`;
     const before = await (await context.request.get(publicApi)).json();
     await page
-      .getByRole("button", { name: "Move NM1 down", exact: true })
-      .click();
+      .getByRole("button", { name: "Move NM1", exact: true })
+      .press("ArrowDown");
     await page.getByRole("button", { name: "Save order", exact: true }).click();
     await expect(
       page.getByText("NM order saved.", { exact: true }),
@@ -147,7 +147,7 @@ test.describe("dense Admin mappool workspace", () => {
       page.getByText("Map editing locked", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Move NM1 down", exact: true }),
+      page.getByRole("button", { name: "Move NM1", exact: true }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("switch", { name: "Publish pool", exact: true }),
