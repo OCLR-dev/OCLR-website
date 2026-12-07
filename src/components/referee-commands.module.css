@@ -128,38 +128,6 @@ details > .stack {
 .commandUnavailable {
   font-style: italic;
 }
-.copyButtons {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-:global(html) :global(.themed-site) .compactCommand button.ircPrepareBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.22rem;
-  min-height: 2.1rem;
-  padding: 0 0.52rem;
-  border: 1px solid var(--site-border);
-  border-radius: 0.48rem;
-  background: var(--site-raised);
-  color: var(--site-accent-strong);
-  font-size: var(--text-label);
-  font-weight: 750;
-  box-shadow: none;
-  transform: none;
-  white-space: nowrap;
-}
-:global(html) :global(.themed-site) .compactCommand button.ircPrepareBtn:hover:not(:disabled) {
-  border-color: var(--site-accent);
-  background: var(--site-tint);
-  transform: none;
-}
-:global(html) :global(.themed-site) .compactCommand button.ircPrepareBtn[data-copied="true"] {
-  border-color: var(--site-border);
-  background: transparent;
-  color: var(--site-muted);
-}
 :global(html) :global(.themed-site) button:global(.secondary).iconCopy {
   display: inline-flex;
   align-items: center;
@@ -186,23 +154,18 @@ details > .stack {
   background: var(--site-tint);
   transform: none;
 }
-.iconCopy:focus-visible,
-.compactCommand .ircPrepareBtn:focus-visible {
+.iconCopy:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-.iconCopy:disabled,
-.compactCommand .ircPrepareBtn:disabled {
+.iconCopy:disabled {
   opacity: 0.42;
 }
 @media (pointer: coarse) {
-  :global(html) :global(.themed-site) button:global(.secondary).iconCopy,
-  :global(html) :global(.themed-site) .compactCommand button.ircPrepareBtn {
-    min-height: 2.75rem;
-  }
   :global(html) :global(.themed-site) button:global(.secondary).iconCopy {
     width: 2.75rem;
     height: 2.75rem;
+    min-height: 2.75rem;
   }
 }
 .setupSettings {

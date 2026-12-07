@@ -65,6 +65,8 @@ describe("inherited referee room settings", () => {
     const html = renderToStaticMarkup(
       <RefereeCommands
         stage="preparation"
+        onPrepare={() => {}}
+        sentCommands={["!mp invite SyntheticBlue"]}
         settings={data.defaultSettings}
         policy={data.policy!.commands}
         rules={data.rules}
@@ -76,6 +78,9 @@ describe("inherited referee room settings", () => {
     expect(html).toContain("!mp invite SyntheticBlue");
     expect(html).toContain("!mp invite SyntheticRed");
     expect(html.match(/!mp invite /g)).toHaveLength(2);
+    expect(html).not.toContain("Prepare in IRC");
+    expect(html).not.toContain(">IRC<");
+    expect(html).toContain('data-copied="true"');
   });
   it("leaves missing saved values unavailable rather than inventing room settings or a streamer", () => {
     const data = workspace();

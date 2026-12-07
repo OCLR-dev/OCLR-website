@@ -268,10 +268,17 @@ test.describe("referee command workspace", () => {
     const captain = home.captainUsername!;
     await commandList
       .getByRole("button", {
-        name: `Prepare Invite captain: ${home.name} · ${captain} in IRC`,
+        name: `Copy Invite captain: ${home.name} · ${captain}`,
         exact: true,
       })
       .click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { lastCopied: string }).lastCopied,
+        ),
+      )
+      .toBe(`!mp invite ${captain.replace(/\s+/gu, "_")}`);
     await expect(ircCommand).toHaveValue(
       `!mp invite ${captain.replace(/\s+/gu, "_")}`,
     );
