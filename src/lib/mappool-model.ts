@@ -310,3 +310,91 @@ export type DifficultySnapshot = {
   base: DifficultyValues;
   variants: Partial<Record<DifficultyConfiguration, BeatmapAttributes>>;
 };
+
+export const maxPlannedSlotsPerCategory = 99;
+
+export type PlannedSlotCounts = Partial<Record<MappoolCategory, number>>;
+
+export function plannedSlotCount(
+  counts: PlannedSlotCounts | null | undefined,
+  category: MappoolCategory,
+): number {
+  const value = counts?.[category];
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value <= 0
+  ) {
+    return 0;
+  }
+  return Math.min(value, maxPlannedSlotsPerCategory);
+}
+
+export function normalizePlannedSlotCounts(
+  counts: PlannedSlotCounts | null | undefined,
+): PlannedSlotCounts {
+  const normalized: PlannedSlotCounts = {};
+  for (const category of mappoolSlotOrder) {
+    const count = plannedSlotCount(counts, category);
+    if (count > 0) normalized[category] = count;
+  }
+  return normalized;
+}
+
+export function totalPlannedSlotCount(
+  counts: PlannedSlotCounts | null | undefined,
+): number {
+  return mappoolSlotOrder.reduce(
+    (sum, category) => sum + plannedSlotCount(counts, category),
+    0,
+  );
+}
+
+export type CategorySlotItem<T> =
+  | { kind: "filled"; category: MappoolCategory; position: number; entry: T }
+  | {
+      kind: "placeholder";
+      category: MappoolCategory;
+      position: number;
+      entry: null;
+    };
+
+export function buildCategorySlots<
+  T extends { category: MappoolCategory; position: number },
+>(
+  entries: readonly T[],
+  category: MappoolCategory,
+  plannedCount: number,
+): CategorySlotItem<T>[] {
+  const categoryEntries = entries
+    .filter((entry) => entry.category === category)
+    .sort((a, b) => a.position - b.position);
+  const byPosition = new Map(
+    categoryEntries.map((entry) => [entry.position, entry]),
+  );
+  const maxFilled = categoryEntries.reduce(
+    (max, entry) => Math.max(max, entry.position),
+    0,
+  );
+  const limit = Math.max(
+    Math.min(Math.max(0, Math.floor(plannedCount)), maxPlannedSlotsPerCategory),
+    maxFilled,
+  );
+  const items: CategorySlotItem<T>[] = [];
+  for (let position = 1; position <= limit; position++) {
+    const entry = byPosition.get(position);
+    if (entry) {
+      items.push({ kind: "filled", category, position, entry });
+    } else if (position <= plannedCount) {
+      items.push({ kind: "placeholder", category, position, entry: null });
+    }
+  }
+  return items;
+}
+
+/** Parses a beatmap ID, `#BID`, or canonical osu! difficulty URL. */
+export function parseBackupBeatmapId(input: string): number | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  return parseBeatmapId(trimmed.startsWith("#") ? trimmed.slice(1) : trimmed);
+}

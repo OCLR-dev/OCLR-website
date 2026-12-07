@@ -10,7 +10,11 @@ import type { DraftBoard, CaptainBoard, DraftState } from "./draft-types";
 import type { EditionConfiguration } from "./editions";
 import type { z } from "zod";
 import type { ratingReadContracts } from "./rating-read-contracts";
-import type { BeatmapMetadata, MappoolCategory } from "./mappool-model";
+import type {
+  BeatmapMetadata,
+  MappoolCategory,
+  PlannedSlotCounts,
+} from "./mappool-model";
 import type { SkillsetTag } from "./mappool-skillsets";
 import type { RefereePolicy } from "./referee-model";
 import type { RoundKeyRules } from "./referee-key-rules-model";
@@ -120,6 +124,7 @@ export type StaffWorkspaceReadContracts = {
     pools: (LabelledId & { roundId: string } & PoolRules & {
         version: number;
         referenceSr?: number | null;
+        plannedSlotCounts?: PlannedSlotCounts;
         publishedAt: Date | null;
         lockedAt: Date | null;
         selectionLockedAt: Date | null;

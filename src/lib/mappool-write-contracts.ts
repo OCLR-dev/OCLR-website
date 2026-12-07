@@ -6,6 +6,7 @@ import {
   categories,
   difficultyConfigurations,
   mappoolBatchSelectionLimit,
+  maxPlannedSlotsPerCategory,
   type BeatmapMetadata,
 } from "./mappool-model";
 import { skillsetTags } from "./mappool-skillsets";
@@ -27,6 +28,20 @@ const batchIds = z
   .min(1)
   .max(mappoolBatchSelectionLimit)
   .refine((ids) => new Set(ids).size === ids.length);
+const plannedSlotCountValue = z
+  .number()
+  .int()
+  .min(0)
+  .max(maxPlannedSlotsPerCategory);
+export const plannedSlotCountsInput = z
+  .strictObject({
+    NM: plannedSlotCountValue.optional(),
+    HD: plannedSlotCountValue.optional(),
+    HR: plannedSlotCountValue.optional(),
+    DT: plannedSlotCountValue.optional(),
+    FM: plannedSlotCountValue.optional(),
+    TB: plannedSlotCountValue.optional(),
+  });
 export const mappoolBatchRow = z
   .object({
     category: z.enum(categories),
@@ -130,6 +145,15 @@ const mappoolRequest = z.discriminatedUnion("action", [
       action: z.literal("pool_settings"),
       name,
       referenceSr: z.number().nonnegative().nullable().optional(),
+      plannedSlotCounts: plannedSlotCountsInput.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      ...confirmation,
+      ...versioned,
+      action: z.literal("pool_slot_counts"),
+      plannedSlotCounts: plannedSlotCountsInput,
     })
     .strict(),
   z
@@ -254,6 +278,21 @@ export const draftMapCommentInput = z.discriminatedUnion("action", [
   commentCreate,
   commentEdit,
   commentDelete,
+]);
+
+export const slotBackupCommandInput = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("add"),
+    beatmap: z.string().trim().min(1).max(250),
+  }),
+  z.strictObject({
+    action: z.literal("add_batch"),
+    beatmaps: z.array(z.string().trim().min(1).max(250)).min(1).max(20),
+  }),
+  z.strictObject({
+    action: z.literal("remove"),
+    backupId: z.uuid(),
+  }),
 ]);
 
 export const selectionCommandInput = z.discriminatedUnion("action", [
@@ -434,6 +473,22 @@ export const selectionReceipt = z.object({
   skipped: z.number().int().nonnegative(),
 });
 
+export const slotBackupItemResponse = z.object({
+  id: z.uuid(),
+  beatmapId: number,
+  metadata: beatmapMetadata,
+  metadataFetchedAt: text,
+  addedById: number,
+  addedByName: text,
+  createdAt: text,
+});
+
+export const slotBackupMutationResponse = z.object({
+  added: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+  backups: z.array(slotBackupItemResponse),
+});
+
 export type MappoolBatchPreview = z.output<typeof mappoolBatchPreviewResponse>;
 export type CandidatePreview = z.output<typeof candidatePreviewResponse>;
 export type SelectionReceipt = z.output<typeof selectionReceipt>;
@@ -563,7 +618,7 @@ export const changeMappoolSlotDiscussionWrite = {
   request: draftMapCommentInput,
   summary: "Comment on a slot in a managed mappool",
   description:
-    "Requires select_mappools and a saved slot in the edition mappool. Slot comments stay attached to the edition, pool, category and position when the beatmap in the slot changes. Authors can edit and delete their own comments using the current version.",
+    "Requires select_mappools and a saved or planned slot in the edition mappool. Slot comments stay attached to the edition, pool, category and position when the beatmap in the slot changes. Authors can edit and delete their own comments using the current version.",
   successDescription: "Counts for the completed change.",
   response: selectionReceipt,
   errors: {
@@ -575,5 +630,33 @@ export const changeMappoolSlotDiscussionWrite = {
   consumers: [
     "src/components/draft-mappool-discussion.tsx",
     "src/components/mappool-discussion-panel.tsx",
+  ],
+} as const satisfies WriteApiOperation;
+
+export const changeMappoolSlotBackupsWrite = {
+  ...browserPost,
+  id: "changeMappoolSlotBackups",
+  path: `${editionPath}/mappools/pools/{poolId}/slots/{category}/{position}/backups`,
+  parameters: {
+    poolId: z.uuid(),
+    category: z.enum(categories),
+    position: z.string().regex(/^[1-9]\d{0,2}$/),
+  },
+  maxBodyBytes: defaultJsonBodyLimit,
+  request: slotBackupCommandInput,
+  summary: "Manage private backup beatmaps for a mappool slot",
+  description:
+    "Requires manage_mappools and an unlocked saved or planned slot in the edition mappool. Backups are stored separately from official pool entries, never replace or publish official maps, and reject duplicate beatmaps in the same slot.",
+  successDescription: "Counts and the updated backup list for the slot.",
+  response: slotBackupMutationResponse,
+  errors: {
+    ...lookupErrors,
+    400: "Invalid backup command or beatmap input.",
+    404: "The slot or backup entry was not found.",
+    409: "A duplicate beatmap, backup limit, archive lock, or pool lock prevents the change.",
+  },
+  consumers: [
+    "src/components/draft-mappool-discussion.tsx",
+    "src/components/comment-bid-preview.tsx",
   ],
 } as const satisfies WriteApiOperation;

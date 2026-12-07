@@ -306,6 +306,9 @@ const rows = files.map((file) => {
     ) ||
     file.endsWith(
       "/mappools/pools/[poolId]/slots/[category]/[position]/comments/route.ts",
+    ) ||
+    file.endsWith(
+      "/mappools/pools/[poolId]/slots/[category]/[position]/backups/route.ts",
     );
   if (draftDiscussionRoute || file.endsWith("/draft-mappool-discussion.tsx")) {
     return {
@@ -313,16 +316,19 @@ const rows = files.map((file) => {
       kind: draftDiscussionRoute ? "read-route" : "client",
       authority: "denied",
       operations: [],
-      commands: "Browser-session discussion changes only",
-      metadata: "Private mappool beatmap and slot discussion",
-      services: ["src/lib/mappool-discussion.ts"],
+      commands: "Browser-session discussion and slot backup changes only",
+      metadata: "Private mappool beatmap discussion, slot discussion and slot backups",
+      services: [
+        "src/lib/mappool-discussion.ts",
+        "src/lib/mappool-slot-backups.ts",
+      ],
       test: "integration/mappool-workbench.test.ts + components/mappool-actions.spec.ts",
       authorization:
-        "Edition-scoped selection access and a saved slot; author-only changes",
+        "Edition-scoped selection/mappool access and a saved or planned slot",
       adapter: "Native staff workspace",
       media: "Beatmap cover",
       requiredVerification:
-        "Shared BID across draft and published pools, pool/slot isolation across map replacement and edition isolation",
+        "Shared BID across draft and published pools, pool/slot isolation across map replacement, planned empty slots, slot backups and edition isolation",
     };
   }
   const beatmapCacheRoute = file.endsWith("/beatmap-cache/route.ts");

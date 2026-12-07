@@ -5,6 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import { EntryForm, MappoolEditor } from "../../src/components/mappool-editor";
 import { DraftMappoolDiscussion } from "../../src/components/draft-mappool-discussion";
+import { BidPreviewPopover } from "../../src/components/comment-bid-preview";
+import {
+  buildCategorySlots,
+  normalizePlannedSlotCounts,
+  parseBackupBeatmapId,
+  plannedSlotCount,
+  slotDiscussionKey,
+  totalPlannedSlotCount,
+} from "../../src/lib/mappool-model";
 import { MappoolBeatmapCache } from "../../src/components/mappool-beatmap-cache";
 import { MappoolReplayDialog } from "../../src/components/mappool-replay-dialog";
 import { MappoolReplayPlayer } from "../../src/components/mappool-replay-player";
@@ -649,5 +658,207 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     );
     expect(cacheHtml).toContain("mappool-cache-status");
     expect(cacheHtml).toContain("Checking beatmap cache…");
+  });
+
+  it("normalizes planned slot counts, builds interleaved placeholder slots, and parses backup BIDs (#2163, #2164)", () => {
+    expect(
+      normalizePlannedSlotCounts({ NM: 6, HD: 0, TB: 1, HR: -2, DT: 150 }),
+    ).toEqual({ NM: 6, DT: 99, TB: 1 });
+    expect(plannedSlotCount({ NM: 6 }, "NM")).toBe(6);
+    expect(plannedSlotCount({ NM: 6 }, "HD")).toBe(0);
+    expect(totalPlannedSlotCount({ NM: 6, HD: 3, TB: 1 })).toBe(10);
+
+    const slots = buildCategorySlots(
+      [
+        { id: "e1", category: "NM" as const, position: 1 },
+        { id: "e4", category: "NM" as const, position: 4 },
+      ],
+      "NM",
+      6,
+    );
+    expect(slots.map((s) => `${s.kind}:${s.category}${s.position}`)).toEqual([
+      "filled:NM1",
+      "placeholder:NM2",
+      "placeholder:NM3",
+      "filled:NM4",
+      "placeholder:NM5",
+      "placeholder:NM6",
+    ]);
+
+    expect(parseBackupBeatmapId("#4512389")).toBe(4512389);
+    expect(parseBackupBeatmapId("4512389")).toBe(4512389);
+    expect(
+      parseBackupBeatmapId("https://osu.ppy.sh/beatmaps/4512389"),
+    ).toBe(4512389);
+    expect(parseBackupBeatmapId("not-a-bid")).toBeNull();
+  });
+
+  it("renders planned gray placeholder slots, empty-slot comments, and backup triggers (#2163, #2164)", () => {
+    const plannedData: MappoolWorkspace = {
+      ...baseData,
+      pools: [
+        {
+          ...baseData.pools[0],
+          publishedAt: null,
+          plannedSlotCounts: { NM: 3, TB: 1 },
+        },
+        baseData.pools[1],
+      ],
+    };
+    const nm1Key = slotDiscussionKey("p-gs-1", "NM", 1);
+    const nm2Key = slotDiscussionKey("p-gs-1", "NM", 2);
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={plannedData}
+          slotDiscussion={{
+            viewerId: 1,
+            writable: true,
+            counts: { [nm2Key]: 2 },
+            recent: {
+              [nm2Key]: [
+                {
+                  id: "c-nm2",
+                  authorId: 2,
+                  authorName: "Liru",
+                  body: "Try #4601120 for NM2",
+                  createdAt: now,
+                },
+              ],
+            },
+          }}
+          draftDiscussion={{
+            viewerId: 1,
+            writable: true,
+            counts: {},
+          }}
+          slotBackups={{
+            writable: true,
+            beatmapIds: {
+              [nm1Key]: [4512389],
+              [nm2Key]: [4601120],
+            },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toContain("Plan slot sizes");
+    expect(html).toContain("All mods (2/4)");
+    expect(html).toContain("NM (1/3)");
+    expect(html).toContain("TB (0/1)");
+    expect(html).toContain('data-placeholder-slot="NM2"');
+    expect(html).toContain('data-placeholder-slot="NM3"');
+    expect(html).toContain('data-placeholder-slot="TB"');
+    expect(html).toContain("Pending beatmap");
+    expect(html).toContain("Add beatmap to NM2");
+    expect(html).toContain("Slot comments (2)");
+    expect(html).toContain("Try #4601120 for NM2");
+    expect(html).toContain("Map comments appear once a beatmap is added.");
+    expect(html).toContain("Backups (1)");
+    expect(html).toContain("mappool-backup-split");
+    expect(html).toContain('aria-label="Add backup BID to NM2"');
+  });
+
+  it("renders empty-slot discussion drawer with 3 tabs, direct backup BID adder, and #BID backup popover states (#2163, #2164)", () => {
+    const emptyDrawerHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <DraftMappoolDiscussion
+          id="empty-slot-drawer"
+          slug="s11"
+          pool={{ ...baseData.pools[0], publishedAt: null }}
+          entry={null}
+          slot={{ category: "NM", position: 2 }}
+          entries={baseData.entries}
+          activeTab="backup"
+          onTabChange={vi.fn()}
+          slotAccess={{ viewerId: 1, writable: true, counts: {} }}
+          mapAccess={{ viewerId: 1, writable: true, counts: {} }}
+          backupAccess={{ writable: true, beatmapIds: {} }}
+          slotDraft=""
+          mapDraft=""
+          slotCount={1}
+          mapCount={0}
+          onSlotDraftChange={vi.fn()}
+          onMapDraftChange={vi.fn()}
+          onSlotCommentsChange={vi.fn()}
+          onMapCommentsChange={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(emptyDrawerHtml).toContain("Pending beatmap");
+    expect(emptyDrawerHtml).toContain("Slot comments");
+    expect(emptyDrawerHtml).toContain("Backups");
+    expect(emptyDrawerHtml).toContain("Map comments");
+    expect(emptyDrawerHtml).toContain("Add backup BID to NM2");
+    expect(emptyDrawerHtml).toContain("Add to NM2 backups");
+    expect(emptyDrawerHtml).toContain(
+      "Stored separately from the official map. Adding a backup will not replace or publish this slot.",
+    );
+
+    const readyPopoverHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <BidPreviewPopover
+          anchor={{} as HTMLElement}
+          writable={false}
+          onClose={vi.fn()}
+          state={{
+            status: "ready",
+            data: {
+              beatmapId: 4601120,
+              metadata: baseData.entries[0].metadata,
+              context: { kind: "external" },
+            },
+          }}
+          slotBackupAction={{
+            slotLabel: "NM2",
+            isEmptySlot: true,
+            writable: true,
+            alreadyInBackup: false,
+            busy: false,
+            status: "idle",
+            backupCount: 0,
+            onAdd: vi.fn(),
+            onViewBackups: vi.fn(),
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(readyPopoverHtml).toContain("Target slot: NM2 (pending)");
+    expect(readyPopoverHtml).toContain("Add to NM2 backups");
+
+    const dupPopoverHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <BidPreviewPopover
+          anchor={{} as HTMLElement}
+          writable={false}
+          onClose={vi.fn()}
+          state={{
+            status: "ready",
+            data: {
+              beatmapId: 4601120,
+              metadata: baseData.entries[0].metadata,
+              context: { kind: "external" },
+            },
+          }}
+          slotBackupAction={{
+            slotLabel: "NM2",
+            writable: true,
+            alreadyInBackup: true,
+            busy: false,
+            status: "duplicate",
+            backupCount: 2,
+            onAdd: vi.fn(),
+            onViewBackups: vi.fn(),
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(dupPopoverHtml).toContain("Already in NM2 backups");
+    expect(dupPopoverHtml).toContain("BID #4601120 is already in NM2 backups.");
+    expect(dupPopoverHtml).toContain("View NM2 backups (2)");
   });
 });

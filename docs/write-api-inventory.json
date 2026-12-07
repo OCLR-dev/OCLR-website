@@ -368,6 +368,26 @@
     }
   },
   {
+    "route": "/api/admin/tournaments/{edition}/mappools/pools/{poolId}/slots/{category}/{position}/backups",
+    "source": "src/app/api/admin/tournaments/[edition]/mappools/pools/[poolId]/slots/[category]/[position]/backups/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "changeMappoolSlotBackups",
+        "access": "browser",
+        "actions": [
+          "add",
+          "add_batch",
+          "remove"
+        ],
+        "consumers": [
+          "src/components/draft-mappool-discussion.tsx",
+          "src/components/comment-bid-preview.tsx"
+        ]
+      }
+    }
+  },
+  {
     "route": "/api/admin/tournaments/{edition}/mappools/pools/{poolId}/slots/{category}/{position}/comments",
     "source": "src/app/api/admin/tournaments/[edition]/mappools/pools/[poolId]/slots/[category]/[position]/comments/route.ts",
     "methods": {
@@ -420,6 +440,7 @@
           "round_delete",
           "pool_create",
           "pool_settings",
+          "pool_slot_counts",
           "pool_publish",
           "pool_showcase_recording",
           "pool_mappack",

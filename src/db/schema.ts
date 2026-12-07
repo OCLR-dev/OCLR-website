@@ -1121,6 +1121,10 @@ export const mappools = pgTable(
     roundId: uuid("round_id").notNull(),
     name: text("name").notNull(),
     referenceSr: doublePrecision("reference_sr"),
+    plannedSlotCounts: jsonb("planned_slot_counts")
+      .$type<import("../lib/mappool-model").PlannedSlotCounts>()
+      .notNull()
+      .default({}),
     // Kept for legacy practice records and migration history.
     fmMode: fmMode("fm_mode"),
     fmRestrictions: text("fm_restrictions").notNull().default(""),
@@ -2258,6 +2262,54 @@ export const mappoolSlotComments = pgTable(
       t.requestId,
     ),
     index("mappool_slot_comment_target_idx").on(
+      t.editionSlug,
+      t.poolId,
+      t.category,
+      t.position,
+      t.createdAt,
+    ),
+  ],
+);
+export const mappoolSlotBackups = pgTable(
+  "mappool_slot_backups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    editionSlug: text("edition_slug")
+      .notNull()
+      .references(() => editionState.slug, { onDelete: "cascade" }),
+    poolId: uuid("pool_id").notNull(),
+    category: mappoolCategory("category").notNull(),
+    position: integer("position").notNull(),
+    beatmapId: bigint("beatmap_id", { mode: "number" }).notNull(),
+    metadata: jsonb("metadata")
+      .$type<import("../lib/mappool-model").BeatmapMetadata>()
+      .notNull(),
+    metadataFetchedAt: timestamp("metadata_fetched_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    addedById: bigint("added_by_id", { mode: "number" }).notNull(),
+    addedByName: text("added_by_name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.poolId, t.editionSlug],
+      foreignColumns: [mappools.id, mappools.editionSlug],
+    }).onDelete("cascade"),
+    check(
+      "mappool_slot_backup_position",
+      sql`${t.position} BETWEEN 1 AND 999`,
+    ),
+    check("mappool_slot_backup_beatmap_id", sql`${t.beatmapId} > 0`),
+    unique("mappool_slot_backup_unique").on(
+      t.poolId,
+      t.category,
+      t.position,
+      t.beatmapId,
+    ),
+    index("mappool_slot_backup_target_idx").on(
       t.editionSlug,
       t.poolId,
       t.category,

@@ -494,6 +494,26 @@ Slot comments use `/api/admin/tournaments/{edition}/mappools/pools/{poolId}/slot
 `0162_mappool_slot_comments` through the normal deployment workflow before
 serving the updated backend.
 
+Staff with edition-scoped `manage_mappools` access can configure per-mod planned
+slot counts for each editable pool via `pool_slot_counts` (`0163_mappool_slot_planning`).
+Unfilled positions within the planned count render as gray **Pending beatmap**
+placeholder cards in both **All mods** and single-mod tabs, allow direct map
+addition into that slot, and accept **Slot comments** before a beatmap is chosen.
+Planned empty slots are stored only for staff planning, are not counted as
+official selected maps, and never appear in public mappools.
+
+Private per-slot backup beatmaps (`0164_mappool_slot_backups`) are stored
+separately from official `mappool_entries` by edition, pool, category and
+position at `/api/admin/tournaments/{edition}/mappools/pools/{poolId}/slots/{category}/{position}/backups`
+(GET list / POST `add`, `add_batch`, `remove`). Staff with `select_mappools`
+read access can inspect backups in the slot drawer; modifying backups requires
+edition-scoped `manage_mappools` write access and an unlocked saved or planned
+slot. Both clicking `#BID` inside Slot comments and entering a BID/URL directly
+in the Backups tab add to the slot's backup list without replacing or publishing
+the official map, and duplicate BIDs in the same slot return `409`. Apply
+migrations `0163_mappool_slot_planning` and `0164_mappool_slot_backups` through
+the normal deployment workflow before serving the updated backend.
+
 Candidate metadata, comments and authors remain private even after an edition
 or official pool is published. The browser-session API is
 `/api/admin/tournaments/{edition}/mappool-workbench`: GET saved candidates or

@@ -6352,6 +6352,87 @@
                     }
                   ]
                 },
+                "plannedSlotCounts": {
+                  "anyOf": [
+                    {
+                      "type": "null",
+                      "x-oclr-undefined": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "NM": {
+                          "anyOf": [
+                            {
+                              "type": "null",
+                              "x-oclr-undefined": true
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "HD": {
+                          "anyOf": [
+                            {
+                              "type": "null",
+                              "x-oclr-undefined": true
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "DT": {
+                          "anyOf": [
+                            {
+                              "type": "null",
+                              "x-oclr-undefined": true
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "HR": {
+                          "anyOf": [
+                            {
+                              "type": "null",
+                              "x-oclr-undefined": true
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "FM": {
+                          "anyOf": [
+                            {
+                              "type": "null",
+                              "x-oclr-undefined": true
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "TB": {
+                          "anyOf": [
+                            {
+                              "type": "null",
+                              "x-oclr-undefined": true
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "publishedAt": {
                   "anyOf": [
                     {
@@ -25215,6 +25296,42 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "plannedSlotCounts": {
+                        "type": "object",
+                        "properties": {
+                          "NM": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "HD": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "HR": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "DT": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "FM": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "TB": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          }
+                        },
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -25223,6 +25340,73 @@
                       "expectedVersion",
                       "action",
                       "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "poolId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "pool_slot_counts"
+                      },
+                      "plannedSlotCounts": {
+                        "type": "object",
+                        "properties": {
+                          "NM": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "HD": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "HR": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "DT": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "FM": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          },
+                          "TB": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 99
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "confirmed",
+                      "poolId",
+                      "expectedVersion",
+                      "action",
+                      "plannedSlotCounts"
                     ],
                     "additionalProperties": false
                   },
@@ -28201,7 +28385,7 @@
       "post": {
         "operationId": "changeMappoolSlotDiscussion",
         "summary": "Comment on a slot in a managed mappool",
-        "description": "Requires select_mappools and a saved slot in the edition mappool. Slot comments stay attached to the edition, pool, category and position when the beatmap in the slot changes. Authors can edit and delete their own comments using the current version.",
+        "description": "Requires select_mappools and a saved or planned slot in the edition mappool. Slot comments stay attached to the edition, pool, category and position when the beatmap in the slot changes. Authors can edit and delete their own comments using the current version.",
         "security": [
           {
             "browserSession": []
@@ -28425,6 +28609,661 @@
           },
           "409": {
             "description": "A stale version, archive lock, comment limit or request ID conflict prevents the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The JSON body exceeds the byte limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The lookup budget or refresh rate limit was reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "osu! returned unavailable or incomplete metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Site or osu! provider configuration is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The osu! lookup timed out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/tournaments/{edition}/mappools/pools/{poolId}/slots/{category}/{position}/backups": {
+      "post": {
+        "operationId": "changeMappoolSlotBackups",
+        "summary": "Manage private backup beatmaps for a mappool slot",
+        "description": "Requires manage_mappools and an unlocked saved or planned slot in the edition mappool. Backups are stored separately from official pool entries, never replace or publish official maps, and reject duplicate beatmaps in the same slot.",
+        "security": [
+          {
+            "browserSession": []
+          },
+          {
+            "localBrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edition",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "poolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NM",
+                "HD",
+                "DT",
+                "HR",
+                "FM",
+                "TB"
+              ]
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{0,2}$"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Must match the configured site origin.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "x-max-body-bytes": 32768,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "add"
+                      },
+                      "beatmap": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 250
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "beatmap"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "add_batch"
+                      },
+                      "beatmaps": {
+                        "minItems": 1,
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 250
+                        }
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "beatmaps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "remove"
+                      },
+                      "backupId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "backupId"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Counts and the updated backup list for the slot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "skipped": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "backups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "beatmapId": {
+                            "type": "number"
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "properties": {
+                              "setId": {
+                                "type": "number"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "artist": {
+                                "type": "string"
+                              },
+                              "difficulty": {
+                                "type": "string"
+                              },
+                              "mapper": {
+                                "type": "string"
+                              },
+                              "stars": {
+                                "type": "number"
+                              },
+                              "bpm": {
+                                "type": "number"
+                              },
+                              "duration": {
+                                "type": "number"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "checksum": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "mode": {
+                                "type": "string",
+                                "enum": [
+                                  "osu",
+                                  "taiko",
+                                  "fruits",
+                                  "mania"
+                                ]
+                              },
+                              "ar": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "od": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "cs": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "hp": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "attributes": {
+                                "type": "object",
+                                "properties": {
+                                  "configuration": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NM",
+                                      "HD",
+                                      "HR",
+                                      "DT",
+                                      "HDHR",
+                                      "HDDT",
+                                      "HRDT",
+                                      "HDHRDT",
+                                      "EZ",
+                                      "HT"
+                                    ]
+                                  },
+                                  "mods": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "ruleset": {
+                                    "type": "string",
+                                    "enum": [
+                                      "osu",
+                                      "taiko",
+                                      "fruits",
+                                      "mania"
+                                    ]
+                                  },
+                                  "stars": {
+                                    "type": "number"
+                                  },
+                                  "maxCombo": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "values": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "fetchedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "configuration",
+                                  "mods",
+                                  "ruleset",
+                                  "stars",
+                                  "maxCombo",
+                                  "values",
+                                  "fetchedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "difficultySnapshot": {
+                                "type": "object",
+                                "properties": {
+                                  "beatmapId": {
+                                    "type": "number"
+                                  },
+                                  "ruleset": {
+                                    "type": "string",
+                                    "enum": [
+                                      "osu",
+                                      "taiko",
+                                      "fruits",
+                                      "mania"
+                                    ]
+                                  },
+                                  "checksum": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "fetchedAt": {
+                                    "type": "string"
+                                  },
+                                  "base": {
+                                    "type": "object",
+                                    "properties": {
+                                      "ar": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "od": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "cs": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "hp": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "stars": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "bpm": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      },
+                                      "duration": {
+                                        "type": [
+                                          "number",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "ar",
+                                      "od",
+                                      "cs",
+                                      "hp",
+                                      "stars",
+                                      "bpm",
+                                      "duration"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "variants": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "enum": [
+                                        "NM",
+                                        "HD",
+                                        "HR",
+                                        "DT",
+                                        "HDHR",
+                                        "HDDT",
+                                        "HRDT",
+                                        "HDHRDT",
+                                        "EZ",
+                                        "HT"
+                                      ]
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "configuration": {
+                                          "type": "string",
+                                          "enum": [
+                                            "NM",
+                                            "HD",
+                                            "HR",
+                                            "DT",
+                                            "HDHR",
+                                            "HDDT",
+                                            "HRDT",
+                                            "HDHRDT",
+                                            "EZ",
+                                            "HT"
+                                          ]
+                                        },
+                                        "mods": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "ruleset": {
+                                          "type": "string",
+                                          "enum": [
+                                            "osu",
+                                            "taiko",
+                                            "fruits",
+                                            "mania"
+                                          ]
+                                        },
+                                        "stars": {
+                                          "type": "number"
+                                        },
+                                        "maxCombo": {
+                                          "type": [
+                                            "number",
+                                            "null"
+                                          ]
+                                        },
+                                        "values": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "fetchedAt": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "configuration",
+                                        "mods",
+                                        "ruleset",
+                                        "stars",
+                                        "maxCombo",
+                                        "values",
+                                        "fetchedAt"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "beatmapId",
+                                  "ruleset",
+                                  "checksum",
+                                  "fetchedAt",
+                                  "base",
+                                  "variants"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "setId",
+                              "title",
+                              "artist",
+                              "difficulty",
+                              "mapper",
+                              "stars",
+                              "bpm",
+                              "duration"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "metadataFetchedAt": {
+                            "type": "string"
+                          },
+                          "addedById": {
+                            "type": "number"
+                          },
+                          "addedByName": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "beatmapId",
+                          "metadata",
+                          "metadataFetchedAt",
+                          "addedById",
+                          "addedByName",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "skipped",
+                    "backups"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid backup command or beatmap input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "An active browser session is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, authentication channel, or edition capability rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The slot or backup entry was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A duplicate beatmap, backup limit, archive lock, or pool lock prevents the change.",
             "content": {
               "application/json": {
                 "schema": {

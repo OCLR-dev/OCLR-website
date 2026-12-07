@@ -23,7 +23,10 @@ import { remoteMode } from "./data-source";
 import { previewConfigurations } from "./difficulty-display";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
-import { compareMappoolSlots } from "./mappool-model";
+import {
+  compareMappoolSlots,
+  normalizePlannedSlotCounts,
+} from "./mappool-model";
 import { publicMappoolReferences } from "./public-url-aliases";
 import {
   loadSavedDifficulties,
@@ -63,6 +66,7 @@ const poolFields = {
   id: mappools.id,
   name: mappools.name,
   referenceSr: mappools.referenceSr,
+  plannedSlotCounts: mappools.plannedSlotCounts,
   roundId: mappools.roundId,
   fmMode: editionState.fmMode,
   fmRestrictions: editionState.fmRestrictions,
@@ -199,6 +203,7 @@ async function databaseMappoolWorkspace(
         rounds,
         pools: pools.map((pool) => ({
           ...pool,
+          plannedSlotCounts: normalizePlannedSlotCounts(pool.plannedSlotCounts),
           ...(canConfigureShowcase
             ? {
                 showcaseGrants: grants

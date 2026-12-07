@@ -1,0 +1,1 @@
+ALTER TABLE "mappools" ADD COLUMN "planned_slot_counts" jsonb DEFAULT '{}'::jsonb NOT NULL;

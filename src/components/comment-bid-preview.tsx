@@ -38,12 +38,27 @@ export type BidPreviewState =
   | { status: "ready"; data: BidPreviewData }
   | { status: "error"; beatmapId: number; message: string };
 
+export type SlotBackupPopoverAction = {
+  slotLabel: string;
+  isEmptySlot?: boolean;
+  writable: boolean;
+  alreadyInBackup: boolean;
+  busy: boolean;
+  status: "idle" | "added" | "duplicate" | "error";
+  errorMessage?: string;
+  backupCount: number;
+  onAdd: (beatmapId: number) => void;
+  onViewBackups?: () => void;
+};
+
 export function CommentBodyWithBids({
   body,
   onSelectBid,
+  backupBeatmapIds,
 }: {
   body: string;
   onSelectBid: (beatmapId: number, anchor: HTMLButtonElement) => void;
+  backupBeatmapIds?: ReadonlySet<number>;
 }) {
   const tr = useAppTranslations();
   const segments = parseCommentBidRefs(body);
@@ -65,6 +80,13 @@ export function CommentBodyWithBids({
             }}
           >
             {segment.raw}
+            {backupBeatmapIds?.has(segment.beatmapId) && (
+              <span
+                className={styles.bidRefDot}
+                aria-hidden="true"
+                title={tr("In backups")}
+              />
+            )}
           </button>
         ),
       )}
@@ -76,6 +98,7 @@ export function BidPreviewPopover({
   anchor,
   state,
   writable,
+  slotBackupAction,
   onClose,
   onJumpToCandidate,
   onFillImporter,
@@ -83,6 +106,7 @@ export function BidPreviewPopover({
   anchor: HTMLElement | null;
   state: BidPreviewState | null;
   writable: boolean;
+  slotBackupAction?: SlotBackupPopoverAction | null;
   onClose: () => void;
   onJumpToCandidate?: (candidateId: string) => void;
   onFillImporter?: (beatmapId: number) => void;
@@ -370,6 +394,117 @@ export function BidPreviewPopover({
                     {tr("Fill importer")}
                   </button>
                 )}
+              </div>
+            )}
+
+            {slotBackupAction && (
+              <div
+                className={styles.bidBackupBox}
+                data-status={
+                  !slotBackupAction.writable
+                    ? "readonly"
+                    : slotBackupAction.status === "added"
+                      ? "added"
+                      : slotBackupAction.status === "error"
+                        ? "error"
+                        : slotBackupAction.status === "duplicate" ||
+                            slotBackupAction.alreadyInBackup
+                          ? "duplicate"
+                          : "ready"
+                }
+              >
+                <div className={styles.bidBackupTargetRow}>
+                  <span>
+                    {!slotBackupAction.writable
+                      ? slotBackupAction.isEmptySlot
+                        ? tr("Target slot: {slot} (pending)", {
+                            slot: slotBackupAction.slotLabel,
+                          })
+                        : tr("Target slot: {slot}", {
+                            slot: slotBackupAction.slotLabel,
+                          })
+                      : slotBackupAction.status === "added"
+                        ? tr("Added to {slot} backups", {
+                            slot: slotBackupAction.slotLabel,
+                          })
+                        : slotBackupAction.status === "duplicate" ||
+                            slotBackupAction.alreadyInBackup
+                          ? tr("Already in {slot} backups", {
+                              slot: slotBackupAction.slotLabel,
+                            })
+                          : slotBackupAction.isEmptySlot
+                            ? tr("Target slot: {slot} (pending)", {
+                                slot: slotBackupAction.slotLabel,
+                              })
+                            : tr("Target slot: {slot}", {
+                                slot: slotBackupAction.slotLabel,
+                              })}
+                  </span>
+                </div>
+                {!slotBackupAction.writable ? (
+                  <p className={styles.bidBackupHint}>
+                    {tr(
+                      "Read-only access. You need mappool write permission to update slot backups.",
+                    )}
+                  </p>
+                ) : slotBackupAction.status === "error" &&
+                  slotBackupAction.errorMessage ? (
+                  <p className={styles.bidBackupHint} role="alert">
+                    {tr(slotBackupAction.errorMessage)}
+                  </p>
+                ) : slotBackupAction.status === "duplicate" ||
+                  slotBackupAction.alreadyInBackup ? (
+                  <p className={styles.bidBackupHint} role="status">
+                    {tr("BID #{id} is already in {slot} backups.", {
+                      id: beatmapId,
+                      slot: slotBackupAction.slotLabel,
+                    })}
+                  </p>
+                ) : (
+                  <p className={styles.bidBackupHint}>
+                    {tr(
+                      "Stored separately from the official map. Adding a backup will not replace or publish this slot.",
+                    )}
+                  </p>
+                )}
+                <div className={styles.bidBackupActions}>
+                  {slotBackupAction.writable &&
+                    slotBackupAction.status !== "added" &&
+                    slotBackupAction.status !== "duplicate" &&
+                    !slotBackupAction.alreadyInBackup && (
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={slotBackupAction.busy}
+                        onClick={() => slotBackupAction.onAdd(beatmapId)}
+                      >
+                        {slotBackupAction.busy
+                          ? tr("Working…")
+                          : tr("Add to {slot} backups", {
+                              slot: slotBackupAction.slotLabel,
+                            })}
+                      </button>
+                    )}
+                  {slotBackupAction.onViewBackups &&
+                    (slotBackupAction.status === "added" ||
+                      slotBackupAction.status === "duplicate" ||
+                      slotBackupAction.alreadyInBackup) && (
+                      <button
+                        type="button"
+                        className={
+                          slotBackupAction.status === "added"
+                            ? "primary"
+                            : "secondary"
+                        }
+                        onClick={slotBackupAction.onViewBackups}
+                      >
+                        {tr("View {slot} backups ({count})", {
+                          slot: slotBackupAction.slotLabel,
+                          count: slotBackupAction.backupCount,
+                        })}
+                      </button>
+                    )}
+                </div>
               </div>
             )}
 

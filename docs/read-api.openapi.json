@@ -27822,6 +27822,54 @@
                     { "type": "number" }
                   ]
                 },
+                "plannedSlotCounts": {
+                  "anyOf": [
+                    { "type": "null", "x-oclr-undefined": true },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "NM": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "number" }
+                          ]
+                        },
+                        "HD": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "number" }
+                          ]
+                        },
+                        "DT": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "number" }
+                          ]
+                        },
+                        "HR": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "number" }
+                          ]
+                        },
+                        "FM": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "number" }
+                          ]
+                        },
+                        "TB": {
+                          "anyOf": [
+                            { "type": "null", "x-oclr-undefined": true },
+                            { "type": "number" }
+                          ]
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "publishedAt": {
                   "anyOf": [
                     { "type": "null" },
