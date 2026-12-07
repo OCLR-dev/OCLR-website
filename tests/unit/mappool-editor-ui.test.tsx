@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
+import zhHant from "../../messages/zh-Hant";
 import { EntryForm, MappoolEditor } from "../../src/components/mappool-editor";
 import { DraftMappoolDiscussion } from "../../src/components/draft-mappool-discussion";
 import { BidPreviewPopover } from "../../src/components/comment-bid-preview";
@@ -784,12 +785,18 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
           onMapDraftChange={vi.fn()}
           onSlotCommentsChange={vi.fn()}
           onMapCommentsChange={vi.fn()}
+          onFillSlot={vi.fn()}
           onClose={vi.fn()}
         />
       </NextIntlClientProvider>,
     );
 
     expect(emptyDrawerHtml).toContain("Pending beatmap");
+    expect(emptyDrawerHtml).toContain("No official beatmap selected yet.");
+    expect(emptyDrawerHtml).toContain("drawerPendingSummary");
+    expect(emptyDrawerHtml).toContain("drawerPendingInfo");
+    expect(emptyDrawerHtml).toContain('aria-label="Fill NM2"');
+    expect(emptyDrawerHtml).toContain(">＋</span><span>Fill</span>");
     expect(emptyDrawerHtml).toContain("Slot comments");
     expect(emptyDrawerHtml).toContain("Backups");
     expect(emptyDrawerHtml).toContain("Map comments");
@@ -798,6 +805,40 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(emptyDrawerHtml).toContain(
       "Stored separately from the official map. Adding a backup will not replace or publish this slot.",
     );
+
+    const zhHantEmptyDrawerHtml = renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale="zh-Hant"
+        messages={zhHant}
+        timeZone="Asia/Taipei"
+      >
+        <DraftMappoolDiscussion
+          id="empty-slot-drawer-zh-hant"
+          slug="s11"
+          pool={{ ...baseData.pools[0], publishedAt: null }}
+          entry={null}
+          slot={{ category: "NM", position: 6 }}
+          entries={baseData.entries}
+          activeTab="slot"
+          onTabChange={vi.fn()}
+          slotAccess={{ viewerId: 1, writable: true, counts: {} }}
+          mapAccess={{ viewerId: 1, writable: true, counts: {} }}
+          backupAccess={{ writable: true, beatmapIds: {} }}
+          slotDraft=""
+          mapDraft=""
+          slotCount={0}
+          mapCount={0}
+          onSlotDraftChange={vi.fn()}
+          onMapDraftChange={vi.fn()}
+          onSlotCommentsChange={vi.fn()}
+          onMapCommentsChange={vi.fn()}
+          onFillSlot={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(zhHantEmptyDrawerHtml).toContain('aria-label="填入 NM6"');
+    expect(zhHantEmptyDrawerHtml).toContain(">＋</span><span>填入</span>");
 
     const readyPopoverHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">

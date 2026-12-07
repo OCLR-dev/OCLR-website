@@ -4228,6 +4228,24 @@ dialog.skillsetDialog button.skillsetApplyBtn {
   background: var(--site-raised);
 }
 
+.drawerPendingSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.65rem;
+  min-width: 0;
+}
+
+.drawerPendingInfo {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 0.58rem;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 11rem;
+}
+
 .drawerPendingThumb {
   width: 62px;
   height: 40px;
@@ -4275,15 +4293,30 @@ dialog.skillsetDialog button.skillsetApplyBtn {
 }
 
 .workbench.workbench.workbench.workbench button.drawerPendingFillBtn {
-  min-height: 28px;
-  height: 28px;
-  padding: 0 0.6rem;
-  border-radius: 0.45rem;
-  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 30px;
+  min-block-size: 30px;
+  height: auto;
+  padding: 0.28rem 0.72rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
   font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
   flex-shrink: 0;
+  margin-inline-start: auto;
   box-shadow: none;
   transform: none;
+}
+
+@media (pointer: coarse) {
+  .workbench.workbench.workbench.workbench button.drawerPendingFillBtn {
+    min-height: 36px;
+    min-block-size: 36px;
+  }
 }
 
 .bidRefDot {
