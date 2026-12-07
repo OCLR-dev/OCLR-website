@@ -27,6 +27,9 @@ type Transaction = Parameters<
 >[0];
 const MiB = 1024 * 1024;
 const maxImageBytes = 8 * MiB;
+type ImageRead = typeof osuCachedImages.$inferSelect & {
+  freshUntil: Date | null;
+};
 
 function contentType(data: Buffer) {
   if (data.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")))
@@ -58,8 +61,7 @@ async function fetchImage(variant: ImageVariant, id: number) {
       credentials: "omit",
       signal: controller.signal,
     });
-    if (response.status === 404)
-      throw new HttpError(404, "Official image not found.");
+    if (response.status === 404 || response.status === 410) return null;
     if (
       !response.ok ||
       !response.body ||
@@ -104,13 +106,14 @@ async function lookup(
   variant: ImageVariant,
   id: number,
 ) {
+  const expiresAt = sql`${osuCachedImages.fetchedAt} + ${osuImagePolicies.ttlHours} * interval '1 hour'`;
   const [row] = await reader
     .select({
       image: osuCachedImages,
-      fresh: sql<boolean>`
-        (${osuImagePolicies.invalidatedAt} is null or ${osuCachedImages.fetchedAt} > ${osuImagePolicies.invalidatedAt})
-        and now() < ${osuCachedImages.fetchedAt} + ${osuImagePolicies.ttlHours} * interval '1 hour'
-      `,
+      freshUntil: sql`
+        case when (${osuImagePolicies.invalidatedAt} is null or ${osuCachedImages.fetchedAt} > ${osuImagePolicies.invalidatedAt})
+          and now() < ${expiresAt} then ${expiresAt} end
+      `.mapWith(osuCachedImages.fetchedAt),
     })
     .from(osuCachedImages)
     .innerJoin(
@@ -127,13 +130,14 @@ const policyFields = {
   revision: osuImagePolicies.revision,
 };
 async function lockPolicy(tx: Transaction, kind: ImageKind) {
-  const [policy] = await tx
-    .select(policyFields)
+  const [record] = await tx
+    .select({ ...policyFields, invalidatedAt: osuImagePolicies.invalidatedAt })
     .from(osuImagePolicies)
     .where(eq(osuImagePolicies.kind, kind))
     .for("update");
-  if (!policy) throw new HttpError(503, "Image cache is unavailable.");
-  return policy;
+  if (!record) throw new HttpError(503, "Image cache is unavailable.");
+  const { invalidatedAt, ...policy } = record;
+  return { policy, invalidatedAt };
 }
 
 async function trim(tx: Transaction, policy: OsuImagePolicy) {
@@ -146,16 +150,31 @@ async function trim(tx: Transaction, policy: OsuImagePolicy) {
   )`);
 }
 
-async function refresh(tx: Transaction, variant: ImageVariant, id: number) {
+async function refresh(
+  tx: Transaction,
+  variant: ImageVariant,
+  id: number,
+): Promise<ImageRead | null> {
   const kind = imageKind(variant);
   // Cover and list share the beatmapset lock. Different IDs can download concurrently.
   await tx.execute(
     sql`select pg_advisory_xact_lock(${kind === "avatar" ? 142601 : 142602}::integer, ${id}::integer)`,
   );
   const cached = await lookup(tx, variant, id);
-  if (cached?.fresh) return cached.image;
-  const bytes = await fetchImage(variant, id);
-  const policy = await lockPolicy(tx, kind);
+  if (cached?.freshUntil)
+    return { ...cached.image, freshUntil: cached.freshUntil };
+  let bytes;
+  try {
+    bytes = await fetchImage(variant, id);
+  } catch (error) {
+    if (cached) return { ...cached.image, freshUntil: null };
+    throw error;
+  }
+  if (!bytes) {
+    if (cached) await tx.delete(osuCachedImages).where(imageKey(variant, id));
+    return null;
+  }
+  const { policy, invalidatedAt } = await lockPolicy(tx, kind);
   // Downloads started before a concurrent sitewide refresh remain stale.
   const image = { ...bytes, kind, variant, imageId: id };
   const fetchedAt = sql`transaction_timestamp()`;
@@ -168,11 +187,15 @@ async function refresh(tx: Transaction, variant: ImageVariant, id: number) {
     })
     .returning({ fetchedAt: osuCachedImages.fetchedAt });
   await trim(tx, policy);
-  return { ...image, fetchedAt: stored.fetchedAt };
+  const freshUntil =
+    invalidatedAt && stored.fetchedAt <= invalidatedAt
+      ? null
+      : new Date(stored.fetchedAt.getTime() + policy.ttlHours * 3_600_000);
+  return { ...image, fetchedAt: stored.fetchedAt, freshUntil };
 }
 
 // Leave database connections available for regular site traffic on a cold cache.
-const pending = new Map<string, Promise<typeof osuCachedImages.$inferSelect>>();
+const pending = new Map<string, Promise<ImageRead | null>>();
 const waiters: (() => void)[] = [];
 let activeDownloads = 0;
 async function downloadWhenReady(variant: ImageVariant, id: number) {
@@ -186,24 +209,26 @@ async function downloadWhenReady(variant: ImageVariant, id: number) {
     else activeDownloads--;
   }
 }
-export async function readOsuImage(variant: ImageVariant, id: number) {
+export async function readOsuImage(
+  variant: ImageVariant,
+  id: number,
+): Promise<ImageRead | null> {
   const cached = await lookup(db(), variant, id);
-  if (cached?.fresh) return cached.image;
+  if (cached?.freshUntil)
+    return { ...cached.image, freshUntil: cached.freshUntil };
   const key = variant + "/" + id;
   let download = pending.get(key);
   if (!download) {
-    if (waiters.length >= 16) return cached?.image ?? null;
+    if (waiters.length >= 16)
+      return cached ? { ...cached.image, freshUntil: null } : null;
     download = downloadWhenReady(variant, id).finally(() =>
       pending.delete(key),
     );
     pending.set(key, download);
   }
-  try {
-    return await download;
-  } catch (error) {
-    if (cached) return cached.image;
-    throw error;
-  }
+  const image = await download;
+  if (!image) throw new HttpError(404, "Official image not found.");
+  return image;
 }
 
 export async function imagePoliciesForAdmin(actor: User) {
@@ -228,7 +253,7 @@ export async function manageOsuImages(actor: User, input: unknown) {
   const command = parsed.data;
   return db().transaction(async (tx) => {
     const { kind } = command;
-    const before = await lockPolicy(tx, kind);
+    const { policy: before } = await lockPolicy(tx, kind);
     await assertCapability(actor, "configure_tournament", undefined, tx);
     if (command.action === "refreshAll") {
       await tx

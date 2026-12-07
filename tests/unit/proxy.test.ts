@@ -85,6 +85,49 @@ it("generates fresh strict script nonces, HSTS and no-store API responses", () =
   expect(a.headers.get("strict-transport-security")).toContain("31536000");
   expect(a.headers.get("cache-control")).toBe("no-store");
 });
+
+it("delegates cache policy only for public osu! image reads", () => {
+  const origin = "https://oclr.example.test";
+  vi.stubEnv("APP_URL", origin);
+  const options = { headers: { host: "oclr.example.test" } };
+  for (const method of ["GET", "HEAD"]) {
+    const response = proxy(
+      new NextRequest(`${origin}/api/osu-images/avatar/42`, {
+        ...options,
+        method,
+      }),
+    );
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("content-security-policy")).toContain(
+      "frame-ancestors 'none'",
+    );
+  }
+  for (const path of [
+    "/api/osu-images/bogus/42",
+    "/api/teams/42/avatar",
+    "/api/tournaments",
+    "/api/admin/osu-images",
+  ]) {
+    const response = proxy(new NextRequest(origin + path, options));
+    expect(response.headers.get("cache-control"), path).toBe("no-store");
+  }
+  const uncachedRequests: RequestInit[] = [
+    { method: "POST" },
+    { headers: { cookie: "__Host-oclr_account_preview=synthetic" } },
+    { headers: { authorization: "Bearer synthetic" } },
+  ];
+  for (const extra of uncachedRequests) {
+    const headers = new Headers(extra.headers);
+    headers.set("host", "oclr.example.test");
+    const response = proxy(
+      new NextRequest(`${origin}/api/osu-images/avatar/42`, {
+        headers,
+        method: extra.method,
+      }),
+    );
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  }
+});
 it("rejects invalid canonical URLs without exposing userinfo or issuing a redirect", () => {
   vi.stubEnv(
     "APP_URL",
