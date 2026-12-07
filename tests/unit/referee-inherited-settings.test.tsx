@@ -125,10 +125,14 @@ describe("inherited referee room settings", () => {
         onConfirmed={() => {}}
       />,
     );
-    expect(html).toContain("45s");
-    expect(html.match(/75s/g)).toHaveLength(1);
-    expect(html).not.toContain("30s");
-    expect(html).not.toContain("!mp start");
-    expect(html).toContain("!mp aborttimer");
+    const quickCommands = html.slice(html.indexOf('aria-label="Quick commands"'));
+    expect(quickCommands).toContain("45s");
+    expect(quickCommands.match(/75s/g)).toHaveLength(1);
+    expect(quickCommands).not.toContain("30s");
+    expect(quickCommands).not.toContain("!mp start");
+    expect(quickCommands).toContain("!mp aborttimer");
+    expect(html).toContain('aria-label="Command color legend"');
+    expect(html).toContain('popover="auto"');
+    expect(html).not.toContain(">Legend</button>");
   });
 });
