@@ -755,28 +755,32 @@ export function DraftMappoolDiscussion({
 
   const emptyMapHeader = !entry ? (
     <div className={`${styles.drawerMapCard} ${styles.drawerMapCardPending}`}>
-      <div className={styles.drawerMapSummary}>
-        <div className={styles.drawerPendingThumb} aria-hidden="true">
-          <span>?</span>
-        </div>
-        <div className={styles.drawerMapMeta}>
-          <div className={styles.drawerMapBadges}>
-            <span className={styles.drawerModPillPending}>{slotText}</span>
-            <span className={styles.drawerPendingTag}>
-              {tr("Pending beatmap")}
+      <div className={styles.drawerPendingSummary}>
+        <div className={styles.drawerPendingInfo}>
+          <div className={styles.drawerPendingThumb} aria-hidden="true">
+            <span>?</span>
+          </div>
+          <div className={styles.drawerMapMeta}>
+            <div className={styles.drawerMapBadges}>
+              <span className={styles.drawerModPillPending}>{slotText}</span>
+              <span className={styles.drawerPendingTag}>
+                {tr("Pending beatmap")}
+              </span>
+            </div>
+            <span className={styles.drawerPendingTitle}>
+              {tr("No official beatmap selected yet.")}
             </span>
           </div>
-          <span className={styles.drawerPendingTitle}>
-            {tr("No official beatmap selected yet.")}
-          </span>
         </div>
         {onFillSlot && canWriteBackups && (
           <button
             type="button"
             className={`primary ${styles.drawerPendingFillBtn}`}
+            aria-label={tr("Fill {slot}", { slot: slotText })}
             onClick={() => onFillSlot(targetSlot.category, targetSlot.position)}
           >
-            {tr("Add beatmap")}
+            <span aria-hidden="true">{"＋"}</span>
+            <span>{tr("Fill")}</span>
           </button>
         )}
       </div>
