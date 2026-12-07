@@ -858,6 +858,23 @@ test("suggester picker inherits a matching workbench candidate", async ({
   ]);
   await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Enter manually", exact: true }).click();
+  await dialog.getByRole("textbox", { name: "Suggester name" }).fill("External Mapper");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  expect(writes[1]).toEqual({
+    action: "entry_suggester_set",
+    confirmed: true,
+    poolId: "pool",
+    expectedVersion: 7,
+    entryId: "entry-1",
+    suggester: {
+      source: "manual",
+      username: "External Mapper",
+    },
+  });
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
 });
 
 test("orders Mod tabs and selects or clears all saved maps", async ({

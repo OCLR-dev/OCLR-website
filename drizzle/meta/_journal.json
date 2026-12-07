@@ -1156,6 +1156,13 @@
       "when": 1796632523187,
       "tag": "0164_mappool_slot_backups",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1796649971087,
+      "tag": "0165_mappool_manual_suggester",
+      "breakpoints": true
     }
   ]
 }

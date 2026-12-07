@@ -199,7 +199,7 @@ test.describe("anonymous inline mappool browser", () => {
     const toggle = page.getByRole("switch", {
       name: "Enable modded difficulty",
     });
-    await toggle.check();
+    await expect(toggle).toBeChecked();
     const hd = page.locator(`#pool-${supplement}-maps-HD`);
     await expect(hd).toContainText("Not calculated");
     await hd

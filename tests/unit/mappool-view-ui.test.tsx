@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../messages/en";
 import { MappoolView } from "../../src/components/mappool-view";
+import { MappoolBrowser } from "../../src/components/mappool-browser";
+import { ArchiveMappools } from "../../src/components/archive-mappools";
 import { MapCardBand } from "../../src/components/map-card-band";
 import { syntheticPublicPools } from "../fixtures/public-mappools";
 
@@ -119,5 +121,54 @@ describe("MappoolView compact table", () => {
       `src="/_next/image?url=${encodeURIComponent("https://assets.ppy.sh/beatmaps/789/covers/fullsize.jpg")}`,
     );
     expect(html).not.toContain("map-dialog");
+  });
+
+  it("enables modded difficulty by default on current and historical public mappools (#2153)", () => {
+    const currentHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolBrowser slug="s11" pool={syntheticPublicPools[0]} />
+      </NextIntlClientProvider>,
+    );
+    expect(currentHtml).toMatch(
+      /Enable modded difficulty[\s\S]*?<input[^>]*role="switch"[^>]*checked=""/,
+    );
+    expect(currentHtml).toContain("average modded SR");
+
+    const archiveHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <ArchiveMappools
+          pool={{
+            id: "s10-gf",
+            name: "Grand Finals",
+            source: "synthetic",
+            maps: [
+              {
+                slot: "HD1",
+                beatmapId: 12345,
+                preferOriginal: false,
+                beatmapSetId: 67890,
+                title: "Archive Map",
+                artist: "Artist",
+                difficulty: "Insane",
+                mapper: "Mapper",
+                stars: 5.5,
+                bpm: 180,
+                drainSeconds: 180,
+                ar: 9,
+                od: 8,
+                cs: 4,
+                hp: 6,
+                source: "synthetic",
+              },
+            ],
+          }}
+          artworkSetIds={{}}
+          stages={[{ id: "s10-gf", name: "Grand Finals", artwork: [] }]}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(archiveHtml).toMatch(
+      /Enable modded difficulty[\s\S]*?<input[^>]*role="switch"[^>]*checked=""/,
+    );
   });
 });
