@@ -1,6 +1,9 @@
 .viewSwitch {
   display: inline-flex;
   align-items: center;
+  height: 36px;
+  min-height: 36px;
+  box-sizing: border-box;
   background: var(--site-raised, var(--color-raised));
   border: 1px solid var(--site-control-border, var(--color-border));
   border-radius: 8px;
@@ -8,7 +11,7 @@
   gap: 2px;
 }
 
-.viewSwitch.viewSwitch.viewSwitch button.viewBtn {
+.root.root .viewSwitch.viewSwitch.viewSwitch button.viewBtn {
   height: 30px;
   min-height: 30px;
   min-block-size: 30px;
@@ -19,6 +22,7 @@
   color: var(--site-muted, var(--color-muted));
   font-size: var(--text-label, 0.8125rem);
   font-weight: 600;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -27,11 +31,11 @@
   cursor: pointer;
 }
 
-.viewSwitch.viewSwitch.viewSwitch button.viewBtn:hover {
+.root.root .viewSwitch.viewSwitch.viewSwitch button.viewBtn:hover {
   color: var(--site-foreground, var(--color-foreground));
 }
 
-.viewSwitch.viewSwitch.viewSwitch button.viewBtnActive {
+.root.root .viewSwitch.viewSwitch.viewSwitch button.viewBtnActive {
   background: var(--site-surface, var(--color-surface));
   color: var(--site-accent, var(--color-accent));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
@@ -1502,7 +1506,14 @@
 }
 
 @media (pointer: coarse) {
-  .viewSwitch.viewSwitch.viewSwitch button.viewBtn,
+  .viewSwitch {
+    height: auto;
+    min-height: 44px;
+  }
+  .root.root .viewSwitch.viewSwitch.viewSwitch button.viewBtn {
+    height: 44px;
+  }
+  .root.root .viewSwitch.viewSwitch.viewSwitch button.viewBtn,
   .root.root.root button.exportBtn,
   .root.root.root button.trayCommentRow,
   .root.root.root button.msgTrigger,
