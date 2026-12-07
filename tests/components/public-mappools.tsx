@@ -180,6 +180,11 @@ createRoot(document.getElementById("root")!).render(
         <div className="historical-archive">
           <ArchiveMappoolCollection
             initialPoolId={legacy?.pool.id}
+            deepLink={{
+              bid: params.get("bid") ?? undefined,
+              slot: params.get("slot") ?? undefined,
+              comment: params.get("comment") === "true",
+            }}
             pools={
               earlyDisplays ?? [
                 {
@@ -262,6 +267,10 @@ createRoot(document.getElementById("root")!).render(
           <PublicMappools
             slug="synthetic"
             pools={pools}
+            initialPoolId={params.get("pool") ?? undefined}
+            initialBid={params.get("bid") ?? undefined}
+            initialSlot={params.get("slot") ?? undefined}
+            initialComment={params.get("comment") === "true"}
             replays={replays}
             reviewViewer={params.has("review") ? { id: 900001 } : undefined}
             reviewSummaries={

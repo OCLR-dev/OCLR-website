@@ -45,6 +45,8 @@ export function MappoolBrowser({
   reviewViewer,
   reviewSummaries,
   headingLevel = 2,
+  focusEntryId,
+  openReviewInitially = false,
 }: {
   pool: Pool;
   poolReference?: string;
@@ -53,6 +55,8 @@ export function MappoolBrowser({
   reviewViewer?: MappoolReviewViewer;
   reviewSummaries?: MappoolReviewSummaries;
   headingLevel?: 2 | 4 | 5;
+  focusEntryId?: string;
+  openReviewInitially?: boolean;
 }) {
   const tr = useAppTranslations();
   const router = useRouter();
@@ -62,7 +66,9 @@ export function MappoolBrowser({
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("slot");
-  const [openReview, setOpenReview] = useState<string | null>(null);
+  const [openReview, setOpenReview] = useState<string | null>(
+    openReviewInitially ? (focusEntryId ?? null) : null,
+  );
   useEffect(() => {
     if (!openReview) return;
     function closeOnEscape(event: KeyboardEvent) {
@@ -84,6 +90,17 @@ export function MappoolBrowser({
     dir: "desc",
   });
   const view = useMappoolView(pool.id);
+  const locatedEntry = useRef(false);
+  useEffect(() => {
+    if (!focusEntryId || locatedEntry.current) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(`map-${focusEntryId}`);
+      if (!target) return;
+      locatedEntry.current = true;
+      target.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusEntryId]);
   const [choice, setChoice] = useState<DifficultyChoice>({
     adjusted: true,
     fm: "",
@@ -153,7 +170,7 @@ export function MappoolBrowser({
     return summary?.beatmapId === entry.beatmapId ? summary : undefined;
   }
 
-  function reviewAction(entry: Entry, showAverage = false) {
+  function reviewAction(entry: Entry, showAverage = false, autoOpen = false) {
     if (!reviewViewer || !pool.publishedAt) return null;
     const summary = reviewSummaries?.[entry.id];
     const values = difficulty(entry).values;
@@ -175,6 +192,7 @@ export function MappoolBrowser({
         summary={summary?.beatmapId === entry.beatmapId ? summary : undefined}
         maps={reviewItems}
         showAverage={showAverage}
+        autoOpen={autoOpen}
         portalHost={browser}
       />
     );
@@ -301,7 +319,11 @@ export function MappoolBrowser({
             replayAction={(entry) => (
               <>
                 {replayAction(entry)}
-                {reviewAction(entry)}
+                {reviewAction(
+                  entry,
+                  false,
+                  openReviewInitially && focusEntryId === entry.id,
+                )}
               </>
             )}
           />

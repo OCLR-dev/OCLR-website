@@ -4,6 +4,7 @@ import {
   type CSSProperties,
   type RefObject,
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -270,6 +271,7 @@ export function MappoolReviewButton({
   maps,
   portalHost,
   showAverage = false,
+  autoOpen = false,
 }: {
   endpoint: string;
   slot: string;
@@ -288,6 +290,7 @@ export function MappoolReviewButton({
   maps?: MappoolReviewMapItem[];
   portalHost: RefObject<HTMLDivElement | null>;
   showAverage?: boolean;
+  autoOpen?: boolean;
 }) {
   const tr = useAppTranslations();
   const router = useRouter();
@@ -301,6 +304,14 @@ export function MappoolReviewButton({
     rows: SignedMessage[];
   } | null>(null);
   const open = host !== null;
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!autoOpen || autoOpened.current) return;
+    autoOpened.current = true;
+    setActiveEndpoint(endpoint);
+    setLoadedReviews(null);
+    setHost(portalHost.current);
+  }, [autoOpen, endpoint, portalHost]);
 
   const fallbackItem: MappoolReviewMapItem = {
     endpoint,
