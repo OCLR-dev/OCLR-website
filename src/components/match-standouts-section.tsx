@@ -141,18 +141,22 @@ export function MatchStandoutsSection(props: Props) {
     const ids = [...new Set(players.flatMap((p) => (p ? [p.userId] : [])))];
     // The cards read saved profiles only. Fill a never-cached profile after the
     // response so its pp and banner appear on the next visit.
-    after(async () => {
-      try {
-        const { refreshIds } = await cachedDirectoryStatistics(ids);
-        if (refreshIds.length)
-          await refreshDirectoryStatistics(
-            refreshIds,
-            async () => new Set(refreshIds.slice(0, 2)),
-          );
-      } catch {
-        // A profile refresh must never affect an otherwise usable match page.
-      }
-    });
+    try {
+      after(async () => {
+        try {
+          const { refreshIds } = await cachedDirectoryStatistics(ids);
+          if (refreshIds.length)
+            await refreshDirectoryStatistics(
+              refreshIds,
+              async () => new Set(refreshIds.slice(0, 2)),
+            );
+        } catch {
+          // A profile refresh must never affect an otherwise usable match page.
+        }
+      });
+    } catch {
+      // Rendering outside a Next request has no response to defer into.
+    }
   }
   return (
     <Suspense
