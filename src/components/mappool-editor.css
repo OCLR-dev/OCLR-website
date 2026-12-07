@@ -933,100 +933,18 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--site-muted);
 }
 
-/* Line 3 Stepper Styles */
+/* Line 3 Row Actions Footer */
 .mappool-slot-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.32rem 0.6rem;
   min-width: 0;
-  padding-top: 0.1rem;
 }
 
-.mappool-order-stepper {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--site-border);
-  border-radius: 6px;
-  background: var(--site-raised);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.mappool-order-stepper .mappool-move-arrows {
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-  gap: 0;
-}
-
-.themed-site.private-site
-  .mappool-workbench
-  .mappool-order-stepper
-  .mappool-move-arrows
-  button {
-  min-width: 24px;
-  width: 24px;
-  min-height: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-inline-end: 1px solid var(--site-border);
-  border-radius: 0;
-  background: transparent;
-  color: var(--site-secondary-text);
-  font-size: 0.74rem;
-  box-shadow: none;
-  transform: none;
-}
-
-.themed-site.private-site
-  .mappool-workbench
-  .mappool-order-stepper
-  .mappool-move-arrows
-  button:hover:not(:disabled) {
-  background: var(--site-tint);
-  color: var(--site-accent);
-}
-
-.themed-site.private-site
-  .mappool-workbench
-  .mappool-order-stepper
-  .mappool-position {
-  width: 3.8rem;
-  margin: 0;
-}
-
-.themed-site.private-site
-  .mappool-workbench
-  .mappool-order-stepper
-  .mappool-position
-  select {
-  width: 100%;
-  min-height: 24px;
-  height: 24px;
-  padding: 0 1.25rem 0 0.38rem;
-  border: 0;
-  border-radius: 0;
-  appearance: none;
-  background: transparent var(--select-chevron) no-repeat right 0.28rem center /
-    0.82rem;
-  font-size: 0.72rem;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (forced-colors: active) {
-  .themed-site.private-site
-    .mappool-workbench
-    .mappool-order-stepper
-    .mappool-position
-    select {
-    appearance: auto;
-    background-image: none;
-    padding-inline-end: 0.3rem;
-  }
+.mappool-slot-footer:not(:has(button, a, input, select)) {
+  display: none;
 }
 
 /* Line 2: Cover + Metadata Chips (Left) | Uniform Mod-Tinted Stat Tiles (Right) */
@@ -2727,16 +2645,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     .mappool-workbench
     .mappool-order-primary
     .mappool-drag-handle,
-  .themed-site.private-site
-    .mappool-workbench
-    .mappool-order-stepper
-    .mappool-move-arrows
-    button,
-  .themed-site.private-site
-    .mappool-workbench
-    .mappool-order-stepper
-    .mappool-position
-    select,
   .themed-site.private-site
     .mappool-active
     .mappool-replays

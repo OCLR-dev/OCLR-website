@@ -414,7 +414,7 @@ export function MappoolOrder({
         <>
           <p id={helpId} className="sr-only">
             {tr(
-              "Drag to a drop indicator, or use Arrow Up / Down, Home / End on a handle. Move buttons and the position picker also change the preview.",
+              "Drag to a drop indicator, or use Arrow Up / Down, Home / End on a handle.",
             )}
           </p>
           {changed && (
@@ -636,57 +636,6 @@ export function MappoolOrder({
                   </div>
 
                   <footer className="mappool-slot-footer">
-                    {editable && (
-                      <div className="mappool-order-stepper">
-                        <div className="actions mappool-move-arrows">
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={!canMove || !!dragging || index === 0}
-                            aria-label={tr("Move {value0} up", {
-                              value0: label,
-                            })}
-                            onClick={() => move(entry.id, index - 1)}
-                          >
-                            ↑
-                          </button>
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={
-                              !canMove ||
-                              !!dragging ||
-                              index === ordered.length - 1
-                            }
-                            aria-label={tr("Move {value0} down", {
-                              value0: label,
-                            })}
-                            onClick={() => move(entry.id, index + 1)}
-                          >
-                            ↓
-                          </button>
-                        </div>
-                        <label className="mappool-position">
-                          <select
-                            data-select-compact=""
-                            aria-label={tr("Position for {value0}", {
-                              value0: label,
-                            })}
-                            disabled={!canMove || !!dragging}
-                            value={index + 1}
-                            onChange={(event) =>
-                              move(entry.id, Number(event.target.value) - 1)
-                            }
-                          >
-                            {ordered.map((slot, i) => (
-                              <option key={slot.id} value={i + 1}>
-                                #{changed ? i + 1 : slot.position}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-                    )}
                     {renderActions(entry, changed || busy || !!dragging)}
                   </footer>
                 </div>

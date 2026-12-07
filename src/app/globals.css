@@ -2800,13 +2800,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .mappool-drag-handle:active {
   cursor: grabbing;
 }
-.mappool-position {
-  width: 5.75rem;
-}
-.mappool-position select {
-  min-height: var(--button-height);
-  padding: 0.4rem;
-}
 .mappool-order .is-dragging {
   background: #a45bd512;
 }
