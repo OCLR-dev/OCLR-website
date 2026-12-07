@@ -50,6 +50,7 @@ export function seasonSeriesBuilder(
             : {}),
           ...(score.combo !== undefined ? { combo: score.combo } : {}),
           ...(score.mods !== undefined ? { mods: score.mods } : {}),
+          ...(score.grade !== undefined ? { grade: score.grade } : {}),
         });
     }
     // Construct the wire facts explicitly: no review evidence, source payload or private labels.

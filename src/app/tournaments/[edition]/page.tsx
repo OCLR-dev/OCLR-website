@@ -1,17 +1,12 @@
 import { frontendTournament } from "@/lib/frontend-data";
-import { withFrontendReadRequest } from "@/lib/next-frontend-request";
-import { remoteMode } from "@/lib/data-source";
 import { remotePage } from "@/lib/remote-page";
 import { historicalPage } from "@/components/historical-archive";
 import { InformationDocument } from "@/components/tournament-information";
 import { getAppTranslations } from "@/i18n/server";
 import { notFound } from "next/navigation";
-import { getPublicEdition } from "@/lib/content";
 import { publicEditionSummary } from "@/lib/editions";
-import {
-  informationPreview,
-  type TournamentInformation,
-} from "@/lib/tournament-information";
+import type { TournamentInformation } from "@/lib/tournament-information";
+import { seasonPageTitle } from "@/lib/season-page-title";
 import "./information.css";
 import { tournamentTimeline } from "@/lib/tournament-timeline";
 import { tournamentStageView } from "@/lib/tournament-stages";
@@ -25,17 +20,9 @@ export async function generateMetadata({
 }: {
   params: Promise<{ edition: string }>;
 }) {
+  const tr = await getAppTranslations();
   const { edition } = await params;
-  return {
-    title:
-      (remoteMode() ? undefined : informationPreview(edition)?.name) ??
-      (remoteMode()
-        ? await withFrontendReadRequest(() => frontendTournament(edition))
-            .then((e) => e.name)
-            .catch(() => undefined)
-        : (await getPublicEdition(edition))?.name) ??
-      "Tournament",
-  };
+  return { title: seasonPageTitle(edition, tr("Main page")) };
 }
 
 async function OverviewContent({

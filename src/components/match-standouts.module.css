@@ -466,6 +466,28 @@
   }
 }
 
+/* The season podium always stacks identity above performance, regardless of
+   how wide a single card gets. */
+.card[data-layout="stacked"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.card[data-layout="stacked"] .identity {
+  padding: 1rem 0.75rem;
+  gap: 1rem;
+  border-inline-end: 0;
+  border-block-end: 1px solid var(--site-border);
+}
+
+.card[data-layout="stacked"] .name > a {
+  font-size: 1rem;
+}
+
+.card[data-layout="stacked"] .performance {
+  grid-column: 1;
+  grid-row: 2;
+}
+
 @container (max-width: 34rem) {
   .card {
     grid-template-columns: minmax(0, 1fr);

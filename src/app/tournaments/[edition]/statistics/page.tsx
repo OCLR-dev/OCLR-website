@@ -1,5 +1,10 @@
-import { EventStatistics } from "@/components/event-statistics";
+import { unstable_cache } from "next/cache";
+import {
+  EventStatistics,
+  type SeriesProfile,
+} from "@/components/event-statistics";
 import { RoundRatings } from "@/components/round-ratings";
+import { getAppTranslations } from "@/i18n/server";
 import { archiveMatchLabel } from "@/lib/archive-match-label";
 import {
   publicArchiveStatistics,
@@ -10,13 +15,64 @@ import { recordedArchiveMatch } from "@/lib/historical-archive";
 import { publicMatchReferences } from "@/lib/public-url-aliases";
 import { previewScores, type EventScore } from "@/lib/event-statistics";
 import { HttpError } from "@/lib/http";
+import { cachedDirectoryStatistics } from "@/lib/osu-profiles";
 import { remotePage } from "@/lib/remote-page";
 import { remoteMode } from "@/lib/data-source";
 import { publicRoundRatings, publicSeasonSeries } from "@/lib/ratings";
+import {
+  seasonPerformances,
+  type SeriesPerformance,
+} from "@/lib/season-series-model";
 import { archiveSeasonSeries } from "@/lib/season-series-source";
+import { seasonPageTitle } from "@/lib/season-page-title";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ edition: string }>;
+}) {
+  const tr = await getAppTranslations();
+  const { edition } = await params;
+  return { title: seasonPageTitle(edition, tr("Statistics")) };
+}
+
+// The series and round projections walk every approved game in the edition, and
+// the archive summary is just as expensive. A short data-cache entry keeps repeat
+// visits from recalculating them; published changes still appear within a minute.
+const archiveStatisticsCache = unstable_cache(
+  (slug: string) => publicArchiveStatistics(slug),
+  ["statistics-archive"],
+  { revalidate: 60 },
+);
+const seasonSeriesCache = unstable_cache(
+  (slug: string) => publicSeasonSeries(slug),
+  ["statistics-season-series"],
+  { revalidate: 60 },
+);
+const roundRatingsCache = unstable_cache(
+  (slug: string) => publicRoundRatings(slug),
+  ["statistics-round-ratings"],
+  { revalidate: 60 },
+);
+// Banners and pp only change when a saved profile is refreshed, so they can live
+// longer than the rating projections.
+const seriesProfilesCache = unstable_cache(
+  async (ids: number[]) => {
+    const { statistics, art } = await cachedDirectoryStatistics(ids);
+    const profiles: Record<number, SeriesProfile> = {};
+    for (const id of ids)
+      profiles[id] = {
+        coverUrl: art.get(id)?.coverUrl ?? null,
+        pp: statistics.get(id)?.pp ?? null,
+      };
+    return profiles;
+  },
+  ["statistics-series-profiles"],
+  { revalidate: 300 },
+);
 
 async function Issue271Page({
   params,
@@ -32,7 +88,9 @@ async function Issue271Page({
   let scores: EventScore[] = [];
   let coverage: PublicArchiveStatistics | undefined;
   try {
-    const data = await publicArchiveStatistics(slug);
+    const data = remoteMode()
+      ? await publicArchiveStatistics(slug)
+      : await archiveStatisticsCache(slug);
     coverage =
       slug === "s6"
         ? {
@@ -70,9 +128,42 @@ async function Issue271Page({
   }
   // Use one archive release for both projections. A missing archive selects the live reader;
   // an empty or partial release is not supplemented with games from another authority.
-  const [series, rounds] = coverage
-    ? ([archiveSeasonSeries(coverage), null] as const)
-    : await Promise.all([publicSeasonSeries(slug), publicRoundRatings(slug)]);
+  let series: Awaited<ReturnType<typeof publicSeasonSeries>> = null;
+  let rounds: Awaited<ReturnType<typeof publicRoundRatings>> | null = null;
+  if (coverage) {
+    series = archiveSeasonSeries(coverage);
+  } else {
+    [series, rounds] = await Promise.all([
+      remoteMode() ? publicSeasonSeries(slug) : seasonSeriesCache(slug),
+      remoteMode() ? publicRoundRatings(slug) : roundRatingsCache(slug),
+    ]);
+  }
+  // Each round's table reuses the match team table columns, so aggregate the
+  // same counted plays once per rating scope.
+  const roundPerformances: Record<string, Record<number, SeriesPerformance>> = {};
+  if (series && rounds?.length) {
+    const games = new Map(
+      series.games.map((game) => [game.gameId, game] as const),
+    );
+    for (const scope of rounds) {
+      const scoped = scope.report.evidence.flatMap(({ gameId }) => {
+        const game = games.get(gameId);
+        return game ? [game] : [];
+      });
+      const record: Record<number, SeriesPerformance> = {};
+      for (const [userId, value] of seasonPerformances(scoped))
+        record[userId] = value;
+      roundPerformances[`${scope.roundId}/${scope.groupKey}`] = record;
+    }
+  }
+  // Public saved profiles only: the cards never refresh the provider during a read.
+  const profileIds = series
+    ? [...new Set(series.players.map((player) => player.userId))]
+    : [];
+  const profiles: Record<number, SeriesProfile> =
+    !remoteMode() && profileIds.length
+      ? await seriesProfilesCache(profileIds)
+      : {};
   const references = publicMatchReferences(
     edition.archive?.matches.filter(recordedArchiveMatch) ?? [],
   );
@@ -86,7 +177,23 @@ async function Issue271Page({
         references.referenceFor(id),
       ])}
       series={series}
-      roundRatings={rounds && <RoundRatings slug={slug} data={rounds} />}
+      profiles={profiles}
+      roundRatings={
+        rounds && (
+          <RoundRatings
+            slug={slug}
+            data={rounds}
+            flat
+            performances={roundPerformances}
+            covers={Object.fromEntries(
+              Object.entries(profiles).map(([id, profile]) => [
+                Number(id),
+                profile.coverUrl,
+              ]),
+            )}
+          />
+        )
+      }
     />
   );
 }

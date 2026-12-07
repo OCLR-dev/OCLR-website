@@ -17,6 +17,7 @@ import { readTournament } from "./tournament-reads";
 import { statisticsScore } from "./statistics-score";
 import { slotLabel } from "./mappool-model";
 import { applyScoreSupplements } from "./match-score-supplement";
+import { playGradeFor } from "./match-standouts-model";
 export type RatingReader = Pick<ReturnType<typeof db>, "select">;
 /** One authoritative adapter shared by ratings and awards. No imports/latest-pointer reads. */
 export async function approvedRatingGames(
@@ -195,6 +196,15 @@ export async function approvedRatingGames(
             mods,
             accuracy: score.accuracy,
             combo: score.combo,
+            grade: playGradeFor(
+              { mode: game.mode, mods: game.mods, modsKnown: true },
+              {
+                hits: score.hitCounts ?? null,
+                passed: score.passed,
+                mods: score.mods,
+                modsKnown: true,
+              },
+            ),
           });
         }
       }

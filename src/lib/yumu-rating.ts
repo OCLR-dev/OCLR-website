@@ -22,6 +22,8 @@ export type RatingScore = {
   unadjustedTotal?: number;
   scoreMultiplier?: number;
   mods?: string[];
+  /** Judgement-derived play grade for display; absent when the source has no hit detail. */
+  grade?: string | null;
 };
 export type RatingBeatmap = {
   setId: number | null;

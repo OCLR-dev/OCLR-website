@@ -5,11 +5,16 @@ import { getAppTranslations } from "@/i18n/server";
 import { publicDraftResults } from "@/lib/broadcast";
 import { publicCompetition } from "@/lib/public-competition";
 import { remotePage } from "@/lib/remote-page";
+import { seasonPageTitle } from "@/lib/season-page-title";
 import { publishedTeams } from "@/lib/team-reads";
 import { publishedTeamRosterProfiles } from "@/lib/team-roster-profiles";
-export async function generateMetadata() {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ edition: string }>;
+}) {
   const tr = await getAppTranslations();
-  return { title: tr("Published teams") };
+  return { title: seasonPageTitle((await params).edition, tr("Teams")) };
 }
 
 async function Issue271Page({

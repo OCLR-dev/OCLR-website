@@ -15,7 +15,17 @@ import {
 } from "@/lib/public-competition";
 import { publicMatchHref, publicMatchReferences } from "@/lib/public-url-aliases";
 import { remotePage } from "@/lib/remote-page";
+import { seasonPageTitle } from "@/lib/season-page-title";
 import { notFound } from "next/navigation";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ edition: string }>;
+}) {
+  const tr = await getAppTranslations();
+  return { title: seasonPageTitle((await params).edition, tr("Schedule")) };
+}
 
 function openingStage(fixtures: PublicFixture[], now = Date.now()) {
   const live = fixtures.find((fixture) => fixture.status === "in_progress");

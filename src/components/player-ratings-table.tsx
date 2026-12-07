@@ -30,6 +30,8 @@ export function PlayerRatingsTable({
   inRound = false,
   performances,
   playerCovers,
+  extras,
+  minWidth,
 }: {
   players: DisplayRatingSnapshot["players"];
   slug: string;
@@ -38,6 +40,12 @@ export function PlayerRatingsTable({
   inRound?: boolean;
   performances?: ReadonlyMap<number, MatchStandout>;
   playerCovers?: Readonly<Record<number, string | null>>;
+  /** Extra identity columns used by the season leaderboard. */
+  extras?: {
+    team: ReadonlyMap<number, string>;
+    appearances: ReadonlyMap<number, number>;
+  };
+  minWidth?: string;
 }) {
   const tr = useAppTranslations();
   const labels = standoutMetricLabels(tr);
@@ -70,11 +78,18 @@ export function PlayerRatingsTable({
             ? `${styles.ratingTable} ${styles.matchTable}`
             : styles.ratingTable
         }
+        style={minWidth ? { minWidth } : undefined}
       >
         <caption>{tr("Player ratings")}</caption>
         {performances && (
           <colgroup>
             <col />
+            {extras && (
+              <>
+                <col data-metric="team" style={{ width: "9rem" }} />
+                <col data-metric="appearances" style={{ width: "4.5rem" }} />
+              </>
+            )}
             {matchTableMetrics.map((metric) => (
               <col key={metric} data-metric={metric} />
             ))}
@@ -85,6 +100,12 @@ export function PlayerRatingsTable({
           <tr>
             {!performances && <th scope="col">{tr("Rank")}</th>}
             <th scope="col">{tr("Player")}</th>
+            {performances && extras && <th scope="col">{tr("Team")}</th>}
+            {performances && extras && (
+              <th scope="col" data-numeric="true">
+                {tr("Appearances")}
+              </th>
+            )}
             {!performances && (
               <th scope="col" data-numeric="true">
                 {tr("Appearances")}
@@ -92,7 +113,7 @@ export function PlayerRatingsTable({
             )}
             {!performances && <th scope="col">{tr("Player evaluation")}</th>}
             {!performances && mraHeader}
-            {!compact && (
+            {!compact && !performances && (
               <>
                 <th scope="col" data-numeric="true">
                   {"ERA"}
@@ -245,6 +266,18 @@ export function PlayerRatingsTable({
                     )}
                   </div>
                 </th>
+                {performances && extras && (
+                  <td>
+                    <span className={styles.teamChip}>
+                      {extras.team.get(p.userId) ?? "—"}
+                    </span>
+                  </td>
+                )}
+                {performances && extras && (
+                  <td data-numeric="true" className={styles.secNum}>
+                    {extras.appearances.get(p.userId) ?? "—"}
+                  </td>
+                )}
                 {!performances && (
                   <td data-numeric="true" className={styles.secNum}>
                     {p.appearances}
@@ -259,7 +292,7 @@ export function PlayerRatingsTable({
                   </td>
                 )}
                 {!performances && mraCell}
-                {!compact && (
+                {!compact && !performances && (
                   <>
                     <td data-numeric="true" className={styles.secNum}>
                       {p.era.toFixed(4)}

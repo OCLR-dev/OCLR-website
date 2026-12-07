@@ -12,7 +12,7 @@ test("Series keeps the full ranking when filtering a team or searching by UID", 
     .getByRole("combobox", { name: "Team", exact: true })
     .selectOption("Y");
   await expect(rows).toHaveCount(1);
-  await expect(rows.locator("td").first()).toHaveText("2");
+  await expect(rows.getByLabel("Rank 2")).toHaveText("2");
   await expect(rows.getByRole("link")).toHaveAttribute(
     "href",
     "/players/22?edition=synthetic",

@@ -10,11 +10,21 @@ import { publicAwards } from "@/lib/award-reads";
 import { awardTierLabel } from "@/lib/award-tiers";
 import { displayTimeZone } from "@/lib/edition-time";
 import { remotePage } from "@/lib/remote-page";
+import { seasonPageTitle } from "@/lib/season-page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import styles from "./awards.module.css";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ edition: string }>;
+}) {
+  const tr = await getAppTranslations();
+  return { title: seasonPageTitle((await params).edition, tr("Weekly awards")) };
+}
 
 function shortRange(
   startsAt: string,
