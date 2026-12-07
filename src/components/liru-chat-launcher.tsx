@@ -59,6 +59,7 @@ function LiruChatLauncher({
   const [showDisclosure, setShowDisclosure] = useState(true);
   const panel = useRef<HTMLElement>(null);
   const [position, setPosition] = useState<{ left: number; top: number }>();
+  const [dragging, setDragging] = useState(false);
   const drag = useRef<{
     pointerId: number;
     startX: number;
@@ -91,6 +92,8 @@ function LiruChatLauncher({
         popoverTarget={id}
         aria-haspopup="dialog"
         aria-label={label}
+        title={label}
+        data-dragging={dragging ? "true" : undefined}
         style={
           position &&
           ({
@@ -120,11 +123,17 @@ function LiruChatLauncher({
           const dy = event.clientY - active.startY;
           if (!moved.current && Math.hypot(dx, dy) < 5) return;
 
-          moved.current = true;
+          if (!moved.current) {
+            moved.current = true;
+            setDragging(true);
+          }
           setPosition({ left: active.left + dx, top: active.top + dy });
         }}
         onLostPointerCapture={(event) => {
-          if (drag.current?.pointerId === event.pointerId) drag.current = null;
+          if (drag.current?.pointerId === event.pointerId) {
+            drag.current = null;
+            setDragging(false);
+          }
         }}
         onClick={(event) => {
           if (event.detail > 0 && moved.current) event.preventDefault();
@@ -133,6 +142,17 @@ function LiruChatLauncher({
         <span className={styles.launcherAvatar}>
           <span className={styles.mascotInner}>
             <LiruChatIcon size={28} />
+          </span>
+          <span className={styles.launcherChatBadge} aria-hidden="true">
+            <svg
+              viewBox="0 0 16 16"
+              width="9"
+              height="9"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M2.5 3.5A1.5 1.5 0 0 1 4 2h8a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 12 10.5H6.4L3.6 13a.5.5 0 0 1-.83-.37V10.5H4A1.5 1.5 0 0 1 2.5 9V3.5Z" />
+            </svg>
           </span>
         </span>
         <span className={styles.launcherLabel} aria-hidden="true">

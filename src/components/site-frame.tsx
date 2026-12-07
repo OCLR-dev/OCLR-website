@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { ChatEdition } from "@/lib/chat-edition";
 import type { User } from "@/lib/auth/sessions";
 import { SiteLiruChat } from "./liru-chat-launcher";
+import { SiteBackToTop } from "./back-to-top";
 import type { ReactNode } from "react";
 import { isPublicPage, isBroadcastPage } from "@/lib/public-navigation";
 export function SiteFrame({
@@ -39,6 +40,7 @@ export function SiteFrame({
           editions={chatEditions}
           viewer={chatViewer}
         />
+        <SiteBackToTop path={path} query={query} />
       </div>
     </>
   );
