@@ -689,12 +689,59 @@ export function MatchDetailsView({
                                       </span>
                                     )}
                                     {s.supplemented && (
-                                      <span
-                                        className={styles.scoreSupplementBadge}
-                                        title={tr("score_supplement_tooltip")}
+                                      <InfoHint
+                                        label={tr("score_supplement_title")}
+                                        triggerClassName={
+                                          styles.scoreSupplementBadge
+                                        }
+                                        panelClassName={
+                                          styles.scoreSupplementPanel
+                                        }
+                                        trigger={
+                                          <>
+                                            <span>
+                                              {tr("score_supplement_badge")}
+                                            </span>
+                                            <span
+                                              className={
+                                                styles.scoreSupplementMark
+                                              }
+                                              aria-hidden="true"
+                                            >
+                                              ?
+                                            </span>
+                                          </>
+                                        }
                                       >
-                                        {tr("score_supplement_badge")}
-                                      </span>
+                                        <span
+                                          className={
+                                            styles.scoreSupplementTitle
+                                          }
+                                        >
+                                          <svg
+                                            width="12"
+                                            height="12"
+                                            viewBox="0 0 16 16"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.8"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            aria-hidden="true"
+                                          >
+                                            <circle cx="8" cy="8" r="6.2" />
+                                            <path d="M8 7.2v3.6M8 4.8h.01" />
+                                          </svg>
+                                          <span>
+                                            {tr("score_supplement_title")}
+                                          </span>
+                                        </span>
+                                        <p
+                                          className={styles.scoreSupplementBody}
+                                        >
+                                          {tr("score_supplement_tooltip")}
+                                        </p>
+                                      </InfoHint>
                                     )}
                                   </div>
                                 </div>
