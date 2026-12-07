@@ -163,7 +163,7 @@ async function LeaderboardContent() {
   const summary = summaryParts.join(" · ");
   return (
     <LeaderboardViewProvider>
-      <div className={`container page ${styles.page}`}>
+      <div className={`container page ${styles.page} ${styles.performance}`}>
         <RankingContext />
         <PageHeading
           title={tr("Player leaderboard")}

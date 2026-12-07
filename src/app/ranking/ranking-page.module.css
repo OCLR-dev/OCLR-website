@@ -16,10 +16,19 @@
   flex-wrap: wrap;
 }
 
-/* The description and the player/edition/map counts share one line, so the
-   subtitle uses the full content width instead of the reading measure that
-   themes apply to heading paragraphs. */
-:global(html[data-appearance]) .page.page :global(.page-heading) > p:has(> .summary) {
+/* The description and the player/edition/map counts share one compact line
+   under the title, so this page keeps the heading tighter than the default
+   rhythm and gives the subtitle the full content width. */
+.performance :global(.page-heading-title) {
+  margin-bottom: 0.5rem;
+}
+
+.performance :global(.page-heading) {
+  margin-bottom: 1rem;
+}
+
+:global(html[data-appearance]) .page.page.performance :global(.page-heading) > p:has(> .summary) {
+  margin: 0;
   max-width: none;
 }
 
