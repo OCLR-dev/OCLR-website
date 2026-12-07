@@ -1789,45 +1789,6 @@
         { "$ref": "#/$defs/Read7b5b3cfffa80" }
       ]
     },
-    "Read6211a95e9d0e": {
-      "type": "object",
-      "properties": {
-        "revision": { "type": "number" },
-        "homeWins": { "type": "number" },
-        "awayWins": { "type": "number" },
-        "tiedMaps": { "type": "number" },
-        "winnerTeamId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "draw": { "type": "boolean" },
-        "games": { "$ref": "#/$defs/Read7e34df3f9b7b" },
-        "mpId": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-        "mpUrl": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "publicNote": { "type": "string" },
-        "updatedAt": { "type": "string" },
-        "vodUrl": {
-          "anyOf": [
-            { "type": "null", "x-oclr-undefined": true },
-            { "type": "null" },
-            { "type": "string" }
-          ]
-        },
-        "refereeGames": { "$ref": "#/$defs/Readf0c78b8c7945" },
-        "bans": { "$ref": "#/$defs/Read087c758ab870" }
-      },
-      "required": [
-        "revision",
-        "homeWins",
-        "awayWins",
-        "tiedMaps",
-        "winnerTeamId",
-        "draw",
-        "games",
-        "mpId",
-        "mpUrl",
-        "publicNote",
-        "updatedAt"
-      ],
-      "additionalProperties": false
-    },
     "Read626d47d3fdb4": {
       "type": "object",
       "properties": {
@@ -3092,6 +3053,57 @@
         { "$ref": "#/$defs/Readf8fc1ff91100" }
       ]
     },
+    "Readb0cc47d432de": {
+      "type": "object",
+      "properties": {
+        "revision": { "type": "number" },
+        "homeWins": { "type": "number" },
+        "awayWins": { "type": "number" },
+        "tiedMaps": { "type": "number" },
+        "winnerTeamId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "draw": { "type": "boolean" },
+        "games": { "$ref": "#/$defs/Read7e34df3f9b7b" },
+        "mpId": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+        "mpUrl": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "publicNote": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "vodUrl": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "null" },
+            { "type": "string" }
+          ]
+        },
+        "firstPickTeamId": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "string" }
+          ]
+        },
+        "firstBanTeamId": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "string" }
+          ]
+        },
+        "refereeGames": { "$ref": "#/$defs/Readf0c78b8c7945" },
+        "bans": { "$ref": "#/$defs/Read087c758ab870" }
+      },
+      "required": [
+        "revision",
+        "homeWins",
+        "awayWins",
+        "tiedMaps",
+        "winnerTeamId",
+        "draw",
+        "games",
+        "mpId",
+        "mpUrl",
+        "publicNote",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
     "Readb2000d8f58f5": {
       "type": "object",
       "properties": {
@@ -3272,6 +3284,9 @@
       },
       "required": ["startsAt", "endsAt", "timeZone"],
       "additionalProperties": false
+    },
+    "Readbda1f0d96d06": {
+      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Readb0cc47d432de" }]
     },
     "Readbdf99939540e": {
       "anyOf": [
@@ -4580,9 +4595,6 @@
       ],
       "additionalProperties": false
     },
-    "Readfa1b0135650e": {
-      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read6211a95e9d0e" }]
-    },
     "Readfb82af355c8d": {
       "type": "object",
       "properties": {
@@ -4831,6 +4843,18 @@
                               { "type": "null" }
                             ]
                           },
+                          "firstPickTeamId": {
+                            "anyOf": [
+                              { "type": "null", "x-oclr-undefined": true },
+                              { "type": "string" }
+                            ]
+                          },
+                          "firstBanTeamId": {
+                            "anyOf": [
+                              { "type": "null", "x-oclr-undefined": true },
+                              { "type": "string" }
+                            ]
+                          },
                           "refereeGames": {
                             "anyOf": [
                               { "type": "null", "x-oclr-undefined": true },
@@ -4886,6 +4910,18 @@
                         ],
                         "additionalProperties": false
                       }
+                    ]
+                  },
+                  "referees": {
+                    "anyOf": [
+                      { "type": "null", "x-oclr-undefined": true },
+                      { "type": "array", "items": { "type": "string" } }
+                    ]
+                  },
+                  "streamer": {
+                    "anyOf": [
+                      { "type": "null", "x-oclr-undefined": true },
+                      { "type": "string" }
                     ]
                   },
                   "updatedAt": { "type": "string" }
@@ -5959,8 +5995,20 @@
                 { "type": "string", "const": "ended" }
               ]
             },
-            "result": { "$ref": "#/$defs/Readfa1b0135650e" },
+            "result": { "$ref": "#/$defs/Readbda1f0d96d06" },
             "updatedAt": { "type": "string" },
+            "referees": {
+              "anyOf": [
+                { "type": "null", "x-oclr-undefined": true },
+                { "type": "array", "items": { "type": "string" } }
+              ]
+            },
+            "streamer": {
+              "anyOf": [
+                { "type": "null", "x-oclr-undefined": true },
+                { "type": "string" }
+              ]
+            },
             "details": {
               "anyOf": [
                 { "type": "null" },
@@ -10526,8 +10574,20 @@
                     { "type": "string", "const": "ended" }
                   ]
                 },
-                "result": { "$ref": "#/$defs/Readfa1b0135650e" },
-                "updatedAt": { "type": "string" }
+                "result": { "$ref": "#/$defs/Readbda1f0d96d06" },
+                "updatedAt": { "type": "string" },
+                "referees": {
+                  "anyOf": [
+                    { "type": "null", "x-oclr-undefined": true },
+                    { "type": "array", "items": { "type": "string" } }
+                  ]
+                },
+                "streamer": {
+                  "anyOf": [
+                    { "type": "null", "x-oclr-undefined": true },
+                    { "type": "string" }
+                  ]
+                }
               },
               "required": [
                 "pool",

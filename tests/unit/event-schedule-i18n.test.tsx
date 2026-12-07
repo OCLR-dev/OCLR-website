@@ -70,7 +70,7 @@ it.each([
   },
 );
 
-it("registers the schedule array labels and first-pick branches for extraction", () => {
+it("registers the schedule table labels for extraction", () => {
   const messages = sourceMessages();
   for (const label of [
     "Mappool",
@@ -80,6 +80,7 @@ it("registers the schedule array labels and first-pick branches for extraction",
     "Score",
     "Blue team",
     "First pick",
+    "First ban",
     "Red bans",
     "Blue bans",
     "MPLink",
@@ -91,12 +92,12 @@ it("registers the schedule array labels and first-pick branches for extraction",
 });
 
 it.each([
-  ["en", en, "Red team", "Blue team", "Match time", "Match result"],
-  ["zh-Hans", hans, "红方", "蓝方", "比赛时间", "比赛结果"],
-  ["zh-Hant", hant, "紅方", "藍方", "比賽時間", "比賽結果"],
+  ["en", en, "Red team", "Blue team", "Match time", "Match result", "First ban"],
+  ["zh-Hans", hans, "红方", "蓝方", "比赛时间", "比赛结果", "先禁图方"],
+  ["zh-Hant", hant, "紅方", "藍方", "比賽時間", "比賽結果", "先禁圖方"],
 ] as const)(
-  "translates headers and both first-pick branches in %s",
-  (locale, messages, red, blue, time, result) => {
+  "translates headers and keeps literal team names in %s",
+  (locale, messages, red, blue, time, result, firstBan) => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider
         locale={locale}
@@ -105,17 +106,20 @@ it.each([
       >
         <EventSchedule
           edition="synthetic"
-          matches={["red", "blue"].map((first) => ({
-            id: first,
-            round: "GF",
-            stage: "knockout",
-            pool: "Original Pool",
-            time: "2026-01-01",
-            red: "Red team 原文",
-            blue: "Blue team 原文",
-            score: [1, 0],
-            first,
-          }))}
+          matches={[
+            {
+              id: "final",
+              round: "GF",
+              stage: "knockout",
+              pool: "Original Pool",
+              time: "2026-01-01",
+              red: "Red team 原文",
+              blue: "Blue team 原文",
+              score: [1, 0],
+              firstPick: "Blue team 原文",
+              firstBan: "Red team 原文",
+            },
+          ]}
         />
       </NextIntlClientProvider>,
     );
@@ -123,8 +127,8 @@ it.each([
     expect(html).toContain(`<th scope="col">${result}</th>`);
     expect(html).toContain(`<th scope="col">${red}</th>`);
     expect(html).toContain(`<th scope="col">${blue}</th>`);
-    expect(html).toContain(`<td>${red}</td>`);
-    expect(html).toContain(`<td>${blue}</td>`);
+    expect(html).toContain(`<th scope="col">${firstBan}</th>`);
+    expect(html).toContain("<td>Blue team 原文</td><td>Red team 原文</td>");
     expect(html).toContain("Red team 原文");
     expect(html).toContain("Blue team 原文");
     expect(html).toContain("Original Pool");

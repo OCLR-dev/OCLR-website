@@ -44,6 +44,8 @@ import { calculateStandings } from "./standings";
 import { readTournament } from "./tournament-reads";
 import { openExhibitionSides } from "./exhibition-sides";
 import { publicMatchReferences } from "./public-url-aliases";
+import { publicFixtureStaff } from "./public-staff";
+import type { RefereeOrders } from "./referee-model";
 import { publishedMpEvidence } from "./result-mp-evidence";
 import { z } from "zod";
 import type {
@@ -62,18 +64,23 @@ import type { ExplicitReadData } from "./explicit-read-contracts";
 type PublicCompetition = ExplicitReadData<"publicCompetition">;
 type PublicFixtureRead = ExplicitReadData<"publicFixture">;
 /** A replay's attempt ID differs from the pick on which EX was declared. */
-async function publishedExAttempts(
+async function publishedRefereeEvidence(
   tx: RatingReader,
   revisions: { fixtureId: string; revision: number }[],
 ) {
-  const enabled = new Set<string>();
-  if (!revisions.length) return enabled;
+  const exAttempts = new Set<string>();
+  const orders = new Map<string, RefereeOrders>();
+  if (!revisions.length) return { exAttempts, orders };
   const events = await tx
-    .select({ id: refereeEvents.id, payload: refereeEvents.payload })
+    .select({
+      id: refereeEvents.id,
+      fixtureId: refereeEvents.fixtureId,
+      payload: refereeEvents.payload,
+    })
     .from(refereeEvents)
     .where(
       and(
-        sql`${refereeEvents.payload}->>'type' in ('ex_declared', 'attempt_replayed')`,
+        sql`${refereeEvents.payload}->>'type' in ('ex_declared', 'attempt_replayed', 'order_set')`,
         or(
           ...revisions.map(({ fixtureId, revision }) =>
             and(
@@ -85,15 +92,21 @@ async function publishedExAttempts(
       ),
     )
     .orderBy(refereeEvents.ordinal);
-  for (const { id, payload } of events) {
-    if (payload.type === "attempt_replayed" && enabled.has(payload.pickId))
-      enabled.add(id);
+  for (const { id, fixtureId, payload } of events) {
+    if (payload.type === "order_set") {
+      orders.set(fixtureId, {
+        firstBanTeamId: payload.firstBanTeamId,
+        firstPickTeamId: payload.firstPickTeamId,
+      });
+    }
+    if (payload.type === "attempt_replayed" && exAttempts.has(payload.pickId))
+      exAttempts.add(id);
     if (payload.type === "ex_declared") {
-      if (payload.enabled) enabled.add(payload.pickId);
-      else enabled.delete(payload.pickId);
+      if (payload.enabled) exAttempts.add(payload.pickId);
+      else exAttempts.delete(payload.pickId);
     }
   }
-  return enabled;
+  return { exAttempts, orders };
 }
 
 async function databasePublicCompetition(
@@ -210,13 +223,17 @@ async function databasePublicCompetition(
         return [row.fixture.id, parsed.success ? parsed.data : null] as const;
       }),
     );
-    const exAttempts = await publishedExAttempts(
+    const { exAttempts, orders } = await publishedRefereeEvidence(
       tx,
       Array.from(proposals).flatMap(([fixtureId, proposal]) =>
         proposal?.referee
           ? [{ fixtureId, revision: proposal.referee.revision }]
           : [],
       ),
+    );
+    const { refereesByFixture, streamerByFixture } = await publicFixtureStaff(
+      tx,
+      slug,
     );
     const cache = new Map<string, PublicFixture | null>();
     const visiting = new Set<string>();
@@ -304,6 +321,9 @@ async function databasePublicCompetition(
         p.roundId === f.roundId &&
         p.teamIds[0] === homeId &&
         p.teamIds[1] === awayId;
+      const order = orders.get(id);
+      const firstPickTeamId = order?.firstPickTeamId;
+      const firstBanTeamId = order?.firstBanTeamId;
       const result: PublicMatchResult | null =
         confirmed &&
         f.status !== "cancelled" &&
@@ -336,6 +356,12 @@ async function databasePublicCompetition(
               mpUrl: row.mpId
                 ? `https://osu.ppy.sh/community/matches/${row.mpId}`
                 : null,
+              ...(firstPickTeamId && [homeId, awayId].includes(firstPickTeamId)
+                ? { firstPickTeamId }
+                : {}),
+              ...(firstBanTeamId && [homeId, awayId].includes(firstBanTeamId)
+                ? { firstBanTeamId }
+                : {}),
               ...(p!.referee
                 ? {
                     refereeGames: p!.referee.games.map(
@@ -370,6 +396,8 @@ async function databasePublicCompetition(
         confirmed || f.homeTeamId === null || f.awayTeamId === null
           ? (f.scheduledAt?.toISOString() ?? null)
           : null;
+      const referees = refereesByFixture.get(id)?.map(({ name }) => name);
+      const streamer = streamerByFixture.get(id);
       const projected: PublicFixture = {
         pool:
           row.publicPoolId && row.publicPoolName
@@ -395,6 +423,8 @@ async function databasePublicCompetition(
           row.hasApprovedResult,
         ),
         result,
+        ...(referees?.length ? { referees } : {}),
+        ...(streamer ? { streamer } : {}),
         updatedAt: (row.resultPublishedAt ?? f.updatedAt).toISOString(),
       };
       visiting.delete(id);

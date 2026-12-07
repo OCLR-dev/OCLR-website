@@ -531,6 +531,13 @@ Contract 1.58.0 adds `fixture.hasApprovedResult` to the referee workspace when
 the fixture has a saved approval. The referee panel uses this optional flag to
 show approved history without prompting for a configuration recheck.
 
+Contract 1.59.0 adds optional `referees` and `streamer` names to public
+competition fixtures. Names come from assignments with active, public grants
+for the relevant role and edition, including applicable global grants. Public
+results also expose optional `firstPickTeamId` and `firstBanTeamId` from the
+referee order recorded at the published result's referee revision. Older
+backends may omit these fields.
+
 Contract 1.54.0 replaces the player-evaluation code vocabulary with the
 [current upstream names](yumu-rating.md#player-evaluation-194). The 11 base
 categories are now `BC`, `CA`, `MF`, `SP`, `WR`, `OR`, `CO`, `SU`, `LI`, `NO`

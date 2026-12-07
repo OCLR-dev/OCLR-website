@@ -170,6 +170,7 @@ export function EventSchedule({
     tr("Blue team"),
     tr("Match result"),
     tr("First pick"),
+    tr("First ban"),
     tr("Red bans"),
     tr("Blue bans"),
     tr("MPLink"),
@@ -609,13 +610,8 @@ export function EventSchedule({
                       <td>
                         <a href={m.href ?? `#match-${m.id}`}>{matchName(m)}</a>
                       </td>
-                      <td>
-                        {m.first
-                          ? m.first === "red"
-                            ? tr("Red team")
-                            : tr("Blue team")
-                          : "—"}
-                      </td>
+                      <td>{m.firstPick ?? "—"}</td>
+                      <td>{m.firstBan ?? "—"}</td>
                       <td>{m.redBan ?? "—"}</td>
                       <td>{m.blueBan ?? "—"}</td>
                       <td>

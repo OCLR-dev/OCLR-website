@@ -1,10 +1,68 @@
 import { db } from "@/db";
-import { editionState, staffRoles, userProfileCache, users } from "@/db/schema";
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import {
+  editionState,
+  fixtureReferees,
+  fixtureStreams,
+  fixtures,
+  staffRoles,
+  userProfileCache,
+  users,
+} from "@/db/schema";
+import { and, eq, exists, isNotNull, isNull, or, sql } from "drizzle-orm";
+import type { RatingReader } from "./approved-rating-games";
 import { remoteMode } from "./data-source";
 import { frontendResource } from "./frontend-resource";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 type PublicStaff = ExplicitReadData<"publicStaff">;
+const publishedStaffGrant = and(
+  eq(staffRoles.aboutPublished, true),
+  isNull(staffRoles.revokedAt),
+);
+
+export async function publicFixtureStaff(tx: RatingReader, slug: string) {
+  function assignments(
+    table: typeof fixtureReferees | typeof fixtureStreams,
+    role: "referee" | "streamer",
+  ) {
+    return tx
+      .select({ fixtureId: table.fixtureId, name: users.username })
+      .from(table)
+      .innerJoin(fixtures, eq(fixtures.id, table.fixtureId))
+      .innerJoin(users, eq(users.osuId, table.userId))
+      .where(
+        and(
+          eq(fixtures.editionSlug, slug),
+          isNotNull(fixtures.publishedAt),
+          exists(
+            tx
+              .select({ id: staffRoles.id })
+              .from(staffRoles)
+              .where(
+                and(
+                  eq(staffRoles.userId, table.userId),
+                  eq(staffRoles.role, role),
+                  publishedStaffGrant,
+                  or(
+                    isNull(staffRoles.editionSlug),
+                    eq(staffRoles.editionSlug, slug),
+                  ),
+                ),
+              ),
+          ),
+        ),
+      )
+      .orderBy(users.username, users.osuId);
+  }
+  const referees = await assignments(fixtureReferees, "referee");
+  const streams = await assignments(fixtureStreams, "streamer");
+  return {
+    refereesByFixture: Map.groupBy(referees, ({ fixtureId }) => fixtureId),
+    streamerByFixture: new Map(
+      streams.map(({ fixtureId, name }) => [fixtureId, name]),
+    ),
+  };
+}
+
 async function databasePublicStaff(): Promise<PublicStaff> {
   if (!process.env.DATABASE_URL) return [];
   const rows = await db()
@@ -31,8 +89,7 @@ async function databasePublicStaff(): Promise<PublicStaff> {
     .leftJoin(editionState, eq(editionState.slug, staffRoles.editionSlug))
     .where(
       and(
-        eq(staffRoles.aboutPublished, true),
-        isNull(staffRoles.revokedAt),
+        publishedStaffGrant,
         or(
           isNull(staffRoles.editionSlug),
           sql`${editionState.configuration}->>'published' = 'true'`,
