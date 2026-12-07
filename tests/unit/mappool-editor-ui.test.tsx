@@ -861,4 +861,37 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(dupPopoverHtml).toContain("BID #4601120 is already in NM2 backups.");
     expect(dupPopoverHtml).toContain("View NM2 backups (2)");
   });
+
+  it("renders unified pool settings and slot planner cards with progress indicators", () => {
+    const draftData: MappoolWorkspace = {
+      ...baseData,
+      pools: [
+        {
+          ...baseData.pools[1],
+          plannedSlotCounts: { NM: 1, HD: 3 },
+        },
+      ],
+      entries: [
+        {
+          ...baseData.entries[0],
+          poolId: "p-gs-2",
+          category: "NM",
+          position: 1,
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor slug="s11" data={draftData} />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toContain('class="mappool-settings-head"');
+    expect(html).toContain('class="mappool-sr-unit"');
+    expect(html).toContain('class="mappool-capacity-progress"');
+    expect(html).toContain('data-state="done">1/1 ✓<');
+    expect(html).toContain('data-state="pending">Pending 3<');
+    expect(html).toContain('data-state="idle">Not set<');
+    expect(html).not.toContain("<h3>Pool settings</h3>");
+  });
 });
