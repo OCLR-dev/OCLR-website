@@ -179,11 +179,15 @@ export function proxy(request: NextRequest) {
   response.headers.set("Content-Security-Policy", policy);
   if (canonical?.protocol === "https:")
     response.headers.set("Strict-Transport-Security", "max-age=31536000");
+  // Only this image handler can opt out of the API-wide no-store policy.
+  const osuImageRead =
+    ["GET", "HEAD"].includes(request.method) &&
+    /^\/api\/osu-images\/(avatar|cover|list)\/[1-9]\d{0,9}$/.test(path);
   if (
     preview ||
     remote ||
-    request.nextUrl.pathname.startsWith("/api/") ||
-    request.nextUrl.pathname.startsWith("/auth/")
+    (path.startsWith("/api/") && !osuImageRead) ||
+    path.startsWith("/auth/")
   )
     response.headers.set("Cache-Control", "no-store");
   return response;

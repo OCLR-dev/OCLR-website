@@ -11,9 +11,13 @@ describe("public asset cache boundary", () => {
     try {
       mkdirSync(join(root, "branding"));
       mkdirSync(join(root, "reactions"));
+      const escapedLogo =
+        process.platform === "win32"
+          ? "branding/logo+(dark)[alternate].svg"
+          : "branding/logo+(dark)|alternate.svg";
       for (const file of [
         "branding/logo.svg",
-        "branding/logo+(dark)|alternate.svg",
+        escapedLogo,
         "font.woff2",
         "README.md",
         "data.json",
@@ -36,7 +40,7 @@ describe("public asset cache boundary", () => {
 
       for (const path of [
         "/branding/logo.svg",
-        "/branding/logo+(dark)|alternate.svg",
+        `/${escapedLogo}`,
         "/font.woff2",
         "/reactions/reaction-0000.png",
         "/reactions/reaction-1099.png",
@@ -49,6 +53,7 @@ describe("public asset cache boundary", () => {
         "/README.md",
         "/data.json",
         "/api/branding/logo.svg",
+        "/_next/static/chunks/build.js",
         "/branding/logoXsvg",
         "/branding/logo.svg/extra",
         "/branding/alternate.svg",
