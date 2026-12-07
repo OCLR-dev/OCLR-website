@@ -8,12 +8,13 @@ import type { RatingGame } from "./yumu-rating";
 
 type MatchRatingWorkspace = ExplicitReadData<"matchRatingWorkspace">;
 
+/** Existing workspace shape; read contracts still accept a stored v1 policy. */
+export type RatingSnapshot = MatchRatingWorkspace;
 /** Approved-game report for one comparison scope, always using MRA v4 now. */
-export type RatingSnapshot = Omit<MatchRatingWorkspace, "policy"> & {
+export type MatchRatingSnapshot = Omit<RatingSnapshot, "policy"> & {
   policy: typeof MRA_V4_POLICY;
 };
-export type MatchRatingSnapshot = RatingSnapshot;
-export type DisplayRatingSnapshot = RatingSnapshot;
+export type DisplayRatingSnapshot = RatingSnapshot | MatchRatingSnapshot;
 
 /**
  * Build one v4 report from the games in the current scope. A single fixture
@@ -23,7 +24,7 @@ export type DisplayRatingSnapshot = RatingSnapshot;
 export function ratingSnapshot(
   games: RatingGame[],
   identities: Map<number, string>,
-): RatingSnapshot {
+): MatchRatingSnapshot {
   const uniqueGames = [
     ...new Map(games.map((game) => [game.gameId, game])).values(),
   ];
