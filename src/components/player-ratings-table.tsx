@@ -22,6 +22,11 @@ const matchTableMetrics = standoutMetrics.filter(
   (metric) => metric !== "wins" && metric !== "rws",
 );
 
+type SeriesMetric =
+  | (typeof standoutMetrics)[number]
+  | "losses"
+  | "appearances";
+
 export function PlayerRatingsTable({
   players,
   slug,
@@ -31,6 +36,7 @@ export function PlayerRatingsTable({
   performances,
   playerCovers,
   extras,
+  playerPp,
   minWidth,
 }: {
   players: DisplayRatingSnapshot["players"];
@@ -40,15 +46,27 @@ export function PlayerRatingsTable({
   inRound?: boolean;
   performances?: ReadonlyMap<number, MatchStandout>;
   playerCovers?: Readonly<Record<number, string | null>>;
-  /** Extra identity columns used by the season leaderboard. */
+  /** Extra identity data used by the season leaderboard. */
   extras?: {
     team: ReadonlyMap<number, string>;
     appearances: ReadonlyMap<number, number>;
   };
+  /** Latest saved osu! pp used by the season leaderboard. */
+  playerPp?: Readonly<Record<number, number | null>>;
   minWidth?: string;
 }) {
   const tr = useAppTranslations();
   const labels = standoutMetricLabels(tr);
+  const series = Boolean(performances && extras);
+  const seriesMetrics: { key: SeriesMetric; label: string }[] = [
+    { key: "wins", label: labels.wins },
+    { key: "losses", label: tr("Losses") },
+    { key: "appearances", label: tr("Appearances") },
+    { key: "rws", label: labels.rws },
+    ...standoutMetrics
+      .filter((metric) => metric !== "wins" && metric !== "rws")
+      .map((metric) => ({ key: metric, label: labels[metric] })),
+  ];
   const denominator = Number.isFinite(maxMra) && maxMra > 0 ? maxMra : 1;
   const mraHeader = (
     <th
@@ -67,7 +85,9 @@ export function PlayerRatingsTable({
   );
   return (
     <div
-      className={inRound ? styles.tableWrap : "table-scroll"}
+      className={`${inRound && !series ? styles.tableWrap : "table-scroll"}${
+        series ? ` ${styles.scoreContainer}` : ""
+      }`}
       role="region"
       tabIndex={0}
       aria-label={tr("Player ratings; scroll horizontally")}
@@ -84,15 +104,13 @@ export function PlayerRatingsTable({
         {performances && (
           <colgroup>
             <col />
-            {extras && (
-              <>
-                <col data-metric="team" style={{ width: "9rem" }} />
-                <col data-metric="appearances" style={{ width: "4.5rem" }} />
-              </>
-            )}
-            {matchTableMetrics.map((metric) => (
-              <col key={metric} data-metric={metric} />
-            ))}
+            {series
+              ? seriesMetrics.map(({ key }) => (
+                  <col key={key} data-metric={key} />
+                ))
+              : matchTableMetrics.map((metric) => (
+                  <col key={metric} data-metric={metric} />
+                ))}
             <col className={styles.matchMraColumn} />
           </colgroup>
         )}
@@ -100,12 +118,6 @@ export function PlayerRatingsTable({
           <tr>
             {!performances && <th scope="col">{tr("Rank")}</th>}
             <th scope="col">{tr("Player")}</th>
-            {performances && extras && <th scope="col">{tr("Team")}</th>}
-            {performances && extras && (
-              <th scope="col" data-numeric="true">
-                {tr("Appearances")}
-              </th>
-            )}
             {!performances && (
               <th scope="col" data-numeric="true">
                 {tr("Appearances")}
@@ -124,16 +136,29 @@ export function PlayerRatingsTable({
               </>
             )}
             {performances ? (
-              matchTableMetrics.map((metric) => (
-                <th
-                  key={metric}
-                  scope="col"
-                  data-numeric="true"
-                  data-metric={metric}
-                >
-                  {labels[metric]}
-                </th>
-              ))
+              series ? (
+                seriesMetrics.map(({ key, label }) => (
+                  <th
+                    key={key}
+                    scope="col"
+                    data-numeric="true"
+                    data-metric={key}
+                  >
+                    {label}
+                  </th>
+                ))
+              ) : (
+                matchTableMetrics.map((metric) => (
+                  <th
+                    key={metric}
+                    scope="col"
+                    data-numeric="true"
+                    data-metric={metric}
+                  >
+                    {labels[metric]}
+                  </th>
+                ))
+              )
             ) : (
               <th scope="col" data-numeric="true">
                 {"RWS"}
@@ -152,6 +177,7 @@ export function PlayerRatingsTable({
               : 0;
             const coverUrl = playerCovers?.[p.userId];
             const performance = performances?.get(p.userId);
+            const pp = playerPp?.[p.userId] ?? null;
             const record =
               performance &&
               performance.metrics.wins !== null &&
@@ -254,30 +280,39 @@ export function PlayerRatingsTable({
                             indices={p}
                           />
                         </div>
-                        <span
-                          className={styles.playerRecord}
-                          data-player-record="true"
-                        >
-                          {`${record} (${formatStandoutMetric(performance?.metrics.rws ?? null, "rws", tr.locale)})`}
-                        </span>
+                        {series ? (
+                          <div className={styles.playerMeta}>
+                            <span
+                              className={styles.playerPp}
+                              data-player-pp="true"
+                            >
+                              {pp != null
+                                ? `${pp.toLocaleString(tr.locale, {
+                                    maximumFractionDigits: 0,
+                                  })} ${tr("PP")}`
+                                : `— ${tr("PP")}`}
+                            </span>
+                            <span
+                              className={styles.teamChip}
+                              data-player-team="true"
+                            >
+                              {extras?.team.get(p.userId) ?? "—"}
+                            </span>
+                          </div>
+                        ) : (
+                          <span
+                            className={styles.playerRecord}
+                            data-player-record="true"
+                          >
+                            {`${record} (${formatStandoutMetric(performance?.metrics.rws ?? null, "rws", tr.locale)})`}
+                          </span>
+                        )}
                       </div>
                     ) : (
                       playerLink
                     )}
                   </div>
                 </th>
-                {performances && extras && (
-                  <td>
-                    <span className={styles.teamChip}>
-                      {extras.team.get(p.userId) ?? "—"}
-                    </span>
-                  </td>
-                )}
-                {performances && extras && (
-                  <td data-numeric="true" className={styles.secNum}>
-                    {extras.appearances.get(p.userId) ?? "—"}
-                  </td>
-                )}
                 {!performances && (
                   <td data-numeric="true" className={styles.secNum}>
                     {p.appearances}
@@ -303,24 +338,87 @@ export function PlayerRatingsTable({
                   </>
                 )}
                 {performances ? (
-                  matchTableMetrics.map((metric) => {
-                    const value = performance?.metrics[metric] ?? null;
-                    return (
-                      <td
-                        key={metric}
-                        data-numeric="true"
-                        data-metric={metric}
-                        className={styles.secNum}
-                        title={
-                          metric === "score" && value !== null
-                            ? Math.round(value).toLocaleString(tr.locale)
-                            : undefined
-                        }
-                      >
-                        {formatStandoutMetric(value, metric, tr.locale)}
-                      </td>
-                    );
-                  })
+                  series ? (
+                    seriesMetrics.map(({ key }) => {
+                      if (key === "losses") {
+                        const losses = performance?.losses ?? null;
+                        return (
+                          <td
+                            key={key}
+                            data-numeric="true"
+                            data-metric={key}
+                            className={styles.secNum}
+                          >
+                            {losses === null
+                              ? "—"
+                              : losses.toLocaleString(tr.locale)}
+                          </td>
+                        );
+                      }
+                      if (key === "appearances") {
+                        const appearances =
+                          extras?.appearances.get(p.userId) ?? null;
+                        return (
+                          <td
+                            key={key}
+                            data-numeric="true"
+                            data-metric={key}
+                            className={styles.secNum}
+                          >
+                            {appearances === null
+                              ? "—"
+                              : appearances.toLocaleString(tr.locale)}
+                          </td>
+                        );
+                      }
+                      const value = performance?.metrics[key] ?? null;
+                      return (
+                        <td
+                          key={key}
+                          data-numeric="true"
+                          data-metric={key}
+                          className={styles.secNum}
+                          title={
+                            key === "score" && value !== null
+                              ? Math.round(value).toLocaleString(tr.locale)
+                              : undefined
+                          }
+                        >
+                          {key === "score" && value !== null ? (
+                            <>
+                              <span className={styles.scoreFull}>
+                                {Math.round(value).toLocaleString(tr.locale)}
+                              </span>
+                              <span className={styles.scoreShort}>
+                                {formatStandoutMetric(value, key, tr.locale)}
+                              </span>
+                            </>
+                          ) : (
+                            formatStandoutMetric(value, key, tr.locale)
+                          )}
+                        </td>
+                      );
+                    })
+                  ) : (
+                    matchTableMetrics.map((metric) => {
+                      const value = performance?.metrics[metric] ?? null;
+                      return (
+                        <td
+                          key={metric}
+                          data-numeric="true"
+                          data-metric={metric}
+                          className={styles.secNum}
+                          title={
+                            metric === "score" && value !== null
+                              ? Math.round(value).toLocaleString(tr.locale)
+                              : undefined
+                          }
+                        >
+                          {formatStandoutMetric(value, metric, tr.locale)}
+                        </td>
+                      );
+                    })
+                  )
                 ) : (
                   <td data-numeric="true" className={styles.rwsNum}>
                     {compact

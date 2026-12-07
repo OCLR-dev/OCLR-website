@@ -88,8 +88,7 @@ export function EventStatistics({
   const [round, setRound] = useState(""),
     [team, setTeam] = useState(""),
     [slot, setSlot] = useState(""),
-    [query, setQuery] = useState(""),
-    [guideOpen, setGuideOpen] = useState(false);
+    [query, setQuery] = useState("");
   const showSeries = view === SERIES_VIEW;
   const [selectedSort, setSort] = useState(views[view].sort),
     [selectedDescending, setDescending] = useState(true);
@@ -469,12 +468,6 @@ export function EventStatistics({
     () => (ranking ? Math.max(...ranking.players.map((p) => p.mra), 1) : 1),
     [ranking],
   );
-  const seriesMetricHints: Partial<Record<string, string>> = {
-    MRA: tr(
-      "MRA v4 combines 61.8% ERA and 38.2% DRA from guidance-score ratings. Higher is better. No star weighting is applied.",
-    ),
-    RWS: tr("Relative winning share across won maps; tied maps give zero RWS."),
-  };
   const viewFilters = filters(view);
   const scopeFilters = viewFilters.filter(
     (f) => f.label === "Rounds" || f.label === "Map",
@@ -519,6 +512,12 @@ export function EventStatistics({
       covers[Number(id)] = profile.coverUrl;
     return covers;
   }, [profiles]);
+  const seriesPp = useMemo(() => {
+    const pp: Record<number, number | null> = {};
+    for (const [id, profile] of Object.entries(profiles))
+      pp[Number(id)] = profile.pp;
+    return pp;
+  }, [profiles]);
   const seriesTop3 =
     showSeries && ranking && seriesPlayers.length >= 3 && !needle
       ? [...seriesPlayers].sort((a, b) => a.rank - b.rank).slice(0, 3)
@@ -535,6 +534,10 @@ export function EventStatistics({
     indices: player,
     performance: player.performance,
   }));
+  const standoutIds = new Set(seriesTop3.map((player) => player.userId));
+  const seriesTablePlayers = seriesPlayers.filter(
+    (player) => !standoutIds.has(player.userId),
+  );
   const seriesPopulation = useMemo(() => {
     const players = ranking?.players ?? [];
     return {
@@ -871,43 +874,6 @@ export function EventStatistics({
           className={styles.seriesSection}
           aria-label={tr(views[view].label)}
         >
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionTitleGroup}>
-              <h2>{tr(views[view].label)}</h2>
-              <span className={styles.countChip}>
-                {number(seriesPlayers.length)}
-              </span>
-            </div>
-            <button
-              type="button"
-              className={`secondary ${styles.guideToggle}`}
-              aria-expanded={guideOpen}
-              onClick={() => setGuideOpen((v) => !v)}
-            >
-              <span aria-hidden="true">?</span>
-              <span>{tr("Metric guide")}</span>
-            </button>
-          </div>
-
-          {guideOpen && (
-            <div className={styles.formulaDrawer}>
-              <div className={styles.formulaItem}>
-                <strong>{"MRA"}</strong>
-                {seriesMetricHints.MRA}
-              </div>
-              <div className={styles.formulaItem}>
-                <strong>{"RWS"}</strong>
-                {seriesMetricHints.RWS}
-              </div>
-              <div className={styles.formulaItem}>
-                <strong>{tr("Filter scope")}</strong>
-                {tr(
-                  "Round and map change the rating. Team and search only filter the ranked players.",
-                )}
-              </div>
-            </div>
-          )}
-
           {ranking && (!ranking.gameCount || !seriesPlayers.length) ? (
             <div className={styles.emptyState}>
               <p>
@@ -925,23 +891,24 @@ export function EventStatistics({
                 </button>
               )}
             </div>
-          ) : (
+          ) : seriesTablePlayers.length ? (
             <div
               className={cardStyles.team}
               style={{ "--side-color": "var(--site-accent)" } as CSSProperties}
             >
               <PlayerRatingsTable
-                players={seriesPlayers}
+                players={seriesTablePlayers}
                 slug={playerEdition ?? ""}
                 maxMra={maxSeriesMra}
                 compact
-                minWidth="50rem"
+                minWidth="54rem"
                 performances={seriesPerformances}
                 playerCovers={seriesCovers}
+                playerPp={seriesPp}
                 extras={{ team: seriesTeams, appearances: seriesAppearances }}
               />
             </div>
-          )}
+          ) : null}
         </section>
       ) : (
         <>

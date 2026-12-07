@@ -138,13 +138,15 @@ async function Issue271Page({
       remoteMode() ? publicRoundRatings(slug) : roundRatingsCache(slug),
     ]);
   }
-  // Each round's table reuses the match team table columns, so aggregate the
-  // same counted plays once per rating scope.
+  // Each round's table reuses the series table columns, so aggregate the same
+  // counted plays and team sides once per rating scope.
   const roundPerformances: Record<string, Record<number, SeriesPerformance>> = {};
+  const roundTeams: Record<string, Record<number, string>> = {};
   if (series && rounds?.length) {
     const games = new Map(
       series.games.map((game) => [game.gameId, game] as const),
     );
+    const teamNames = new Map(series.teams.map((team) => [team.id, team.name]));
     for (const scope of rounds) {
       const scoped = scope.report.evidence.flatMap(({ gameId }) => {
         const game = games.get(gameId);
@@ -153,7 +155,25 @@ async function Issue271Page({
       const record: Record<number, SeriesPerformance> = {};
       for (const [userId, value] of seasonPerformances(scoped))
         record[userId] = value;
-      roundPerformances[`${scope.roundId}/${scope.groupKey}`] = record;
+      const sides = new Map<number, Set<string>>();
+      for (const game of scoped) {
+        for (const score of game.scores) {
+          const ids = sides.get(score.userId) ?? new Set<string>();
+          ids.add(score.teamId);
+          sides.set(score.userId, ids);
+        }
+      }
+      const key = `${scope.roundId}/${scope.groupKey}`;
+      roundPerformances[key] = record;
+      roundTeams[key] = Object.fromEntries(
+        [...sides].map(([userId, ids]) => [
+          userId,
+          [...ids]
+            .sort()
+            .map((id) => teamNames.get(id) ?? id)
+            .join(" / "),
+        ]),
+      );
     }
   }
   // Public saved profiles only: the cards never refresh the provider during a read.
@@ -164,6 +184,9 @@ async function Issue271Page({
     !remoteMode() && profileIds.length
       ? await seriesProfilesCache(profileIds)
       : {};
+  const roundPp: Record<number, number | null> = {};
+  for (const [id, profile] of Object.entries(profiles))
+    roundPp[Number(id)] = profile.pp;
   const references = publicMatchReferences(
     edition.archive?.matches.filter(recordedArchiveMatch) ?? [],
   );
@@ -185,6 +208,8 @@ async function Issue271Page({
             data={rounds}
             flat
             performances={roundPerformances}
+            teams={roundTeams}
+            pp={roundPp}
             covers={Object.fromEntries(
               Object.entries(profiles).map(([id, profile]) => [
                 Number(id),

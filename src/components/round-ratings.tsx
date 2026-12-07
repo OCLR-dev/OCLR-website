@@ -18,12 +18,16 @@ function RoundRatingSections({
   data,
   slug,
   performances,
+  teams,
   covers,
+  pp,
 }: {
   data: RoundRatingData;
   slug: string;
   performances?: Record<string, Record<number, SeriesPerformance>>;
+  teams?: Record<string, Record<number, string>>;
   covers?: Record<number, string | null>;
+  pp?: Record<number, number | null>;
 }) {
   const tr = useAppTranslations();
   return (
@@ -40,21 +44,31 @@ function RoundRatingSections({
           },
         );
         const performance = performances?.[key];
-        const standout = performance
-          ? new Map(
-              scope.report.players.flatMap((player) => {
-                const value = performance[player.userId];
-                return value
-                  ? [
-                      [
-                        player.userId,
-                        performanceStandout(player, value),
-                      ] as const,
-                    ]
-                  : [];
-              }),
-            )
-          : undefined;
+        const standout = new Map(
+          scope.report.players.flatMap((player) => {
+            const value = performance?.[player.userId];
+            return value
+              ? [
+                  [
+                    player.userId,
+                    performanceStandout(player, value),
+                  ] as const,
+                ]
+              : [];
+          }),
+        );
+        const team = new Map(
+          Object.entries(teams?.[key] ?? {}).map(([userId, name]) => [
+            Number(userId),
+            name,
+          ]),
+        );
+        const appearances = new Map(
+          scope.report.players.map((player) => [
+            player.userId,
+            player.appearances,
+          ]),
+        );
         return (
           <section
             key={key}
@@ -101,7 +115,10 @@ function RoundRatingSections({
                 inRound
                 compact
                 performances={standout}
+                extras={{ team, appearances }}
+                playerPp={pp}
                 playerCovers={covers}
+                minWidth="54rem"
               />
             </div>
           </section>
@@ -116,13 +133,17 @@ export function RoundRatings({
   slug,
   flat = false,
   performances,
+  teams,
   covers,
+  pp,
 }: {
   data: RoundRatingData;
   slug: string;
   flat?: boolean;
   performances?: Record<string, Record<number, SeriesPerformance>>;
+  teams?: Record<string, Record<number, string>>;
   covers?: Record<number, string | null>;
+  pp?: Record<number, number | null>;
 }) {
   const tr = useAppTranslations();
   const [selected, setSelected] = useState("");
@@ -133,7 +154,9 @@ export function RoundRatings({
         data={data}
         slug={slug}
         performances={performances}
+        teams={teams}
         covers={covers}
+        pp={pp}
       />
     );
 

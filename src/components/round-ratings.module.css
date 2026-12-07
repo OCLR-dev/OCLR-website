@@ -280,23 +280,6 @@
   min-width: 0;
 }
 
-.reportMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem 1rem;
-  padding: 0.58rem 1.1rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--site-border) 72%, transparent);
-  font-size: var(--text-label);
-  color: var(--site-muted);
-}
-
-.reportMeta p {
-  margin: 0;
-}
-
 .tableWrap {
   max-width: 100%;
   overflow-x: auto;
@@ -508,6 +491,23 @@
   white-space: nowrap;
 }
 
+.playerPp {
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.playerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  min-width: 0;
+}
+
 .playerLink {
   color: var(--site-foreground);
   font-weight: 700;
@@ -618,13 +618,45 @@
   width: var(--match-mra-width);
 }
 
-.matchTable col[data-metric="attendance"] {
+.matchTable col[data-metric="attendance"],
+.matchTable col[data-metric="appearances"] {
   width: 4.5rem;
+}
+
+.matchTable col[data-metric="wins"],
+.matchTable col[data-metric="losses"],
+.matchTable col[data-metric="rws"] {
+  width: 4rem;
 }
 
 .matchTable col[data-metric="score"],
 .matchTable col[data-metric="combo"] {
   width: 4rem;
+}
+
+/* The series table only needs the short score once its 54rem minimum width
+   scrolls; above that the left columns have room for the full number. */
+.scoreContainer {
+  container-name: score-table;
+  container-type: inline-size;
+}
+
+.scoreFull {
+  display: none;
+}
+
+@container score-table (min-width: 54rem) {
+  .scoreFull {
+    display: inline;
+  }
+
+  .scoreShort {
+    display: none;
+  }
+
+  .matchTable col[data-metric="score"] {
+    width: 5.5rem;
+  }
 }
 
 .matchTable col[data-metric="accuracy"] {
@@ -727,6 +759,24 @@
   }
 }
 
+/* Keep the series MRA column pinned whenever the 54rem table scrolls. */
+.scoreContainer .ratingTable.matchTable thead th:last-child {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 3;
+}
+
+.scoreContainer .ratingTable.matchTable tbody td:last-child {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 1;
+}
+
+.scoreContainer .ratingTable.matchTable thead th:last-child,
+.scoreContainer .ratingTable.matchTable tbody td:last-child {
+  box-shadow: inset 1px 0 0 var(--site-border);
+}
+
 /* Move one full gradient period across the enlarged background for a seamless loop. */
 @keyframes mra-class-flow {
   from {
@@ -783,12 +833,6 @@
 
 .notes p {
   margin: 0.35rem 0 0;
-}
-
-.policyMeta {
-  font-size: 0.7rem;
-  color: var(--site-muted);
-  opacity: 0.85;
 }
 
 @media (max-width: 640px) {

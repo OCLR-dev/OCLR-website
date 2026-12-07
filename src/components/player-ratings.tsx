@@ -16,7 +16,9 @@ export function PlayerRatings({
   inRound = false,
   performances,
   extras,
+  playerPp,
   playerCovers,
+  minWidth,
 }: {
   report: DisplayRatingSnapshot;
   slug: string;
@@ -28,7 +30,9 @@ export function PlayerRatings({
     team: ReadonlyMap<number, string>;
     appearances: ReadonlyMap<number, number>;
   };
+  playerPp?: Readonly<Record<number, number | null>>;
   playerCovers?: Readonly<Record<number, string | null>>;
+  minWidth?: string;
 }) {
   const tr = useAppTranslations();
   const maxMra = Math.max(...report.players.map((p) => p.mra), 1);
@@ -59,17 +63,7 @@ export function PlayerRatings({
           <InfoNote>{methodology}</InfoNote>
         </>
       )}
-      {inRound ? (
-        <div className={styles.reportMeta}>
-          <p>
-            {tr("{value0} scored games · {value1} players", {
-              value0: report.gameCount,
-              value1: report.playerCount,
-            })}
-          </p>
-          <span className={styles.policyMeta}>{report.policy}</span>
-        </div>
-      ) : (
+      {!inRound && (
         <p className="muted small">
           {!compact && <>{report.policy} · </>}
           {tr("{value0} scored games · {value1} players", {
@@ -106,7 +100,9 @@ export function PlayerRatings({
             inRound={inRound}
             performances={performances}
             extras={extras}
+            playerPp={playerPp}
             playerCovers={playerCovers}
+            minWidth={minWidth}
           />
           {!compact &&
             (inRound ? (
