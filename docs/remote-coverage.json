@@ -2276,16 +2276,14 @@
       "operations": [
         "getOclrProfile",
         "listPublicTournaments",
-        "publicPlayerMra",
-        "publicRoundRatings"
+        "publicPlayerMra"
       ],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
         "src/lib/player-leaderboard.ts#publicPlayerMra",
         "src/lib/public-read-models.ts / frontend-data.ts (listPublicTournaments)",
-        "src/lib/public-read-models.ts / frontend-data.ts (getOclrProfile)",
-        "src/lib/ratings.ts#publicRoundRatings"
+        "src/lib/public-read-models.ts / frontend-data.ts (getOclrProfile)"
       ],
       "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
       "authorization": "Existing publication/subject boundaries",

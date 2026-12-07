@@ -77,15 +77,12 @@ test.describe("scoped player evaluation", () => {
     await context.addCookies([
       { name: "oclr-locale", value: "en", url: "http://127.0.0.1:3100" },
     ]);
-    await page.goto(`/players/${s.home.memberId}?edition=test-cup`);
+    const playerPage = await page.goto(
+      `/players/${s.home.memberId}?edition=test-cup`,
+    );
+    expect(playerPage?.status()).toBe(200);
     await expect(
       page.getByRole("region", { name: "Round YumuRating", exact: true }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("region", { name: "Round YumuRating", exact: true })
-        .getByRole("table")
-        .getByRole("row"),
-    ).toHaveCount(2);
+    ).toHaveCount(0);
   });
 });

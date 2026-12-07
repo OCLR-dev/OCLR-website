@@ -27,10 +27,7 @@ import type { ProfileRatings } from "@/lib/profile-ratings-model";
 import { HistoricalStaffHistory } from "./historical-staff-history";
 import type { HistoricalStaffHistory as StaffHistory } from "@/lib/archive-staff-history";
 import { PlayerTimeline as PlayerTimelineView } from "./player-timeline";
-import { RoundRatings } from "./round-ratings";
 import styles from "./player-edition-view.module.css";
-
-type RatingHistory = Parameters<typeof RoundRatings>[0]["data"];
 
 /**
  * Edition switching stays in one React tree: every panel's data is loaded with
@@ -58,7 +55,6 @@ export function PlayerEditionView({
   derivedPp = null,
   timelines,
   allTimeline,
-  ratingsByEdition,
 }: {
   osuId: string;
   editions: ParticipatedTournamentEdition[];
@@ -79,7 +75,6 @@ export function PlayerEditionView({
   derivedPp?: number | null;
   timelines: Record<string, PlayerTimeline>;
   allTimeline: PlayerTimeline;
-  ratingsByEdition: Record<string, RatingHistory>;
 }) {
   const tr = useAppTranslations();
   const params = useSearchParams();
@@ -140,7 +135,6 @@ export function PlayerEditionView({
   const timeline = selected
     ? (timelines[selected] ?? allTimeline)
     : allTimeline;
-  const ratings = selected ? ratingsByEdition[selected] : undefined;
   const selectedBws = selected ? (bwsByEdition[selected] ?? null) : bws;
   const showRatingFallback =
     (!snapshot || !selectedBws) && profileRatings != null;
@@ -227,7 +221,6 @@ export function PlayerEditionView({
         />
       )}
       <PlayerRatingRadar ratings={profileRatings} />
-      {selected && ratings && <RoundRatings data={ratings} slug={selected} />}
       {(timeline.marks.length > 0 || timeline.spans.length > 0) && (
         <PlayerTimelineView timeline={timeline} />
       )}
