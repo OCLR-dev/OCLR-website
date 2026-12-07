@@ -43,7 +43,7 @@ function NamedPredictionsTable({
       <table
         className={`${styles.table} ${styles.namedTable}${compact ? ` ${styles.inspectorTable}` : ""}`}
       >
-        <caption>
+        <caption className={compact ? styles.sr : undefined}>
           {tr("Scores list {home} first, then {away}.", {
             home: card.home.name,
             away: card.away.name,
@@ -204,6 +204,7 @@ export function PickemNamedPredictionsPanel({
   }, [cachedInitial, fetchPage]);
 
   const allRows = page?.rows ?? [];
+  const initialLoading = busy && !page;
   const filteredRows =
     filterKey === "all"
       ? allRows
@@ -221,6 +222,7 @@ export function PickemNamedPredictionsPanel({
         mode === "sidebar" ? styles.inspectorCard : styles.inspectorSheetInner
       }
       data-group-tone={card.group?.tone}
+      aria-busy={busy}
       aria-label={`${card.label} · ${tr("Named predictions")}`}
     >
       <header className={styles.inspectorTop}>
@@ -288,43 +290,97 @@ export function PickemNamedPredictionsPanel({
         </div>
       </header>
 
-      {allRows.length > 0 && (
-        <div
-          className={styles.inspectorFilters}
-          role="group"
-          aria-label={tr("Filter predictions by pick")}
-        >
-          <button
-            type="button"
-            className={styles.inspectorFilterPill}
-            aria-pressed={filterKey === "all"}
-            onClick={() => setFilterKey("all")}
-          >
-            {tr("All")} ({allRows.length})
-          </button>
-          {card.outcomes.map((outcomeKey) => {
-            const label = outcomeDisplayName(card, outcomeKey, drawLabel);
-            const count = outcomeCounts.get(outcomeKey) ?? 0;
-            return (
-              <button
-                key={outcomeKey}
-                type="button"
-                className={styles.inspectorFilterPill}
-                aria-pressed={filterKey === outcomeKey}
-                onClick={() => setFilterKey(outcomeKey)}
-              >
-                <span className={styles.inspectorFilterText} title={label}>
-                  {label}
-                </span>
-                <span>({count})</span>
-              </button>
-            );
-          })}
+      {initialLoading ? (
+        <div className={styles.inspectorFilters} aria-hidden="true">
+          <span className={`${styles.skeletonPill} ${styles.skeletonPillSm}`} />
+          <span className={`${styles.skeletonPill} ${styles.skeletonPillMd}`} />
+          <span className={`${styles.skeletonPill} ${styles.skeletonPillMd}`} />
         </div>
+      ) : (
+        allRows.length > 0 && (
+          <div
+            className={styles.inspectorFilters}
+            role="group"
+            aria-label={tr("Filter predictions by pick")}
+          >
+            <button
+              type="button"
+              className={styles.inspectorFilterPill}
+              aria-pressed={filterKey === "all"}
+              onClick={() => setFilterKey("all")}
+            >
+              {tr("All")} ({allRows.length})
+            </button>
+            {card.outcomes.map((outcomeKey) => {
+              const label = outcomeDisplayName(card, outcomeKey, drawLabel);
+              const count = outcomeCounts.get(outcomeKey) ?? 0;
+              return (
+                <button
+                  key={outcomeKey}
+                  type="button"
+                  className={styles.inspectorFilterPill}
+                  aria-pressed={filterKey === outcomeKey}
+                  onClick={() => setFilterKey(outcomeKey)}
+                >
+                  <span className={styles.inspectorFilterText} title={label}>
+                    {label}
+                  </span>
+                  <span>({count})</span>
+                </button>
+              );
+            })}
+          </div>
+        )
       )}
 
       <div className={styles.inspectorScroll}>
-        {filteredRows.length > 0 ? (
+        {initialLoading ? (
+          <>
+            <span className={styles.sr} role="status">
+              {tr("Loading…")}
+            </span>
+            <div className={styles.tableWrap} aria-hidden="true">
+              <table
+                className={`${styles.table} ${styles.namedTable} ${styles.inspectorTable}`}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">{tr("osu! name")}</th>
+                    <th scope="col">{tr("Prediction")}</th>
+                    <th scope="col" className={styles.numericCell}>
+                      {tr("Score")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: 7 }, (_, index) => (
+                    <tr key={index} className={styles.skeletonRow}>
+                      <th scope="row">
+                        <span className={styles.namedUser}>
+                          <span className={styles.skeletonAvatar} />
+                          <span
+                            className={styles.skeletonBar}
+                            style={{
+                              width: `${56 + ((index * 17) % 30)}%`,
+                            }}
+                          />
+                        </span>
+                      </th>
+                      <td>
+                        <span
+                          className={`${styles.skeletonPill} ${styles.skeletonChoice}`}
+                        />
+                      </td>
+                      <td className={styles.numericCell}>
+                        <span className={styles.skeletonScore} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : filteredRows.length > 0 ? (
           <NamedPredictionsTable card={card} rows={filteredRows} compact />
         ) : page ? (
           <p className={styles.inspectorEmpty}>
@@ -334,11 +390,6 @@ export function PickemNamedPredictionsPanel({
           </p>
         ) : null}
 
-        {busy && (
-          <p className={styles.inspectorStatus} role="status">
-            {tr("Loading…")}
-          </p>
-        )}
         {failed && (
           <p className={`${styles.problem} ${styles.inspectorProblem}`} role="alert">
             {tr("Could not load named predictions.")}
@@ -346,11 +397,18 @@ export function PickemNamedPredictionsPanel({
         )}
       </div>
 
-      {(failed || page?.nextCursor != null || allRows.length > 0) && (
+      {(initialLoading ||
+        failed ||
+        page?.nextCursor != null ||
+        allRows.length > 0) && (
         <footer className={styles.inspectorFoot}>
-          <span>
-            {tr("{count} shown", { count: filteredRows.length })}
-          </span>
+          {initialLoading ? (
+            <span className={styles.skeletonFooterText} aria-hidden="true" />
+          ) : (
+            <span>
+              {tr("{count} shown", { count: filteredRows.length })}
+            </span>
+          )}
           {(failed || page?.nextCursor != null) && (
             <button
               type="button"
@@ -358,7 +416,11 @@ export function PickemNamedPredictionsPanel({
               disabled={busy}
               onClick={() => void load(page?.nextCursor ?? 0)}
             >
-              {failed ? tr("Try again") : tr("Load more")}
+              {busy
+                ? tr("Loading…")
+                : failed
+                  ? tr("Try again")
+                  : tr("Load more")}
             </button>
           )}
         </footer>
