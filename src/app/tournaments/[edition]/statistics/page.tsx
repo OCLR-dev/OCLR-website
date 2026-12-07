@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { after } from "next/server";
 import {
   EventStatistics,
   type SeriesProfile,
@@ -15,7 +16,11 @@ import { recordedArchiveMatch } from "@/lib/historical-archive";
 import { publicMatchReferences } from "@/lib/public-url-aliases";
 import { previewScores, type EventScore } from "@/lib/event-statistics";
 import { HttpError } from "@/lib/http";
-import { cachedDirectoryStatistics } from "@/lib/osu-profiles";
+import {
+  cachedDirectoryStatistics,
+  refreshDirectoryStatistics,
+} from "@/lib/osu-profiles";
+import { playerLeaderboard } from "@/lib/player-leaderboard";
 import { remotePage } from "@/lib/remote-page";
 import { remoteMode } from "@/lib/data-source";
 import { publicRoundRatings, publicSeasonSeries } from "@/lib/ratings";
@@ -57,22 +62,38 @@ const roundRatingsCache = unstable_cache(
   ["statistics-round-ratings"],
   { revalidate: 60 },
 );
-// Banners and pp only change when a saved profile is refreshed, so they can live
-// longer than the rating projections.
-const seriesProfilesCache = unstable_cache(
-  async (ids: number[]) => {
-    const { statistics, art } = await cachedDirectoryStatistics(ids);
+// Saved profiles supply both the cards' pp and their banner artwork. Read them on
+// each render so profiles filled after a response appear on the next visit.
+async function localSeriesProfiles(ids: number[]) {
+  const { statistics, art, refreshIds } = await cachedDirectoryStatistics(ids);
+  const profiles: Record<number, SeriesProfile> = {};
+  for (const id of ids)
+    profiles[id] = {
+      coverUrl: art.get(id)?.coverUrl ?? null,
+      pp: statistics.get(id)?.pp ?? null,
+    };
+  return { profiles, refreshIds };
+}
+// Remote deployments have no local profile cache. The saved career leaderboard
+// already carries the saved pp and artwork used by its player cards.
+async function remoteSeriesProfiles(ids: number[]) {
+  try {
+    const leaderboard = await playerLeaderboard();
+    const players = new Map(
+      leaderboard.players.map((player) => [player.osuId, player] as const),
+    );
     const profiles: Record<number, SeriesProfile> = {};
     for (const id of ids)
       profiles[id] = {
-        coverUrl: art.get(id)?.coverUrl ?? null,
-        pp: statistics.get(id)?.pp ?? null,
+        coverUrl: leaderboard.art.get(id)?.coverUrl ?? null,
+        pp: players.get(id)?.pp ?? null,
       };
     return profiles;
-  },
-  ["statistics-series-profiles"],
-  { revalidate: 300 },
-);
+  } catch {
+    // A stale or unavailable saved leaderboard leaves the rating tables intact.
+    return {};
+  }
+}
 
 async function Issue271Page({
   params,
@@ -176,14 +197,29 @@ async function Issue271Page({
       );
     }
   }
-  // Public saved profiles only: the cards never refresh the provider during a read.
+  // Public saved profiles only: the cards never refresh the provider during a
+  // read. Missing snapshots are filled after the response by the same bounded
+  // refresh the player directory schedules.
   const profileIds = series
     ? [...new Set(series.players.map((player) => player.userId))]
     : [];
-  const profiles: Record<number, SeriesProfile> =
-    !remoteMode() && profileIds.length
-      ? await seriesProfilesCache(profileIds)
-      : {};
+  let profiles: Record<number, SeriesProfile> = {};
+  let refreshIds: number[] = [];
+  if (profileIds.length) {
+    if (remoteMode()) profiles = await remoteSeriesProfiles(profileIds);
+    else ({ profiles, refreshIds } = await localSeriesProfiles(profileIds));
+  }
+  if (refreshIds.length)
+    after(async () => {
+      try {
+        await refreshDirectoryStatistics(
+          refreshIds,
+          async () => new Set(refreshIds),
+        );
+      } catch {
+        // Stats refresh must never prevent an otherwise usable page.
+      }
+    });
   const roundPp: Record<number, number | null> = {};
   for (const [id, profile] of Object.entries(profiles))
     roundPp[Number(id)] = profile.pp;

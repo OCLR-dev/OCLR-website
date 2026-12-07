@@ -518,23 +518,30 @@ export function EventStatistics({
       pp[Number(id)] = profile.pp;
     return pp;
   }, [profiles]);
-  const seriesTop3 =
-    showSeries && ranking && seriesPlayers.length >= 3 && !needle
+  // Team and search only filter the visible players, so their global ranks stay
+  // as they are. Highlight the selected players with their class colour instead
+  // of a podium accent that may not match this view.
+  const filteringSeries = Boolean(team || needle);
+  const minimumHighlights = needle ? 1 : 3;
+  const seriesHighlighted =
+    showSeries && ranking && seriesPlayers.length >= minimumHighlights
       ? [...seriesPlayers].sort((a, b) => a.rank - b.rank).slice(0, 3)
       : [];
-  const seriesStandouts: SeriesStandoutPlayer[] = seriesTop3.map((player) => ({
-    rank: player.rank,
-    userId: player.userId,
-    username: player.username,
-    team: player.team,
-    appearances: player.appearances,
-    mra: player.mra,
-    rws: player.rws,
-    classification: player.classification,
-    indices: player,
-    performance: player.performance,
-  }));
-  const standoutIds = new Set(seriesTop3.map((player) => player.userId));
+  const seriesStandouts: SeriesStandoutPlayer[] = seriesHighlighted.map(
+    (player) => ({
+      rank: player.rank,
+      userId: player.userId,
+      username: player.username,
+      team: player.team,
+      appearances: player.appearances,
+      mra: player.mra,
+      rws: player.rws,
+      classification: player.classification,
+      indices: player,
+      performance: player.performance,
+    }),
+  );
+  const standoutIds = new Set(seriesHighlighted.map((player) => player.userId));
   const seriesTablePlayers = seriesPlayers.filter(
     (player) => !standoutIds.has(player.userId),
   );
@@ -857,13 +864,14 @@ export function EventStatistics({
             </div>
           </div>
 
-          {seriesTop3.length === 3 && (
+          {seriesHighlighted.length > 0 && (
             <SeriesStandouts
               players={seriesStandouts}
               profiles={profiles}
               slug={playerEdition}
               maxMra={maxSeriesMra}
               population={seriesPopulation}
+              accentMode={filteringSeries ? "class" : "rank"}
             />
           )}
         </>

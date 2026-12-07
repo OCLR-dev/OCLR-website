@@ -119,6 +119,7 @@ export async function cachedDirectoryStatistics(
   const now = asOf ?? Date.now();
   for (const row of rows) {
     const profile = safeSavedOsuProfile(row.profile, row.osuId, "osu");
+    // A 404 marks the profile unavailable; hide its pp and saved artwork.
     if (!profile || row.errorStatus === 404) continue;
     if (profile.countryCode) countries.set(row.osuId, profile.countryCode);
     statistics.set(row.osuId, {
@@ -232,6 +233,7 @@ export async function cachedOsuUserProfile(
     .where(
       and(eq(userProfileCache.osuId, osuId), eq(userProfileCache.mode, mode)),
     );
+  // A 404 hides the saved snapshot, including its artwork.
   if (!row || row.errorStatus === 404) return null;
   return saved(row);
 }

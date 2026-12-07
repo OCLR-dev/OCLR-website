@@ -7,7 +7,7 @@ import { RATING_COLORS, ratingColors } from "@/lib/rating-colors";
 import { gradeGradient, gradeInk } from "@/lib/grade-colors";
 import { getModInfo } from "@/lib/mod-colors";
 import { fixedDecimal } from "@/lib/decimal-format";
-import type { PlayerClass } from "@/lib/player-class";
+import { classColorVars, type PlayerClass } from "@/lib/player-class";
 import type { PlayerRating } from "@/lib/yumu-rating";
 import type { SeriesPerformance } from "@/lib/season-series-model";
 import {
@@ -65,7 +65,7 @@ const bandCenters: Record<StandoutBand, number> = {
 
 const rankAccents: Record<
   number,
-  { color: string; wash: string }
+  { color: string; wash: string; ink?: string }
 > = {
   1: {
     color: "var(--stat-rank-1-ink)",
@@ -188,12 +188,19 @@ export function SeriesStandouts({
   slug,
   maxMra,
   population,
+  accentMode = "rank",
 }: {
   players: SeriesStandoutPlayer[];
   profiles: Record<number, SeriesProfile>;
   slug?: string;
   maxMra: number;
   population: Record<StandoutMetric, (number | null)[]>;
+  /**
+   * Filtered views keep the original global ranks, so a podium accent would
+   * claim a position the player may not hold in the current view. Use the
+   * player's class colour there instead.
+   */
+  accentMode?: "rank" | "class";
 }) {
   const tr = useAppTranslations();
   if (!players.length) return null;
@@ -221,17 +228,30 @@ export function SeriesStandouts({
           accuracy: player.performance.accuracy,
           combo: player.performance.combo,
         };
-        const accent = rankAccents[player.rank];
+        const accent =
+          accentMode === "class"
+            ? player.classification
+              ? {
+                  color: "var(--class-color)",
+                  wash:
+                    "color-mix(in srgb, var(--class-color) 11%, var(--site-surface))",
+                  ink: "color-mix(in srgb, var(--class-color) 50%, var(--site-foreground))",
+                }
+              : undefined
+            : rankAccents[player.rank];
         return (
           <div key={player.userId} className={styles.cell}>
             <article
               className={matchStyles.card}
               data-layout="stacked"
+              data-accent={accentMode}
               style={
                 accent
                   ? ({
+                      ...(classColorVars(player.classification?.category) ?? {}),
                       "--side-color": accent.color,
                       "--side-wash": accent.wash,
+                      ...(accent.ink ? { "--side-ink": accent.ink } : {}),
                     } as CSSProperties)
                   : undefined
               }
