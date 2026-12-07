@@ -467,10 +467,42 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(playerHtml).toContain('data-category="NM"');
     expect(playerHtml).toContain("Replay player for NM1");
     expect(playerHtml).toContain("Player - Map [Diff].osr");
+    expect(playerHtml).not.toContain("Replayer");
     expect(playerHtml).not.toContain(
       "Click stage or play button to load and play",
     );
     expect(playerHtml).toContain("70%");
+
+    const namedPlayerHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReplayDialog
+          id="replay-named"
+          slot="NM2"
+          map="Hoshizora no Ima · Luminous"
+          replayer="  ReplayerNick  "
+          onClose={vi.fn()}
+        >
+          <div>Stage</div>
+        </MappoolReplayDialog>
+      </NextIntlClientProvider>,
+    );
+    expect(namedPlayerHtml).toContain("Replayer");
+    expect(namedPlayerHtml).toContain(">ReplayerNick<");
+
+    const blankReplayerHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReplayDialog
+          id="replay-blank"
+          slot="NM2"
+          map="Hoshizora no Ima · Luminous"
+          replayer="   "
+          onClose={vi.fn()}
+        >
+          <div>Stage</div>
+        </MappoolReplayDialog>
+      </NextIntlClientProvider>,
+    );
+    expect(blankReplayerHtml).not.toContain("Replayer");
 
     const cacheHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">

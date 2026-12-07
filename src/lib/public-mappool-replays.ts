@@ -29,6 +29,7 @@ async function publicReplayRows(
       replayId: mappoolReplays.id,
       replaySize: mappoolReplays.size,
       replayHash: mappoolReplays.sha256,
+      playerName: sql<string | null>`${mappoolReplays.summary}->>'playerName'`,
       beatmapMd5: mappoolBeatmapCache.beatmapMd5,
       cacheKey: mappoolBeatmapCache.fileKey,
       cacheSize: mappoolBeatmapCache.size,
@@ -55,7 +56,11 @@ async function publicReplayRows(
     );
 }
 
-export type PublicMappoolReplay = { replayId: string; beatmapMd5: string };
+export type PublicMappoolReplay = {
+  replayId: string;
+  beatmapMd5: string;
+  playerName?: string;
+};
 export type PublicMappoolReplays = Partial<Record<string, PublicMappoolReplay>>;
 
 export async function publicMappoolReplays(
@@ -64,10 +69,17 @@ export async function publicMappoolReplays(
 ): Promise<PublicMappoolReplays> {
   const rows = await publicReplayRows(slug, poolId);
   return Object.fromEntries(
-    rows.map(({ entryId, replayId, beatmapMd5 }) => [
-      entryId,
-      { replayId, beatmapMd5 },
-    ]),
+    rows.map(({ entryId, replayId, beatmapMd5, playerName }) => {
+      const normalized = playerName?.trim();
+      return [
+        entryId,
+        {
+          replayId,
+          beatmapMd5,
+          ...(normalized ? { playerName: normalized } : {}),
+        },
+      ];
+    }),
   );
 }
 

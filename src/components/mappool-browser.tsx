@@ -165,6 +165,7 @@ export function MappoolBrowser({
             : undefined
         }
         beatmapMd5={replay?.beatmapMd5}
+        playerName={replay?.playerName}
         slot={slotLabel(entry.category, entry.position)}
         title={entry.metadata.title}
         difficulty={entry.metadata.difficulty}
