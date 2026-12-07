@@ -600,11 +600,12 @@ describe("match-page presentation", () => {
     expect(html).toContain('data-recorded="true"');
     expect(html).not.toContain("Reviewed score");
     expect(html).not.toContain("<dd>17,654</dd>");
+    expect(html).not.toContain("A score restored after it was lost");
 
     game.scores[0].supplemented = true;
     const supplemented = renderRecord();
     expect(supplemented).toMatch(
-      /class="[^"]*scoreSupplementBadge[^"]*">Supplemented<\/span>/,
+      /class="[^"]*scoreSupplementBadge[^"]*" title="A score restored after it was lost due to a disconnect or another reason\.">Supplemented<\/span>/,
     );
     expect(supplemented).toContain("<dd>17,654</dd>");
     expect(supplemented).toContain("<dd>8,765</dd>");
