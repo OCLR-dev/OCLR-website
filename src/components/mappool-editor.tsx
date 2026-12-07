@@ -157,48 +157,77 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
   const [referenceSr, setReferenceSr] = useState(pool.referenceSr ?? null);
   const referenceSrErrorId = useId();
   const invalidReferenceSr = Number.isNaN(referenceSr);
+  const isDirty =
+    name !== pool.name ||
+    (!invalidReferenceSr && (referenceSr ?? null) !== (pool.referenceSr ?? null));
   return (
     <ReadOnlyFields>
-      <div className="form-stack mappool-settings-card">
-        <div className="mappool-form-grid">
-          <label className="field">
-            <span>{tr("Pool name")}</span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={80}
-            />
-          </label>
-          <label className="field">
-            <span>{tr("Reference star rating (SR, optional)")}</span>
-            <input
-              type="number"
-              min={0}
-              step="any"
-              defaultValue={pool.referenceSr ?? ""}
-              aria-invalid={invalidReferenceSr || undefined}
-              aria-describedby={
-                invalidReferenceSr ? referenceSrErrorId : undefined
-              }
-              onInput={({
-                currentTarget: { value, valueAsNumber, validity },
-              }) => {
-                setReferenceSr(
-                  validity.valid ? (value === "" ? null : valueAsNumber) : NaN,
-                );
-              }}
-            />
-          </label>
+      <section
+        className="mappool-settings-card"
+        aria-label={tr("Pool settings")}
+      >
+        <div className="mappool-settings-head">
+          <h4>{tr("Pool settings")}</h4>
         </div>
-        {invalidReferenceSr && (
-          <p id={referenceSrErrorId} className="error small">
-            {tr("Enter a nonnegative star rating.")}
-          </p>
-        )}
-        <div className="mappool-form-footer">
+        <div className="mappool-settings-body">
+          <div className="mappool-form-grid mappool-settings-grid">
+            <label className="field">
+              <span>{tr("Pool name")}</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={80}
+              />
+            </label>
+            <label className="field">
+              <span>{tr("Reference star rating (SR, optional)")}</span>
+              <div className="mappool-sr-input">
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  placeholder="5.80"
+                  defaultValue={pool.referenceSr ?? ""}
+                  aria-invalid={invalidReferenceSr || undefined}
+                  aria-describedby={
+                    invalidReferenceSr ? referenceSrErrorId : undefined
+                  }
+                  onInput={({
+                    currentTarget: { value, valueAsNumber, validity },
+                  }) => {
+                    setReferenceSr(
+                      validity.valid
+                        ? value === ""
+                          ? null
+                          : valueAsNumber
+                        : NaN,
+                    );
+                  }}
+                />
+                <span className="mappool-sr-unit" aria-hidden="true">
+                  SR
+                </span>
+              </div>
+            </label>
+          </div>
+          {invalidReferenceSr && (
+            <p id={referenceSrErrorId} className="error small">
+              {tr("Enter a nonnegative star rating.")}
+            </p>
+          )}
+        </div>
+        <div className="mappool-settings-footer">
+          <span className="mappool-dirty-indicator" aria-live="polite">
+            {isDirty ? (
+              <>
+                <span className="mappool-dirty-dot" aria-hidden="true" />
+                {tr("Unsaved changes")}
+              </>
+            ) : null}
+          </span>
           <Save
             change={change}
-            className="primary"
+            className="primary mappool-settings-save-btn"
             label={tr("Save pool settings")}
             disabled={invalidReferenceSr}
             payload={{
@@ -210,7 +239,7 @@ function PoolSettings({ change, pool }: { change: Change; pool: Pool }) {
             }}
           />
         </div>
-      </div>
+      </section>
     </ReadOnlyFields>
   );
 }
@@ -258,6 +287,31 @@ function PoolSlotCountsPlanner({
 
   const normalized = normalizePlannedSlotCounts(counts);
   const totalPlanned = totalPlannedSlotCount(normalized);
+  const groupPreset: PlannedSlotCounts = {
+    NM: 6,
+    HD: 3,
+    HR: 3,
+    DT: 3,
+    FM: 2,
+    TB: 1,
+  };
+  const knockoutPreset: PlannedSlotCounts = {
+    NM: 6,
+    HD: 3,
+    HR: 3,
+    DT: 4,
+    FM: 3,
+    TB: 1,
+  };
+  const matchesPreset = (preset: PlannedSlotCounts) =>
+    mappoolSlotOrder.every(
+      (mod) => counts[mod] === plannedSlotCount(preset, mod),
+    );
+  const isGroupPreset = matchesPreset(groupPreset);
+  const isKnockoutPreset = matchesPreset(knockoutPreset);
+  const isPlanDirty = mappoolSlotOrder.some(
+    (mod) => counts[mod] !== plannedSlotCount(pool.plannedSlotCounts, mod),
+  );
   let totalEmpty = 0;
   const overflowLabels: string[] = [];
 
@@ -293,24 +347,22 @@ function PoolSlotCountsPlanner({
             <button
               type="button"
               className="secondary mappool-capacity-preset-btn"
-              onClick={() =>
-                applyPreset({ NM: 6, HD: 3, HR: 3, DT: 3, FM: 2, TB: 1 })
-              }
+              data-active={isGroupPreset ? "true" : undefined}
+              onClick={() => applyPreset(groupPreset)}
             >
               {tr("Group preset (6/3/3/3/2/1)")}
             </button>
             <button
               type="button"
               className="secondary mappool-capacity-preset-btn"
-              onClick={() =>
-                applyPreset({ NM: 6, HD: 3, HR: 3, DT: 4, FM: 3, TB: 1 })
-              }
+              data-active={isKnockoutPreset ? "true" : undefined}
+              onClick={() => applyPreset(knockoutPreset)}
             >
               {tr("Knockout preset (6/3/3/4/3/1)")}
             </button>
             <button
               type="button"
-              className="secondary mappool-capacity-preset-btn"
+              className="secondary mappool-capacity-preset-btn mappool-capacity-clear-btn"
               onClick={() => applyPreset({})}
             >
               {tr("Clear plan")}
@@ -333,18 +385,47 @@ function PoolSlotCountsPlanner({
                 if (!filledSet.has(pos)) pendingInMod++;
               }
               const hasOverflow = planned > 0 && maxPos > planned;
+              const isDone = planned > 0 && pendingInMod === 0 && !hasOverflow;
+              const filledWithinPlan = planned - pendingInMod;
+              const progressPct =
+                planned > 0
+                  ? Math.min(100, Math.round((filledWithinPlan / planned) * 100))
+                  : 0;
+              const statusState = hasOverflow
+                ? "warn"
+                : isDone
+                  ? "done"
+                  : planned > 0
+                    ? "pending"
+                    : "idle";
               return (
                 <div
                   key={mod}
-                  className="mappool-capacity-mod-card"
+                  className={`mappool-capacity-mod-card${hasOverflow ? " is-warn" : ""}`}
                   data-category={mod}
                 >
                   <div className="mappool-capacity-mod-top">
-                    <span className="mappool-slot-badge" data-category={mod}>
-                      {mod}
-                    </span>
-                    <span className="mappool-capacity-mod-filled">
-                      {tr("Filled {count}", { count: filled })}
+                    <div className="mappool-capacity-mod-id">
+                      <span className="mappool-slot-badge" data-category={mod}>
+                        {mod}
+                      </span>
+                      {planned > 0 && (
+                        <span className="mappool-capacity-mod-range">
+                          {`${slotLabel(mod, 1)}–${slotLabel(mod, planned)}`}
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className="mappool-capacity-mod-status"
+                      data-state={statusState}
+                    >
+                      {hasOverflow
+                        ? tr("Filled up to #{pos}", { pos: maxPos })
+                        : isDone
+                          ? `${filled}/${planned} ✓`
+                          : planned > 0
+                            ? tr("Pending {count}", { count: pendingInMod })
+                            : tr("Not set")}
                     </span>
                   </div>
                   <div className="mappool-capacity-stepper">
@@ -378,17 +459,21 @@ function PoolSlotCountsPlanner({
                     </button>
                   </div>
                   <div
+                    className="mappool-capacity-progress"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="mappool-capacity-progress-fill"
+                      data-state={statusState}
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                  <div
                     className={`mappool-capacity-mod-foot${hasOverflow ? " is-warn" : ""}`}
                   >
+                    <span>{tr("Filled {count}", { count: filled })}</span>
                     <span>
-                      {hasOverflow
-                        ? tr("Filled up to #{pos}", { pos: maxPos })
-                        : tr("Pending {count}", { count: pendingInMod })}
-                    </span>
-                    <span>
-                      {planned > 0
-                        ? `${slotLabel(mod, 1)}–${slotLabel(mod, planned)}`
-                        : "—"}
+                      {planned > 0 ? `${filled} / ${planned}` : "—"}
                     </span>
                   </div>
                 </div>
@@ -405,16 +490,24 @@ function PoolSlotCountsPlanner({
           )}
         </div>
         <div className="mappool-capacity-footer">
-          <span className="mappool-capacity-summary">
-            {tr(
-              "Planned {planned} · Selected {selected} · Pending {pending}",
-              {
-                planned: totalPlanned,
-                selected: entries.length,
-                pending: totalEmpty,
-              },
+          <div className="mappool-capacity-footer-meta">
+            <span className="mappool-capacity-summary">
+              {tr(
+                "Planned {planned} · Selected {selected} · Pending {pending}",
+                {
+                  planned: totalPlanned,
+                  selected: entries.length,
+                  pending: totalEmpty,
+                },
+              )}
+            </span>
+            {isPlanDirty && (
+              <span className="mappool-dirty-indicator" aria-live="polite">
+                <span className="mappool-dirty-dot" aria-hidden="true" />
+                {tr("Unsaved changes")}
+              </span>
             )}
-          </span>
+          </div>
           <div className="mappool-form-footer-actions">
             {onCancel && (
               <button
@@ -427,7 +520,7 @@ function PoolSlotCountsPlanner({
             )}
             <Save
               change={change}
-              className="primary mappool-form-btn"
+              className="primary mappool-settings-save-btn"
               label={tr("Save slot plan")}
               onSuccess={onSuccess}
               payload={{
@@ -2763,7 +2856,6 @@ function MappoolEditorContent({
                 className="mappool-settings"
                 hidden={activeTask !== "settings"}
               >
-                <h3>{tr("Pool settings")}</h3>
                 <PoolSettings
                   key={`${pool.id}-${pool.version}`}
                   change={change}
