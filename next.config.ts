@@ -3,6 +3,7 @@ import { isPrivateNetworkHostname } from "./src/lib/site-origin";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { publicAssetCacheHeaders } from "./src/lib/static-asset-cache";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { REPLAY_BEATMAP_MAX_BYTES } from "./src/lib/replay-model";
 if (
@@ -27,8 +28,22 @@ const developmentOrigins = (() => {
     return [];
   }
 })();
+const deploymentMarker = join(process.cwd(), ".oclr-deployment-id");
+const deploymentId =
+  process.env.NODE_ENV === "production"
+    ? existsSync(deploymentMarker)
+      ? readFileSync(deploymentMarker, "utf8").trim()
+      : process.env.NEXT_DEPLOYMENT_ID
+    : undefined;
 const config: NextConfig = {
   poweredByHeader: false,
+  ...(deploymentId
+    ? {
+        deploymentId,
+        // Scope the build manifest paths as well as the client navigation.
+        generateBuildId: async () => deploymentId,
+      }
+    : {}),
   images: {
     remotePatterns: [
       new URL("https://assets.ppy.sh/beatmaps/*/covers/fullsize.jpg"),

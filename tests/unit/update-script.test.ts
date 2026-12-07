@@ -6,6 +6,7 @@ import {
   copyFileSync,
   writeFileSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   readlinkSync,
@@ -46,6 +47,10 @@ function rehearsal(failure = "", initial = false) {
     join(source, "production.sh"),
     join(archive, "scripts/production.sh"),
   );
+  copyFileSync(
+    join(source, "retain-next-static.mjs"),
+    join(archive, "scripts/retain-next-static.mjs"),
+  );
   writeFileSync(
     join(archive, "scripts/deployment-db.ts"),
     "// mocked database transport in this orchestration test\n",
@@ -61,6 +66,8 @@ function rehearsal(failure = "", initial = false) {
     writeFileSync(join(media, "fixture.webp"), "isolated media fixture");
   }
   writeFileSync(join(previous, "retained"), old);
+  mkdirSync(join(previous, ".next/static/chunks"), { recursive: true });
+  writeFileSync(join(previous, ".next/static/chunks/previous.js"), "old asset");
   if (!initial) symlinkSync(previous, join(install, "current"));
   writeFileSync(join(root, "active"), initial ? "no" : "yes");
   writeFileSync(join(root, "commands"), "");
@@ -81,6 +88,11 @@ if (name === 'git') {
  else log('git '+args.join(' '));
 } else if (name === 'node') {
  if (a[0] === '--version') console.log(process.version);
+ else if (a[0] === 'scripts/retain-next-static.mjs') {
+  log('retain static assets active='+fs.readFileSync(root+'/active','utf8'));
+  const r=cp.spawnSync(process.execPath,a,{stdio:'inherit'});
+  process.exit(r.status);
+ }
  else if (a[2] === 'scripts/check-schema-migration.ts') {
   log('schema check migration='+Boolean(env.MIGRATION_DATABASE_URL));
   if (fail === 'schema') process.exit(7);
@@ -100,6 +112,11 @@ if (name === 'git') {
 } else if (name === 'npm') {
  log('npm '+a.join(' ')+' migration='+Boolean(env.MIGRATION_DATABASE_URL));
  if ((a.join(' ') === 'run build' && fail === 'build') || (a.join(' ') === 'run release:check' && fail === 'preflight')) process.exit(7);
+ if (a.join(' ') === 'run build') {
+  fs.mkdirSync('.next/static/chunks',{recursive:true});
+  fs.writeFileSync('.next/static/chunks/current.js','new asset');
+  if (fail === 'asset collision') fs.writeFileSync('.next/static/chunks/previous.js','different bytes');
+ }
 } else if (name === 'systemctl') {
  if (a[0] === 'show') console.log(a[1].includes('User') ? cp.execFileSync('/usr/bin/id',['-un'],{encoding:'utf8'}).trim() : root+'/install/current');
  else if (a[0] === 'is-active') process.exit(fs.readFileSync(root+'/active','utf8') === 'yes' ? 0 : 3);
@@ -173,6 +190,8 @@ else throw new Error('Unexpected external backup command');
         },
       },
     );
+    const activeRelease = join(install, "current");
+    const activeAssets = join(activeRelease, ".next/static/chunks");
     return {
       result,
       calls: readFileSync(join(root, "commands"), "utf8").trim().split("\n"),
@@ -182,6 +201,15 @@ else throw new Error('Unexpected external backup command');
         readlinkSync(join(install, "current")) !== previous,
       previousLink: existsSync(join(install, "previous")),
       oldPreserved: readFileSync(join(previous, "retained"), "utf8") === old,
+      retainedAssets: existsSync(activeAssets)
+        ? readdirSync(activeAssets).sort()
+        : [],
+      deploymentMarker: existsSync(join(activeRelease, ".oclr-deployment-id"))
+        ? readFileSync(
+            join(activeRelease, ".oclr-deployment-id"),
+            "utf8",
+          ).trim()
+        : null,
     };
   } finally {
     rmSync(root, { force: true, recursive: true });
@@ -191,7 +219,13 @@ describe("Bash site updates", () => {
   it("packages each selected commit using its own inclusion and exclusion rules", () => {
     const repo = mkdtempSync(join(tmpdir(), "oclr-release-archive-"));
     const git = (...args: string[]) =>
-      execFileSync("git", ["-c", "core.hooksPath=/dev/null", "-C", repo, ...args]);
+      execFileSync("git", [
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-C",
+        repo,
+        ...args,
+      ]);
     const write = (file: string, content: string) => {
       const path = join(repo, file);
       mkdirSync(dirname(path), { recursive: true });
@@ -243,7 +277,10 @@ describe("Bash site updates", () => {
       const legacy = commit();
       write(excludes, "design\ndocs/design\noutput/imagegen\n");
       const designOnly = commit();
-      write(excludes, "design\ndocs/design\ndocs/verification\noutput/imagegen\n");
+      write(
+        excludes,
+        "design\ndocs/design\ndocs/verification\noutput/imagegen\n",
+      );
       const evidenceExcluded = commit();
       write(
         excludes,
@@ -319,8 +356,13 @@ describe("Bash site updates", () => {
     expect(run.active).toBe("yes");
     expect(run.switched).toBe(true);
     expect(run.oldPreserved).toBe(true);
+    expect(run.retainedAssets).toEqual(["current.js", "previous.js"]);
+    expect(run.deploymentMarker).toMatch(/-222222222222-[A-Za-z0-9]+$/);
     const calls = run.calls;
     expect(calls.indexOf("npm run build migration=false")).toBeLessThan(
+      calls.indexOf("retain static assets active=yes"),
+    );
+    expect(calls.indexOf("retain static assets active=yes")).toBeLessThan(
       calls.indexOf("schema check migration=false"),
     );
     expect(calls.indexOf("schema check migration=false")).toBeLessThan(
@@ -412,7 +454,7 @@ describe("Bash site updates", () => {
       ),
     ).toBe(false);
   });
-  it.each(["build", "schema", "inspect", "lock", "dirty"])(
+  it.each(["build", "asset collision", "schema", "inspect", "lock", "dirty"])(
     "leaves the existing release online when %s fails before maintenance",
     (failure) => {
       const run = rehearsal(failure);
@@ -429,6 +471,37 @@ describe("Bash site updates", () => {
       }
     },
   );
+  it("retains only the previous build's native assets on update and also supports rollback", () => {
+    const root = mkdtempSync(join(tmpdir(), "oclr-retain-test-"));
+    try {
+      const [a, b, c] = ["first", "second", "third"].map((release) => {
+        const target = join(root, release);
+        const assets = join(target, ".next/static/chunks");
+        mkdirSync(assets, { recursive: true });
+        writeFileSync(join(assets, release + ".js"), release);
+        return target;
+      });
+      const retain = (target: string, previous: string) =>
+        execFileSync(process.execPath, [
+          join(source, "retain-next-static.mjs"),
+          target,
+          previous,
+        ]);
+      const assets = (release: string) =>
+        readdirSync(join(release, ".next/static/chunks")).sort();
+      retain(b, a);
+      retain(c, b);
+      expect(assets(a)).toEqual(["first.js"]);
+      expect(assets(b)).toEqual(["first.js", "second.js"]);
+      expect(assets(c)).toEqual(["second.js", "third.js"]);
+      retain(b, c);
+      retain(b, c);
+      expect(assets(b)).toEqual(["first.js", "second.js", "third.js"]);
+      expect(assets(c)).toEqual(["second.js", "third.js"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
   it("restarts the unchanged release if backup fails before any migration", () => {
     const run = rehearsal("backup");
     expect(run.result.status).toBe(7);

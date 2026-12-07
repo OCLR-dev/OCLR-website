@@ -1,6 +1,6 @@
 import { readContractHeader, readContractVersion } from "./read-api-version";
 import { readOnlyData } from "@/db";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   authenticateDeveloperRead,
@@ -87,7 +87,7 @@ export type ReadResponseOptions<T, P = DeveloperReadPrincipal> = {
   schema?: z.ZodType<T>;
   database?: boolean;
   maxBytes?: number;
-  rawDocument?: boolean;
+  rawDocument?: { shared: boolean };
   binary?: boolean;
 };
 /** Optional bearer auth is still strict: an explicit invalid token never becomes anonymous. */
@@ -239,6 +239,32 @@ export async function readDataResponse<T, P = DeveloperReadPrincipal>(
       );
     if (options.onSuccess) await options.onSuccess();
     headers.set("Content-Type", "application/json");
+    if (options.rawDocument?.shared) {
+      const validator =
+        '"' + createHash("sha256").update(body).digest("hex") + '"';
+      headers.set("ETag", `W/${validator}`);
+      headers.set(
+        "Cache-Control",
+        "public, max-age=0, s-maxage=30, must-revalidate",
+      );
+      headers.set(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'; sandbox",
+      );
+      headers.set("X-Content-Type-Options", "nosniff");
+      headers.append("Vary", "Authorization, Cookie, Range");
+      if (
+        request.headers
+          .get("if-none-match")
+          ?.split(",")
+          .some(
+            (tag) =>
+              tag.trim() === "*" ||
+              tag.trim().replace(/^W\//, "") === validator,
+          )
+      )
+        return new Response(null, { status: 304, headers });
+    }
     return new Response(request.method === "HEAD" ? null : body, { headers });
   } catch (error) {
     return failure(error, id, headers, request.method === "HEAD");

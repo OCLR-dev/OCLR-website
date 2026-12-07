@@ -4,13 +4,14 @@ Production builds enumerate actual image/font files in `public` and install exac
 path header rules. New files are discovered on the next build. Symlinks, documents,
 JSON and application routes are excluded. Do not put private uploads in `public`.
 
-| Resource                                                      | Browser policy                         | Update mechanism                                                                                    |
-| ------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `/_next/static/` hashed CSS/JS/media                          | Next.js: one year, immutable           | Build creates new content URLs                                                                      |
-| Public brand, season, archive, mascot, theme images and fonts | `public, max-age=300, must-revalidate` | Same URL revalidates after at most five minutes; rename and update references for immediate rollout |
-| `/api/osu-images/{avatar,cover,list}/<id>` fresh images       | Up to five minutes                     | Shared caches can keep a fresh response for up to two hours, bounded by the stored image's expiry    |
-| HTML, OAuth, other API, private media/downloads                | Existing application policy            | Check publication and personalization before proposing shared caching                               |
-| `a.ppy.sh`, `assets.ppy.sh`                                   | Third-party response policy            | Outside this application's control                                                                  |
+| Resource                                                      | Browser policy                         | Update mechanism                                                                                              |
+| ------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `/_next/static/` hashed CSS/JS/media                          | Next.js: one year, immutable           | Build creates new content URLs                                                                                |
+| Public brand, season, archive, mascot, theme images and fonts | `public, max-age=300, must-revalidate` | Five minutes at the browser and Cloudflare. Use a fresh filename and update references for immediate rollout. |
+| `/api/osu-images/{avatar,cover,list}/<id>` fresh images       | Up to five minutes                     | Shared caches can keep a fresh response for up to two hours, bounded by the stored image's expiry             |
+| `/api/v1/openapi.json` anonymous contract document            | Revalidate every time                  | A shared cache can serve a copy for up to 30 seconds. Purge the exact URL for immediate changes.              |
+| HTML, OAuth, other API, private media/downloads               | Existing application policy            | Check publication and personalization before proposing shared caching                                         |
+| `a.ppy.sh`, `assets.ppy.sh`                                   | Third-party response policy            | Outside this application's control                                                                            |
 
 Five minutes bounds stale original-path assets while avoiding transfers and
 validation round trips during normal navigation/revisits within that window.
@@ -20,6 +21,20 @@ policy. A version query works only if every reference changes with the bytes;
 a new filename is preferable for an immediate update. Do not replace a file and
 expect an already fresh URL to update instantly. Development does not install
 these cache rules; remote mode retains its existing no-store behavior.
+
+The exact image and font paths also emit `Cloudflare-CDN-Cache-Control` with
+`public, max-age=300, must-revalidate`. In staging, set Browser TTL to
+**Respect origin** and Edge TTL to use the origin header when present for these
+paths. Remove status-code TTL, Cache Response Rule, and stale serving overrides
+for them. A zone-wide Browser TTL can increase the browser header even when the
+edge TTL is correct. Compare a cold GET, a hit and both origin and public
+headers. Use exact public paths for rule overrides and purges. A purge cannot
+remove a copy already fresh in a browser.
+See [Cloudflare header precedence](https://developers.cloudflare.com/cache/concepts/cdn-cache-control/).
+
+Retain five minutes for mutable URLs until all references to a resource use a
+new URL when its bytes change. Next's hashed `/_next/static/` URLs already
+qualify for its one-year immutable policy.
 
 The previous public default was `public, max-age=0`: it allowed storage and 304
 validation but no freshness window. That can cause repeated validation, not
@@ -94,19 +109,56 @@ Trace the header from origin to edge to locate the override. Set Browser TTL to
 **Respect origin** for the exact mutable asset paths and verify their external
 TTL is at most 300 seconds before approving the staging rollout.
 
-## Public API and page follow-up (#2155)
+## Public API (#2155)
 
-| Candidate | Current boundary |
-| --- | --- |
-| `/api/players` | Public participant projection with search, pagination and edition filters. A withdrawal or publication change can affect several query URLs. |
-| `/api/players/[osuId]` | Optional edition filter. The local browser user's ID is passed to the profile reader. A shared endpoint would need a separate viewer-independent projection. |
-| `/api/tournaments` and `/api/tournaments/[edition]` | Published editions with time-sensitive registration availability. |
-| Edition awards and mappools | Publication-gated. Corrections or withdrawal would need an invalidation policy for the exact public URLs. |
-| Edition bracket and matches | Publication-gated fixtures and results can change during a tournament. Historical responses would need a separate policy for corrections. |
-| Team avatar | A single URL can serve a published avatar or require staff access. Successful responses use `private, no-store`. |
+| Route                                                                                           | Policy and dependencies                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/v1/openapi.json`                                                                          | The build's public API document has no database, role, or publication dependency. A canonical anonymous GET or HEAD without a query, Cookie, Authorization, Origin, or Range can use a shared cache for 30 seconds. |
+| `/api/players` and `/api/tournaments/[edition]/players`                                         | `no-store`. Accepted participants can be withdrawn, and edition publication, search and pagination affect which rows appear.                                                                                        |
+| `/api/players/[osuId]`                                                                          | `no-store`. The optional edition and the requesting player's identity can affect access to the profile. A shared endpoint needs its own viewer-independent projection.                                              |
+| `/api/tournaments` and `/api/tournaments/[edition]`                                             | `no-store`. Edition publication can be withdrawn, and registration availability changes with configuration and time.                                                                                                |
+| Edition `awards` and `mappools` (including pool detail)                                         | `no-store`. Edition publication, award corrections and pool edits affect these URLs.                                                                                                                                |
+| Edition `bracket` and `matches` (including fixture detail)                                      | `no-store`. Fixture and result changes are visible immediately where published. Historical corrections and withdrawal still affect the URLs.                                                                        |
+| `/api/teams/[teamId]/avatar`                                                                    | `private, no-store` on success. One URL can serve a published avatar or require staff access.                                                                                                                       |
+| Sign-in, Admin, Developer and Streaming data, OBS, referee, live Draft and results, and Pick’em | Retain their existing authorization, publication and freshness rules.                                                                                                                                               |
 
-Any future shared API needs an anonymous projection, a precise cache key and a purge plan for
-publication, withdrawal, update and deletion. The root layout reads the active
+### Staging the public document
+
+Apply **Eligible for cache** on the staging hostname to the exact canonical
+path with the expression below. Keep the default cache key and honor origin
+headers for both TTLs. Disable stale serving and status-code overrides. The
+`PURGE` match lets Cloudflare evaluate this rule for exact-URL purges.
+Place a bypass rule for the same hostname and path after any broader cache
+rules, then place the eligibility rule after that bypass. This keeps excluded
+requests from looking up the public copy through a broader rule.
+
+```text
+(http.host eq "staging.example.com"
+ and http.request.method in {"GET" "HEAD" "PURGE"}
+ and http.request.uri.path eq "/api/v1/openapi.json"
+ and http.request.uri.query eq ""
+ and not http.request.headers.truncated
+ and not any(lower(http.request.headers.names[*])[*] in {"authorization" "cookie" "origin" "range"}))
+```
+
+Confirm a cold `200`, a `HIT` with `Age`, a bodyless HEAD, an ETag revalidation
+with `304`, and natural expiry. Compare unconditional and conditional responses
+after deploying a changed document. Check that requests with the excluded
+headers, queries and errors cannot reuse or populate the anonymous entry.
+
+Purge the exact canonical document URL after a contract update, removal or
+rollback when it must take effect before the 30-second TTL. When disabling the
+trial, bypass the rule and purge that URL. No tournament mutation purges the
+document because it contains no tournament data. A shared business-data API
+requires a viewer-independent projection and verified invalidation on
+publishing, updating, withdrawing and deleting data, including every affected
+cache key. Next revalidation alone cannot invalidate Cloudflare.
+See [Cloudflare rule order](https://developers.cloudflare.com/cache/how-to/cache-rules/order/)
+and [purge by URL](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-single-file/).
+
+## Public page follow-up (#2155)
+
+The root layout reads the active
 user and presentation preferences. Evaluate Wiki, Gallery and archives in a
 separate change, with distinct HTML and RSC cache keys and tests for locale,
 theme, Cookie, `Set-Cookie`, `Vary` and `_rsc` before enabling shared page caching.
@@ -123,7 +175,8 @@ Cache-Control. `expires off` prevents inherited expires rules from replacing
 that policy. Preserve Cache-Control, ETag, Last-Modified, Vary, CSP and Set-Cookie;
 remove conflicting inherited `add_header Cache-Control`, `proxy_hide_header`,
 `proxy_ignore_headers` and extension-based cache locations from the effective
-vhost configuration. Do not enable a generic image/font/JS extension rule: private
+vhost configuration. Preserve the origin's `Cloudflare-CDN-Cache-Control` for
+public assets. Do not enable a generic image/font/JS extension rule: private
 API/download URLs can also end in those extensions. See the official
 [Nginx proxy module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html).
 
@@ -154,19 +207,18 @@ after replacement the old validator must yield 200/new bytes. Check natural expi
 or use an explicitly revalidating request; for an immediate publication use a new
 filename and verify new HTML/CSS references it. Never run this against live assets.
 
-During deployment retain old hashed chunks for active tabs through the supported
-release overlap window (on the app/asset host), and test an old open tab navigating
-after switching releases plus new visitors loading the new build. The current
-update script switches whole release directories; keeping the old directory alone
-does not serve its old URLs from the new process. Browser freshness cannot fix a
-missing uncached old chunk. This existing release-overlap limitation requires
-staging evidence/asset retention before accepting the rollout criterion; this
-patch does not claim seamless rolling deployment.
+The updater copies the immediately previous release's own `.next/static`
+files into the candidate before stopping the service. The candidate serves
+both sets even on a cold cache. Retained files from earlier releases are
+excluded from the next copy. An identical path with different bytes stops the
+update before service maintenance. Each managed build also has a distinct
+deployment ID so Next can reload an old tab when it detects a new server.
 
-In a local switch from a build based on `d8f2ddc` to one based on `aac42dab`,
-the new origin served its own hashed chunk with a one-year immutable policy.
-A chunk present only in the previous build returned 404 from the new origin.
-Staging still needs to verify origin-side retention and navigation in a tab
-opened before the release switch.
+In staging, leave a tab open on version A and switch to version B. Request an
+A-only and B-only chunk directly from the new origin, check byte identity and
+the one-year immutable header, then navigate the existing tab and open a fresh
+tab. Repeat through the public hostname with a cold edge cache. The supported
+asset overlap is one release. See [application rollback](deployment.md#routine-whole-site-updates)
+for preserving assets from the release being rolled back.
 
 See [local evidence](verification/issue-433/README.md) for performed checks and gaps.

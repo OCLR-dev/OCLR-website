@@ -29,10 +29,14 @@ export function publicAssetCacheHeaders(root: string, production: boolean) {
   }
   if (pattern) patterns.push(pattern);
 
+  // These URLs can be replaced in place. An edge and a browser must both
+  // revalidate them within the same five-minute window.
+  const policy = "public, max-age=300, must-revalidate";
   return patterns.map((alternatives) => ({
     source: `/(${alternatives})`,
     headers: [
-      { key: "Cache-Control", value: "public, max-age=300, must-revalidate" },
+      { key: "Cache-Control", value: policy },
+      { key: "Cloudflare-CDN-Cache-Control", value: policy },
     ],
   }));
 }

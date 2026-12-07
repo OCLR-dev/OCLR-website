@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { collectionPage } from "../../src/lib/read-api";
+import { collectionPage, readApiRoute } from "../../src/lib/read-api";
 import { readApiSpecification } from "../../src/lib/read-api-openapi";
 import { readOperations, readSchemas } from "../../src/lib/read-api-operations";
 import { editionSchema } from "../../src/lib/editions";
@@ -17,6 +17,47 @@ import { informationPreview } from "../../src/lib/tournament-information";
 
 afterEach(() => vi.unstubAllEnvs());
 describe("versioned read contract", () => {
+  it("allows short shared caching and revalidation of the canonical anonymous OpenAPI document", async () => {
+    const origin = "https://oclr.example.test";
+    vi.stubEnv("APP_URL", origin);
+    const url = origin + "/api/v1/openapi.json";
+    const request = (init?: RequestInit) =>
+      readApiRoute(new Request(url, init));
+    const policy = "public, max-age=0, s-maxage=30, must-revalidate";
+    const get = await request();
+    expect(get.status).toBe(200);
+    expect(get.headers.get("cache-control")).toBe(policy);
+    expect(await get.json()).toMatchObject({ openapi: "3.1.0" });
+    const etag = get.headers.get("etag");
+    expect(etag).toMatch(/^W\/"[a-f0-9]{64}"$/);
+    const head = await request({ method: "HEAD" });
+    expect(head.status).toBe(200);
+    expect(head.headers.get("cache-control")).toBe(policy);
+    expect(head.headers.get("etag")).toBe(etag);
+    expect(await head.text()).toBe("");
+    const conditional = await request({
+      headers: { "if-none-match": etag! },
+    });
+    expect(conditional.status).toBe(304);
+    expect(conditional.headers.get("cache-control")).toBe(policy);
+    expect(conditional.headers.get("etag")).toBe(etag);
+    expect(await conditional.text()).toBe("");
+
+    for (const [headers, status] of [
+      [{ cookie: "oclr_session=synthetic" }, 200],
+      [{ authorization: "Basic synthetic" }, 401],
+      [{ origin: "https://outside.example.test" }, 403],
+    ] as const) {
+      const scoped = await request({
+        headers: { ...headers, "if-none-match": etag! },
+      });
+      expect(scoped.status).toBe(status);
+      expect(scoped.headers.get("cache-control")).toBe("no-store");
+    }
+    const query = await readApiRoute(new Request(url + "?anything=1"));
+    expect(query.status).toBe(400);
+    expect(query.headers.get("cache-control")).toBe("no-store");
+  });
   it("keeps the checked-in OpenAPI document generated from runtime schemas and issue-linked operations", () => {
     const specification = readApiSpecification();
     expect(

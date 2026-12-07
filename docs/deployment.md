@@ -568,13 +568,16 @@ If the private log shows failure during **building and checking the new release*
 
 Start diagnosis with `sudo journalctl -u oclr.service -n 80 --no-pager` and the reported private `update.log`. If the log confirms **no pending/applied migrations**, runtime preflight passed, activation succeeded and only health failed, you may start that same current release with `sudo systemctl start oclr.service`, then verify the local listener and public site before updating. This does not switch releases or alter the database. If it does not start, inspect the journal rather than repeatedly redeploying. Never paste `runtime.env`, connection URLs or credentials into issue comments. For a release whose compatibility is uncertain, use the deliberate recovery procedure below instead.
 
-For an **application-only rollback**, first confirm the retained release supports the current schema and all writes made since deployment. As the deployment account, use its known full path (not an unreviewed symlink target):
+For an **application-only rollback**, first confirm the retained release supports the current schema and all writes made since deployment. As the deployment account, use its known full path. Before switching, copy the current build's own static assets to the stopped rollback target so tabs loaded on the current release can still fetch their chunks. Use the helper from the current release or reviewed operator checkout and verify the exact release and old/new chunk requests after restarting. See [static asset caching](static-asset-caching.md#verification-and-release-checklist).
 
 ```sh
-sudo /usr/bin/systemctl stop oclr.service
-ln -s /opt/oclr/releases/KNOWN_COMPATIBLE_RELEASE /opt/oclr/.recovery-current
-mv -Tf /opt/oclr/.recovery-current /opt/oclr/current
-sudo /usr/bin/systemctl start oclr.service
+rollback_release=/opt/oclr/releases/KNOWN_COMPATIBLE_RELEASE
+current_release=$(readlink -f /opt/oclr/current)
+node "$current_release/scripts/retain-next-static.mjs" "$rollback_release" "$current_release" &&
+  sudo /usr/bin/systemctl stop oclr.service &&
+  ln -s "$rollback_release" /opt/oclr/.recovery-current &&
+  mv -Tf /opt/oclr/.recovery-current /opt/oclr/current &&
+  sudo /usr/bin/systemctl start oclr.service
 ```
 
 Check the service journal privately, `/api/health`, public pages and the relevant authorized workflow before accepting traffic. The health SHA must match that retained release's `.oclr-release`; older manually installed releases may return null and need separate verification. For incompatible schema/data, keep writes paused, preserve the failed release/logs and involve the DBA. Restore the verified archive or PITR **into a separate empty recovery database**, validate rows/ledger and a matching release there, and explicitly plan a cutover that accounts for all newer writes. Never restore over the live database or auto-run destructive down migrations. Initial interruption recovery, full service/TLS switching, real restore drills and two complete persisted staging upgrades still need rehearsal on the actual Rocky/external-DB/Nginx topology; local tests do not close #10.
