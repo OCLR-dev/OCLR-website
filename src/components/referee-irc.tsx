@@ -11,6 +11,11 @@ import {
   type IrcMode,
 } from "@/lib/referee-local-irc";
 import { desktopLaunchUrl, desktopRoomJoinUrl } from "@/lib/desktop-launch";
+import {
+  classifyIrcText,
+  deriveWebsiteIrcFlowStatus,
+  REFEREE_COMMAND_LEGEND,
+} from "@/lib/referee-command-highlight";
 import styles from "./referee-panel.module.css";
 
 type QueueRequest = {
@@ -101,6 +106,7 @@ export function RefereeIrc({
   const followingLog = useRef(true);
   const [paused, setPaused] = useState(false);
   const [pairFailed, setPairFailed] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
   const local = useRef<LocalIrcClient | null>(null);
   const localWorkspace = useRef(workspace);
   localWorkspace.current = workspace;
@@ -815,6 +821,13 @@ export function RefereeIrc({
     }
   }
   const locked = disabled || sending || !!retry;
+  const flowStatus = deriveWebsiteIrcFlowStatus({
+    messages: simulation
+      ? history.map((item) => ({ sender: "Referee", text: item.text }))
+      : (relay?.messages ?? []),
+    commands: simulation ? [] : (relay?.commands ?? []),
+    syncError,
+  });
   return (
     <aside
       id={id}
@@ -1057,6 +1070,66 @@ export function RefereeIrc({
           </div>
         )}
       </div>
+      <div className={styles.commandFlowWrap}>
+        <div
+          className={styles.commandFlowBar}
+          data-intervention={flowStatus.intervention}
+          role="status"
+          aria-label={tr("Command progress and intervention status")}
+        >
+          <span
+            className={styles.flowIntervention}
+            data-intervention={flowStatus.intervention}
+          >
+            {tr(flowStatus.interventionLabel)}
+          </span>
+          <span
+            className={styles.commandTag}
+            data-command-category={flowStatus.currentCategory}
+            title={tr(flowStatus.currentStep)}
+          >
+            {tr(flowStatus.currentStep)}
+          </span>
+          <span className={styles.flowNext} title={tr(flowStatus.nextStep)}>
+            {tr(flowStatus.nextStep)}
+          </span>
+          <button
+            type="button"
+            className={styles.flowLegendToggle}
+            aria-expanded={legendOpen}
+            onClick={() => setLegendOpen((open) => !open)}
+          >
+            {tr("Legend")}
+          </button>
+        </div>
+        {legendOpen && (
+          <div
+            className={styles.commandLegendPanel}
+            role="region"
+            aria-label={tr("Command color legend")}
+          >
+            <div className={styles.commandLegendGrid}>
+              {REFEREE_COMMAND_LEGEND.map((item) => (
+                <div key={item.category} className={styles.commandLegendItem}>
+                  <span
+                    className={styles.commandBox}
+                    data-command-category={item.category}
+                    data-command-role="command"
+                  >
+                    {item.sample}
+                  </span>
+                  <span>{tr(item.label)}</span>
+                </div>
+              ))}
+            </div>
+            <p className={styles.commandLegendNote}>
+              {tr(
+                "Bold left border marks sent commands; soft box marks BanchoBot receipts; red frame or alert badge signals manual review or intervention.",
+              )}
+            </p>
+          </div>
+        )}
+      </div>
       <div
         className={styles.ircLog}
         role="log"
@@ -1072,69 +1145,181 @@ export function RefereeIrc({
         }}
       >
         {simulation ? (
-          history.map((line, index) => (
-            <div className={styles.ircMessage} key={index}>
-              <time>{line.time}</time>
-              <code>{line.text}</code>
-              <small>
-                {tr("Simulation confirmed")}
-                {line.selection ? ` · ${line.selection}` : ""}
-              </small>
-            </div>
-          ))
+          history.map((line, index) => {
+            const highlight = classifyIrcText(line.text);
+            return (
+              <div className={styles.ircMessage} key={index}>
+                <time>{line.time}</time>
+                <div className={styles.ircCommandLine}>
+                  <code
+                    className={highlight ? styles.commandBox : undefined}
+                    data-command-category={highlight?.category}
+                    data-command-role={highlight ? "command" : undefined}
+                    data-attention={highlight?.attention}
+                  >
+                    {line.text}
+                  </code>
+                  {highlight && (
+                    <span className={styles.commandMeta}>
+                      <span
+                        className={styles.commandTag}
+                        data-command-category={highlight.category}
+                      >
+                        {tr(highlight.label)}
+                      </span>
+                      {highlight.attentionLabel && (
+                        <span
+                          className={styles.commandAttention}
+                          data-attention={highlight.attention}
+                        >
+                          {tr(highlight.attentionLabel)}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </div>
+                <small>
+                  {tr("Simulation confirmed")}
+                  {line.selection ? ` · ${line.selection}` : ""}
+                </small>
+              </div>
+            );
+          })
         ) : (
           <>
-            {relay?.messages.map((line) => (
-              <div className={styles.ircMessage} key={line.id}>
-                <small>
-                  {line.sender} ·{" "}
-                  <time dateTime={line.at}>
-                    {new Date(line.at).toLocaleTimeString()}
-                  </time>
-                </small>
-                <code>{line.text}</code>
-              </div>
-            ))}
+            {relay?.messages.map((line) => {
+              const isBot = line.sender.toLowerCase() === "banchobot";
+              const highlight = classifyIrcText(line.text, { isBot });
+              return (
+                <div className={styles.ircMessage} key={line.id}>
+                  <small>
+                    {line.sender} ·{" "}
+                    <time dateTime={line.at}>
+                      {new Date(line.at).toLocaleTimeString()}
+                    </time>
+                  </small>
+                  <div className={styles.ircCommandLine}>
+                    <code
+                      className={highlight ? styles.commandBox : undefined}
+                      data-command-category={highlight?.category}
+                      data-command-role={
+                        highlight
+                          ? highlight.isBotReply
+                            ? "reply"
+                            : "command"
+                          : undefined
+                      }
+                      data-attention={highlight?.attention}
+                    >
+                      {line.text}
+                    </code>
+                    {highlight && (
+                      <span className={styles.commandMeta}>
+                        <span
+                          className={styles.commandTag}
+                          data-command-category={highlight.category}
+                        >
+                          {tr(highlight.label)}
+                        </span>
+                        {highlight.attentionLabel && (
+                          <span
+                            className={styles.commandAttention}
+                            data-attention={highlight.attention}
+                          >
+                            {tr(highlight.attentionLabel)}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
             {relay?.commands.length ? (
               <details ref={commandStatus} open className={styles.ircReceipts}>
                 <summary>{tr("Command status")}</summary>
-                {relay.commands.map((command) => (
-                  <div className={styles.ircMessage} key={command.id}>
-                    <code>{command.text}</code>
-                    <small>
-                      {command.text === "!mp close" &&
-                      command.status === "confirmed"
-                        ? tr("MP link confirms room closure")
-                        : command.status === "sent" &&
-                            command.text.startsWith("!mp make ")
-                          ? tr("Sent; awaiting room confirmation")
-                          : statusLabels[command.status]}
-                    </small>
-                    {startRecords[command.id] === "saving" && (
-                      <small>{tr("Saving confirmed match start…")}</small>
-                    )}
-                    {startRecords[command.id] === "saved" && (
-                      <small>{tr("Match start saved on the website")}</small>
-                    )}
-                    {startRecords[command.id] === "failed" && (
-                      <small>{statusLabels.record_failed}</small>
-                    )}
-                    {command.id === pendingCloseId && (
-                      <small>{tr("Checking room closure via MP link")}</small>
-                    )}
-                    {command.recordError &&
-                      failureReasons[command.recordError] && (
-                        <small>
-                          {command.forceMakeAvailable
-                            ? failureReasons["relay:make_force_available"]
-                            : command.status === "unknown" &&
-                                command.recordError === "relay:target_changed"
-                              ? failureReasons["relay:reply_timeout"]
-                              : failureReasons[command.recordError]}
-                        </small>
+                {relay.commands.map((command) => {
+                  const highlight = classifyIrcText(command.text, {
+                    commandStatus: command.status,
+                    hasError: Boolean(command.recordError),
+                  });
+                  return (
+                    <div
+                      className={styles.ircMessage}
+                      data-command-status={command.status}
+                      key={command.id}
+                    >
+                      <div className={styles.ircCommandLine}>
+                        <code
+                          className={highlight ? styles.commandBox : undefined}
+                          data-command-category={highlight?.category}
+                          data-command-role={highlight ? "command" : undefined}
+                          data-attention={highlight?.attention}
+                        >
+                          {command.text}
+                        </code>
+                        {highlight && (
+                          <span className={styles.commandMeta}>
+                            <span
+                              className={styles.commandTag}
+                              data-command-category={highlight.category}
+                            >
+                              {tr(highlight.label)}
+                            </span>
+                            {command.automation && (
+                              <span className={styles.commandSource}>
+                                {tr("Auto")}
+                              </span>
+                            )}
+                            {highlight.attentionLabel && (
+                              <span
+                                className={styles.commandAttention}
+                                data-attention={highlight.attention}
+                              >
+                                {tr(highlight.attentionLabel)}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <small
+                        className={styles.commandStatusNote}
+                        data-command-status={command.status}
+                      >
+                        {command.text === "!mp close" &&
+                        command.status === "confirmed"
+                          ? tr("MP link confirms room closure")
+                          : command.status === "sent" &&
+                              command.text.startsWith("!mp make ")
+                            ? tr("Sent; awaiting room confirmation")
+                            : statusLabels[command.status]}
+                      </small>
+                      {startRecords[command.id] === "saving" && (
+                        <small>{tr("Saving confirmed match start…")}</small>
                       )}
-                  </div>
-                ))}
+                      {startRecords[command.id] === "saved" && (
+                        <small>{tr("Match start saved on the website")}</small>
+                      )}
+                      {startRecords[command.id] === "failed" && (
+                        <small>{statusLabels.record_failed}</small>
+                      )}
+                      {command.id === pendingCloseId && (
+                        <small>{tr("Checking room closure via MP link")}</small>
+                      )}
+                      {command.recordError &&
+                        failureReasons[command.recordError] && (
+                          <small className={styles.commandErrorNote}>
+                            {command.forceMakeAvailable
+                              ? failureReasons["relay:make_force_available"]
+                              : command.status === "unknown" &&
+                                  command.recordError === "relay:target_changed"
+                                ? failureReasons["relay:reply_timeout"]
+                                : failureReasons[command.recordError]}
+                          </small>
+                        )}
+                    </div>
+                  );
+                })}
               </details>
             ) : null}
           </>
@@ -1261,6 +1446,7 @@ export function RefereeIrc({
                         key={seconds}
                         type="button"
                         className="secondary"
+                        data-command-category="timer"
                         disabled={locked}
                         onClick={() => onPrepare(`!mp timer ${seconds}`)}
                       >
@@ -1278,12 +1464,14 @@ export function RefereeIrc({
                   {roomCommands.map((text) => {
                     const isDanger =
                       text === "!mp abort" || text === "!mp close";
+                    const quickCategory = classifyIrcText(text)?.category;
                     return (
                       <button
                         key={text}
                         type="button"
                         className="secondary"
                         data-danger={isDanger ? "true" : undefined}
+                        data-command-category={quickCategory}
                         disabled={
                           locked || (text === "!mp close" && !matchComplete)
                         }

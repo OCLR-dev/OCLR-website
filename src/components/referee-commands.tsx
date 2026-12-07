@@ -9,6 +9,10 @@ import {
   type RefereeCommand,
   type RefereeCommandInput,
 } from "@/lib/referee-commands";
+import {
+  commandCategoryFromKind,
+  commandCategoryLabel,
+} from "@/lib/referee-command-highlight";
 
 export function CommandCopyButton({
   label,
@@ -140,15 +144,39 @@ function CommandLine({
     }
     await copyToClipboard();
   }
+  const category = commandCategoryFromKind(command.kind);
+  const categoryName = commandCategoryLabel(category);
+  const isFreemod =
+    command.kind === "mods" &&
+    Boolean(command.text && /\bfreemod\b/i.test(command.text));
   return (
     <div
       className={`${styles.command} ${compact ? styles.compactCommand : ""}`}
+      data-command-category={category}
     >
       <div className={styles.commandField}>
-        <span>{label}</span>
+        <span className={styles.commandLabelRow}>
+          <span>{label}</span>
+          <span
+            className={styles.commandCategoryTag}
+            data-command-category={category}
+          >
+            {tr(categoryName)}
+          </span>
+          {isFreemod && (
+            <span className={styles.commandCheckTag}>
+              {tr("Check player Mods")}
+            </span>
+          )}
+        </span>
         {command.text ? (
           compact && status !== "manual" ? (
-            <code className={styles.inlineCommand}>{command.text}</code>
+            <code
+              className={styles.inlineCommand}
+              data-command-category={category}
+            >
+              {command.text}
+            </code>
           ) : (
             <textarea
               ref={text}
@@ -158,6 +186,7 @@ function CommandLine({
               rows={command.kind === "make" ? 2 : 1}
               spellCheck={false}
               className={styles.commandText}
+              data-command-category={category}
               onFocus={(event) => event.currentTarget.select()}
             />
           )
@@ -197,8 +226,12 @@ function CommandLine({
               data-copied={onPrepare ? sent : copied}
               title={
                 onPrepare
-                  ? sent ? tr("Simulation confirmed") : tr("Prepare in IRC")
-                  : copied ? tr("Copied") : tr("Copy command")
+                  ? sent
+                    ? tr("Simulation confirmed")
+                    : tr("Prepare in IRC")
+                  : copied
+                    ? tr("Copied")
+                    : tr("Copy command")
               }
               disabled={!command.text || status === "copying"}
               onClick={copy}
@@ -332,31 +365,66 @@ export function RefereeCommands({
                 >
                   <h4>{module.title}</h4>
                   <div className={styles.moduleColumns}>
-                    <div className={styles.commandList}>
-                      {commands
-                        .filter((command) =>
-                          module.kinds.includes(command.kind),
-                        )
-                        .map((command) => (
-                          <CommandLine
-                            key={`${command.id}:${command.text}`}
-                            command={command}
-                            onCopy={
-                              stage === "preparation" && command.kind !== "invite"
-                                ? onPrepare
-                                : undefined
-                            }
-                            onPrepare={
-                              command.kind === "invite" ? onPrepare : undefined
-                            }
-                            sent={
-                              !!command.text &&
-                              sentCommands.includes(command.text)
-                            }
-                            compact
-                          />
-                        ))}
-                    </div>
+                    {(() => {
+                      const moduleCommands = commands.filter((command) =>
+                        module.kinds.includes(command.kind),
+                      );
+                      const hasCaptainInvites =
+                        stage === "preparation" &&
+                        module.kinds.includes("invite") &&
+                        moduleCommands.some(
+                          (command) =>
+                            command.kind === "invite" && command.isCaptain,
+                        );
+                      const visibleCommands = hasCaptainInvites
+                        ? moduleCommands.filter(
+                            (command) =>
+                              command.kind !== "invite" || command.isCaptain,
+                          )
+                        : moduleCommands;
+                      const foldedInvites = hasCaptainInvites
+                        ? moduleCommands.filter(
+                            (command) =>
+                              command.kind === "invite" && !command.isCaptain,
+                          )
+                        : [];
+                      const renderLine = (command: RefereeCommand) => (
+                        <CommandLine
+                          key={`${command.id}:${command.text}`}
+                          command={command}
+                          onCopy={
+                            stage === "preparation" && command.kind !== "invite"
+                              ? onPrepare
+                              : undefined
+                          }
+                          onPrepare={
+                            command.kind === "invite" ? onPrepare : undefined
+                          }
+                          sent={
+                            !!command.text &&
+                            sentCommands.includes(command.text)
+                          }
+                          compact
+                        />
+                      );
+                      return (
+                        <div className={styles.commandList}>
+                          {visibleCommands.map(renderLine)}
+                          {foldedInvites.length > 0 && (
+                            <details className={styles.moreInvites}>
+                              <summary>
+                                {tr("Other roster invites ({count})", {
+                                  count: foldedInvites.length,
+                                })}
+                              </summary>
+                              <div className={styles.commandList}>
+                                {foldedInvites.map(renderLine)}
+                              </div>
+                            </details>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {module.hint && (
                       <div className={styles.commandHint}>
                         <p>{module.hint}</p>

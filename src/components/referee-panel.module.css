@@ -1229,18 +1229,12 @@
   background: var(--site-surface);
   border-color: var(--site-control-border);
 }
-:global(.themed-site)
-  .workspace
-  .summaryHeading
-  button:global(.secondary):hover:not(:disabled) {
+:global(.themed-site) .workspace .summaryHeading button:global(.secondary):hover:not(:disabled) {
   color: var(--site-accent-strong);
   background: var(--site-tint);
   border-color: var(--site-accent);
 }
-:global(.themed-site)
-  .workspace
-  .summaryHeading
-  button[aria-pressed="true"] {
+:global(.themed-site) .workspace .summaryHeading button[aria-pressed="true"] {
   color: var(--site-accent-strong);
   border-color: var(--site-accent);
   background: var(--site-tint);
@@ -1659,4 +1653,333 @@
   .summaryTeam[data-team="blue"] {
     padding-inline-end: 0.375rem;
   }
+}
+
+/* Shared 10-category command color framing matching OCLR IRC desktop. */
+.sequenceMessageContent,
+.ircCommandLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.38rem;
+  min-width: 0;
+}
+
+.commandBox {
+  --cmd-bg: light-dark(rgba(113, 113, 122, 0.1), rgba(161, 161, 170, 0.16));
+  --cmd-reply-bg: light-dark(
+    rgba(113, 113, 122, 0.06),
+    rgba(161, 161, 170, 0.1)
+  );
+  --cmd-border: light-dark(
+    rgba(113, 113, 122, 0.34),
+    rgba(161, 161, 170, 0.45)
+  );
+  --cmd-accent: light-dark(#71717a, #a1a1aa);
+  --cmd-fg: light-dark(#27272a, #f4f4f5);
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.14rem 0.48rem;
+  border-radius: 0.38rem;
+  border: 1px solid var(--cmd-border);
+  background: var(--cmd-bg);
+  color: var(--cmd-fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.commandBox[data-command-role="command"] {
+  border-inline-start: 3px solid var(--cmd-accent);
+  font-weight: 500;
+}
+.commandBox[data-command-role="reply"] {
+  background: var(--cmd-reply-bg);
+}
+.commandBox[data-attention="check"] {
+  box-shadow: 0 0 0 1px
+    light-dark(rgba(217, 119, 6, 0.42), rgba(251, 191, 36, 0.45));
+}
+.commandBox[data-attention="required"] {
+  box-shadow: 0 0 0 1px
+    light-dark(rgba(225, 29, 72, 0.58), rgba(244, 63, 94, 0.72));
+}
+
+:is(
+  .commandBox,
+  .commandTag,
+  .ircQuick button
+)[data-command-category="bp-notice"] {
+  --cmd-bg: light-dark(rgba(147, 51, 234, 0.11), rgba(168, 85, 247, 0.22));
+  --cmd-reply-bg: light-dark(
+    rgba(147, 51, 234, 0.06),
+    rgba(168, 85, 247, 0.13)
+  );
+  --cmd-border: light-dark(rgba(147, 51, 234, 0.36), rgba(192, 132, 252, 0.55));
+  --cmd-accent: light-dark(#9333ea, #c084fc);
+  --cmd-fg: light-dark(#581c87, #f3e8ff);
+}
+:is(
+  .commandBox,
+  .commandTag,
+  .ircQuick button
+)[data-command-category="score-notice"] {
+  --cmd-bg: light-dark(rgba(79, 70, 229, 0.11), rgba(99, 102, 241, 0.24));
+  --cmd-reply-bg: light-dark(rgba(79, 70, 229, 0.06), rgba(99, 102, 241, 0.14));
+  --cmd-border: light-dark(rgba(79, 70, 229, 0.36), rgba(129, 140, 248, 0.58));
+  --cmd-accent: light-dark(#4f46e5, #818cf8);
+  --cmd-fg: light-dark(#312e81, #e0e7ff);
+}
+:is(.commandBox, .commandTag, .ircQuick button)[data-command-category="map"] {
+  --cmd-bg: light-dark(rgba(2, 132, 199, 0.1), rgba(14, 165, 233, 0.2));
+  --cmd-reply-bg: light-dark(rgba(2, 132, 199, 0.05), rgba(14, 165, 233, 0.11));
+  --cmd-border: light-dark(rgba(2, 132, 199, 0.36), rgba(56, 189, 248, 0.55));
+  --cmd-accent: light-dark(#0284c7, #38bdf8);
+  --cmd-fg: light-dark(#0c4a6e, #e0f2fe);
+}
+:is(.commandBox, .commandTag, .ircQuick button)[data-command-category="mods"] {
+  --cmd-bg: light-dark(rgba(13, 148, 136, 0.1), rgba(20, 184, 166, 0.2));
+  --cmd-reply-bg: light-dark(
+    rgba(13, 148, 136, 0.05),
+    rgba(20, 184, 166, 0.11)
+  );
+  --cmd-border: light-dark(rgba(13, 148, 136, 0.36), rgba(45, 212, 191, 0.55));
+  --cmd-accent: light-dark(#0d9488, #2dd4bf);
+  --cmd-fg: light-dark(#134e4a, #ccfbf1);
+}
+:is(.commandBox, .commandTag, .ircQuick button)[data-command-category="timer"] {
+  --cmd-bg: light-dark(rgba(217, 119, 6, 0.12), rgba(245, 158, 11, 0.2));
+  --cmd-reply-bg: light-dark(rgba(217, 119, 6, 0.06), rgba(245, 158, 11, 0.11));
+  --cmd-border: light-dark(rgba(217, 119, 6, 0.38), rgba(251, 191, 36, 0.55));
+  --cmd-accent: light-dark(#d97706, #fbbf24);
+  --cmd-fg: light-dark(#78350f, #fef3c7);
+}
+:is(.commandBox, .commandTag, .ircQuick button)[data-command-category="match"] {
+  --cmd-bg: light-dark(rgba(22, 163, 74, 0.1), rgba(34, 197, 94, 0.2));
+  --cmd-reply-bg: light-dark(rgba(22, 163, 74, 0.05), rgba(34, 197, 94, 0.11));
+  --cmd-border: light-dark(rgba(22, 163, 74, 0.36), rgba(74, 222, 128, 0.55));
+  --cmd-accent: light-dark(#16a34a, #4ade80);
+  --cmd-fg: light-dark(#14532d, #dcfce7);
+}
+:is(.commandBox, .commandTag, .ircQuick button)[data-command-category="room"] {
+  --cmd-bg: light-dark(rgba(234, 88, 12, 0.1), rgba(249, 115, 22, 0.2));
+  --cmd-reply-bg: light-dark(rgba(234, 88, 12, 0.05), rgba(249, 115, 22, 0.11));
+  --cmd-border: light-dark(rgba(234, 88, 12, 0.36), rgba(251, 146, 60, 0.55));
+  --cmd-accent: light-dark(#ea580c, #fb923c);
+  --cmd-fg: light-dark(#7c2d12, #ffedd5);
+}
+:is(
+  .commandBox,
+  .commandTag,
+  .ircQuick button
+)[data-command-category="player"] {
+  --cmd-bg: light-dark(rgba(219, 39, 119, 0.1), rgba(236, 72, 153, 0.2));
+  --cmd-reply-bg: light-dark(
+    rgba(219, 39, 119, 0.05),
+    rgba(236, 72, 153, 0.11)
+  );
+  --cmd-border: light-dark(rgba(219, 39, 119, 0.36), rgba(244, 114, 182, 0.55));
+  --cmd-accent: light-dark(#db2777, #f472b6);
+  --cmd-fg: light-dark(#831843, #fce7f3);
+}
+:is(.commandBox, .commandTag, .ircQuick button)[data-command-category="query"] {
+  --cmd-bg: light-dark(rgba(100, 116, 139, 0.1), rgba(148, 163, 184, 0.16));
+  --cmd-reply-bg: light-dark(
+    rgba(100, 116, 139, 0.06),
+    rgba(148, 163, 184, 0.1)
+  );
+  --cmd-border: light-dark(
+    rgba(100, 116, 139, 0.34),
+    rgba(148, 163, 184, 0.45)
+  );
+  --cmd-accent: light-dark(#64748b, #94a3b8);
+  --cmd-fg: light-dark(#334155, #e2e8f0);
+}
+:is(.commandBox, .commandTag, .ircQuick button)[data-command-category="alert"] {
+  --cmd-bg: light-dark(rgba(225, 29, 72, 0.12), rgba(244, 63, 94, 0.24));
+  --cmd-reply-bg: light-dark(rgba(225, 29, 72, 0.07), rgba(244, 63, 94, 0.15));
+  --cmd-border: light-dark(rgba(225, 29, 72, 0.42), rgba(251, 113, 133, 0.68));
+  --cmd-accent: light-dark(#e11d48, #fb7185);
+  --cmd-fg: light-dark(#881337, #ffe4e6);
+}
+:is(.commandBox, .commandTag, .ircQuick button)[data-command-category="other"] {
+  border-style: dashed;
+}
+
+.commandMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.commandTag,
+.commandSource,
+.commandAttention,
+.flowIntervention {
+  display: inline-flex;
+  align-items: center;
+  height: 1.15rem;
+  padding: 0 0.38rem;
+  border-radius: 0.26rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.commandTag {
+  background: var(--cmd-bg);
+  border: 1px solid var(--cmd-border);
+  color: var(--cmd-fg);
+}
+.commandSource {
+  background: light-dark(rgba(124, 58, 237, 0.12), rgba(180, 160, 255, 0.18));
+  border: 1px solid
+    light-dark(rgba(124, 58, 237, 0.34), rgba(180, 160, 255, 0.48));
+  color: light-dark(#5b21b6, #ddd2ff);
+}
+.commandAttention[data-attention="check"] {
+  background: light-dark(rgba(217, 119, 6, 0.14), rgba(245, 158, 11, 0.24));
+  border: 1px solid
+    light-dark(rgba(217, 119, 6, 0.42), rgba(251, 191, 36, 0.65));
+  color: light-dark(#92400e, #fde68a);
+}
+.flowIntervention[data-intervention="check"] {
+  background: light-dark(rgba(217, 119, 6, 0.14), rgba(245, 158, 11, 0.22));
+  border: 1px solid
+    light-dark(rgba(217, 119, 6, 0.42), rgba(251, 191, 36, 0.65));
+  color: light-dark(#92400e, #fde68a);
+}
+.commandAttention[data-attention="required"] {
+  background: light-dark(rgba(225, 29, 72, 0.16), rgba(244, 63, 94, 0.3));
+  border: 1px solid
+    light-dark(rgba(225, 29, 72, 0.55), rgba(251, 113, 133, 0.85));
+  color: light-dark(#881337, #ffe4e6);
+}
+.flowIntervention[data-intervention="required"] {
+  background: light-dark(rgba(225, 29, 72, 0.16), rgba(244, 63, 94, 0.28));
+  border: 1px solid
+    light-dark(rgba(225, 29, 72, 0.55), rgba(251, 113, 133, 0.85));
+  color: light-dark(#881337, #ffe4e6);
+}
+.flowIntervention[data-intervention="none"] {
+  background: light-dark(rgba(22, 163, 74, 0.12), rgba(34, 197, 94, 0.18));
+  border: 1px solid light-dark(rgba(22, 163, 74, 0.36), rgba(74, 222, 128, 0.5));
+  color: light-dark(#14532d, #bbf7d0);
+}
+
+.commandStatusNote[data-command-status="confirmed"],
+.commandStatusNote[data-command-status="notified"] {
+  color: light-dark(#047857, #6ee7b7);
+}
+.commandStatusNote[data-command-status="queued"],
+.commandStatusNote[data-command-status="sending"],
+.commandStatusNote[data-command-status="sent"] {
+  color: light-dark(#b45309, #fcd34d);
+}
+.commandStatusNote[data-command-status="failed"],
+.commandStatusNote[data-command-status="unknown"],
+.commandStatusNote[data-command-status="record_failed"],
+.commandErrorNote {
+  color: light-dark(#be123c, #fda4af);
+  font-weight: 600;
+}
+
+.commandFlowWrap {
+  position: relative;
+  flex: none;
+}
+.commandFlowBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem 0.42rem;
+  padding: 0.36rem 0.52rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: var(--text-label);
+}
+.commandFlowBar[data-intervention="required"] {
+  background: light-dark(rgba(225, 29, 72, 0.08), rgba(244, 63, 94, 0.1));
+  border-color: light-dark(rgba(225, 29, 72, 0.35), rgba(251, 113, 133, 0.48));
+}
+.commandFlowBar[data-intervention="check"] {
+  background: light-dark(rgba(217, 119, 6, 0.07), rgba(245, 158, 11, 0.08));
+  border-color: light-dark(rgba(217, 119, 6, 0.32), rgba(251, 191, 36, 0.42));
+}
+.flowNext {
+  flex: 1 1 8rem;
+  min-width: 0;
+  color: var(--site-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flowLegendToggle {
+  flex: none;
+  margin-inline-start: auto;
+  height: 1.45rem;
+  min-height: 1.45rem;
+  padding: 0 0.48rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-accent-strong);
+  font-size: 0.68rem;
+  font-weight: 650;
+  box-shadow: none;
+  transform: none;
+}
+.commandLegendPanel {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  inset-inline: 0;
+  z-index: 25;
+  padding: 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  box-shadow: 0 10px 26px var(--site-dialog-shadow, rgba(0, 0, 0, 0.35));
+}
+.commandLegendGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.38rem 0.5rem;
+}
+.commandLegendItem {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  color: var(--site-foreground);
+  white-space: nowrap;
+}
+.commandLegendItem .commandBox {
+  font-size: 0.65rem;
+  padding: 0.06rem 0.34rem;
+}
+.commandLegendNote {
+  margin: 0.5rem 0 0;
+  padding-top: 0.42rem;
+  border-top: 1px solid var(--site-border);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--site-muted);
+}
+
+:global(.themed-site) .workspace .irc .ircQuick button[data-command-category] {
+  border-color: var(--cmd-border);
+  border-inline-start: 3px solid var(--cmd-accent);
+  background: var(--cmd-bg);
+  color: var(--cmd-fg);
+}
+:global(.themed-site)
+  .workspace
+  .irc
+  .ircQuick
+  button[data-command-category]:hover:not(:disabled) {
+  border-color: var(--cmd-border);
+  border-inline-start: 3px solid var(--cmd-accent);
+  background: var(--cmd-bg);
+  color: var(--cmd-fg);
+  filter: brightness(1.08);
 }
