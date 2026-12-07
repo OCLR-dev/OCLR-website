@@ -139,28 +139,26 @@ async function LeaderboardContent() {
   const tr = await getAppTranslations();
   const data = await playerLeaderboard();
   const cards = await rankCards(data.players, data.art);
-  const summaryParts = [
-    tr(
-      "Career YumuRating MRA v4 ranking built from published match statistics.",
-    ),
-  ];
-  if (data.state === "ready") {
-    summaryParts.push(
-      tr("{value0} players · {value1} editions · {value2} maps", {
-        value0: data.players.length,
-        value1: data.editions,
-        value2: data.maps,
-      }),
-    );
-    if (data.skippedMaps > 0) {
-      summaryParts.push(
-        tr("{value0} maps skipped for missing maximum combo", {
-          value0: data.skippedMaps,
-        }),
-      );
-    }
-  }
-  const summary = summaryParts.join(" · ");
+  const description = tr(
+    "Career YumuRating MRA v4 ranking built from published match statistics.",
+  );
+  const stats =
+    data.state === "ready"
+      ? [
+          tr("{value0} players · {value1} editions · {value2} maps", {
+            value0: data.players.length,
+            value1: data.editions,
+            value2: data.maps,
+          }),
+          ...(data.skippedMaps > 0
+            ? [
+                tr("{value0} maps skipped for missing maximum combo", {
+                  value0: data.skippedMaps,
+                }),
+              ]
+            : []),
+        ].join(" · ")
+      : "";
   return (
     <LeaderboardViewProvider>
       <div className={`container page ${styles.page} ${styles.performance}`}>
@@ -192,7 +190,10 @@ async function LeaderboardContent() {
             </>
           }
         >
-          <span className={`small ${styles.summary}`}>{summary}</span>
+          <span className={`small ${styles.summary}`}>
+            <span>{description}</span>
+            {stats && <span className={styles.summaryStats}>{stats}</span>}
+          </span>
         </PageHeading>
         {data.state === "pending" ? (
           <EmptyState title={tr("Leaderboard calculation pending")}>

@@ -32,6 +32,23 @@
   max-width: none;
 }
 
+/* The description and the statistics are separate fields: the description
+   stays left, the statistics sit against the trailing edge. */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 1.5rem;
+  row-gap: 0.25rem;
+  width: 100%;
+}
+
+.summaryStats {
+  margin-left: auto;
+  text-align: right;
+}
+
 @media (max-width: 640px) {
   .headingView {
     width: 100%;
