@@ -368,6 +368,26 @@
     }
   },
   {
+    "route": "/api/admin/tournaments/{edition}/mappools/pools/{poolId}/slots/{category}/{position}/comments",
+    "source": "src/app/api/admin/tournaments/[edition]/mappools/pools/[poolId]/slots/[category]/[position]/comments/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "changeMappoolSlotDiscussion",
+        "access": "browser",
+        "actions": [
+          "comment",
+          "comment_edit",
+          "comment_delete"
+        ],
+        "consumers": [
+          "src/components/draft-mappool-discussion.tsx",
+          "src/components/mappool-discussion-panel.tsx"
+        ]
+      }
+    }
+  },
+  {
     "route": "/api/admin/tournaments/{edition}/mappools/preview",
     "source": "src/app/api/admin/tournaments/[edition]/mappools/preview/route.ts",
     "methods": {

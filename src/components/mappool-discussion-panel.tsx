@@ -444,6 +444,12 @@ export function DiscussionDrawer({
   id,
   map,
   badge,
+  title,
+  countLabel,
+  headerTabs,
+  scopeNote,
+  emptyTitle,
+  limitHintText,
   readUrl,
   writeUrl,
   candidateId,
@@ -456,6 +462,7 @@ export function DiscussionDrawer({
   onDraftChange,
   onChange,
   onCountChange,
+  onCommentsChange,
   onStep,
   onClose,
   onSelectBid,
@@ -468,6 +475,12 @@ export function DiscussionDrawer({
     category?: CandidateCategory;
   };
   badge?: { label: string; category: CandidateCategory };
+  title?: string;
+  countLabel?: string;
+  headerTabs?: ReactNode;
+  scopeNote?: ReactNode;
+  emptyTitle?: string;
+  limitHintText?: string;
   readUrl: string;
   writeUrl: string;
   candidateId?: string;
@@ -480,6 +493,7 @@ export function DiscussionDrawer({
   onDraftChange: (value: string) => void;
   onChange?: () => Promise<void>;
   onCountChange?: (beatmapId: number, count: number) => void;
+  onCommentsChange?: (comments: CandidateComments) => void;
   onStep?: (delta: -1 | 1) => void;
   onClose: () => void;
   onSelectBid: (beatmapId: number, anchor: HTMLButtonElement) => void;
@@ -488,12 +502,22 @@ export function DiscussionDrawer({
   const hintId = useId();
   const composer = useRef<HTMLTextAreaElement>(null);
   const refreshTrigger = useRef<HTMLButtonElement>(null);
-  const [comments, setComments] = useState<CandidateComments | null>(null);
+  const [loaded, setLoaded] = useState<{
+    url: string;
+    rows: CandidateComments;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [errorState, setErrorState] = useState<{
+    url: string;
+    message: string;
+  } | null>(null);
   const readGeneration = useRef(0);
   const pending = useRef(false);
-  const submission = useRef<{ body: string; id: string } | null>(null);
+  const submission = useRef<{ url: string; body: string; id: string } | null>(
+    null,
+  );
+  const comments = loaded?.url === readUrl ? loaded.rows : null;
+  const error = errorState?.url === readUrl ? errorState.message : "";
 
   useEffect(() => {
     const input = composer.current;
@@ -528,7 +552,10 @@ export function DiscussionDrawer({
   const load = useCallback(async () => {
     const generation = ++readGeneration.current;
     const rows = await request<CandidateComments>(readUrl);
-    if (generation === readGeneration.current) setComments(rows);
+    if (generation === readGeneration.current) {
+      setLoaded({ url: readUrl, rows });
+      setErrorState(null);
+    }
   }, [readUrl]);
 
   useEffect(() => {
@@ -536,11 +563,14 @@ export function DiscussionDrawer({
     const generation = ++readGeneration.current;
     request<CandidateComments>(readUrl)
       .then((rows) => {
-        if (active && generation === readGeneration.current) setComments(rows);
+        if (active && generation === readGeneration.current) {
+          setLoaded({ url: readUrl, rows });
+          setErrorState(null);
+        }
       })
       .catch((e: Error) => {
         if (active && generation === readGeneration.current)
-          setError(e.message);
+          setErrorState({ url: readUrl, message: e.message });
       });
     return () => {
       active = false;
@@ -548,18 +578,21 @@ export function DiscussionDrawer({
   }, [readUrl]);
 
   useEffect(() => {
-    if (comments !== null) onCountChange?.(map.beatmapId, comments.length);
-  }, [comments, map.beatmapId, onCountChange]);
+    if (comments !== null) {
+      onCountChange?.(map.beatmapId, comments.length);
+      onCommentsChange?.(comments);
+    }
+  }, [comments, map.beatmapId, onCountChange, onCommentsChange]);
 
   async function refresh() {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
-    setError("");
+    setErrorState(null);
     try {
       await load();
     } catch (e) {
-      setError((e as Error).message);
+      setErrorState({ url: readUrl, message: (e as Error).message });
     } finally {
       pending.current = false;
       setBusy(false);
@@ -568,13 +601,17 @@ export function DiscussionDrawer({
 
   const displayedComments = comments ?? [];
   const count = comments?.length ?? map.commentCount;
+  const heading = title ?? tr("Comments");
   const label =
-    count == null ? tr("Comments") : tr("Comments ({count})", { count });
+    countLabel ??
+    (count == null ? heading : tr("Comments ({count})", { count }));
   const effectiveCategory = badge?.category ?? map.category;
-  const fullHintText = tr(
-    "Use #BID (e.g. #4512389) for clickable beatmap previews. Up to {count} characters per comment; {limit} comments per map.",
-    { count: commentLength, limit: commentLimit },
-  );
+  const fullHintText =
+    limitHintText ??
+    tr(
+      "Use #BID (e.g. #4512389) for clickable beatmap previews. Up to {count} characters per comment; {limit} comments per map.",
+      { count: commentLength, limit: commentLimit },
+    );
   const fullMapLabel = map.metadata.difficulty
     ? `${map.metadata.title} [${map.metadata.difficulty}]`
     : map.metadata.title;
@@ -593,7 +630,7 @@ export function DiscussionDrawer({
       <div className={styles.drawerHeader}>
         <div className={styles.drawerTopRow}>
           <div className={styles.drawerTitleWrap}>
-            <h3>{tr("Comments")}</h3>
+            <h3>{heading}</h3>
             {count != null && (
               <span className={styles.drawerCountPill} aria-hidden="true">
                 {count}
@@ -649,6 +686,7 @@ export function DiscussionDrawer({
             </button>
           </div>
         </div>
+        {headerTabs}
         <div className={styles.drawerMapCard}>
           <div className={styles.drawerMapSummary}>
             <div className={styles.drawerMapCover}>
@@ -694,6 +732,7 @@ export function DiscussionDrawer({
               />
             ) : null)}
         </div>
+        {scopeNote && <p className={styles.drawerScopeNote}>{scopeNote}</p>}
       </div>
 
       <div
@@ -712,7 +751,7 @@ export function DiscussionDrawer({
                 />
               </svg>
             </div>
-            <strong>{tr("No comments yet.")}</strong>
+            <strong>{emptyTitle ?? tr("No comments yet.")}</strong>
             {writable && (
               <p>
                 {tr(
@@ -764,12 +803,14 @@ export function DiscussionDrawer({
               if (pending.current) return;
               pending.current = true;
               setBusy(true);
-              setError("");
+              setErrorState(null);
               if (
                 !submission.current ||
+                submission.current.url !== writeUrl ||
                 submission.current.body !== draft.trim()
               )
                 submission.current = {
+                  url: writeUrl,
                   body: draft.trim(),
                   id: crypto.randomUUID(),
                 };
@@ -785,7 +826,10 @@ export function DiscussionDrawer({
                 await load();
                 await onChange?.();
               } catch (e) {
-                setError((e as Error).message);
+                setErrorState({
+                  url: readUrl,
+                  message: (e as Error).message,
+                });
               } finally {
                 pending.current = false;
                 setBusy(false);

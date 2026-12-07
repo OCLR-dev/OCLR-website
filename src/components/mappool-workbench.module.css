@@ -1826,6 +1826,83 @@
   line-height: 1;
 }
 
+.drawerScopeTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.28rem;
+  padding: 0.2rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.65rem;
+  background: var(--site-raised);
+}
+
+.workbench.workbench.workbench.workbench button.drawerScopeTab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36rem;
+  min-height: 30px;
+  height: auto;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 0.48rem;
+  background: transparent;
+  color: var(--site-secondary-text, var(--site-muted));
+  font-size: 0.78rem;
+  font-weight: 650;
+  box-shadow: none;
+  transform: none;
+  min-width: 0;
+}
+
+.workbench.workbench.workbench.workbench
+  button.drawerScopeTab:is(:hover, :focus-visible) {
+  color: var(--site-foreground);
+  background: var(--site-surface);
+  transform: none;
+}
+
+.workbench.workbench.workbench.workbench
+  button.drawerScopeTab[aria-selected="true"] {
+  border-color: var(--site-accent);
+  background: var(--site-surface);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-weight: 750;
+}
+
+.drawerScopeCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2rem;
+  height: 1.1rem;
+  padding: 0 0.34rem;
+  border-radius: 999px;
+  background: var(--site-raised);
+  color: var(--site-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawerScopeTab[aria-selected="true"] .drawerScopeCount {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.drawerScopeNote {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.38;
+  color: var(--site-secondary-text, var(--site-muted));
+}
+
+@media (pointer: coarse) {
+  .workbench.workbench.workbench.workbench button.drawerScopeTab {
+    min-height: 44px;
+  }
+}
+
 .drawerThread {
   flex: 1 1 auto;
   min-height: 14rem;

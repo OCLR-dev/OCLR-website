@@ -20,6 +20,7 @@ import {
   mappoolEvents,
   mappools,
   mappoolEntries,
+  mappoolSlotComments,
   tournamentStages,
   tournamentRounds,
   editionState,
@@ -32,8 +33,13 @@ import {
 } from "../../src/lib/mappool-workbench-reads";
 import {
   changeDraftMapComments,
+  changeMappoolSlotComments,
   draftMapComments,
+  mappoolSlotCommentCounts,
+  mappoolSlotComments as readSlotCommentsService,
+  mappoolSlotRecentComments,
 } from "../../src/lib/mappool-discussion";
+import { slotDiscussionKey } from "../../src/lib/mappool-model";
 import { candidateHistory } from "../../src/lib/mappool-history";
 import { mappoolCommand } from "../../src/lib/mappools";
 import { fetchBeatmaps } from "../../src/lib/osu-beatmaps";
@@ -51,6 +57,10 @@ import {
   GET as draftDiscussionGet,
   POST as draftDiscussionPost,
 } from "../../src/app/api/admin/tournaments/[edition]/mappools/entries/[entryId]/beatmaps/[beatmapId]/comments/route";
+import {
+  GET as slotDiscussionGet,
+  POST as slotDiscussionPost,
+} from "../../src/app/api/admin/tournaments/[edition]/mappools/pools/[poolId]/slots/[category]/[position]/comments/route";
 import {
   candidatePreviewResponse,
   changeMappoolWorkbenchWrite,
@@ -1333,5 +1343,295 @@ describe.skipIf(!url)("private selection collaboration", () => {
       candidateComments(tester, slug, "invalid"),
     ).rejects.toMatchObject({ status: 400 });
     expect(await db().select().from(mappoolCandidateComments)).toHaveLength(0);
+  });
+
+  it("isolates Slot comments by edition, pool and slot across beatmap replacement and shared maps", async () => {
+    const [stage] = await db()
+      .insert(tournamentStages)
+      .values({ editionSlug: slug, kind: "group" })
+      .returning();
+    const [round] = await db()
+      .insert(tournamentRounds)
+      .values({
+        editionSlug: slug,
+        stageId: stage.id,
+        name: "Group Stage",
+        position: 1,
+      })
+      .returning();
+    const [poolA, poolB] = await db()
+      .insert(mappools)
+      .values([
+        { editionSlug: slug, roundId: round.id, name: "Group Stage Pool" },
+        { editionSlug: slug, roundId: round.id, name: "Group Stage Alt Pool" },
+      ])
+      .returning();
+    const [entryANm1, entryAFm1, entryBNm1] = await db()
+      .insert(mappoolEntries)
+      .values([
+        {
+          poolId: poolA.id,
+          beatmapId: 75,
+          category: "NM",
+          position: 1,
+          metadata,
+        },
+        {
+          poolId: poolA.id,
+          beatmapId: 75,
+          category: "FM",
+          position: 1,
+          metadata,
+        },
+        {
+          poolId: poolB.id,
+          beatmapId: 75,
+          category: "NM",
+          position: 1,
+          metadata,
+        },
+      ])
+      .returning();
+
+    // Permissions & route checks
+    const slotReqId = randomUUID();
+    const postSlot = {
+      action: "comment",
+      requestId: slotReqId,
+      body: "Group Stage NM1 target 5.7 stars",
+    };
+    expect(
+      await readSlotCommentsService(tester, slug, poolA.id, "NM", 1),
+    ).toEqual([]);
+    expect(
+      await readSlotCommentsService(developer, slug, poolA.id, "NM", 1),
+    ).toEqual([]);
+    await expect(
+      changeMappoolSlotComments(developer, slug, poolA.id, "NM", 1, postSlot),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      changeMappoolSlotComments(
+        tester,
+        "other-test-cup",
+        poolA.id,
+        "NM",
+        1,
+        postSlot,
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      readSlotCommentsService(admin, "other-test-cup", poolA.id, "NM", 1),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      readSlotCommentsService(tester, slug, poolA.id, "NM", 9),
+    ).rejects.toMatchObject({ status: 404 });
+
+    routeActor = pooler;
+    const slotUrl = `${origin}/api/admin/tournaments/${slug}/mappools/pools/${poolA.id}/slots/NM/1/comments`;
+    const slotContext = {
+      params: Promise.resolve({
+        edition: slug,
+        poolId: poolA.id,
+        category: "NM",
+        position: "1",
+      }),
+    };
+    const badOrigin = await slotDiscussionPost(
+      new Request(slotUrl, {
+        method: "POST",
+        headers: {
+          origin: "https://wrong.example",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(postSlot),
+      }),
+      slotContext,
+    );
+    expect(badOrigin.status).toBe(403);
+
+    const createdSlot = await slotDiscussionPost(
+      new Request(slotUrl, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify(postSlot),
+      }),
+      slotContext,
+    );
+    expect(createdSlot.status).toBe(200);
+    expect(await createdSlot.json()).toEqual({ added: 1, skipped: 0 });
+    // Idempotent retry & conflicting body on same requestId
+    expect(
+      await changeMappoolSlotComments(pooler, slug, poolA.id, "NM", 1, postSlot),
+    ).toEqual({ added: 0, skipped: 1 });
+    await expect(
+      changeMappoolSlotComments(pooler, slug, poolA.id, "NM", 1, {
+        ...postSlot,
+        body: "Different text with reused requestId",
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    // Separate Slot comments for FM1 in Pool A and NM1 in Pool B, same BID 75
+    await changeMappoolSlotComments(tester, slug, poolA.id, "FM", 1, {
+      action: "comment",
+      requestId: randomUUID(),
+      body: "Pool A FM1 should allow comfortable HR",
+    });
+    await changeMappoolSlotComments(tester, slug, poolB.id, "NM", 1, {
+      action: "comment",
+      requestId: randomUUID(),
+      body: "Pool B NM1 alternative slot note",
+    });
+    // Shared Map comment on BID 75
+    await changeDraftMapComments(tester, slug, entryANm1.id, 75, {
+      action: "comment",
+      requestId: randomUUID(),
+      body: "Shared beatmap 75 feedback",
+    });
+
+    // Verify independent Slot comments and shared Map comments across slots
+    expect(
+      await readSlotCommentsService(tester, slug, poolA.id, "NM", 1),
+    ).toMatchObject([{ body: postSlot.body }]);
+    expect(
+      await readSlotCommentsService(tester, slug, poolA.id, "FM", 1),
+    ).toMatchObject([{ body: "Pool A FM1 should allow comfortable HR" }]);
+    expect(
+      await readSlotCommentsService(tester, slug, poolB.id, "NM", 1),
+    ).toMatchObject([{ body: "Pool B NM1 alternative slot note" }]);
+    const counts = await mappoolSlotCommentCounts(slug, [poolA.id, poolB.id]);
+    expect(counts).toEqual({
+      [slotDiscussionKey(poolA.id, "NM", 1)]: 1,
+      [slotDiscussionKey(poolA.id, "FM", 1)]: 1,
+      [slotDiscussionKey(poolB.id, "NM", 1)]: 1,
+    });
+    const recent = await mappoolSlotRecentComments(slug, [poolA.id, poolB.id]);
+    expect(recent[slotDiscussionKey(poolA.id, "NM", 1)]).toMatchObject([
+      { body: postSlot.body },
+    ]);
+    expect(await draftMapComments(tester, slug, entryANm1.id, 75)).toMatchObject(
+      [{ body: "Shared beatmap 75 feedback" }],
+    );
+    expect(await draftMapComments(tester, slug, entryAFm1.id, 75)).toMatchObject(
+      [{ body: "Shared beatmap 75 feedback" }],
+    );
+    expect(await draftMapComments(tester, slug, entryBNm1.id, 75)).toMatchObject(
+      [{ body: "Shared beatmap 75 feedback" }],
+    );
+
+    // Replace NM1 beatmap in-place (75 -> 76): Slot comments stay on Pool A NM1, Map comments switch to 76
+    await db()
+      .update(mappoolEntries)
+      .set({ beatmapId: 76 })
+      .where(eq(mappoolEntries.id, entryANm1.id));
+    await changeDraftMapComments(tester, slug, entryANm1.id, 76, {
+      action: "comment",
+      requestId: randomUUID(),
+      body: "New beatmap 76 feedback",
+    });
+    expect(
+      await readSlotCommentsService(tester, slug, poolA.id, "NM", 1),
+    ).toMatchObject([{ body: postSlot.body }]);
+    expect(await draftMapComments(tester, slug, entryANm1.id, 76)).toMatchObject(
+      [{ body: "New beatmap 76 feedback" }],
+    );
+
+    // Remove and re-add NM1 with beatmap 77: Slot comments still remain attached to Pool A NM1
+    await db()
+      .delete(mappoolEntries)
+      .where(eq(mappoolEntries.id, entryANm1.id));
+    const [readdedNm1] = await db()
+      .insert(mappoolEntries)
+      .values({
+        poolId: poolA.id,
+        beatmapId: 77,
+        category: "NM",
+        position: 1,
+        metadata,
+      })
+      .returning();
+    expect(
+      await readSlotCommentsService(tester, slug, poolA.id, "NM", 1),
+    ).toMatchObject([{ body: postSlot.body }]);
+    expect(await draftMapComments(tester, slug, readdedNm1.id, 77)).toEqual([]);
+
+    // Author-only edit/delete, version check, replay prevention after delete, and audit without body leak
+    const [nm1Comment] = await readSlotCommentsService(
+      pooler,
+      slug,
+      poolA.id,
+      "NM",
+      1,
+    );
+    const editSlot = {
+      action: "comment_edit",
+      commentId: nm1Comment.id,
+      version: nm1Comment.version,
+      body: "Updated NM1 slot note",
+    };
+    await expect(
+      changeMappoolSlotComments(tester, slug, poolA.id, "NM", 1, editSlot),
+    ).rejects.toMatchObject({ status: 404 });
+    await changeMappoolSlotComments(pooler, slug, poolA.id, "NM", 1, editSlot);
+    await expect(
+      changeMappoolSlotComments(pooler, slug, poolA.id, "NM", 1, editSlot),
+    ).rejects.toMatchObject({ status: 409 });
+    const [editedComment] = await readSlotCommentsService(
+      pooler,
+      slug,
+      poolA.id,
+      "NM",
+      1,
+    );
+    expect(editedComment.body).toBe("Updated NM1 slot note");
+
+    await changeMappoolSlotComments(pooler, slug, poolA.id, "NM", 1, {
+      action: "comment_delete",
+      commentId: editedComment.id,
+      version: editedComment.version,
+    });
+    expect(
+      await readSlotCommentsService(pooler, slug, poolA.id, "NM", 1),
+    ).toEqual([]);
+    await expect(
+      changeMappoolSlotComments(pooler, slug, poolA.id, "NM", 1, postSlot),
+    ).rejects.toMatchObject({ status: 409 });
+
+    const slotEvents = await db()
+      .select()
+      .from(mappoolEvents)
+      .where(eq(mappoolEvents.poolId, poolA.id));
+    expect(slotEvents.map((e) => e.action)).toEqual([
+      "slot_comment",
+      "slot_comment",
+      "slot_comment_edit",
+      "slot_comment_delete",
+    ]);
+    expect(JSON.stringify(slotEvents)).not.toContain("Updated NM1 slot note");
+    expect(
+      await db()
+        .select()
+        .from(mappoolSlotComments)
+        .where(eq(mappoolSlotComments.poolId, poolA.id)),
+    ).toHaveLength(1);
+
+    // Route GET returns Pool A FM1 comments
+    routeActor = developer;
+    const getRes = await slotDiscussionGet(
+      new Request(
+        `${origin}/api/admin/tournaments/${slug}/mappools/pools/${poolA.id}/slots/FM/1/comments`,
+      ),
+      {
+        params: Promise.resolve({
+          edition: slug,
+          poolId: poolA.id,
+          category: "FM",
+          position: "1",
+        }),
+      },
+    );
+    expect(getRes.status).toBe(200);
+    expect(await getRes.json()).toMatchObject([
+      { body: "Pool A FM1 should allow comfortable HR" },
+    ]);
   });
 });

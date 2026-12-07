@@ -167,6 +167,15 @@ function Fixture() {
                   }
                 : undefined
             }
+            slotDiscussion={
+              params.has("discussion")
+                ? {
+                    viewerId: 1100,
+                    writable: !params.has("readonly"),
+                    counts: { "pool:NM:1": 1 },
+                  }
+                : undefined
+            }
             canManageReplays={params.has("manage")}
             canPlayReplays={params.has("cache") || params.has("playback")}
             canConfigureShowcase={params.has("showcase")}

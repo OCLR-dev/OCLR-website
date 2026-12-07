@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import { EntryForm, MappoolEditor } from "../../src/components/mappool-editor";
+import { DraftMappoolDiscussion } from "../../src/components/draft-mappool-discussion";
 import { MappoolBeatmapCache } from "../../src/components/mappool-beatmap-cache";
 import { MappoolReplayDialog } from "../../src/components/mappool-replay-dialog";
 import { MappoolReplayPlayer } from "../../src/components/mappool-replay-player";
@@ -212,7 +213,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).not.toContain('class="mappool-calc-chip">Free Mod<');
   });
 
-  it("renders recent comments in the right tray when staff have discussion access", () => {
+  it("renders separate Slot and Map comment sections in the right tray when staff have discussion access", () => {
     const draftData: MappoolWorkspace = {
       ...baseData,
       pools: [baseData.pools[1]],
@@ -221,6 +222,13 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
           ...baseData.entries[0],
           poolId: "p-gs-2",
         },
+        {
+          ...baseData.entries[0],
+          id: "e-fm1",
+          poolId: "p-gs-2",
+          category: "FM",
+          position: 1,
+        },
       ],
     };
     const draftHtml = renderToStaticMarkup(
@@ -228,6 +236,34 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
         <MappoolEditor
           slug="s11"
           data={draftData}
+          slotDiscussion={{
+            viewerId: 1001,
+            writable: true,
+            counts: {
+              "p-gs-2:NM:1": 3,
+              "p-gs-2:FM:1": 1,
+            },
+            recent: {
+              "p-gs-2:NM:1": [
+                {
+                  id: "s-nm1",
+                  authorId: 1003,
+                  authorName: "PoolerA",
+                  body: "NM1 should stay around 5.7 stars.",
+                  createdAt: now,
+                },
+              ],
+              "p-gs-2:FM:1": [
+                {
+                  id: "s-fm1",
+                  authorId: 1004,
+                  authorName: "PoolerB",
+                  body: "FM1 needs comfortable HR readability.",
+                  createdAt: now,
+                },
+              ],
+            },
+          }}
           draftDiscussion={{
             viewerId: 1001,
             writable: true,
@@ -248,11 +284,105 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
       </NextIntlClientProvider>,
     );
     expect(draftHtml).toContain('data-tray="discussion"');
-    expect(draftHtml).toContain("mappool-tray-comment-card");
+    expect(draftHtml).toContain('data-dual-scope="true"');
+    expect(draftHtml).toContain('data-comment-scope="slot"');
+    expect(draftHtml).toContain('data-comment-scope="map"');
+    expect(draftHtml).toContain("Slot comments (3)");
+    expect(draftHtml).toContain("Slot comments (1)");
+    expect(draftHtml).toContain("NM1 should stay around 5.7 stars.");
+    expect(draftHtml).toContain("FM1 needs comfortable HR readability.");
+    expect(draftHtml).toContain("Map comments (2)");
     expect(draftHtml).toContain("Sayuka");
     expect(draftHtml).toContain("Great rhythm control pick for NM1.");
-    expect(draftHtml).toContain("Comments (2)");
-    expect(draftHtml).toContain('aria-label="Add comment"');
+    expect(draftHtml).toContain('aria-label="Add slot comment"');
+    expect(draftHtml).toContain('aria-label="Add map comment"');
+
+    const readOnlyHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={draftData}
+          slotDiscussion={{
+            viewerId: 1001,
+            writable: false,
+            counts: { "p-gs-2:NM:1": 1 },
+          }}
+          draftDiscussion={{
+            viewerId: 1001,
+            writable: false,
+            counts: { 4821034: 2 },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(readOnlyHtml).toContain("Slot comments (1)");
+    expect(readOnlyHtml).toContain("Map comments (2)");
+    expect(readOnlyHtml).not.toContain('aria-label="Add slot comment"');
+    expect(readOnlyHtml).not.toContain('aria-label="Add map comment"');
+  });
+
+  it("renders Slot and Map scope tabs and context notes inside the discussion drawer", () => {
+    const slotTabHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <DraftMappoolDiscussion
+          id="drawer-test"
+          slug="s11"
+          pool={baseData.pools[0]}
+          entry={baseData.entries[0]}
+          entries={baseData.entries}
+          activeTab="slot"
+          onTabChange={vi.fn()}
+          slotAccess={{ viewerId: 1001, writable: true, counts: {} }}
+          mapAccess={{ viewerId: 1001, writable: true, counts: {} }}
+          slotDraft=""
+          mapDraft=""
+          slotCount={3}
+          mapCount={2}
+          onSlotDraftChange={vi.fn()}
+          onMapDraftChange={vi.fn()}
+          onSlotCommentsChange={vi.fn()}
+          onMapCommentsChange={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(slotTabHtml).toContain('role="tablist" aria-label="Comment scope"');
+    expect(slotTabHtml).toContain(
+      'role="tab" aria-selected="true" tabindex="0"',
+    );
+    expect(slotTabHtml).toContain("Slot comments");
+    expect(slotTabHtml).toContain("Map comments");
+    expect(slotTabHtml).toContain(
+      "Scoped to Group Stage · NM1. Stays with this slot when the beatmap changes.",
+    );
+
+    const mapTabHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <DraftMappoolDiscussion
+          id="drawer-test"
+          slug="s11"
+          pool={baseData.pools[0]}
+          entry={baseData.entries[0]}
+          entries={baseData.entries}
+          activeTab="map"
+          onTabChange={vi.fn()}
+          slotAccess={{ viewerId: 1001, writable: true, counts: {} }}
+          mapAccess={{ viewerId: 1001, writable: true, counts: {} }}
+          slotDraft=""
+          mapDraft=""
+          slotCount={3}
+          mapCount={2}
+          onSlotDraftChange={vi.fn()}
+          onMapDraftChange={vi.fn()}
+          onSlotCommentsChange={vi.fn()}
+          onMapCommentsChange={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(mapTabHtml).toContain(
+      "Scoped to BID 4821034 in this edition. Shared across slots and workbench.",
+    );
   });
 
   it("marks configured resource links and cached/replay states via styling hooks", () => {

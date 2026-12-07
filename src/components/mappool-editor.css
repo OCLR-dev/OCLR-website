@@ -2121,11 +2121,30 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
    RIGHT TINTED TRAY — DRAFT COMMENTS / PUBLISHED MEDIA READINESS
    ============================================================ */
 .mappool-slot-tray {
-  padding: 0.5rem 0.56rem;
+  padding: 0.45rem 0.56rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.36rem;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.mappool-tray-section {
+  display: grid;
+  gap: 0.24rem;
+  min-width: 0;
+}
+
+.mappool-slot-tray[data-dual-scope="true"] .mappool-tray-section + .mappool-tray-section {
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--site-border);
+}
+
+.mappool-tray-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
   min-width: 0;
 }
 
@@ -2226,9 +2245,9 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 .themed-site.private-site .mappool-workbench button.mappool-tray-empty {
   width: 100%;
-  min-height: 36px;
+  min-height: 28px;
   height: auto;
-  padding: 0.48rem 0.45rem;
+  padding: 0.3rem 0.45rem;
   border-radius: 9px;
   border: 1px dashed var(--site-control-border, var(--site-border));
   background: transparent;
@@ -2490,6 +2509,37 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     .mappool-workbench
     .mappool-entry-controls[data-tray="discussion"] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mappool-slot-tray[data-dual-scope="true"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .mappool-slot-tray[data-dual-scope="true"]
+    .mappool-tray-section
+    + .mappool-tray-section {
+    padding-top: 0;
+    border-top: 0;
+    padding-inline-start: 0.55rem;
+    border-inline-start: 1px solid var(--site-border);
+  }
+}
+
+@media (max-width: 560px) {
+  .mappool-slot-tray[data-dual-scope="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.42rem;
+  }
+
+  .mappool-slot-tray[data-dual-scope="true"]
+    .mappool-tray-section
+    + .mappool-tray-section {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--site-border);
   }
 }
 

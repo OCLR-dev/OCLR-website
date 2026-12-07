@@ -20,6 +20,15 @@ test("keeps the same staff discussion available in draft and published pools", a
     version: "1",
   };
   const comments = [comment];
+  const slotComment = {
+    id: "slot-comment-1",
+    authorId: 1100,
+    authorName: "Synthetic pooler",
+    body: "Keep NM1 around 6 stars",
+    createdAt: "2026-01-01T00:00:00Z",
+    version: "1",
+  };
+  const slotComments = [slotComment];
   await page.route(
     "**/mappools/entries/entry-1/beatmaps/101/comments",
     async (route) => {
@@ -36,19 +45,47 @@ test("keeps the same staff discussion available in draft and published pools", a
       }
     },
   );
+  await page.route(
+    "**/mappools/pools/pool/slots/NM/1/comments",
+    async (route) => {
+      if (route.request().method() === "GET") {
+        await route.fulfill({ json: slotComments });
+      } else {
+        const input = route.request().postDataJSON();
+        expect(input).toMatchObject({
+          action: "comment",
+          body: "Slot follow-up",
+        });
+        slotComments.push({
+          ...slotComment,
+          id: "slot-reply",
+          body: input.body,
+        });
+        await route.fulfill({ json: { added: 1, skipped: 0 } });
+      }
+    },
+  );
   await page.goto(
     `/mappool-actions?discussion&manage&theme=${isMobile ? "dark" : "light"}`,
   );
   const firstRow = page.locator('[data-map-entry="entry-1"]');
-  const trigger = page.getByRole("button", {
-    name: "Comments (1)",
+  const slotTrigger = firstRow.getByRole("button", {
+    name: "Slot comments (1)",
     exact: true,
   });
+  const trigger = firstRow.getByRole("button", {
+    name: "Map comments (1)",
+    exact: true,
+  });
+  await expect(slotTrigger).toBeVisible();
   await expect(trigger).toBeVisible();
   await expect(
-    firstRow.getByRole("button", { name: "Add comment", exact: true }),
+    firstRow.getByRole("button", { name: "Add slot comment", exact: true }),
   ).toBeVisible();
-  const panel = page.getByRole("complementary", { name: /Comments/ });
+  await expect(
+    firstRow.getByRole("button", { name: "Add map comment", exact: true }),
+  ).toBeVisible();
+  const panel = page.getByRole("complementary", { name: /comments/i });
   const edit = firstRow.getByRole("button", { name: "Edit or replace NM1" });
   await edit.click();
   await expect(panel).toHaveCount(0);
@@ -64,6 +101,15 @@ test("keeps the same staff discussion available in draft and published pools", a
   } else {
     await cover.click();
   }
+  await expect(panel.getByText("Keep NM1 around 6 stars")).toBeVisible();
+  await panel
+    .getByRole("textbox", { name: "Your comment" })
+    .fill("Slot follow-up");
+  await panel
+    .getByRole("button", { name: "Post comment", exact: true })
+    .click();
+  await expect(panel.getByText("Slot follow-up")).toBeVisible();
+  await panel.getByRole("tab", { name: /Map comments/ }).click();
   await expect(
     panel.getByText("From the workbench", { exact: false }),
   ).toBeVisible();
@@ -80,12 +126,15 @@ test("keeps the same staff discussion available in draft and published pools", a
     .click();
   await expect(panel.getByText("Reply from the draft")).toBeVisible();
   await panel.getByRole("button", { name: "Hide comments" }).click();
-  const updatedTrigger = page.getByRole("button", {
-    name: "Comments (2)",
+  const updatedSlotTrigger = firstRow.getByRole("button", {
+    name: "Slot comments (2)",
     exact: true,
   });
-  await expect(updatedTrigger).toBeFocused();
-  await updatedTrigger.press("Enter");
+  await expect(updatedSlotTrigger).toBeFocused();
+  await expect(
+    firstRow.getByRole("button", { name: "Map comments (2)", exact: true }),
+  ).toBeVisible();
+  await updatedSlotTrigger.press("Enter");
   await expect(panel).toBeVisible();
   const mapLink = firstRow.getByRole("link", { name: /Synthetic map 1/ });
   await expect(mapLink).toHaveAttribute(
@@ -96,7 +145,7 @@ test("keeps the same staff discussion available in draft and published pools", a
   await page.goto("/mappool-actions?discussion&published");
   await expect(firstRow.locator(".mappool-media-tray-card")).toHaveCount(0);
   await firstRow
-    .getByRole("button", { name: "Comments (1)", exact: true })
+    .getByRole("button", { name: "Map comments (1)", exact: true })
     .click();
   await expect(panel.getByText("Reply from the draft")).toBeVisible();
   await expect(
@@ -105,7 +154,7 @@ test("keeps the same staff discussion available in draft and published pools", a
 
   await page.goto("/mappool-actions?discussion&published&readonly");
   await firstRow
-    .getByRole("button", { name: "Comments (1)", exact: true })
+    .getByRole("button", { name: "Map comments (1)", exact: true })
     .click();
   await expect(panel.getByText("Reply from the draft")).toBeVisible();
   await expect(
