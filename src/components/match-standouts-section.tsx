@@ -1,8 +1,14 @@
 import { Suspense } from "react";
+import { after } from "next/server";
 import type { MatchDetails } from "@/lib/match-details-model";
 import { publicMappoolMatchDetails } from "@/lib/public-competition";
 import { publicMappoolBeatmapsByPool } from "@/lib/mappool-reads";
 import { remoteMode } from "@/lib/data-source";
+import { HttpError } from "@/lib/http";
+import {
+  cachedDirectoryStatistics,
+  refreshDirectoryStatistics,
+} from "@/lib/osu-profiles";
 import {
   compareStandout,
   matchPerformances,
@@ -38,8 +44,17 @@ async function readStandoutProfiles(
               await import("@/lib/player-profiles")
             ).publishedPlayerProfile(String(id), "osu", slug, undefined, true);
         return { id, snapshot: data.snapshot };
-      } catch {
-        return null;
+      } catch (error) {
+        // A 404 removes the saved artwork with the profile. Other read failures
+        // keep the saved snapshot so its pp and banner still render.
+        if (remote || (error instanceof HttpError && error.status === 404))
+          return null;
+        const { readSavedPlayerProfile } =
+          await import("@/lib/player-profiles");
+        const snapshot = await readSavedPlayerProfile(id, "osu").catch(
+          () => null,
+        );
+        return snapshot ? { id, snapshot } : null;
       }
     }),
   );
@@ -122,6 +137,27 @@ async function ComparedStandouts(props: Props) {
 export function MatchStandoutsSection(props: Props) {
   const players = teamStandouts(props.details);
   if (!players.some(Boolean)) return null;
+  if (!remoteMode()) {
+    const ids = [...new Set(players.flatMap((p) => (p ? [p.userId] : [])))];
+    // The cards read saved profiles only. Fill a never-cached profile after the
+    // response so its pp and banner appear on the next visit.
+    try {
+      after(async () => {
+        try {
+          const { refreshIds } = await cachedDirectoryStatistics(ids);
+          if (refreshIds.length)
+            await refreshDirectoryStatistics(
+              refreshIds,
+              async () => new Set(refreshIds.slice(0, 2)),
+            );
+        } catch {
+          // A profile refresh must never affect an otherwise usable match page.
+        }
+      });
+    } catch {
+      // Rendering outside a Next request has no response to defer into.
+    }
+  }
   return (
     <Suspense
       fallback={

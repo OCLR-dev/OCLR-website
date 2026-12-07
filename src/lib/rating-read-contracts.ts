@@ -125,6 +125,10 @@ export const ratingReadContracts = {
               accuracy: nullableNumber.optional(),
               combo: nullableNumber.optional(),
               mods: z.array(z.string()).optional(),
+              grade: z
+                .enum(["SSH", "SS", "SH", "S", "A", "B", "C", "D", "F"])
+                .nullable()
+                .optional(),
             }),
           ),
         }),

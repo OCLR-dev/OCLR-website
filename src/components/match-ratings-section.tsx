@@ -1,5 +1,6 @@
 import { Suspense, type ComponentProps } from "react";
 import { remoteMode } from "@/lib/data-source";
+import { HttpError } from "@/lib/http";
 import { MatchRatings } from "./match-ratings";
 
 type Props = ComponentProps<typeof MatchRatings>;
@@ -35,9 +36,17 @@ async function RatingsWithBanners(props: Props) {
                 true,
               );
           return [id, data.snapshot?.profile.coverUrl ?? null] as const;
-        } catch {
-          // A missing banner must not hide the player's rating.
-          return [id, null] as const;
+        } catch (error) {
+          // A 404 removes the saved artwork with the profile. Other read failures
+          // keep a saved banner so the row still carries the player's artwork.
+          if (remote || (error instanceof HttpError && error.status === 404))
+            return [id, null] as const;
+          const { readSavedPlayerProfile } =
+            await import("@/lib/player-profiles");
+          const saved = await readSavedPlayerProfile(id, "osu").catch(
+            () => null,
+          );
+          return [id, saved?.profile.coverUrl ?? null] as const;
         }
       }),
     ),

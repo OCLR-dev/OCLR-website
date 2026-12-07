@@ -1,0 +1,28 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Each card is its own container so the match standout card follows its own
+   narrow layout when three cards share the row. */
+.cell {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+/* Three cards no longer fit, but two still do: keep the podium cards side by
+   side instead of stretching one card across each row. */
+@media (max-width: 1120px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Two cards no longer fit side by side. */
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

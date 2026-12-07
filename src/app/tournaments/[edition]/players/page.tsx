@@ -25,8 +25,8 @@ import { refreshDirectoryStatistics } from "@/lib/osu-profiles";
 import { getDirectoryOtrRatings } from "@/lib/otr-rating";
 import { readDirectoryEtxRatings } from "@/lib/etx-rating";
 import { importedRatingsEdition } from "@/lib/player-rating-import-contract";
+import { seasonPageTitle } from "@/lib/season-page-title";
 import { playerReactionDirectory } from "@/lib/tournament-player-reactions";
-import { historicalPlayerDirectorySeason } from "@/lib/historical-player-directory";
 
 export async function generateMetadata({
   params,
@@ -34,10 +34,9 @@ export async function generateMetadata({
   params: Promise<{ edition: string }>;
 }) {
   const tr = await getAppTranslations();
-  if (historicalPlayerDirectorySeason((await params).edition))
-    return { title: tr("Players") };
+  const { edition } = await params;
   return {
-    title: tr("Players"),
+    title: seasonPageTitle(edition, tr("Players")),
     description: tr(
       "Accepted players and announced teams for this OCLR tournament.",
     ),

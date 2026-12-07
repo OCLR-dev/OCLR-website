@@ -26515,6 +26515,26 @@
                               { "type": "null", "x-oclr-undefined": true },
                               { "type": "array", "items": { "type": "string" } }
                             ]
+                          },
+                          "grade": {
+                            "anyOf": [
+                              { "type": "null", "x-oclr-undefined": true },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "SSH",
+                                  "SS",
+                                  "SH",
+                                  "S",
+                                  "A",
+                                  "B",
+                                  "C",
+                                  "D",
+                                  "F"
+                                ]
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": ["userId", "teamId", "total"],

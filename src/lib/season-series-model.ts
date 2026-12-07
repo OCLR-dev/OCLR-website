@@ -1,10 +1,109 @@
 import type { ExplicitReadData } from "./explicit-read-contracts";
+import type { MatchStandout } from "./match-standouts-model";
 import { eventMapKey } from "./event-statistics-model";
 import type { MraV4Game } from "./mra-v4";
 import { calculateRatingV4, maxComboFor } from "./rating-v4";
 
 export type SeasonSeries = NonNullable<ExplicitReadData<"publicSeasonSeries">>;
 export type SeriesGame = SeasonSeries["games"][number];
+
+/** Match-details style aggregates over any set of series games. */
+export type SeriesPerformance = {
+  attendance: number;
+  wins: number;
+  losses: number;
+  score: number | null;
+  accuracy: number | null;
+  combo: number | null;
+  mods: { mod: string; count: number }[];
+  grades: { grade: string; count: number }[];
+};
+
+const gradeOrder = ["SSH", "SS", "SH", "S", "A", "B", "C", "D", "F"];
+
+const emptyPerformance: SeriesPerformance = {
+  attendance: 0,
+  wins: 0,
+  losses: 0,
+  score: null,
+  accuracy: null,
+  combo: null,
+  mods: [],
+  grades: [],
+};
+
+/**
+ * Same shape as the match team table: average score, accuracy and combo over
+ * the player's counted plays, plus attendance, wins/losses and mod tallies.
+ */
+export function seasonPerformances(
+  games: readonly SeriesGame[],
+): Map<number, SeriesPerformance> {
+  const plays = new Map<
+    number,
+    { game: SeriesGame; score: SeriesGame["scores"][number] }[]
+  >();
+  for (const game of games) {
+    for (const score of game.scores) {
+      const list = plays.get(score.userId);
+      if (list) list.push({ game, score });
+      else plays.set(score.userId, [{ game, score }]);
+    }
+  }
+  const average = (values: (number | null | undefined)[]) => {
+    const known = values.filter(
+      (value): value is number =>
+        value !== null && value !== undefined && Number.isFinite(value),
+    );
+    return known.length
+      ? known.reduce((sum, value) => sum + value, 0) / known.length
+      : null;
+  };
+  return new Map(
+    [...plays].map(([userId, list]) => {
+      let wins = 0;
+      let losses = 0;
+      const mods = new Map<string, number>();
+      const grades = new Map<string, number>();
+      for (const { game, score } of list) {
+        if (game.winnerTeamId !== null) {
+          if (game.winnerTeamId === score.teamId) wins += 1;
+          else losses += 1;
+        }
+        const set = new Set(
+          (score.mods ?? [])
+            .map((mod) => mod.trim().toUpperCase())
+            .filter(Boolean),
+        );
+        set.delete("NF");
+        for (const mod of set.size ? set : ["NM"])
+          mods.set(mod, (mods.get(mod) ?? 0) + 1);
+        if (score.grade)
+          grades.set(score.grade, (grades.get(score.grade) ?? 0) + 1);
+      }
+      return [
+        userId,
+        {
+          attendance: games.length ? list.length / games.length : 0,
+          wins,
+          losses,
+          score: average(list.map(({ score }) => score.total)),
+          accuracy: average(list.map(({ score }) => score.accuracy)),
+          combo: average(list.map(({ score }) => score.combo)),
+          mods: [...mods]
+            .map(([mod, count]) => ({ mod, count }))
+            .sort(
+              (a, b) => b.count - a.count || a.mod.localeCompare(b.mod),
+            ),
+          grades: gradeOrder.flatMap((grade) => {
+            const count = grades.get(grade);
+            return count ? [{ grade, count }] : [];
+          }),
+        },
+      ];
+    }),
+  );
+}
 
 function mapKey(game: SeriesGame, round: string) {
   if (!game.slot && game.beatmapId === null) return "";
@@ -83,6 +182,7 @@ export function rateSeasonSeries(
     (series?.players ?? []).map((p) => [p.userId, p.username]),
   );
   const teams = new Map((series?.teams ?? []).map((t) => [t.id, t.name]));
+  const performances = seasonPerformances(games);
   const appearances = new Map<number, Set<string>>();
   for (const g of games) {
     for (const s of g.scores) {
@@ -103,8 +203,33 @@ export function rateSeasonSeries(
         username: names.get(p.userId)!,
         teamIds,
         team: teamIds.map((id) => teams.get(id)!).join(" / "),
+        performance: performances.get(p.userId) ?? emptyPerformance,
       };
     }),
+  };
+}
+
+/** Present series aggregates with the match team table's shape. */
+export function performanceStandout(
+  player: { userId: number; username: string; mra: number; rws: number },
+  performance: SeriesPerformance,
+): MatchStandout {
+  return {
+    userId: player.userId,
+    username: player.username,
+    teamId: "",
+    mra: player.mra,
+    losses: performance.losses,
+    grades: [],
+    mods: performance.mods,
+    metrics: {
+      wins: performance.wins,
+      rws: player.rws,
+      attendance: performance.attendance,
+      score: performance.score,
+      accuracy: performance.accuracy,
+      combo: performance.combo,
+    },
   };
 }
 

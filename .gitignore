@@ -27,3 +27,4 @@ AGENTS.local.md
 /public/appearance-styles/
 /src/app/shell.generated.css
 /.agents/
+/.dsh/

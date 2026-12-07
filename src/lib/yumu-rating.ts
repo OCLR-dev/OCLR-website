@@ -9,6 +9,17 @@
  */
 export const YUMU_POLICY = "yumu-mra-v1";
 export const ratingRound = (value: number) => Math.round(value * 1e9) / 1e9;
+/** Judgement-derived play grades, matching the saved rating contract. */
+export type RatingGrade =
+  | "SSH"
+  | "SS"
+  | "SH"
+  | "S"
+  | "A"
+  | "B"
+  | "C"
+  | "D"
+  | "F";
 export type RatingScore = {
   userId: number;
   total: number;
@@ -22,6 +33,8 @@ export type RatingScore = {
   unadjustedTotal?: number;
   scoreMultiplier?: number;
   mods?: string[];
+  /** Judgement-derived play grade for display; absent when the source has no hit detail. */
+  grade?: RatingGrade | null;
 };
 export type RatingBeatmap = {
   setId: number | null;

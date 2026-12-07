@@ -1,19 +1,23 @@
 "use client";
 import { selectFragment, useUrlFragment } from "./url-fragment";
-import { Avatar } from "./avatar";
-import { PlayerClassBadge } from "./player-class-badge";
 import { StatisticsNotice } from "./statistics-notice";
 import { PageHeading } from "./ui";
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useFormatter } from "next-intl";
 import {
+  performanceStandout,
   rateSeasonSeries,
   seasonSeriesOptions,
   visibleSeriesPlayers,
   type SeasonSeries,
 } from "@/lib/season-series-model";
-import { classifyPlayer, type PlayerClass } from "@/lib/player-class";
-import type { PlayerRating } from "@/lib/yumu-rating";
+import { classifyPlayer } from "@/lib/player-class";
+import type { MatchStandout } from "@/lib/match-standouts-model";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
 import type { PublicArchiveStatistics } from "@/lib/archive-statistics-reads";
@@ -28,7 +32,15 @@ import {
   eventPlacementRows,
   groupEventMaps,
 } from "@/lib/event-statistics-model";
+import {
+  SeriesStandouts,
+  type SeriesProfile,
+  type SeriesStandoutPlayer,
+} from "./series-standouts";
+import { PlayerRatingsTable } from "./player-ratings-table";
+import cardStyles from "./match-ratings.module.css";
 import styles from "./event-statistics.module.css";
+export type { SeriesProfile };
 const views = [
   { id: "performance", label: "Performance scores", sort: "Average score" },
   { id: "mappools", label: "Mappool statistics", sort: "Map" },
@@ -55,6 +67,7 @@ export function EventStatistics({
   coverage,
   matchReferences,
   series = null,
+  profiles = {},
   roundRatings,
   edition,
 }: {
@@ -62,6 +75,7 @@ export function EventStatistics({
   coverage?: PublicArchiveStatistics;
   matchReferences?: [string, string][];
   series?: SeasonSeries | null;
+  profiles?: Record<number, SeriesProfile>;
   roundRatings?: ReactNode;
   edition?: string;
 }) {
@@ -74,8 +88,7 @@ export function EventStatistics({
   const [round, setRound] = useState(""),
     [team, setTeam] = useState(""),
     [slot, setSlot] = useState(""),
-    [query, setQuery] = useState(""),
-    [guideOpen, setGuideOpen] = useState(false);
+    [query, setQuery] = useState("");
   const showSeries = view === SERIES_VIEW;
   const [selectedSort, setSort] = useState(views[view].sort),
     [selectedDescending, setDescending] = useState(true);
@@ -308,28 +321,10 @@ export function EventStatistics({
       "Team score": teamTotals?.get(eventTeamGameKey(s)) ?? null,
     }));
   } else if (ranking) {
-    columns = [
-      "Player",
-      "Team",
-      "Player evaluation",
-      "Appearances",
-      "MRA",
-      "ERA",
-      "DRA",
-      "RWS",
-    ];
-    rows = visibleSeriesPlayers(ranking.players, team, query).map((p) => ({
-      _rank: p.rank,
-      _osuId: p.userId,
-      Player: p.username,
-      Team: p.team,
-      "Player evaluation": null,
-      Appearances: p.appearances,
-      MRA: p.mra,
-      ERA: p.era,
-      DRA: p.dra,
-      RWS: p.rws,
-    }));
+    // The series leaderboard renders from the rating rows below, using the
+    // match team table's columns instead of a generic statistics table.
+    columns = [];
+    rows = [];
   } else {
     columns = [
       view === 4 ? "Team" : "Player",
@@ -469,42 +464,10 @@ export function EventStatistics({
       if (value && !options.some((option) => option.value === value)) set("");
     }
   }
-  const seriesMeta = useMemo(() => {
-    if (!ranking)
-      return new Map<
-        number,
-        {
-          player: PlayerRating & { username: string; team: string };
-          classification: PlayerClass | null;
-        }
-      >();
-    const total = ranking.players.length;
-    return new Map(
-      ranking.players.map((p) => [
-        p.userId,
-        { player: p, classification: classifyPlayer(p, total) },
-      ]),
-    );
-  }, [ranking]);
   const maxSeriesMra = useMemo(
     () => (ranking ? Math.max(...ranking.players.map((p) => p.mra), 1) : 1),
     [ranking],
   );
-  const seriesMetricHints: Partial<Record<string, string>> = {
-    MRA: tr(
-      "MRA v4 combines 61.8% ERA and 38.2% DRA from guidance-score ratings. Higher is better. No star weighting is applied.",
-    ),
-    ERA: tr("Expected performance rating based on map score distribution."),
-    DRA: tr("Direct performance rating measuring match score margin."),
-    RWS: tr("Relative winning share across won maps; tied maps give zero RWS."),
-  };
-  const seriesNumericColumns = new Set([
-    "Appearances",
-    "MRA",
-    "ERA",
-    "DRA",
-    "RWS",
-  ]);
   const viewFilters = filters(view);
   const scopeFilters = viewFilters.filter(
     (f) => f.label === "Rounds" || f.label === "Map",
@@ -518,12 +481,81 @@ export function EventStatistics({
     setQuery("");
   };
   const playerEdition = coverage?.slug ?? (showSeries ? edition : undefined);
-  const seriesTop3 =
-    showSeries && ranking && rows.length >= 3 && !needle
-      ? [...rows]
-          .sort((a, b) => Number(a._rank ?? 0) - Number(b._rank ?? 0))
-          .slice(0, 3)
+  const seriesPlayers = useMemo(() => {
+    if (!ranking) return [];
+    const total = ranking.players.length;
+    return visibleSeriesPlayers(ranking.players, team, query).map((player) => ({
+      ...player,
+      classification: classifyPlayer(player, total),
+    }));
+  }, [ranking, team, query]);
+  const seriesPerformances = useMemo(() => {
+    const map = new Map<number, MatchStandout>();
+    for (const player of ranking?.players ?? [])
+      map.set(player.userId, performanceStandout(player, player.performance));
+    return map;
+  }, [ranking]);
+  const seriesTeams = useMemo(
+    () => new Map(seriesPlayers.map((player) => [player.userId, player.team])),
+    [seriesPlayers],
+  );
+  const seriesAppearances = useMemo(
+    () =>
+      new Map(
+        seriesPlayers.map((player) => [player.userId, player.appearances]),
+      ),
+    [seriesPlayers],
+  );
+  const seriesCovers = useMemo(() => {
+    const covers: Record<number, string | null> = {};
+    for (const [id, profile] of Object.entries(profiles))
+      covers[Number(id)] = profile.coverUrl;
+    return covers;
+  }, [profiles]);
+  const seriesPp = useMemo(() => {
+    const pp: Record<number, number | null> = {};
+    for (const [id, profile] of Object.entries(profiles))
+      pp[Number(id)] = profile.pp;
+    return pp;
+  }, [profiles]);
+  // Team and search only filter the visible players, so their global ranks stay
+  // as they are. Highlight the selected players with their class colour instead
+  // of a podium accent that may not match this view.
+  const filteringSeries = Boolean(team || needle);
+  const minimumHighlights = needle ? 1 : 3;
+  const seriesHighlighted =
+    showSeries && ranking && seriesPlayers.length >= minimumHighlights
+      ? [...seriesPlayers].sort((a, b) => a.rank - b.rank).slice(0, 3)
       : [];
+  const seriesStandouts: SeriesStandoutPlayer[] = seriesHighlighted.map(
+    (player) => ({
+      rank: player.rank,
+      userId: player.userId,
+      username: player.username,
+      team: player.team,
+      appearances: player.appearances,
+      mra: player.mra,
+      rws: player.rws,
+      classification: player.classification,
+      indices: player,
+      performance: player.performance,
+    }),
+  );
+  const standoutIds = new Set(seriesHighlighted.map((player) => player.userId));
+  const seriesTablePlayers = seriesPlayers.filter(
+    (player) => !standoutIds.has(player.userId),
+  );
+  const seriesPopulation = useMemo(() => {
+    const players = ranking?.players ?? [];
+    return {
+      wins: players.map((player) => player.performance.wins),
+      rws: players.map((player) => player.rws),
+      attendance: players.map((player) => player.performance.attendance),
+      score: players.map((player) => player.performance.score),
+      accuracy: players.map((player) => player.performance.accuracy),
+      combo: players.map((player) => player.performance.combo),
+    };
+  }, [ranking]);
   const coveragePct =
     ranking && ranking.publicFixtures > 0
       ? Math.round((ranking.fullyRated / ranking.publicFixtures) * 100)
@@ -820,139 +852,37 @@ export function EventStatistics({
                 {number(ranking.players.length)}
               </div>
               <span className={styles.kpiSub}>
-                {rows.length === ranking.players.length
+                {seriesPlayers.length === ranking.players.length
                   ? tr("Showing all {count} players", {
                       count: ranking.players.length,
                     })
                   : tr("Showing {shown} of {total}", {
-                      shown: rows.length,
+                      shown: seriesPlayers.length,
                       total: ranking.players.length,
                     })}
               </span>
             </div>
           </div>
 
-          {seriesTop3.length === 3 && (
-            <div
-              className={styles.podiumGrid}
-              aria-label={tr("Top rated players")}
-            >
-              {seriesTop3.map((r) => {
-                const rankNum = Number(r._rank ?? 0);
-                const osuId = Number(r._osuId ?? 0);
-                const username = String(r.Player ?? "");
-                const teamName = String(r.Team ?? "");
-                const meta = seriesMeta.get(osuId);
-                return (
-                  <article
-                    key={osuId}
-                    className={styles.podiumCard}
-                    data-rank={rankNum <= 3 ? rankNum : undefined}
-                  >
-                    <div className={styles.podiumHead}>
-                      <div className={styles.podiumPlayer}>
-                        <span
-                          className={styles.rankPill}
-                          data-rank={rankNum <= 3 ? rankNum : undefined}
-                        >
-                          {rankNum}
-                        </span>
-                        <Avatar osuId={osuId} username={username} />
-                        <div className={styles.podiumNameWrap}>
-                          {playerEdition ? (
-                            <Link
-                              className={styles.podiumName}
-                              href={`/players/${osuId}?edition=${playerEdition}`}
-                            >
-                              {username}
-                            </Link>
-                          ) : (
-                            <span className={styles.podiumName}>
-                              {username}
-                            </span>
-                          )}
-                          <span className={styles.podiumTeam}>
-                            {teamName} · {number(Number(r.Appearances ?? 0))}
-                          </span>
-                        </div>
-                      </div>
-                      <div className={styles.podiumMra}>
-                        <span className={styles.podiumMraVal}>
-                          {number(Number(r.MRA ?? 0), 4, 4)}
-                        </span>
-                        <span className={styles.podiumMraLbl}>{"MRA"}</span>
-                      </div>
-                    </div>
-                    <div className={styles.podiumMetrics}>
-                      <span className={styles.miniStat}>
-                        {"ERA"}{" "}
-                        <strong>{number(Number(r.ERA ?? 0), 4, 4)}</strong>
-                      </span>
-                      <span className={styles.miniStat}>
-                        {"DRA"}{" "}
-                        <strong>{number(Number(r.DRA ?? 0), 4, 4)}</strong>
-                      </span>
-                      <span className={styles.miniStat}>
-                        {"RWS"}{" "}
-                        <strong>{number(Number(r.RWS ?? 0), 4, 4)}</strong>
-                      </span>
-                      {meta?.classification && (
-                        <PlayerClassBadge
-                          classification={meta.classification}
-                          showNotes={false}
-                        />
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+          {seriesHighlighted.length > 0 && (
+            <SeriesStandouts
+              players={seriesStandouts}
+              profiles={profiles}
+              slug={playerEdition}
+              maxMra={maxSeriesMra}
+              population={seriesPopulation}
+              accentMode={filteringSeries ? "class" : "rank"}
+            />
           )}
         </>
       )}
 
       {showSeries ? (
-        <div className={styles.sectionCard}>
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionTitleGroup}>
-              <h2>{tr(views[view].label)}</h2>
-              <span className={styles.countChip}>{number(rows.length)}</span>
-            </div>
-            <button
-              type="button"
-              className={`secondary ${styles.guideToggle}`}
-              aria-expanded={guideOpen}
-              onClick={() => setGuideOpen((v) => !v)}
-            >
-              <span aria-hidden="true">?</span>
-              <span>{tr("Metric guide")}</span>
-            </button>
-          </div>
-
-          {guideOpen && (
-            <div className={styles.formulaDrawer}>
-              <div className={styles.formulaItem}>
-                <strong>{"MRA"}</strong>
-                {seriesMetricHints.MRA}
-              </div>
-              <div className={styles.formulaItem}>
-                <strong>{"ERA / DRA"}</strong>
-                {seriesMetricHints.ERA} {seriesMetricHints.DRA}
-              </div>
-              <div className={styles.formulaItem}>
-                <strong>{"RWS"}</strong>
-                {seriesMetricHints.RWS}
-              </div>
-              <div className={styles.formulaItem}>
-                <strong>{tr("Filter scope")}</strong>
-                {tr(
-                  "Round and map change the rating. Team and search only filter the ranked players.",
-                )}
-              </div>
-            </div>
-          )}
-
-          {ranking && (!ranking.gameCount || !rows.length) ? (
+        <section
+          className={styles.seriesSection}
+          aria-label={tr(views[view].label)}
+        >
+          {ranking && (!ranking.gameCount || !seriesPlayers.length) ? (
             <div className={styles.emptyState}>
               <p>
                 {!ranking.gameCount
@@ -969,179 +899,25 @@ export function EventStatistics({
                 </button>
               )}
             </div>
-          ) : (
+          ) : seriesTablePlayers.length ? (
             <div
-              className={styles.tableScroll}
-              tabIndex={0}
-              role="region"
-              aria-label={tr(views[view].label)}
+              className={cardStyles.team}
+              style={{ "--side-color": "var(--site-accent)" } as CSSProperties}
             >
-              <table className={styles.seriesTable}>
-                <thead>
-                  <tr>
-                    <th scope="col">#</th>
-                    {columns.map((c) => {
-                      const numeric = seriesNumericColumns.has(c);
-                      const hint = seriesMetricHints[c];
-                      const sortable = c !== "Player evaluation";
-                      return (
-                        <th
-                          scope="col"
-                          key={c}
-                          data-numeric={numeric || undefined}
-                          aria-sort={
-                            sortable && sort === c
-                              ? descending
-                                ? "descending"
-                                : "ascending"
-                              : undefined
-                          }
-                        >
-                          {sortable ? (
-                            <button
-                              type="button"
-                              title={hint}
-                              onClick={() => {
-                                setSort(c);
-                                setDescending(sort === c ? !descending : true);
-                              }}
-                            >
-                              {placementLabels.get(c) ?? labels[c] ?? tr(c)}
-                              {sort === c ? (descending ? " ↓" : " ↑") : ""}
-                              {hint && (
-                                <span
-                                  className={styles.metricHint}
-                                  aria-hidden="true"
-                                >
-                                  ?
-                                </span>
-                              )}
-                            </button>
-                          ) : (
-                            (placementLabels.get(c) ?? labels[c] ?? tr(c))
-                          )}
-                        </th>
-                      );
-                    })}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const rankNum = Number(r._rank ?? 0);
-                    const osuId = Number(r._osuId ?? 0);
-                    const meta = seriesMeta.get(osuId);
-                    const mraVal = Number(r.MRA ?? 0);
-                    const mraPct = Math.max(
-                      4,
-                      Math.round((mraVal / maxSeriesMra) * 100),
-                    );
-                    return (
-                      <tr key={String(r._osuId)}>
-                        <td>
-                          <span
-                            className={styles.rankPill}
-                            data-rank={rankNum <= 3 ? rankNum : undefined}
-                          >
-                            {r._rank}
-                          </span>
-                        </td>
-                        {columns.map((c) => {
-                          if (c === "Player") {
-                            const name = String(r.Player ?? "");
-                            return (
-                              <td key={c}>
-                                <div className={styles.playerCell}>
-                                  <Avatar osuId={osuId} username={name} />
-                                  {playerEdition ? (
-                                    <Link
-                                      className={styles.playerLink}
-                                      href={`/players/${osuId}?edition=${playerEdition}`}
-                                    >
-                                      {name}
-                                    </Link>
-                                  ) : (
-                                    <span className={styles.playerLink}>
-                                      {name}
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-                            );
-                          }
-                          if (c === "Team") {
-                            return (
-                              <td key={c}>
-                                <span className={styles.teamChip}>
-                                  {r.Team ?? "—"}
-                                </span>
-                              </td>
-                            );
-                          }
-                          if (c === "Player evaluation") {
-                            return (
-                              <td key={c}>
-                                <PlayerClassBadge
-                                  classification={meta?.classification ?? null}
-                                  indices={meta?.player}
-                                />
-                              </td>
-                            );
-                          }
-                          if (c === "MRA") {
-                            return (
-                              <td key={c} data-numeric="true">
-                                <div className={styles.mraCell}>
-                                  <span className={styles.mraValue}>
-                                    {cell(c, r[c], r)}
-                                  </span>
-                                  <span
-                                    className={styles.mraTrack}
-                                    aria-hidden="true"
-                                  >
-                                    <span
-                                      className={styles.mraFill}
-                                      style={{ width: `${mraPct}%` }}
-                                    />
-                                  </span>
-                                </div>
-                              </td>
-                            );
-                          }
-                          if (c === "RWS") {
-                            return (
-                              <td
-                                key={c}
-                                data-numeric="true"
-                                className={styles.rwsNum}
-                              >
-                                {cell(c, r[c], r)}
-                              </td>
-                            );
-                          }
-                          return (
-                            <td
-                              key={c}
-                              data-numeric={
-                                seriesNumericColumns.has(c) || undefined
-                              }
-                              className={
-                                seriesNumericColumns.has(c)
-                                  ? styles.secNum
-                                  : undefined
-                              }
-                            >
-                              {cell(c, r[c], r)}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <PlayerRatingsTable
+                players={seriesTablePlayers}
+                slug={playerEdition ?? ""}
+                maxMra={maxSeriesMra}
+                compact
+                minWidth="54rem"
+                performances={seriesPerformances}
+                playerCovers={seriesCovers}
+                playerPp={seriesPp}
+                extras={{ team: seriesTeams, appearances: seriesAppearances }}
+              />
             </div>
-          )}
-        </div>
+          ) : null}
+        </section>
       ) : (
         <>
           <h2>{tr(views[view].label)}</h2>

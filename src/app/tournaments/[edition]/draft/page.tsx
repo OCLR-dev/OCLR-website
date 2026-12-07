@@ -7,9 +7,14 @@ import { assertReadCapability } from "@/lib/auth/staff";
 import { requireUser } from "@/lib/auth/user";
 import { publicDraftResults } from "@/lib/broadcast";
 import { remotePage } from "@/lib/remote-page";
-export async function generateMetadata() {
+import { seasonPageTitle } from "@/lib/season-page-title";
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ edition: string }>;
+}) {
   const tr = await getAppTranslations();
-  return { title: tr("Live draft") };
+  return { title: seasonPageTitle((await params).edition, tr("Draft results")) };
 }
 
 async function Issue271Page({
