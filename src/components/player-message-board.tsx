@@ -13,7 +13,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
-import { reviewRatingColor } from "@/lib/beatmap-star-color";
+import { reviewRatingVars } from "@/lib/beatmap-star-color";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import type { PostLiruGalleryMessageInput } from "@/lib/liru-gallery-message-write-contract";
 import type { LiruGalleryMessage as Message } from "@/lib/player-message-model";
@@ -186,6 +186,7 @@ export function SignedMessageBoard({
   allowReplies = true,
   collectionAuthorIds,
   review = false,
+  autoFocusComposer = false,
   shareHref,
   initialMessages,
   onMessagesChange,
@@ -204,6 +205,8 @@ export function SignedMessageBoard({
   allowReplies?: boolean;
   collectionAuthorIds?: number[];
   review?: boolean;
+  /** Focus the new-review composer once reviews load and the input enables. */
+  autoFocusComposer?: boolean;
   /** Public page that reopens this thread; copied by the share action. */
   shareHref?: string;
   initialMessages?: SignedMessage[];
@@ -253,6 +256,7 @@ export function SignedMessageBoard({
   const region = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const autoFocusHandled = useRef(false);
   const requestId = useRef<string | null>(null);
   const replyRequestId = useRef<string | null>(null);
   const pendingRead = useRef<MessageChange[] | null>(null);
@@ -334,6 +338,24 @@ export function SignedMessageBoard({
     messages.some((message) => message.authorId === viewerId);
   const composing =
     open || (drawerMode && !review) || (review && !hasOwnReview);
+  useEffect(() => {
+    if (!autoFocusComposer || autoFocusHandled.current) return;
+    if (!signedIn || (review && !loaded)) return;
+    autoFocusHandled.current = true;
+    if (hasOwnReview || editing || replyTo || deleting) return;
+    const target = input.current;
+    if (!target || target.disabled) return;
+    target.focus({ preventScroll: true });
+  }, [
+    autoFocusComposer,
+    signedIn,
+    review,
+    loaded,
+    hasOwnReview,
+    editing,
+    replyTo,
+    deleting,
+  ]);
   function close(messageId = editing?.id ?? deleting?.id ?? replyTo) {
     setOpen(false);
     setEditing(null);
@@ -907,11 +929,7 @@ export function SignedMessageBoard({
                     aria-label={tr("Rating: {value0} out of 5", {
                       value0: rating,
                     })}
-                    style={
-                      {
-                        "--review-rating-color": reviewRatingColor(rating),
-                      } as CSSProperties
-                    }
+                    style={reviewRatingVars(rating) as CSSProperties}
                   >
                     <ReviewScore rating={rating} />
                   </span>
@@ -993,11 +1011,7 @@ export function SignedMessageBoard({
         className="map-review-score-cluster"
         role="img"
         aria-label={tr("Rating: {value0} out of 5", { value0: rating })}
-        style={
-          {
-            "--review-rating-color": reviewRatingColor(rating),
-          } as CSSProperties
-        }
+        style={reviewRatingVars(rating) as CSSProperties}
       >
         <ReviewScore rating={rating} />
       </span>

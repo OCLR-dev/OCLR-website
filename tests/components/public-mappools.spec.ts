@@ -239,6 +239,7 @@ test("the card review panel submits a star rating and signed text", async ({
     .locator("#map-entry-0-0 .map-card-end")
     .getByRole("button", { name: "Review map NM1" });
   await expect(opener).toBeVisible();
+  await expect(opener.locator(".mappool-review-count-badge")).toHaveText("2");
   expect(reads).toBe(0);
   await expect(
     page.locator("#map-entry-0-0 .map-card-review-rating"),
@@ -274,6 +275,7 @@ test("the card review panel submits a star rating and signed text", async ({
   await expect(panel.getByText("No comments yet.")).toBeVisible();
   await expect(loading).toHaveCount(0);
   await expect(panel.locator(".map-review-bar-count-skeleton")).toHaveCount(0);
+  await expect(panel.getByLabel("Your review")).toBeFocused();
   const choose = (value: number) =>
     panel
       .locator("label")
@@ -310,6 +312,9 @@ test("the card review panel submits a star rating and signed text", async ({
   const reviewTrigger = page
     .locator("tr#map-entry-0-0")
     .getByRole("button", { name: "Review map NM1" });
+  await expect(
+    reviewTrigger.locator(".mappool-review-count-badge"),
+  ).toHaveText("2");
   await reviewTrigger.scrollIntoViewIfNeeded();
   const pageScroll = () => page.evaluate(() => window.scrollY);
   const before = await pageScroll();
@@ -322,8 +327,10 @@ test("the card review panel submits a star rating and signed text", async ({
   const dialog = page.locator(".map-review-dialog");
   await expect(dialog).toBeVisible();
   await expect.poll(pageScroll).toEqual(before);
+  await expect(dialog.getByText("No comments yet.")).toBeVisible();
+  await expect(dialog.getByLabel("Your review")).toBeFocused();
+  await expect.poll(pageScroll).toEqual(before);
   if (isMobile) {
-    await expect(dialog.getByText("No comments yet.")).toBeVisible();
     await dialog.getByLabel("Your review").tap();
     await expect.poll(pageScroll).toEqual(before);
     await dialog.getByRole("button", { name: "Close", exact: true }).tap();

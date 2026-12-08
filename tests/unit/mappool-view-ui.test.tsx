@@ -179,7 +179,7 @@ describe("MappoolView compact table", () => {
 });
 
 describe("map card review rating", () => {
-  it("renders five white stars with interpolated fractional opacity", () => {
+  it("renders dual-theme stars with fractional opacity and a corner comment count badge", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         <MappoolReviewTrigger
@@ -192,10 +192,41 @@ describe("map card review rating", () => {
         />
       </NextIntlClientProvider>,
     );
+    expect(html).toContain("--review-rating-light:");
+    expect(html).toContain("--review-rating-dark:");
     expect(html).toContain("map-card-review-stars");
     expect(html.match(/opacity:1/g)).toHaveLength(2);
     expect(html).toContain("opacity:0.6");
     expect(html.match(/opacity:0.2/g)).toHaveLength(2);
     expect(html.match(/★<\/span>/g)).toHaveLength(5);
+    expect(html).toContain('class="mappool-review-count-badge"');
+    expect(html).toContain(">4</span>");
+
+    const cappedHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReviewTrigger
+          slot="NM2"
+          summary={{ average: 4.5, count: 120 }}
+          expanded={true}
+          controls="review-panel-2"
+          triggerId="review-trigger-2"
+          onToggle={() => {}}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(cappedHtml).toContain(">99+</span>");
+
+    const emptyHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReviewTrigger
+          slot="NM3"
+          expanded={false}
+          controls="review-panel-3"
+          triggerId="review-trigger-3"
+          onToggle={() => {}}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(emptyHtml).not.toContain("mappool-review-count-badge");
   });
 });

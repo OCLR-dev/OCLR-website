@@ -1263,7 +1263,10 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
   align-self: flex-end;
   gap: 0.28rem;
   min-height: 44px;
-  color: var(--site-accent);
+  color: light-dark(
+    var(--review-rating-light, var(--site-accent)),
+    var(--review-rating-dark, var(--site-accent))
+  );
   font-size: var(--text-support);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -1280,11 +1283,37 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
   min-height: 1.25rem;
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
-  background: var(--review-rating-color, var(--site-accent));
-  color: #fff;
+  background: light-dark(
+    color-mix(
+      in srgb,
+      var(--review-rating-light, var(--site-accent)) 12%,
+      var(--site-surface)
+    ),
+    color-mix(
+      in srgb,
+      var(--review-rating-dark, var(--site-accent)) 16%,
+      var(--site-surface)
+    )
+  );
+  color: light-dark(
+    var(--review-rating-light, var(--site-accent)),
+    var(--review-rating-dark, var(--site-accent))
+  );
   font-size: 0.72rem;
   line-height: 1;
-  box-shadow: inset 0 0 0 1px #ffffff24;
+  box-shadow: inset 0 0 0 1px
+    light-dark(
+      color-mix(
+        in srgb,
+        var(--review-rating-light, var(--site-accent)) 26%,
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        var(--review-rating-dark, var(--site-accent)) 30%,
+        transparent
+      )
+    );
 }
 .map-card-review-stars > span {
   line-height: 1;
@@ -1292,6 +1321,44 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
 }
 .map-card-end > .mappool-icon-action {
   align-self: flex-end;
+}
+.themed-site .mappool-review-trigger,
+.mappool-review-trigger {
+  position: relative;
+  overflow: visible;
+}
+.mappool-review-count-badge {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--site-primary, var(--site-accent));
+  color: var(--site-on-primary, #ffffff);
+  font-size: 0.65rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--site-surface);
+  pointer-events: none;
+}
+.mappool-review-trigger.primary .mappool-review-count-badge {
+  background: var(--site-surface);
+  color: var(--site-accent-strong, var(--site-accent));
+  box-shadow: 0 0 0 1.5px var(--site-primary, var(--site-accent));
+}
+.mappool-actions-cell .mappool-review-count-badge {
+  top: -4px;
+  inset-inline-end: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 0.6rem;
 }
 /* The review card is independent from the beatmap card. It sits just below
    it and tucks slightly underneath so the beatmap card keeps its own corners
@@ -1912,15 +1979,9 @@ dialog.map-review-dialog {
   display: flex;
   align-items: baseline;
   gap: 0.32rem;
-  /* Match the match-details hit-count treatment: darken on light themes,
-     keep the vivid rating colour on dark themes. */
   color: light-dark(
-    color-mix(
-      in srgb,
-      var(--review-rating-color, var(--review-mod-text)) 70%,
-      #000
-    ),
-    var(--review-rating-color, var(--review-mod-text))
+    var(--review-rating-light, var(--review-mod-text)),
+    var(--review-rating-dark, var(--review-mod-text))
   );
   font-size: 1.65rem;
   font-weight: 850;
@@ -1960,12 +2021,8 @@ dialog.map-review-dialog {
   gap: 0.42rem;
   font-size: 0.68rem;
   color: light-dark(
-    color-mix(
-      in srgb,
-      var(--review-rating-color, var(--review-mod-text)) 70%,
-      #000
-    ),
-    var(--review-rating-color, var(--review-mod-text))
+    var(--review-rating-light, var(--review-mod-text)),
+    var(--review-rating-dark, var(--review-mod-text))
   );
   font-variant-numeric: tabular-nums;
 }
@@ -1986,12 +2043,8 @@ dialog.map-review-dialog {
   height: 100%;
   border-radius: 999px;
   background: light-dark(
-    color-mix(
-      in srgb,
-      var(--review-rating-color, var(--review-mod-text)) 70%,
-      #000
-    ),
-    var(--review-rating-color, var(--review-mod-text))
+    var(--review-rating-light, var(--review-mod-text)),
+    var(--review-rating-dark, var(--review-mod-text))
   );
 }
 .map-review-skeleton-block {
@@ -2316,12 +2369,8 @@ dialog.map-review-dialog {
   align-items: center;
   gap: 0.3rem;
   color: light-dark(
-    color-mix(
-      in srgb,
-      var(--review-rating-color, var(--review-mod-text)) 70%,
-      #000
-    ),
-    var(--review-rating-color, var(--review-mod-text))
+    var(--review-rating-light, var(--review-mod-text)),
+    var(--review-rating-dark, var(--review-mod-text))
   );
   font-size: 0.7rem;
   font-weight: 800;
@@ -2334,23 +2383,39 @@ dialog.map-review-dialog {
   height: 20px;
   padding: 0 0.46rem;
   border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--review-rating-color, var(--review-mod-bg)) 16%,
-    var(--site-surface)
-  );
-  color: light-dark(
+  background: light-dark(
     color-mix(
       in srgb,
-      var(--review-rating-color, var(--review-mod-text)) 70%,
-      #000
+      var(--review-rating-light, var(--review-mod-bg)) 12%,
+      var(--site-surface)
     ),
-    var(--review-rating-color, var(--review-mod-text))
+    color-mix(
+      in srgb,
+      var(--review-rating-dark, var(--review-mod-bg)) 16%,
+      var(--site-surface)
+    )
+  );
+  color: light-dark(
+    var(--review-rating-light, var(--review-mod-text)),
+    var(--review-rating-dark, var(--review-mod-text))
   );
   font-size: 0.7rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  box-shadow: inset 0 0 0 1px
+    light-dark(
+      color-mix(
+        in srgb,
+        var(--review-rating-light, var(--review-mod-bg)) 26%,
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        var(--review-rating-dark, var(--review-mod-bg)) 30%,
+        transparent
+      )
+    );
 }
 .map-review-score-stars {
   display: inline-flex;
