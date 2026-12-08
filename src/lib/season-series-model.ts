@@ -80,7 +80,12 @@ export function seasonPerformances(
         teamIds.add(score.teamId);
         if (
           eligibleGameIds?.has(game.gameId) !== false &&
-          countsForMraV4(game.scoringType, score)
+          countsForMraV4(game.scoringType, {
+            total: score.total,
+            rawTotal: score.rawTotal,
+            accuracy: score.accuracy ?? null,
+            combo: score.combo ?? null,
+          })
         )
           appearedIn.add(game.gameId);
         if (game.winnerTeamId !== null) {
