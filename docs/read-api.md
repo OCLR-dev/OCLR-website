@@ -562,7 +562,7 @@ Contract 1.61.0 adds optional `streamerUrl` to public competition fixtures.
 The field appears with a public streamer assignment when a reviewed HTTPS
 channel is configured for that edition and osu! ID. Older backends can omit it.
 
-Contract 1.62.0 adds optional `commentators` names to public competition
+Contract 1.63.0 adds optional `commentators` names to public competition
 fixtures. The list uses current assignments with an active public Commentator
 grant for that edition. For MP imports, the existing `firstPickTeamId` can also
 come from referee picks saved before the published proposal was submitted,
