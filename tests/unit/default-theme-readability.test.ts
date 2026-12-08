@@ -201,7 +201,7 @@ describe("default theme WCAG 2.1 readability contrast", () => {
 
   it("keeps default secondary buttons readable inside dark embedded gallery panels", () => {
     const wikiCss = readFileSync(
-      new URL("../../src/app/wiki/wiki.css", import.meta.url),
+      new URL("../../src/app/docs/article/wiki.css", import.meta.url),
       "utf8",
     );
     const defaultSecondaryBlock = publicCss.match(

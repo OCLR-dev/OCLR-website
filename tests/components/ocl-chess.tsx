@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../messages/en";
-import { ChessCanvas } from "../../src/app/games/ocl-chess/workspace";
+import { ChessCanvas } from "../../src/app/amusement/chess/workspace";
 createRoot(document.getElementById("root")!).render(
   <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
     <style>{`body{margin:0;font-family:system-ui} .site-shell{display:flex;flex-direction:column} .site-shell>main{flex:1;min-height:0}`}</style>

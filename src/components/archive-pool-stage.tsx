@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEventHandler,
+} from "react";
 import cards from "./player-participated-tournaments.module.css";
 import styles from "./archive-pool-stage.module.css";
 
@@ -166,10 +171,18 @@ export function ArchivePoolStage({
   frame,
   current,
   onSelect,
+  tab,
 }: {
   name: string;
   frame?: StageFrame;
   current: boolean;
+  /** Opt into tab semantics; archive cards keep their button semantics. */
+  tab?: {
+    id: string;
+    controls: string;
+    tabIndex: number;
+    onKeyDown: KeyboardEventHandler<HTMLButtonElement>;
+  };
 } & (
   { href: string; onSelect?: never } | { href?: never; onSelect: () => void }
 )) {
@@ -203,7 +216,13 @@ export function ArchivePoolStage({
     <button
       type="button"
       className={className}
-      aria-pressed={current}
+      id={tab?.id}
+      role={tab ? "tab" : undefined}
+      aria-controls={tab?.controls}
+      aria-selected={tab ? current : undefined}
+      aria-pressed={tab ? undefined : current}
+      tabIndex={tab?.tabIndex}
+      onKeyDown={tab?.onKeyDown}
       onClick={onSelect}
     >
       {content}

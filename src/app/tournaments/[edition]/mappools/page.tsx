@@ -54,26 +54,24 @@ async function Issue271Page({
     localReviews ? currentUser() : null,
     publicMappoolReviewSummaries(edition),
   ]);
-  return (
+  return pools.length ? (
+    <PublicMappools
+      pools={pools}
+      initialPoolId={poolId}
+      initialBid={bid}
+      initialSlot={slot}
+      initialComment={comment === "true"}
+      slug={edition}
+      replays={replays}
+      reviewViewer={localReviews ? { id: viewer?.osuId } : undefined}
+      reviewSummaries={reviewSummaries}
+    />
+  ) : (
     <>
       <PageHeading title={tr("Mappools")} />
-      {pools.length ? (
-        <PublicMappools
-          pools={pools}
-          initialPoolId={poolId}
-          initialBid={bid}
-          initialSlot={slot}
-          initialComment={comment === "true"}
-          slug={edition}
-          replays={replays}
-          reviewViewer={localReviews ? { id: viewer?.osuId } : undefined}
-          reviewSummaries={reviewSummaries}
-        />
-      ) : (
-        <EmptyState title={tr("No mappools published")}>
-          {tr("Organizers will release the approved maps here.")}
-        </EmptyState>
-      )}
+      <EmptyState title={tr("No mappools published")}>
+        {tr("Organizers will release the approved maps here.")}
+      </EmptyState>
     </>
   );
 }

@@ -76,7 +76,46 @@ const config: NextConfig = {
     return [
       {
         source: "/wiki/liru-gallery",
-        destination: "/gallery",
+        destination: "/amusement/gallery",
+        permanent: true,
+      },
+      { source: "/wiki/liru", destination: "/amusement/liru", permanent: true },
+      {
+        source: "/docs/wiki",
+        destination: "/docs/article",
+        permanent: true,
+      },
+      {
+        source: "/docs/wiki/:article",
+        destination: "/docs/article/:article",
+        permanent: true,
+      },
+      { source: "/news", destination: "/docs/news", permanent: true },
+      {
+        source: "/news/:slug",
+        destination: "/docs/news/:slug",
+        permanent: true,
+      },
+      { source: "/wiki", destination: "/docs/article", permanent: true },
+      {
+        source: "/wiki/:article",
+        destination: "/docs/article/:article",
+        permanent: true,
+      },
+      { source: "/about", destination: "/docs/about", permanent: true },
+      {
+        source: "/gallery",
+        destination: "/amusement/gallery",
+        permanent: true,
+      },
+      {
+        source: "/games/ocl-chess",
+        destination: "/amusement/chess",
+        permanent: true,
+      },
+      {
+        source: "/dominance",
+        destination: "/ranking/dominance",
         permanent: true,
       },
       {

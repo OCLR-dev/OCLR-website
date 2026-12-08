@@ -87,10 +87,16 @@ html[data-appearance="frost-waltz"] .themed-site .site-header {
   background: var(--site-header);
   box-shadow: 0 1px 0 var(--site-soft-shadow);
 }
-html[data-appearance="frost-waltz"] .themed-site .main-nav > a {
+html[data-appearance="frost-waltz"] .themed-site .main-nav > a,
+html[data-appearance="frost-waltz"] .themed-site .main-nav > .nav-item > a {
   border-bottom-width: 1px;
 }
-html[data-appearance="frost-waltz"] .themed-site .main-nav > a[aria-current] {
+html[data-appearance="frost-waltz"] .themed-site .main-nav > a[aria-current],
+html[data-appearance="frost-waltz"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a[aria-current] {
   color: var(--site-accent-strong);
   background: transparent;
   box-shadow: none;
@@ -332,7 +338,8 @@ html[data-appearance="frost-waltz"]
   html[data-appearance="frost-waltz"] .themed-site .page-heading {
     animation: frost-enter 160ms ease-out both;
   }
-  html[data-appearance="frost-waltz"] .themed-site .main-nav > a {
+  html[data-appearance="frost-waltz"] .themed-site .main-nav > a,
+  html[data-appearance="frost-waltz"] .themed-site .main-nav > .nav-item > a {
     transition:
       color 140ms ease,
       border-color 140ms ease;
@@ -407,6 +414,14 @@ html[data-appearance="frost-waltz"]
     .themed-site
     :is(
       .main-nav > a[aria-current],
+      .sidebar a[aria-current],
+      .tournament-navigation a[aria-current],
+      .map-view-control [aria-pressed="true"]
+    ),
+  html[data-appearance="frost-waltz"]
+    .themed-site
+    :is(
+      .main-nav > .nav-item > a[aria-current],
       .sidebar a[aria-current],
       .tournament-navigation a[aria-current],
       .map-view-control [aria-pressed="true"]

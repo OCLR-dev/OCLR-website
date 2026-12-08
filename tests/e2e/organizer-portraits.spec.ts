@@ -60,7 +60,7 @@ test.describe("complete organizer portraits", () => {
             },
           ]);
           await page.setViewportSize({ width, height: 1000 });
-          await page.goto("/about");
+          await page.goto("/docs/about");
           const cards = page.locator("#hosts .organizer-people > li");
           for (let i = 0; i < 3; i++) {
             const image = cards

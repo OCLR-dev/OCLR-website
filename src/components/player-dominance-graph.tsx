@@ -743,7 +743,7 @@ export function PlayerDominanceGraph({
               </p>
             </header>
             <form
-              action="/dominance"
+              action="/ranking/dominance"
               method="get"
               className={styles.seasonPicker}
             >

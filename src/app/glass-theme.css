@@ -425,7 +425,12 @@ html[data-appearance="glassmorphism"][data-theme="dark"]
   .nav-login:hover {
   background: var(--site-primary-hover);
 }
-html[data-appearance="glassmorphism"] .themed-site .main-nav > a[aria-current] {
+html[data-appearance="glassmorphism"] .themed-site .main-nav > a[aria-current],
+html[data-appearance="glassmorphism"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a[aria-current] {
   color: var(--site-accent-strong);
   border-color: var(--site-accent-strong);
 }
@@ -474,7 +479,8 @@ html[data-appearance="glassmorphism"]
     background: var(--site-surface);
     box-shadow: 0 28px 44px -28px var(--site-dialog-shadow);
   }
-  html[data-appearance="glassmorphism"] .themed-site .main-nav > a {
+  html[data-appearance="glassmorphism"] .themed-site .main-nav > a,
+  html[data-appearance="glassmorphism"] .themed-site .main-nav > .nav-item > a {
     border: 1px solid transparent;
     border-radius: var(--button-radius);
   }

@@ -5,7 +5,7 @@ import { createTranslator } from "next-intl";
 import { appTranslator, english } from "../../src/i18n/translate";
 import hans from "../../messages/zh-Hans";
 import hant from "../../messages/zh-Hant";
-import About from "../../src/app/about/page";
+import About from "../../src/app/docs/about/page";
 import { publicStaff } from "../../src/lib/public-staff";
 let translator = english;
 vi.mock("../../src/i18n/server", () => ({

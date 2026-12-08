@@ -54,7 +54,7 @@ test("landing page exposes the official identity and working tournament entry", 
 test("news is approved content only and about uses the official identity", async ({
   page,
 }) => {
-  await page.goto("/about");
+  await page.goto("/docs/about");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Organizers",
   );
@@ -64,7 +64,7 @@ test("news is approved content only and about uses the official identity", async
   await expect(page.locator(".site-footer")).toContainText(
     "osu! Chinese League Rookie",
   );
-  await page.goto("/news");
+  await page.goto("/docs/news");
   if (process.env.TEST_DATABASE_URL) {
     await page
       .getByRole("link", { name: /Synthetic test announcement/ })
@@ -75,7 +75,7 @@ test("news is approved content only and about uses the official identity", async
     await expect(page.getByText(/Plain text is escaped/)).toContainText(
       "<script>",
     );
-    expect((await page.goto("/news/private-announcement"))?.status()).toBe(404);
+    expect((await page.goto("/docs/news/private-announcement"))?.status()).toBe(404);
   } else
     await expect(
       page.getByText("No announcements yet", { exact: true }),
@@ -123,7 +123,7 @@ test("Privacy and About share one explicit osu! contact without publishing the a
       (cookie) => !isAutomaticPreferenceCookie(cookie),
     ),
   ).toEqual([]);
-  await page.goto("/about");
+  await page.goto("/docs/about");
   await expect(
     page.getByRole("link", {
       name: "Contact OCLR Admin on osu!",

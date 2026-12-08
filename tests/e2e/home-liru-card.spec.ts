@@ -83,7 +83,7 @@ test.describe("with a mouse", () => {
     );
     expect(await cardShown(page)).toBe(true);
     await page.mouse.click(arrow.x, arrow.y);
-    await expect(page).toHaveURL(/\/wiki\/liru$/);
+    await expect(page).toHaveURL(/\/amusement\/liru$/);
   });
 
   test("leaving closes the card after a short delay", async ({ page }) => {
@@ -144,7 +144,7 @@ test.describe("with a mouse", () => {
     ).toBe(false);
     await page.locator(".home-liru-link").focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/wiki\/liru$/);
+    await expect(page).toHaveURL(/\/amusement\/liru$/);
   });
 
   test("the card keeps clear of the logo, the entries and Liru's face", async ({
@@ -181,7 +181,7 @@ test.describe("with a mouse", () => {
     await page.goto("/");
     await expect(page.locator(card)).toBeHidden();
     await page.locator(".home-liru-link").click();
-    await expect(page).toHaveURL(/\/wiki\/liru$/);
+    await expect(page).toHaveURL(/\/amusement\/liru$/);
   });
 
   test("reduced motion shows the card in place without movement", async ({
@@ -250,7 +250,7 @@ test.describe("on a touch screen", () => {
       }),
     ).toEqual(["none", "rgba(0, 0, 0, 0)", "none"]);
     await page.locator(".home-liru-ask-card").tap();
-    await expect(page).toHaveURL(/\/wiki\/liru$/);
+    await expect(page).toHaveURL(/\/amusement\/liru$/);
   });
 
   test("a tap elsewhere closes the question", async ({ page }) => {

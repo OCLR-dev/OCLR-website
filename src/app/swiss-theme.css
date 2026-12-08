@@ -195,7 +195,12 @@ html[data-appearance="swiss-minimal"]
 html[data-appearance="swiss-minimal"] .themed-site .site-header {
   border-bottom: 1px solid var(--site-foreground);
 }
-html[data-appearance="swiss-minimal"] .themed-site .main-nav > a[aria-current] {
+html[data-appearance="swiss-minimal"] .themed-site .main-nav > a[aria-current],
+html[data-appearance="swiss-minimal"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a[aria-current] {
   color: var(--site-foreground);
   border-color: var(--site-foreground);
 }

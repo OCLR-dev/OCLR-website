@@ -36,7 +36,7 @@ async function Issue271Page() {
               </div>
               <div>
                 <h2>
-                  <Link className="news-headline" href={`/news/${a.slug}`}>
+                  <Link className="news-headline" href={`/docs/news/${a.slug}`}>
                     {a.title}
                   </Link>
                 </h2>

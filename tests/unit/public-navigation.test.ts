@@ -70,8 +70,14 @@ describe("public edition navigation", () => {
 describe("public route context", () => {
   it.each([
     "/",
-    "/news",
-    "/about",
+    "/docs",
+    "/docs/news",
+    "/docs/article",
+    "/docs/about",
+    "/amusement",
+    "/amusement/liru",
+    "/amusement/gallery",
+    "/ranking/dominance",
     "/privacy",
     "/tournaments",
     "/players/123",

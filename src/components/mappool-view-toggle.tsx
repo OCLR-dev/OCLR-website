@@ -80,7 +80,9 @@ export function useMappoolView(poolId: string): View {
   const compact = new URLSearchParams(search).get("compact");
   // Keep existing shared links readable; new links use the query parameter.
   return compact === "true" ||
-    (compact === null && hash === mappoolFragment(poolId, "compact"))
+    (compact === null &&
+      (hash === mappoolFragment(poolId, "compact") ||
+        hash.endsWith("/compact")))
     ? "compact"
     : "cards";
 }
@@ -115,31 +117,58 @@ export function selectMappool(reference: string, view: View) {
   selectLocation(url);
 }
 
+/** Switch the view without changing the selected pool. */
+export function selectMappoolView(view: View) {
+  const url = new URL(window.location.href);
+  if (view === "compact") {
+    url.searchParams.set("compact", "true");
+  } else {
+    url.searchParams.delete("compact");
+    if (url.hash.endsWith("/compact"))
+      url.hash = url.hash.slice(0, -"/compact".length);
+  }
+  selectLocation(url);
+}
+
 export function MappoolViewToggle({
   poolReference,
   name,
   view,
+  className,
+  plain = false,
+  highlightActive = false,
 }: {
-  poolReference: string;
+  poolReference?: string;
   name: string;
   view: View;
+  className?: string;
+  /** Skip the map-specific theme scope so the control matches the leaderboard. */
+  plain?: boolean;
+  /** Use the primary button material for the selected view. */
+  highlightActive?: boolean;
 }) {
   const tr = useAppTranslations();
 
   return (
     <div
-      className={`event-pills map-view-control ${styles.viewControl}`}
+      className={`event-pills mappool-view-toggle${plain ? "" : " map-view-control"} ${styles.viewControl} ${className ?? ""}`}
       role="group"
       aria-label={tr("{value0}: map view", { value0: name })}
     >
       {views.map((value) => {
         return (
           <button
-            className="secondary"
+            className={
+              highlightActive && view === value ? undefined : "secondary"
+            }
             key={value}
             type="button"
             aria-pressed={view === value}
-            onClick={() => selectMappool(poolReference, value)}
+            onClick={() =>
+              poolReference
+                ? selectMappool(poolReference, value)
+                : selectMappoolView(value)
+            }
           >
             <svg
               width="16"
@@ -161,5 +190,20 @@ export function MappoolViewToggle({
         );
       })}
     </div>
+  );
+}
+
+/** Heading-level switch for pages whose pool is resolved from the address. */
+export function MappoolPageViewToggle() {
+  const tr = useAppTranslations();
+  const view = useMappoolView("");
+  return (
+    <MappoolViewToggle
+      plain
+      highlightActive
+      className={styles.headingView}
+      name={tr("Mappools")}
+      view={view}
+    />
   );
 }

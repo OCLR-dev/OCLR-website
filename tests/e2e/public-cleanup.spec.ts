@@ -54,7 +54,7 @@ test.describe("concise public tournament surfaces", () => {
     }
     await expect(page.locator("footer a")).toHaveCount(3);
     await expect(page.locator("footer button, footer nav")).toHaveCount(0);
-    await page.goto("/about");
+    await page.goto("/docs/about");
     await page
       .getByRole("link", { name: "privacy notice", exact: true })
       .click();
@@ -234,7 +234,7 @@ test.describe("concise public tournament surfaces", () => {
     await expect(page.locator(".edition-card")).toContainText(
       "Approved event-specific details.",
     );
-    await page.goto("/news");
+    await page.goto("/docs/news");
     await expect(page.locator(".page-heading p")).toHaveCount(0);
     await expectWorkflowFits(page);
     expect(

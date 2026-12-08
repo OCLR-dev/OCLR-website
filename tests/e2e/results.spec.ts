@@ -290,7 +290,7 @@ test.describe("private referee review and Admin publication", () => {
         ),
       ).toBe(true);
       const publicPage = await guest.newPage();
-      await publicPage.goto("/news");
+      await publicPage.goto("/docs/news");
       await publicPage
         .getByRole("link", {
           name: /Result published: Synthetic Reviewed Fixture/,

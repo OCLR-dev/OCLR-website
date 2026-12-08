@@ -15,7 +15,6 @@ import {
   tournamentStageView,
 } from "@/lib/tournament-stages";
 import { tournamentTimeline } from "@/lib/tournament-timeline";
-import { wikiHref } from "@/lib/wiki-articles";
 import { RefreshAt } from "@/components/refresh-at";
 import type { CSSProperties } from "react";
 import "./home.css";
@@ -411,7 +410,7 @@ async function HomeContent() {
                  * touch screens. */}
                 <Link
                   className="home-liru-hit home-liru-link"
-                  href={wikiHref("liru")}
+                  href="/amusement/liru"
                   aria-label={tr("View Liru's character sheet")}
                 />
                 <button
@@ -424,7 +423,7 @@ async function HomeContent() {
             </div>
             <Link
               className="home-liru-card"
-              href={wikiHref("liru")}
+              href="/amusement/liru"
               tabIndex={-1}
               aria-hidden="true"
             >
@@ -444,7 +443,7 @@ async function HomeContent() {
           </div>
         </div>
         <div id="home-liru-ask" popover="auto" className="home-liru-ask">
-          <Link href={wikiHref("liru")} className="home-liru-ask-card">
+          <Link href="/amusement/liru" className="home-liru-ask-card">
             <LiruBubble
               label={tr("Go to Liru's character page?")}
               action={`${tr("Go")} →`}

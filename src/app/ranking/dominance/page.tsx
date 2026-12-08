@@ -27,7 +27,7 @@ async function DominanceContent({
       }
     }
     const search = params.toString();
-    redirect(`/dominance${search ? `?${search}` : ""}`);
+    redirect(`/ranking/dominance${search ? `?${search}` : ""}`);
   }
   const editions = await frontendTournaments();
   if (

@@ -43,7 +43,7 @@ test("header tournaments is one direct link with no chooser fetch", async ({
       );
       for (const width of isMobile ? [320, 390] : [768, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        for (const route of ["/", "/news", "/about", "/tournaments/test-cup"]) {
+        for (const route of ["/", "/docs/news", "/docs/about", "/tournaments/test-cup"]) {
           await page.goto(route);
           if (width <= 950) await page.locator(".menu-toggle").click();
           const link = page.locator(

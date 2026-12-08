@@ -81,6 +81,7 @@ import { DraftResultsExplorer } from "./draft-results-explorer";
 import { RulesHandbook } from "./rules-handbook";
 import { RulesSection } from "./rules-section";
 import { PageHeading } from "./ui";
+import { MappoolPageViewToggle } from "./mappool-view-toggle";
 
 // Archive team IDs are the organizer's draft letters (team-a, team-b, ...).
 function archiveTeamsInOrder(archive: HistoricalArchive) {
@@ -1260,7 +1261,11 @@ async function HistoricalArchiveContent({
     <div
       className={`historical-archive stack${section === "mappools" || section === "pool" ? " archive-pool-page" : ""}${section === "overview" ? " archive-overview-page" : ""}`}
     >
-      <PageHeading eyebrow={tr("Historical archive")} title={title}>
+      <PageHeading
+        eyebrow={tr("Historical archive")}
+        title={title}
+        info={section === "mappools" ? <MappoolPageViewToggle /> : undefined}
+      >
         {section === "overview"
           ? historicalOverviewSummary(edition.summary, tr)
           : undefined}

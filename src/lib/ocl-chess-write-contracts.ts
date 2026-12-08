@@ -15,7 +15,7 @@ const canvas = {
     "Current canvas and the caller's cooldown and permissions.",
   successHeaders: { "Cache-Control": z.literal("no-store") },
   response: chessStateSchema.extend({ id: z.literal(1) }),
-  consumers: ["src/app/games/ocl-chess/workspace.tsx"],
+  consumers: ["src/app/amusement/chess/workspace.tsx"],
 } as const;
 const errors = {
   400: "Invalid canvas command.",

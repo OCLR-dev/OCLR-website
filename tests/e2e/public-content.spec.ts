@@ -70,7 +70,7 @@ test.describe("derived public content", () => {
         "PRIVATE_EDITION_NEWS",
       );
       await expectWorkflowFits(page);
-      await page.goto("/news");
+      await page.goto("/docs/news");
       await expect(page.locator(".news-list")).not.toContainText(/[→↗]/);
       await expect(page.locator(".news-list")).toContainText("(UTC+8)");
       await expect(page.locator(".news-list")).not.toContainText("Asia/Taipei");
@@ -92,7 +92,7 @@ test.describe("derived public content", () => {
         .getByRole("link", { name: "View Synthetic Season 12", exact: true })
         .click();
       await expect(page).toHaveURL(/\/tournaments\/test-cup\/schedule$/);
-      await page.goto("/news");
+      await page.goto("/docs/news");
       await page
         .getByRole("link", { name: /Scheduled: Past planned final/ })
         .click();
@@ -111,7 +111,7 @@ test.describe("derived public content", () => {
         [],
         true,
       ).find((i) => i.kind === "schedule")!.slug;
-      expect((await page.goto(`/news/${privateSlug}`))?.status()).toBe(404);
+      expect((await page.goto(`/docs/news/${privateSlug}`))?.status()).toBe(404);
       await db()
         .update(editionState)
         .set({
@@ -121,7 +121,7 @@ test.describe("derived public content", () => {
           },
         })
         .where(eq(editionState.slug, published.slug));
-      await page.goto("/news");
+      await page.goto("/docs/news");
       await expect(
         page.getByRole("link", { name: /Scheduled: Updated plan/ }),
       ).toBeVisible();
@@ -143,7 +143,7 @@ test.describe("derived public content", () => {
       await expect(
         page.getByText("The next edition has not been announced yet."),
       ).toBeVisible();
-      await page.goto("/news");
+      await page.goto("/docs/news");
       await expect(
         page.getByText("Synthetic Season 12", { exact: false }),
       ).toHaveCount(0);

@@ -211,7 +211,6 @@ export function wikiArticles(tr: AppTranslator): WikiArticle[] {
         href: "https://www.bilibili.com/opus/640958207556059142",
       },
     },
-    liruArticle(tr),
   ];
 }
 
@@ -231,16 +230,16 @@ function liruStickerFiles(id: string, format: "png" | "webp"): WikiText {
   ]);
 }
 
-function liruArticle(tr: AppTranslator): WikiArticle {
+export function mascotArticle(tr: AppTranslator): WikiArticle {
   return {
     slug: "liru",
-    title: tr("Liru (LR-chan): the OCLR mascot"),
+    title: tr("Mascot"),
     category: tr("Community"),
     intro: tr(
       "Liru (LR-chan) is the official mascot of osu! Chinese League Rookie (OCLR), in the spirit of pippi and the other osu! mode mascots. Her design began as a community proposal by {designer}.",
       { designer: LIRU_DESIGNER },
     ),
-    related: { href: "/gallery", title: tr("Liru Gallery") },
+    related: { href: "/amusement/gallery", title: tr("Liru Gallery") },
     sections: [
       {
         id: "profile",
@@ -2575,5 +2574,7 @@ export function liruGallery(tr: AppTranslator): {
 }
 
 export function wikiHref(slug: string) {
-  return slug === "introduction" ? "/wiki" : `/wiki/${slug}`;
+  return slug === "introduction"
+    ? "/docs/article"
+    : `/docs/article/${slug}`;
 }

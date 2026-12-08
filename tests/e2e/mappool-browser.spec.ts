@@ -99,12 +99,13 @@ test.describe("anonymous inline mappool browser", () => {
       ),
     ).toEqual([]);
     await page.goto(index);
+    const singlePool = page.getByRole("tablist", {
+      name: "Mappools",
+      exact: true,
+    });
     await expect(
-      page.getByRole("heading", { name: "Opening pool", exact: true }),
+      singlePool.getByRole("tab", { name: "Opening pool", exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("tablist", { name: "Mappools", exact: true }),
-    ).toHaveCount(0);
     await page
       .getByRole("button", { name: "Compact table", exact: true })
       .click();
@@ -148,11 +149,11 @@ test.describe("anonymous inline mappool browser", () => {
     await page.reload();
     const tabs = page.getByRole("tablist", { name: "Mappools", exact: true });
     expect(await tabs.getByRole("tab").allTextContents()).toEqual([
-      "Opening pool · 6",
-      "Supplement pool · 2",
-      "Second round pool · 1",
-      "Later pool · 1",
-      "Final pool · 2",
+      "Opening pool",
+      "Supplement pool",
+      "Second round pool",
+      "Later pool",
+      "Final pool",
     ]);
     await expect(page.locator(".mappool-browse")).toHaveCount(1);
     expect(await page.content()).not.toMatch(/PRIVATE_ROUND|PRIVATE_POOL/);

@@ -34,7 +34,7 @@ async function Issue271Page({ params }: { params: Promise<{ slug: string }> }) {
   if (!item) notFound();
   return (
     <article className="container page prose">
-      <Link href="/news" className="context-link">
+      <Link href="/docs/news" className="context-link">
         {tr("← All announcements")}
       </Link>
       <div className="spaced">

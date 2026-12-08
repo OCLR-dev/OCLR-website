@@ -156,7 +156,8 @@ html[data-appearance="nebula-bloom"]
   html[data-appearance="nebula-bloom"] .themed-site .page-heading {
     animation: nebula-enter 180ms ease-out both;
   }
-  html[data-appearance="nebula-bloom"] .themed-site .main-nav > a {
+  html[data-appearance="nebula-bloom"] .themed-site .main-nav > a,
+  html[data-appearance="nebula-bloom"] .themed-site .main-nav > .nav-item > a {
     transition:
       color 140ms ease,
       border-color 140ms ease;

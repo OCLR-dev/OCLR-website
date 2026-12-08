@@ -217,7 +217,8 @@ html[data-appearance="frutiger-aero"] .themed-site .main-nav {
 }
 /* Comfortable horizontal capsules: equal height, real side padding and no
  * layout jump when the selected state adds its border/background. */
-html[data-appearance="frutiger-aero"] .themed-site .main-nav > a {
+html[data-appearance="frutiger-aero"] .themed-site .main-nav > a,
+html[data-appearance="frutiger-aero"] .themed-site .main-nav > .nav-item > a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -228,12 +229,22 @@ html[data-appearance="frutiger-aero"] .themed-site .main-nav > a {
   color: var(--site-secondary-text);
   line-height: 1.2;
 }
-html[data-appearance="frutiger-aero"] .themed-site .main-nav > a:hover {
+html[data-appearance="frutiger-aero"] .themed-site .main-nav > a:hover,
+html[data-appearance="frutiger-aero"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a:hover {
   border-color: var(--site-control-border);
   background: var(--site-surface);
   color: var(--site-accent-strong);
 }
-html[data-appearance="frutiger-aero"] .themed-site .main-nav > a[aria-current] {
+html[data-appearance="frutiger-aero"] .themed-site .main-nav > a[aria-current],
+html[data-appearance="frutiger-aero"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a[aria-current] {
   border-color: var(--site-accent);
   background: var(--site-selection);
   color: var(--site-accent-strong);
@@ -248,7 +259,8 @@ html[data-appearance="frutiger-aero"] .themed-site .main-nav > a[aria-current] {
   html[data-appearance="frutiger-aero"] .themed-site .main-nav {
     gap: 0.1rem;
   }
-  html[data-appearance="frutiger-aero"] .themed-site .main-nav > a {
+  html[data-appearance="frutiger-aero"] .themed-site .main-nav > a,
+  html[data-appearance="frutiger-aero"] .themed-site .main-nav > .nav-item > a {
     padding-inline: 0.4rem;
   }
 }
@@ -375,7 +387,8 @@ html[data-appearance="frutiger-aero"] .themed-site .account-dropdown {
     background: var(--site-surface);
     box-shadow: 0 28px 44px -28px var(--site-dialog-shadow);
   }
-  html[data-appearance="frutiger-aero"] .themed-site .main-nav > a {
+  html[data-appearance="frutiger-aero"] .themed-site .main-nav > a,
+  html[data-appearance="frutiger-aero"] .themed-site .main-nav > .nav-item > a {
     justify-content: flex-start;
     padding-inline: 1rem;
     border: 1px solid transparent;
@@ -1047,7 +1060,13 @@ html[data-appearance="frutiger-aero"] .themed-site .notice {
   }
   html[data-appearance="frutiger-aero"]
     .themed-site
-    :is(.main-nav > a[aria-current], .event-pills [aria-pressed="true"]) {
+    :is(.main-nav > a[aria-current], .event-pills [aria-pressed="true"]),
+  html[data-appearance="frutiger-aero"]
+    .themed-site
+    :is(
+      .main-nav > .nav-item > a[aria-current],
+      .event-pills [aria-pressed="true"]
+    ) {
     background: Highlight;
     color: HighlightText;
   }

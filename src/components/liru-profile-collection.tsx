@@ -35,7 +35,7 @@ export function LiruProfileCollection({
         cards.map(({ figure, count }) => ({ rarity: figure.rarity, count })),
       )}
       action={
-        <Link href="/gallery" className={styles.drawLink}>
+        <Link href="/amusement/gallery" className={styles.drawLink}>
           {tr("Liru daily draw")} <span aria-hidden="true">↗</span>
         </Link>
       }

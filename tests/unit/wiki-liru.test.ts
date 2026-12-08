@@ -5,7 +5,11 @@ import en from "../../messages/en";
 import hans from "../../messages/zh-Hans";
 import hant from "../../messages/zh-Hant";
 import { appTranslator } from "../../src/i18n/translate";
-import { liruGallery, wikiArticles } from "../../src/lib/wiki-articles";
+import {
+  liruGallery,
+  mascotArticle,
+  wikiArticles,
+} from "../../src/lib/wiki-articles";
 
 // WebP canvas size from the VP8X/VP8L/VP8 header, so declared figure sizes cannot drift from the files.
 function webpSize(path: string) {
@@ -44,7 +48,7 @@ describe("Liru Wiki article (#334, #442, #536)", () => {
         (key, values) => native(key as keyof typeof catalog.ui, values),
         locale,
       );
-      const article = wikiArticles(tr).find((item) => item.slug === "liru")!;
+      const article = mascotArticle(tr);
       expect(article).toBeDefined();
       expect(article.sections.map((section) => section.id)).toEqual([
         "profile",
@@ -130,12 +134,17 @@ it("links the Liru gallery and keeps retired portraits available for collections
     "en",
   );
   const articles = wikiArticles(tr);
-  const profile = articles.find((article) => article.slug === "liru")!;
+  const profile = mascotArticle(tr);
   const gallery = liruGallery(tr);
   expect(articles.some((article) => article.slug === "liru-gallery")).toBe(
     false,
   );
-  expect(profile.related).toEqual({ href: "/gallery", title: gallery.title });
+  expect(articles.some((article) => article.slug === "liru")).toBe(false);
+  expect(profile.slug).toBe("liru");
+  expect(profile.related).toEqual({
+    href: "/amusement/gallery",
+    title: gallery.title,
+  });
   expect(gallery.gallery).toHaveLength(314);
   const active = new Set(gallery.gallery.map(({ src }) => src));
   expect(active.size).toBe(314);
@@ -220,9 +229,9 @@ describe("Liru sticker pack (#536)", () => {
       (key, values) => native(key as keyof typeof en.ui, values),
       "en",
     );
-    const rows = wikiArticles(tr)
-      .find((article) => article.slug === "liru")!
-      .sections.find((section) => section.id === "stickers")!.table!.rows;
+    const rows = mascotArticle(tr).sections.find(
+      (section) => section.id === "stickers",
+    )!.table!.rows;
     const hrefs = (cell: (typeof rows)[number][number]) =>
       typeof cell === "string"
         ? []

@@ -58,7 +58,7 @@
 .context {
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   color: var(--site-muted);
   font-size: var(--text-support);
 }
@@ -79,12 +79,42 @@
   overflow-wrap: anywhere;
 }
 
-.singleName {
-  margin: 0;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--site-border);
-  font-size: var(--text-body);
-  overflow-wrap: anywhere;
+/* The cards/compact switch sits on the page title row and follows the ranking
+   leaderboard heading toggle. */
+.heading :global(.page-heading) {
+  margin-bottom: 0.5rem;
+  padding-bottom: 0;
+}
+
+.heading :global(.page-heading h1) {
+  margin-bottom: 0;
+}
+
+.stageSwitch.stageSwitch {
+  margin-bottom: 0.75rem;
+}
+
+.heading :global(.page-heading-title) {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.headingView {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+@media (max-width: 640px) {
+  .headingView {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .headingView button {
+    flex: 1;
+  }
 }
 
 .context .poolMeta {
@@ -110,7 +140,7 @@
 }
 
 .browse {
-  padding-top: 0.5rem;
+  padding-top: 0;
 }
 
 .browse .summary {
@@ -134,7 +164,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(9rem, auto) auto;
   align-items: center;
   gap: 0.65rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .browse .toolbar > * {
@@ -193,7 +223,7 @@
     font-size: var(--text-support);
   }
 
-  .viewControl svg {
+  .browse .viewControl svg {
     display: none;
   }
 }

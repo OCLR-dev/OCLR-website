@@ -17,7 +17,7 @@ import {
 import { mappoolReviewShareHref } from "@/lib/mappool-deep-link";
 import { MapCardBand } from "./map-card-band";
 import { MappoolView, type CompactMappoolSort } from "./mappool-view";
-import { MappoolViewToggle, useMappoolView } from "./mappool-view-toggle";
+import { useMappoolView } from "./mappool-view-toggle";
 import {
   MappoolReviewButton,
   MappoolReviewPanel,
@@ -40,7 +40,6 @@ type Entry = Pool["entries"][number];
 
 export function MappoolBrowser({
   pool,
-  poolReference = pool.id,
   slug,
   replays,
   reviewViewer,
@@ -50,7 +49,6 @@ export function MappoolBrowser({
   openReviewInitially = false,
 }: {
   pool: Pool;
-  poolReference?: string;
   slug: string;
   replays?: PublicMappoolReplays;
   reviewViewer?: MappoolReviewViewer;
@@ -276,11 +274,6 @@ export function MappoolBrowser({
             <option value="stars">{tr("SR")}</option>
           </select>
         </label>
-        <MappoolViewToggle
-          poolReference={poolReference}
-          name={pool.name}
-          view={view}
-        />
       </div>
       <div className="map-browse-settings">
         <div className={styles.modTabs}>

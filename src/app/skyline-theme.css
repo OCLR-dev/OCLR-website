@@ -181,7 +181,13 @@ html[data-appearance="skyline-pop"]
 }
 html[data-appearance="skyline-pop"]
   .themed-site
-  :is(.main-nav > a[aria-current], .tournament-navigation a[aria-current]) {
+  :is(.main-nav > a[aria-current], .tournament-navigation a[aria-current]),
+html[data-appearance="skyline-pop"]
+  .themed-site
+  :is(
+    .main-nav > .nav-item > a[aria-current],
+    .tournament-navigation a[aria-current]
+  ) {
   box-shadow: inset 0 -2px 0 var(--site-accent);
 }
 html[data-appearance="skyline-pop"]
@@ -273,7 +279,12 @@ html[data-appearance="skyline-pop"]
     outline: 2px solid Highlight;
     outline-offset: -3px;
   }
-  html[data-appearance="skyline-pop"] .themed-site .main-nav > a[aria-current] {
+  html[data-appearance="skyline-pop"] .themed-site .main-nav > a[aria-current],
+  html[data-appearance="skyline-pop"]
+    .themed-site
+    .main-nav
+    > .nav-item
+    > a[aria-current] {
     outline: 2px solid Highlight;
     outline-offset: -3px;
   }

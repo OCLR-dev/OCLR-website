@@ -100,7 +100,7 @@ test.describe("compact About organizer cards", () => {
     test.setTimeout(120000);
     for (const count of [0, 1, 3, 24]) {
       await roster(count);
-      await page.goto("/about");
+      await page.goto("/docs/about");
       await expect(page.locator(".public-staff-list > li")).toHaveCount(
         count ? count + 2 : 0,
       );
@@ -144,7 +144,7 @@ test.describe("compact About organizer cards", () => {
     );
     for (const width of isMobile ? [320, 390] : [768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/about");
+      await page.goto("/docs/about");
       const g = await page.evaluate(() => {
         const rect = (selector: string) =>
           document.querySelector(selector)!.getBoundingClientRect().toJSON();
