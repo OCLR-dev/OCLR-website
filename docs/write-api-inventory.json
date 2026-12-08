@@ -451,6 +451,7 @@
           "entry_remove",
           "entry_refresh",
           "entry_suggester_set",
+          "entry_skillsets_set",
           "reorder"
         ],
         "consumers": [

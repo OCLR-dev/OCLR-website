@@ -3469,33 +3469,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   overflow-wrap: anywhere;
 }
 
-/* #2164 Backup Chips & Direct-Add Split Button on Slot Cards */
-.themed-site.private-site .mappool-workbench button.mappool-backup-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  min-height: 20px;
-  padding: 0 0.46rem;
-  border-radius: 6px;
-  border: 1px solid var(--mp-bk-bd);
-  background: var(--mp-bk-bg);
-  color: var(--mp-bk-fg);
-  font-size: 0.69rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  box-shadow: none;
-  transform: none;
-  white-space: nowrap;
-}
-
-.themed-site.private-site
-  .mappool-workbench
-  button.mappool-backup-chip:is(:hover, :focus-visible) {
-  border-color: var(--site-accent);
-  background: var(--site-tint);
-  transform: none;
-}
-
+/* #2164 Direct-Add Backup Split Button on Slot Cards */
 .mappool-backup-split {
   display: inline-flex;
   align-items: stretch;

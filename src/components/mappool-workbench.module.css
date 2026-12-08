@@ -1010,7 +1010,8 @@
 }
 
 .inlineSkillChip,
-.workbench.workbench.workbench.workbench button.inlineSkillMore {
+.inlineSkillsets.inlineSkillsets.inlineSkillsets.inlineSkillsets
+  button.inlineSkillMore {
   display: inline-flex;
   align-items: center;
   padding: 0.04rem 0.4rem;
@@ -1023,7 +1024,8 @@
   white-space: nowrap;
 }
 
-.workbench.workbench.workbench.workbench button.inlineSkillMore {
+.inlineSkillsets.inlineSkillsets.inlineSkillsets.inlineSkillsets
+  button.inlineSkillMore {
   justify-content: center;
   min-inline-size: 24px;
   min-block-size: 24px;
@@ -1034,18 +1036,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-.workbench.workbench.workbench.workbench
+.inlineSkillsets.inlineSkillsets.inlineSkillsets.inlineSkillsets
   button.inlineSkillMore:is(:hover, [aria-expanded="true"]) {
   border-color: var(--site-accent);
   background: var(--site-tint);
 }
 
-.workbench.workbench.workbench.workbench button.inlineSkillMore:focus-visible {
+.inlineSkillsets.inlineSkillsets.inlineSkillsets.inlineSkillsets
+  button.inlineSkillMore:focus-visible {
   outline: 2px solid var(--site-accent);
   outline-offset: 2px;
 }
 
-.workbench.workbench.workbench.workbench button.inlineSkillEdit {
+.inlineSkillsets.inlineSkillsets.inlineSkillsets.inlineSkillsets
+  button.inlineSkillEdit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1065,7 +1069,7 @@
   white-space: nowrap;
 }
 
-.workbench.workbench.workbench.workbench
+.inlineSkillsets.inlineSkillsets.inlineSkillsets.inlineSkillsets
   button.inlineSkillEdit:is(:hover, :focus-visible) {
   border-color: var(--site-accent);
   background: var(--site-tint);

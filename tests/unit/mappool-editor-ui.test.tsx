@@ -23,6 +23,7 @@ import {
   buildWorkbenchImportPlan,
   filterWorkbenchCandidates,
 } from "../../src/components/mappool-workbench-import";
+import { resolveMappoolEntrySkillsets } from "../../src/lib/mappool-entry-skillsets";
 import type { MappoolWorkspace } from "../../src/lib/mappool-reads";
 import type { SelectionWorkspace } from "../../src/lib/mappool-workbench-reads";
 
@@ -759,6 +760,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("Map comments appear once a beatmap is added.");
     expect(html).toContain("Backups (1)");
     expect(html).toContain("mappool-backup-split");
+    expect(html).not.toContain("mappool-backup-chip");
     expect(html).toContain('aria-label="Add backup BID to NM2"');
   });
 
@@ -1070,5 +1072,142 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(replayBlockedHtml).toContain(
       "Remove replay attachments from this draft mappool before deleting it.",
     );
+  });
+
+  it("renders inline workbench skillset tags in the middle of beatmap cards without duplicate middle backup tags", () => {
+    const nm1Key = slotDiscussionKey("p-gs-1", "NM", 1);
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={baseData}
+          slotBackups={{
+            writable: true,
+            beatmapIds: { [nm1Key]: [4512389] },
+          }}
+          entrySkillsets={{
+            writable: true,
+            byEntry: {
+              "e-nm1": {
+                tags: ["jump", "stream", "tech", "high-ar"],
+                version: 2,
+              },
+              "e-hr1": {
+                tags: [],
+                version: 0,
+              },
+            },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).not.toContain("mappool-backup-chip");
+    expect(html).toContain("mappool-backup-split");
+    expect(html).toContain("Backups (1)");
+    expect(html).toContain('aria-label="Skillset Tags"');
+    expect(html).toContain("Jump");
+    expect(html).toContain("Stream");
+    expect(html).toContain("Tech");
+    expect(html).toContain("+1");
+    expect(html).toContain("Edit tags");
+
+    const readOnlyHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor
+          slug="s11"
+          data={baseData}
+          readOnlyMaps
+          entrySkillsets={{
+            writable: false,
+            byEntry: {
+              "e-nm1": { tags: ["jump"], version: 1 },
+              "e-hr1": { tags: [], version: 0 },
+            },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(readOnlyHtml).toContain("Jump");
+    expect(readOnlyHtml).not.toContain("Edit tags");
+  });
+
+  it("resolves mappool entry skillsets with explicit overrides and workbench inheritance", () => {
+    const resolved = resolveMappoolEntrySkillsets({
+      entries: [
+        { id: "e-explicit-empty", beatmapId: 1001, category: "NM" },
+        { id: "e-explicit-tags", beatmapId: 1002, category: "HD" },
+        { id: "e-linked-candidate", beatmapId: 1003, category: "HR" },
+        { id: "e-same-cat", beatmapId: 1004, category: "DT" },
+        { id: "e-unassigned-fallback", beatmapId: 1005, category: "FM" },
+        { id: "e-none", beatmapId: 1006, category: "TB" },
+      ],
+      saved: [
+        { entryId: "e-explicit-empty", skillsetTags: [], skillsetVersion: 3 },
+        {
+          entryId: "e-explicit-tags",
+          skillsetTags: ["tech", "jump"],
+          skillsetVersion: 2,
+        },
+      ],
+      suggesters: [{ entryId: "e-linked-candidate", candidateId: "cand-linked" }],
+      candidates: [
+        {
+          id: "cand-1001",
+          beatmapId: 1001,
+          category: "NM",
+          skillsetTags: ["stream"],
+        },
+        {
+          id: "cand-linked",
+          beatmapId: 1003,
+          category: "unassigned",
+          skillsetTags: ["precision", "snap-aim"],
+        },
+        {
+          id: "cand-1003-hr",
+          beatmapId: 1003,
+          category: "HR",
+          skillsetTags: ["burst"],
+        },
+        {
+          id: "cand-1004-unassigned",
+          beatmapId: 1004,
+          category: "unassigned",
+          skillsetTags: ["low-ar"],
+        },
+        {
+          id: "cand-1004-dt",
+          beatmapId: 1004,
+          category: "DT",
+          skillsetTags: ["speed", "high-ar"],
+        },
+        {
+          id: "cand-1005-unassigned",
+          beatmapId: 1005,
+          category: "unassigned",
+          skillsetTags: ["hybrid"],
+        },
+      ],
+    });
+
+    expect(resolved["e-explicit-empty"]).toEqual({ tags: [], version: 3 });
+    expect(resolved["e-explicit-tags"]).toEqual({
+      tags: ["jump", "tech"],
+      version: 2,
+    });
+    expect(resolved["e-linked-candidate"]).toEqual({
+      tags: ["snap-aim", "precision"],
+      version: 0,
+    });
+    expect(resolved["e-same-cat"]).toEqual({
+      tags: ["speed", "high-ar"],
+      version: 0,
+    });
+    expect(resolved["e-unassigned-fallback"]).toEqual({
+      tags: ["hybrid"],
+      version: 0,
+    });
+    expect(resolved["e-none"]).toEqual({ tags: [], version: 0 });
   });
 });

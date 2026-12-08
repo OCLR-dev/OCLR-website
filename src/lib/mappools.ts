@@ -4,6 +4,7 @@ import {
   fixtures,
   mappoolEntries,
   mappoolBeatmapCache,
+  mappoolEntrySkillsets,
   mappoolEntrySuggesters,
   mappoolEvents,
   mappoolReplays,
@@ -40,6 +41,7 @@ import {
   type BeatmapSnapshot,
 } from "./mappool-model";
 import { mappoolWorkspace, type MappoolWorkspace } from "./mappool-reads";
+import { setMappoolEntrySkillsets } from "./mappool-entry-skillsets";
 import { setMappoolEntrySuggester } from "./mappool-suggesters";
 import {
   changeMappoolWrite,
@@ -807,6 +809,10 @@ export async function mappoolCommand(
         await setMappoolEntrySuggester(tx, actor, slug, c);
         return;
       }
+      if (c.action === "entry_skillsets_set") {
+        await setMappoolEntrySkillsets(tx, actor, slug, c);
+        return;
+      }
       const entries = await tx
         .select()
         .from(mappoolEntries)
@@ -1117,6 +1123,9 @@ export async function mappoolCommand(
               await tx
                 .delete(mappoolEntrySuggesters)
                 .where(eq(mappoolEntrySuggesters.entryId, entry.id));
+              await tx
+                .delete(mappoolEntrySkillsets)
+                .where(eq(mappoolEntrySkillsets.entryId, entry.id));
               await tx
                 .delete(mappoolBeatmapCache)
                 .where(eq(mappoolBeatmapCache.entryId, entry.id));

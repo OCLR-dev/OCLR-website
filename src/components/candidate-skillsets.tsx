@@ -29,15 +29,22 @@ export function CandidateSkillsets({
   url,
   writable,
   inline = false,
+  buildPayload,
+  onSaved,
   onChange,
 }: {
-  candidateId: string;
+  candidateId?: string;
   title: string;
   tags: SkillsetTag[];
   version: number;
   url: string;
   writable: boolean;
   inline?: boolean;
+  buildPayload?: (
+    tags: SkillsetTag[],
+    expectedVersion: number,
+  ) => Record<string, unknown>;
+  onSaved?: (tags: SkillsetTag[]) => void;
   onChange: () => Promise<void>;
 }) {
   const tr = useAppTranslations();
@@ -70,16 +77,20 @@ export function CandidateSkillsets({
     setBusy(true);
     setError("");
     let saved = false;
+    const nextTags = canonicalSkillsets(draft);
+    const payload = buildPayload
+      ? buildPayload(nextTags, expectedVersion)
+      : {
+          action: "skillsets",
+          candidateId,
+          tags: nextTags,
+          expectedVersion,
+        };
     try {
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "skillsets",
-          candidateId,
-          tags: canonicalSkillsets(draft),
-          expectedVersion,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
@@ -93,6 +104,7 @@ export function CandidateSkillsets({
       // offer another save against the now-stale version.
       saved = true;
       setOpen(false);
+      onSaved?.(nextTags);
       await onChange();
     } catch (e) {
       setError(
@@ -152,6 +164,7 @@ export function CandidateSkillsets({
         close();
       }}
       onClick={(e) => {
+        e.stopPropagation();
         if (e.target !== dialog.current) return;
         const box = dialog.current.getBoundingClientRect();
         if (
@@ -437,7 +450,10 @@ export function CandidateSkillsets({
             aria-expanded={expanded}
             aria-label={toggleLabel}
             title={toggleLabel}
-            onClick={() => setExpanded((value) => !value)}
+            onClick={(event) => {
+              event.stopPropagation();
+              setExpanded((value) => !value);
+            }}
           >
             {expanded ? "−" : `+${hiddenTags.length}`}
           </button>
@@ -455,7 +471,10 @@ export function CandidateSkillsets({
             ref={trigger}
             aria-label={tr("Edit tags")}
             title={tr("Edit tags")}
-            onClick={openEditor}
+            onClick={(event) => {
+              event.stopPropagation();
+              openEditor();
+            }}
             disabled={busy}
           >
             {"+ "}

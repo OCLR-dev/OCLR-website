@@ -26,8 +26,12 @@ import {
   type ReactNode,
 } from "react";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
+import type { MappoolEntrySkillsetEditorData } from "@/lib/mappool-entry-skillsets";
+import type { SkillsetTag } from "@/lib/mappool-skillsets";
 import type { MappoolSuggesterEditorData } from "@/lib/mappool-suggesters";
 import type { CandidateComments } from "@/lib/mappool-workbench-reads";
+import { CandidateSkillsets } from "./candidate-skillsets";
+import { usePendingRefresh } from "./use-pending-refresh";
 import {
   buildCategorySlots,
   mappoolSlotOrder,
@@ -1168,6 +1172,7 @@ export function MappoolEditor({
   canPlayReplays = false,
   canConfigureShowcase = false,
   suggesters,
+  entrySkillsets,
   draftDiscussion,
   slotDiscussion,
   slotBackups,
@@ -1179,6 +1184,7 @@ export function MappoolEditor({
   canPlayReplays?: boolean;
   canConfigureShowcase?: boolean;
   suggesters?: MappoolSuggesterEditorData | null;
+  entrySkillsets?: MappoolEntrySkillsetEditorData | null;
   draftDiscussion?: DraftDiscussionAccess;
   slotDiscussion?: SlotDiscussionAccess;
   slotBackups?: SlotBackupAccess;
@@ -1193,6 +1199,7 @@ export function MappoolEditor({
         canPlayReplays={canPlayReplays}
         canConfigureShowcase={canConfigureShowcase}
         suggesters={suggesters}
+        entrySkillsets={entrySkillsets}
         draftDiscussion={draftDiscussion}
         slotDiscussion={slotDiscussion}
         slotBackups={slotBackups}
@@ -1207,6 +1214,7 @@ function MappoolEditorContent({
   canPlayReplays,
   canConfigureShowcase,
   suggesters,
+  entrySkillsets,
   draftDiscussion,
   slotDiscussion,
   slotBackups,
@@ -1217,12 +1225,14 @@ function MappoolEditorContent({
   canPlayReplays: boolean;
   canConfigureShowcase: boolean;
   suggesters?: MappoolSuggesterEditorData | null;
+  entrySkillsets?: MappoolEntrySkillsetEditorData | null;
   draftDiscussion?: DraftDiscussionAccess;
   slotDiscussion?: SlotDiscussionAccess;
   slotBackups?: SlotBackupAccess;
 }) {
   const readOnly = useStaffReadOnly();
   const tr = useAppTranslations();
+  const { refresh } = usePendingRefresh();
 
   const id = useId();
   const fragment = useUrlFragment();
@@ -1287,6 +1297,9 @@ function MappoolEditorContent({
   >({});
   const [slotBackupIdsState, setSlotBackupIdsState] = useState<
     Record<string, number[]>
+  >({});
+  const [entrySkillsetOverrides, setEntrySkillsetOverrides] = useState<
+    Record<string, { baseVersion: number; tags: SkillsetTag[]; version: number }>
   >({});
   const [discussionRecent, setDiscussionRecent] = useState<
     Record<number, DraftDiscussionRecentComment[]>
@@ -2455,10 +2468,6 @@ function MappoolEditorContent({
                     position: number,
                   ) {
                     const label = slotLabel(modCategory, position);
-                    const backupCount = slotBackupIdsFor(
-                      modCategory,
-                      position,
-                    ).length;
                     const tray = renderSlotTray(modCategory, position, null);
                     const isFillingHere =
                       fillingSlot?.category === modCategory &&
@@ -2510,27 +2519,6 @@ function MappoolEditorContent({
                                     "Staff planning slot. Hidden from public mappools until a beatmap is added.",
                                   )}
                                 </p>
-                                {backupCount > 0 && (
-                                  <div className="mappool-slot-chips-row">
-                                    <button
-                                      type="button"
-                                      className="secondary mappool-backup-chip"
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        openDiscussion(
-                                          modCategory,
-                                          position,
-                                          "backup",
-                                          event.currentTarget,
-                                        );
-                                      }}
-                                    >
-                                      {tr("Backups ({count})", {
-                                        count: backupCount,
-                                      })}
-                                    </button>
-                                  </div>
-                                )}
                               </div>
                             </div>
                             <div className="mappool-placeholder-actions">
@@ -2684,11 +2672,32 @@ function MappoolEditorContent({
                               const saved = suggesters?.saved.find(
                                 ({ entryId }) => entryId === entry.id,
                               );
-                              const backupCount = slotBackupIdsFor(
-                                entry.category,
-                                entry.position,
-                              ).length;
-                              if (!saved && backupCount === 0) return null;
+                              const serverSkillsets =
+                                entrySkillsets?.byEntry[entry.id];
+                              const serverVersion =
+                                serverSkillsets?.version ?? 0;
+                              const override = entrySkillsetOverrides[entry.id];
+                              const currentSkillsets =
+                                override &&
+                                override.baseVersion === serverVersion
+                                  ? {
+                                      tags: override.tags,
+                                      version: override.version,
+                                    }
+                                  : {
+                                      tags: serverSkillsets?.tags ?? [],
+                                      version: serverVersion,
+                                    };
+                              const canEditSkillsets = Boolean(
+                                entrySkillsets?.writable &&
+                                  editable &&
+                                  !readOnly,
+                              );
+                              const showSkillsets =
+                                Boolean(entrySkillsets) &&
+                                (currentSkillsets.tags.length > 0 ||
+                                  canEditSkillsets);
+                              if (!saved && !showSkillsets) return null;
                               return (
                                 <>
                                   {saved && (
@@ -2696,24 +2705,42 @@ function MappoolEditorContent({
                                       {tr("Suggester")} · {saved.username}
                                     </p>
                                   )}
-                                  {backupCount > 0 && (
-                                    <button
-                                      type="button"
-                                      className="secondary mappool-backup-chip"
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        openDiscussion(
-                                          entry.category,
-                                          entry.position,
-                                          "backup",
-                                          event.currentTarget,
-                                        );
-                                      }}
-                                    >
-                                      {tr("Backups ({count})", {
-                                        count: backupCount,
+                                  {showSkillsets && (
+                                    <CandidateSkillsets
+                                      key={`${entry.id}:${canEditSkillsets}`}
+                                      title={
+                                        entry.metadata.title ??
+                                        `BID ${entry.beatmapId}`
+                                      }
+                                      tags={currentSkillsets.tags}
+                                      version={currentSkillsets.version}
+                                      url={change.url}
+                                      writable={canEditSkillsets}
+                                      inline
+                                      buildPayload={(tags, expectedSkillsetVersion) => ({
+                                        action: "entry_skillsets_set",
+                                        confirmed: true,
+                                        poolId: pool.id,
+                                        expectedVersion: pool.version,
+                                        entryId: entry.id,
+                                        tags,
+                                        expectedSkillsetVersion,
                                       })}
-                                    </button>
+                                      onSaved={(tags) => {
+                                        setEntrySkillsetOverrides((prev) => ({
+                                          ...prev,
+                                          [entry.id]: {
+                                            baseVersion: serverVersion,
+                                            tags,
+                                            version:
+                                              currentSkillsets.version + 1,
+                                          },
+                                        }));
+                                      }}
+                                      onChange={async () => {
+                                        refresh();
+                                      }}
+                                    />
                                   )}
                                 </>
                               );
