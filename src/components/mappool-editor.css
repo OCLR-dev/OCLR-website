@@ -952,13 +952,13 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.45rem 0.6rem;
-  align-items: center;
+  align-items: start;
   min-width: 0;
 }
 
 .mappool-entry-details {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.55rem;
   min-width: 0;
 }
@@ -995,6 +995,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   min-width: 0;
   flex: 1;
   display: grid;
+  align-content: start;
   gap: 0.24rem;
 }
 
@@ -1012,7 +1013,8 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  align-content: flex-start;
+  gap: 0.24rem 0.25rem;
   min-width: 0;
 }
 

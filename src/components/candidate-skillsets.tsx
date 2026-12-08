@@ -29,6 +29,7 @@ export function CandidateSkillsets({
   url,
   writable,
   inline = false,
+  maxInlineTags = MAX_INLINE_TAGS,
   buildPayload,
   onSaved,
   onChange,
@@ -40,6 +41,7 @@ export function CandidateSkillsets({
   url: string;
   writable: boolean;
   inline?: boolean;
+  maxInlineTags?: number;
   buildPayload?: (
     tags: SkillsetTag[],
     expectedVersion: number,
@@ -149,8 +151,8 @@ export function CandidateSkillsets({
     })
     .filter((group) => group.matchingTags.length > 0);
 
-  const visibleTags = inline ? tags.slice(0, MAX_INLINE_TAGS) : tags;
-  const hiddenTags = inline ? tags.slice(MAX_INLINE_TAGS) : [];
+  const visibleTags = inline ? tags.slice(0, maxInlineTags) : tags;
+  const hiddenTags = inline ? tags.slice(maxInlineTags) : [];
 
   const dialogNode = open && (
     <dialog
