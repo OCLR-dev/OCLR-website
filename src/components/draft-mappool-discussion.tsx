@@ -648,7 +648,7 @@ export function DraftMappoolDiscussion({
         )
       : tab === "backup"
         ? tr(
-            "Scoped to {pool} · {slot}. Backups are stored separately from official maps and are never published.",
+            "Scoped to {pool} · {slot}. Backups are stored separately from official maps.",
             { pool: pool.name, slot: slotText },
           )
         : entry
