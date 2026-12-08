@@ -1253,6 +1253,26 @@ export const mappoolEntrySuggesters = pgTable(
     ),
   ],
 );
+export const mappoolEntrySkillsets = pgTable(
+  "mappool_entry_skillsets",
+  {
+    entryId: uuid("entry_id")
+      .primaryKey()
+      .references(() => mappoolEntries.id, { onDelete: "cascade" }),
+    skillsetTags: text("skillset_tags")
+      .array()
+      .$type<import("../lib/mappool-skillsets").SkillsetTag[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    skillsetVersion: integer("skillset_version").notNull().default(1),
+  },
+  (t) => [
+    check(
+      "mappool_entry_skillset_version_valid",
+      sql`${t.skillsetVersion} > 0`,
+    ),
+  ],
+);
 export const mappoolBeatmapCache = pgTable("mappool_beatmap_cache", {
   entryId: uuid("entry_id")
     .primaryKey()

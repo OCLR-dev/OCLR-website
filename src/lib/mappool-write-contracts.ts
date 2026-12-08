@@ -254,6 +254,17 @@ const mappoolRequest = z.discriminatedUnion("action", [
       ])
       .nullable(),
   }),
+  z.strictObject({
+    ...confirmation,
+    ...versioned,
+    action: z.literal("entry_skillsets_set"),
+    entryId: z.uuid(),
+    tags: z
+      .array(z.enum(skillsetTags))
+      .max(skillsetTags.length)
+      .refine((tags) => new Set(tags).size === tags.length),
+    expectedSkillsetVersion: z.number().int().min(0).max(2147483647),
+  }),
   z
     .object({
       ...confirmation,

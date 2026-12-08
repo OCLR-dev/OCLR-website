@@ -12,6 +12,7 @@ import {
   mappoolSlotRecentComments,
 } from "@/lib/mappool-discussion";
 import { mappoolSlotBackupBeatmapIds } from "@/lib/mappool-slot-backups";
+import { mappoolEntrySkillsetEditorData } from "@/lib/mappool-entry-skillsets";
 import { mappoolWorkspace } from "@/lib/mappool-reads";
 import { mappoolSuggesterEditorData } from "@/lib/mappool-suggesters";
 import { remotePage } from "@/lib/remote-page";
@@ -32,6 +33,11 @@ async function Issue271Page({
     const { edition } = await params;
     const data = await mappoolWorkspace(actor, edition);
     const suggesters = await mappoolSuggesterEditorData(
+      actor,
+      edition,
+      data.entries,
+    );
+    const entrySkillsets = await mappoolEntrySkillsetEditorData(
       actor,
       edition,
       data.entries,
@@ -84,6 +90,7 @@ async function Issue271Page({
           data={data}
           readOnlyMaps={!suggesters}
           suggesters={suggesters}
+          entrySkillsets={entrySkillsets}
           draftDiscussion={draftDiscussion}
           slotDiscussion={slotDiscussion}
           slotBackups={slotBackups}

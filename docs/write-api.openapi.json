@@ -25964,6 +25964,87 @@
                       },
                       "action": {
                         "type": "string",
+                        "const": "entry_skillsets_set"
+                      },
+                      "entryId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "tags": {
+                        "maxItems": 29,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "jump",
+                            "wide-angle",
+                            "awkward-aim",
+                            "snap-aim",
+                            "aim-consistency",
+                            "stream",
+                            "burst",
+                            "speed",
+                            "stamina",
+                            "deathstream",
+                            "flow-aim",
+                            "aim-control",
+                            "alternating",
+                            "finger-control",
+                            "slider-aim",
+                            "tech",
+                            "slider-tech",
+                            "rhythm-complexity",
+                            "complex-patterns",
+                            "low-ar",
+                            "high-ar",
+                            "hd-reading",
+                            "density",
+                            "overlap",
+                            "precision",
+                            "gimmick",
+                            "hybrid",
+                            "marathon",
+                            "antimod"
+                          ]
+                        }
+                      },
+                      "expectedSkillsetVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                      }
+                    },
+                    "required": [
+                      "confirmed",
+                      "poolId",
+                      "expectedVersion",
+                      "action",
+                      "entryId",
+                      "tags",
+                      "expectedSkillsetVersion"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "poolId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "action": {
+                        "type": "string",
                         "const": "reorder"
                       },
                       "category": {
