@@ -3007,6 +3007,34 @@ body:has(dialog[open].map-dialog) {
     position: static;
     margin-top: 0.6rem;
   }
+  /* Keep the review trigger and its rating at the card's bottom-right; the
+     beatmap actions move to the bottom-left on narrow screens. */
+  .map-browse-card--band .map-card-copy:has(> .map-card-end) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5rem;
+  }
+  .map-browse-card--band
+    .map-card-copy:has(> .map-card-end)
+    > :not(.beatmap-actions):not(.map-card-end) {
+    flex: 0 0 100%;
+  }
+  .map-browse-card--band
+    .map-card-copy:has(> .map-card-end)
+    > .beatmap-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    margin-top: 0.75rem;
+    margin-inline-start: 0;
+  }
+  .map-browse-card--band
+    .map-card-copy:has(> .map-card-end)
+    > .map-card-end {
+    flex: 0 0 auto;
+    margin-top: 0.75rem;
+    margin-inline-start: auto;
+  }
   .map-card-art {
     -webkit-mask-image: linear-gradient(180deg, transparent 20%, #000 100%);
     mask-image: linear-gradient(180deg, transparent 20%, #000 100%);

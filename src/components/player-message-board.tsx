@@ -1147,7 +1147,21 @@ export function SignedMessageBoard({
               aria-label={tr("Reload messages")}
               title={tr("Reload messages")}
             >
-              <span aria-hidden="true">{"↻"}</span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M20 7v5h-5M4 17v-5h5" />
+                <path d="M6 6a8 8 0 0 1 13 3l1 3M4 12l1 3a8 8 0 0 0 13 3" />
+              </svg>
             </button>
           </div>
         )}
