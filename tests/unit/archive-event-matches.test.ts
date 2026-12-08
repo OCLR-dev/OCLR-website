@@ -38,7 +38,7 @@ describe("historical schedule adapter", () => {
     const [matched, changed, unrelated, unsafe] = archiveEventMatches(
       historicalArchive,
       [
-        { ...recorded, streamer },
+        { ...recorded, streamer, commentators: "Historical Host · Guest" },
         { ...recorded, streamer: "Another Streamer" },
         { ...recorded, id: "other-match", streamer },
         { ...alternative, streamer },
@@ -50,6 +50,7 @@ describe("historical schedule adapter", () => {
     expect(matched).toMatchObject({
       streamer,
       streamerUrl: "https://stream.example.test/123",
+      commentators: "Historical Host · Guest",
     });
     expect(changed.streamerUrl).toBeUndefined();
     expect(unrelated.streamerUrl).toBeUndefined();
@@ -75,6 +76,9 @@ describe("historical schedule adapter", () => {
       expect(matches.map((m) => m.stage)).toEqual(source.map((m) => m.stage));
       expect(matches.map((m) => m.score)).toEqual(source.map((m) => m.score));
       expect(matches.map((m) => m.mps)).toEqual(source.map((m) => m.mpUrls));
+      expect(matches.filter((m) => m.commentators)).toHaveLength(
+        source.filter((m) => m.commentators).length,
+      );
       expect(matches.map((m) => m.scheduledAt ?? null)).toEqual(
         source.map((m) => m.scheduledAt),
       );

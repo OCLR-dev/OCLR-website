@@ -14,7 +14,7 @@ edition name.
 
 One row in `fixture_streams` holds the current booking, separate from referee assignments. `fixtures.stream_revision` and fixture version prevent stale changes. Clients retain a UUID per reviewed command for network retries; the corresponding immutable `edition_events` entry makes repeated requests idempotent. The transaction shares the role-management advisory lock, then edition and fixture locks, validates the actor/target again, writes the assignment and its audit event atomically. Reassignment always requires staff authority and a current revision. An occupied fixture cannot be replaced by self-selection.
 
-Rescheduling preserves attribution and requires explicit reconfirmation of the new start/time zone. Cancelled and completed fixtures retain task history and can cancel existing bookings. Managers can add eligible commentators to an ended fixture or one with an approved result while its edition is operational. This records commentary credits using the existing assignment and audit workflow. Streamer assignment, self-selection, and reconfirmation still require an unfinished fixture. A booked fixture must have its task cancelled before deletion. Streaming history survives fixture deletion in the edition audit stream. No changes are made to public fixture projections or OBS/presenter styles.
+Rescheduling preserves attribution and requires explicit reconfirmation of the new start/time zone. Cancelled and completed fixtures retain task history and can cancel existing bookings. Managers can add eligible commentators to an ended fixture or one with an approved result while its edition is operational. This records commentary credits using the existing assignment and audit workflow. Streamer assignment, self-selection, and reconfirmation still require an unfinished fixture. A booked fixture must have its task cancelled before deletion. Streaming history survives fixture deletion in the edition audit stream.
 
 Same-start warnings compare active unfinished bookings in this edition only. No end time or fixed match duration is invented; these warnings are not a complete overlap check and do not establish availability across editions. Every displayed start includes its stored time zone. Booking alone does not publish the assignment on the public schedule.
 
@@ -34,7 +34,9 @@ Each entry stores `streamer` (the exact archived credit) and `url` (the public
 HTTPS room). This supports historical credits without an osu! ID and keeps one
 match's room from being applied to another match or to a changed credit. The
 recording link remains separate. When no verified room is recorded, the table
-shows the saved streamer name as text.
+shows the saved streamer name as text. The adjacent Commentators column shows
+assigned commentators with active public grants. Historical fixtures display
+their archived commentary credits.
 
 The S11 entries were verified from the published assignments, the listed match
 recordings, and the matching livestream titles on Bilibili. The room for Lapis

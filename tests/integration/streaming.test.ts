@@ -1108,12 +1108,19 @@ describe.skipIf(!url)("authoritative edition streaming tasks", () => {
     expect(await db().select().from(fixtureCommentators)).toEqual([]);
   });
   it("includes cross-role same-start warnings and protects booked deletion without publishing identities", async () => {
-    await changeStaffRole(admin, {
+    const grant = await changeStaffRole(admin, {
       action: "grant",
       confirmed: true,
       userId: streamer.osuId,
       role: "commentator",
       editionSlug: slug,
+    });
+    await changeStaffRole(admin, {
+      action: "visibility",
+      confirmed: true,
+      grantId: grant.id,
+      expectedPublished: true,
+      published: false,
     });
     await streamingCommand(streamer, slug, id, command());
     await streamingCommand(

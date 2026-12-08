@@ -46,6 +46,7 @@ export type EventMatch = {
   referee?: string;
   streamer?: string;
   streamerUrl?: string;
+  commentators?: string;
   sourceRed?: string;
   sourceBlue?: string;
   href?: string;

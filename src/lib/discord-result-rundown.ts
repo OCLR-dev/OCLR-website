@@ -13,6 +13,7 @@ import { uniqueBeatmap } from "./match-details-model";
 import { slotLabel } from "./mappool-model";
 import {
   projectRefereeSelections,
+  refereePicksMatchGames,
   type RefereeSelection,
 } from "./referee-model";
 
@@ -40,16 +41,7 @@ export function resultRundown(
   const games = proposal.referee?.games ?? proposal.games;
   const active = selections.filter((s) => !s.voided);
   const picks = active.filter((s) => s.kind !== "ban");
-  const hasSelections =
-    picks.length === games.length &&
-    picks.length > 0 &&
-    picks.every((s, i) => {
-      const g = games[i];
-      return (
-        s.beatmapId === g.beatmapId &&
-        (!("attemptId" in g) || s.attempts.at(-1)?.id === g.attemptId)
-      );
-    });
+  const hasSelections = refereePicksMatchGames(picks, games);
   const side = (id: string | null): ResultSide | null =>
     id === proposal.teamIds[0]
       ? "red"

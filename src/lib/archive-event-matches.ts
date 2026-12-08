@@ -9,6 +9,7 @@ import {
 import type { EventMatch } from "./event-preview";
 import type { BracketDisplay } from "./bracket-model";
 import type { GroupMembership } from "./group-tone";
+import { archiveMatchStaffLabel } from "./archive-staff";
 import { archiveStreamerChannel } from "./streamer-channels";
 
 export function archiveScheduleGroups(
@@ -110,6 +111,9 @@ export function archiveEventMatches(
       vod: m.vodUrl ?? undefined,
       referee: m.referee ?? undefined,
       streamer: m.streamer ?? undefined,
+      commentators:
+        archiveMatchStaffLabel(archive, "commentators", m.commentators) ??
+        undefined,
       streamerUrl: archiveStreamerChannel(
         archive.editionSlug,
         m.id,
