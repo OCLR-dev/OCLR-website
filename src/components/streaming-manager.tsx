@@ -507,11 +507,13 @@ function StreamingTask({
   fixture: f,
   data,
   grouped = false,
+  detail = false,
 }: {
   slug: string;
   fixture: Fixture;
   data: StreamingWorkspace;
   grouped?: boolean;
+  detail?: boolean;
 }) {
   const tr = useAppTranslations();
   const slot = (value: Fixture["home"]) =>
@@ -550,13 +552,17 @@ function StreamingTask({
           {!grouped && <p className={`small muted ${styles.roundEyebrow}`}>{f.roundName}</p>}
           <div className={styles.matchHeading}>
             <h2>
-              <Link
-                className={styles.matchLink}
-                href={`/admin/tournaments/${slug}/matches/${f.id}`}
-              >
+              {detail ? (
                 <span>{f.label}</span>
-                <span aria-hidden="true" className={styles.matchArrow} />
-              </Link>
+              ) : (
+                <Link
+                  className={styles.matchLink}
+                  href={`/admin/tournaments/${slug}/matches/${f.id}`}
+                >
+                  <span>{f.label}</span>
+                  <span aria-hidden="true" className={styles.matchArrow} />
+                </Link>
+              )}
             </h2>
             <span
               className={`badge ${styles.statusBadge}`}
@@ -922,7 +928,12 @@ export function StreamingManager({
           <ul className={styles.list}>
             {filteredFixtures.map((f) => (
               <li key={f.id}>
-                <StreamingTask slug={slug} fixture={f} data={data} />
+                <StreamingTask
+                  slug={slug}
+                  fixture={f}
+                  data={data}
+                  detail={detail}
+                />
               </li>
             ))}
           </ul>
