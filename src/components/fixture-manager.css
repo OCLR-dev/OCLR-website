@@ -241,7 +241,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   font-variant-numeric: tabular-nums;
 }
 
-/* High-density operational match rows */
+/* High-density operational match list */
 .fixture-workspace .fixture-grid {
   container: fixture-list / inline-size;
   display: grid;
@@ -250,18 +250,28 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   min-width: 0;
 }
 
+.fixture-table-head {
+  display: none;
+}
+
+.fixture-table-head-actions {
+  text-align: end;
+}
+
 .themed-site.private-site .fixture-grid .fixture-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.55rem 1rem;
-  padding: 0.75rem 0.9rem;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 0.9rem;
   border: 1px solid var(--site-border);
   border-inline-start: 3.5px solid var(--site-control-border);
   border-radius: 0.75rem;
   background: var(--site-surface);
   box-shadow: 0 2px 10px -8px var(--site-soft-shadow);
   min-width: 0;
-  transition: border-color 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
 
 .themed-site.private-site .fixture-grid .fixture-card:hover {
@@ -292,7 +302,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .fixture-workspace .fixture-match-heading {
   display: grid;
   align-content: center;
-  gap: 0.25rem;
+  gap: 0.2rem;
   min-width: 0;
 }
 
@@ -315,7 +325,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .fixture-status-badge {
   font-size: 0.7rem;
   font-weight: 700;
-  padding: 0.1rem 0.48rem;
+  padding: 0.08rem 0.46rem;
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -355,11 +365,11 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   display: none;
 }
 
-/* Zone 2: Matchup & semantic meta pills */
+/* Zone 2: Matchup & streamlined inline metadata */
 .fixture-matchup-zone {
   display: grid;
   align-content: center;
-  gap: 0.4rem;
+  gap: 0.28rem;
   min-width: 0;
 }
 
@@ -367,14 +377,14 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.55rem;
+  gap: 0.28rem 0.48rem;
   min-width: 0;
 }
 
 .fixture-workspace .fixture-team {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.38rem;
   min-width: 0;
   max-width: 100%;
 }
@@ -413,14 +423,10 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .fixture-workspace .fixture-versus {
   display: inline-flex;
   align-items: center;
-  padding: 0.05rem 0.42rem;
-  border-radius: 0.375rem;
-  border: 1px solid var(--site-border);
-  background: var(--site-raised);
+  padding: 0 0.1rem;
   color: var(--site-muted);
-  font-size: 0.68rem;
-  font-weight: 750;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 650;
   flex: none;
 }
 
@@ -428,21 +434,51 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem 0.45rem;
+  gap: 0.22rem 0.4rem;
   min-width: 0;
+}
+
+.fixture-meta-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: var(--site-muted);
+  font-size: 0.74rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.fixture-meta-text[data-tone="ok"] {
+  color: var(--fx-ok-ink);
+  font-weight: 600;
+}
+
+.fixture-ok-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--fx-ok-ink);
+  flex: none;
+}
+
+.fixture-meta-sep {
+  color: var(--site-muted);
+  opacity: 0.45;
+  font-size: 0.74rem;
+  user-select: none;
 }
 
 .fixture-meta-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.1rem 0.48rem;
+  padding: 0.06rem 0.44rem;
   border-radius: 0.4rem;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
   color: var(--site-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.71rem;
+  font-weight: 650;
   line-height: 1.35;
 }
 
@@ -464,52 +500,106 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   background: transparent;
 }
 
-/* Zone 3: Referee coverage */
+/* Zone 3: Inline clickable referee coverage */
 .fixture-referees {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.25rem;
+  align-items: center;
   min-width: 0;
+}
+
+.fixture-ref-static {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.themed-site.private-site .fixture-workspace button.fixture-ref-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2rem;
+  padding: 0.2rem 0.5rem;
+  margin-inline-start: -0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: start;
+  box-shadow: none;
+  transform: none;
+}
+
+.themed-site.private-site .fixture-workspace button.fixture-ref-trigger:hover {
+  border-color: var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-accent);
+}
+
+.themed-site.private-site
+  .fixture-workspace
+  button.fixture-ref-trigger.is-missing {
+  margin-inline-start: 0;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.themed-site.private-site
+  .fixture-workspace
+  button.fixture-ref-trigger.is-missing:hover {
+  background: transparent;
+  border-color: transparent;
 }
 
 .fixture-ref-label {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 650;
   color: var(--site-muted);
   line-height: 1.2;
+  white-space: nowrap;
 }
 
-.fixture-ref-chips {
-  display: flex;
-  flex-wrap: wrap;
+.fixture-ref-inline {
+  display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.32rem;
   min-width: 0;
+  max-width: 100%;
+}
+
+.fixture-ref-names {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .fixture-ref-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.12rem 0.5rem;
+  padding: 0.1rem 0.48rem;
   border-radius: 999px;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
   color: var(--site-foreground);
-  font-size: 0.74rem;
-  font-weight: 600;
-  max-width: 8.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.72rem;
+  font-weight: 650;
   white-space: nowrap;
-  width: fit-content;
+  flex: none;
 }
 
 .fixture-ref-pill.is-more {
   border-color: var(--site-control-border);
   background: var(--site-tint);
   color: var(--site-accent);
-  font-weight: 700;
+  font-weight: 750;
 }
 
 .fixture-ref-pill.is-missing {
@@ -523,22 +613,20 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--site-muted);
 }
 
-/* Zone 4: Restrained action hierarchy */
+/* Zone 4: Contextual primary action + compact icon action group */
 .themed-site.private-site .fixture-workspace .fixture-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.45rem;
   margin: 0;
-  padding-top: 0.55rem;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--site-border);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-actions > a.button,
-.themed-site.private-site .fixture-workspace .fixture-actions > button,
-.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost {
+.themed-site.private-site .fixture-workspace .fixture-actions > a.button {
   min-height: 2rem;
-  padding: 0.25rem 0.65rem;
+  padding: 0.25rem 0.7rem;
   border-radius: 0.5rem;
   font-size: var(--text-label);
   font-weight: 650;
@@ -547,54 +635,126 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   box-shadow: none;
 }
 
-.themed-site.private-site .fixture-workspace .fixture-btn-referee {
-  border: 1px solid var(--site-control-border);
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-actions
+  > .fixture-btn-referee {
+  border: 1px solid color-mix(in srgb, var(--site-accent) 35%, var(--site-border));
   background: var(--site-tint);
-  color: var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
 }
 
-.themed-site.private-site .fixture-workspace .fixture-btn-referee:hover {
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-actions
+  > .fixture-btn-referee:hover {
   border-color: var(--site-accent);
   background: var(--site-accent);
   color: var(--site-on-primary);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-btn-open {
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-actions
+  > .fixture-btn-open {
   border: 1px solid var(--site-control-border);
   background: var(--site-surface);
   color: var(--site-foreground);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-btn-open:hover {
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-actions
+  > .fixture-btn-open:hover {
   border-color: var(--site-accent);
   background: var(--site-tint);
   color: var(--site-accent);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-actions > button,
-.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost {
-  background: transparent;
-  border: 1px solid transparent;
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-actions
+  > .fixture-btn-open.is-approve {
+  border-color: var(--fx-warn-border);
+  background: var(--fx-warn-fill);
+  color: var(--fx-warn-ink);
+}
+
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-actions
+  > .fixture-btn-open.is-approve:hover {
+  border-color: var(--fx-warn-ink);
+}
+
+.fixture-icon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16rem;
+  padding: 0.14rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+}
+
+.fixture-repost-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.fixture-repost-notice {
+  margin: 0;
   color: var(--site-muted);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-actions > button:hover,
-.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost:hover {
-  background: var(--site-raised);
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-icon-group
+  .fixture-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  min-width: 1.8rem;
+  height: 1.8rem;
+  min-height: 1.8rem;
+  min-block-size: 1.8rem;
+  padding: 0;
+  border-radius: 0.4rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--site-muted);
+  box-shadow: none;
+  transform: none;
+}
+
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-icon-group
+  .fixture-icon-btn
+  svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-icon-group
+  .fixture-icon-btn:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--site-surface);
   border-color: var(--site-border);
   color: var(--site-accent);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.themed-site.private-site .fixture-workspace .fixture-actions .fixture-btn-repost[data-sent] {
+.themed-site.private-site
+  .fixture-workspace
+  .fixture-icon-group
+  .fixture-btn-repost[data-sent] {
   color: var(--site-success);
-  background: color-mix(in srgb, var(--site-success) 10%, var(--site-surface));
-  border-color: color-mix(in srgb, var(--site-success) 35%, var(--site-border));
+  background: color-mix(in srgb, var(--site-success) 12%, var(--site-surface));
+  border-color: color-mix(in srgb, var(--site-success) 36%, var(--site-border));
 }
 
 .fixture-workspace .bracket-round .match-card {
@@ -603,12 +763,62 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   padding: 0.75rem;
 }
 
-/* Desktop 4-zone single row */
-@container fixture-list (width >= 1080px) {
-  .themed-site.private-site .fixture-grid .fixture-card {
-    grid-template-columns: 11.25rem minmax(0, 1.55fr) minmax(9.5rem, 0.7fr) auto;
+/* Desktop table-style 4-column single row */
+@container fixture-list (width >= 960px) {
+  .fixture-workspace .fixture-grid:has(.fixture-card) {
+    gap: 0;
+    border: 1px solid var(--site-border);
+    border-radius: 0.75rem;
+    background: var(--site-surface);
+    box-shadow: 0 2px 10px -8px var(--site-soft-shadow);
+    overflow: hidden;
+  }
+
+  .fixture-table-head {
+    display: grid;
+    grid-template-columns: 11.25rem minmax(0, 1.55fr) minmax(8.5rem, 0.75fr) auto;
     align-items: center;
-    gap: 0.625rem 1rem;
+    gap: 0 1rem;
+    padding: 0.45rem 0.9rem;
+    border-bottom: 1px solid var(--site-border);
+    background: var(--site-raised);
+    color: var(--site-muted);
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.02em;
+  }
+
+  .themed-site.private-site .fixture-grid .fixture-card {
+    grid-template-columns: 11.25rem minmax(0, 1.55fr) minmax(8.5rem, 0.75fr) auto;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.62rem 0.9rem;
+    border: 0;
+    border-bottom: 1px solid var(--site-border);
+    border-inline-start: 3px solid transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .themed-site.private-site .fixture-grid .fixture-card:last-child {
+    border-bottom: 0;
+  }
+
+  .themed-site.private-site .fixture-grid .fixture-card:hover {
+    border-color: var(--site-border);
+    background: color-mix(in srgb, var(--site-raised) 55%, var(--site-surface));
+  }
+
+  .fixture-grid .fixture-ref-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 
   .themed-site.private-site .fixture-grid .fixture-card .fixture-actions {
@@ -620,7 +830,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 /* Medium tablet 2-row balanced grid */
-@container fixture-list (680px <= width < 1080px) {
+@container fixture-list (680px <= width < 960px) {
   .themed-site.private-site .fixture-grid .fixture-card {
     grid-template-columns: 10.5rem minmax(0, 1fr);
     grid-template-areas:
@@ -670,6 +880,17 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
   .themed-site.private-site .fixture-grid .fixture-card {
     padding: 0.65rem 0.75rem;
+  }
+
+  .themed-site.private-site
+    .fixture-workspace
+    .fixture-icon-group
+    .fixture-icon-btn {
+    width: 2.25rem;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    min-height: 2.25rem;
+    min-block-size: 2.25rem;
   }
 }
 

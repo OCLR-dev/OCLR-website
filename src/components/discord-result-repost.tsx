@@ -11,10 +11,12 @@ export function DiscordResultRepost({
   url,
   fixtureVersion,
   resultVersion,
+  iconOnly = false,
 }: {
   url: string;
   fixtureVersion: number;
   resultVersion: number;
+  iconOnly?: boolean;
 }) {
   const tr = useAppTranslations();
   const [busy, setBusy] = useState(false);
@@ -87,26 +89,28 @@ export function DiscordResultRepost({
       setBusy(false);
     }
   }
+  const label = sent
+    ? tr("Sent successfully")
+    : busy || watchKey
+      ? tr("Sending result…")
+      : tr("Update result");
   return (
-    <div>
+    <div className={iconOnly ? "fixture-repost-slot" : undefined}>
       <button
         type="button"
-        className="secondary fixture-btn-repost"
+        className={`secondary fixture-btn-repost${iconOnly ? " fixture-icon-btn" : ""}`}
         data-sent={sent || undefined}
         disabled={busy || Boolean(watchKey)}
         aria-busy={busy || Boolean(watchKey)}
         aria-live="polite"
+        title={iconOnly ? label : undefined}
         onClick={repost}
       >
         <DiscordIcon />
-        {sent
-          ? tr("Sent successfully")
-          : busy || watchKey
-            ? tr("Sending result…")
-            : tr("Update result")}
+        {iconOnly ? <span className="sr-only">{label}</span> : label}
       </button>
       {notice && (
-        <p role="status" className="small">
+        <p role="status" className="small fixture-repost-notice">
           {notice}
         </p>
       )}
