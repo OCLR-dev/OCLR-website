@@ -1089,7 +1089,14 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
             writable: true,
             byEntry: {
               "e-nm1": {
-                tags: ["jump", "stream", "tech", "high-ar"],
+                tags: [
+                  "jump",
+                  "stream",
+                  "alternating",
+                  "slider-aim",
+                  "tech",
+                  "high-ar",
+                ],
                 version: 2,
               },
               "e-hr1": {
@@ -1108,6 +1115,8 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain('aria-label="Skillset Tags"');
     expect(html).toContain("Jump");
     expect(html).toContain("Stream");
+    expect(html).toContain("Alternating");
+    expect(html).toContain("Slider Aim");
     expect(html).toContain("Tech");
     expect(html).toContain("+1");
     expect(html).toContain("Edit tags");
