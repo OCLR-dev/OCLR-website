@@ -2779,32 +2779,6 @@
       ],
       "additionalProperties": false
     },
-    "Read9bb87d63b908": {
-      "type": "object",
-      "properties": {
-        "exDeclarations": { "$ref": "#/$defs/Read79d40c7d2bfd" },
-        "refereeBans": { "$ref": "#/$defs/Read087c758ab870" },
-        "fixture": { "$ref": "#/$defs/Read96d9ff4335da" },
-        "round": { "$ref": "#/$defs/Read140126bb5ad1" },
-        "teams": { "$ref": "#/$defs/Read4265a4521f8d" },
-        "pool": { "$ref": "#/$defs/Read3d2aa58efb4b" },
-        "result": { "$ref": "#/$defs/Read4698e41ad379" },
-        "canApprove": { "type": "boolean" },
-        "canRecord": { "type": "boolean" },
-        "canViewAll": { "type": "boolean" }
-      },
-      "required": [
-        "exDeclarations",
-        "fixture",
-        "teams",
-        "pool",
-        "result",
-        "canApprove",
-        "canRecord",
-        "canViewAll"
-      ],
-      "additionalProperties": false
-    },
     "Read9c4eee6855ec": {
       "type": "array",
       "items": { "$ref": "#/$defs/Reade23d4aec496f" }
@@ -4082,6 +4056,43 @@
     },
     "Reade8693424c8e5": {
       "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read38888921c9c6" }]
+    },
+    "Reade8e67f35e149": {
+      "type": "object",
+      "properties": {
+        "exLineupTiers": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": { "type": "number" }
+            }
+          ]
+        },
+        "exDeclarations": { "$ref": "#/$defs/Read79d40c7d2bfd" },
+        "refereeBans": { "$ref": "#/$defs/Read087c758ab870" },
+        "fixture": { "$ref": "#/$defs/Read96d9ff4335da" },
+        "round": { "$ref": "#/$defs/Read140126bb5ad1" },
+        "teams": { "$ref": "#/$defs/Read4265a4521f8d" },
+        "pool": { "$ref": "#/$defs/Read3d2aa58efb4b" },
+        "result": { "$ref": "#/$defs/Read4698e41ad379" },
+        "canApprove": { "type": "boolean" },
+        "canRecord": { "type": "boolean" },
+        "canViewAll": { "type": "boolean" }
+      },
+      "required": [
+        "exDeclarations",
+        "fixture",
+        "teams",
+        "pool",
+        "result",
+        "canApprove",
+        "canRecord",
+        "canViewAll"
+      ],
+      "additionalProperties": false
     },
     "Readeaba295ec90a": {
       "type": "object",
@@ -8209,7 +8220,7 @@
     "matchReview": {
       "type": "object",
       "properties": {
-        "context": { "$ref": "#/$defs/Read9bb87d63b908" },
+        "context": { "$ref": "#/$defs/Reade8e67f35e149" },
         "source": {
           "anyOf": [
             { "type": "null" },
@@ -9708,7 +9719,7 @@
         }
       ]
     },
-    "fixtureForReview": { "$ref": "#/$defs/Read9bb87d63b908" },
+    "fixtureForReview": { "$ref": "#/$defs/Reade8e67f35e149" },
     "staffBws": {
       "type": "object",
       "properties": {

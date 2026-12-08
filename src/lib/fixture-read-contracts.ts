@@ -80,6 +80,7 @@ type ReviewFixture = {
 } & Omit<Fixture, "homeTeamId" | "awayTeamId">;
 
 type FixtureForReviewRead = {
+  exLineupTiers?: Record<string, number>;
   exDeclarations: { id: string; beatmapId: number; exMode: boolean }[];
   refereeBans?: MatchBan[];
   fixture: ReviewFixture;

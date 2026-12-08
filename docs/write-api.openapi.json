@@ -8284,7 +8284,7 @@
         "type": "object",
         "properties": {
           "context": {
-            "$ref": "#/components/schemas/Read9bb87d63b908"
+            "$ref": "#/components/schemas/Reade8e67f35e149"
           },
           "source": {
             "anyOf": [
@@ -9169,9 +9169,25 @@
         ],
         "additionalProperties": false
       },
-      "Read9bb87d63b908": {
+      "Reade8e67f35e149": {
         "type": "object",
         "properties": {
+          "exLineupTiers": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            ]
+          },
           "exDeclarations": {
             "$ref": "#/components/schemas/Read79d40c7d2bfd"
           },

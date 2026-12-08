@@ -610,6 +610,11 @@ function SourceReview({
                           {tr("EX mode")}
                         </span>
                       )}
+                      {suggestion.exLineupVerified && (
+                        <span className={styles.inlineTag} data-tone="ok">
+                          {tr("EX lineup verified")}
+                        </span>
+                      )}
                       {!exhibition && modCheck.isFm && (
                         <span
                           className={styles.inlineTag}

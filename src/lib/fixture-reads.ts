@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import {
   captains,
+  draftSessions,
   editionState,
   fixtureReferees,
   fixtures,
@@ -36,6 +37,7 @@ import {
   permits,
   staffAccess,
 } from "./auth/staff";
+import { draftBoardTiers } from "./award-tiers";
 import { getEdition } from "./content";
 import { remoteMode } from "./data-source";
 import {
@@ -48,6 +50,7 @@ import { fixtureHasApprovedResult } from "./fixture-result-status";
 import { fixtureStatusAt } from "./fixture-status";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
+import { draftTurnSequence } from "./live-season-columns";
 import { slotLabel } from "./mappool-model";
 import type { MatchBan } from "./match-model";
 import { projectRefereeSelections } from "./referee-model";
@@ -488,6 +491,29 @@ async function databaseFixtureForReview(
         beatmapId,
         exMode: Boolean(exMode),
       }));
+    // This qualification rule is confirmed for S11 and its synthetic preview.
+    let exLineupTiers: Record<string, number> | undefined;
+    if (
+      (slug === "s11" || slug === "dev-s11") &&
+      round?.stage !== "exhibition" &&
+      exDeclarations.some((declaration) => declaration.exMode)
+    ) {
+      const [draft] = await tx
+        .select({
+          board: draftSessions.publicSnapshot,
+          turnSequence: draftTurnSequence,
+        })
+        .from(draftSessions)
+        .where(eq(draftSessions.editionSlug, slug));
+      exLineupTiers = {};
+      if (draft?.board && draft.board.state !== "aborted") {
+        const tiers = draftBoardTiers(draft.board, draft.turnSequence);
+        for (const { osuId } of [...home.members, ...away.members]) {
+          const tier = tiers.get(osuId);
+          if (tier !== undefined) exLineupTiers[osuId] = tier;
+        }
+      }
+    }
     const refereeBans: MatchBan[] = [];
     const seenBanBeatmaps = new Set<number>();
     for (const selection of selections) {
@@ -519,6 +545,7 @@ async function databaseFixtureForReview(
       .where(eq(matchResults.fixtureId, id));
     return {
       exDeclarations,
+      ...(exLineupTiers && { exLineupTiers }),
       ...(refereeBans.length ? { refereeBans } : {}),
       fixture: {
         ...fixtureRecord,
