@@ -4,7 +4,11 @@ import {
   statisticsFixtures,
   type StatisticsSnapshot,
 } from "./archive-statistics-model";
-import { eventMapKey, type EventMapIdentity } from "./event-statistics-model";
+import {
+  eventMapKey,
+  eventRoundKey,
+  type EventMapIdentity,
+} from "./event-statistics-model";
 import type { EventScore } from "./event-statistics";
 
 export type EventPoolFixture = {
@@ -140,7 +144,7 @@ export function eventMappoolRows(
   );
   const identities = new Map<string, EventMapIdentity>();
   for (const s of scores)
-    if ((!round || s.round === round) && (!team || s.teamId === team))
+    if ((!round || eventRoundKey(s) === round) && (!team || s.teamId === team))
       identities.set(eventMapKey(s), s);
   for (const f of scope ?? [])
     for (const m of f.maps ?? []) identities.set(eventMapKey(m), m);

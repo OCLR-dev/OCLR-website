@@ -98,6 +98,8 @@ export function readQuerySchema(id: string, keys: readonly string[]) {
       .strict();
   if (id === "getStaffOclrProfile")
     return z.strictObject({ ratings: z.enum(["1", "2"]).optional() });
+  if (id === "publicSeasonSeries")
+    return z.strictObject({ statistics: z.literal("1").optional() });
   if (id === "nextStreamingRead")
     return z.object({ afterFixtureId: z.uuid().optional() }).strict();
   if (id === "getUsernamePlayer")

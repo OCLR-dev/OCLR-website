@@ -5,6 +5,7 @@ export type EventScore = {
   player: string;
   team: string;
   round: string;
+  roundId?: string;
   slot: string;
   title: string;
   mapId: number | null;

@@ -4,10 +4,17 @@ import type { EventScore } from "./event-statistics";
 // maps without numeric IDs retain their literal title as the identity fallback.
 export type EventMapIdentity = Pick<
   EventScore,
-  "round" | "slot" | "mapId" | "title"
+  "round" | "roundId" | "slot" | "mapId" | "title"
 >;
+export function eventRoundKey(score: Pick<EventScore, "round" | "roundId">) {
+  return score.roundId ?? score.round;
+}
 export function eventMapKey(score: EventMapIdentity) {
-  return JSON.stringify([score.round, score.slot, score.mapId ?? score.title]);
+  return JSON.stringify([
+    eventRoundKey(score),
+    score.slot,
+    score.mapId ?? score.title,
+  ]);
 }
 
 export function groupEventMaps(scores: EventScore[]) {

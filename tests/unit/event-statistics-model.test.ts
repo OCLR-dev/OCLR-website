@@ -5,6 +5,7 @@ import {
   groupEventMaps,
   eventTeamGames,
 } from "../../src/lib/event-statistics-model";
+import { eventMappoolRows } from "../../src/lib/archive-mappool-statistics";
 import type { EventScore } from "../../src/lib/event-statistics";
 const score: EventScore = {
   osuId: 1,
@@ -35,6 +36,16 @@ describe("event beatmap identity", () => {
     expect(maps.map((map) => map.plays.length)).toEqual([2, 1, 1, 1]);
     expect(new Set(maps.map((map) => map.key)).size).toBe(4);
     expect(new Set(maps.map((map) => map.label)).size).toBe(4);
+  });
+  it("keeps distinct rounds with the same display name separate", () => {
+    const plays = [
+      { ...score, roundId: "round-one" },
+      { ...score, roundId: "round-two", game: "2" },
+    ];
+    expect(groupEventMaps(plays)).toHaveLength(2);
+    const rows = eventMappoolRows(plays, undefined, "round-two");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].key).toBe(eventMapKey(plays[1]));
   });
   it("keeps preview titles distinct when stable numeric IDs are unavailable", () => {
     const maps = groupEventMaps([

@@ -97,6 +97,31 @@ export const ratingReadContracts = {
           complete: z.boolean(),
         }),
       ),
+      statisticsScores: z
+        .array(
+          z.strictObject({
+            osuId: z.number().int().positive(),
+            teamId: z.string(),
+            player: z.string(),
+            team: z.string(),
+            round: z.string(),
+            roundId: z.string().optional(),
+            slot: z.string(),
+            title: z.string(),
+            mapId: nullableNumber,
+            score: z.number().int().nonnegative(),
+            rawScore: z.number().optional(),
+            scoreMultiplier: z.number().optional(),
+            accuracy: nullableNumber,
+            combo: nullableNumber,
+            mods: z.string(),
+            grade: z.string().optional(),
+            mp: nullableNumber,
+            game: z.string(),
+            fixture: z.string(),
+          }),
+        )
+        .optional(),
       teams: z.array(z.strictObject({ id: z.string(), name: z.string() })),
       players: z.array(
         z.strictObject({

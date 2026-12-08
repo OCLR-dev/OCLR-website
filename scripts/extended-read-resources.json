@@ -96,7 +96,7 @@
     "path": "/tournaments/{edition}/statistics/series",
     "args": ["slug"],
     "public": true,
-    "query": [],
+    "query": ["statistics"],
     "scope": "tournaments:read"
   },
   {
