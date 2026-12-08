@@ -803,6 +803,9 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(emptyDrawerHtml).toContain("Add backup BID to NM2");
     expect(emptyDrawerHtml).toContain("Add to NM2 backups");
     expect(emptyDrawerHtml).toContain(
+      "Scoped to Group Stage · NM2. Backups are stored separately from official maps.",
+    );
+    expect(emptyDrawerHtml).toContain(
       "Stored separately from the official map. Adding a backup will not replace or publish this slot.",
     );
 
