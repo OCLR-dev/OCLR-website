@@ -41,6 +41,7 @@ import {
   type BeatmapSnapshot,
 } from "./mappool-model";
 import { mappoolWorkspace, type MappoolWorkspace } from "./mappool-reads";
+import { promoteMappoolSlotBackup } from "./mappool-slot-backups";
 import { setMappoolEntrySkillsets } from "./mappool-entry-skillsets";
 import { setMappoolEntrySuggester } from "./mappool-suggesters";
 import {
@@ -1103,6 +1104,29 @@ export async function mappoolCommand(
             .set({ metadata: metadata!, metadataFetchedAt: metadataFetchedAt! })
             .where(eq(mappoolEntries.id, c.entryId));
         else {
+          if (c.promoteBackupId) {
+            const target = entries.find(
+              (e) => e.category === c.category && e.position === c.position,
+            );
+            if (target?.id !== entry?.id)
+              throw new HttpError(
+                409,
+                "The map slot changed. Refresh before promoting its backup.",
+              );
+            await promoteMappoolSlotBackup(
+              tx,
+              actor,
+              slug,
+              {
+                id: c.promoteBackupId,
+                poolId: pool.id,
+                category: c.category,
+                position: c.position,
+                beatmapId: beatmapId!,
+              },
+              entry,
+            );
+          }
           const values = {
             category: c.category,
             position: c.position,

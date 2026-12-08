@@ -53,6 +53,76 @@ function slotBackupScope(
   );
 }
 
+/** Caller holds the edition lock and has checked the target's editability. */
+export async function promoteMappoolSlotBackup(
+  tx: Transaction,
+  actor: User,
+  slug: string,
+  promotion: Pick<
+    typeof slotBackups.$inferSelect,
+    "id" | "poolId" | "category" | "position" | "beatmapId"
+  >,
+  previous?: Pick<
+    typeof mappoolEntries.$inferSelect,
+    "beatmapId" | "metadata" | "metadataFetchedAt"
+  >,
+) {
+  const { id, poolId, category, position, beatmapId } = promotion;
+  const [promoted] = await tx
+    .delete(slotBackups)
+    .where(
+      and(
+        slotBackupScope(slug, poolId, category, position),
+        eq(slotBackups.id, id),
+        eq(slotBackups.beatmapId, beatmapId),
+      ),
+    )
+    .returning({ id: slotBackups.id });
+  if (!promoted)
+    throw new HttpError(
+      409,
+      "The slot backup changed. Refresh before promoting it.",
+    );
+
+  const former = previous?.beatmapId === beatmapId ? undefined : previous;
+  if (former)
+    await tx
+      .insert(slotBackups)
+      .values({
+        editionSlug: slug,
+        poolId,
+        category,
+        position,
+        beatmapId: former.beatmapId,
+        metadata: former.metadata,
+        metadataFetchedAt: former.metadataFetchedAt,
+        addedById: actor.osuId,
+        addedByName: actor.username,
+      })
+      .onConflictDoNothing({
+        target: [
+          slotBackups.poolId,
+          slotBackups.category,
+          slotBackups.position,
+          slotBackups.beatmapId,
+        ],
+      });
+
+  await tx.insert(mappoolEvents).values({
+    editionSlug: slug,
+    poolId,
+    actorId: actor.osuId,
+    action: "slot_backup_promote",
+    before: { category, position, backupId: id, beatmapId },
+    after: {
+      category,
+      position,
+      officialBeatmapId: beatmapId,
+      backupBeatmapId: former?.beatmapId ?? null,
+    },
+  });
+}
+
 function readSlotBackups(
   reader: Reader,
   slug: string,
