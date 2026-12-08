@@ -161,13 +161,6 @@ export function RoundRules({
                   />
                 </label>
               </div>
-              <InfoNote>
-                <p className="small muted">
-                  {tr(
-                    "Automatic scoring supports configured roster aggregation with Score or Score v2. Other provider modes require review and cannot silently produce winners.",
-                  )}
-                </p>
-              </InfoNote>
             </section>
           )}
           {stage === "group" && (

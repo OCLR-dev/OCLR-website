@@ -6,6 +6,7 @@ import type { RoundRefereeRule } from "@/lib/round-referee-policy";
 import type { RefereeMap } from "@/lib/referee-model";
 import { s11RefereeDefaults } from "@/lib/referee-defaults";
 import { RefereePolicyEditor } from "./referee-policy-editor";
+import styles from "./referee-policy-editor.module.css";
 import { ReadOnlyFields } from "./staff-read-only";
 
 export function RoundRefereePolicy({
@@ -32,31 +33,33 @@ export function RoundRefereePolicy({
   } | null>(null);
   const defaults = s11RefereeDefaults(season ?? null, rule.series);
   return (
-    <div className="form-stack">
+    <div className={styles.wrapper}>
       {!saved.policy && (
-        <p className="notice">
-          {defaults
-            ? tr(
-                "S11 rule defaults are an editable draft. Confirm the BP order and missing settings, then save to apply them to this round.",
-              )
-            : tr(
-                "No referee policy is saved for this round. S11 defaults require configured BO11 or BO13 scoring rules.",
-              )}
-        </p>
-      )}
-      {!saved.policy && defaults && (
-        <p className="muted small">
-          {tr(
-            "S11 rules do not specify room size or the start countdown. The per-team disconnect replay allowance is not a per-map replay limit; leave it unset unless separately approved.",
+        <div className={styles.draftBanner}>
+          <p className={styles.draftBannerLead}>
+            {defaults
+              ? tr(
+                  "S11 rule defaults are an editable draft. Confirm the BP order and missing settings, then save to apply them to this round.",
+                )
+              : tr(
+                  "No referee policy is saved for this round. S11 defaults require configured BO11 or BO13 scoring rules.",
+                )}
+          </p>
+          {defaults && (
+            <>
+              <p className={styles.draftBannerNote}>
+                {tr(
+                  "S11 rules do not specify room size or the start countdown. The per-team disconnect replay allowance is not a per-map replay limit; leave it unset unless separately approved.",
+                )}
+              </p>
+              <p className={styles.draftBannerNote}>
+                {tr(
+                  "Review category Ban limits, disconnect replays, pauses and EX conditions against the published rules.",
+                )}
+              </p>
+            </>
           )}
-        </p>
-      )}
-      {!saved.policy && defaults && (
-        <p className="muted small">
-          {tr(
-            "Review category Ban limits, disconnect replays, pauses and EX conditions against the published rules.",
-          )}
-        </p>
+        </div>
       )}
       <ReadOnlyFields>
         <RefereePolicyEditor
@@ -115,15 +118,23 @@ export function RoundRefereePolicy({
         />
       </ReadOnlyFields>
       {saved.series?.type !== "first_to" && (
-        <a
-          className="button secondary"
-          href={`/admin/tournaments/${slug}/matches`}
-        >
-          {tr("Configure scoring rules")}
-        </a>
+        <div className={styles.fallbackActions}>
+          <a
+            className="button secondary"
+            href={`/admin/tournaments/${slug}/matches`}
+          >
+            {tr("Configure scoring rules")}
+          </a>
+        </div>
       )}
       {feedback && (
-        <p role={feedback.error ? "alert" : "status"}>{feedback.message}</p>
+        <p
+          role={feedback.error ? "alert" : "status"}
+          className={styles.feedbackRow}
+          data-error={feedback.error ? "true" : undefined}
+        >
+          {feedback.message}
+        </p>
       )}
     </div>
   );
