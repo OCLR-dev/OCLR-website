@@ -28,9 +28,9 @@ describe("S11 editable referee defaults", () => {
         banSeconds: 60,
         pickSeconds: 90,
         prepareSeconds: 120,
-        startSeconds: null,
+        startSeconds: 10,
+        roomSize: 16,
       });
-      expect(defaults.commands).not.toHaveProperty("roomSize");
       expect(defaults.policy).not.toHaveProperty("maxReplaysPerMap");
       expect(defaults.policy.banCategoryRules).toEqual({
         allowRepeats: false,

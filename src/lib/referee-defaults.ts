@@ -2,10 +2,12 @@ import type { ScoringRules } from "./competition-model";
 import type { RefereeCommandPolicy } from "./referee-commands";
 import type { RefereePolicy } from "./referee-model";
 
+export const defaultRefereeCommandValues = { roomSize: 16, startSeconds: 10 };
+
 export type RefereeDefaults = {
   wins: number;
   policy: RefereePolicy;
-  commands: Omit<RefereeCommandPolicy, "roomSize">;
+  commands: RefereeCommandPolicy;
 };
 /** S11 public rules v1.9, reviewed 2026-10-30. A draft, never persisted on read. */
 export function s11RefereeDefaults(
@@ -26,11 +28,11 @@ export function s11RefereeDefaults(
       banCategoryRules: { allowRepeats: false, repeatExceptions: ["NM", "FM"] },
     },
     commands: {
+      ...defaultRefereeCommandValues,
       noFail: true,
       banSeconds: 60,
       pickSeconds: 90,
       prepareSeconds: 120,
-      startSeconds: null,
       categoryMods: standardRefereeCategoryMods(),
     },
   };

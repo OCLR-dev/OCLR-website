@@ -118,17 +118,13 @@ test("edits S11 defaults in round management before any fixture exists", async (
   ).toHaveValue("");
   await expect(
     page.getByLabel("Start countdown seconds", { exact: true }),
-  ).toHaveValue("");
-  const save = page.getByRole("button", {
-    name: "Save round referee policy",
-    exact: true,
-  });
-  await save.click();
-  expect(writes).toHaveLength(0);
+  ).toHaveValue("10");
+  await expect(
+    page.getByLabel("Room size (separate from players per team)", { exact: true }),
+  ).toHaveValue("16");
   await page
-    .getByLabel("Room size (separate from players per team)", { exact: true })
-    .fill("16");
-  await save.click();
+    .getByRole("button", { name: "Save round referee policy", exact: true })
+    .click();
   await expect(page.getByRole("status")).toHaveText(
     "Round referee policy saved.",
   );
@@ -142,7 +138,7 @@ test("edits S11 defaults in round management before any fixture exists", async (
         banSeconds: 60,
         pickSeconds: 90,
         prepareSeconds: 120,
-        startSeconds: null,
+        startSeconds: 10,
       },
       banCategoryRules: { allowRepeats: false, repeatExceptions: ["NM", "FM"] },
     },
