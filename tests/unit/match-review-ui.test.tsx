@@ -4,7 +4,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import zhHant from "../../messages/zh-Hant";
-import { MatchReviewPanel } from "../../src/components/match-review";
+import {
+  MatchReviewPanel,
+  resolveMatchReviewTabFromHash,
+} from "../../src/components/match-review";
 import { previewMatch } from "../../src/lib/match-scoring";
 import type { MatchSource } from "../../src/lib/match-model";
 import type { MatchReview } from "../../src/lib/result-review";
@@ -282,5 +285,137 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     expect(html).toContain('value="116543210"');
     expect(html).toContain("Saved referee room: MP #116543211.");
     expect(html).toContain("Use referee MP");
+  });
+
+  it("maps section and tab hashes to the matching workspace tab", () => {
+    expect(resolveMatchReviewTabFromHash("#broadcast", true)).toBe("streaming");
+    expect(resolveMatchReviewTabFromHash("#broadcast", false)).toBeNull();
+    expect(resolveMatchReviewTabFromHash("#streaming", true)).toBe("streaming");
+    expect(resolveMatchReviewTabFromHash("#release-heading", false)).toBe(
+      "release",
+    );
+    expect(resolveMatchReviewTabFromHash("#games-heading", false)).toBe(
+      "review",
+    );
+    expect(resolveMatchReviewTabFromHash("#result-source-heading", false)).toBe(
+      "review",
+    );
+    expect(resolveMatchReviewTabFromHash("#history", false)).toBe("history");
+    expect(resolveMatchReviewTabFromHash("#history-heading", false)).toBe(
+      "history",
+    );
+    expect(resolveMatchReviewTabFromHash("#unknown", true)).toBeNull();
+    expect(resolveMatchReviewTabFromHash("", true)).toBeNull();
+  });
+
+  it("hides the MP review tabpanel when release is the default tab and wires ARIA tabpanel controls", () => {
+    const base = baseReview();
+    const publishedRevision: NonNullable<MatchReview["published"]> = {
+      fixtureId: base.context.fixture.id,
+      revision: 1,
+      importId: base.importId,
+      createdBy: 101,
+      createdAt: new Date("2026-12-08T10:35:00Z"),
+      approvedBy: 101,
+      approvedAt: new Date("2026-12-08T10:40:00Z"),
+      reason: "Initial publication",
+      proposal: {
+        schemaVersion: 1,
+        fixtureVersion: base.context.fixture.version,
+        roundId: base.context.round.id,
+        poolVersion: null,
+        poolSnapshot: null,
+        teamIds: [homeId, awayId],
+        rosterSnapshot: [
+          { teamId: homeId, osuIds: [101] },
+          { teamId: awayId, osuIds: [201] },
+        ],
+        rulesSnapshot: base.context.round.scoringRules,
+        sourceFingerprint: source.fingerprint,
+        decisions: [
+          {
+            gameId: 5001,
+            included: true,
+            reason: "",
+            complianceConfirmed: true,
+            substitutions: [],
+          },
+        ],
+        publicNote: "",
+        games: [
+          {
+            gameId: 5001,
+            beatmapId: 1003,
+            beatmap: source.games[0].beatmap,
+            mods: ["NF"],
+            scoringType: "scorev2",
+            homeScore: 810000,
+            awayScore: 740000,
+            winnerTeamId: homeId,
+            tied: false,
+          },
+        ],
+        series: {
+          homeWins: 1,
+          awayWins: 0,
+          tiedMaps: 0,
+          includedGames: 1,
+          winnerTeamId: homeId,
+          draw: false,
+          complete: true,
+        },
+      },
+    };
+    const publishedData: MatchReview = {
+      ...base,
+      context: {
+        ...base.context,
+        canApprove: false,
+        result: {
+          fixtureId: base.context.fixture.id,
+          state: "approved",
+          currentRevision: 1,
+          latestImportId: base.importId,
+          publishedRevision: 1,
+          publishedAt: new Date("2026-12-08T10:40:00Z"),
+          version: 2,
+        },
+      },
+      current: publishedRevision,
+      published: publishedRevision,
+      revisions: [publishedRevision],
+    };
+
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MatchReviewPanel
+          slug="s11"
+          data={publishedData}
+          streamingPanel={<section id="broadcast">Broadcast panel</section>}
+          streamingSummary={{
+            streamerName: "CasterOne",
+            commentatorCount: 1,
+            hasVod: false,
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    // Release tabpanel is active (not hidden); review/streaming/history panels are hidden
+    expect(html).toMatch(
+      /id="[^"]*-panel-release" role="tabpanel" aria-labelledby="[^"]*-tab-release">/,
+    );
+    expect(html).toMatch(
+      /id="[^"]*-panel-review" role="tabpanel" aria-labelledby="[^"]*-tab-review" hidden="">/,
+    );
+    expect(html).toMatch(
+      /id="[^"]*-panel-streaming" role="tabpanel" aria-labelledby="[^"]*-tab-streaming" hidden="">/,
+    );
+    expect(html).toMatch(
+      /id="[^"]*-panel-history" role="tabpanel" aria-labelledby="[^"]*-tab-history" hidden="">/,
+    );
+    // Non-approver published match renders Recorded MP scores in Tab 1 instead of an empty left column
+    expect(html).toContain("Recorded MP scores");
+    expect(html).toContain("Edit scores / re-review MP →");
   });
 });
