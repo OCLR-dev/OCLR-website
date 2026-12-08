@@ -986,7 +986,8 @@ button.launcher.launcher:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--site-accent) 14%, transparent);
 }
 
-.chat.chat .inputBox textarea {
+:global(html) :global(.themed-site) .chat.chat.chat .inputBox.inputBox textarea,
+.chat.chat.chat .inputBox.inputBox textarea {
   display: block;
   inline-size: 100%;
   min-block-size: 2.5rem;
@@ -997,16 +998,26 @@ button.launcher.launcher:focus-visible {
   outline: none;
   box-shadow: none;
   background: transparent;
+  background-color: transparent;
   color: var(--site-foreground);
   font-size: 0.83rem;
   line-height: 1.48;
   resize: none;
 }
 
-.chat.chat .inputBox textarea:focus,
-.chat.chat .inputBox textarea:focus-visible {
+:global(html)
+  :global(.themed-site)
+  .chat.chat.chat
+  .inputBox.inputBox
+  textarea:is(:hover, :focus, :focus-visible, :disabled),
+.chat.chat.chat
+  .inputBox.inputBox
+  textarea:is(:hover, :focus, :focus-visible, :disabled) {
+  border: 0;
   outline: none;
   box-shadow: none;
+  background: transparent;
+  background-color: transparent;
 }
 
 .actions {
