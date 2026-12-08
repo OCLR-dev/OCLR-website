@@ -39,7 +39,7 @@ test.describe("staff multi-role editing (#260)", () => {
       group.getByRole("button", { name: "Hide from About", exact: true }),
     ).toHaveCount(2);
     const publicPage = await context.newPage();
-    await publicPage.goto("/about");
+    await publicPage.goto("/docs/about");
     const publicProfile = (section: string) =>
       publicPage.locator(`${section} .public-staff-list`).getByRole("link", {
         name: `Synthetic Player ${target}`,

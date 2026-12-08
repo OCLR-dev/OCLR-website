@@ -160,7 +160,8 @@ html[data-appearance="cute-pastel"] .themed-site .main-nav {
   margin-left: auto;
 }
 
-html[data-appearance="cute-pastel"] .themed-site .main-nav > a {
+html[data-appearance="cute-pastel"] .themed-site .main-nav > a,
+html[data-appearance="cute-pastel"] .themed-site .main-nav > .nav-item > a {
   display: inline-flex;
   align-items: center;
   min-height: 42px;
@@ -183,18 +184,29 @@ html[data-appearance="cute-pastel"] .themed-site .main-nav > a {
     gap: 0.75rem;
   }
 
-  html[data-appearance="cute-pastel"] .themed-site .main-nav > a {
+  html[data-appearance="cute-pastel"] .themed-site .main-nav > a,
+  html[data-appearance="cute-pastel"] .themed-site .main-nav > .nav-item > a {
     padding-inline: 0.2rem;
   }
 }
 
-html[data-appearance="cute-pastel"] .themed-site .main-nav > a:hover {
+html[data-appearance="cute-pastel"] .themed-site .main-nav > a:hover,
+html[data-appearance="cute-pastel"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a:hover {
   background: var(--site-tint);
   color: var(--site-accent);
   border: 0;
 }
 
-html[data-appearance="cute-pastel"] .themed-site .main-nav > a[aria-current] {
+html[data-appearance="cute-pastel"] .themed-site .main-nav > a[aria-current],
+html[data-appearance="cute-pastel"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a[aria-current] {
   background: var(--site-primary);
   color: var(--site-on-primary);
   border: 0;
@@ -986,7 +998,8 @@ html[data-appearance="cute-pastel"] .themed-site .site-footer .footer-credit {
     box-shadow: 0 22px 44px -28px var(--site-shadow);
   }
 
-  html[data-appearance="cute-pastel"] .themed-site .main-nav > a {
+  html[data-appearance="cute-pastel"] .themed-site .main-nav > a,
+  html[data-appearance="cute-pastel"] .themed-site .main-nav > .nav-item > a {
     padding: 0.8rem 1rem;
     border-radius: 999px;
   }

@@ -216,7 +216,7 @@ describe.skipIf(!testUrl)(
         );
       const unsafe = await beginChat("//foreign.example/wiki/liru");
       expect(unsafe.cookies.get("__Host-oclr_oauth_chat")).toBeUndefined();
-      const login = await beginChat("/wiki/liru?appearance=default");
+      const login = await beginChat("/amusement/liru?appearance=default");
       const state = new URL(login.headers.get("location")!).searchParams.get(
         "state",
       )!;
@@ -242,7 +242,7 @@ describe.skipIf(!testUrl)(
       cb.cookies.set(chatCookie!.name, chatCookie!.value);
       const result = await callback(cb);
       expect(result.headers.get("location")).toBe(
-        base + "/wiki/liru?appearance=default#ask-liru",
+        base + "/amusement/liru?appearance=default#ask-liru",
       );
       expect(result.cookies.get("__Host-oclr_session")).toBeDefined();
       expect(result.cookies.get(chatCookie!.name)?.maxAge).toBe(0);

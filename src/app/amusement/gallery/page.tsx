@@ -14,9 +14,9 @@ import { remoteMode } from "@/lib/data-source";
 import { publicLiruCollectionAuthors } from "@/lib/liru-collection";
 import { remotePage } from "@/lib/remote-page";
 import { liruGallery } from "@/lib/wiki-articles";
-import "../community-interactions.css";
-import "../tournaments/[edition]/information.css";
-import "../wiki/wiki.css";
+import "../../community-interactions.css";
+import "../../tournaments/[edition]/information.css";
+import "../../docs/article/wiki.css";
 import styles from "./gallery.module.css";
 
 export async function generateMetadata() {
@@ -71,7 +71,7 @@ async function GalleryPage() {
                   {tr("View my Liru gallery")} <span aria-hidden="true">↗</span>
                 </Link>
               )}
-              <Link className={styles.mastheadLink} href="/wiki/liru">
+              <Link className={styles.mastheadLink} href="/amusement/liru">
                 {tr("Liru profile")} <span aria-hidden="true">↗</span>
               </Link>
             </div>

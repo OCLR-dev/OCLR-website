@@ -6,10 +6,17 @@
   display: flex;
   gap: 1.5rem;
   flex-wrap: wrap;
-  margin: 0 0 2.5rem;
+  margin: 0 0 1.25rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--site-border);
   font-size: var(--text-support);
+}
+@media (min-width: 761px) {
+  /* Keep the contents rail aligned with the article heading now that the
+     article tabs sit closer to the document. */
+  .wiki-page .information-contents {
+    padding-top: 1.75rem;
+  }
 }
 .wiki-articles a {
   color: var(--site-muted);

@@ -139,7 +139,7 @@ export function PlayerRelationships({
         </InfoHint>
         <Link
           prefetch={false}
-          href={`/dominance?id=${encodeURIComponent(osuId)}${edition ? `&edition=${encodeURIComponent(edition)}` : ""}`}
+          href={`/ranking/dominance?id=${encodeURIComponent(osuId)}${edition ? `&edition=${encodeURIComponent(edition)}` : ""}`}
         >
           {tr("Dominance graph")} →
         </Link>

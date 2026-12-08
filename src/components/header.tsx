@@ -254,15 +254,57 @@ export function Header({
 }) {
   const tr = useAppTranslations();
 
-  const links = [
+  const links: {
+    href: string;
+    label: string;
+    children?: { href: string; label: string }[];
+  }[] = [
     { href: "/", label: tr("navigation_home") },
-    { href: "/tournaments", label: tr("Tournaments") },
-    { href: "/ranking/performance", label: tr("Ranking") },
-    { href: "/news", label: tr("Announcements") },
-    { href: "/wiki", label: tr("Handbook") },
-    { href: "/gallery", label: tr("Gallery") },
-    { href: "/games/ocl-chess", label: tr("Chess") },
-    { href: "/about", label: tr("Organizers") },
+    {
+      href: "/tournaments",
+      label: tr("Tournaments"),
+      children: [
+        { href: "/tournaments/s11", label: tr("S11 · Nebula Bloom") },
+        { href: "/tournaments/s10", label: tr("S10 · Skyline Pop") },
+        { href: "/tournaments/s9", label: tr("S9 · Glacier Blue") },
+        { href: "/tournaments/s8", label: tr("S8 · Sakura Circuit") },
+        { href: "/tournaments/s7", label: tr("S7 · Graphite Arena") },
+        { href: "/tournaments/s6", label: tr("S6 · Orbital Pulse") },
+        { href: "/tournaments/s5", label: tr("S5 · Prism Overture") },
+        { href: "/tournaments/s4", label: tr("S4 · Azure Brush") },
+        { href: "/tournaments/s3", label: tr("S3 · Frost Waltz") },
+        { href: "/tournaments/s2", label: tr("S2 · Verdant Prelude") },
+        { href: "/tournaments/s1", label: tr("S1 · Chromatic Origins") },
+      ],
+    },
+    {
+      href: "/ranking",
+      label: tr("Ranking"),
+      children: [
+        { href: "/ranking/performance", label: tr("Performance") },
+        { href: "/ranking/beatmap", label: tr("Beatmap") },
+        { href: "/ranking/career", label: tr("Career") },
+        { href: "/ranking/dominance", label: tr("Dominance graph") },
+      ],
+    },
+    {
+      href: "/docs",
+      label: tr("Resources"),
+      children: [
+        { href: "/docs/news", label: tr("Announcements") },
+        { href: "/docs/article", label: tr("Articles") },
+        { href: "/docs/about", label: tr("About") },
+      ],
+    },
+    {
+      href: "/amusement",
+      label: tr("Entertainment"),
+      children: [
+        { href: "/amusement/liru", label: tr("Mascot") },
+        { href: "/amusement/gallery", label: tr("Gallery") },
+        { href: "/amusement/chess", label: tr("Chess") },
+      ],
+    },
   ];
   const [open, setOpen] = useState(false);
   const path = usePathname() ?? "/";
@@ -368,35 +410,59 @@ export function Header({
             aria-label={tr("Main navigation")}
             className={open ? "main-nav open" : "main-nav"}
           >
-            {links.map(({ href, label }) =>
-              href === null ? (
-                <a
-                  key={label}
-                  role="link"
-                  aria-disabled="true"
-                  className="nav-unavailable"
-                >
-                  {label}
-                </a>
-              ) : (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={
-                    (
-                      href === "/"
-                        ? path === "/"
-                        : path === href || path.startsWith(`${href}/`)
-                    )
-                      ? "page"
-                      : undefined
-                  }
-                  onClick={() => setOpen(false)}
-                >
-                  {label}
-                </Link>
-              ),
-            )}
+            {links.map(({ href, label, children }) => {
+              const current =
+                href === "/"
+                  ? path === "/"
+                  : path === href || path.startsWith(`${href}/`);
+              if (!children)
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {label}
+                  </Link>
+                );
+              return (
+                <div className="nav-item" key={href}>
+                  <Link
+                    href={href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {label}
+                  </Link>
+                  <div
+                    className={
+                      children.length > 8
+                        ? "nav-dropdown nav-dropdown-scroll"
+                        : "nav-dropdown"
+                    }
+                  >
+                    <div className="nav-dropdown-inner">
+                      {children.map((child) => (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          aria-current={
+                            path === child.href ||
+                            path.startsWith(`${child.href}/`)
+                              ? "page"
+                              : undefined
+                          }
+                          onClick={() => setOpen(false)}
+                        >
+                          {child.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </nav>
           <div
             className="site-preferences"

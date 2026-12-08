@@ -67,7 +67,7 @@ test.describe("PR 191 public data regressions", () => {
               .analyze()
           ).violations,
         ).toEqual([]);
-        await page.goto("/about");
+        await page.goto("/docs/about");
         await expect(
           page.getByText(/Public staff profiles have not been announced/),
         ).toBeVisible();
@@ -91,7 +91,7 @@ test.describe("PR 191 public data regressions", () => {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await page.goto("/about");
+      await page.goto("/docs/about");
       await expect(
         page.locator(".organizer-directory > p.muted"),
       ).toBeVisible();

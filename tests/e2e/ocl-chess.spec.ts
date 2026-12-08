@@ -29,13 +29,17 @@ test.describe("OCL Chess saved canvas", () => {
       await page.goto("/");
       const menu = page.locator(".menu-toggle");
       if (await menu.isVisible()) await menu.click();
+      else
+        await page
+          .locator("#main-navigation")
+          .getByRole("link", { name: "Entertainment", exact: true })
+          .hover();
       const entry = page.locator("#main-navigation").getByRole("link", {
         name: "Chess",
         exact: true,
-        includeHidden: true,
       });
       await entry.click();
-      await expect(page).toHaveURL(/\/games\/ocl-chess$/);
+      await expect(page).toHaveURL(/\/amusement\/chess$/);
       await expect(entry).toHaveAttribute("aria-current", "page");
       if (await menu.isVisible())
         await expect(menu).toHaveAttribute("aria-expanded", "false");

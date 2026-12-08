@@ -143,7 +143,7 @@ function Harness() {
         </>
       )}
       <a href="#content">Page content</a>
-      <button type="button" data-route-change onClick={() => setPath("/news")}>
+      <button type="button" data-route-change onClick={() => setPath("/docs/news")}>
         Synthetic route change
       </button>
       {params.has("home") && (

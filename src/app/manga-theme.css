@@ -601,13 +601,23 @@ html[data-appearance="manga-halftone"]
   html[data-appearance="manga-halftone"] .themed-site .main-nav {
     gap: 0.3rem;
   }
-  html[data-appearance="manga-halftone"] .themed-site .main-nav > a {
+  html[data-appearance="manga-halftone"] .themed-site .main-nav > a,
+  html[data-appearance="manga-halftone"]
+    .themed-site
+    .main-nav
+    > .nav-item
+    > a {
     padding-inline: 0.45rem;
     border-bottom: 0;
     color: var(--site-secondary-text);
     transition: none;
   }
-  html[data-appearance="manga-halftone"] .themed-site .main-nav > a:hover {
+  html[data-appearance="manga-halftone"] .themed-site .main-nav > a:hover,
+  html[data-appearance="manga-halftone"]
+    .themed-site
+    .main-nav
+    > .nav-item
+    > a:hover {
     color: var(--site-foreground);
     text-decoration: underline 2px;
     text-underline-offset: 5px;
@@ -631,7 +641,12 @@ html[data-appearance="manga-halftone"]
   html[data-appearance="manga-halftone"] .themed-site .main-nav {
     gap: 0.1rem;
   }
-  html[data-appearance="manga-halftone"] .themed-site .main-nav > a {
+  html[data-appearance="manga-halftone"] .themed-site .main-nav > a,
+  html[data-appearance="manga-halftone"]
+    .themed-site
+    .main-nav
+    > .nav-item
+    > a {
     padding-inline: 0.18rem;
   }
 }
@@ -642,7 +657,12 @@ html[data-appearance="manga-halftone"]
     background: var(--site-surface);
     box-shadow: 5px 5px 0 var(--manga-offset);
   }
-  html[data-appearance="manga-halftone"] .themed-site .main-nav > a {
+  html[data-appearance="manga-halftone"] .themed-site .main-nav > a,
+  html[data-appearance="manga-halftone"]
+    .themed-site
+    .main-nav
+    > .nav-item
+    > a {
     border-radius: var(--button-radius);
   }
   html[data-appearance="manga-halftone"]
@@ -1203,6 +1223,19 @@ html[data-appearance="manga-halftone"]
     .themed-site
     :is(
       .main-nav > a[aria-current],
+      .tournament-navigation nav a[aria-current],
+      .workspace-tabs button[aria-selected="true"],
+      .mappool-mods button[aria-pressed="true"],
+      .event-pills button[aria-pressed="true"],
+      .bracket-tabs button[aria-pressed="true"],
+      .event-tabs button[aria-pressed="true"],
+      .rules-handbook nav a[aria-current],
+      [role="menu"] button[aria-checked="true"]
+    ),
+  html[data-appearance="manga-halftone"]
+    .themed-site
+    :is(
+      .main-nav > .nav-item > a[aria-current],
       .tournament-navigation nav a[aria-current],
       .workspace-tabs button[aria-selected="true"],
       .mappool-mods button[aria-pressed="true"],

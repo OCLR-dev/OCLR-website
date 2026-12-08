@@ -5,8 +5,8 @@ import { test, expect } from "@playwright/test";
 test("the Liru article renders and exposes its downloadable sticker", async ({
   page,
 }) => {
-  await page.goto("/wiki/liru");
-  await expect(page.locator("#wiki-title")).toContainText("Liru");
+  await page.goto("/amusement/liru");
+  await expect(page.locator("#wiki-title")).toContainText("Mascot");
   const illustration = page.locator(".wiki-figure img").first();
   await illustration.scrollIntoViewIfNeeded();
   await expect(illustration).toHaveJSProperty("complete", true);

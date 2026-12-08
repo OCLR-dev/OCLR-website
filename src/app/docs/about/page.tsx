@@ -15,7 +15,7 @@ import "./organizers.css";
 
 export async function generateMetadata() {
   const tr = await getAppTranslations();
-  return { title: tr("Organizers") };
+  return { title: tr("About") };
 }
 
 export const dynamic = "force-dynamic";
@@ -125,7 +125,7 @@ async function Issue271Page() {
     <div className="container page organizer-page">
       <header className="organizer-heading">
         <p className="eyebrow">osu! Chinese League Rookie</p>
-        <h1 id="organizers-title">{tr("Organizers")}</h1>
+        <h1 id="organizers-title">{tr("About")}</h1>
       </header>
       <div className="organizer-layout">
         <aside className="organizer-sidebar">

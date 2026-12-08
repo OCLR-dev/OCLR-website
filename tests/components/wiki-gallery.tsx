@@ -9,7 +9,7 @@ import "../../src/app/globals.css";
 import "../../src/app/public-tournament.css";
 import "../../src/app/community-interactions.css";
 import "../../src/app/tournaments/[edition]/information.css";
-import "../../src/app/wiki/wiki.css";
+import "../../src/app/docs/article/wiki.css";
 
 document.documentElement.dataset.theme =
   new URLSearchParams(location.search).get("theme") || "light";

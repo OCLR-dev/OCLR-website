@@ -1143,7 +1143,7 @@
         "operationId": "placeChessPixel",
         "access": "browser",
         "consumers": [
-          "src/app/games/ocl-chess/workspace.tsx"
+          "src/app/amusement/chess/workspace.tsx"
         ]
       },
       "PATCH": {
@@ -1155,7 +1155,7 @@
           "clear"
         ],
         "consumers": [
-          "src/app/games/ocl-chess/workspace.tsx"
+          "src/app/amusement/chess/workspace.tsx"
         ]
       }
     }

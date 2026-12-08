@@ -143,7 +143,7 @@ test.describe("compact contributor management (#359)", () => {
     await context.unroute("**/api/admin/contributors");
     await save.click();
     await expect(form.getByRole("status")).toHaveText("Contributors saved.");
-    await page.goto("/about");
+    await page.goto("/docs/about");
     await expect(
       page.locator("#contributors").getByRole("link", {
         name: "Synthetic Updated Public Contributor",

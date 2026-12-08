@@ -112,7 +112,7 @@ test.describe("approved public About roster", () => {
             })
           ).status(),
         ).toBe(403);
-        await page.goto("/about");
+        await page.goto("/docs/about");
         const section = page.locator(
           role === "developer"
             ? "#developer"

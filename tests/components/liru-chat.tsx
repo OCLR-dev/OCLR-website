@@ -14,7 +14,7 @@ const editions: ChatEdition[] = [
 ];
 
 function Fixture() {
-  const [path, setPath] = useState("/wiki/liru");
+  const [path, setPath] = useState("/amusement/liru");
   return (
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
       <div className="site-shell themed-site">

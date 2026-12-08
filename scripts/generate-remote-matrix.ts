@@ -453,7 +453,7 @@ const rows = files.map((file) => {
   ] ?? [])
     operations.add(op);
   if (file.includes("/api/v1/")) operations.add("ALL_REGISTERED_READS");
-  if (file === "src/app/gallery/page.tsx")
+  if (file === "src/app/amusement/gallery/page.tsx")
     operations.add("publicLiruGalleryMessages");
   if (file.includes("/avatar/route")) operations.add("getTeamAvatar");
   if (file.includes("/replays/[replayId]/route"))

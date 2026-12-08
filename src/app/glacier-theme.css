@@ -116,7 +116,13 @@ html[data-appearance="glacier-blue"]
 }
 html[data-appearance="glacier-blue"]
   .themed-site
-  :is(.main-nav > a[aria-current], .tournament-navigation a[aria-current]) {
+  :is(.main-nav > a[aria-current], .tournament-navigation a[aria-current]),
+html[data-appearance="glacier-blue"]
+  .themed-site
+  :is(
+    .main-nav > .nav-item > a[aria-current],
+    .tournament-navigation a[aria-current]
+  ) {
   box-shadow: inset 0 -2px 0 var(--site-accent);
 }
 html[data-appearance="glacier-blue"] .themed-site .sidebar {
@@ -133,7 +139,13 @@ html[data-appearance="glacier-blue"]
   }
   html[data-appearance="glacier-blue"]
     .themed-site
-    :is(.main-nav > a[aria-current], .tournament-navigation a[aria-current]) {
+    :is(.main-nav > a[aria-current], .tournament-navigation a[aria-current]),
+  html[data-appearance="glacier-blue"]
+    .themed-site
+    :is(
+      .main-nav > .nav-item > a[aria-current],
+      .tournament-navigation a[aria-current]
+    ) {
     outline: 2px solid Highlight;
     outline-offset: -3px;
   }

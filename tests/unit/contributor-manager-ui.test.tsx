@@ -54,7 +54,7 @@ describe("ContributorManager redesigned UI", () => {
     const html = render(sampleDirectory());
 
     // KPI summary
-    expect(html).not.toContain("/about#contributors");
+    expect(html).not.toContain("/docs/about#contributors");
     expect(html).toContain("2 / 100");
     expect(html).toContain("Shown on About");
     expect(html).toContain("Hidden entries");

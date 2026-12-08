@@ -186,7 +186,7 @@ describe("explicit remote frontend boundaries", () => {
       it(`allows bundled Wiki illustrations via ${method} in ${mode} mode`, () => {
         vi.stubEnv("OCLR_DATA_SOURCE", mode);
         for (const path of [
-          "/wiki/liru",
+          "/amusement/liru",
           "/mascot/liru/sheet-main.webp",
           "/mascot/liru/sheet-turnaround.webp",
           "/mascot/liru/sheet-expressions.webp",

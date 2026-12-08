@@ -107,7 +107,7 @@ export async function searchChatWeb(
       const localOnly = !mapsOnly && /\bOCLR\b/i.test(query);
       if (!mapsOnly && (localOnly || !/osu!/i.test(query))) {
         const news = (await publicNews()).map((n) => ({
-          url: "https://oclr.org/news/" + n.slug,
+          url: "https://oclr.org/docs/news/" + n.slug,
           title: n.title,
           text: [n.at, n.summary, ...n.sections.map((s) => s.body)]
             .join("\n")

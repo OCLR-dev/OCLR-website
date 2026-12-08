@@ -449,7 +449,12 @@ html[data-appearance="esports-broadcast"]
   .nav-login:hover {
   background: var(--site-primary-hover);
 }
-html[data-appearance="esports-broadcast"] .themed-site .main-nav > a {
+html[data-appearance="esports-broadcast"] .themed-site .main-nav > a,
+html[data-appearance="esports-broadcast"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a {
   color: var(--site-secondary-text);
   border-bottom-width: 3px;
 }
@@ -490,7 +495,12 @@ html[data-appearance="esports-broadcast"]
     background: var(--site-surface);
     border-bottom: 3px solid var(--esports-rule);
   }
-  html[data-appearance="esports-broadcast"] .themed-site .main-nav > a {
+  html[data-appearance="esports-broadcast"] .themed-site .main-nav > a,
+  html[data-appearance="esports-broadcast"]
+    .themed-site
+    .main-nav
+    > .nav-item
+    > a {
     border-bottom: 0;
     border-left: 3px solid transparent;
     border-radius: 0 var(--button-radius) var(--button-radius) 0;

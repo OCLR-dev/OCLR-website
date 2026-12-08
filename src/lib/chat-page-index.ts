@@ -17,7 +17,12 @@ import {
 import { remoteMode } from "./data-source";
 import { inReadChannel } from "./read-channel";
 import { english } from "@/i18n/translate";
-import { wikiArticles, type WikiText } from "./wiki-articles";
+import {
+  mascotArticle,
+  wikiArticles,
+  wikiHref,
+  type WikiText,
+} from "./wiki-articles";
 
 const fields = { url: pages.url, title: pages.title, text: pages.content };
 const fresh = sql`${pages.checkedAt} > now() - interval '24 hours'`;
@@ -28,10 +33,9 @@ export function localWiki() {
     typeof v === "string"
       ? v
       : v.map((x) => (typeof x === "string" ? x : x.label)).join("");
-  return wikiArticles(english).map((a) => ({
-    title: "OCLR Wiki · " + a.title,
-    url:
-      "https://oclr.org/wiki" + (a.slug === "introduction" ? "" : "/" + a.slug),
+  return [...wikiArticles(english), mascotArticle(english)].map((a) => ({
+    title: (a.slug === "liru" ? "OCLR · " : "OCLR Wiki · ") + a.title,
+    url: "https://oclr.org" + wikiHref(a.slug),
     text: [
       a.intro,
       ...a.sections.flatMap((s) => [

@@ -115,7 +115,8 @@ html[data-appearance="graphite-arena"] .themed-site .site-header {
     0 1px var(--graphite-edge-dark);
 }
 /* Keep the top navigation unfilled, with a single fine selection rule. */
-html[data-appearance="graphite-arena"] .themed-site .main-nav > a {
+html[data-appearance="graphite-arena"] .themed-site .main-nav > a,
+html[data-appearance="graphite-arena"] .themed-site .main-nav > .nav-item > a {
   border-bottom-width: 1px;
 }
 html[data-appearance="graphite-arena"]
@@ -459,7 +460,12 @@ html[data-appearance="graphite-arena"]
   html[data-appearance="graphite-arena"] .themed-site .page-heading {
     animation: graphite-enter 180ms ease-out both;
   }
-  html[data-appearance="graphite-arena"] .themed-site .main-nav > a {
+  html[data-appearance="graphite-arena"] .themed-site .main-nav > a,
+  html[data-appearance="graphite-arena"]
+    .themed-site
+    .main-nav
+    > .nav-item
+    > a {
     transition:
       color 140ms ease,
       border-color 140ms ease;
@@ -524,6 +530,14 @@ html[data-appearance="graphite-arena"]
     .themed-site
     :is(
       .main-nav > a[aria-current],
+      .sidebar nav a[aria-current],
+      .tournament-navigation a[aria-current],
+      .map-browse-toolbar button[aria-pressed="true"]
+    ),
+  html[data-appearance="graphite-arena"]
+    .themed-site
+    :is(
+      .main-nav > .nav-item > a[aria-current],
       .sidebar nav a[aria-current],
       .tournament-navigation a[aria-current],
       .map-browse-toolbar button[aria-pressed="true"]

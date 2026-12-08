@@ -160,7 +160,7 @@ test("keeps forms, OBS and actual Captain workflows read-only and removes revoke
   expect((await context.request.get("/api/admin/contributors")).status()).toBe(
     200,
   );
-  await page.goto("/about");
+  await page.goto("/docs/about");
   await expect(
     page.getByText("Synthetic published contributor", { exact: true }),
   ).toBeVisible();

@@ -101,7 +101,7 @@ describe("homepage milestone banner", () => {
   it("links Liru to her character sheet, asking first on touch screens (#638)", async () => {
     const html = await render();
     expect(html).toContain(
-      '<a class="home-liru-hit home-liru-link" aria-label="View Liru&#x27;s character sheet" href="/wiki/liru">',
+      '<a class="home-liru-hit home-liru-link" aria-label="View Liru&#x27;s character sheet" href="/amusement/liru">',
     );
     expect(html).toMatch(
       /<button type="button" class="home-liru-hit home-liru-tap" popoverTarget="home-liru-ask"|<button type="button" class="home-liru-hit home-liru-tap" popovertarget="home-liru-ask"/,
@@ -110,7 +110,7 @@ describe("homepage milestone banner", () => {
     expect(html).toContain("Go to Liru&#x27;s character page?");
     // the hover card repeats the link for mouse users only
     expect(html).toMatch(
-      /<a class="home-liru-card" tabindex="-1" aria-hidden="true" href="\/wiki\/liru">/,
+      /<a class="home-liru-card" tabindex="-1" aria-hidden="true" href="\/amusement\/liru">/,
     );
   });
   it("uses the featured edition's configured closing time and registration URL when open", async () => {

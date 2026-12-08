@@ -272,6 +272,31 @@ html[data-appearance="retro-arcade"]
     .map-open-button,
     .map-card-copy .eyebrow,
     .map-detail-identity .eyebrow
+  ),
+html[data-appearance="retro-arcade"]
+  .themed-site
+  :is(
+    .main-nav > .nav-item > a,
+    .site-header :is(button, .button, .nav-login),
+    .tournament-navigation nav a,
+    .tournament-menu,
+    .context-link,
+    button,
+    .button,
+    [role="menu"] :is(button, a),
+    .account-dropdown a,
+    .badge,
+    .eyebrow,
+    .map-slot-badge,
+    .event-bracket-round h2,
+    .information-active .badge,
+    .pool-summary,
+    .rules-desktop-contents a,
+    .rules-mobile-contents a
+  ):not(
+    .map-open-button,
+    .map-card-copy .eyebrow,
+    .map-detail-identity .eyebrow
   ) {
   font-family: var(--arcade-label-font);
   font-weight: 400;
@@ -436,7 +461,12 @@ html[data-appearance="retro-arcade"]
 }
 
 /* Marquee navigation and popovers. */
-html[data-appearance="retro-arcade"] .themed-site .main-nav > a[aria-current] {
+html[data-appearance="retro-arcade"] .themed-site .main-nav > a[aria-current],
+html[data-appearance="retro-arcade"]
+  .themed-site
+  .main-nav
+  > .nav-item
+  > a[aria-current] {
   color: var(--site-accent);
   border-color: var(--site-accent);
   font-weight: 700;

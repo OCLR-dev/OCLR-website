@@ -22,21 +22,31 @@ function WikiTextContent({ text }: { text: WikiText }) {
       );
 }
 
-export async function WikiDocument({ article }: { article: WikiArticle }) {
+export async function WikiDocument({
+  article,
+  navigation = true,
+  eyebrow,
+}: {
+  article: WikiArticle;
+  navigation?: boolean;
+  eyebrow?: string;
+}) {
   const tr = await getAppTranslations();
   return (
     <div className="container page wiki-page information-page">
-      <nav className="wiki-articles" aria-label={tr("Wiki articles")}>
-        {wikiArticles(tr).map((item) => (
-          <Link
-            key={item.slug}
-            href={wikiHref(item.slug)}
-            aria-current={item.slug === article.slug ? "page" : undefined}
-          >
-            {item.title}
-          </Link>
-        ))}
-      </nav>
+      {navigation && (
+        <nav className="wiki-articles" aria-label={tr("Wiki articles")}>
+          {wikiArticles(tr).map((item) => (
+            <Link
+              key={item.slug}
+              href={wikiHref(item.slug)}
+              aria-current={item.slug === article.slug ? "page" : undefined}
+            >
+              {item.title}
+            </Link>
+          ))}
+        </nav>
+      )}
       <div className="information-layout">
         <article
           className="information-document document-typeset"
@@ -44,7 +54,7 @@ export async function WikiDocument({ article }: { article: WikiArticle }) {
         >
           <header className="information-heading">
             <p className="eyebrow">
-              {tr("OCLR Wiki")} · {article.category}
+              {eyebrow ?? `${tr("OCLR Wiki")} · ${article.category}`}
             </p>
             <h1 id="wiki-title">{article.title}</h1>
           </header>
