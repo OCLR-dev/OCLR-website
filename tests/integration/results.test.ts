@@ -1206,7 +1206,9 @@ describe.skipIf(!url)(
         matchId: syntheticMatchId,
         revision: 1,
         enabled: false,
-        dependencyFingerprint: "old-dependency",
+        dependencyFingerprint: createHash("sha256")
+          .update("old-dependency")
+          .digest("hex"),
         actorId: referee.osuId,
       });
       const review = () => matchReview(referee, "test-cup", fixtureId);
