@@ -25,7 +25,11 @@ export async function publicFixtureStaff(tx: RatingReader, slug: string) {
     role: "referee" | "streamer",
   ) {
     return tx
-      .select({ fixtureId: table.fixtureId, name: users.username })
+      .select({
+        fixtureId: table.fixtureId,
+        name: users.username,
+        osuId: users.osuId,
+      })
       .from(table)
       .innerJoin(fixtures, eq(fixtures.id, table.fixtureId))
       .innerJoin(users, eq(users.osuId, table.userId))
@@ -58,7 +62,7 @@ export async function publicFixtureStaff(tx: RatingReader, slug: string) {
   return {
     refereesByFixture: Map.groupBy(referees, ({ fixtureId }) => fixtureId),
     streamerByFixture: new Map(
-      streams.map(({ fixtureId, name }) => [fixtureId, name]),
+      streams.map(({ fixtureId, name, osuId }) => [fixtureId, { name, osuId }]),
     ),
   };
 }

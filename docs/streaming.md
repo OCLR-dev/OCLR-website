@@ -16,9 +16,37 @@ One row in `fixture_streams` holds the current booking, separate from referee as
 
 Rescheduling preserves attribution and requires explicit reconfirmation of the new start/time zone. Cancelled and approved/completed fixtures retain task history and cannot accept new bookings; existing bookings can be cancelled. A booked fixture must have its task cancelled before deletion. Streaming history survives fixture deletion in the edition audit stream. No changes are made to public fixture projections or OBS/presenter styles.
 
-Same-start warnings compare active unfinished bookings in this edition only. No end time or fixed match duration is invented; these warnings are not a complete overlap check and do not establish availability across editions. Every displayed start includes its stored time zone. No stream links or Streamer identities are published through booking.
+Same-start warnings compare active unfinished bookings in this edition only. No end time or fixed match duration is invented; these warnings are not a complete overlap check and do not establish availability across editions. Every displayed start includes its stored time zone. Booking alone does not publish the assignment on the public schedule.
 
-New Chinese interface wording is supplied in both catalogs and remains subject to organizer review. Local automated verification does not attest a live deployment or real-person scheduling rehearsal.
+New Chinese interface wording for internal streaming tasks is supplied in both catalogs and remains subject to organizer review. Local automated verification does not attest a live deployment or real-person scheduling rehearsal.
+
+## Public stream rooms (#2188)
+
+The Match information table links a publicly credited streamer when a room is
+recorded in [streamer-channels.json](../src/data/streamer-channels.json). Under
+`live`, key rooms by edition slug and the assigned streamer's numeric osu! ID.
+Add a room only after confirming it is the streamer's public room for that
+edition. Links follow the assignment and are hidden with private or revoked
+grants. A change of display name does not change the lookup.
+
+Under `archive`, key a confirmed room by edition slug and archived match ID.
+Each entry stores `streamer` (the exact archived credit) and `url` (the public
+HTTPS room). This supports historical credits without an osu! ID and keeps one
+match's room from being applied to another match or to a changed credit. The
+recording link remains separate. When no verified room is recorded, the table
+shows the saved streamer name as text.
+
+The S11 entries were verified from the published assignments, the listed match
+recordings, and the matching livestream titles on Bilibili. The room for Lapis
+is the tournament room used for D · 4.
+
+| S11 fixture | Streamer | Published recording | Stream room |
+| --- | --- | --- | --- |
+| A · 1 | DragonZei | [Bilibili recording](https://www.bilibili.com/video/BV1wVCgz4ELA/) | [5820857](https://live.bilibili.com/5820857) |
+| B · 2 | silly me | [Bilibili recording](https://www.bilibili.com/video/BV1tSC5z7EoU/) | [1224385](https://live.bilibili.com/1224385) |
+| D · 4 | Lapis | [Bilibili recording](https://www.bilibili.com/video/BV1DzCGzjE5R/) | [11398](https://live.bilibili.com/11398) |
+| A · 9 | Bochi the osu | [Bilibili recording](https://www.bilibili.com/video/BV1GQkxzQEtt/) | [4974549](https://live.bilibili.com/4974549) |
+
 
 ## Commentary tasks (#667)
 

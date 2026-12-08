@@ -8,7 +8,7 @@ import {
   expect,
   vi,
 } from "vitest";
-import { sql, eq } from "drizzle-orm";
+import { and, sql, eq } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import {
   matchResults,
@@ -58,6 +58,12 @@ import {
 import { syntheticMatchId } from "../fixtures/match";
 import { matchSourceSchema } from "../../src/lib/match-model";
 import { extendedSchemas } from "../../src/lib/extended-read-resources";
+vi.mock("../../src/data/streamer-channels.json", () => ({
+  default: {
+    live: { "test-cup": { 891001: "https://stream.example.test/123" } },
+    archive: {},
+  },
+}));
 const origin = "https://oclr.example.test";
 vi.mock("../../src/lib/auth/user", async (original) => ({
   ...(await original<typeof import("../../src/lib/auth/user")>()),
@@ -187,8 +193,21 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
         id: fixtureId,
         referees: [actor.username, admin.username],
         streamer: admin.username,
+        streamerUrl: "https://stream.example.test/123",
       }),
     );
+    await db()
+      .update(staffRoles)
+      .set({ aboutPublished: false })
+      .where(
+        and(eq(staffRoles.userId, admin.osuId), eq(staffRoles.role, "streamer")),
+      );
+    const hiddenFixture = (await publicCompetition("test-cup"))?.fixtures.find(
+      (fixture) => fixture.id === fixtureId,
+    );
+    expect(hiddenFixture).toBeDefined();
+    expect(hiddenFixture).not.toHaveProperty("streamer");
+    expect(hiddenFixture).not.toHaveProperty("streamerUrl");
     await db()
       .update(fixtures)
       .set({ publishedAt: null })

@@ -151,6 +151,7 @@ async function Issue271Page({
       blueBan: bansForTeam(f.away.team?.id),
       referee: f.referees?.join(" · ") || undefined,
       streamer: f.streamer,
+      streamerUrl: f.streamerUrl,
       mp: f.result?.mpUrl ?? undefined,
       mpId: f.result?.mpId ?? undefined,
       vod: f.result?.vodUrl ?? undefined,

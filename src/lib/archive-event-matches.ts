@@ -9,6 +9,7 @@ import {
 import type { EventMatch } from "./event-preview";
 import type { BracketDisplay } from "./bracket-model";
 import type { GroupMembership } from "./group-tone";
+import { archiveStreamerChannel } from "./streamer-channels";
 
 export function archiveScheduleGroups(
   archive: HistoricalArchive,
@@ -109,6 +110,11 @@ export function archiveEventMatches(
       vod: m.vodUrl ?? undefined,
       referee: m.referee ?? undefined,
       streamer: m.streamer ?? undefined,
+      streamerUrl: archiveStreamerChannel(
+        archive.editionSlug,
+        m.id,
+        m.streamer,
+      ),
       href: href("matches", m.id),
     };
   });

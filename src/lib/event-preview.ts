@@ -45,6 +45,7 @@ export type EventMatch = {
   vod?: string;
   referee?: string;
   streamer?: string;
+  streamerUrl?: string;
   sourceRed?: string;
   sourceBlue?: string;
   href?: string;

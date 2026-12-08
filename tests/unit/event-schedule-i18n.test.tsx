@@ -70,6 +70,41 @@ it.each([
   },
 );
 
+it("links the streamer name when a public room is present", () => {
+  const match = {
+    round: "Final",
+    stage: "knockout",
+    pool: "Pool",
+    time: "—",
+    red: "Aurora",
+    blue: "Comets",
+    score: null,
+  };
+  const html = renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <EventSchedule
+        edition="synthetic"
+        matches={[
+          {
+            ...match,
+            id: "linked",
+            streamer: "Room host",
+            streamerUrl: "https://stream.example.test/123",
+          },
+          { ...match, id: "unlinked", streamer: "Host without room" },
+          { ...match, id: "unassigned" },
+        ]}
+      />
+    </NextIntlClientProvider>,
+  );
+  expect(html).toContain(
+    '<a href="https://stream.example.test/123" target="_blank" rel="noreferrer">Room host</a>',
+  );
+  expect(html).toContain("<td>Host without room</td></tr>");
+  const unassigned = html.match(/<tr id="row-unassigned">.*?<\/tr>/)?.[0];
+  expect(unassigned).toMatch(/<td>—<\/td><\/tr>$/);
+});
+
 it("registers the schedule table labels for extraction", () => {
   const messages = sourceMessages();
   for (const label of [
