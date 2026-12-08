@@ -29,5 +29,51 @@ export function matchReviewMessage(tr: AppTranslator, message: string): string {
         value0: substitute[1],
       },
     );
+  const expectedSlotMods =
+    /^Expected ([A-Z]+) mods; (\d+) player record\(s\) differ\.$/.exec(message);
+  if (expectedSlotMods)
+    return tr("Expected {value0} mods; {value1} player record(s) differ.", {
+      value0: expectedSlotMods[1],
+      value1: expectedSlotMods[2],
+    });
+  const exCount = /^EX mode expects (\d+v\d+), but recorded (\d+v\d+)\.$/.exec(
+    message,
+  );
+  if (exCount)
+    return tr("EX mode expects {value0}, but recorded {value1}.", {
+      value0: exCount[1],
+      value1: exCount[2],
+    });
+  const exCaptain =
+    /^EX mode check: team captain \((.+)\) played in this EX game\.$/.exec(
+      message,
+    );
+  if (exCaptain)
+    return tr(
+      "EX mode check: team captain ({value0}) played in this EX game.",
+      {
+        value0: exCaptain[1],
+      },
+    );
+  const undeclaredEx =
+    /^Recorded (\d+v\d+) matches EX mode \((\d+v\d+)\) without an EX declaration; verify EX mode and lineup eligibility\.$/.exec(
+      message,
+    );
+  if (undeclaredEx)
+    return tr(
+      "Recorded {value0} matches EX mode ({value1}) without an EX declaration; verify EX mode and lineup eligibility.",
+      {
+        value0: undeclaredEx[1],
+        value1: undeclaredEx[2],
+      },
+    );
+  const normalCount = /^Expected (\d+v\d+), but recorded (\d+v\d+)\.$/.exec(
+    message,
+  );
+  if (normalCount)
+    return tr("Expected {value0}, but recorded {value1}.", {
+      value0: normalCount[1],
+      value1: normalCount[2],
+    });
   return tr(message);
 }

@@ -2,6 +2,7 @@ import { db } from "@/db";
 import {
   fixtures,
   matchImports,
+  refereeMpBindings,
   refereeSessions,
   resultAuditEvents,
   resultRevisions,
@@ -14,13 +15,14 @@ import type { MatchReview as MatchReviewData } from "./fixture-read-contracts";
 import { fixtureForReview, type FixtureReviewContext } from "./fixture-reads";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { matchSourceSchema, reviewedResultSchema } from "./match-model";
-import { previewMatch } from "./match-scoring";
+import { previewNewMpReview } from "./match-scoring";
 import {
   applyScoreSupplements,
   scoreSupplementGames,
 } from "./match-score-supplement";
 import { compareMatchSources } from "./match-source";
 import { approvedResultMpSource } from "./result-mp-evidence";
+import { readLatestIrcConnection, savedIrcRoomId } from "./referee-irc-reads";
 import { previewRefereeResult } from "./referee-result";
 import { readRefereeWorkspace } from "./referee-workspace";
 
@@ -194,19 +196,50 @@ async function databaseMatchReview(
         .select({ fixtureId: refereeSessions.fixtureId })
         .from(refereeSessions)
         .where(eq(refereeSessions.fixtureId, fixtureId));
-      const refereeReview = hasRefereeSession
-        ? previewRefereeResult(
-            await readRefereeWorkspace(tx, actor, slug, fixtureId),
-          )
-        : null;
+      const irc = await readLatestIrcConnection(tx, fixtureId);
+      // Local IRC uses an explicit MP binding without an HTTPS relay row.
+      // Never fall back to a previous binding after an HTTPS room changes or is revoked.
+      const [localBinding] = irc
+        ? []
+        : await tx
+            .select({
+              matchId: refereeMpBindings.matchId,
+              dependencyFingerprint: refereeMpBindings.dependencyFingerprint,
+            })
+            .from(refereeMpBindings)
+            .where(
+              and(
+                eq(refereeMpBindings.fixtureId, fixtureId),
+                eq(refereeMpBindings.enabled, true),
+              ),
+            );
+      const workspace =
+        hasRefereeSession || localBinding
+          ? await readRefereeWorkspace(tx, actor, slug, fixtureId)
+          : null;
+      const localRoom =
+        localBinding &&
+        workspace &&
+        !workspace.readiness.length &&
+        workspace.dependencyFingerprint ===
+          localBinding.dependencyFingerprint &&
+        (!workspace.session ||
+          workspace.session.dependencyFingerprint ===
+            workspace.dependencyFingerprint)
+          ? localBinding.matchId
+          : null;
+      const refereeMpId = savedIrcRoomId(irc) ?? localRoom;
+      const refereeReview =
+        hasRefereeSession && workspace ? previewRefereeResult(workspace) : null;
       return {
         context,
+        ...(refereeMpId ? { refereeMpId } : {}),
         ...(refereeReview ? { refereeReview } : {}),
         source,
         importId: latest?.id ?? null,
         sourceError:
           latest && !source ? "The stored source needs a fresh import." : null,
-        preview: source ? previewMatch(source, context) : null,
+        preview: source ? previewNewMpReview(source, context) : null,
         imports,
         revisions,
         current,

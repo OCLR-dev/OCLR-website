@@ -29,6 +29,8 @@ import {
   matchGames,
   matchImports,
   matchResults,
+  refereeIrcConnections,
+  refereeMpBindings,
   resultAuditEvents,
   resultGameClaims,
   resultRevisions,
@@ -1198,6 +1200,46 @@ describe.skipIf(!url)(
         }),
       ).rejects.toMatchObject({ status: 400 });
     });
+    it("suggests the saved IRC room without importing it or reviving a previous MP binding", async () => {
+      await db().insert(refereeMpBindings).values({
+        fixtureId,
+        matchId: syntheticMatchId,
+        revision: 1,
+        enabled: false,
+        dependencyFingerprint: "old-dependency",
+        actorId: referee.osuId,
+      });
+      const review = () => matchReview(referee, "test-cup", fixtureId);
+      expect((await review()).refereeMpId).toBeUndefined();
+      const roomId = syntheticMatchId + 1;
+      const [connection] = await db()
+        .insert(refereeIrcConnections)
+        .values({
+          fixtureId,
+          editionSlug: "test-cup",
+          actorId: referee.osuId,
+          desktopSessionId: randomUUID(),
+          ircUsername: referee.username,
+          roomId,
+          status: "disconnected",
+        })
+        .returning();
+      expect(await review()).toMatchObject({
+        refereeMpId: roomId,
+        source: null,
+        importId: null,
+      });
+      await db()
+        .update(refereeIrcConnections)
+        .set({ status: "revoked" })
+        .where(eq(refereeIrcConnections.id, connection.id));
+      await db()
+        .update(refereeMpBindings)
+        .set({ enabled: true })
+        .where(eq(refereeMpBindings.fixtureId, fixtureId));
+      expect((await review()).refereeMpId).toBeUndefined();
+      expect(fetchMatchSource).not.toHaveBeenCalled();
+    });
     it("scores saved referee EX declarations and blocks approval after the declaration changes", async () => {
       const ctx = await fixtureForReview(admin, "test-cup", fixtureId);
       await fixtureCommand(admin, "test-cup", {
@@ -1244,6 +1286,16 @@ describe.skipIf(!url)(
       });
       const pickId = workspace.projection.lastSelectionId!;
       await live({ action: "declare_ex", pickId, enabled: true }, referee);
+      const wrongLineup = await imported();
+      expect(wrongLineup.preview?.games[0].problems).toContain(
+        "EX mode expects 1v1, but recorded 2v2.",
+      );
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, submission(wrongLineup)),
+      ).rejects.toMatchObject({
+        status: 400,
+        message: expect.stringContaining("EX mode expects 1v1"),
+      });
       source.games[0].scores = source.games[0].scores.filter(
         (_, i) => i === 0 || i === 2,
       );
@@ -1929,10 +1981,12 @@ describe.skipIf(!url)(
       await db()
         .update(mappoolEntries)
         .set({ category: "FM", position: 1 })
-        .where(and(
-          eq(mappoolEntries.poolId, poolId),
-          eq(mappoolEntries.beatmapId, 10002),
-        ));
+        .where(
+          and(
+            eq(mappoolEntries.poolId, poolId),
+            eq(mappoolEntries.beatmapId, 10002),
+          ),
+        );
       let view = await imported();
       expect(view.context.result).toMatchObject({
         state: "draft",

@@ -23,11 +23,20 @@ import {
   type GameDecision,
   type MatchBan,
 } from "@/lib/match-model";
-import { gameReviewBlockers, previewMatch } from "@/lib/match-scoring";
+import { gameReviewBlockers, previewNewMpReview } from "@/lib/match-scoring";
+import {
+  buildAutoReviewPlan,
+  canApplyReviewSuggestions,
+  computeInitialAutoReview,
+  decisionsFromAutoPlan,
+  formatManualModSummary,
+  type ManualPlayerModsMap,
+} from "@/lib/match-review-auto";
 import { ConfirmMutation } from "./confirm-mutation";
 import { DiscordResultRepost } from "./discord-result-repost";
 import { MatchBansEditor, MatchBansSummary } from "./match-bans-editor";
 import { MatchScoreSupplement } from "./match-review-score-supplement";
+import { ModPillPicker } from "./mod-pill-picker";
 import styles from "./match-review.module.css";
 
 function Operation({
@@ -139,9 +148,16 @@ function SourceReview({
     ? source.warnings.filter((warning) => warning !== OPEN_MATCH_WARNING)
     : source.warnings;
   const exhibition = data.context.round.stage === "exhibition";
-  const [decisions, setDecisions] = useState<Record<number, GameDecision>>({});
+  const [decisions, setDecisions] = useState<Record<number, GameDecision>>(() =>
+    computeInitialAutoReview(source, data.context, Boolean(data.diff)),
+  );
   const [selected, setSelected] = useState<number[]>([]);
   const [exclusionReason, setExclusionReason] = useState("");
+  const [manualMods, setManualMods] = useState<ManualPlayerModsMap>({});
+  const [editingModsGames, setEditingModsGames] = useState<
+    Record<number, boolean>
+  >({});
+  const [filterMode, setFilterMode] = useState<"all" | "attention">("all");
   const [rulesConfirmed, setRules] = useState(false);
   const [sourceConfirmed, setSource] = useState(false);
   const [publicNote, setNote] = useState("");
@@ -150,7 +166,8 @@ function SourceReview({
   );
   const reviewGamesId = useId();
   const list = Object.values(decisions);
-  const preview = previewMatch(source, data.context, list);
+  const preview = previewNewMpReview(source, data.context, list);
+  const autoPlan = buildAutoReviewPlan(preview, data.context, manualMods);
   const playedBeatmapIds = new Set<number>(
     preview.games.flatMap((g) =>
       g.decision?.included && g.game.beatmapId !== null
@@ -160,11 +177,117 @@ function SourceReview({
   );
   const activeBans = bans.filter((ban) => !playedBeatmapIds.has(ban.beatmapId));
   const poolEntries = data.context.pool?.entries ?? [];
-  const nextGameIndex = preview.games.findIndex(
-    (game) => !game.decision || gameReviewBlockers(game, exhibition).length > 0,
-  );
+  const needsExplanation = (gameId: number) =>
+    !exhibition && autoPlan.byGame[gameId].action === "manual";
+  const gameNeedsReview = (game: (typeof preview.games)[number]) =>
+    !game.decision ||
+    gameReviewBlockers(game, exhibition).length > 0 ||
+    (game.decision.included &&
+      needsExplanation(game.game.id) &&
+      !game.decision.reason.trim());
+  const nextGameIndex = preview.games.findIndex(gameNeedsReview);
   const nextGame = nextGameIndex < 0 ? undefined : preview.games[nextGameIndex];
+  const readyToSubmit = preview.canSubmit && !nextGame;
   const confirmed = (exhibition || rulesConfirmed) && sourceConfirmed;
+  const suggestionsAvailable =
+    canApplyReviewSuggestions(source, Boolean(data.diff)) &&
+    Object.values(autoPlan.byGame).some(
+      (suggestion) =>
+        suggestion.action !== "manual" && !decisions[suggestion.gameId],
+    );
+
+  function clearReviewConfirmation() {
+    setRules(false);
+    setSource(false);
+  }
+
+  const resolvePlayerName = (osuId: number | null) =>
+    data.context.teams.flatMap((t) => t.members).find((m) => m.osuId === osuId)
+      ?.username ??
+    (data.context.fixture.openExhibition
+      ? source.players?.find((player) => player.osuId === osuId)?.username
+      : undefined) ??
+    tr("osu! ID {value0}", {
+      value0: osuId ?? "unavailable",
+    });
+
+  function setPlayerManualMods(
+    gameId: number,
+    osuId: number,
+    nextMods: string[] | undefined,
+  ) {
+    clearReviewConfirmation();
+    setDecisions((old) => {
+      const existing = old[gameId];
+      if (!existing?.included) return old;
+      return { ...old, [gameId]: { ...existing, complianceConfirmed: false } };
+    });
+    setManualMods((old) => {
+      const gameMap = { ...(old[gameId] ?? {}) };
+      if (nextMods === undefined) delete gameMap[osuId];
+      else gameMap[osuId] = nextMods;
+      const next = { ...old };
+      if (Object.keys(gameMap).length === 0) delete next[gameId];
+      else next[gameId] = gameMap;
+      return next;
+    });
+  }
+
+  function applyAutoSuggestions() {
+    if (!suggestionsAvailable) return;
+    clearReviewConfirmation();
+    setDecisions((old) => decisionsFromAutoPlan(autoPlan, old));
+    setSelected([]);
+  }
+
+  function quickIncludeGame(gameId: number) {
+    clearReviewConfirmation();
+    setDecisions((old) => ({
+      ...old,
+      [gameId]: {
+        gameId,
+        included: true,
+        reason: "",
+        complianceConfirmed: false,
+        substitutions: old[gameId]?.substitutions ?? [],
+      },
+    }));
+  }
+
+  function quickExcludeGame(gameId: number, reason: string) {
+    clearReviewConfirmation();
+    setDecisions((old) => ({
+      ...old,
+      [gameId]: {
+        gameId,
+        included: false,
+        reason,
+        complianceConfirmed: false,
+        substitutions: old[gameId]?.substitutions ?? [],
+      },
+    }));
+  }
+
+  const quickExclusionPresets = [
+    { label: tr("Warmup"), value: "Warmup (outside mappool)" },
+    { label: tr("Rematch / Replay"), value: "Rematch / replay excluded" },
+    {
+      label: tr("Disconnect / Abort"),
+      value: "Aborted due to player disconnect",
+    },
+    { label: tr("Extra game"), value: "Extra game after series decided" },
+  ];
+
+  const attentionCount = preview.games.filter((g) => {
+    const suggestion = autoPlan.byGame[g.game.id];
+    const decision = decisions[g.game.id];
+    return (
+      !decision ||
+      gameReviewBlockers(g, exhibition).length > 0 ||
+      suggestion?.action === "manual" ||
+      suggestion?.modCheck.status === "needs_review"
+    );
+  }).length;
 
   function openReviewGame(gameId: number) {
     const details = document.getElementById(`${reviewGamesId}-${gameId}`);
@@ -179,12 +302,12 @@ function SourceReview({
   const eligible = preview.games.filter(
     (g) =>
       selected.includes(g.game.id) &&
-      !g.problems.length &&
-      (exhibition || !g.warnings.length),
+      autoPlan.byGame[g.game.id].action === "include",
   );
   const allSelected =
     source.games.length > 0 && selected.length === source.games.length;
   function applySelected(included: boolean) {
+    clearReviewConfirmation();
     const ids = included ? eligible.map((g) => g.game.id) : selected;
     setDecisions((old) => {
       const next = { ...old };
@@ -192,7 +315,9 @@ function SourceReview({
         next[id] = {
           gameId: id,
           included,
-          reason: included ? "" : exclusionReason.trim(),
+          reason: included
+            ? (old[id]?.included ? old[id].reason : "")
+            : exclusionReason.trim(),
           complianceConfirmed: included && !exhibition,
           substitutions: old[id]?.substitutions ?? [],
         };
@@ -203,6 +328,7 @@ function SourceReview({
     if (!included) setExclusionReason("");
   }
   function update(id: number, value: Partial<GameDecision>) {
+    clearReviewConfirmation();
     setDecisions((old) => ({
       ...old,
       [id]: {
@@ -240,6 +366,71 @@ function SourceReview({
               {tr(". Changed games:")}{" "}
               {data.diff.changed.join(", ") || tr("None")}.
             </p>
+          </div>
+        )}
+        {source.games.length > 0 && (
+          <div className={styles.autoCheckBanner}>
+            <div className={styles.autoCheckInfo}>
+              <div className={styles.autoCheckTitleRow}>
+                <strong>{tr("Auto-check summary")}</strong>
+                <span className={styles.statusPill} data-tone="ok">
+                  {tr("{value0} suggested include", {
+                    value0: autoPlan.suggestedIncludeCount,
+                  })}
+                </span>
+                {autoPlan.suggestedExcludeCount > 0 && (
+                  <span className={styles.statusPill} data-tone="neutral">
+                    {tr("{value0} suggested exclude", {
+                      value0: autoPlan.suggestedExcludeCount,
+                    })}
+                  </span>
+                )}
+                {autoPlan.needsManualCount > 0 && (
+                  <span className={styles.statusPill} data-tone="warn">
+                    {tr("{value0} need manual review", {
+                      value0: autoPlan.needsManualCount,
+                    })}
+                  </span>
+                )}
+              </div>
+              <p className="small muted">
+                {tr(
+                  "Suggestions fill undecided games. Verify the evidence and confirm the review before submitting.",
+                )}
+              </p>
+            </div>
+            <div className={styles.autoCheckActions}>
+              <button
+                type="button"
+                className="button"
+                disabled={!suggestionsAvailable}
+                onClick={applyAutoSuggestions}
+              >
+                {tr("Apply auto-check suggestions")}
+              </button>
+              <div
+                className={styles.filterToggleGroup}
+                role="group"
+                aria-label={tr("Filter games")}
+              >
+                <button
+                  type="button"
+                  className={`secondary ${styles.filterPill}`}
+                  aria-pressed={filterMode === "all"}
+                  onClick={() => setFilterMode("all")}
+                >
+                  {tr("All ({value0})", { value0: preview.games.length })}
+                </button>
+                <button
+                  type="button"
+                  className={`secondary ${styles.filterPill}`}
+                  aria-pressed={filterMode === "attention"}
+                  onClick={() => setFilterMode("attention")}
+                >
+                  {tr("Needs review ({value0})", { value0: attentionCount })}
+                </button>
+              </div>
+            </div>
           </div>
         )}
         {source.games.length > 0 && (
@@ -303,6 +494,8 @@ function SourceReview({
         <div className={styles.games}>
           {preview.games.map((g, i) => {
             const decision = decisions[g.game.id];
+            const suggestion = autoPlan.byGame[g.game.id];
+            const modCheck = suggestion.modCheck;
             const poolMatches =
               g.game.beatmapId !== null
                 ? poolEntries.filter((e) => e.beatmapId === g.game.beatmapId)
@@ -313,8 +506,32 @@ function SourceReview({
               ? slotLabel(poolEntry.category, poolEntry.position)
               : null;
             const needsAttention = Boolean(
-              g.problems.length || (!exhibition && g.warnings.length),
+              g.problems.length ||
+              (!exhibition && g.warnings.length) ||
+              (!exhibition && modCheck.status === "needs_review") ||
+              (!exhibition && suggestion.lineupIssues.length > 0),
             );
+            if (
+              filterMode === "attention" &&
+              decision &&
+              gameReviewBlockers(g, exhibition).length === 0 &&
+              !needsAttention
+            ) {
+              return null;
+            }
+            const gameManualOverrides = manualMods[g.game.id] ?? {};
+            const hasManualOverrides =
+              Object.keys(gameManualOverrides).length > 0;
+            const modsNote = hasManualOverrides
+              ? formatManualModSummary(
+                  modCheck.players.filter((p) => p.source === "manual"),
+                  resolvePlayerName,
+                )
+              : "";
+            const isEditingMods =
+              editingModsGames[g.game.id] ??
+              (modCheck.isFm && modCheck.status === "needs_review");
+            const canQuickInclude = suggestion.action === "include";
             const homeWon =
               g.homeScore !== null &&
               g.awayScore !== null &&
@@ -362,6 +579,10 @@ function SourceReview({
                 <details
                   className={styles.gameDetails}
                   id={`${reviewGamesId}-${g.game.id}`}
+                  open={
+                    (modCheck.isFm && modCheck.status === "needs_review") ||
+                    undefined
+                  }
                 >
                   <summary>
                     <span className={styles.gameTitleGroup}>
@@ -389,6 +610,31 @@ function SourceReview({
                           {tr("EX mode")}
                         </span>
                       )}
+                      {!exhibition && modCheck.isFm && (
+                        <span
+                          className={styles.inlineTag}
+                          data-tone={modCheck.status === "ok" ? "ok" : "warn"}
+                        >
+                          {modCheck.status === "ok"
+                            ? tr(
+                                "FM OK · {value0}/{value1} vs {value2}/{value3}",
+                                {
+                                  value0: modCheck.homeFmLoadedCount,
+                                  value1: modCheck.homePlayerCount,
+                                  value2: modCheck.awayFmLoadedCount,
+                                  value3: modCheck.awayPlayerCount,
+                                },
+                              )
+                            : tr("FM review needed")}
+                        </span>
+                      )}
+                      {!exhibition &&
+                        !modCheck.isFm &&
+                        modCheck.status === "ok" && (
+                          <span className={styles.inlineTag} data-tone="ok">
+                            {tr("Mods OK")}
+                          </span>
+                        )}
                       {needsAttention && (
                         <span className={styles.inlineTag} data-tone="warn">
                           {tr("Needs attention")}
@@ -415,6 +661,37 @@ function SourceReview({
                       </span>
                     </span>
                     <span
+                      className={styles.quickRowActions}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                    >
+                      {canQuickInclude && !decision?.included && (
+                        <button
+                          type="button"
+                          className={`secondary ${styles.quickRowBtn}`}
+                          data-kind="include"
+                          onClick={() => quickIncludeGame(g.game.id)}
+                        >
+                          {tr("Include")}
+                        </button>
+                      )}
+                      {(!decision || decision.included) && (
+                        <button
+                          type="button"
+                          className={`secondary ${styles.quickRowBtn}`}
+                          data-kind="exclude"
+                          onClick={() => {
+                            quickExcludeGame(g.game.id, "");
+                            openReviewGame(g.game.id);
+                          }}
+                        >
+                          {tr("Exclude")}
+                        </button>
+                      )}
+                    </span>
+                    <span
                       className={styles.gameDecisionPill}
                       data-state={
                         decision
@@ -432,24 +709,142 @@ function SourceReview({
                     </span>
                   </summary>
                   <div className={styles.gameContent}>
-                    <p className="muted">
-                      {tr("Game ID ")}
-                      {g.game.id} · {g.game.teamType ?? tr("Unknown team mode")}{" "}
-                      · {g.game.scoringType ?? tr("Unknown scoring")} ·{" "}
-                      {g.game.problems.includes("Game mod data is unavailable.")
-                        ? tr("Unavailable")
-                        : g.game.mods.join(", ") || "NM"}
-                    </p>
-                    {g.game.beatmapId && (
-                      <a
-                        className="text-link"
-                        href={`https://osu.ppy.sh/beatmaps/${g.game.beatmapId}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {tr("Open beatmap ↗")}
-                      </a>
-                    )}
+                    <div className={styles.gameMetaRow}>
+                      <p className="muted">
+                        {tr("Game ID ")}
+                        {g.game.id} ·{" "}
+                        {g.game.teamType ?? tr("Unknown team mode")} ·{" "}
+                        {g.game.scoringType ?? tr("Unknown scoring")} ·{" "}
+                        {tr("Lobby mods:")}{" "}
+                        {g.game.problems.includes(
+                          "Game mod data is unavailable.",
+                        )
+                          ? tr("Unavailable")
+                          : g.game.mods.join(", ") || "NM"}
+                      </p>
+                      <div className={styles.gameMetaActions}>
+                        {g.game.beatmapId && (
+                          <a
+                            className="text-link"
+                            href={`https://osu.ppy.sh/beatmaps/${g.game.beatmapId}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {tr("Open beatmap ↗")}
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          className={`secondary ${styles.compactActionBtn}`}
+                          aria-pressed={isEditingMods}
+                          onClick={() =>
+                            setEditingModsGames((old) => ({
+                              ...old,
+                              [g.game.id]: !isEditingMods,
+                            }))
+                          }
+                        >
+                          {isEditingMods
+                            ? tr("Done editing mods")
+                            : tr("Select / verify player mods")}
+                        </button>
+                      </div>
+                    </div>
+                    {!exhibition &&
+                      (modCheck.isFm ||
+                        modCheck.issues.length > 0 ||
+                        hasManualOverrides) && (
+                        <div
+                          className={styles.fmCheckCard}
+                          data-tone={modCheck.status === "ok" ? "ok" : "warn"}
+                        >
+                          <div className={styles.fmCheckHead}>
+                            <strong>
+                              {modCheck.isFm
+                                ? modCheck.fmMode === "force_mod"
+                                  ? tr("Force Mod verification")
+                                  : tr("Free Mod auto-check")
+                                : tr("Mod compliance check")}
+                            </strong>
+                            {modCheck.isFm && (
+                              <span className="small">
+                                {home.name}: {modCheck.homeFmLoadedCount}/
+                                {modCheck.homePlayerCount} · {away.name}:{" "}
+                                {modCheck.awayFmLoadedCount}/
+                                {modCheck.awayPlayerCount}
+                              </span>
+                            )}
+                          </div>
+                          {modCheck.isFm && modCheck.fmRestrictions && (
+                            <p className="small">
+                              {tr("Configured FM restrictions: {value0}", {
+                                value0: modCheck.fmRestrictions,
+                              })}
+                            </p>
+                          )}
+                          {modCheck.issues.length > 0 ? (
+                            <ul className={styles.fmIssueList}>
+                              {modCheck.issues.map((issue, idx) => (
+                                <li key={idx}>
+                                  {matchReviewMessage(tr, issue)}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="small">
+                              {tr(
+                                "All players' loaded mods match the expected slot rules.",
+                              )}
+                            </p>
+                          )}
+                          {hasManualOverrides && (
+                            <div className={styles.fmOverrideBar}>
+                              <span className="small muted">
+                                {tr(
+                                  "Manual mod selections are active for this game.",
+                                )}
+                              </span>
+                              <div className={styles.fmOverrideBtns}>
+                                <button
+                                  type="button"
+                                  className={`secondary ${styles.compactActionBtn}`}
+                                  disabled={
+                                    !decision?.included ||
+                                    !!decision.reason.trim() ||
+                                    modsNote.length > 1000
+                                  }
+                                  onClick={() =>
+                                    update(g.game.id, {
+                                      reason: modsNote,
+                                      complianceConfirmed: false,
+                                    })
+                                  }
+                                >
+                                  {tr("Record verified mods in note")}
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`secondary ${styles.compactActionBtn}`}
+                                  onClick={() => {
+                                    clearReviewConfirmation();
+                                    if (decision?.included)
+                                      update(g.game.id, {
+                                        complianceConfirmed: false,
+                                      });
+                                    setManualMods((old) => {
+                                      const next = { ...old };
+                                      delete next[g.game.id];
+                                      return next;
+                                    });
+                                  }}
+                                >
+                                  {tr("Reset all to MP auto-detected")}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     <div
                       className="table-scroll"
                       role="region"
@@ -468,45 +863,94 @@ function SourceReview({
                           <tr>
                             <th>{tr("osu! player")}</th>
                             <th>{tr("Team evidence")}</th>
+                            <th>{tr("Loaded mods")}</th>
                             <th>{tr("Score")}</th>
                             <th>{tr("Lobby side")}</th>
                             <th>{tr("Passed")}</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {g.players.map((p, n) => (
-                            <tr key={`${p.osuId}-${n}`}>
-                              <td>
-                                {data.context.teams
-                                  .flatMap((t) => t.members)
-                                  .find((m) => m.osuId === p.osuId)?.username ??
-                                  (data.context.fixture.openExhibition
-                                    ? source.players?.find(
-                                        (player) => player.osuId === p.osuId,
-                                      )?.username
-                                    : undefined) ??
-                                  tr("osu! ID {value0}", {
-                                    value0: p.osuId ?? "unavailable",
-                                  })}
-                              </td>
-                              <td>
-                                {p.teamId
-                                  ? `${teamName(p.teamId)} (${p.evidence})`
-                                  : tr("Unresolved")}
-                              </td>
-                              <td>
-                                {p.total?.toLocaleString() ?? tr("Unavailable")}
-                              </td>
-                              <td>{p.team ?? tr("Unknown")}</td>
-                              <td>
-                                {p.passed === null
-                                  ? tr("Unknown")
-                                  : p.passed
-                                    ? tr("Yes")
-                                    : tr("No")}
-                              </td>
-                            </tr>
-                          ))}
+                          {g.players.map((p, n) => {
+                            const pMod = modCheck.players[n];
+                            const hasOverride =
+                              p.osuId !== null &&
+                              gameManualOverrides[p.osuId] !== undefined;
+                            return (
+                              <tr key={`${p.osuId}-${n}`}>
+                                <td>{resolvePlayerName(p.osuId)}</td>
+                                <td>
+                                  {p.teamId
+                                    ? `${teamName(p.teamId)} (${p.evidence})`
+                                    : tr("Unresolved")}
+                                </td>
+                                <td className={styles.playerModsCell}>
+                                  <div className={styles.playerModBadges}>
+                                    {pMod.displayMods.map((code) => (
+                                      <span
+                                        key={code}
+                                        className={styles.modChip}
+                                        data-mod-code={code}
+                                        data-invalid={
+                                          pMod.disallowedMods.includes(code)
+                                            ? "true"
+                                            : undefined
+                                        }
+                                      >
+                                        {code}
+                                      </span>
+                                    ))}
+                                    <span
+                                      className={styles.modSourceTag}
+                                      data-source={pMod.source}
+                                    >
+                                      {pMod.source === "manual"
+                                        ? tr("Manual")
+                                        : tr("Auto")}
+                                    </span>
+                                  </div>
+                                  {isEditingMods && p.osuId !== null && (
+                                    <ModPillPicker
+                                      compact={!modCheck.isFm}
+                                      variant={modCheck.isFm ? "fm" : "full"}
+                                      mods={pMod.rawMods}
+                                      ariaLabel={tr("Mods for {value0}", {
+                                        value0: resolvePlayerName(p.osuId),
+                                      })}
+                                      onChange={(next) =>
+                                        setPlayerManualMods(
+                                          g.game.id,
+                                          p.osuId!,
+                                          next,
+                                        )
+                                      }
+                                      onReset={
+                                        hasOverride
+                                          ? () =>
+                                              setPlayerManualMods(
+                                                g.game.id,
+                                                p.osuId!,
+                                                undefined,
+                                              )
+                                          : undefined
+                                      }
+                                    />
+                                  )}
+                                </td>
+                                <td>
+                                  {p.total?.toLocaleString() ??
+                                    tr("Unavailable")}
+                                </td>
+                                <td>{p.team ?? tr("Unknown")}</td>
+                                <td>
+                                  {p.passed === null
+                                    ? tr("Unknown")
+                                    : p.passed
+                                      ? tr("Yes")
+                                      : tr("No")}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -520,15 +964,19 @@ function SourceReview({
                         value={decision ? String(decision.included) : ""}
                         onChange={(e) => {
                           if (!e.target.value) {
+                            clearReviewConfirmation();
                             setDecisions((old) => {
                               const next = { ...old };
                               delete next[g.game.id];
                               return next;
                             });
-                          } else
+                          } else {
                             update(g.game.id, {
                               included: e.target.value === "true",
+                              reason: "",
+                              complianceConfirmed: false,
                             });
+                          }
                         }}
                       >
                         <option value="">{tr("Choose after reviewing")}</option>
@@ -539,24 +987,51 @@ function SourceReview({
                       </select>
                     </label>
                     {decision &&
-                      (!decision.included ||
-                        (!exhibition && g.warnings.length > 0)) && (
-                        <label className="field">
-                          <span>
-                            {tr("Game ")}
-                            {i + 1}{" "}
-                            {decision.included
-                              ? tr("scoring decision explanation")
-                              : tr("exclusion explanation")}
-                          </span>
-                          <textarea
-                            maxLength={1000}
-                            value={decision?.reason ?? ""}
-                            onChange={(e) =>
-                              update(g.game.id, { reason: e.target.value })
-                            }
-                          />
-                        </label>
+                      (!decision.included || needsExplanation(g.game.id)) && (
+                        <div className={styles.reasonBlock}>
+                          {!decision.included && (
+                            <div className={styles.reasonChipBar}>
+                              <span className="small muted">
+                                {tr("Quick reason:")}
+                              </span>
+                              {quickExclusionPresets.map((preset) => (
+                                <button
+                                  key={preset.value}
+                                  type="button"
+                                  className={`secondary ${styles.filterPill}`}
+                                  aria-pressed={
+                                    decision.reason === preset.value
+                                  }
+                                  onClick={() =>
+                                    update(g.game.id, { reason: preset.value })
+                                  }
+                                >
+                                  {preset.label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          <label className="field">
+                            <span>
+                              {tr("Game ")}
+                              {i + 1}{" "}
+                              {decision.included
+                                ? tr("scoring decision explanation")
+                                : tr("exclusion explanation")}
+                            </span>
+                            <textarea
+                              maxLength={1000}
+                              required={
+                                !decision.included ||
+                                needsExplanation(g.game.id)
+                              }
+                              value={decision.reason}
+                              onChange={(e) =>
+                                update(g.game.id, { reason: e.target.value })
+                              }
+                            />
+                          </label>
+                        </div>
                       )}
                     {!exhibition && (
                       <label className="check-label">
@@ -644,6 +1119,12 @@ function SourceReview({
                         </fieldset>
                       );
                     })}
+                    {!exhibition &&
+                      suggestion.lineupIssues.map((issue, n) => (
+                        <p className="notice" key={`lineup-${n}`}>
+                          {matchReviewMessage(tr, issue)}
+                        </p>
+                      ))}
                     {g.problems.map((p, n) => (
                       <p className="notice error-text" key={n}>
                         {matchReviewMessage(tr, p)}
@@ -782,7 +1263,7 @@ function SourceReview({
               "I reviewed the current source snapshot and all reported changes",
             )}
           </label>
-          {preview.canSubmit && !confirmed && (
+          {readyToSubmit && !confirmed && (
             <p className="small muted">
               {tr("Confirm the review to submit a proposed result.")}
             </p>
@@ -792,7 +1273,7 @@ function SourceReview({
             action="submit"
             data={data}
             slug={slug}
-            disabled={!preview.canSubmit || !confirmed}
+            disabled={!readyToSubmit || !confirmed}
             extra={{
               importId: data.importId,
               decisions: list,
@@ -1058,7 +1539,12 @@ export function MatchReviewPanel({
       : "review";
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(defaultTab);
-  const [match, setMatch] = useState("");
+  const [match, setMatch] = useState(
+    () =>
+      (data.source ? String(data.source.match.id) : null) ??
+      (data.refereeMpId ? String(data.refereeMpId) : null) ??
+      "",
+  );
   const [requestKey, setKey] = useState(() => crypto.randomUUID());
   const [notice, setNotice] = useState("");
   const [progression, setProgression] = useState(false);
@@ -1188,13 +1674,9 @@ export function MatchReviewPanel({
             <div className={styles.msScore}>
               {activeProposal ? (
                 <>
-                  <span data-side="home">
-                    {activeProposal.series.homeWins}
-                  </span>
+                  <span data-side="home">{activeProposal.series.homeWins}</span>
                   <span className={styles.msSep}>:</span>
-                  <span data-side="away">
-                    {activeProposal.series.awayWins}
-                  </span>
+                  <span data-side="away">{activeProposal.series.awayWins}</span>
                 </>
               ) : (
                 <span className={styles.msSep}>{tr("vs")}</span>
@@ -1634,6 +2116,43 @@ export function MatchReviewPanel({
             TAB 2: MP IMPORT, COLLAPSIBLE ROSTERS & GAME REVIEW
             ============================================================ */}
         <div hidden={activeTab !== "review"} className={styles.tabStack}>
+          <ol
+            className={styles.workflowStepper}
+            aria-label={tr("Review workflow")}
+          >
+            <li
+              className={styles.workflowStep}
+              data-state={data.source ? "done" : "active"}
+            >
+              <span className={styles.stepNum}>1</span>
+              <span>{tr("Fetch MP link")}</span>
+            </li>
+            <li
+              className={styles.workflowStep}
+              data-state={
+                state?.state === "submitted" || data.published
+                  ? "done"
+                  : data.source
+                    ? "active"
+                    : "pending"
+              }
+            >
+              <span className={styles.stepNum}>2</span>
+              <span>{tr("Auto-check & verify Free Mod")}</span>
+            </li>
+            <li
+              className={styles.workflowStep}
+              data-state={
+                state?.state === "submitted" || data.published
+                  ? "done"
+                  : "pending"
+              }
+            >
+              <span className={styles.stepNum}>3</span>
+              <span>{tr("Submit proposed result")}</span>
+            </li>
+          </ol>
+
           <section className={`panel ${styles.reviewCard}`}>
             <div className={styles.cardHeaderRow}>
               <h2>{tr("Import official multiplayer data")}</h2>
@@ -1648,6 +2167,27 @@ export function MatchReviewPanel({
                 </span>
               )}
             </div>
+            {data.refereeMpId && (
+              <div className={styles.refereeMpHint}>
+                <span className="small">
+                  {tr("Saved referee room: MP #{value0}.", {
+                    value0: data.refereeMpId,
+                  })}
+                </span>
+                {!readOnly && match.trim() !== String(data.refereeMpId) && (
+                  <button
+                    type="button"
+                    className={`secondary ${styles.compactActionBtn}`}
+                    onClick={() => {
+                      setMatch(String(data.refereeMpId));
+                      setKey(crypto.randomUUID());
+                    }}
+                  >
+                    {tr("Use referee MP")}
+                  </button>
+                )}
+              </div>
+            )}
             <div className={styles.importControls}>
               <label className="field">
                 <span>{tr("osu! MP link or match ID")}</span>
@@ -1657,7 +2197,10 @@ export function MatchReviewPanel({
                   inputMode="url"
                   maxLength={250}
                   value={match}
-                  onChange={(e) => setMatch(e.target.value)}
+                  onChange={(e) => {
+                    setMatch(e.target.value);
+                    setKey(crypto.randomUUID());
+                  }}
                   placeholder="https://osu.ppy.sh/community/matches/…"
                 />
               </label>
@@ -1665,8 +2208,12 @@ export function MatchReviewPanel({
                 requireConfirmation={false}
                 canConfirm={Boolean(match.trim())}
                 loadingFeedback="button"
-                className="secondary"
-                label={tr("Retrieve match data")}
+                className={data.source ? "secondary" : "button"}
+                label={
+                  data.source
+                    ? tr("Refresh MP data")
+                    : tr("Fetch MP & auto-check")
+                }
                 title={tr("Import an official osu! match snapshot")}
                 description={tr(
                   "The provider snapshot will be stored for staff review. Any existing published result stays unchanged.",
@@ -1833,7 +2380,15 @@ export function MatchReviewPanel({
               {data.source && (
                 <div hidden={showReferee}>
                   <SourceReview
-                    key={`${data.importId}-${context.fixture.version}-${context.round.version}-${context.pool?.version ?? 0}`}
+                    key={JSON.stringify([
+                      data.importId,
+                      context.fixture.version,
+                      context.round.version,
+                      context.pool?.version,
+                      context.pool?.fmMode,
+                      context.pool?.fmRestrictions,
+                      context.exDeclarations,
+                    ])}
                     data={data}
                     slug={slug}
                     onError={setNotice}

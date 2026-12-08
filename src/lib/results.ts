@@ -37,7 +37,7 @@ import {
   applyScoreSupplements,
   validateScoreSupplements,
 } from "./match-score-supplement";
-import { previewMatch } from "./match-scoring";
+import { previewMatch, previewNewMpReview } from "./match-scoring";
 import { checkedStoredMatchSource } from "./match-source";
 import {
   hasResultCommandReceipt,
@@ -149,9 +149,12 @@ function proposalFrom(
   publicNote: string,
   useRoundRules = false,
   bans?: readonly MatchBan[],
+  newMpReview = false,
 ): ReviewedResult {
   const exhibitionMp = context.round.stage === "exhibition" && !useRoundRules;
-  const preview = previewMatch(source, context, decisions, useRoundRules);
+  const preview = newMpReview
+    ? previewNewMpReview(source, context, decisions)
+    : previewMatch(source, context, decisions, useRoundRules);
   if (!preview.canSubmit)
     throw new HttpError(
       400,
@@ -489,6 +492,7 @@ export async function resultCommand(
             c.publicNote,
             false,
             submittedBans,
+            true,
           );
           importId = record.id;
         }

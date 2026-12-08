@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OCLR Read API",
-    "version": "1.61.0",
+    "version": "1.62.0",
     "description": "Versioned saved reads (#269–#272). Public projections remain public-only even with a token. Explicit invalid Authorization never falls back to anonymous/cookies. Saved-data reads do no provider work or business writes. Authenticated Showcase artwork can load an official image. Later collection pages require version and restart on 409."
   },
   "servers": [{ "url": "/" }],
@@ -53,7 +53,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -254,7 +254,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -455,7 +455,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -634,7 +634,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -797,7 +797,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               },
               "Content-Disposition": {
                 "description": "Replay attachment filename; CORS-exposed",
@@ -972,7 +972,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               },
               "Content-Disposition": {
                 "description": "Replay attachment filename; CORS-exposed",
@@ -1140,7 +1140,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -1300,7 +1300,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -1473,7 +1473,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -1654,7 +1654,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -1835,7 +1835,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -2006,7 +2006,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -2177,7 +2177,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -2348,7 +2348,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -2521,7 +2521,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -2694,7 +2694,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -2867,7 +2867,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -3051,7 +3051,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -3243,7 +3243,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -3426,7 +3426,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -3611,7 +3611,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -3779,7 +3779,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -3941,7 +3941,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -4114,7 +4114,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -4285,7 +4285,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -4456,7 +4456,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -4627,7 +4627,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -4798,7 +4798,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -4969,7 +4969,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -5153,7 +5153,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -5391,7 +5391,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -5622,7 +5622,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -5807,7 +5807,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -5990,7 +5990,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -6156,7 +6156,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -6305,7 +6305,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -6454,7 +6454,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -6652,7 +6652,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -6855,7 +6855,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -7112,7 +7112,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -7360,7 +7360,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -7509,7 +7509,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -7660,7 +7660,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -7820,7 +7820,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -7991,7 +7991,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -8164,7 +8164,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -8335,7 +8335,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -8506,7 +8506,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -8679,7 +8679,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -8850,7 +8850,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -9023,7 +9023,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -9196,7 +9196,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -9367,7 +9367,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -9544,7 +9544,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -9733,7 +9733,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -9916,7 +9916,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -10078,7 +10078,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -10229,7 +10229,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -10397,7 +10397,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -10582,7 +10582,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -10765,7 +10765,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -10954,7 +10954,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -11137,7 +11137,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -11316,7 +11316,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -11501,7 +11501,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -11667,7 +11667,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -11818,7 +11818,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -11969,7 +11969,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -12131,7 +12131,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -12300,7 +12300,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -12456,7 +12456,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -12605,7 +12605,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -12790,7 +12790,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -12988,7 +12988,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -13200,7 +13200,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -13428,7 +13428,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -13642,7 +13642,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -13840,7 +13840,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -14019,7 +14019,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -14206,7 +14206,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               }
             },
             "content": {
@@ -14390,7 +14390,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -14587,7 +14587,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -14816,7 +14816,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -15057,7 +15057,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -15318,7 +15318,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.61.0" }
+                "schema": { "type": "string", "const": "1.62.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -29212,6 +29212,12 @@
                 ],
                 "additionalProperties": false
               }
+            ]
+          },
+          "refereeMpId": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "number" }
             ]
           },
           "refereeReview": {

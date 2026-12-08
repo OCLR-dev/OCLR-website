@@ -25,6 +25,7 @@ function gamePreview(
   decision: GameDecision | null,
   repeated: boolean,
   exhibitionMp: boolean,
+  requireExactExLineup: boolean,
 ): GamePreview {
   const openExhibition = context.fixture.openExhibition === true;
   const scoringProblems = (problems: string[]) =>
@@ -166,6 +167,16 @@ function gamePreview(
   const away = players.filter((p) => p.teamId === teamIds[1]);
   if (!home.length || !away.length)
     problems.push("Recorded scores are required for both sides.");
+  if (
+    requireExactExLineup &&
+    exMode &&
+    rules?.exPlayersPerTeam &&
+    (home.length !== rules.exPlayersPerTeam ||
+      away.length !== rules.exPlayersPerTeam)
+  )
+    problems.push(
+      `EX mode expects ${rules.exPlayersPerTeam}v${rules.exPlayersPerTeam}, but recorded ${home.length}v${away.length}.`,
+    );
   if (!exhibitionMp) {
     if (repeated)
       warnings.push(
@@ -273,7 +284,8 @@ export function gameReviewBlockers(
     blockers.push(`${label} confirm mod and rule compliance.`);
   if (!exhibitionMp && game.warnings.length && !decision.reason.trim())
     blockers.push(`${label} document the warning or attribution resolution.`);
-  if (game.problems.length) blockers.push(`${label} ${game.problems.join(" ")}`);
+  if (game.problems.length)
+    blockers.push(`${label} ${game.problems.join(" ")}`);
   return blockers;
 }
 
@@ -282,6 +294,7 @@ export function previewMatch(
   context: MatchContext,
   decisions?: readonly GameDecision[],
   useRoundRules = false,
+  requireExactExLineup = false,
 ): MatchImportPreview {
   const blockers: string[] = [];
   const exhibitionMp = context.round.stage === "exhibition" && !useRoundRules;
@@ -329,6 +342,7 @@ export function previewMatch(
         source.games.filter((other) => other.beatmapId === g.beatmapId).length >
           1,
       exhibitionMp,
+      requireExactExLineup,
     ),
   );
   const series: SeriesOutcome = {
@@ -410,4 +424,13 @@ export function previewMatch(
     blockers: [...new Set(blockers)],
     canSubmit: series.complete && !blockers.length,
   };
+}
+
+/** New MP reviews enforce EX counts; reconstructing saved decisions keeps their original behavior. */
+export function previewNewMpReview(
+  source: MatchSource,
+  context: MatchContext,
+  decisions?: readonly GameDecision[],
+): MatchImportPreview {
+  return previewMatch(source, context, decisions, false, true);
 }

@@ -554,6 +554,10 @@ same cross-season rating population used for player classes. The class badge
 draws them as its ERA/DRA/RWS bars; older saved-read backends omit the fields
 and their leaderboard rows keep the badge without bars.
 
+Contract 1.62.0 adds optional `refereeMpId` to the private fixture match review.
+It is a saved room suggestion for staff, independent of the official import and
+published result. The review read performs no provider request.
+
 Contract 1.61.0 adds optional `streamerUrl` to public competition fixtures.
 The field appears with a public streamer assignment when a reviewed HTTPS
 channel is configured for that edition and osu! ID. Older backends can omit it.

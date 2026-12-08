@@ -5,6 +5,7 @@ import { useAppTranslations } from "@/i18n/shared";
 import { supplementalMatchScoreSchema } from "@/lib/match-model";
 import type { MatchReview } from "@/lib/result-review";
 import { ConfirmMutation } from "./confirm-mutation";
+import { ModPillPicker } from "./mod-pill-picker";
 import styles from "./match-review.module.css";
 
 const emptyScore = {
@@ -257,16 +258,31 @@ export function MatchScoreSupplement({
                 </select>
               </label>
               {numberField("slot", tr("Lobby slot"), 15)}
-              <label className="field">
-                {tr("Mods")}
-                <input
-                  required
-                  value={draft.mods}
-                  onChange={(event) => update("mods", event.target.value)}
-                  placeholder="NF, HD, NM"
+              <div className={`field ${styles.supplementModsField}`}>
+                <span>{tr("Mods")}</span>
+                <ModPillPicker
+                  mods={
+                    draft.mods.trim().toUpperCase() === "NM"
+                      ? []
+                      : draft.mods
+                          .toUpperCase()
+                          .split(/[\s,]+/)
+                          .filter(Boolean)
+                  }
+                  onChange={(next) =>
+                    update("mods", next.length ? next.join(", ") : "NM")
+                  }
+                  ariaLabel={tr("Mods")}
                 />
-                <small>{tr("Use NM if no mods were used.")}</small>
-              </label>
+                <label className="field">
+                  {tr("Mod codes")}
+                  <input
+                    maxLength={100}
+                    value={draft.mods}
+                    onChange={(event) => update("mods", event.target.value)}
+                  />
+                </label>
+              </div>
               <label className="field">
                 {tr("Status")}
                 <select
