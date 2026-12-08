@@ -501,7 +501,55 @@ describe.skipIf(!url)("authoritative edition streaming tasks", () => {
     await expect(
       streamingCommand(streamer, slug, secondId, command()),
     ).rejects.toMatchObject({ status: 409 });
+    await streamingCommand(
+      admin,
+      slug,
+      secondId,
+      command("assign", 0, { task: "commentary", userId: commentator.osuId }),
+    );
+    expect(
+      (await streamingWorkspace(admin, slug, {}, secondId)).fixtures[0]
+        .commentators,
+    ).toMatchObject([{ userId: commentator.osuId }]);
   });
+
+  it("lets managers credit multiple commentators after a fixture ends", async () => {
+    await db().update(fixtures).set({ status: "ended" }).where(eq(fixtures.id, id));
+    const assign = command("assign", 0, {
+      task: "commentary",
+      userIds: [commentator.osuId, secondCommentator.osuId],
+    });
+    await expect(
+      streamingCommand(commentator, slug, id, assign),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      streamingCommand(commentator, slug, id, command("select", 0, { task: "commentary" })),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      streamingCommand(admin, slug, id, command("assign", 0, { userId: streamer.osuId })),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(streamingCommand(admin, slug, id, assign)).resolves.toEqual({
+      saved: true,
+      replayed: false,
+    });
+    const workspace = await streamingWorkspace(admin, slug, {}, id);
+    expect(workspace.fixtures[0]).toMatchObject({ status: "ended", streamRevision: 1 });
+    expect(workspace.fixtures[0].commentators.map(({ userId }) => userId).sort()).toEqual(
+      [commentator.osuId, secondCommentator.osuId],
+    );
+    expect(workspace.history).toHaveLength(1);
+    await db()
+      .update(fixtures)
+      .set({ status: "cancelled" })
+      .where(eq(fixtures.id, secondId));
+    await expect(
+      streamingCommand(admin, slug, secondId, command("assign", 0, {
+        task: "commentary",
+        userId: commentator.osuId,
+      })),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
   it("authorizes VOD edits for the assigned streamer and keeps links private before publication", async () => {
     const vodUrl = "https://video.example.test/watch?v=synthetic";
     await streamingCommand(streamer, slug, id, command());

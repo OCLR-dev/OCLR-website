@@ -149,7 +149,7 @@ async function databaseStreamingWorkspace(
               candidates.some((user) => user.osuId === actor.osuId)));
         const done =
           f.status === "ended" || completed.some((r) => r.id === f.id);
-        const otherBookings = f.scheduledAt
+        const otherBookings = !done && f.scheduledAt
           ? rows.filter(
               (other) =>
                 other.id !== f.id &&

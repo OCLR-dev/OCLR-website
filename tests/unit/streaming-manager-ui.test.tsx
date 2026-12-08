@@ -160,6 +160,26 @@ describe("StreamingManager redesigned broadcast tasks UI", () => {
     expect(html).toContain('src="/api/osu-images/avatar/2001"');
   });
 
+  it("shows the existing assignment controls to managers for ended fixtures", () => {
+    const [ended] = baseWorkspace.fixtures;
+    const render = (data: Partial<StreamingWorkspace>) =>
+      renderToStaticMarkup(
+        <StreamingManager
+          slug="s11"
+          data={{ ...baseWorkspace, fixtures: [ended], ...data }}
+        />,
+      );
+    const manager = render({});
+    expect(manager).toContain("Choose Commentators");
+    expect(manager).not.toContain("Assign Streamer");
+    expect(manager).not.toContain("Commentate this match");
+    expect(render({ canManage: false })).not.toContain("Choose Commentators");
+    expect(render({ operational: false })).not.toContain("Choose Commentators");
+    expect(
+      render({ fixtures: [{ ...ended, status: "cancelled" }] }),
+    ).not.toContain("Choose Commentators");
+  });
+
   it("omits quick-filter chips for single-fixture views to keep detail/single-card surfaces clean", () => {
     const html = renderToStaticMarkup(
       <StreamingManager
