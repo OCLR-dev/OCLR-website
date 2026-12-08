@@ -150,6 +150,7 @@ export type GameModCheck = {
 export type ManualPlayerModsMap = Record<number, Record<number, string[]>>;
 
 export type AutoReviewContext = Omit<MatchContext, "pool" | "teams"> & {
+  exLineupTiers?: Readonly<Record<string, number>>;
   teams: readonly (MatchContext["teams"][number] & {
     captainId?: number | null;
   })[];
@@ -392,6 +393,7 @@ export type AutoGameSuggestion = {
   reason: string;
   modCheck: GameModCheck;
   lineupIssues: string[];
+  exLineupVerified?: true;
   manualReasons: string[];
 };
 
@@ -401,6 +403,34 @@ export type AutoReviewPlan = {
   suggestedExcludeCount: number;
   needsManualCount: number;
 };
+
+function checkExLineupPlayers(
+  players: GamePreview["players"],
+  { teams, exLineupTiers }: AutoReviewContext,
+) {
+  const issues = exLineupTiers
+    ? []
+    : ["Verify EX lineup eligibility against the tournament rules manually."];
+  for (const { teamId, osuId } of players) {
+    const team = teams.find((side) => side.id === teamId);
+    if (!team || osuId === null) continue;
+    const tier = exLineupTiers?.[osuId];
+    const isCaptain = team.captainId === osuId || tier === 0;
+    if (!isCaptain && !exLineupTiers) continue;
+    const name =
+      team.members.find((member) => member.osuId === osuId)?.username ??
+      `#${osuId}`;
+    if (isCaptain)
+      issues.push(
+        `EX mode check: team captain (${name}) played in this EX game.`,
+      );
+    else if (tier === 1)
+      issues.push(`EX mode check: T1 player (${name}) played in this EX game.`);
+    else if (tier === undefined)
+      issues.push(`EX mode check: no published Tier for player (${name}).`);
+  }
+  return issues;
+}
 
 export function buildAutoReviewPlan(
   preview: MatchImportPreview,
@@ -442,33 +472,19 @@ export function buildAutoReviewPlan(
     }
 
     const lineupIssues: string[] = [];
+    let exLineupVerified = false;
     if (!exhibition && rules && game.problems.length === 0) {
       const homeCount = modCheck.homePlayerCount;
       const awayCount = modCheck.awayPlayerCount;
       if (game.exMode) {
-        lineupIssues.push(
-          "Verify EX lineup eligibility against the tournament rules manually.",
-        );
+        lineupIssues.push(...checkExLineupPlayers(game.players, context));
         const expectedEx = rules.exPlayersPerTeam ?? rules.playersPerTeam;
         if (homeCount !== expectedEx || awayCount !== expectedEx) {
           lineupIssues.push(
             `EX mode expects ${expectedEx}v${expectedEx}, but recorded ${homeCount}v${awayCount}.`,
           );
         }
-        for (const team of context.teams) {
-          if (!team.captainId) continue;
-          const captainPlayed = game.players.some(
-            (p) => p.teamId === team.id && p.osuId === team.captainId,
-          );
-          if (captainPlayed) {
-            const captainName =
-              team.members.find((m) => m.osuId === team.captainId)?.username ??
-              `#${team.captainId}`;
-            lineupIssues.push(
-              `EX mode check: team captain (${captainName}) played in this EX game.`,
-            );
-          }
-        }
+        exLineupVerified = lineupIssues.length === 0;
       } else {
         const expected = rules.playersPerTeam;
         const looksLikeUndeclaredEx =
@@ -508,6 +524,7 @@ export function buildAutoReviewPlan(
         reason: "",
         modCheck,
         lineupIssues,
+        ...(exLineupVerified && { exLineupVerified: true }),
         manualReasons: [...new Set(manualReasons)],
       };
       needsManualCount++;
@@ -520,6 +537,7 @@ export function buildAutoReviewPlan(
       reason: "",
       modCheck,
       lineupIssues: [],
+      ...(exLineupVerified && { exLineupVerified: true }),
       manualReasons: [],
     };
     suggestedIncludeCount++;

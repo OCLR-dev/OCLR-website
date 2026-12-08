@@ -517,6 +517,11 @@ cannot reproduce v4 ratings; older remote frontends remain readable but their
 Series table should be upgraded alongside the backend. See
 [YumuRating](yumu-rating.md).
 
+Contract 1.65.0 adds optional `exLineupTiers` to the authorized S11 fixture
+review context when the referee has saved an EX declaration. It maps fixture
+roster osu! IDs to their published draft Tier. A missing entry requires manual
+verification. An omitted field keeps the existing manual eligibility check.
+
 Contract 1.64.0 accepts `statistics=1` on the same live Series resource. The
 response includes `statisticsScores` for the general score tables, using the
 same published revision and visible players. Those rows preserve the reviewed

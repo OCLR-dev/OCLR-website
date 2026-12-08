@@ -334,7 +334,7 @@ describe("match-review-auto mod picker and auto-check engine", () => {
       ],
     };
 
-    // A syntactically valid EX lineup still requires season-specific review.
+    // Older review backends and other editions retain manual eligibility review.
     const cleanExSource = makeSource([
       makeExGame(1, 1001, [102, 103, 104], [202, 203, 204]),
     ]);
@@ -348,6 +348,38 @@ describe("match-review-auto mod picker and auto-check engine", () => {
     expect(
       previewNewMpReview(cleanExSource, declaredCtx).games[0].problems,
     ).toEqual([]);
+    const publishedTiers = {
+      ...declaredCtx,
+      exLineupTiers: { 102: 2, 103: 3, 104: 4, 202: 2, 203: 3, 204: 4 },
+    };
+    const validPlan = buildAutoReviewPlan(
+      previewNewMpReview(cleanExSource, publishedTiers),
+      publishedTiers,
+    );
+    expect(validPlan.byGame[1]).toMatchObject({
+      action: "include",
+      exLineupVerified: true,
+      lineupIssues: [],
+    });
+    expect(decisionsFromAutoPlan(validPlan, {})[1].complianceConfirmed).toBe(
+      false,
+    );
+
+    const incompleteTiers = {
+      ...declaredCtx,
+      exLineupTiers: { 102: 1, 103: 3, 104: 4, 202: 2, 203: 3 },
+    };
+    const flagged = buildAutoReviewPlan(
+      previewNewMpReview(cleanExSource, incompleteTiers),
+      incompleteTiers,
+    ).byGame[1];
+    expect(flagged.action).toBe("manual");
+    expect(flagged.exLineupVerified).toBeUndefined();
+    expect(flagged.lineupIssues).toEqual([
+      "EX mode check: T1 player (Red2) played in this EX game.",
+      "EX mode check: no published Tier for player (Blue4).",
+    ]);
+
     const shortExSource = makeSource([
       makeExGame(1, 1001, [102, 103], [202, 203, 204]),
     ]);
@@ -380,8 +412,8 @@ describe("match-review-auto mod picker and auto-check engine", () => {
       makeExGame(2, 1001, [101, 103, 104], [202, 203, 204]),
     ]);
     const capPlan = buildAutoReviewPlan(
-      previewMatch(capExSource, declaredCtx),
-      declaredCtx,
+      previewNewMpReview(capExSource, publishedTiers),
+      publishedTiers,
     );
     expect(capPlan.byGame[2].action).toBe("manual");
     expect(capPlan.byGame[2].lineupIssues).toContain(

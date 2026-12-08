@@ -55,6 +55,18 @@ export function matchReviewMessage(tr: AppTranslator, message: string): string {
         value0: exCaptain[1],
       },
     );
+  const exTierOne =
+    /^EX mode check: T1 player \((.+)\) played in this EX game\.$/.exec(message);
+  if (exTierOne)
+    return tr("EX mode check: T1 player ({value0}) played in this EX game.", {
+      value0: exTierOne[1],
+    });
+  const missingExTier =
+    /^EX mode check: no published Tier for player \((.+)\)\.$/.exec(message);
+  if (missingExTier)
+    return tr("EX mode check: no published Tier for player ({value0}).", {
+      value0: missingExTier[1],
+    });
   const undeclaredEx =
     /^Recorded (\d+v\d+) matches EX mode \((\d+v\d+)\) without an EX declaration; verify EX mode and lineup eligibility\.$/.exec(
       message,
