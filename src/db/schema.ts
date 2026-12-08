@@ -1996,6 +1996,21 @@ export const refereeRoundKeyRules = pgTable(
     check("referee_key_rules_revision_positive", sql`${t.revision} > 0`),
   ],
 );
+export const refereeKeyRulesTemplates = pgTable(
+  "referee_key_rules_templates",
+  {
+    editionSlug: text("edition_slug")
+      .primaryKey()
+      .references(() => editionState.slug),
+    revision: integer("revision").notNull(),
+    items: jsonb("items")
+      .$type<import("../lib/referee-key-rules-model").RefereeKeyRuleItem[]>()
+      .notNull(),
+  },
+  (t) => [
+    check("referee_key_rules_template_revision_positive", sql`${t.revision} > 0`),
+  ],
+);
 export const refereeSessions = pgTable(
   "referee_sessions",
   {

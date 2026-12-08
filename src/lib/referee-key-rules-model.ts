@@ -22,11 +22,12 @@ export const refereeKeyRuleItemsSchema = z
     "Key rule item IDs must be unique.",
   );
 
-export type RoundKeyRules = {
-  roundId: string;
+export type RefereeKeyRulesTemplate = {
   revision: number;
   items: RefereeKeyRuleItem[];
 };
+
+export type RoundKeyRules = RefereeKeyRulesTemplate & { roundId: string };
 
 const ORGANIZER_DEFAULT_KEY_RULES: readonly RefereeKeyRuleItem[] = [
   {

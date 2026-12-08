@@ -517,6 +517,11 @@ cannot reproduce v4 ratings; older remote frontends remain readable but their
 Series table should be upgraded alongside the backend. See
 [YumuRating](yumu-rating.md).
 
+Contract 1.66.0 adds optional `keyRulesTemplate` to the private mappool
+workspace for staff who manage fixtures in that edition. It supplies a separate
+template revision and ordered items. Revision 0 returns the built-in template
+until an authorized organizer saves their own. Older responses omit the field.
+
 Contract 1.65.0 adds optional `exLineupTiers` to the authorized S11 fixture
 review context when the referee has saved an EX declaration. It maps fixture
 roster osu! IDs to their published draft Tier. A missing entry requires manual

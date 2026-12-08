@@ -45,6 +45,7 @@ describe("referee key rules UI views", () => {
       );
       expect(emptyHtml).toContain("No key rules are saved for this round yet.");
       expect(emptyHtml).toContain("Load organizer template");
+      expect(emptyHtml).not.toContain("Update organizer template");
 
       const ordered = [
         { id: "second", title: "FM", content: "At least 1 HD and 1 HR." },
@@ -55,10 +56,12 @@ describe("referee key rules UI views", () => {
           <RoundKeyRulesEditor
             slug="test-cup"
             initial={{ roundId: "round-1", revision: 3, items: ordered }}
+            template={{ revision: 0, items: createDefaultRefereeKeyRulesTemplate() }}
           />
         </NextIntlClientProvider>,
       );
       expect(savedHtml).toContain("Saved (2 items · v3)");
+      expect(savedHtml).toContain("Update organizer template");
       expect(savedHtml.indexOf('value="FM"')).toBeLessThan(
         savedHtml.indexOf('value="Timer"'),
       );
