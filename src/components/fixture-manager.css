@@ -243,6 +243,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 /* High-density operational match list */
 .fixture-workspace .fixture-grid {
+  --fixture-row-cols: 11.25rem minmax(0, 1.55fr) minmax(8.5rem, 0.72fr) 14rem;
   container: fixture-list / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -763,24 +764,17 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   padding: 0.75rem;
 }
 
-/* Desktop table-style 4-column single row */
+/* Desktop 4-column aligned rounded cards with shared column header */
 @container fixture-list (width >= 960px) {
-  .fixture-workspace .fixture-grid:has(.fixture-card) {
-    gap: 0;
-    border: 1px solid var(--site-border);
-    border-radius: 0.75rem;
-    background: var(--site-surface);
-    box-shadow: 0 2px 10px -8px var(--site-soft-shadow);
-    overflow: hidden;
-  }
-
   .fixture-table-head {
     display: grid;
-    grid-template-columns: 11.25rem minmax(0, 1.55fr) minmax(8.5rem, 0.75fr) auto;
+    grid-template-columns: var(--fixture-row-cols);
     align-items: center;
     gap: 0 1rem;
-    padding: 0.45rem 0.9rem;
-    border-bottom: 1px solid var(--site-border);
+    padding: 0.42rem 0.9rem;
+    border: 1px solid var(--site-border);
+    border-inline-start: 3.5px solid transparent;
+    border-radius: 0.65rem;
     background: var(--site-raised);
     color: var(--site-muted);
     font-size: 0.72rem;
@@ -789,24 +783,16 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   }
 
   .themed-site.private-site .fixture-grid .fixture-card {
-    grid-template-columns: 11.25rem minmax(0, 1.55fr) minmax(8.5rem, 0.75fr) auto;
+    grid-template-columns: var(--fixture-row-cols);
     align-items: center;
     gap: 0.5rem 1rem;
-    padding: 0.62rem 0.9rem;
-    border: 0;
-    border-bottom: 1px solid var(--site-border);
-    border-inline-start: 3px solid transparent;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .themed-site.private-site .fixture-grid .fixture-card:last-child {
-    border-bottom: 0;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.75rem;
   }
 
   .themed-site.private-site .fixture-grid .fixture-card:hover {
-    border-color: var(--site-border);
-    background: color-mix(in srgb, var(--site-raised) 55%, var(--site-surface));
+    border-color: var(--site-control-border);
+    background: color-mix(in srgb, var(--site-raised) 40%, var(--site-surface));
   }
 
   .fixture-grid .fixture-ref-label {
