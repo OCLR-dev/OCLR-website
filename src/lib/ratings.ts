@@ -1,4 +1,5 @@
 import { publicSeasonPerformance } from "./public-season-performance";
+import { publicSeasonScores } from "./season-statistics-source";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { fixtures as fixtureTable } from "@/db/schema";
@@ -106,6 +107,7 @@ type PublicSeasonSeries = ExplicitReadData<"publicSeasonSeries">;
 
 async function databasePublicSeasonSeries(
   slug: string,
+  includeStatistics: boolean,
 ): Promise<PublicSeasonSeries> {
   if (!process.env.DATABASE_URL) return null;
   return db().transaction(
@@ -142,7 +144,12 @@ async function databasePublicSeasonSeries(
           scores: rating.scores,
         });
       }
-      return series.finish();
+      return {
+        ...series.finish(),
+        ...(includeStatistics
+          ? { statisticsScores: publicSeasonScores(performance) }
+          : {}),
+      };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
@@ -150,12 +157,16 @@ async function databasePublicSeasonSeries(
 
 export async function publicSeasonSeries(
   slug: string,
+  includeStatistics = false,
 ): Promise<PublicSeasonSeries> {
   if (remoteMode()) {
     if (!(await supportsRankingReads(40))) return null;
     try {
       return await frontendResource<PublicSeasonSeries>("publicSeasonSeries", {
         slug,
+        ...(includeStatistics && (await supportsRankingReads(64))
+          ? { statistics: "1" }
+          : {}),
       });
     } catch (error) {
       if (error instanceof RemoteDataError && error.code === "NOT_FOUND")
@@ -163,7 +174,7 @@ export async function publicSeasonSeries(
       throw error;
     }
   }
-  return databasePublicSeasonSeries(slug);
+  return databasePublicSeasonSeries(slug, includeStatistics);
 }
 
 /** Same population and approval gates as single fixtures, with raw-game reaggregation. */

@@ -107,6 +107,25 @@ describe("background ranking remote adapter", () => {
     );
     expect(state.database).not.toHaveBeenCalled();
   });
+  it("opts into general season scores only when the backend advertises 1.64", async () => {
+    const series = { fixtures: [], teams: [], players: [], games: [] };
+    state.version = "1.63.0";
+    state.resource.mockResolvedValueOnce(series);
+    expect(await publicSeasonSeries("s11", true)).toEqual(series);
+    expect(state.resource).toHaveBeenNthCalledWith(1, "publicSeasonSeries", {
+      slug: "s11",
+    });
+
+    state.version = "1.64.0";
+    const expanded = { ...series, statisticsScores: [] };
+    state.resource.mockResolvedValueOnce(expanded);
+    expect(await publicSeasonSeries("s11", true)).toEqual(expanded);
+    expect(state.resource).toHaveBeenNthCalledWith(2, "publicSeasonSeries", {
+      slug: "s11",
+      statistics: "1",
+    });
+    expect(state.database).not.toHaveBeenCalled();
+  });
   it("keeps the legacy public-score compatibility path for older v1 backends", async () => {
     state.version = "1.23.0";
     expect(await playerLeaderboard()).toMatchObject({

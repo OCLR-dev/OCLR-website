@@ -517,6 +517,12 @@ cannot reproduce v4 ratings; older remote frontends remain readable but their
 Series table should be upgraded alongside the backend. See
 [YumuRating](yumu-rating.md).
 
+Contract 1.64.0 accepts `statistics=1` on the same live Series resource. The
+response includes `statisticsScores` for the general score tables, using the
+same published revision and visible players. Those rows preserve the reviewed
+round, pool slot, MP room, score, and statistics multiplier. The query is
+optional and older backends still serve the Series without these rows.
+
 Contract 1.55.0 accepts `contacts=1` on public and self OCLR profile reads. It returns the player’s published QQ and Discord identity, or `null` when both are absent. Omit the parameter for the previous response shape.
 
 Contract 1.56.0 adds public `GET /statistics/dominance` with an optional

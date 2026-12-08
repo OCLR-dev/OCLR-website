@@ -75,7 +75,10 @@ export async function extendedRead(
     case "publicBroadcastDraft":
       return (await import("./broadcast")).publicBroadcastDraft(slug);
     case "publicSeasonSeries":
-      return (await import("./ratings")).publicSeasonSeries(slug);
+      return (await import("./ratings")).publicSeasonSeries(
+        slug,
+        filters.statistics === "1",
+      );
     case "publicRoundRatings":
       return (await import("./ratings")).publicRoundRatings(slug);
     case "publicAwards":

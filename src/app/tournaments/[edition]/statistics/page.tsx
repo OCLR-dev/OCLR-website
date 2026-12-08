@@ -44,17 +44,11 @@ export async function generateMetadata({
   return { title: seasonPageTitle(edition, tr("Statistics")) };
 }
 
-// The series and round projections walk every approved game in the edition, and
-// the archive summary is just as expensive. A short data-cache entry keeps repeat
-// visits from recalculating them; published changes still appear within a minute.
+// Archive and round reports retain the existing short data cache. Live scores
+// are read on request so a withdrawn result is absent from the next response.
 const archiveStatisticsCache = unstable_cache(
   (slug: string) => publicArchiveStatistics(slug),
   ["statistics-archive"],
-  { revalidate: 60 },
-);
-const seasonSeriesCache = unstable_cache(
-  (slug: string) => publicSeasonSeries(slug),
-  ["statistics-season-series"],
   { revalidate: 60 },
 );
 const roundRatingsCache = unstable_cache(
@@ -112,7 +106,7 @@ async function Issue271Page({
         archive={Boolean(edition.archive)}
       />
     );
-  let scores: EventScore[] = [];
+  let scores: EventScore[] = preview ?? [];
   let coverage: PublicArchiveStatistics | undefined;
   try {
     const data = remoteMode()
@@ -160,10 +154,16 @@ async function Issue271Page({
   if (coverage) {
     series = archiveSeasonSeries(coverage);
   } else {
-    [series, rounds] = await Promise.all([
-      remoteMode() ? publicSeasonSeries(slug) : seasonSeriesCache(slug),
+    const [live, roundReports] = await Promise.all([
+      publicSeasonSeries(slug, true),
       remoteMode() ? publicRoundRatings(slug) : roundRatingsCache(slug),
     ]);
+    rounds = roundReports;
+    if (live) {
+      const { statisticsScores, ...seriesData } = live;
+      series = seriesData;
+      if (statisticsScores?.length) scores = statisticsScores;
+    }
   }
   // Each round's table reuses the series table columns, so aggregate the same
   // counted plays and team sides once per rating scope.
@@ -236,7 +236,7 @@ async function Issue271Page({
     <EventStatistics
       edition={slug}
       archive={Boolean(edition.archive)}
-      scores={coverage ? scores : (preview ?? [])}
+      scores={scores}
       coverage={coverage}
       matchReferences={coverage?.fixtures.map(({ id }) => [
         id,

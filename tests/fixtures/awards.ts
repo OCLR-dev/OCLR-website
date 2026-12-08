@@ -22,6 +22,7 @@ export async function seedAwardReview(
   adminId = 60001,
   refereeId = 60101,
   base = 1130000,
+  { publish = true } = {},
 ) {
   assertTestDatabase(process.env.TEST_DATABASE_URL);
   const seeded = await seedResultReview(adminId, refereeId, base);
@@ -88,14 +89,16 @@ export async function seedAwardReview(
       substitutions: [],
     })),
   });
-  await resultCommand(actor, "test-cup", seeded.fixtureId, {
-    action: "approve_publish",
-    confirmed: true,
-    requestKey: randomUUID(),
-    expectedVersion: reviewed.review.context.result!.version,
-    expectedFixtureVersion: 1,
-    revision: 1,
-    progressionAcknowledged: true,
-  });
-  return { ...seeded, source };
+  const approveAndPublish = () =>
+    resultCommand(actor, "test-cup", seeded.fixtureId, {
+      action: "approve_publish",
+      confirmed: true,
+      requestKey: randomUUID(),
+      expectedVersion: reviewed.review.context.result!.version,
+      expectedFixtureVersion: 1,
+      revision: 1,
+      progressionAcknowledged: true,
+    });
+  if (publish) await approveAndPublish();
+  return { ...seeded, source, approveAndPublish };
 }

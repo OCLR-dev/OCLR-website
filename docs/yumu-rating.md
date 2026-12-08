@@ -78,6 +78,12 @@ The **YumuRating Series** tab on `/tournaments/[edition]/statistics` runs the sa
 
 For live competition the saved-read resource `publicSeasonSeries` (`/tournaments/{edition}/statistics/series`) intersects the public fixture's game list and published revision with `approvedRatingGames` in one read-only repeatable-read transaction. A private scorer withholds that fixture. The public response carries the counted score, raw score, accuracy, combo, mods, judgement-derived play grade, scoring mode and edition EZ multiplier needed for guidance; it still omits review evidence, hit counts and private labels. For archives the tab consumes the same edition-wide `publicArchiveStatistics` release as the other tables, without fixture detail requests. Its score is already adjusted; its recorded winner (absent for a tie) is not recomputed from adjusted or surviving player scores. Older summaries without fixture sides require exactly two identifiable public teams across that fixture's released plays. Neither reader needs an import, provider lookup or persisted season ranking. The remote development snapshot cache does not retain either statistics input.
 
+The general live statistics tables request `statistics=1` on this resource.
+They use the same public game and identity checks before applying any
+Series-specific rating requirements. They display the statistics score computed from reviewed results,
+including zero scores, and use stable round and team IDs for filtering. General live scores are
+read on request so result withdrawal is reflected on the next read.
+
 Copies are compared before filtering: one actual game ID, one effective score per osu! UID. Conflicting attribution, score sets, winners or scope exclude that game everywhere. A replay with a new game ID counts. Missing, incomparable and all-zero games contribute no appearances; an observed zero in a rateable game still counts. Preview rows and administrative series points are not games. Coverage compares fully rated fixtures with the **public fixtures in the round scope**, before any map filter. Game and appearance counts describe the actual selected sample. Player attendance divides counted appearances by the distinct eligible games played by any team the player represented in that scope. A partial Series is descriptive of that sample, not an official full-season result or a change to match ratings or awards.
 
 ## Player evaluation (#194)

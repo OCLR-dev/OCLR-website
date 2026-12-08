@@ -30,6 +30,7 @@ import {
   eventTeamGames,
   eventMapKey,
   eventPlacementRows,
+  eventRoundKey,
   groupEventMaps,
 } from "@/lib/event-statistics-model";
 import {
@@ -103,7 +104,8 @@ export function EventStatistics({
     ? []
     : scores.filter(
         (s) =>
-          (!round || s.round === round) && (!slot || eventMapKey(s) === slot),
+          (!round || eventRoundKey(s) === round) &&
+          (!slot || eventMapKey(s) === slot),
       );
   const plays = eligible.filter((s) => !team || s.teamId === team);
   const coverageFixtures = coverage?.fixtures.filter(
@@ -407,7 +409,7 @@ export function EventStatistics({
         }),
       );
     const roundScores = selectedRound
-      ? scores.filter((s) => s.round === selectedRound)
+      ? scores.filter((s) => eventRoundKey(s) === selectedRound)
       : scores;
     return groupEventMaps(roundScores).map(({ key, label }) => ({
       value: key,
@@ -416,6 +418,9 @@ export function EventStatistics({
   }
   function filters(index: number) {
     const isSeries = index === SERIES_VIEW;
+    const scoreRounds = new Map(
+      scores.map((score) => [eventRoundKey(score), score.round] as const),
+    );
     return [
       {
         label: "Rounds",
@@ -431,9 +436,8 @@ export function EventStatistics({
         },
         options: isSeries
           ? seriesOptions.rounds
-          : (coverage?.stages ?? [...new Set(scores.map((s) => s.round))]).map(
-              (value) => ({ value, label: value }),
-            ),
+          : (coverage?.stages.map((value) => ({ value, label: value })) ??
+            Array.from(scoreRounds, ([value, label]) => ({ value, label }))),
       },
       {
         label: "Team",

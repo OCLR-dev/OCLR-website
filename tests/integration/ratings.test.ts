@@ -44,7 +44,21 @@ describe.skipIf(!url)("approved fixture ratings", () => {
     vi.unstubAllEnvs();
   });
   it("uses published pointers and withholds unapproved, private or withdrawn sources", async () => {
-    const s = await seedAwardReview(admin.osuId, 192002, 192100);
+    const s = await seedAwardReview(admin.osuId, 192002, 192100, {
+      publish: false,
+    });
+    const seriesUrl =
+      "https://oclr.example.test/api/v1/tournaments/test-cup/statistics/series";
+    const statisticsUrl = seriesUrl + "?statistics=1";
+    const pendingWire = await readApiRoute(new Request(statisticsUrl));
+    expect(pendingWire.status).toBe(200);
+    expect((await pendingWire.json()).data).toMatchObject({
+      games: [],
+      players: [],
+      statisticsScores: [],
+    });
+
+    await s.approveAndPublish();
     const r = await publicMatchRating("test-cup", s.fixtureId);
     expect(r?.gameCount).toBe(6);
     expect(r?.players).toHaveLength(4);
@@ -87,13 +101,33 @@ describe.skipIf(!url)("approved fixture ratings", () => {
     expect(series?.fixtures.find((f) => f.id === s.fixtureId)?.complete).toBe(
       true,
     );
-    const wire = await readApiRoute(
-      new Request(
-        "https://oclr.example.test/api/v1/tournaments/test-cup/statistics/series",
-      ),
-    );
+    const wire = await readApiRoute(new Request(seriesUrl));
     expect(wire.status).toBe(200);
     expect((await wire.json()).data).toEqual(series);
+    expect(series).not.toHaveProperty("statisticsScores");
+
+    const statisticsWire = await readApiRoute(new Request(statisticsUrl));
+    expect(statisticsWire.status).toBe(200);
+    const { statisticsScores, ...publishedSeries } =
+      (await statisticsWire.json()).data;
+    expect(publishedSeries).toEqual(series);
+    expect(statisticsScores).toHaveLength(24);
+    expect(statisticsScores).toContainEqual(
+      expect.objectContaining({
+        fixture: s.fixtureId,
+        roundId: s.context.round.id,
+        teamId: s.home.teamId,
+        game: String(s.source.games[0].id),
+        mapId: s.source.games[0].beatmapId,
+        title: expect.stringContaining("Synthetic Difficulty"),
+        mp: s.source.match.id,
+        accuracy: 0.98,
+        combo: 100,
+      }),
+    );
+    expect(
+      (await readApiRoute(new Request(seriesUrl + "?statistics=invalid"))).status,
+    ).toBe(400);
     const fixture = await publicFixture("test-cup", s.fixtureId);
     expect(fixture?.details?.games).toHaveLength(6);
     expect(fixture?.details?.games[0].scores).toHaveLength(4);
@@ -112,16 +146,23 @@ describe.skipIf(!url)("approved fixture ratings", () => {
     expect(
       (await publicMatchRating("test-cup", s.fixtureId))?.fingerprint,
     ).toBe(r!.fingerprint);
-    expect(await publicSeasonSeries("test-cup")).toEqual(series);
-    expect(await publicSeasonSeries("private-test-cup")).toBeNull();
+    expect(await publicSeasonSeries("test-cup", true)).toEqual({
+      ...series,
+      statisticsScores,
+    });
+    expect(await publicSeasonSeries("private-test-cup", true)).toBeNull();
     expect(await publicMatchRating("private-test-cup", s.fixtureId)).toBeNull();
     await db()
       .update(matchResults)
       .set({ publishedRevision: null, publishedAt: null })
       .where(eq(matchResults.fixtureId, s.fixtureId));
-    const withdrawn = await publicSeasonSeries("test-cup");
-    expect(withdrawn?.games ?? []).toEqual([]);
-    expect(withdrawn?.players ?? []).toEqual([]);
+    const withdrawnWire = await readApiRoute(new Request(statisticsUrl));
+    expect(withdrawnWire.status).toBe(200);
+    expect((await withdrawnWire.json()).data).toMatchObject({
+      games: [],
+      players: [],
+      statisticsScores: [],
+    });
     expect(await publicMatchRating("test-cup", s.fixtureId)).toBeNull();
     expect(
       (await publicFixture("test-cup", s.fixtureId))?.details ?? null,
@@ -140,9 +181,12 @@ describe.skipIf(!url)("approved fixture ratings", () => {
       .update(teams)
       .set({ rosterPublished: false })
       .where(eq(teams.id, s.home.teamId));
-    const hidden = await publicSeasonSeries("test-cup");
-    expect(hidden?.games ?? []).toEqual([]);
-    expect(hidden?.players ?? []).toEqual([]);
+    const hidden = await publicSeasonSeries("test-cup", true);
+    expect(hidden).toMatchObject({
+      games: [],
+      players: [],
+      statisticsScores: [],
+    });
     expect(await publicMatchRating("test-cup", s.fixtureId)).toBeNull();
     expect(
       (await publicFixture("test-cup", s.fixtureId))?.details ?? null,

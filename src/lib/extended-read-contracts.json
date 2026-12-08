@@ -5506,6 +5506,92 @@
                 "additionalProperties": false
               }
             },
+            "statisticsScores": {
+              "anyOf": [
+                { "type": "null", "x-oclr-undefined": true },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "osuId": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "teamId": { "type": "string" },
+                      "player": { "type": "string" },
+                      "team": { "type": "string" },
+                      "round": { "type": "string" },
+                      "roundId": {
+                        "anyOf": [
+                          { "type": "null", "x-oclr-undefined": true },
+                          { "type": "string" }
+                        ]
+                      },
+                      "slot": { "type": "string" },
+                      "title": { "type": "string" },
+                      "mapId": {
+                        "anyOf": [{ "type": "null" }, { "type": "number" }]
+                      },
+                      "score": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "rawScore": {
+                        "anyOf": [
+                          { "type": "null", "x-oclr-undefined": true },
+                          { "type": "number" }
+                        ]
+                      },
+                      "scoreMultiplier": {
+                        "anyOf": [
+                          { "type": "null", "x-oclr-undefined": true },
+                          { "type": "number" }
+                        ]
+                      },
+                      "accuracy": {
+                        "anyOf": [{ "type": "null" }, { "type": "number" }]
+                      },
+                      "combo": {
+                        "anyOf": [{ "type": "null" }, { "type": "number" }]
+                      },
+                      "mods": { "type": "string" },
+                      "grade": {
+                        "anyOf": [
+                          { "type": "null", "x-oclr-undefined": true },
+                          { "type": "string" }
+                        ]
+                      },
+                      "mp": {
+                        "anyOf": [{ "type": "null" }, { "type": "number" }]
+                      },
+                      "game": { "type": "string" },
+                      "fixture": { "type": "string" }
+                    },
+                    "required": [
+                      "osuId",
+                      "teamId",
+                      "player",
+                      "team",
+                      "round",
+                      "slot",
+                      "title",
+                      "mapId",
+                      "score",
+                      "accuracy",
+                      "combo",
+                      "mods",
+                      "mp",
+                      "game",
+                      "fixture"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              ]
+            },
             "teams": {
               "type": "array",
               "items": {
@@ -5955,6 +6041,12 @@
                         "items": {
                           "type": "object",
                           "properties": {
+                            "roundId": {
+                              "anyOf": [
+                                { "type": "null", "x-oclr-undefined": true },
+                                { "type": "string" }
+                              ]
+                            },
                             "title": { "type": "string" },
                             "slot": { "type": "string" },
                             "round": { "type": "string" },
@@ -9461,10 +9553,10 @@
                 "anyOf": [
                   { "type": "string", "const": "result" },
                   { "type": "string", "const": "registration" },
+                  { "type": "string", "const": "fixture" },
                   { "type": "string", "const": "schedule" },
                   { "type": "string", "const": "announcement" },
-                  { "type": "string", "const": "mappool" },
-                  { "type": "string", "const": "fixture" }
+                  { "type": "string", "const": "mappool" }
                 ]
               },
               "future": { "type": "boolean" },
