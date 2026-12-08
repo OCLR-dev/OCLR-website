@@ -70,6 +70,7 @@ export function MappoolBrowser({
   const [openReview, setOpenReview] = useState<string | null>(
     openReviewInitially ? (focusEntryId ?? null) : null,
   );
+  const [autoFocusReview, setAutoFocusReview] = useState<string | null>(null);
   useEffect(() => {
     if (!openReview) return;
     function closeOnEscape(event: KeyboardEvent) {
@@ -77,6 +78,7 @@ export function MappoolBrowser({
       event.preventDefault();
       const entryId = openReview;
       setOpenReview(null);
+      setAutoFocusReview(null);
       requestAnimationFrame(() => {
         document
           .getElementById(`map-${entryId}-review-trigger`)
@@ -386,9 +388,11 @@ export function MappoolBrowser({
                             expanded={isReviewOpen}
                             controls={panelId}
                             triggerId={triggerId}
-                            onToggle={() =>
-                              setOpenReview(isReviewOpen ? null : e.id)
-                            }
+                            onToggle={() => {
+                              const next = isReviewOpen ? null : e.id;
+                              setOpenReview(next);
+                              setAutoFocusReview(next);
+                            }}
                           />
                         ) : undefined
                       }
@@ -409,6 +413,7 @@ export function MappoolBrowser({
                           slot={slot}
                           viewer={reviewViewer}
                           summary={summary}
+                          autoFocusComposer={autoFocusReview === e.id}
                           shareHref={mappoolReviewShareHref(slug, {
                             beatmapId: e.beatmapId,
                             slot,

@@ -59,21 +59,71 @@ export function starColor(value: number | null | undefined) {
   return `#${mix(r0, r1)}${mix(g0, g1)}${mix(b0, b1)}`;
 }
 
-const REVIEW_STAR_START = 2;
-const REVIEW_STAR_END = 4.9;
+const REVIEW_LIGHT_STOPS: readonly (readonly [
+  number,
+  number,
+  number,
+  number,
+])[] = [
+  [1, 185, 28, 60],
+  [2, 181, 56, 10],
+  [3, 146, 84, 6],
+  [4, 21, 115, 56],
+  [5, 13, 107, 99],
+];
+
+const REVIEW_DARK_STOPS: readonly (readonly [
+  number,
+  number,
+  number,
+  number,
+])[] = [
+  [1, 251, 113, 133],
+  [2, 251, 146, 60],
+  [3, 250, 204, 21],
+  [4, 74, 222, 128],
+  [5, 45, 212, 191],
+];
+
+function interpolateLinearStops(
+  stops: readonly (readonly [number, number, number, number])[],
+  value: number,
+) {
+  const clamped = Math.min(5, Math.max(1, value));
+  const lower = Math.min(stops.length - 2, Math.floor(clamped) - 1);
+  const [bottom, r0, g0, b0] = stops[lower];
+  const [top, r1, g1, b1] = stops[lower + 1];
+  const ratio = (clamped - bottom) / (top - bottom);
+  const mix = (c0: number, c1: number) => channel(c0 + (c1 - c0) * ratio);
+  return `#${mix(r0, r1)}${mix(g0, g1)}${mix(b0, b1)}`;
+}
 
 /**
- * Star-scale colour for a 1–5 review rating. Five stars use the 2.0 anchor,
- * one star uses the 4.9 anchor, and values between interpolate across the
- * osu! star-colour anchors.
+ * Dual-theme colour pair for a 1–5 review rating, tuned for readable contrast
+ * on tinted rating pills in both light and dark themes.
  */
+export function reviewRatingPalette(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) {
+    return { light: "#5b5470", dark: "#b8add0" };
+  }
+  return {
+    light: interpolateLinearStops(REVIEW_LIGHT_STOPS, value),
+    dark: interpolateLinearStops(REVIEW_DARK_STOPS, value),
+  };
+}
+
+/** Light-theme review rating colour for a 1–5 review score. */
 export function reviewRatingColor(value: number | null | undefined) {
-  if (value == null || !Number.isFinite(value)) return UNKNOWN;
-  const clamped = Math.min(5, Math.max(1, value));
-  const star =
-    REVIEW_STAR_START +
-    ((5 - clamped) / 4) * (REVIEW_STAR_END - REVIEW_STAR_START);
-  return starColor(star);
+  return reviewRatingPalette(value).light;
+}
+
+/** CSS custom properties exposing the dual-theme review rating colour pair. */
+export function reviewRatingVars(value: number | null | undefined) {
+  const { light, dark } = reviewRatingPalette(value);
+  return {
+    "--review-rating-light": light,
+    "--review-rating-dark": dark,
+  } as Record<"--review-rating-light" | "--review-rating-dark", string>;
 }
 
 /** Text colour that stays readable on top of {@link starColor}. */

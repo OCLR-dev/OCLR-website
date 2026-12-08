@@ -18,7 +18,7 @@ import {
   formatBeatmapNumber,
 } from "@/lib/mappool-model";
 import { slotModInfo } from "@/lib/mod-colors";
-import { reviewRatingColor } from "@/lib/beatmap-star-color";
+import { reviewRatingVars } from "@/lib/beatmap-star-color";
 import { mappoolReviewShareHref } from "@/lib/mappool-deep-link";
 import { BeatmapCover } from "./beatmap-cover";
 import { MappoolActionIcon } from "./mappool-action-icon";
@@ -64,7 +64,7 @@ function reviewRatingSummary(
   return { ratedRows, effective };
 }
 
-/** White star fill for a 0–5 review score; 20% opacity is the empty step. */
+/** Star fill opacity for a 0–5 review score; 20% opacity is the empty step. */
 function reviewStarOpacity(value: number, index: number) {
   const clamped = Math.min(5, Math.max(0, value));
   const full = Math.floor(clamped);
@@ -72,6 +72,11 @@ function reviewStarOpacity(value: number, index: number) {
   if (index <= full) return 1;
   if (index === full + 1 && fraction > 0) return 0.2 + fraction * 0.8;
   return 0.2;
+}
+
+function formatReviewCount(count: number | undefined) {
+  if (!count || count <= 0) return null;
+  return count > 99 ? "99+" : String(count);
 }
 
 function ReviewSummaryCard({
@@ -106,11 +111,7 @@ function ReviewSummaryCard({
             className={`map-review-average${hasAverage ? "" : " map-review-average-empty"}`}
             style={
               hasAverage
-                ? ({
-                    "--review-rating-color": reviewRatingColor(
-                      effective.average,
-                    ),
-                  } as CSSProperties)
+                ? (reviewRatingVars(effective.average) as CSSProperties)
                 : undefined
             }
           >
@@ -151,11 +152,7 @@ function ReviewSummaryCard({
               <div
                 key={star}
                 className="map-review-bar-row"
-                style={
-                  {
-                    "--review-rating-color": reviewRatingColor(star),
-                  } as CSSProperties
-                }
+                style={reviewRatingVars(star) as CSSProperties}
               >
                 <span>
                   {star}
@@ -182,11 +179,7 @@ function ReviewSummaryCard({
             <div
               key={star}
               className="map-review-bar-row"
-              style={
-                {
-                  "--review-rating-color": reviewRatingColor(star),
-                } as CSSProperties
-              }
+              style={reviewRatingVars(star) as CSSProperties}
             >
               <span>
                 {star}
@@ -215,6 +208,7 @@ export function MappoolReviewPanel({
   viewer,
   summary,
   shareHref,
+  autoFocusComposer = false,
   onChange,
 }: {
   endpoint: string;
@@ -223,6 +217,7 @@ export function MappoolReviewPanel({
   viewer: MappoolReviewViewer;
   summary?: { average: number; count: number };
   shareHref?: string;
+  autoFocusComposer?: boolean;
   onChange?: () => void;
 }) {
   const [rows, setRows] = useState<SignedMessage[] | null>(null);
@@ -247,6 +242,7 @@ export function MappoolReviewPanel({
         pinnedComposer
         splitLayout
         review
+        autoFocusComposer={autoFocusComposer}
         shareHref={shareHref}
         headerSlot={<ReviewSummaryCard summary={summary} rows={rows} />}
         onMessagesChange={setRows}
@@ -281,25 +277,22 @@ export function MappoolReviewTrigger({
     average === undefined
       ? tr("No ratings yet")
       : tr("Average rating: {score} out of 5", { score: average });
+  const countBadge = formatReviewCount(summary?.count);
   return (
     <>
       {rating !== undefined && (
-        <span className="map-card-review-rating" title={averageLabel}>
+        <span
+          className="map-card-review-rating"
+          title={averageLabel}
+          style={reviewRatingVars(rating) as CSSProperties}
+        >
           <span className="sr-only">{averageLabel}</span>
           <span className="map-card-review-rating-value" aria-hidden="true">
             {"★ "}
             {average}
             {" / 5"}
           </span>
-          <span
-            className="map-card-review-stars"
-            aria-hidden="true"
-            style={
-              {
-                "--review-rating-color": reviewRatingColor(rating),
-              } as CSSProperties
-            }
-          >
+          <span className="map-card-review-stars" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((star) => (
               <span
                 key={star}
@@ -313,7 +306,7 @@ export function MappoolReviewTrigger({
       )}
       <button
         id={triggerId}
-        className={`${expanded ? "primary" : "secondary"} mappool-icon-action`}
+        className={`${expanded ? "primary" : "secondary"} mappool-icon-action mappool-review-trigger`}
         type="button"
         aria-expanded={expanded}
         aria-controls={controls}
@@ -322,6 +315,11 @@ export function MappoolReviewTrigger({
         onClick={onToggle}
       >
         <MappoolActionIcon kind="review" />
+        {countBadge && (
+          <span className="mappool-review-count-badge" aria-hidden="true">
+            {countBadge}
+          </span>
+        )}
       </button>
     </>
   );
@@ -374,6 +372,7 @@ export function MappoolReviewButton({
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const [autoFocusComposer, setAutoFocusComposer] = useState(false);
   const [activeEndpoint, setActiveEndpoint] = useState(endpoint);
   const [loadedReviews, setLoadedReviews] = useState<{
     endpoint: string;
@@ -384,6 +383,7 @@ export function MappoolReviewButton({
   useEffect(() => {
     if (!autoOpen || autoOpened.current) return;
     autoOpened.current = true;
+    setAutoFocusComposer(false);
     setActiveEndpoint(endpoint);
     setLoadedReviews(null);
     setHost(portalHost.current);
@@ -459,10 +459,15 @@ export function MappoolReviewButton({
     <ReviewSummaryCard summary={active.summary} rows={activeRows} />
   );
 
+  const countBadge = formatReviewCount(summary?.count);
   return (
     <>
-      {showAverage && triggerAverage !== undefined && (
-        <span className="map-card-review-rating" title={triggerAverageLabel}>
+      {showAverage && summary !== undefined && triggerAverage !== undefined && (
+        <span
+          className="map-card-review-rating"
+          title={triggerAverageLabel}
+          style={reviewRatingVars(summary.average) as CSSProperties}
+        >
           <span className="sr-only">{triggerAverageLabel}</span>
           <span aria-hidden="true">
             {"★ "}
@@ -473,7 +478,7 @@ export function MappoolReviewButton({
       )}
       <button
         ref={trigger}
-        className="secondary mappool-icon-action"
+        className="secondary mappool-icon-action mappool-review-trigger"
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -484,12 +489,18 @@ export function MappoolReviewButton({
           // Touch activation may leave focus on the details header. Give the
           // native dialog a return target without scrolling the map details.
           event.currentTarget.focus({ preventScroll: true });
+          setAutoFocusComposer(true);
           setActiveEndpoint(endpoint);
           setLoadedReviews(null);
           setHost(portalHost.current);
         }}
       >
         <MappoolActionIcon kind="review" />
+        {countBadge && (
+          <span className="mappool-review-count-badge" aria-hidden="true">
+            {countBadge}
+          </span>
+        )}
       </button>
       {host &&
         createPortal(
@@ -515,6 +526,7 @@ export function MappoolReviewButton({
             }}
             onClose={() => {
               setHost(null);
+              setAutoFocusComposer(false);
               trigger.current?.focus({ preventScroll: true });
             }}
           >
@@ -540,6 +552,7 @@ export function MappoolReviewButton({
                           disabled={!prevMap}
                           onClick={() => {
                             if (!prevMap) return;
+                            setAutoFocusComposer(false);
                             setActiveEndpoint(prevMap.endpoint);
                             setLoadedReviews(null);
                           }}
@@ -554,6 +567,7 @@ export function MappoolReviewButton({
                           disabled={!nextMap}
                           onClick={() => {
                             if (!nextMap) return;
+                            setAutoFocusComposer(false);
                             setActiveEndpoint(nextMap.endpoint);
                             setLoadedReviews(null);
                           }}
@@ -643,6 +657,7 @@ export function MappoolReviewButton({
                   showAll
                   pinnedComposer
                   review
+                  autoFocusComposer={autoFocusComposer}
                   shareHref={mappoolReviewShareHref(slug, active)}
                   headerSlot={summarySlot}
                   onMessagesChange={(rows) =>
