@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../messages/en";
@@ -8,6 +8,10 @@ import { MappoolReviewTrigger } from "../../src/components/mappool-review-button
 import { ArchiveMappools } from "../../src/components/archive-mappools";
 import { MapCardBand } from "../../src/components/map-card-band";
 import { syntheticPublicPools } from "../fixtures/public-mappools";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 
 describe("MappoolView compact table", () => {
   it("renders a shared header, mod groups, artwork and the compact stat columns", () => {
