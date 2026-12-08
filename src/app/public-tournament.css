@@ -1352,14 +1352,6 @@ html[data-appearance] .themed-site .map-browse-card--band .map-open-button {
   color: var(--site-accent-strong, var(--site-accent));
   box-shadow: 0 0 0 1.5px var(--site-primary, var(--site-accent));
 }
-.mappool-actions-cell .mappool-review-count-badge {
-  top: -4px;
-  inset-inline-end: -4px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  font-size: 0.6rem;
-}
 /* The review card is independent from the beatmap card. It sits just below
    it and tucks slightly underneath so the beatmap card keeps its own corners
    and surface intact. */

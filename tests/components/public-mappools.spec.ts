@@ -314,7 +314,7 @@ test("the card review panel submits a star rating and signed text", async ({
     .getByRole("button", { name: "Review map NM1" });
   await expect(
     reviewTrigger.locator(".mappool-review-count-badge"),
-  ).toHaveText("2");
+  ).toHaveCount(0);
   await reviewTrigger.scrollIntoViewIfNeeded();
   const pageScroll = () => page.evaluate(() => window.scrollY);
   const before = await pageScroll();

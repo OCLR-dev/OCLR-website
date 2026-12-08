@@ -459,7 +459,6 @@ export function MappoolReviewButton({
     <ReviewSummaryCard summary={active.summary} rows={activeRows} />
   );
 
-  const countBadge = formatReviewCount(summary?.count);
   return (
     <>
       {showAverage && summary !== undefined && triggerAverage !== undefined && (
@@ -478,7 +477,7 @@ export function MappoolReviewButton({
       )}
       <button
         ref={trigger}
-        className="secondary mappool-icon-action mappool-review-trigger"
+        className="secondary mappool-icon-action"
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -496,11 +495,6 @@ export function MappoolReviewButton({
         }}
       >
         <MappoolActionIcon kind="review" />
-        {countBadge && (
-          <span className="mappool-review-count-badge" aria-hidden="true">
-            {countBadge}
-          </span>
-        )}
       </button>
       {host &&
         createPortal(
