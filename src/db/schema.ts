@@ -3708,6 +3708,29 @@ export const chatSourceVectors = pgTable(
   ],
 );
 
+// Global public pages have no edition owner. Their URL is the canonical identity.
+export const chatPublicPages = pgTable(
+  "chat_public_pages",
+  {
+    url: text("url").primaryKey(),
+    title: text("title").notNull(),
+    content: text("content").notNull(),
+    keywords: text("keywords").array().notNull(),
+    model: text("model"),
+    embedding: embeddingVector("embedding"),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull(),
+    retryAt: timestamp("retry_at", { withTimezone: true }),
+    embeddingAttemptAt: timestamp("embedding_attempt_at", {
+      withTimezone: true,
+    }),
+  },
+  (t) => [
+    index("chat_public_pages_keywords_idx").using("gin", t.keywords),
+    index("chat_public_pages_checked_idx").on(t.checkedAt),
+  ],
+);
+
 export const chatArtworkCaptions = pgTable("chat_artwork_captions", {
   image: text("image").primaryKey(),
   model: text("model").notNull(),

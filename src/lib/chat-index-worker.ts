@@ -1,3 +1,4 @@
+import { refreshPageIndex } from "./chat-page-index";
 import { refreshArtwork } from "./chat-artwork-worker";
 import { safeChatError } from "./chat-trace";
 import { chatTerms } from "./chat-retrieval";
@@ -42,6 +43,9 @@ type IndexStage =
   | "prune";
 
 type IndexEvent =
+  | ({ event: "chat_public_page_progress" } & Awaited<
+      ReturnType<typeof refreshPageIndex>
+    >)
   | ({
       event: "chat_index_failure";
       edition: string;
@@ -368,6 +372,9 @@ export async function refreshChatIndex(
         }
       }
     }
+    const pages = await refreshPageIndex();
+    reportIndex({ event: "chat_public_page_progress", ...pages });
+    counts.failed += pages.failed;
     return { status: counts.failed ? "partial" : "complete", ...counts };
   } finally {
     try {
