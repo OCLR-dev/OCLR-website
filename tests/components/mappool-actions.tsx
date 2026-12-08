@@ -176,6 +176,11 @@ function Fixture() {
                   }
                 : undefined
             }
+            slotBackups={
+              params.has("backup")
+                ? { writable: true, beatmapIds: { "pool:NM:1": [201] } }
+                : undefined
+            }
             canManageReplays={params.has("manage")}
             canPlayReplays={params.has("cache") || params.has("playback")}
             canConfigureShowcase={params.has("showcase")}

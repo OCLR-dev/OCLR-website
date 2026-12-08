@@ -67,6 +67,7 @@ import {
   type DraftDiscussionAccess,
   type DraftDiscussionRecentComment,
   type SlotBackupAccess,
+  type SlotBackupItem,
   type SlotDiscussionAccess,
 } from "./draft-mappool-discussion";
 import showcaseStyles from "./mappool-showcase-access.module.css";
@@ -74,6 +75,7 @@ import "./mappool-row-layout.css";
 import "./mappool-editor.css";
 type Pool = MappoolWorkspace["pools"][number];
 type Entry = MappoolWorkspace["entries"][number];
+type BackupPromotion = Pick<SlotBackupItem, "id" | "beatmapId">;
 type ModView = MappoolCategory | "all";
 type Change = { url: string };
 const stackedDiscussionQuery = "(max-width: 1220px)";
@@ -703,7 +705,7 @@ export function EntryForm({
   entry,
   entries = [],
   initialPosition,
-  initialBeatmapId,
+  backup,
   candidateBeatmapId,
   onSuccess,
   onCancel,
@@ -714,7 +716,7 @@ export function EntryForm({
   entry?: Entry;
   entries?: Entry[];
   initialPosition?: number;
-  initialBeatmapId?: number;
+  backup?: BackupPromotion;
   candidateBeatmapId?: number;
   onSuccess?: () => void;
   onCancel?: () => void;
@@ -732,8 +734,8 @@ export function EntryForm({
     input.current?.focus();
   }, []);
   const [beatmap, setBeatmap] = useState(
-    initialBeatmapId !== undefined
-      ? String(initialBeatmapId)
+    backup
+      ? String(backup.beatmapId)
       : entry
         ? String(entry.beatmapId)
         : candidateBeatmapId
@@ -742,7 +744,9 @@ export function EntryForm({
   );
   const id = parseBeatmapId(beatmap);
   const [downloadMirror, setDownloadMirror] = useState(
-    entry?.downloadMirror ?? "",
+    backup && backup.beatmapId !== entry?.beatmapId
+      ? ""
+      : (entry?.downloadMirror ?? ""),
   );
   const [preview, setPreview] = useState<BeatmapSnapshot | null>(null);
   const [mod, setMod] = useState(entry?.category ?? category);
@@ -777,7 +781,7 @@ export function EntryForm({
               ref={input}
               className="mappool-mono-input"
               value={beatmap}
-              readOnly={candidateBeatmapId !== undefined}
+              readOnly={Boolean(backup) || candidateBeatmapId !== undefined}
               onChange={(e) => {
                 const next = e.target.value;
                 if (parseBeatmapId(next) !== id) {
@@ -795,6 +799,7 @@ export function EntryForm({
             <span>{tr("Mod category")}</span>
             <select
               value={mod}
+              disabled={Boolean(backup)}
               onChange={(e) => {
                 setMod(e.target.value);
                 if (!entry) setPosition(nextPosition(e.target.value));
@@ -815,6 +820,7 @@ export function EntryForm({
               min={1}
               max={999}
               value={position}
+              readOnly={Boolean(backup)}
               onChange={(e) => setPosition(e.target.value)}
             />
           </label>
@@ -922,6 +928,7 @@ export function EntryForm({
                 poolId: pool.id,
                 expectedVersion: pool.version,
                 entryId: entry?.id ?? null,
+                promoteBackupId: backup?.id,
                 beatmap,
                 category: mod,
                 position: Number(position),
@@ -938,7 +945,7 @@ function EntryEditor({
   pool,
   category,
   entry,
-  initialBeatmapId,
+  backup,
   open,
   onOpen,
   onClose,
@@ -951,7 +958,7 @@ function EntryEditor({
   pool: Pool;
   category: string;
   entry: Entry;
-  initialBeatmapId?: number;
+  backup?: BackupPromotion;
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
@@ -1056,12 +1063,12 @@ function EntryEditor({
               </button>
             </div>
             <EntryForm
-              key={`${entry.id}-${initialBeatmapId ?? entry.beatmapId}`}
+              key={`${entry.id}-${backup?.id ?? entry.beatmapId}`}
               change={change}
               pool={pool}
               category={category}
               entry={entry}
-              initialBeatmapId={initialBeatmapId}
+              backup={backup}
               onSuccess={close}
               onCancel={close}
             />
@@ -1247,13 +1254,11 @@ function MappoolEditorContent({
   const [creatingPool, setCreatingPool] = useState(false);
   const [planningSlots, setPlanningSlots] = useState(false);
   const [editingEntry, setEditingEntry] = useState<string | null>(null);
-  const [editingInitialBeatmapId, setEditingInitialBeatmapId] = useState<
-    number | undefined
-  >(undefined);
+  const [editingBackup, setEditingBackup] = useState<BackupPromotion>();
   const [fillingSlot, setFillingSlot] = useState<{
     category: MappoolCategory;
     position: number;
-    beatmapId?: number;
+    backup?: BackupPromotion;
   } | null>(null);
   const [replayTarget, setReplayTarget] = useState<{
     entryId: string;
@@ -1296,7 +1301,7 @@ function MappoolEditorContent({
     Record<string, number>
   >({});
   const [slotBackupIdsState, setSlotBackupIdsState] = useState<
-    Record<string, number[]>
+    Record<string, { poolVersion: number; beatmapIds: number[] }>
   >({});
   const [entrySkillsetOverrides, setEntrySkillsetOverrides] = useState<
     Record<string, { baseVersion: number; tags: SkillsetTag[]; version: number }>
@@ -1307,21 +1312,6 @@ function MappoolEditorContent({
   const [slotDiscussionRecent, setSlotDiscussionRecent] = useState<
     Record<string, DraftDiscussionRecentComment[]>
   >({});
-  const handleSlotBackupsChange = useCallback(
-    (slotKey: string, beatmapIds: number[]) => {
-      setSlotBackupIdsState((previous) => {
-        const current = previous[slotKey];
-        if (
-          current &&
-          current.length === beatmapIds.length &&
-          current.every((value, index) => value === beatmapIds[index])
-        )
-          return previous;
-        return { ...previous, [slotKey]: beatmapIds };
-      });
-    },
-    [],
-  );
   const handleMapCommentsChange = useCallback(
     (beatmapId: number, rows: CandidateComments) => {
       setDiscussionCounts((previous) =>
@@ -1400,6 +1390,31 @@ function MappoolEditorContent({
     linkedRound ?? rounds.find((r) => r.id === fallbackRound) ?? rounds[0];
   const pools = data.pools.filter((p) => p.roundId === round?.id);
   const pool = pools.find((p) => p.id === linkedPool?.id) ?? pools[0];
+  const poolVersion = pool?.version;
+  const handleSlotBackupsChange = useCallback(
+    (poolVersion: number, slotKey: string, beatmapIds: number[]) => {
+      setSlotBackupIdsState((previous) => {
+        const current = previous[slotKey];
+        if (current && current.poolVersion > poolVersion) return previous;
+        if (
+          current?.poolVersion === poolVersion &&
+          current.beatmapIds.length === beatmapIds.length &&
+          current.beatmapIds.every((value, index) => value === beatmapIds[index])
+        )
+          return previous;
+        return { ...previous, [slotKey]: { poolVersion, beatmapIds } };
+      });
+    },
+    [],
+  );
+  const backupIds = {
+    ...slotBackups?.beatmapIds,
+    ...Object.fromEntries(
+      Object.entries(slotBackupIdsState)
+        .filter(([, snapshot]) => snapshot.poolVersion === poolVersion)
+        .map(([key, snapshot]) => [key, snapshot.beatmapIds]),
+    ),
+  };
   const category: ModView = linkedRound && linkedMod ? linkedMod : "all";
   const addCategory: MappoolCategory = category === "all" ? "NM" : category;
   const target =
@@ -1609,7 +1624,7 @@ function MappoolEditorContent({
     setCreatingPool(false);
     setPlanningSlots(false);
     setEditingEntry(null);
-    setEditingInitialBeatmapId(undefined);
+    setEditingBackup(undefined);
     setFillingSlot(null);
     if (!keepFeedback) setFeedback("");
   }
@@ -2010,7 +2025,7 @@ function MappoolEditorContent({
                     })}
                     onClick={() => {
                       setFillingSlot(null);
-                      setEditingInitialBeatmapId(undefined);
+                      setEditingBackup(undefined);
                       setEditingEntry(editingEntry === "new" ? null : "new");
                     }}
                   >
@@ -2197,11 +2212,7 @@ function MappoolEditorContent({
                       modCategory,
                       position,
                     );
-                    return (
-                      slotBackupIdsState[key] ??
-                      slotBackups?.beatmapIds[key] ??
-                      []
-                    );
+                    return backupIds[key] ?? [];
                   }
 
                   function renderBackupSplitButton(
@@ -2534,7 +2545,7 @@ function MappoolEditorContent({
                                   onClick={(event) => {
                                     event.stopPropagation();
                                     setEditingEntry(null);
-                                    setEditingInitialBeatmapId(undefined);
+                                    setEditingBackup(undefined);
                                     setFillingSlot(
                                       isFillingHere
                                         ? null
@@ -2584,13 +2595,13 @@ function MappoolEditorContent({
                                 </button>
                               </div>
                               <EntryForm
-                                key={`${pool!.id}-${modCategory}-${position}-${fillingSlot?.beatmapId ?? ""}-${pool!.version}`}
+                                key={`${pool!.id}-${modCategory}-${position}-${fillingSlot?.backup?.id ?? ""}-${pool!.version}`}
                                 change={change}
                                 pool={pool!}
                                 category={modCategory}
                                 entries={poolEntries}
                                 initialPosition={position}
-                                initialBeatmapId={fillingSlot?.beatmapId}
+                                backup={fillingSlot?.backup}
                                 onCancel={() => setFillingSlot(null)}
                                 onSuccess={() => {
                                   setFillingSlot(null);
@@ -2794,20 +2805,20 @@ function MappoolEditorContent({
                                         pool={pool}
                                         category={modCategory}
                                         entry={entry}
-                                        initialBeatmapId={
+                                        backup={
                                           editingEntry === entry.id
-                                            ? editingInitialBeatmapId
+                                            ? editingBackup
                                             : undefined
                                         }
                                         open={editingEntry === entry.id}
                                         onOpen={() => {
                                           setFillingSlot(null);
-                                          setEditingInitialBeatmapId(undefined);
+                                          setEditingBackup(undefined);
                                           setEditingEntry(entry.id);
                                         }}
                                         onClose={() => {
                                           setEditingEntry(null);
-                                          setEditingInitialBeatmapId(undefined);
+                                          setEditingBackup(undefined);
                                         }}
                                         disabled={disabled}
                                         mediaActions={mediaActions}
@@ -2875,14 +2886,7 @@ function MappoolEditorContent({
                     mapAccess={draftDiscussion}
                     backupAccess={slotBackups}
                     backupBeatmapIds={
-                      slotBackupIdsState[
-                        slotDiscussionKey(
-                          pool.id,
-                          discussionSlot.category,
-                          discussionSlot.position,
-                        )
-                      ] ??
-                      slotBackups?.beatmapIds[
+                      backupIds[
                         slotDiscussionKey(
                           pool.id,
                           discussionSlot.category,
@@ -2958,7 +2962,7 @@ function MappoolEditorContent({
                     onFillSlot={(slotCategory, slotPosition) => {
                       setDiscussionTarget(null);
                       setEditingEntry(null);
-                      setEditingInitialBeatmapId(undefined);
+                      setEditingBackup(undefined);
                       setFillingSlot({
                         category: slotCategory,
                         position: slotPosition,
@@ -2967,21 +2971,21 @@ function MappoolEditorContent({
                     onPromoteBackup={(
                       slotCategory,
                       slotPosition,
-                      beatmapId,
+                      backup,
                       entryId,
                     ) => {
                       setDiscussionTarget(null);
                       if (entryId) {
                         setFillingSlot(null);
-                        setEditingInitialBeatmapId(beatmapId);
+                        setEditingBackup(backup);
                         setEditingEntry(entryId);
                       } else {
                         setEditingEntry(null);
-                        setEditingInitialBeatmapId(undefined);
+                        setEditingBackup(undefined);
                         setFillingSlot({
                           category: slotCategory,
                           position: slotPosition,
-                          beatmapId,
+                          backup,
                         });
                       }
                     }}
@@ -3075,10 +3079,7 @@ function MappoolEditorContent({
                         key.startsWith(`${pool.id}:`) ? sum + count : sum,
                       0,
                     )}
-                    slotBackupCount={Object.entries({
-                      ...slotBackups?.beatmapIds,
-                      ...slotBackupIdsState,
-                    }).reduce(
+                    slotBackupCount={Object.entries(backupIds).reduce(
                       (sum, [key, ids]) =>
                         key.startsWith(`${pool.id}:`) ? sum + ids.length : sum,
                       0,

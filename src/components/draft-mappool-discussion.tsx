@@ -152,12 +152,16 @@ export function DraftMappoolDiscussion({
   onMapDraftChange: (draft: string) => void;
   onSlotCommentsChange: (slotKey: string, comments: CandidateComments) => void;
   onMapCommentsChange: (beatmapId: number, comments: CandidateComments) => void;
-  onSlotBackupsChange?: (slotKey: string, beatmapIds: number[]) => void;
+  onSlotBackupsChange?: (
+    poolVersion: number,
+    slotKey: string,
+    beatmapIds: number[],
+  ) => void;
   onFillSlot?: (category: MappoolCategory, position: number) => void;
   onPromoteBackup?: (
     category: MappoolCategory,
     position: number,
-    beatmapId: number,
+    backup: Pick<SlotBackupItem, "id" | "beatmapId">,
     entryId?: string,
   ) => void;
   onStep?: (delta: -1 | 1) => void;
@@ -274,10 +278,11 @@ export function DraftMappoolDiscussion({
     setLoadedBackups({ url: backupsUrl, rows });
     setBackupsError(null);
     onSlotBackupsChange?.(
+      pool.version,
       slotKey,
       rows.map((item) => item.beatmapId),
     );
-  }, [backupsUrl, canReadBackups, onSlotBackupsChange, slotKey]);
+  }, [backupsUrl, canReadBackups, onSlotBackupsChange, pool.version, slotKey]);
 
   useEffect(() => {
     if (tab !== "backup" || !backupsUrl || !canReadBackups) return;
@@ -288,6 +293,7 @@ export function DraftMappoolDiscussion({
         setLoadedBackups({ url: backupsUrl, rows });
         setBackupsError(null);
         onSlotBackupsChange?.(
+          pool.version,
           slotKey,
           rows.map((item) => item.beatmapId),
         );
@@ -298,7 +304,7 @@ export function DraftMappoolDiscussion({
     return () => {
       active = false;
     };
-  }, [tab, backupsUrl, canReadBackups, onSlotBackupsChange, slotKey]);
+  }, [tab, backupsUrl, canReadBackups, onSlotBackupsChange, pool.version, slotKey]);
 
   useEffect(() => {
     if (!focusBackupInputTick || tab !== "backup" || !canWriteBackups) return;
@@ -413,6 +419,7 @@ export function DraftMappoolDiscussion({
       setLoadedBackups({ url: backupsUrl, rows: result.backups });
       setBackupsError(null);
       onSlotBackupsChange?.(
+        pool.version,
         slotKey,
         result.backups.map((item) => item.beatmapId),
       );
@@ -462,6 +469,7 @@ export function DraftMappoolDiscussion({
       setLoadedBackups({ url: backupsUrl, rows: result.backups });
       setBackupsError(null);
       onSlotBackupsChange?.(
+        pool.version,
         slotKey,
         result.backups.map((item) => item.beatmapId),
       );
@@ -502,6 +510,7 @@ export function DraftMappoolDiscussion({
       });
       setLoadedBackups({ url: backupsUrl, rows: result.backups });
       onSlotBackupsChange?.(
+        pool.version,
         slotKey,
         result.backups.map((item) => item.beatmapId),
       );
@@ -931,7 +940,7 @@ export function DraftMappoolDiscussion({
                               onPromoteBackup(
                                 targetSlot.category,
                                 targetSlot.position,
-                                item.beatmapId,
+                                { id: item.id, beatmapId: item.beatmapId },
                                 entry?.id,
                               )
                             }

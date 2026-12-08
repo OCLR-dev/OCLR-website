@@ -463,6 +463,57 @@ test("sorting disables edits and leaves replays accessible", async ({
   await expect(replay).toHaveAccessibleName("Replays");
 });
 
+test("saves a promoted backup as a replacement in its own slot", async ({ page }) => {
+  const backup = {
+    id: "00000000-0000-4000-8000-000000000021",
+    beatmapId: 201,
+    addedByName: "Synthetic Pooler",
+    createdAt: "2026-01-01T00:00:00Z",
+    metadata: {
+      setId: 0,
+      artist: "Synthetic artist",
+      title: "Synthetic backup map",
+      difficulty: "Extra",
+      mapper: "Synthetic mapper",
+      stars: 6.01,
+      bpm: 185,
+      duration: 295,
+    },
+  };
+  await page.route("**/slots/NM/1/backups", (route) =>
+    route.fulfill({ json: [backup] }),
+  );
+  await page.route("**/mappools/preview", (route) =>
+    route.fulfill({
+      json: {
+        ...backup,
+        fingerprint: "a".repeat(64),
+        fetchedAt: backup.createdAt,
+      },
+    }),
+  );
+  const writes: unknown[] = [];
+  await page.route("**/api/admin/tournaments/synthetic/mappools", async (route) => {
+    writes.push(route.request().postDataJSON());
+    await route.fulfill({ json: {} });
+  });
+
+  await page.goto("/mappool-actions?backup&discussion");
+  await page.getByRole("button", { name: "Backups (1)", exact: true }).click();
+  await page.getByRole("button", { name: "Use as official map", exact: true }).click();
+  const editor = page.getByRole("region", { name: "Edit or replace NM1" });
+  await expect(editor.getByLabel("Beatmap URL or ID")).toHaveValue("201");
+  await editor.getByRole("button", { name: "Save map slot" }).click();
+  await expect.poll(() => writes).toMatchObject([{
+    action: "entry_save",
+    entryId: "entry-1",
+    category: "NM",
+    position: 1,
+    beatmap: "201",
+    promoteBackupId: backup.id,
+  }]);
+});
+
 test("editing hides preview details while retaining verified save data", async ({
   page,
 }) => {

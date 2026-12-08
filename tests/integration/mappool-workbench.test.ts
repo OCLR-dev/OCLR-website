@@ -49,7 +49,7 @@ import {
 } from "../../src/lib/mappool-slot-backups";
 import { candidateHistory } from "../../src/lib/mappool-history";
 import { mappoolCommand } from "../../src/lib/mappools";
-import { fetchBeatmaps } from "../../src/lib/osu-beatmaps";
+import { fetchBeatmap, fetchBeatmaps } from "../../src/lib/osu-beatmaps";
 import { HttpError } from "../../src/lib/http";
 import { withReadChannel } from "../../src/lib/read-channel";
 import { seedEditions } from "../fixtures/editions";
@@ -99,7 +99,11 @@ function post(actor: User, input: unknown) {
     { params: Promise.resolve({ edition: slug }) },
   );
 }
-vi.mock("../../src/lib/osu-beatmaps", () => ({ fetchBeatmaps: vi.fn() }));
+vi.mock("../../src/lib/osu-beatmaps", () => ({
+  fetchBeatmap: vi.fn(),
+  fetchBeatmaps: vi.fn(),
+  withBeatmapAttributes: (value: unknown) => value,
+}));
 const url = process.env.TEST_DATABASE_URL;
 const slug = edition.slug;
 const admin = { osuId: 57201, username: "Synthetic Admin" },
@@ -1644,6 +1648,100 @@ describe.skipIf(!url)("private selection collaboration", () => {
     expect(await getRes.json()).toMatchObject([
       { body: "Pool A FM1 should allow comfortable HR" },
     ]);
+  });
+
+  it("promotes a specific slot backup and retains the former official map in the same transaction", async () => {
+    vi.mocked(fetchBeatmap).mockImplementation(async (id) => snapshot(id));
+    const [stage] = await db()
+      .insert(tournamentStages)
+      .values({ editionSlug: slug, kind: "group" })
+      .returning();
+    const [round] = await db()
+      .insert(tournamentRounds)
+      .values({ editionSlug: slug, stageId: stage.id, name: "Final", position: 1 })
+      .returning();
+    const [pool] = await db()
+      .insert(mappools)
+      .values({
+        editionSlug: slug,
+        roundId: round.id,
+        name: "Swap Pool",
+        plannedSlotCounts: { NM: 2 },
+      })
+      .returning();
+    const formerMetadata = { ...metadata, title: "Former Official Map" };
+    const metadataFetchedAt = new Date("2026-11-25T02:00:00Z");
+    const [official] = await db()
+      .insert(mappoolEntries)
+      .values({
+        poolId: pool.id,
+        category: "NM",
+        position: 1,
+        beatmapId: 75,
+        metadata: formerMetadata,
+        metadataFetchedAt,
+      })
+      .returning();
+
+    const backupList = await changeMappoolSlotBackups(pooler, slug, pool.id, "NM", 1, {
+      action: "add_batch",
+      beatmaps: ["76", "77"],
+    });
+    const backup = backupList.backups.find(({ beatmapId }) => beatmapId === 76)!;
+    const other = backupList.backups.find(({ beatmapId }) => beatmapId === 77)!;
+    const command = {
+      action: "entry_save",
+      confirmed: true,
+      poolId: pool.id,
+      entryId: official.id,
+      expectedVersion: pool.version,
+      category: "NM",
+      position: 1,
+      beatmap: "76",
+      promoteBackupId: backup.id,
+    };
+    await expect(
+      mappoolCommand(pooler, slug, { ...command, promoteBackupId: other.id }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await readSlotBackupsService(tester, slug, pool.id, "NM", 1)).toEqual(
+      backupList.backups,
+    );
+
+    const attempts = await Promise.allSettled([
+      mappoolCommand(pooler, slug, command),
+      mappoolCommand(pooler, slug, command),
+    ]);
+    const completed = attempts.find(
+      (attempt) => attempt.status === "fulfilled",
+    )?.value;
+    expect(completed?.entries).toMatchObject([{ id: official.id, beatmapId: 76 }]);
+    expect(
+      attempts.find((attempt) => attempt.status === "rejected")?.reason,
+    ).toMatchObject({ status: 409 });
+    const backups = await readSlotBackupsService(tester, slug, pool.id, "NM", 1);
+    expect(backups.map(({ beatmapId }) => beatmapId)).toEqual([75, 77]);
+    expect(backups[0]).toMatchObject({
+      metadata: formerMetadata,
+      metadataFetchedAt,
+      addedById: pooler.osuId,
+    });
+    expect(backups[1]).toEqual(other);
+
+    const empty = await changeMappoolSlotBackups(pooler, slug, pool.id, "NM", 2, {
+      action: "add",
+      beatmap: "78",
+    });
+    const filled = await mappoolCommand(pooler, slug, {
+      ...command,
+      expectedVersion: pool.version + 1,
+      entryId: null,
+      position: 2,
+      beatmap: "78",
+      promoteBackupId: empty.backups[0].id,
+    });
+    expect(filled.entries.map(({ beatmapId }) => beatmapId)).toEqual([76, 78]);
+    expect(await readSlotBackupsService(tester, slug, pool.id, "NM", 2)).toEqual([]);
+    expect(await readSlotBackupsService(tester, slug, pool.id, "NM", 1)).toEqual(backups);
   });
 
   it("supports per-pool planned slot counts, empty-slot comments, and isolated slot backups (#2163, #2164)", async () => {
