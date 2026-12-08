@@ -45,10 +45,15 @@ export function RefereeStepEditor({
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const kindTag =
+    step.kind === "ban" ? "Ban" : step.kind === "pick" ? "Pick" : "TB";
   return (
-    <li className={styles.row}>
+    <li className={styles.row} data-kind={step.kind}>
       <div className={styles.primary}>
         <span className={styles.number}>{index + 1}</span>
+        <span className={styles.kindBadge} data-kind={step.kind} aria-hidden="true">
+          {kindTag}
+        </span>
         <label className={styles.action} htmlFor={`${controlId}-action`}>
           <span className="sr-only" id={`${controlId}-action-label`}>
             {tr("Step {number} action", { number: index + 1 })}
@@ -112,7 +117,7 @@ export function RefereeStepEditor({
           </button>
           <button
             type="button"
-            className="secondary"
+            className={`secondary ${styles.removeBtn}`}
             aria-label={tr("Remove step {number}", { number: index + 1 })}
             onClick={onRemove}
           >
@@ -121,7 +126,7 @@ export function RefereeStepEditor({
         </div>
       </div>
       {step.kind === "tb" && (
-        <label className="field">
+        <label className={`field ${styles.tbField}`}>
           <span>{tr("Both teams must have this score before TB")}</span>
           <input
             type="number"
@@ -139,7 +144,10 @@ export function RefereeStepEditor({
           />
         </label>
       )}
-      <details className={styles.limits}>
+      <details
+        className={styles.limits}
+        data-configured={limits ? "true" : undefined}
+      >
         <summary>
           {limits
             ? tr("Step limits (configured)")
