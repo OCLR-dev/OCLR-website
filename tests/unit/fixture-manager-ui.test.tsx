@@ -157,7 +157,7 @@ describe("FixtureManager redesigned admin matches UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
 
-  it("renders table-style list, clickable referee trigger, contextual primary action, and compact icon action group", () => {
+  it("renders self-contained match cards with referee assignment and contextual actions", () => {
     const html = renderToStaticMarkup(
       <FixtureManager slug="s11" data={baseData} canApproveResults />,
     );
@@ -169,7 +169,10 @@ describe("FixtureManager redesigned admin matches UI", () => {
     expect(html).toContain("Needs referee");
     expect(html).toContain("Pending review");
     expect(html).toContain("fixture-round-section");
-    expect(html).toContain("fixture-table-head");
+    expect(html).not.toContain("fixture-table-head");
+    expect(
+      html.match(/class="fixture-ref-label">Referee</g),
+    ).toHaveLength(baseData.fixtures.length);
 
     // Active round (Group Stage) appears before fully ended round (Exhibition)
     expect(html.indexOf("A · 1")).toBeLessThan(html.indexOf("Exhibition 3"));

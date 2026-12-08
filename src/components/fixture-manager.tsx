@@ -859,9 +859,7 @@ export function FixtureManager({
             const refNames = f.referees.map((r) => r.username).join(", ");
             const refereeContent = (
               <>
-                <span className="fixture-ref-label">
-                  {tr("Assigned referees:")}{" "}
-                </span>
+                <span className="fixture-ref-label">{tr("Referee")}</span>
                 {f.referees.length ? (
                   <span className="fixture-ref-inline">
                     <span className="fixture-ref-names" title={refNames}>
@@ -1020,12 +1018,6 @@ export function FixtureManager({
   function cards(matches: Fixture[]) {
     return (
       <div className="fixture-grid">
-        <div className="fixture-table-head" aria-hidden="true">
-          <span>{tr("Match")}</span>
-          <span>{tr("Teams")}</span>
-          <span>{tr("Referee")}</span>
-          <span className="fixture-table-head-actions">{tr("Actions")}</span>
-        </div>
         {chronologicalFixtures(matches).map((f) => (
           <article
             className="match-card fixture-card"
