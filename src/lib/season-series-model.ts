@@ -1,7 +1,7 @@
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import type { MatchStandout } from "./match-standouts-model";
 import { eventMapKey } from "./event-statistics-model";
-import type { MraV4Game } from "./mra-v4";
+import { countsForMraV4, type MraV4Game } from "./mra-v4";
 import { calculateRatingV4, maxComboFor } from "./rating-v4";
 
 export type SeasonSeries = NonNullable<ExplicitReadData<"publicSeasonSeries">>;
@@ -38,12 +38,21 @@ const emptyPerformance: SeriesPerformance = {
  */
 export function seasonPerformances(
   games: readonly SeriesGame[],
+  eligibleGameIds?: ReadonlySet<number>,
 ): Map<number, SeriesPerformance> {
   const plays = new Map<
     number,
     { game: SeriesGame; score: SeriesGame["scores"][number] }[]
   >();
+  const gamesByTeam = new Map<string, number[]>();
   for (const game of games) {
+    if (eligibleGameIds?.has(game.gameId) !== false) {
+      for (const teamId of game.teamIds) {
+        const teamGames = gamesByTeam.get(teamId) ?? [];
+        teamGames.push(game.gameId);
+        gamesByTeam.set(teamId, teamGames);
+      }
+    }
     for (const score of game.scores) {
       const list = plays.get(score.userId);
       if (list) list.push({ game, score });
@@ -65,7 +74,15 @@ export function seasonPerformances(
       let losses = 0;
       const mods = new Map<string, number>();
       const grades = new Map<string, number>();
+      const teamIds = new Set<string>();
+      const appearedIn = new Set<number>();
       for (const { game, score } of list) {
+        teamIds.add(score.teamId);
+        if (
+          eligibleGameIds?.has(game.gameId) !== false &&
+          countsForMraV4(game.scoringType, score)
+        )
+          appearedIn.add(game.gameId);
         if (game.winnerTeamId !== null) {
           if (game.winnerTeamId === score.teamId) wins += 1;
           else losses += 1;
@@ -81,10 +98,13 @@ export function seasonPerformances(
         if (score.grade)
           grades.set(score.grade, (grades.get(score.grade) ?? 0) + 1);
       }
+      const teamGames = new Set(
+        [...teamIds].flatMap((teamId) => gamesByTeam.get(teamId) ?? []),
+      );
       return [
         userId,
         {
-          attendance: games.length ? list.length / games.length : 0,
+          attendance: teamGames.size ? appearedIn.size / teamGames.size : 0,
           wins,
           losses,
           score: average(list.map(({ score }) => score.total)),
@@ -182,7 +202,10 @@ export function rateSeasonSeries(
     (series?.players ?? []).map((p) => [p.userId, p.username]),
   );
   const teams = new Map((series?.teams ?? []).map((t) => [t.id, t.name]));
-  const performances = seasonPerformances(games);
+  const performances = seasonPerformances(
+    games,
+    new Set(report.preparedGameIds),
+  );
   const appearances = new Map<number, Set<string>>();
   for (const g of games) {
     for (const s of g.scores) {
