@@ -3,7 +3,7 @@ import { useStaffReadOnly } from "./staff-read-only";
 
 import { useAppTranslations } from "@/i18n/shared";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { usePendingRefresh } from "./use-pending-refresh";
 import { LoadingRegion } from "./loading-region";
 import { PendingButtonLabel } from "./pending-button-label";
@@ -13,10 +13,18 @@ export function RefereeAssignment({
   slug,
   fixture,
   data,
+  triggerContent,
+  triggerClassName,
+  triggerTitle,
+  triggerAriaLabel,
 }: {
   slug: string;
   fixture: FixtureWorkspace["fixtures"][number];
   data: FixtureWorkspace;
+  triggerContent?: ReactNode;
+  triggerClassName?: string;
+  triggerTitle?: string;
+  triggerAriaLabel?: string;
 }) {
   const readOnly = useStaffReadOnly() || !data.canManage;
   const tr = useAppTranslations();
@@ -122,16 +130,22 @@ export function RefereeAssignment({
         type="button"
         disabled={pending}
         aria-busy={pending}
-        className="secondary"
+        className={triggerClassName ?? "secondary"}
+        aria-label={
+          triggerContent ? (triggerAriaLabel ?? tr("Assign Referee")) : undefined
+        }
+        title={triggerTitle}
         onClick={() => {
           reset();
           setQuery("");
           dialog.current?.showModal();
         }}
       >
-        <PendingButtonLabel pending={pending}>
-          {tr("Assign Referee")}
-        </PendingButtonLabel>
+        {triggerContent ?? (
+          <PendingButtonLabel pending={pending}>
+            {tr("Assign Referee")}
+          </PendingButtonLabel>
+        )}
       </button>
       <dialog
         ref={dialog}

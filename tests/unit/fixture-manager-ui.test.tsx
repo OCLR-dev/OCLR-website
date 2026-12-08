@@ -157,9 +157,9 @@ describe("FixtureManager redesigned admin matches UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
 
-  it("renders unified toolbar, operational quick filters, active rounds first, referee overflow pills, and restrained actions", () => {
+  it("renders table-style list, clickable referee trigger, contextual primary action, and compact icon action group", () => {
     const html = renderToStaticMarkup(
-      <FixtureManager slug="s11" data={baseData} />,
+      <FixtureManager slug="s11" data={baseData} canApproveResults />,
     );
 
     expect(html).toContain("fixture-toolbar-card");
@@ -169,19 +169,26 @@ describe("FixtureManager redesigned admin matches UI", () => {
     expect(html).toContain("Needs referee");
     expect(html).toContain("Pending review");
     expect(html).toContain("fixture-round-section");
+    expect(html).toContain("fixture-table-head");
 
     // Active round (Group Stage) appears before fully ended round (Exhibition)
     expect(html.indexOf("A · 1")).toBeLessThan(html.indexOf("Exhibition 3"));
 
-    // Referee overflow collapses 4 referees to 2 pills + "+2"
+    // Clickable inline referee trigger collapses 4 referees to 2 names + "+2"
+    expect(html).toContain("fixture-ref-trigger");
+    expect(html).toContain('aria-label="Assign Referee"');
+    expect(html).toContain("Lapis, Sonoaoi");
     expect(html).toContain("+2");
     expect(html).toContain("fixture-ref-pill is-missing");
 
-    // Semantic status & review markers
+    // Semantic status, contextual primary CTA, and compact icon group
     expect(html).toContain('data-needs-review="true"');
+    expect(html).toContain("Approve &amp; publish result");
+    expect(html).toContain("fixture-icon-group");
     expect(html).toContain("fixture-btn-referee");
     expect(html).toContain("fixture-btn-open");
-    expect(html).toContain("Manage fixture");
+    expect(html).toContain("fixture-btn-repost fixture-icon-btn");
+    expect(html).toContain('aria-label="Manage fixture"');
   });
 
   it("renders redesigned Create / Edit fixture dialog form sections, matchup swap, progression, and sticky footer", () => {

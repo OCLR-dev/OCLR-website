@@ -793,28 +793,48 @@ export function FixtureManager({
           </div>
           <div className="fixture-summary">
             {viewManagement && (
-              <span className="fixture-pool fixture-meta-pill">
-                {poolName ? (
-                  <>
-                    {tr("Associated mappool")} · {poolName}
-                  </>
-                ) : (
-                  tr("No mappool associated")
-                )}
-              </span>
+              <>
+                <span
+                  className="fixture-pool fixture-meta-text"
+                  title={
+                    poolName
+                      ? `${tr("Associated mappool")} · ${poolName}`
+                      : undefined
+                  }
+                >
+                  {poolName ?? tr("No mappool associated")}
+                </span>
+                <span className="fixture-meta-sep" aria-hidden="true">
+                  ·
+                </span>
+              </>
             )}
             <span
-              className="fixture-publication fixture-meta-pill"
+              className={
+                f.publishedAt
+                  ? "fixture-publication fixture-meta-text"
+                  : "fixture-publication fixture-meta-pill"
+              }
               data-tone={f.publishedAt ? "ok" : "draft"}
             >
               {f.publishedAt
                 ? tr("Published fixture")
                 : tr("Unpublished fixture")}
             </span>
+            <span className="fixture-meta-sep" aria-hidden="true">
+              ·
+            </span>
             <span
-              className="fixture-result-pill fixture-meta-pill"
+              className={
+                resultTone === "warn"
+                  ? "fixture-result-pill fixture-meta-pill"
+                  : "fixture-result-pill fixture-meta-text"
+              }
               data-tone={resultTone}
             >
+              {resultTone === "ok" && (
+                <span className="fixture-ok-dot" aria-hidden="true" />
+              )}
               {f.result ? (
                 <>
                   {
@@ -835,76 +855,164 @@ export function FixtureManager({
           </div>
         </div>
         <div className="fixture-referees">
-          <span className="fixture-ref-label">{tr("Assigned referees:")} </span>
-          {f.referees.length ? (
-            <span className="fixture-ref-chips">
-              {f.referees.slice(0, 2).map((r, index) => (
-                <span
-                  className="fixture-ref-pill"
-                  key={r.osuId}
-                  title={r.username}
-                >
-                  {index > 0 && <span className="sr-only">, </span>}
-                  {r.username}
+          {(() => {
+            const refNames = f.referees.map((r) => r.username).join(", ");
+            const refereeContent = (
+              <>
+                <span className="fixture-ref-label">
+                  {tr("Assigned referees:")}{" "}
                 </span>
-              ))}
-              {f.referees.length > 2 && (
-                <span
-                  className="fixture-ref-pill is-more"
-                  title={f.referees.map((r) => r.username).join(", ")}
-                >
-                  +{f.referees.length - 2}
-                </span>
-              )}
-            </span>
-          ) : (
-            <span
-              className={
-                isMissingRef
-                  ? "fixture-ref-pill is-missing"
-                  : "fixture-ref-pill is-empty"
-              }
-            >
-              {tr("None")}
-            </span>
-          )}
+                {f.referees.length ? (
+                  <span className="fixture-ref-inline">
+                    <span className="fixture-ref-names" title={refNames}>
+                      {f.referees
+                        .slice(0, 2)
+                        .map((r) => r.username)
+                        .join(", ")}
+                    </span>
+                    {f.referees.length > 2 && (
+                      <span
+                        className="fixture-ref-pill is-more"
+                        title={refNames}
+                      >
+                        +{f.referees.length - 2}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span
+                    className={
+                      isMissingRef
+                        ? "fixture-ref-pill is-missing"
+                        : "fixture-ref-pill is-empty"
+                    }
+                  >
+                    {tr("None")}
+                  </span>
+                )}
+              </>
+            );
+            return viewManagement ? (
+              <RefereeAssignment
+                slug={slug}
+                fixture={f}
+                data={data}
+                triggerContent={refereeContent}
+                triggerClassName={`fixture-ref-trigger${isMissingRef ? " is-missing" : ""}`}
+                triggerTitle={
+                  refNames
+                    ? `${tr("Assign Referee")} · ${refNames}`
+                    : tr("Assign Referee")
+                }
+                triggerAriaLabel={tr("Assign Referee")}
+              />
+            ) : (
+              <div className="fixture-ref-static">{refereeContent}</div>
+            );
+          })()}
         </div>
         <div className="actions fixture-actions">
-          <Link
-            className="button fixture-btn-referee"
-            href={`/admin/tournaments/${slug}/matches/${f.id}/referee`}
-          >
-            {tr("Referee panel")}
-          </Link>
-          <Link
-            className="button secondary fixture-btn-open"
-            href={`/admin/tournaments/${slug}/matches/${f.id}${canApprove ? "#release-heading" : ""}`}
-          >
-            {canApprove ? tr("Approve & publish result") : tr("Open match")}
-          </Link>
-          {!readOnly &&
-            data.canManage &&
-            f.publishedAt &&
-            f.result?.publishedRevision && (
-              <DiscordResultRepost
-                key={`${f.id}/${f.result.version}/${f.version}`}
-                url={`/api/admin/tournaments/${slug}/matches/${f.id}/results`}
-                fixtureVersion={f.version}
-                resultVersion={f.result.version}
-              />
-            )}
-          {viewManagement && (
-            <>
-              <RefereeAssignment slug={slug} fixture={f} data={data} />
-              <button
-                className="secondary fixture-btn-manage"
-                type="button"
-                onClick={() => open(f)}
-              >
-                {tr("Manage fixture")}
-              </button>
-            </>
-          )}
+          {(() => {
+            const primaryIsOpen =
+              canApprove || f.status === "ended" || f.status === "cancelled";
+            return (
+              <>
+                {primaryIsOpen ? (
+                  <Link
+                    className={`button ${canApprove ? "fixture-btn-open is-approve" : "secondary fixture-btn-open"}`}
+                    href={`/admin/tournaments/${slug}/matches/${f.id}${canApprove ? "#release-heading" : ""}`}
+                  >
+                    {canApprove
+                      ? tr("Approve & publish result")
+                      : tr("Open match")}
+                  </Link>
+                ) : (
+                  <Link
+                    className="button fixture-btn-referee"
+                    href={`/admin/tournaments/${slug}/matches/${f.id}/referee`}
+                  >
+                    {tr("Referee panel")}
+                  </Link>
+                )}
+                <div className="fixture-icon-group">
+                  {primaryIsOpen ? (
+                    <Link
+                      className="button secondary fixture-btn-referee fixture-icon-btn"
+                      href={`/admin/tournaments/${slug}/matches/${f.id}/referee`}
+                      aria-label={tr("Referee panel")}
+                      title={tr("Referee panel")}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="4" width="18" height="14" rx="2" />
+                        <path d="M8 21h8M12 18v3" />
+                      </svg>
+                    </Link>
+                  ) : (
+                    <Link
+                      className="button secondary fixture-btn-open fixture-icon-btn"
+                      href={`/admin/tournaments/${slug}/matches/${f.id}`}
+                      aria-label={tr("Open match")}
+                      title={tr("Open match")}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3" />
+                      </svg>
+                    </Link>
+                  )}
+                  {!readOnly &&
+                    data.canManage &&
+                    f.publishedAt &&
+                    f.result?.publishedRevision && (
+                      <DiscordResultRepost
+                        iconOnly
+                        key={`${f.id}/${f.result.version}/${f.version}`}
+                        url={`/api/admin/tournaments/${slug}/matches/${f.id}/results`}
+                        fixtureVersion={f.version}
+                        resultVersion={f.result.version}
+                      />
+                    )}
+                  {viewManagement && (
+                    <button
+                      className="secondary fixture-btn-manage fixture-icon-btn"
+                      type="button"
+                      aria-label={tr("Manage fixture")}
+                      title={tr("Manage fixture")}
+                      onClick={() => open(f)}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              </>
+            );
+          })()}
         </div>
       </>
     );
@@ -912,6 +1020,12 @@ export function FixtureManager({
   function cards(matches: Fixture[]) {
     return (
       <div className="fixture-grid">
+        <div className="fixture-table-head" aria-hidden="true">
+          <span>{tr("Match")}</span>
+          <span>{tr("Teams")}</span>
+          <span>{tr("Referee")}</span>
+          <span className="fixture-table-head-actions">{tr("Actions")}</span>
+        </div>
         {chronologicalFixtures(matches).map((f) => (
           <article
             className="match-card fixture-card"
