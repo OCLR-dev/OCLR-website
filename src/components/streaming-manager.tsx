@@ -222,12 +222,20 @@ function BroadcastBookings({
   const showBookingActions =
     commentary || (!f.completed && f.status !== "ended");
   const canSelect = commentary ? data.canSelectCommentary : data.canSelect;
+  const canAssign =
+    data.canManage &&
+    (available ||
+      (commentary &&
+        data.operational &&
+        f.status !== "cancelled" &&
+        (f.completed || f.status === "ended")));
   const assignments = commentary
     ? f.commentators
     : f.assignment
       ? [{ ...f.assignment, conflicts: f.conflicts }]
       : [];
   const own = assignments.some((task) => task.userId === data.actorId);
+  const canClaim = available && canSelect && (commentary ? !own : !f.assignment);
   const candidates = commentary ? data.commentaryCandidates : data.candidates;
   const selectedId = data.canManage ? Number(target) : data.actorId;
   const conflicts = f.sameStartBookings.filter((b) => b.userId === selectedId);
@@ -353,65 +361,62 @@ function BroadcastBookings({
           </li>
         ))}
       </ul>
-      {available &&
-        (data.canManage ||
-          (canSelect && (commentary ? !own : !f.assignment))) && (
-          <div
-            className={styles.controls}
-            data-commentary={commentary || undefined}
-          >
-            {data.canManage && commentary && (
-              <CommentaryAssignment slug={slug} fixture={f} data={data} />
-            )}
-            {data.canManage && !commentary && (
-              <select
-                className={styles.assignSelect}
-                aria-label={tr("Assign Streamer")}
-                value={target}
-                onChange={(event) => setTarget(event.target.value)}
+      {(canAssign || canClaim) && (
+        <div
+          className={styles.controls}
+          data-commentary={commentary || undefined}
+        >
+          {canAssign && commentary && (
+            <CommentaryAssignment slug={slug} fixture={f} data={data} />
+          )}
+          {canAssign && !commentary && (
+            <select
+              className={styles.assignSelect}
+              aria-label={tr("Assign Streamer")}
+              value={target}
+              onChange={(event) => setTarget(event.target.value)}
+            >
+              <option value="">{tr("Choose Streamer")}</option>
+              {candidates.map((u) => (
+                <option key={u.osuId} value={u.osuId}>
+                  {u.username} · {u.osuId}
+                </option>
+              ))}
+            </select>
+          )}
+          {!!conflicts.length &&
+            !assignments.some((task) => task.userId === selectedId) && (
+              <p
+                role="status"
+                className={`notice small ${styles.inlineAlert}`}
+                data-tone="warn"
               >
-                <option value="">{tr("Choose Streamer")}</option>
-                {candidates.map((u) => (
-                  <option key={u.osuId} value={u.osuId}>
-                    {u.username} · {u.osuId}
-                  </option>
-                ))}
-              </select>
+                {tr("Same start time as: {value0}", {
+                  value0: conflicts.map((c) => c.label).join(", "),
+                })}
+              </p>
             )}
-            {!!conflicts.length &&
-              !assignments.some((task) => task.userId === selectedId) && (
-                <p
-                  role="status"
-                  className={`notice small ${styles.inlineAlert}`}
-                  data-tone="warn"
-                >
-                  {tr("Same start time as: {value0}", {
-                    value0: conflicts.map((c) => c.label).join(", "),
-                  })}
-                </p>
+          <div className="actions">
+            {canAssign &&
+              !commentary &&
+              action(
+                "assign",
+                f.assignment ? tr("Reassign Streamer") : tr("Assign Streamer"),
+                Number(target) || undefined,
+                `secondary ${styles.compactBtn}`,
               )}
-            <div className="actions">
-              {data.canManage &&
-                !commentary &&
-                action(
-                  "assign",
-                  f.assignment ? tr("Reassign Streamer") : tr("Assign Streamer"),
-                  Number(target) || undefined,
-                  `secondary ${styles.compactBtn}`,
-                )}
-              {canSelect &&
-                (commentary ? !own : !f.assignment) &&
-                action(
-                  "select",
-                  commentary
-                    ? tr("Commentate this match")
-                    : tr("Stream this match"),
-                  undefined,
-                  `secondary ${styles.compactBtn} ${styles.tintedBtn}`,
-                )}
-            </div>
+            {canClaim &&
+              action(
+                "select",
+                commentary
+                  ? tr("Commentate this match")
+                  : tr("Stream this match"),
+                undefined,
+                `secondary ${styles.compactBtn} ${styles.tintedBtn}`,
+              )}
           </div>
-        )}
+        </div>
+      )}
     </section>
   );
 }

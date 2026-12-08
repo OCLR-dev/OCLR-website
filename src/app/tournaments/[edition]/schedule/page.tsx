@@ -152,6 +152,7 @@ async function Issue271Page({
       referee: f.referees?.join(" · ") || undefined,
       streamer: f.streamer,
       streamerUrl: f.streamerUrl,
+      commentators: f.commentators?.join(" · ") || undefined,
       mp: f.result?.mpUrl ?? undefined,
       mpId: f.result?.mpId ?? undefined,
       vod: f.result?.vodUrl ?? undefined,

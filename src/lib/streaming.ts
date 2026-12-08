@@ -213,11 +213,15 @@ export async function streamingCommand(
         .select()
         .from(matchResults)
         .where(eq(matchResults.fixtureId, fixtureId));
+      const completed = Boolean(approved) || result?.state === "approved";
+      const addingCommentaryCredit =
+        commentaryTask &&
+        c.action === "assign" &&
+        (fixture.status === "ended" || completed);
       if (
-        fixture.status !== "scheduled" ||
-        approved ||
-        result?.state === "approved" ||
-        state.configuration.status === "completed"
+        fixture.status === "cancelled" ||
+        state.configuration.status === "completed" ||
+        (!addingCommentaryCredit && (fixture.status !== "scheduled" || completed))
       )
         throw new HttpError(
           409,

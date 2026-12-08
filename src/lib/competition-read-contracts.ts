@@ -101,6 +101,7 @@ const publicFixture = z.strictObject({
   status: z.enum(fixtureStatuses),
   result: z.union([z.null(), publicMatchResult]),
   referees: z.array(text).optional(),
+  commentators: z.array(text).optional(),
   streamer: text.optional(),
   streamerUrl: httpsLinkUrl.optional(),
   updatedAt: text,

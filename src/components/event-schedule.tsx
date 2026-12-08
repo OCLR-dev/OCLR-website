@@ -177,6 +177,7 @@ export function EventSchedule({
     tr("Recording"),
     tr("Referee"),
     tr("Streamer"),
+    tr("Commentators"),
   ];
   function matchName(match: EventMatch) {
     return match.label || `${match.red} ${tr("vs")} ${match.blue}`;
@@ -653,6 +654,7 @@ export function EventSchedule({
                           (m.streamer ?? "—")
                         )}
                       </td>
+                      <td>{m.commentators ?? "—"}</td>
                     </tr>
                   );
                 })

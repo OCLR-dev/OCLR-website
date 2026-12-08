@@ -14,7 +14,9 @@ import {
   matchResults,
   matchGames,
   resultGameClaims,
+  refereeEvents,
   refereeReconciliations,
+  fixtureCommentators,
   fixtureReferees,
   fixtureStreams,
   matchImports,
@@ -172,12 +174,29 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
         },
         { userId: admin.osuId, role: "streamer", aboutPublished: true },
         { userId: hidden.osuId, role: "referee", editionSlug: "test-cup" },
+        { userId: actor.osuId, role: "commentator", aboutPublished: true },
+        {
+          userId: admin.osuId,
+          role: "commentator",
+          editionSlug: "test-cup",
+          aboutPublished: true,
+        },
+        { userId: hidden.osuId, role: "commentator", editionSlug: "test-cup" },
       ] as const).map((grant) => ({ ...grant, grantedBy: admin.osuId })));
     await db().insert(fixtureReferees).values(
       [admin, hidden].map(({ osuId }) => ({
         fixtureId,
         userId: osuId,
         assignedBy: admin.osuId,
+      })),
+    );
+    await db().insert(fixtureCommentators).values(
+      [actor, admin, hidden].map(({ osuId }) => ({
+        fixtureId,
+        userId: osuId,
+        assignedBy: admin.osuId,
+        source: "staff" as const,
+        confirmedTimeZone: "Asia/Taipei",
       })),
     );
     await db().insert(fixtureStreams).values({
@@ -192,10 +211,17 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
       expect.objectContaining({
         id: fixtureId,
         referees: [actor.username, admin.username],
+        commentators: [actor.username, admin.username],
         streamer: admin.username,
         streamerUrl: "https://stream.example.test/123",
       }),
     );
+    await db()
+      .update(staffRoles)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(eq(staffRoles.userId, admin.osuId), eq(staffRoles.role, "commentator")),
+      );
     await db()
       .update(staffRoles)
       .set({ aboutPublished: false })
@@ -208,6 +234,7 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
     expect(hiddenFixture).toBeDefined();
     expect(hiddenFixture).not.toHaveProperty("streamer");
     expect(hiddenFixture).not.toHaveProperty("streamerUrl");
+    expect(hiddenFixture?.commentators).toEqual([actor.username]);
     await db()
       .update(fixtures)
       .set({ publishedAt: null })
@@ -343,6 +370,73 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
       published?.result,
     );
   });
+  it.each([true, false])(
+    "reads the first pick from referee evidence only when it matches the published MP (matches: %s)",
+    async (matches) => {
+      const [home, away] = w.teams.map((team) => team.id);
+      const resolve = () => refereeStep({
+        action: "resolve_attempt",
+        pickId: w.projection.lastSelectionId,
+        status: "completed",
+        winnerTeamId: home,
+      });
+      await resolve();
+      await refereeStep({
+        action: "record_selection",
+        entryId: w.maps.find((m) => m.beatmapId === 10005)!.id,
+      });
+      await refereeStep({
+        action: "record_selection",
+        entryId: w.maps.find((m) => m.beatmapId === (matches ? 10003 : 10002))!.id,
+      });
+      await resolve();
+      const review = await matchReview(actor, "test-cup", fixtureId);
+      const { review: submitted } = await resultCommand(actor, "test-cup", fixtureId, {
+        action: "submit",
+        expectedVersion: review.context.result!.version,
+        expectedFixtureVersion: review.context.fixture.version,
+        importId: review.importId!,
+        rulesConfirmed: true,
+        sourceChangesConfirmed: true,
+        publicNote: "",
+        confirmed: true,
+        requestKey: randomUUID(),
+        decisions: review.source!.games.map((game) => ({
+          gameId: game.id,
+          included: game.beatmapId !== 10002,
+          complianceConfirmed: true,
+          reason: "Synthetic review",
+          substitutions: [],
+        })),
+      });
+      expect((await publicFixture("test-cup", fixtureId))?.result).toBeNull();
+      await db().insert(refereeEvents).values({
+        fixtureId,
+        ordinal: w.session!.revision + 1,
+        actorId: actor.osuId,
+        requestKey: randomUUID(),
+        requestHash: "a".repeat(64),
+        createdAt: new Date("2099-01-01T00:00:00Z"),
+        payload: {
+          type: "selection_voided",
+          selectionId: w.projection.lastSelectionId!,
+        },
+      });
+      await resultCommand(admin, "test-cup", fixtureId, {
+        action: "approve_publish",
+        expectedVersion: submitted.context.result!.version,
+        expectedFixtureVersion: submitted.context.fixture.version,
+        revision: submitted.current!.revision,
+        confirmed: true,
+        progressionAcknowledged: true,
+        requestKey: randomUUID(),
+      });
+      const published = (await publicFixture("test-cup", fixtureId))?.result;
+      expect(published?.games.map((game) => game.beatmapId)).toEqual([10001, 10003]);
+      expect(published?.firstPickTeamId).toBe(matches ? away : undefined);
+    },
+  );
+
   it.each([
     "selected import",
     "selected import with a missing score",

@@ -269,6 +269,24 @@ export function projectRefereeSelections(
   return selections;
 }
 
+/** Match the active, played picks against the reviewed game sequence. */
+export function refereePicksMatchGames(
+  picks: readonly RefereeSelection[],
+  games: readonly { beatmapId: number | null; attemptId?: string }[],
+) {
+  return (
+    picks.length > 0 &&
+    picks.length === games.length &&
+    picks.every((pick, index) => {
+      const game = games[index];
+      return (
+        pick.beatmapId === game.beatmapId &&
+        (!("attemptId" in game) || pick.attempts.at(-1)?.id === game.attemptId)
+      );
+    })
+  );
+}
+
 export function projectReferee(input: RefereeModelInput): RefereeProjection {
   const selections = projectRefereeSelections(input.events);
   const activeSelections = selections.filter((s) => !s.voided);

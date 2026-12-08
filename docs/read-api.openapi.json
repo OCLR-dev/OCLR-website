@@ -25798,6 +25798,12 @@
                         { "type": "array", "items": { "type": "string" } }
                       ]
                     },
+                    "commentators": {
+                      "anyOf": [
+                        { "type": "null", "x-oclr-undefined": true },
+                        { "type": "array", "items": { "type": "string" } }
+                      ]
+                    },
                     "streamer": {
                       "anyOf": [
                         { "type": "null", "x-oclr-undefined": true },
@@ -26990,6 +26996,12 @@
               "result": { "$ref": "#/components/schemas/Readbda1f0d96d06" },
               "updatedAt": { "type": "string" },
               "referees": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "array", "items": { "type": "string" } }
+                ]
+              },
+              "commentators": {
                 "anyOf": [
                   { "type": "null", "x-oclr-undefined": true },
                   { "type": "array", "items": { "type": "string" } }
@@ -31802,6 +31814,12 @@
                   "result": { "$ref": "#/components/schemas/Readbda1f0d96d06" },
                   "updatedAt": { "type": "string" },
                   "referees": {
+                    "anyOf": [
+                      { "type": "null", "x-oclr-undefined": true },
+                      { "type": "array", "items": { "type": "string" } }
+                    ]
+                  },
+                  "commentators": {
                     "anyOf": [
                       { "type": "null", "x-oclr-undefined": true },
                       { "type": "array", "items": { "type": "string" } }

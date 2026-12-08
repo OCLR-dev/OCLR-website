@@ -31,6 +31,7 @@ import {
   matchGameSchema,
   matchSourceSchema,
   reviewedResultSchema,
+  type ReviewedResult,
 } from "./match-model";
 import { approvedRatingGames } from "./approved-rating-games";
 import { ratingIdentities } from "./rating-data";
@@ -46,7 +47,11 @@ import { readTournament } from "./tournament-reads";
 import { openExhibitionSides } from "./exhibition-sides";
 import { publicMatchReferences } from "./public-url-aliases";
 import { publicFixtureStaff } from "./public-staff";
-import type { RefereeOrders } from "./referee-model";
+import {
+  projectRefereeSelections,
+  refereePicksMatchGames,
+  type RefereeOrders,
+} from "./referee-model";
 import { publishedMpEvidence } from "./result-mp-evidence";
 import { z } from "zod";
 import type {
@@ -64,10 +69,13 @@ export type {
 import type { ExplicitReadData } from "./explicit-read-contracts";
 type PublicCompetition = ExplicitReadData<"publicCompetition">;
 type PublicFixtureRead = ExplicitReadData<"publicFixture">;
-/** A replay's attempt ID differs from the pick on which EX was declared. */
 async function publishedRefereeEvidence(
   tx: RatingReader,
-  revisions: { fixtureId: string; revision: number }[],
+  revisions: {
+    fixtureId: string;
+    submittedAt: Date;
+    proposal: ReviewedResult;
+  }[],
 ) {
   const exAttempts = new Set<string>();
   const orders = new Map<string, RefereeOrders>();
@@ -81,12 +89,14 @@ async function publishedRefereeEvidence(
     .from(refereeEvents)
     .where(
       and(
-        sql`${refereeEvents.payload}->>'type' in ('ex_declared', 'attempt_replayed', 'order_set')`,
+        sql`${refereeEvents.payload}->>'type' in ('ex_declared', 'attempt_replayed', 'order_set', 'selection_recorded', 'selection_voided', 'selection_restored')`,
         or(
-          ...revisions.map(({ fixtureId, revision }) =>
+          ...revisions.map(({ fixtureId, submittedAt, proposal }) =>
             and(
               eq(refereeEvents.fixtureId, fixtureId),
-              lte(refereeEvents.ordinal, revision),
+              proposal.referee
+                ? lte(refereeEvents.ordinal, proposal.referee.revision)
+                : lte(refereeEvents.createdAt, submittedAt),
             ),
           ),
         ),
@@ -106,6 +116,22 @@ async function publishedRefereeEvidence(
       if (payload.enabled) exAttempts.add(payload.pickId);
       else exAttempts.delete(payload.pickId);
     }
+  }
+  const eventsByFixture = Map.groupBy(events, (event) => event.fixtureId);
+  for (const { fixtureId, proposal } of revisions) {
+    if (proposal.referee) continue;
+    // An MP result lacks a referee revision. Match its reviewed games to the
+    // active picks saved before submission, without relying on an unbound order.
+    orders.delete(fixtureId);
+    const picks = projectRefereeSelections(
+      eventsByFixture.get(fixtureId) ?? [],
+    ).filter((selection) => !selection.voided && selection.kind !== "ban");
+    const first = picks[0];
+    if (first?.kind === "pick" && refereePicksMatchGames(picks, proposal.games))
+      orders.set(fixtureId, {
+        firstPickTeamId: first.teamId,
+        firstBanTeamId: null,
+      });
   }
   return { exAttempts, orders };
 }
@@ -162,6 +188,7 @@ async function databasePublicCompetition(
         stage: tournamentStages.kind,
         proposal: resultRevisions.proposal,
         approvedAt: resultRevisions.approvedAt,
+        submittedAt: resultRevisions.createdAt,
         revision: resultRevisions.revision,
         resultPublishedAt: matchResults.publishedAt,
         mpId: mp.roomId,
@@ -226,16 +253,15 @@ async function databasePublicCompetition(
     );
     const { exAttempts, orders } = await publishedRefereeEvidence(
       tx,
-      Array.from(proposals).flatMap(([fixtureId, proposal]) =>
-        proposal?.referee
-          ? [{ fixtureId, revision: proposal.referee.revision }]
-          : [],
-      ),
+      rows.flatMap(({ fixture, submittedAt, mpId }) => {
+        const proposal = proposals.get(fixture.id);
+        return proposal && submittedAt && (proposal.referee || mpId !== null)
+          ? [{ fixtureId: fixture.id, submittedAt, proposal }]
+          : [];
+      }),
     );
-    const { refereesByFixture, streamerByFixture } = await publicFixtureStaff(
-      tx,
-      slug,
-    );
+    const { refereesByFixture, streamerByFixture, commentatorsByFixture } =
+      await publicFixtureStaff(tx, slug);
     const cache = new Map<string, PublicFixture | null>();
     const visiting = new Set<string>();
     function project(id: string): PublicFixture | null {
@@ -398,6 +424,9 @@ async function databasePublicCompetition(
           ? (f.scheduledAt?.toISOString() ?? null)
           : null;
       const referees = refereesByFixture.get(id)?.map(({ name }) => name);
+      const commentators = commentatorsByFixture
+        .get(id)
+        ?.map(({ name }) => name);
       const streamer = streamerByFixture.get(id);
       const streamerUrl = streamer
         ? publicStreamerChannel(slug, streamer.osuId)
@@ -428,6 +457,7 @@ async function databasePublicCompetition(
         ),
         result,
         ...(referees?.length ? { referees } : {}),
+        ...(commentators?.length ? { commentators } : {}),
         ...(streamer ? { streamer: streamer.name } : {}),
         ...(streamerUrl ? { streamerUrl } : {}),
         updatedAt: (row.resultPublishedAt ?? f.updatedAt).toISOString(),

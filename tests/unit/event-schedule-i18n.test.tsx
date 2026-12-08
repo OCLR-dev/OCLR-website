@@ -91,7 +91,12 @@ it("links the streamer name when a public room is present", () => {
             streamer: "Room host",
             streamerUrl: "https://stream.example.test/123",
           },
-          { ...match, id: "unlinked", streamer: "Host without room" },
+          {
+            ...match,
+            id: "unlinked",
+            streamer: "Host without room",
+            commentators: "Commentator One · Commentator Two",
+          },
           { ...match, id: "unassigned" },
         ]}
       />
@@ -100,7 +105,8 @@ it("links the streamer name when a public room is present", () => {
   expect(html).toContain(
     '<a href="https://stream.example.test/123" target="_blank" rel="noreferrer">Room host</a>',
   );
-  expect(html).toContain("<td>Host without room</td></tr>");
+  expect(html).toContain("<th scope=\"col\">Commentators</th>");
+  expect(html).toContain("<td>Host without room</td><td>Commentator One · Commentator Two</td></tr>");
   const unassigned = html.match(/<tr id="row-unassigned">.*?<\/tr>/)?.[0];
   expect(unassigned).toMatch(/<td>—<\/td><\/tr>$/);
 });
@@ -122,6 +128,7 @@ it("registers the schedule table labels for extraction", () => {
     "Recording",
     "Referee",
     "Streamer",
+    "Commentators",
   ])
     expect(messages.has(label), label).toBe(true);
 });

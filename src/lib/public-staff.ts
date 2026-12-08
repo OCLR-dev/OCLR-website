@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import {
   editionState,
+  fixtureCommentators,
   fixtureReferees,
   fixtureStreams,
   fixtures,
@@ -21,8 +22,11 @@ const publishedStaffGrant = and(
 
 export async function publicFixtureStaff(tx: RatingReader, slug: string) {
   function assignments(
-    table: typeof fixtureReferees | typeof fixtureStreams,
-    role: "referee" | "streamer",
+    table:
+      | typeof fixtureReferees
+      | typeof fixtureStreams
+      | typeof fixtureCommentators,
+    role: "referee" | "streamer" | "commentator",
   ) {
     return tx
       .select({
@@ -59,8 +63,13 @@ export async function publicFixtureStaff(tx: RatingReader, slug: string) {
   }
   const referees = await assignments(fixtureReferees, "referee");
   const streams = await assignments(fixtureStreams, "streamer");
+  const commentators = await assignments(fixtureCommentators, "commentator");
   return {
     refereesByFixture: Map.groupBy(referees, ({ fixtureId }) => fixtureId),
+    commentatorsByFixture: Map.groupBy(
+      commentators,
+      ({ fixtureId }) => fixtureId,
+    ),
     streamerByFixture: new Map(
       streams.map(({ fixtureId, name, osuId }) => [fixtureId, { name, osuId }]),
     ),
