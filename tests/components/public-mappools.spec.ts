@@ -23,7 +23,9 @@ test("the published replay fits the card and compact table and requests public a
   await page.route(`**${path}*`, (route) =>
     route.fulfill({ status: 404, body: "Synthetic missing asset" }),
   );
-  await page.goto(`/public-mappools?replay&review&theme=${mobile ? "dark" : "light"}`);
+  await page.goto(
+    `/public-mappools?replay&review&theme=${mobile ? "dark" : "light"}`,
+  );
   const card = page.locator("#map-entry-0-0");
   const button = card
     .locator(".beatmap-actions")
@@ -31,7 +33,9 @@ test("the published replay fits the card and compact table and requests public a
   await expect(
     page.locator("button.mappool-replay-action:enabled"),
   ).toHaveCount(1);
-  const unavailable = page.locator("button.mappool-replay-action:disabled").first();
+  const unavailable = page
+    .locator("button.mappool-replay-action:disabled")
+    .first();
   await expect(unavailable).toBeVisible();
   await expect(unavailable).toBeDisabled();
   await expect(button).toBeVisible();
@@ -190,7 +194,7 @@ test("the review drawer fills its thumbnail and follows the active slot colors",
   expect(modAccents.size).toBe(slots.length - 1);
 });
 
-test("the map review dialog submits a star rating and signed text", async ({
+test("the card review panel submits a star rating and signed text", async ({
   page,
   isMobile,
 }) => {
@@ -240,52 +244,67 @@ test("the map review dialog submits a star rating and signed text", async ({
     page.locator("#map-entry-0-0 .map-card-review-rating"),
   ).toHaveText(/★ 3.5/);
   await opener.click();
-  const dialog = page
-    .locator(".map-review-dialog")
-    .and(page.getByRole("dialog", { name: /^Synthetic 1:/ }));
-  await expect(dialog.getByText("Average rating: 3.5 out of 5")).toBeVisible();
-  await expect(dialog.getByText("2 ratings")).toBeVisible();
-  const loading = dialog.getByRole("status", { name: "Loading…" });
+  await expect(opener).toHaveClass(/primary/);
+  const panel = page.locator("#map-entry-0-0-review");
+  await expect(panel.getByText("Average rating: 3.5 out of 5")).toBeVisible();
+  await expect(panel.getByText("2 ratings")).toBeVisible();
+  const loading = panel.getByRole("status", { name: "Loading…" });
   try {
     await expect.poll(() => reads).toBe(1);
-    await expect(loading.locator("[data-spinner]")).toHaveCSS("opacity", "1");
-    await expect(dialog.getByText("Loading…", { exact: true })).toHaveCount(0);
-    await expect(dialog.getByText("No comments yet.")).toHaveCount(0);
+    await expect(
+      loading.locator(".event-review-skeleton-card"),
+    ).toHaveCount(3);
+    await expect(
+      loading.locator(".event-review-skeleton-card").first(),
+    ).toBeVisible();
+    await expect(
+      panel.locator(".map-review-bars .map-review-bar-row"),
+    ).toHaveCount(5);
+    await expect(
+      panel.locator(".map-review-bar-count-skeleton"),
+    ).toHaveCount(5);
+    await expect(
+      panel.locator(".map-review-bar-count-skeleton").first(),
+    ).toBeVisible();
+    await expect(panel.getByText("Loading…", { exact: true })).toHaveCount(0);
+    await expect(panel.getByText("No comments yet.")).toHaveCount(0);
   } finally {
     initialReviews.resolve();
   }
-  await expect(dialog.getByText("No comments yet.")).toBeVisible();
+  await expect(panel.getByText("No comments yet.")).toBeVisible();
   await expect(loading).toHaveCount(0);
+  await expect(panel.locator(".map-review-bar-count-skeleton")).toHaveCount(0);
   const choose = (value: number) =>
-    dialog
+    panel
       .locator("label")
       .filter({
         has: page.getByRole("radio", { name: `Rating: ${value} out of 5` }),
       })
       .click();
-  await dialog.getByLabel("Your review").fill(saved.text);
+  await panel.getByLabel("Your review").fill(saved.text);
   await expect(
-    dialog.getByRole("button", { name: "Post review" }),
+    panel.getByRole("button", { name: "Post review" }),
   ).toBeDisabled();
   await choose(4);
-  await dialog.getByRole("button", { name: "Post review" }).click();
-  await expect(dialog.getByText(saved.text)).toBeVisible();
+  await panel.getByRole("button", { name: "Post review" }).click();
+  await expect(panel.getByText(saved.text)).toBeVisible();
   await expect(
-    dialog.getByRole("img", { name: "Rating: 4 out of 5" }),
+    panel.getByRole("img", { name: "Rating: 4 out of 5" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Edit message" }).click();
+  await panel.getByRole("button", { name: "Edit message" }).click();
   await expect(
-    dialog.getByRole("radio", { name: "Rating: 4 out of 5" }),
+    panel.getByRole("radio", { name: "Rating: 4 out of 5" }),
   ).toBeChecked();
   await choose(5);
-  await dialog.getByRole("button", { name: "Save review" }).click();
+  await panel.getByRole("button", { name: "Save review" }).click();
   await expect(
-    dialog.getByRole("img", { name: "Rating: 5 out of 5" }),
+    panel.getByRole("img", { name: "Rating: 5 out of 5" }),
   ).toBeVisible();
   await expect(page.locator("#root")).toHaveAttribute("data-refreshes", "2");
   await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
+  await expect(panel).toHaveCount(0);
   await expect(opener).toBeFocused();
+  await expect(opener).toHaveClass(/secondary/);
 
   await page.getByRole("button", { name: "Compact table" }).click();
   const reviewTrigger = page
@@ -300,6 +319,7 @@ test("the map review dialog submits a star rating and signed text", async ({
   } else {
     await reviewTrigger.click();
   }
+  const dialog = page.locator(".map-review-dialog");
   await expect(dialog).toBeVisible();
   await expect.poll(pageScroll).toEqual(before);
   if (isMobile) {
@@ -444,17 +464,18 @@ test("pool queries restore the selected public pool across navigation", async ({
         url.searchParams.has("duplicates") &&
         url.searchParams.get("theme") === (isMobile ? "dark" : "light"),
     );
-    await expect(page.getByRole("tab", { name: /Group round/ })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(
+      page.getByRole("tab", { name: /Group round/ }),
+    ).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("tr#map-entry-0-0")).toBeVisible();
     await expect(compact).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("html")).toHaveAttribute(
       "data-mappool-navigation",
       "preserved",
     );
-    expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+    expect(await page.evaluate(() => window.history.length)).toBe(
+      historyLength,
+    );
   }
 
   await page.goto(`${overview}&pool=pool-2&compact=true`);
@@ -597,7 +618,9 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
       await page.keyboard.press("Escape");
       await expect(preview).toBeFocused();
       await expect(
-        page.locator('a[href="/tournaments/synthetic/mappools?pool=exhibition-1"]'),
+        page.locator(
+          'a[href="/tournaments/synthetic/mappools?pool=exhibition-1"]',
+        ),
       ).toBeVisible();
       const bounds = await card.evaluate((node) => {
         const cover = node
@@ -706,14 +729,16 @@ test("difficulty choices stay consistent across native/archive cards, tables and
       name: "Enable modded difficulty",
     });
     await expect(toggle).toBeChecked();
-    if (!archive) await expect(summary).toContainText("6.25 ★ average modded SR");
+    if (!archive)
+      await expect(summary).toContainText("6.25 ★ average modded SR");
     await toggle.focus();
     await page.keyboard.press("Space");
     await expect(toggle).not.toBeChecked();
     if (!archive) await expect(summary).toContainText("6 ★ average base SR");
     await page.keyboard.press("Space");
     await expect(toggle).toBeChecked();
-    if (!archive) await expect(summary).toContainText("6.25 ★ average modded SR");
+    if (!archive)
+      await expect(summary).toContainText("6.25 ★ average modded SR");
     const dt = page.locator('.map-browse-card[data-category="DT"]');
     await expect(dt.locator(".map-card-star")).toContainText("7.12");
     await expect(dt.locator(".map-card-values")).toContainText("270");
@@ -783,10 +808,12 @@ test("difficulty choices stay consistent across native/archive cards, tables and
     const row = page.locator(archive ? "#map-FM1" : "#map-entry-0-4");
     await expect(row).toContainText("6.8");
     await expect(row.getByText(/Official Mod SR/)).toHaveCount(0);
-    if (!archive) await expect(summary).toContainText("6.44 ★ average modded SR");
+    if (!archive)
+      await expect(summary).toContainText("6.44 ★ average modded SR");
     await selector.getByRole("button", { name: "EZ", exact: true }).click();
     await expect(row).toContainText("3.1");
-    if (!archive) await expect(summary).toContainText("5.82 ★ average modded SR");
+    if (!archive)
+      await expect(summary).toContainText("5.82 ★ average modded SR");
     await row.locator(".map-open-button").click();
     await expect(dialog).toContainText("3.1 ★");
     await expect(dialog).not.toContainText("6.8 ★");
@@ -833,7 +860,8 @@ test("missing official snapshots do not erase known native or recorded historica
       name: "Enable modded difficulty",
     });
     await expect(toggle).toBeChecked();
-    if (!archive) await expect(page.locator(".pool-summary")).not.toContainText("★");
+    if (!archive)
+      await expect(page.locator(".pool-summary")).not.toContainText("★");
     const dt = page.locator('.map-browse-card[data-category="DT"]');
     await expect(dt.locator(".map-card-values")).toContainText("270");
     await expect(dt.locator(".map-card-star")).toContainText(

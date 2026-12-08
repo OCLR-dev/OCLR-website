@@ -32,6 +32,10 @@ import {
 } from "@/lib/difficulty-display";
 import { DifficultyControls } from "./difficulty-display";
 import { publicMappoolReferences } from "@/lib/public-url-aliases";
+import {
+  findMappoolDeepLinkTarget,
+  type MappoolDeepLinkInput,
+} from "@/lib/mappool-deep-link";
 
 type MapEntry = ArchiveDisplayMap;
 type Pool = ArchiveDisplayPool;
@@ -41,24 +45,42 @@ type ArchiveMappoolProps = {
   artworkSetIds: Record<number, number | null>;
   missingBeatmapIds?: number[];
   stages: { id: string; name: string; artwork: string[] }[];
+  focusSlot?: string;
 };
 
 /** All published archive pools are already loaded; selection only changes the URL. */
 export function ArchiveMappoolCollection({
   pools,
   initialPoolId,
+  deepLink,
   ...props
-}: Omit<ArchiveMappoolProps, "pool" | "missingBeatmapIds"> & {
+}: Omit<ArchiveMappoolProps, "pool" | "missingBeatmapIds" | "focusSlot"> & {
   pools: { pool: Pool; urlName?: string; missingBeatmapIds: number[] }[];
   initialPoolId?: string;
+  deepLink?: MappoolDeepLinkInput;
 }) {
   const references = publicMappoolReferences(
     pools.map(({ pool, urlName }) => ({ id: pool.id, name: urlName })),
   );
+  const requestedPoolId = initialPoolId
+    ? references.resolve(initialPoolId)
+    : undefined;
+  const target = findMappoolDeepLinkTarget(
+    pools.map(({ pool }) => ({
+      id: pool.id,
+      entries: pool.maps.map((map) => ({
+        id: map.slot,
+        slot: map.slot,
+        beatmapId: map.beatmapId,
+      })),
+    })),
+    deepLink ?? {},
+    requestedPoolId,
+  );
   const selectedPool = useMappoolSelection(
     pools.map(({ pool }) => pool.id),
     references,
-    initialPoolId,
+    requestedPoolId ? initialPoolId : target?.poolId,
   );
   const active = pools.find(({ pool }) => pool.id === selectedPool) ?? pools[0];
   return active ? (
@@ -67,6 +89,7 @@ export function ArchiveMappoolCollection({
       pool={active.pool}
       missingBeatmapIds={active.missingBeatmapIds}
       referenceFor={references.referenceFor}
+      focusSlot={target?.poolId === active.pool.id ? target.entryId : undefined}
     />
   ) : null;
 }
@@ -77,11 +100,23 @@ export function ArchiveMappools({
   stages,
   artworkSetIds,
   missingBeatmapIds = [],
+  focusSlot,
 }: ArchiveMappoolProps) {
   const tr = useAppTranslations(),
     tabId = useId();
   const nav = useRef<HTMLElement>(null);
   const stageFrames = useArchivePoolStageFrames(stages);
+  const locatedEntry = useRef(false);
+  useEffect(() => {
+    if (!focusSlot || locatedEntry.current) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(`map-${focusSlot}`);
+      if (!target) return;
+      locatedEntry.current = true;
+      target.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusSlot]);
   useEffect(() => {
     const strip = nav.current;
     const active = strip?.querySelector('[aria-pressed="true"]');

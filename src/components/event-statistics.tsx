@@ -70,6 +70,7 @@ export function EventStatistics({
   profiles = {},
   roundRatings,
   edition,
+  archive = false,
 }: {
   scores: EventScore[];
   coverage?: PublicArchiveStatistics;
@@ -78,6 +79,7 @@ export function EventStatistics({
   profiles?: Record<number, SeriesProfile>;
   roundRatings?: ReactNode;
   edition?: string;
+  archive?: boolean;
 }) {
   const tr = useAppTranslations();
   const fragment = useUrlFragment();
@@ -592,8 +594,14 @@ export function EventStatistics({
   }
 
   return (
-    <section className={`event-statistics ${styles.statistics}`}>
-      <PageHeading title={tr("Statistics")} />
+    <section
+      className={`event-statistics ${styles.statistics}`}
+      data-archive={archive || undefined}
+    >
+      <PageHeading
+        eyebrow={archive ? tr("Historical archive") : undefined}
+        title={tr("Statistics")}
+      />
       {coverage && !showSeries && (
         <StatisticsNotice>
           <p className="muted">

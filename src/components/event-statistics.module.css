@@ -23,6 +23,25 @@
   --stat-rank-3-border: rgba(191, 141, 103, 0.38);
 }
 
+/* The workspace grid already separates children, so reduce the heading margin
+   to keep the title gap equal to the mappools page. */
+.statistics > :global(.page-heading) {
+  margin-block-end: calc(var(--tournament-page-title-gap, 1.25rem) - 1rem);
+}
+
+.statistics > :global(.page-heading) + :global(.info-note-box) {
+  margin-block-start: 0;
+}
+
+/* Historical archives use the compact mappools title gap. */
+.statistics[data-archive] > :global(.page-heading) {
+  margin-block-end: calc(0.5rem - 1rem);
+  padding-block-end: 0;
+}
+.statistics[data-archive] > :global(.page-heading) > h1 {
+  margin-block-end: 0;
+}
+
 :global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
   .statistics {
   --stat-ok-bg: rgba(52, 211, 153, 0.16);

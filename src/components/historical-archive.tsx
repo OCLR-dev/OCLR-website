@@ -36,6 +36,7 @@ import {
   publicMatchReferences,
 } from "@/lib/public-url-aliases";
 import { mappoolDisplayName } from "@/lib/mappool-label";
+import type { MappoolDeepLinkInput } from "@/lib/mappool-deep-link";
 import { archiveStaff, archiveMatchStaffLabel } from "@/lib/archive-staff";
 import { archivePlayerRoleLabel } from "@/lib/archive-player-role";
 import {
@@ -109,6 +110,7 @@ export async function historicalPage(
   section: Exclude<ArchiveSection, "rules" | "results">,
   id?: string,
   statusFilter?: "all" | "recorded" | "unconfirmed",
+  deepLink?: MappoolDeepLinkInput,
 ) {
   let edition: Edition;
   try {
@@ -127,6 +129,7 @@ export async function historicalPage(
       section={section}
       id={id}
       statusFilter={statusFilter}
+      deepLink={deepLink}
     />
   ) : null;
 }
@@ -139,6 +142,7 @@ async function HistoricalArchiveContent({
   id,
   preview = false,
   statusFilter = "all",
+  deepLink,
 }: {
   edition: Edition;
   archive: HistoricalArchive;
@@ -146,6 +150,7 @@ async function HistoricalArchiveContent({
   id?: string;
   preview?: boolean;
   statusFilter?: "all" | "recorded" | "unconfirmed";
+  deepLink?: MappoolDeepLinkInput;
 }) {
   const tr = await getAppTranslations();
   const base = preview
@@ -1090,7 +1095,8 @@ async function HistoricalArchiveContent({
     content =
       pool && display ? (
         <ArchiveMappoolCollection
-          initialPoolId={pool.id}
+          initialPoolId={id ? pool.id : undefined}
+          deepLink={deepLink}
           pools={displays.map((display) => ({
             urlName: preview ? undefined : display.pool.name,
             pool: {
@@ -1252,7 +1258,7 @@ async function HistoricalArchiveContent({
   }
   return (
     <div
-      className={`historical-archive stack${section === "mappools" || section === "pool" ? " archive-pool-page" : ""}`}
+      className={`historical-archive stack${section === "mappools" || section === "pool" ? " archive-pool-page" : ""}${section === "overview" ? " archive-overview-page" : ""}`}
     >
       <PageHeading eyebrow={tr("Historical archive")} title={title}>
         {section === "overview"

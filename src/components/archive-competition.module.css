@@ -16,6 +16,11 @@
   min-width: 0;
 }
 
+/* Match the mappools page title gap; the grid supplies the rest of the space. */
+.competition > :global(.page-heading) {
+  margin-block-end: calc(var(--tournament-page-title-gap, 1.25rem) - 1rem);
+}
+
 /* Keep pool-card surfaces and borders above appearance-wide CTA styles. */
 :global(.themed-site) .competition .stages button[aria-pressed],
 :global(.themed-site) .competition .stages button[aria-pressed]:hover {

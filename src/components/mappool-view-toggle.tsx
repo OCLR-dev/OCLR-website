@@ -71,7 +71,8 @@ export function useMappoolSelection(
   return invalidPool
     ? firstPool
     : (resolvedPool ??
-        poolIds.find((id) => mappoolFragment(id) === hash.split("/")[0]));
+        poolIds.find((id) => mappoolFragment(id) === hash.split("/")[0]) ??
+        (initialPoolId ? references.resolve(initialPoolId) : undefined));
 }
 
 export function useMappoolView(poolId: string): View {

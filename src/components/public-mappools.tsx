@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { competitionStageLabel } from "@/lib/competition-stage";
+import { findMappoolDeepLinkTarget } from "@/lib/mappool-deep-link";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
@@ -30,6 +31,9 @@ type Pool = Awaited<ReturnType<typeof publicMappools>>[number];
 export function PublicMappools({
   pools: published,
   initialPoolId,
+  initialBid,
+  initialSlot,
+  initialComment,
   slug,
   replays,
   reviewViewer,
@@ -37,6 +41,9 @@ export function PublicMappools({
 }: {
   pools: Pool[];
   initialPoolId?: string;
+  initialBid?: string;
+  initialSlot?: string;
+  initialComment?: boolean;
   slug: string;
   replays?: PublicMappoolReplays;
   reviewViewer?: MappoolReviewViewer;
@@ -48,14 +55,24 @@ export function PublicMappools({
     (stage) => published.filter((pool) => pool.stage === stage),
   );
   const references = publicMappoolReferences(pools);
+  const requestedPoolId = initialPoolId
+    ? references.resolve(initialPoolId)
+    : undefined;
+  const deepLink = findMappoolDeepLinkTarget(
+    pools,
+    { bid: initialBid, slot: initialSlot, comment: initialComment },
+    requestedPoolId,
+  );
   const selectedPool = useMappoolSelection(
     pools.map((pool) => pool.id),
     references,
-    initialPoolId,
+    requestedPoolId ? initialPoolId : deepLink?.poolId,
   );
   const active = pools.find((pool) => pool.id === selectedPool) ?? pools[0];
   const view = useMappoolView(active?.id ?? "");
   if (!active) return null;
+  const focusedEntryId =
+    deepLink?.poolId === active.id ? deepLink.entryId : undefined;
   const activeReference = references.referenceFor(active.id);
   const poolLabel = (pool: Pool) =>
     pools.filter((other) => other.name === pool.name).length > 1
@@ -160,6 +177,8 @@ export function PublicMappools({
           slug={slug}
           pool={active}
           poolReference={activeReference}
+          focusEntryId={focusedEntryId}
+          openReviewInitially={focusedEntryId ? deepLink?.comment : undefined}
           replays={replays}
           reviewViewer={reviewViewer}
           reviewSummaries={reviewSummaries}

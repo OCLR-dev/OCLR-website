@@ -697,6 +697,14 @@ button:hover {
     transform: scale(1);
   }
 }
+@keyframes review-skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
 @media (max-width: 1000px) {
   .edition-card {
     grid-template-columns: 112px minmax(0, 1fr);
@@ -6151,6 +6159,16 @@ body:has([data-broadcast]) .site-shell {
 /* Historical competition workspace: compact scores, recognizable UID identities. */
 .historical-archive > .page-heading {
   margin-bottom: 0;
+}
+/* Archive subpages keep the same title-to-content gap as the compact archive
+   mappools page; the overview keeps its own layout. */
+.historical-archive.stack:not(.archive-pool-page):not(.archive-overview-page)
+  > .page-heading {
+  margin-block-end: calc(0.5rem - 1.5rem);
+  padding-block-end: 0;
+}
+.historical-archive.stack:not(.archive-overview-page) > .page-heading > h1 {
+  margin-block-end: 0;
 }
 .themed-site .historical-archive > .page-heading > p.muted:last-child {
   max-width: 100%;
