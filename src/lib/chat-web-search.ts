@@ -1,22 +1,23 @@
 import { z } from "zod";
-import { chatProxyFetch } from "./chat-proxy";
-import type { ChatSource } from "./chat-retrieval";
-import { readJson } from "./http-body";
+import { localWiki, readPage, searchPages } from "./chat-page-index";
+import { officialPage } from "./chat-public-page";
+import { rankedSources, type ChatSource } from "./chat-retrieval";
+import { remoteMode } from "./data-source";
+import { HttpError } from "./http-error";
+import { osuApi } from "./osu-api";
 import { publicNews } from "./public-news";
-
-const hosts = ["oclr.org", "osu.ppy.sh"];
-const result = z.object({
-  title: z.string().trim().min(1),
-  url: z.string().max(2048),
-  content: z.string().trim().min(1),
-});
-const searchResponse = z.object({ results: z.array(z.unknown()).max(20) });
+import { inReadChannel } from "./read-channel";
 
 export type WebSearch = {
   status: "disabled" | "invalid" | "unavailable" | "empty" | "ok";
   sources: ChatSource[];
   httpStatus?: number;
 };
+
+export type WebTarget =
+  | { kind: "player" | "set"; id: number }
+  | { kind: "beatmap"; id: number; setId?: number }
+  | { kind: "title"; title: string };
 
 export function webSearchQuery(question: string) {
   const prefix =
@@ -26,85 +27,40 @@ export function webSearchQuery(question: string) {
   return match ? trimmed.slice(match[0].length).trim() || null : null;
 }
 
-function publicUrl(value: string) {
-  const url = URL.parse(value);
-  if (
-    !url ||
-    url.protocol !== "https:" ||
-    !hosts.includes(url.hostname) ||
-    url.username ||
-    url.password ||
-    url.port ||
-    url.search
-  )
-    return null;
-  // OCLR tournament and player records must go through the publication-aware
-  // local loaders. Search snippets may outlive a withdrawn publication.
-  const allowed =
-    url.hostname === "oclr.org"
-      ? /^\/(?:wiki|news|about)(?:\/[\w-]+)?\/?$/
-      : /^\/(?:wiki|home|beatmapsets|beatmaps|users|rankings|community|tournaments|help|news|changelog)(?:\/|$)/;
-  if (!allowed.test(url.pathname)) return null;
-  url.hash = "";
-  return url;
-}
-
-async function webSources(items: unknown[], beatmapsOnly: boolean) {
-  const sources = new Map<string, ChatSource>();
-  let news: Awaited<ReturnType<typeof publicNews>> | undefined;
-  for (const item of items) {
-    const parsed = result.safeParse(item);
-    if (!parsed.success) continue;
-    const url = publicUrl(parsed.data.url);
-    if (!url || sources.has(url.href)) continue;
-    if (
-      beatmapsOnly &&
-      (url.hostname !== "osu.ppy.sh" ||
-        !/^\/(?:beatmapsets|beatmaps)\/[1-9]\d*\/?$/.test(url.pathname))
-    )
-      continue;
-    let { title, content } = parsed.data;
-    if (url.hostname === "oclr.org" && url.pathname.startsWith("/news")) {
-      const slug = url.pathname.split("/")[2];
-      if (!slug) continue;
-      news ??= await publicNews();
-      const current = news.find((article) => article.slug === slug);
-      if (!current) continue;
-      title = current.title;
-      content = [
-        current.at,
-        current.summary,
-        ...current.sections.map((s) => s.body),
-      ].join("\n");
-    }
-    sources.set(url.href, {
-      title: url.hostname + " · " + title.slice(0, 150),
-      url: url.href,
-      text: content.slice(0, 1200),
-    });
-    if (sources.size === 4) break;
-  }
-  return [...sources.values()];
-}
-
-export type WebTarget =
-  | { kind: "player" | "set"; id: number }
-  | { kind: "beatmap"; id: number; setId?: number }
-  | { kind: "title"; title: string };
-
-const extractedPage = z.object({
-  url: z.string().max(2048),
-  raw_content: z.string().trim().min(1),
+const sets = z.object({
+  beatmapsets: z.array(z.object({ id: z.number().int().positive() })),
+});
+const articles = z.object({
+  wiki_page: z.object({
+    data: z.array(
+      z.object({ path: z.string(), locale: z.string().optional() }),
+    ),
+  }),
 });
 
-function pageFor(target: Exclude<WebTarget, { kind: "title" }>) {
-  if (target.kind === "player") return "https://osu.ppy.sh/users/" + target.id;
-  if (target.kind === "beatmap" && !target.setId)
-    return "https://osu.ppy.sh/beatmaps/" + target.id;
+async function discover(query: string, mapsOnly: boolean, signal: AbortSignal) {
+  const term = mapsOnly
+    ? query
+    : query.replace(/^osu!?\s*(?:wiki\s*)?/i, "").trim();
+  if (!term) return [];
+  const path =
+    (mapsOnly ? "/beatmapsets/search?q=" : "/search?mode=wiki_page&query=") +
+    encodeURIComponent(term);
+  const result = await osuApi(path, undefined, signal);
   return (
-    "https://osu.ppy.sh/beatmapsets/" +
-    (target.kind === "beatmap" ? target.setId : target.id)
-  );
+    mapsOnly
+      ? sets
+          .parse(result)
+          .beatmapsets.map((s) => "https://osu.ppy.sh/beatmapsets/" + s.id)
+      : articles
+          .parse(result)
+          .wiki_page.data.map(
+            (s) =>
+              "https://osu.ppy.sh/wiki/" + (s.locale ?? "en") + "/" + s.path,
+          )
+  )
+    .filter(officialPage)
+    .slice(0, 2);
 }
 
 export async function searchChatWeb(
@@ -112,102 +68,86 @@ export async function searchChatWeb(
   signal: AbortSignal,
   proxyURL?: string,
 ): Promise<WebSearch> {
-  const key = process.env.OCLR_CHAT_TAVILY_API_KEY?.trim();
-  if (!key) return { status: "disabled", sources: [] };
-  const page =
-    typeof target !== "string" && target.kind !== "title"
-      ? pageFor(target)
-      : undefined;
-  const query =
-    typeof target === "string"
-      ? target
-      : target.kind === "title"
-        ? target.title
-        : "";
-  if (
-    !page &&
-    (!query ||
-      query.length > 300 ||
-      /(?:\bsite\s*:|:\/\/|@|Bearer\s+|(?:api[_ -]?key|password|token)\s*[:=]|(?:sk|tvly)-[\w-]{10,})/i.test(
-        query,
-      ))
-  )
-    return { status: "invalid", sources: [] };
   signal.throwIfAborted();
-  const deadline = AbortSignal.any([
-    signal,
-    AbortSignal.timeout(page ? 12000 : 6000),
-  ]);
-  const body = page
-    ? {
-        urls: [page],
-        extract_depth: "advanced",
-        timeout: 10,
-        query: page.includes("/users/")
-          ? "player profile userpage about me play style achievements badges"
-          : "beatmap description song artist mapper tags difficulties",
-        chunks_per_source: 3,
-        format: "text",
-        include_images: false,
-      }
-    : {
-        query,
-        include_domains: typeof target === "string" ? hosts : ["osu.ppy.sh"],
-        include_domains_mode: "restrict",
-        search_depth: "basic",
-        max_results: 8,
-        include_answer: false,
-        include_raw_content: false,
-      };
+  if (remoteMode() || inReadChannel())
+    return { status: "disabled", sources: [] };
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(10000)]);
+  const sources = new Map<string, ChatSource>();
+  const add = (s: ChatSource | null) => {
+    if (s && !sources.has(s.url)) sources.set(s.url, s);
+  };
+  let failure: unknown;
   try {
-    const send = chatProxyFetch(proxyURL) ?? fetch;
-    const response = await send(
-      page ? "https://api.tavily.com/extract" : "https://api.tavily.com/search",
-      {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + key,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-        redirect: "error",
-        cache: "no-store",
-        signal: deadline,
-      },
-    );
-    if (!response.ok) {
-      await response.body?.cancel();
-      return {
-        status: "unavailable",
-        httpStatus: response.status,
-        sources: [],
-      };
-    }
-    const { results } = searchResponse.parse(
-      await readJson(response, 256 * 1024),
-    );
-    if (page) {
-      const hit = extractedPage.safeParse(results[0]);
-      if (!hit.success || hit.data.url !== page)
+    if (typeof target !== "string" && target.kind !== "title") {
+      // ID-based evidence must never drift to a different vector neighbour.
+      const id = target.kind === "beatmap" ? target.setId : target.id;
+      if (!id || !Number.isSafeInteger(id) || id < 1)
         return { status: "empty", sources: [] };
-      return {
-        status: "ok",
-        sources: [
-          {
-            url: page,
-            title: page.includes("/users/")
-              ? "osu! · Userpage"
-              : "osu! · Beatmap",
-            text: hit.data.raw_content.slice(0, 4000),
-          },
-        ],
-      };
+      add(
+        await readPage(
+          "https://osu.ppy.sh/" +
+            (target.kind === "player" ? "users/" : "beatmapsets/") +
+            id,
+          deadline,
+          proxyURL,
+        ),
+      );
+    } else {
+      const mapsOnly = typeof target !== "string";
+      const query = (typeof target === "string" ? target : target.title).trim();
+      if (
+        !query ||
+        query.length > 300 ||
+        /(?:\bsite\s*:|:\/\/|@|Bearer\s+|(?:api[_ -]?key|password|token)\s*[:=]|(?:sk|tvly)-[\w-]{10,})/i.test(
+          query,
+        )
+      )
+        return { status: "invalid", sources: [] };
+      const hits = await searchPages(query, mapsOnly, deadline);
+      const localOnly = !mapsOnly && /\bOCLR\b/i.test(query);
+      if (!mapsOnly && (localOnly || !/osu!/i.test(query))) {
+        const news = (await publicNews()).map((n) => ({
+          url: "https://oclr.org/news/" + n.slug,
+          title: n.title,
+          text: [n.at, n.summary, ...n.sections.map((s) => s.body)]
+            .join("\n")
+            .slice(0, 1200),
+        }));
+        rankedSources([...localWiki(), ...news], query, 2).forEach(add);
+      }
+      const scoped = hits.filter(
+        (s) => !localOnly || s.url.startsWith("https://oclr.org/"),
+      );
+      const match = query.replace(/^osu!?\s*wiki\s+/i, "").toLowerCase();
+      const exact = scoped.filter((s) => s.title.toLowerCase().includes(match));
+      exact.forEach(add);
+      if (
+        !localOnly &&
+        !exact.length &&
+        (mapsOnly || /osu!|wiki/i.test(query) || !hits.length)
+      ) {
+        try {
+          const urls = await discover(query, mapsOnly, deadline);
+          const pages = await Promise.allSettled(
+            urls.map((url) => readPage(url, deadline, proxyURL)),
+          );
+          for (const page of pages) {
+            if (page.status === "fulfilled") add(page.value);
+            else failure = page.reason;
+          }
+        } catch (error) {
+          failure = error;
+        }
+      }
+      scoped.forEach(add);
     }
-    const sources = await webSources(results, typeof target !== "string");
-    deadline.throwIfAborted();
-    return { status: sources.length ? "ok" : "empty", sources };
-  } catch {
-    signal.throwIfAborted();
-    return { status: "unavailable", sources: [] };
+  } catch (error) {
+    failure = error;
   }
+  signal.throwIfAborted();
+  return {
+    status: sources.size ? "ok" : failure ? "unavailable" : "empty",
+    sources: [...sources.values()].slice(0, 4),
+    ...(failure instanceof HttpError && { httpStatus: failure.status }),
+  };
 }

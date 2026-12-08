@@ -22,7 +22,9 @@ async function providerFetch(url: string, init?: RequestInit) {
     return await fetch(url, {
       ...init,
       redirect: "error",
-      signal: AbortSignal.timeout(10000),
+      signal: init?.signal
+        ? AbortSignal.any([init.signal, AbortSignal.timeout(10000)])
+        : AbortSignal.timeout(10000),
       cache: "no-store",
     });
   } catch {
@@ -94,7 +96,9 @@ export async function osuApi(
     mods: string[];
     ruleset: "osu" | "taiko" | "fruits" | "mania";
   },
+  signal?: AbortSignal,
 ): Promise<unknown> {
+  signal?.throwIfAborted();
   if (attributes) {
     const valid = z
       .object({
@@ -115,11 +119,15 @@ export async function osuApi(
       path,
     ) &&
     !/^\/users\/[1-9]\d*\/scores\/best\?mode=osu&limit=100$/.test(path) &&
+    !/^\/(?:beatmapsets\/search\?q=|search\?mode=wiki_page&query=)(?:[A-Za-z0-9_.!~*'()-]|%[0-9A-F]{2}){1,1200}$/.test(
+      path,
+    ) &&
     !/^\/beatmaps\?ids\[\]=[1-9]\d*(?:&ids\[\]=[1-9]\d*){0,49}$/.test(path)
   )
     throw new HttpError(400, "Invalid osu! API resource.");
   for (let attempt = 0; attempt < 2; attempt++) {
     const response = await providerFetch(`https://osu.ppy.sh/api/v2${path}`, {
+      ...(signal && { signal }),
       ...(attributes
         ? { method: "POST", body: JSON.stringify(attributes) }
         : {}),

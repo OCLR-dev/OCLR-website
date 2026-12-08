@@ -96,7 +96,7 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
     vi.stubEnv("OCLR_CHAT_API_KEY", "synthetic-key");
     vi.stubEnv("OCLR_CHAT_BASE_URL", "https://provider.example/v1");
     await db().execute(
-      sql`TRUNCATE chat_prompt_settings, users, edition_state CASCADE`,
+      sql`TRUNCATE chat_public_pages, chat_prompt_settings, users, edition_state CASCADE`,
     );
     await db().insert(users).values({ osuId: 1425001, username: "Synthetic" });
   });
@@ -823,7 +823,7 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
     await seedEditions([season(slug, "Web lookup")]);
     vi.stubEnv("OSU_CLIENT_ID", "42");
     vi.stubEnv("OSU_CLIENT_SECRET", "synthetic-osu-secret");
-    vi.stubEnv("OCLR_CHAT_TAVILY_API_KEY", "synthetic-search");
+
     const pages: string[] = [];
     const prompts: {
       evidence: { text: string; kind?: string; source: number }[];
@@ -854,16 +854,29 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
           bpm: 183,
           mode: "osu",
         });
-      if (url === "https://api.tavily.com/extract") {
-        const body = JSON.parse(String(init.body));
-        pages.push(body.urls[0]);
-        expect(String(init.body)).not.toContain("history marker");
-        expect(new Headers(init.headers).get("Authorization")).toBe(
-          "Bearer synthetic-search",
-        );
-        return Response.json({
-          results: [{ url: body.urls[0], raw_content: "Web supplement" }],
-        });
+      if (
+        url === "https://osu.ppy.sh/users/918344" ||
+        url === "https://osu.ppy.sh/beatmapsets/913333"
+      ) {
+        pages.push(url);
+        expect(init.credentials).toBe("omit");
+        expect(new Headers(init.headers).has("Authorization")).toBe(false);
+        const html = url.includes("/users/")
+          ? '<div data-initial-data="' +
+            JSON.stringify({
+              user: { ...officialUser, page: { html: "Web supplement" } },
+            }).replaceAll('"', "&quot;") +
+            '"></div>'
+          : '<script id="json-beatmapset">' +
+            JSON.stringify({
+              id: 913333,
+              artist: "Artist",
+              title: "Song",
+              creator: "Mapper",
+              description: { description: "Web supplement" },
+            }) +
+            "</script>";
+        return new Response(html, { headers: { "content-type": "text/html" } });
       }
       expect(url).toBe("https://provider.example/v1/chat/completions");
       const prompt = JSON.parse(
@@ -872,28 +885,24 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
       prompts.push(prompt);
       return completion("Answer [1][2]");
     });
-    try {
-      const userReply = await (
-        await ask(["history marker", "查詢玩家SampleWeb"])
-      ).text();
-      const mapReply = await (await ask(["BID 916533 的 BPM 是多少？"])).text();
-      expect(pages).toEqual([
-        "https://osu.ppy.sh/users/918344",
-        "https://osu.ppy.sh/beatmapsets/913333",
-      ]);
-      expect(userReply).toContain(pages[0]);
-      expect(mapReply).toContain(pages[1]);
-      expect(JSON.parse(prompts[0].evidence[0].text).statistics.pp).toBe(789);
-      expect(JSON.parse(prompts[1].evidence[0].text).bpm).toBe(183);
-      for (const prompt of prompts)
-        expect(prompt.evidence[1]).toMatchObject({
-          kind: "web",
-          text: "Web supplement",
-          source: 2,
-        });
-    } finally {
-      vi.stubEnv("OCLR_CHAT_TAVILY_API_KEY", "");
-    }
+    const userReply = await (
+      await ask(["history marker", "查詢玩家SampleWeb"])
+    ).text();
+    const mapReply = await (await ask(["BID 916533 的 BPM 是多少？"])).text();
+    expect(pages).toEqual([
+      "https://osu.ppy.sh/users/918344",
+      "https://osu.ppy.sh/beatmapsets/913333",
+    ]);
+    expect(userReply).toContain(pages[0]);
+    expect(mapReply).toContain(pages[1]);
+    expect(JSON.parse(prompts[0].evidence[0].text).statistics.pp).toBe(789);
+    expect(JSON.parse(prompts[1].evidence[0].text).bpm).toBe(183);
+    for (const prompt of prompts)
+      expect(prompt.evidence[1]).toMatchObject({
+        kind: "web",
+        text: expect.stringContaining("Web supplement"),
+        source: 2,
+      });
   });
   it("forwards standalone greetings to the model without retrieving season facts", async () => {
     const user = { osuId: 1425098, username: "Greeting test" };

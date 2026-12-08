@@ -158,12 +158,24 @@ export function rankedSources<T extends ChatSource>(
 export function fuseChatRankings<
   T extends { editionSlug: string; digest: string },
 >(lexical: readonly T[], semantic: readonly T[]) {
+  return fuseRankings(
+    lexical,
+    semantic,
+    (hit) => hit.editionSlug + ":" + hit.digest,
+  );
+}
+
+export function fuseRankings<T>(
+  lexical: readonly T[],
+  semantic: readonly T[],
+  keyFor: (hit: T) => string,
+) {
   const candidates = new Map<string, { hit: T; score: number }>();
   // These lists contain at most 12 hits each. Use the reciprocal rank directly so
   // a leading exact match outweighs agreement near the bottom of both lists.
   for (const ranking of [lexical, semantic]) {
     for (const [index, hit] of ranking.entries()) {
-      const key = hit.editionSlug + ":" + hit.digest;
+      const key = keyFor(hit);
       const vote = 1 / (index + 1);
       const existing = candidates.get(key);
       if (existing) existing.score += vote;

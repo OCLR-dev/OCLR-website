@@ -1177,6 +1177,13 @@
       "when": 1796716776301,
       "tag": "0167_mappool_entry_skillsets",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1796718897762,
+      "tag": "0168_chat_public_pages",
+      "breakpoints": true
     }
   ]
 }
