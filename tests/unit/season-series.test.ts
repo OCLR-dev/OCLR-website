@@ -130,6 +130,52 @@ describe("season Series from a released edition", () => {
     );
   });
 
+  it("counts only distinct eligible games played by the player's teams in each scope", () => {
+    const series = archiveSeasonSeries({
+      ...release,
+      teams: [...release.teams, { id: "C", name: "Gamma" }],
+      fixtures: [
+        ...release.fixtures,
+        { id: "h", stage: "Group", covered: true },
+      ],
+      plays: [
+        ...release.plays,
+        { ...group[2], fixtureId: "h", gameId: 13, teamId: "C" },
+        { ...first, fixtureId: "h", gameId: 13, osuId: 4, teamId: "B" },
+        ...group.map((p) => ({
+          ...p,
+          gameId: 14,
+          ...(p.osuId === 1 ? { accuracy: 0, combo: 0 } : {}),
+        })),
+        ...group.map((p) => ({
+          ...p,
+          gameId: 15,
+          accuracy: 0,
+          combo: 0,
+        })),
+      ],
+      players: [...release.players, { osuId: 4, username: "Delta" }],
+    });
+    expect(series.games).toHaveLength(5);
+    const attendance = (
+      rating: ReturnType<typeof rateSeasonSeries>,
+      id: number,
+    ) => rating.players.find((p) => p.userId === id)?.performance.attendance;
+    const season = rateSeasonSeries(series);
+    expect(season.gameCount).toBe(4);
+    expect(attendance(season, 1)).toBeCloseTo(2 / 3);
+    // Game 13 has both of player 3's teams but is only one opportunity.
+    expect(attendance(season, 3)).toBe(1);
+
+    const groupMap = seasonSeriesOptions(series).maps.find(
+      (map) => map.round === "Group",
+    )!;
+    expect(
+      attendance(rateSeasonSeries(series, "Group", groupMap.value), 1),
+    ).toBe(0.5);
+    expect(attendance(rateSeasonSeries(series, "Final"), 1)).toBe(1);
+  });
+
   it("deduplicates a UID and equivalent MP copies, but keeps a real replay of the same map", () => {
     const plays = [
       ...group,
