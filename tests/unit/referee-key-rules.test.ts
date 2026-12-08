@@ -11,14 +11,20 @@ import {
   reorderRefereeKeyRuleItems,
 } from "../../src/lib/referee-key-rules-model";
 
-const mocks = vi.hoisted(() => ({ user: vi.fn(), save: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  user: vi.fn(),
+  save: vi.fn(),
+  saveTemplate: vi.fn(),
+}));
 vi.mock("../../src/lib/auth/user", () => ({ requireUser: mocks.user }));
 vi.mock("../../src/lib/round-key-rules", () => ({
   saveRoundKeyRules: mocks.save,
+  saveOrganizerKeyRulesTemplate: mocks.saveTemplate,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { POST } from "../../src/app/api/admin/tournaments/[edition]/rounds/[roundId]/key-rules/route";
+import { POST as postTemplate } from "../../src/app/api/admin/tournaments/[edition]/key-rules-template/route";
 
 describe("referee key rules model", () => {
   it("provides the 7 organizer default template items as fresh editable clones", () => {
@@ -186,6 +192,30 @@ describe("round key rules API route", () => {
       roundId,
       command,
     );
+  });
+
+  it("accepts organizer template updates only from the same origin", async () => {
+    const payload = { ...command, confirmed: true };
+    const templateContext = { params: Promise.resolve({ edition: "synthetic" }) };
+    const templateRequest = (origin: string) =>
+      new Request("http://localhost:3000/api/admin/tournaments/synthetic/key-rules-template", {
+        method: "POST",
+        headers: { Origin: origin, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    const forbidden = await postTemplate(templateRequest("https://other.example"), templateContext);
+    expect(forbidden.status).toBe(403);
+    expect(mocks.user).not.toHaveBeenCalled();
+
+    mocks.saveTemplate.mockResolvedValue({ revision: 1, items: command.items });
+    const response = await postTemplate(
+      templateRequest("http://localhost:3000"),
+      templateContext,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(mocks.saveTemplate).toHaveBeenCalledExactlyOnceWith(actor, "synthetic", payload);
+    expect(mocks.save).not.toHaveBeenCalled();
   });
 
   it("preserves permission failures and version conflicts", async () => {

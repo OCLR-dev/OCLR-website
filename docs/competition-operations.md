@@ -262,6 +262,13 @@ explicitly configures the round's finite Ban/Pick/TB steps, permitted
 categories/entries, repeated-category restrictions, and TB score conditions.
 This works before a fixture exists. The referee panel reads the same saved policy
 and links back to the selected round instead of hosting the policy editor.
+
+**Round management → Key rules** lets an edition Admin save the current items
+and order as the organizer template for that edition. **Load organizer template**
+copies it into the current round's draft. Save the round key rules separately
+to show them in its Referee Panel. Editions without a saved template load the
+built-in defaults.
+
 The first Ban and first Pick are independent; the same team may hold both.
 The preview is unsaved until **Apply order** succeeds.
 For an exhibition with Ban steps, select **Skip bans** and apply the first Pick

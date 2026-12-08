@@ -10,6 +10,7 @@ import {
   createDefaultRefereeKeyRulesTemplate,
   reorderRefereeKeyRuleItems,
   type RefereeKeyRuleItem,
+  type RefereeKeyRulesTemplate,
   type RoundKeyRules,
 } from "@/lib/referee-key-rules-model";
 import { ReadOnlyFields, useStaffReadOnly } from "./staff-read-only";
@@ -51,9 +52,13 @@ function itemsEqual(
 export function RoundKeyRulesEditor({
   slug,
   initial,
+  template,
+  onTemplateSaved,
 }: {
   slug: string;
   initial: RoundKeyRules;
+  template?: RefereeKeyRulesTemplate;
+  onTemplateSaved?: (template: RefereeKeyRulesTemplate) => void;
 }) {
   const tr = useAppTranslations();
   const router = useRouter();
@@ -63,7 +68,9 @@ export function RoundKeyRulesEditor({
     initial.items.map((item) => ({ ...item })),
   );
   const [busy, setBusy] = useState(false);
-  const [confirmTemplate, setConfirmTemplate] = useState(false);
+  const [templateConfirmation, setTemplateConfirmation] = useState<
+    { action: "load" } | { action: "update"; revision: number } | null
+  >(null);
   const [attemptedSave, setAttemptedSave] = useState(false);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -85,10 +92,16 @@ export function RoundKeyRulesEditor({
   );
   const dirty = !itemsEqual(normalized, saved.items);
   const canAddMore = items.length < REFEREE_KEY_RULE_MAX_ITEMS;
+  const canUpdateTemplate =
+    template && !hasInvalidItem && !itemsEqual(normalized, template.items);
 
   function applyTemplate() {
-    setItems(createDefaultRefereeKeyRulesTemplate());
-    setConfirmTemplate(false);
+    if (readOnly || busy) return;
+    setItems(
+      template?.items.map((item) => ({ ...item })) ??
+        createDefaultRefereeKeyRulesTemplate(),
+    );
+    setTemplateConfirmation(null);
     setAttemptedSave(false);
     setFeedback(null);
   }
@@ -96,7 +109,7 @@ export function RoundKeyRulesEditor({
   function handleLoadTemplateClick() {
     if (readOnly || busy) return;
     if (items.length > 0) {
-      setConfirmTemplate(true);
+      setTemplateConfirmation({ action: "load" });
       return;
     }
     applyTemplate();
@@ -106,7 +119,7 @@ export function RoundKeyRulesEditor({
     if (readOnly || busy || !canAddMore) return;
     const id = createRuleId();
     setItems((current) => [...current, { id, title: "", content: "" }]);
-    setConfirmTemplate(false);
+    setTemplateConfirmation(null);
     setFeedback(null);
     requestAnimationFrame(() => {
       titleInputRefs.current.get(id)?.focus();
@@ -141,13 +154,14 @@ export function RoundKeyRulesEditor({
 
   function handleRevert() {
     setItems(saved.items.map((item) => ({ ...item })));
-    setConfirmTemplate(false);
+    setTemplateConfirmation(null);
     setAttemptedSave(false);
     setFeedback(null);
   }
 
-  async function handleSave() {
+  async function handleSave(templateRevision?: number) {
     if (readOnly || busy) return;
+    const savingTemplate = templateRevision !== undefined;
     setAttemptedSave(true);
     if (hasInvalidItem) {
       setFeedback({
@@ -158,44 +172,66 @@ export function RoundKeyRulesEditor({
     }
     setBusy(true);
     setFeedback(null);
+    if (savingTemplate) setTemplateConfirmation(null);
     try {
       const response = await fetch(
-        `/api/admin/tournaments/${slug}/rounds/${saved.roundId}/key-rules`,
+        savingTemplate
+          ? `/api/admin/tournaments/${slug}/key-rules-template`
+          : `/api/admin/tournaments/${slug}/rounds/${saved.roundId}/key-rules`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            expectedRevision: saved.revision,
+            expectedRevision: templateRevision ?? saved.revision,
             items: normalized,
+            ...(savingTemplate && { confirmed: true }),
           }),
         },
       );
-      const body = await response.json();
+      const body: RefereeKeyRulesTemplate & { error?: string } =
+        await response.json();
       if (!response.ok) {
-        throw new Error(body.error ?? "Unable to save round key rules.");
+        if (
+          savingTemplate &&
+          body.error === "The organizer template changed. Refresh before saving."
+        ) {
+          router.refresh();
+          setFeedback({
+            error: true,
+            message: tr("The organizer template changed. Refresh before saving."),
+          });
+          return;
+        }
+        throw new Error(body.error);
       }
-      const nextSaved: RoundKeyRules = {
-        roundId: saved.roundId,
-        revision: body.revision,
-        items: body.items,
-      };
-      setSaved(nextSaved);
-      setItems(body.items.map((item: RefereeKeyRuleItem) => ({ ...item })));
+      if (savingTemplate) {
+        onTemplateSaved?.(body);
+      } else {
+        setSaved({
+          roundId: saved.roundId,
+          revision: body.revision,
+          items: body.items,
+        });
+        setItems(body.items.map((item) => ({ ...item })));
+      }
       setAttemptedSave(false);
-      setConfirmTemplate(false);
+      setTemplateConfirmation(null);
       setFeedback({
         error: false,
-        message: tr("Round key rules saved."),
+        message: savingTemplate
+          ? tr("Organizer template updated.")
+          : tr("Round key rules saved."),
       });
       router.refresh();
     } catch (error) {
       setFeedback({
         error: true,
-        message: tr(
-          error instanceof Error
-            ? error.message
-            : "Unable to save round key rules.",
-        ),
+        message:
+          error instanceof Error && error.message
+            ? tr(error.message)
+            : savingTemplate
+              ? tr("Unable to update the organizer template.")
+              : tr("Unable to save round key rules."),
       });
     } finally {
       setBusy(false);
@@ -220,6 +256,21 @@ export function RoundKeyRulesEditor({
             >
               {tr("Load organizer template")}
             </button>
+            {template && (
+              <button
+                type="button"
+                className={`secondary ${styles.toolbarBtn}`}
+                disabled={readOnly || busy || !canUpdateTemplate}
+                onClick={() =>
+                  setTemplateConfirmation({
+                    action: "update",
+                    revision: template.revision,
+                  })
+                }
+              >
+                {tr("Update organizer template")}
+              </button>
+            )}
             <button
               type="button"
               className={`secondary ${styles.toolbarBtn}`}
@@ -239,27 +290,36 @@ export function RoundKeyRulesEditor({
           </p>
         )}
 
-        {confirmTemplate && (
+        {templateConfirmation && (
           <div className={styles.templateConfirm} role="region">
             <p>
-              {tr(
-                "Replace the current draft items with the 7 organizer default rules?",
-              )}
+              {templateConfirmation.action === "update"
+                ? tr("Use these rules as the organizer template for this edition?")
+                : tr("Replace the current draft items with the organizer template?")}
             </p>
             <div className={styles.templateConfirmActions}>
               <button
                 type="button"
                 className={styles.toolbarBtn}
-                disabled={readOnly || busy}
-                onClick={applyTemplate}
+                disabled={
+                  readOnly ||
+                  busy ||
+                  (templateConfirmation.action === "update" && !canUpdateTemplate)
+                }
+                onClick={() => {
+                  if (templateConfirmation.action === "load") applyTemplate();
+                  else void handleSave(templateConfirmation.revision);
+                }}
               >
-                {tr("Replace draft")}
+                {templateConfirmation.action === "update"
+                  ? tr("Update organizer template")
+                  : tr("Replace draft")}
               </button>
               <button
                 type="button"
                 className={`secondary ${styles.toolbarBtn}`}
                 disabled={busy}
-                onClick={() => setConfirmTemplate(false)}
+                onClick={() => setTemplateConfirmation(null)}
               >
                 {tr("Cancel")}
               </button>
@@ -520,7 +580,7 @@ export function RoundKeyRulesEditor({
               type="button"
               className={styles.toolbarBtn}
               disabled={readOnly || busy || !dirty}
-              onClick={handleSave}
+              onClick={() => void handleSave()}
             >
               {busy ? tr("Saving...") : tr("Save key rules")}
             </button>

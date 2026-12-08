@@ -385,3 +385,22 @@ export const roundKeyRulesWrite = {
 } as const satisfies WriteApiOperation;
 
 export type RoundKeyRulesReceipt = z.output<typeof roundKeyRulesWrite.response>;
+
+export const organizerKeyRulesTemplateWrite = {
+  ...browser,
+  id: "saveOrganizerKeyRulesTemplate",
+  path: `${base}/key-rules-template`,
+  method: "POST",
+  request: roundKeyRulesCommandSchema.extend(confirmation),
+  summary: "Save an edition's organizer key rules template",
+  description:
+    "Requires manage_fixtures, explicit confirmation and the current template revision. Updating the template leaves each round's saved key rules intact.",
+  successDescription: "Saved template revision and ordered items.",
+  response: roundKeyRulesWrite.response,
+  errors: {
+    ...commonErrors,
+    400: "Invalid template payload or missing confirmation.",
+    409: "The organizer template revision changed or the edition is archived.",
+  },
+  consumers: ["src/components/round-key-rules-editor.tsx"],
+} as const satisfies WriteApiOperation;

@@ -27,7 +27,12 @@ import {
   refereeWorkspace,
   type RefereeWorkspace,
 } from "../../src/lib/referee-workspace";
-import { saveRoundKeyRules } from "../../src/lib/round-key-rules";
+import {
+  saveOrganizerKeyRulesTemplate,
+  saveRoundKeyRules,
+} from "../../src/lib/round-key-rules";
+import { edition } from "../fixtures/edition";
+import { seedEditions } from "../fixtures/editions";
 import { assertTestDatabase } from "../database";
 import {
   refereeTestAdmin as admin,
@@ -54,6 +59,81 @@ describe.skipIf(!url)("round referee key rules", () => {
   afterAll(async () => {
     await closeDb();
     vi.unstubAllEnvs();
+  });
+
+  it("shares an updated template within the edition and keeps round rules separate", async () => {
+    const slug = "test-cup";
+    const defaults = createDefaultRefereeKeyRulesTemplate();
+    const before = await mappoolWorkspace(admin, slug);
+    expect(before.keyRulesTemplate).toEqual({ revision: 0, items: defaults });
+    await seedEditions([{ ...edition, slug: "other-cup" }]);
+    const roundRules = [{ id: "match", title: "Roll", content: "Saved round rule" }];
+    await saveRoundKeyRules(admin, slug, w.round.id, {
+      expectedRevision: 0,
+      items: roundRules,
+    });
+
+    const items = defaults.slice(0, 2).reverse();
+    const saved = await saveOrganizerKeyRulesTemplate(admin, slug, {
+      expectedRevision: 0,
+      confirmed: true,
+      items,
+    });
+    expect(saved).toEqual({ revision: 1, items });
+    const refreshed = await mappoolWorkspace(admin, slug);
+    expect(refreshed.keyRulesTemplate).toEqual(saved);
+    expect(refreshed.keyRules).toContainEqual({
+      roundId: w.round.id,
+      revision: 1,
+      items: roundRules,
+    });
+    expect((await refereeWorkspace(referee, slug, w.fixture.id)).keyRules).toEqual(
+      roundRules,
+    );
+    expect((await mappoolWorkspace(admin, "other-cup")).keyRulesTemplate).toEqual({
+      revision: 0,
+      items: defaults,
+    });
+  });
+
+  it("requires permission and confirmation and accepts only one concurrent template change", async () => {
+    const slug = "test-cup";
+    const first = {
+      expectedRevision: 0,
+      confirmed: true,
+      items: [{ id: "a", title: "Timer", content: "Ban 60 seconds" }],
+    };
+    await expect(saveOrganizerKeyRulesTemplate(referee, slug, first)).rejects
+      .toMatchObject({ status: 403 });
+    await expect(
+      saveOrganizerKeyRulesTemplate(admin, slug, { ...first, confirmed: false }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    const second = {
+      ...first,
+      items: [{ id: "b", title: "Timer", content: "Ban 90 seconds" }],
+    };
+    const results = await Promise.allSettled([
+      saveOrganizerKeyRulesTemplate(admin, slug, first),
+      saveOrganizerKeyRulesTemplate(admin, slug, second),
+    ]);
+    const successful = results.find((result) => result.status === "fulfilled");
+    expect(successful?.value.revision).toBe(1);
+    expect(results.find((result) => result.status === "rejected")?.reason)
+      .toMatchObject({ status: 409 });
+    expect((await mappoolWorkspace(admin, slug)).keyRulesTemplate).toEqual(
+      successful?.value,
+    );
+    const changes = await db()
+      .select()
+      .from(mappoolEvents)
+      .where(eq(mappoolEvents.action, "key_rules_template"));
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({
+      editionSlug: slug,
+      actorId: admin.osuId,
+      after: successful?.value,
+    });
   });
 
   it("stays empty until explicitly saved, then persists edits, deletions and order across workspaces", async () => {

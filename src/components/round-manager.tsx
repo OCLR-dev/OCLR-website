@@ -12,6 +12,7 @@ import { ReadOnlyFields, StaffReadOnlyContext } from "./staff-read-only";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
+import type { RefereeKeyRulesTemplate } from "@/lib/referee-key-rules-model";
 import { WorkspaceTabs } from "./workspace-tabs";
 import { ConfirmMutation } from "./confirm-mutation";
 import styles from "./round-manager.module.css";
@@ -129,7 +130,7 @@ export function RoundManager({
   initialRoundId?: string;
   refereeData?: Pick<
     MappoolWorkspace,
-    "refereeRules" | "keyRules" | "pools" | "entries"
+    "refereeRules" | "keyRules" | "keyRulesTemplate" | "pools" | "entries"
   >;
   season?: string | null;
   competitionData?: FixtureWorkspace;
@@ -143,6 +144,23 @@ export function RoundManager({
     message: string;
     error: boolean;
   } | null>(null);
+  const [savedTemplate, setSavedTemplate] = useState<{
+    slug: string;
+    template: RefereeKeyRulesTemplate;
+  }>();
+  const workspaceTemplate = refereeData?.keyRulesTemplate;
+  const organizerTemplate =
+    savedTemplate?.slug === slug &&
+    savedTemplate.template.revision > (workspaceTemplate?.revision ?? -1)
+      ? savedTemplate.template
+      : workspaceTemplate;
+  function handleTemplateSaved(template: RefereeKeyRulesTemplate) {
+    setSavedTemplate((current) =>
+      current?.slug === slug && current.template.revision > template.revision
+        ? current
+        : { slug, template },
+    );
+  }
   const rounds = allRounds.filter((round) => round.stage === stage);
   const url = `/api/admin/tournaments/${slug}/mappools`;
   function closeEditor() {
@@ -685,6 +703,8 @@ export function RoundManager({
                               key={`${round.id}-key-rules-${keyRule.revision}`}
                               slug={slug}
                               initial={keyRule}
+                              template={organizerTemplate}
+                              onTemplateSaved={handleTemplateSaved}
                             />
                           </div>
                         </section>

@@ -5,24 +5,38 @@ import { db } from "@/db";
 import {
   editionState,
   mappoolEvents,
+  refereeKeyRulesTemplates,
   refereeRoundKeyRules,
   tournamentRounds,
 } from "@/db/schema";
 import { assertOperationalEdition } from "./archive-guard";
 import type { User } from "./auth/sessions";
-import { assertCapability } from "./auth/staff";
+import { assertCapability, assertUserWriteChannel } from "./auth/staff";
 import {
+  organizerKeyRulesTemplateWrite,
   roundKeyRulesWrite,
   type RoundKeyRulesReceipt,
 } from "./fixture-write-contracts";
 import { HttpError } from "./http-error";
-import type { RefereeKeyRuleItem } from "./referee-key-rules-model";
+import type {
+  RefereeKeyRuleItem,
+  RefereeKeyRulesTemplate,
+} from "./referee-key-rules-model";
 
 export type { RoundKeyRules } from "./staff-workspace-read-contracts";
 
 type Transaction = Parameters<
   Parameters<ReturnType<typeof db>["transaction"]>[0]
 >[0];
+
+async function lockEditionForKeyRules(tx: Transaction, slug: string) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(17301)`);
+  await tx
+    .select({ slug: editionState.slug })
+    .from(editionState)
+    .where(eq(editionState.slug, slug))
+    .for("update");
+}
 
 /** Caller holds the referee advisory lock, then the edition lock. */
 export async function persistRoundKeyRules(
@@ -100,12 +114,7 @@ export async function saveRoundKeyRules(
       "Review the key rule titles, descriptions and order.",
     );
   return db().transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(17301)`);
-    await tx
-      .select()
-      .from(editionState)
-      .where(eq(editionState.slug, slug))
-      .for("update");
+    await lockEditionForKeyRules(tx, slug);
     return persistRoundKeyRules(
       tx,
       actor,
@@ -114,5 +123,56 @@ export async function saveRoundKeyRules(
       command.data.expectedRevision,
       command.data.items,
     );
+  });
+}
+
+export async function saveOrganizerKeyRulesTemplate(
+  actor: User,
+  slug: string,
+  input: unknown,
+): Promise<RefereeKeyRulesTemplate> {
+  assertUserWriteChannel();
+  await assertCapability(actor, "manage_fixtures", slug);
+  const command = organizerKeyRulesTemplateWrite.request.safeParse(input);
+  if (!command.success)
+    throw new HttpError(
+      400,
+      "Confirm the organizer template update and review the rule items.",
+    );
+  const { expectedRevision, items } = command.data;
+  return db().transaction(async (tx) => {
+    await lockEditionForKeyRules(tx, slug);
+    await assertCapability(actor, "manage_fixtures", slug, tx);
+    await assertOperationalEdition(slug, tx);
+    const [before] = await tx
+      .select({
+        revision: refereeKeyRulesTemplates.revision,
+        items: refereeKeyRulesTemplates.items,
+      })
+      .from(refereeKeyRulesTemplates)
+      .where(eq(refereeKeyRulesTemplates.editionSlug, slug));
+    if ((before?.revision ?? 0) !== expectedRevision)
+      throw new HttpError(
+        409,
+        "The organizer template changed. Refresh before saving.",
+      );
+    if (before && isDeepStrictEqual(before.items, items)) return before;
+
+    const saved = { revision: expectedRevision + 1, items };
+    await tx
+      .insert(refereeKeyRulesTemplates)
+      .values({ editionSlug: slug, ...saved })
+      .onConflictDoUpdate({
+        target: refereeKeyRulesTemplates.editionSlug,
+        set: saved,
+      });
+    await tx.insert(mappoolEvents).values({
+      editionSlug: slug,
+      actorId: actor.osuId,
+      action: "key_rules_template",
+      before: before ?? null,
+      after: saved,
+    });
+    return saved;
   });
 }

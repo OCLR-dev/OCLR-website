@@ -6933,7 +6933,6 @@
               "items": {
                 "type": "object",
                 "properties": {
-                  "roundId": { "type": "string" },
                   "revision": { "type": "number" },
                   "items": {
                     "type": "array",
@@ -6947,11 +6946,38 @@
                       "required": ["id", "title", "content"],
                       "additionalProperties": false
                     }
-                  }
+                  },
+                  "roundId": { "type": "string" }
                 },
-                "required": ["roundId", "revision", "items"],
+                "required": ["revision", "items", "roundId"],
                 "additionalProperties": false
               }
+            }
+          ]
+        },
+        "keyRulesTemplate": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            {
+              "type": "object",
+              "properties": {
+                "revision": { "type": "number" },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "title": { "type": "string" },
+                      "content": { "type": "string" }
+                    },
+                    "required": ["id", "title", "content"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["revision", "items"],
+              "additionalProperties": false
             }
           ]
         },

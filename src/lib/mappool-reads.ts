@@ -7,6 +7,7 @@ import {
   mappoolShowcaseAccess,
   mappoolShowcaseRecordings,
   mappools,
+  refereeKeyRulesTemplates,
   refereeRoundKeyRules,
   refereeRoundPolicies,
   tournamentRounds,
@@ -34,7 +35,10 @@ import {
 } from "./saved-difficulty";
 import { eligibleBroadcastStaff } from "./streaming-staff";
 import { showcaseParticipantIds } from "./streaming-showcase-access";
-import { refereeKeyRuleItemsSchema } from "./referee-key-rules-model";
+import {
+  createDefaultRefereeKeyRulesTemplate,
+  refereeKeyRuleItemsSchema,
+} from "./referee-key-rules-model";
 import type {
   RoundKeyRules,
   RoundRefereeRule,
@@ -199,8 +203,29 @@ async function databaseMappoolWorkspace(
           eq(refereeRoundKeyRules.roundId, tournamentRounds.id),
         )
         .where(eq(tournamentRounds.editionSlug, slug));
+      const canManageKeyRules = await hasCapability(
+        actor,
+        "manage_fixtures",
+        slug,
+        tx,
+      );
+      const [storedKeyRulesTemplate] = canManageKeyRules
+        ? await tx
+            .select({
+              revision: refereeKeyRulesTemplates.revision,
+              items: refereeKeyRulesTemplates.items,
+            })
+            .from(refereeKeyRulesTemplates)
+            .where(eq(refereeKeyRulesTemplates.editionSlug, slug))
+        : [];
       return {
         rounds,
+        ...(canManageKeyRules && {
+          keyRulesTemplate: storedKeyRulesTemplate ?? {
+            revision: 0,
+            items: createDefaultRefereeKeyRulesTemplate(),
+          },
+        }),
         pools: pools.map((pool) => ({
           ...pool,
           plannedSlotCounts: normalizePlannedSlotCounts(pool.plannedSlotCounts),

@@ -17,7 +17,10 @@ import type {
 } from "./mappool-model";
 import type { SkillsetTag } from "./mappool-skillsets";
 import type { RefereePolicy } from "./referee-model";
-import type { RoundKeyRules } from "./referee-key-rules-model";
+import type {
+  RefereeKeyRulesTemplate,
+  RoundKeyRules,
+} from "./referee-key-rules-model";
 
 type Identity = { osuId: number; username: string };
 type LabelledId = { id: string; name: string };
@@ -119,6 +122,7 @@ export type StaffWorkspaceReadContracts = {
   mappoolWorkspace: {
     refereeRules?: RoundRefereeRule[];
     keyRules?: RoundKeyRules[];
+    keyRulesTemplate?: RefereeKeyRulesTemplate;
     showcaseStreamers?: Identity[];
     rounds: (RoundSummary & { version: number })[];
     pools: (LabelledId & { roundId: string } & PoolRules & {

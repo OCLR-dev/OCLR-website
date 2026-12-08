@@ -161,6 +161,14 @@ function Harness() {
               refereeData={{
                 pools: [{ id: poolId, roundId }] as RefereeData["pools"],
                 entries,
+                ...(params.has("key-rules-template") && {
+                  keyRules: [{
+                    roundId,
+                    revision: 2,
+                    items: [{ id: "timer", title: "Timer", content: "Saved round timer" }],
+                  }],
+                  keyRulesTemplate: { revision: 0, items: [] },
+                }),
                 refereeRules: [
                   {
                     roundId,
