@@ -34,7 +34,7 @@ test("early saved maps share enriched titles, difficulty and missing states in e
   await expect(page.locator("#map-NM3")).toContainText("Cover unavailable");
   await page.getByRole("searchbox").fill(difficulty);
   await expect(first).toBeVisible();
-  await page.locator(".map-view-control button").nth(1).click();
+  await page.locator(".mappool-view-toggle button").nth(1).click();
   await expect(first).toContainText(difficulty);
   await first.locator(".map-open-button").click();
   await expect(page.getByRole("dialog")).toContainText(difficulty);
@@ -79,7 +79,7 @@ test("early saved maps share enriched titles, difficulty and missing states in e
   }
   await page.getByRole("searchbox").fill("950963");
   await expect(page.locator(".archive-map-item")).toHaveCount(1);
-  await page.locator(".map-view-control button").nth(1).click();
+  await page.locator(".mappool-view-toggle button").nth(1).click();
   const repaired = snapshot.maps[950963].title;
   await expect(page.locator("#map-NM1 .map-open-button")).toHaveAccessibleName(
     `View NM1: ${repaired}`,

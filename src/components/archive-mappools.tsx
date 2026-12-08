@@ -18,7 +18,6 @@ import {
 import { MapCardBand } from "./map-card-band";
 import { CompactMappoolTable, type CompactMappoolSort } from "./mappool-view";
 import {
-  MappoolViewToggle,
   selectMappool,
   useMappoolSelection,
   useMappoolView,
@@ -275,7 +274,7 @@ export function ArchiveMappools({
     <div className={`archive-pools mappool-browse ${styles.browse}`}>
       <nav
         ref={nav}
-        className={`archive-pool-stages ${stageCards.row}`}
+        className={`archive-pool-stages ${stageCards.row} ${styles.stageSwitch}`}
         aria-label={tr("Mappool stages")}
         data-filtered
       >
@@ -320,11 +319,6 @@ export function ArchiveMappools({
             <option value="stars">{tr("SR")}</option>
           </select>
         </label>
-        <MappoolViewToggle
-          poolReference={referenceFor(pool.id)}
-          name={pool.name}
-          view={view}
-        />
       </div>
       <div className="map-browse-settings">
         <WorkspaceTabs

@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { competitionStageLabel } from "@/lib/competition-stage";
 import { findMappoolDeepLinkTarget } from "@/lib/mappool-deep-link";
+import { mappoolDisplayName } from "@/lib/mappool-label";
+import { cachedImageUrl } from "@/lib/osu-image-urls";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
 import type { PublicMappoolReplays } from "@/lib/public-mappool-replays";
@@ -12,9 +15,14 @@ import {
   publicMappoolHref,
   publicMappoolReferences,
 } from "@/lib/public-url-aliases";
+import {
+  ArchivePoolStage,
+  useArchivePoolStageFrames,
+} from "./archive-pool-stage";
 import { MappoolBrowser } from "./mappool-browser";
 import { MappoolSpreadsheetDownload } from "./mappool-spreadsheet-download";
 import {
+  MappoolViewToggle,
   mappoolViewHref,
   selectMappool,
   useMappoolSelection,
@@ -22,10 +30,23 @@ import {
 } from "./mappool-view-toggle";
 import type { MappoolReviewViewer } from "./mappool-review-button";
 import { PublicMappoolLinks } from "./public-mappool-links";
-import { WorkspaceTabs } from "./workspace-tabs";
+import { PageHeading } from "./ui";
+import stageCards from "./player-participated-tournaments.module.css";
 import styles from "./public-mappools.module.css";
 
 type Pool = Awaited<ReturnType<typeof publicMappools>>[number];
+
+/** Unique list covers for the pool's stage card, in saved map order. */
+function poolStageArtwork(pool: Pool) {
+  return [
+    ...new Set(
+      pool.entries.flatMap((entry) => {
+        const url = beatmapListCoverUrl(entry.metadata.setId);
+        return url ? [cachedImageUrl(url)] : [];
+      }),
+    ),
+  ];
+}
 
 /** Only published snapshots cross this boundary; changing a tab is a local read. */
 export function PublicMappools({
@@ -70,120 +91,167 @@ export function PublicMappools({
   );
   const active = pools.find((pool) => pool.id === selectedPool) ?? pools[0];
   const view = useMappoolView(active?.id ?? "");
+  const stageSources = useMemo(
+    () =>
+      published.map((pool) => ({
+        id: pool.id,
+        name: "",
+        artwork: poolStageArtwork(pool),
+      })),
+    [published],
+  );
+  const stageFrames = useArchivePoolStageFrames(stageSources);
   if (!active) return null;
   const focusedEntryId =
     deepLink?.poolId === active.id ? deepLink.entryId : undefined;
   const activeReference = references.referenceFor(active.id);
-  const poolLabel = (pool: Pool) =>
-    pools.filter((other) => other.name === pool.name).length > 1
+  const poolLabel = (pool: Pool) => {
+    const name = mappoolDisplayName(tr, pool.name, pool.id);
+    return pools.filter((other) => other.name === pool.name).length > 1
       ? [
           ...new Set([
             tr(competitionStageLabel(pool.stage)),
             pool.roundName,
-            pool.name,
+            name,
           ]),
         ].join(" · ")
-      : pool.name;
+      : name;
+  };
   return (
-    <div className={styles.collection}>
-      <header className={styles.context}>
-        <div>
-          <span className={styles.stage}>
-            {tr(competitionStageLabel(active.stage))}
-          </span>
-          {active.roundName !== active.name && (
-            <span className={styles.round}>{active.roundName}</span>
-          )}
-        </div>
-        <div className={styles.poolMeta}>
-          {active.publishedAt && (
-            <p>
-              {tr("Released")} ·{" "}
-              <time dateTime={active.publishedAt.toISOString()}>
-                {new Intl.DateTimeFormat(tr.locale, {
-                  timeZone: "UTC",
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                }).format(active.publishedAt)}
-              </time>
-            </p>
-          )}
-          <PublicMappoolLinks
-            showcaseVodUrl={active.showcaseVodUrl}
-            mappackUrl={active.mappackUrl}
+    <>
+      <div className={styles.heading}>
+        <PageHeading
+          title={tr("Mappools")}
+          info={
+            <MappoolViewToggle
+              plain
+              highlightActive
+              className={styles.headingView}
+              poolReference={activeReference}
+              name={poolLabel(active)}
+              view={view}
+            />
+          }
+        />
+      </div>
+      <nav
+        className={`archive-pool-stages ${stageCards.row} ${styles.stageSwitch}`}
+        role="tablist"
+        aria-label={tr("Mappools")}
+        data-filtered
+      >
+        {pools.map((pool, index) => (
+          <ArchivePoolStage
+            key={pool.id}
+            name={poolLabel(pool)}
+            frame={stageFrames.get(pool.id)}
+            current={pool.id === active.id}
+            onSelect={() =>
+              selectMappool(references.referenceFor(pool.id), view)
+            }
+            tab={{
+              id: `${id}-${pool.id}`,
+              controls: `${id}-panel`,
+              tabIndex: pool.id === active.id ? 0 : -1,
+              onKeyDown: (event) => {
+                const next =
+                  event.key === "ArrowRight"
+                    ? (index + 1) % pools.length
+                    : event.key === "ArrowLeft"
+                      ? (index + pools.length - 1) % pools.length
+                      : event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? pools.length - 1
+                          : null;
+                if (next === null) return;
+                event.preventDefault();
+                selectMappool(references.referenceFor(pools[next].id), view);
+                document.getElementById(`${id}-${pools[next].id}`)?.focus();
+              },
+            }}
           />
-          <MappoolSpreadsheetDownload
+        ))}
+      </nav>
+      <div className={styles.collection}>
+        <header className={styles.context}>
+          <div>
+            <span className={styles.stage}>
+              {tr(competitionStageLabel(active.stage))}
+            </span>
+            {active.roundName !== active.name && (
+              <span className={styles.round}>{active.roundName}</span>
+            )}
+          </div>
+          <div className={styles.poolMeta}>
+            {active.publishedAt && (
+              <p>
+                {tr("Released")} ·{" "}
+                <time dateTime={active.publishedAt.toISOString()}>
+                  {new Intl.DateTimeFormat(tr.locale, {
+                    timeZone: "UTC",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  }).format(active.publishedAt)}
+                </time>
+              </p>
+            )}
+            <PublicMappoolLinks
+              showcaseVodUrl={active.showcaseVodUrl}
+              mappackUrl={active.mappackUrl}
+            />
+            <MappoolSpreadsheetDownload
+              key={active.id}
+              slug={slug}
+              pool={active}
+            />
+            <Link
+              className={styles.poolLink}
+              href={mappoolViewHref(
+                publicMappoolHref(slug, activeReference),
+                view,
+              )}
+              prefetch={false}
+              onNavigate={(event) => {
+                event.preventDefault();
+                selectMappool(activeReference, view);
+              }}
+              aria-label={`${tr("Mappool")}: ${active.name} ↗`}
+              title={`${tr("Mappool")}: ${active.name}`}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M14 3h7v7m0-7L11 13M10 5H4v15h15v-6" />
+              </svg>
+            </Link>
+          </div>
+        </header>
+        <section
+          id={`${id}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${id}-${active.id}`}
+        >
+          <MappoolBrowser
             key={active.id}
             slug={slug}
             pool={active}
+            focusEntryId={focusedEntryId}
+            openReviewInitially={focusedEntryId ? deepLink?.comment : undefined}
+            replays={replays}
+            reviewViewer={reviewViewer}
+            reviewSummaries={reviewSummaries}
           />
-          <Link
-            className={styles.poolLink}
-            href={mappoolViewHref(
-              publicMappoolHref(slug, activeReference),
-              view,
-            )}
-            prefetch={false}
-            onNavigate={(event) => {
-              event.preventDefault();
-              selectMappool(activeReference, view);
-            }}
-            aria-label={`${tr("Mappool")}: ${active.name} ↗`}
-            title={`${tr("Mappool")}: ${active.name}`}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M14 3h7v7m0-7L11 13M10 5H4v15h15v-6" />
-            </svg>
-          </Link>
-        </div>
-      </header>
-      {pools.length > 1 ? (
-        <WorkspaceTabs
-          id={id}
-          label={tr("Mappools")}
-          appearance="line"
-          value={active.id}
-          onChange={(poolId) =>
-            selectMappool(references.referenceFor(poolId), view)
-          }
-          items={pools.map((pool) => ({
-            value: pool.id,
-            label: `${poolLabel(pool)} · ${pool.entries.length}`,
-            literal: true,
-          }))}
-        />
-      ) : (
-        <h2 id={`${id}-name`} className={styles.singleName}>
-          {active.name}
-        </h2>
-      )}
-      <section
-        id={`${id}-panel`}
-        role={pools.length > 1 ? "tabpanel" : undefined}
-        aria-labelledby={pools.length > 1 ? `${id}-${active.id}` : `${id}-name`}
-      >
-        <MappoolBrowser
-          key={active.id}
-          slug={slug}
-          pool={active}
-          poolReference={activeReference}
-          focusEntryId={focusedEntryId}
-          openReviewInitially={focusedEntryId ? deepLink?.comment : undefined}
-          replays={replays}
-          reviewViewer={reviewViewer}
-          reviewSummaries={reviewSummaries}
-        />
-      </section>
-    </div>
+        </section>
+      </div>
+    </>
   );
 }

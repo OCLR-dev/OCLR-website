@@ -62,7 +62,7 @@ test(`legacy S5 links work without a provider lookup (${locale}, ${theme})`, asy
     path: info.outputPath(`s5-${theme}.png`),
     fullPage: true,
   });
-  await page.locator(".map-view-control button").nth(1).click();
+  await page.locator(".mappool-view-toggle button").nth(1).click();
   await checkLinks();
   await expect(page.locator("#map-DT4")).toContainText("#2720295");
   await page.getByRole("searchbox").fill("2933979");

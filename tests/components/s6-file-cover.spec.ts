@@ -32,7 +32,7 @@ test("a reviewed alternative loads across views without changing the original ma
   await expect(
     card.getByRole("link", { name: /Open on osu!/ }),
   ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/659750");
-  await page.locator(".map-view-control button").nth(1).click();
+  await page.locator(".mappool-view-toggle button").nth(1).click();
   await expect(image).toHaveAttribute(
     "src",
     "/api/osu-images/cover/743685",
@@ -124,7 +124,7 @@ for (const entry of [
       );
       await expect(page.locator(`#map-${entry.slot}`)).toContainText("HP 5.5");
     }
-    await page.locator(".map-view-control button").nth(1).click();
+    await page.locator(".mappool-view-toggle button").nth(1).click();
     await expect(image).toHaveAttribute(
       "src",
       new RegExp(`/archive/beatmaps/${entry.bid}/cover\\.jpg$`),

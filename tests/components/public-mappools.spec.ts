@@ -685,7 +685,7 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
         fullPage: true,
       });
       await toggle.uncheck();
-      await page.locator(".map-view-control button").nth(1).click();
+      await page.locator(".mappool-view-toggle button").nth(1).click();
       await expect(page.locator(".mappool-sheet")).toHaveCount(1);
       await expect(
         page.locator(".mappool-sheet tbody[data-category]"),
@@ -702,9 +702,10 @@ test("single pool and duplicate authored names retain context", async ({
   page,
 }) => {
   await page.goto("/public-mappools?single");
-  await expect(page.getByRole("tablist")).toHaveCount(1);
+  const singlePool = page.getByRole("tablist", { name: "Mappools" });
+  await expect(singlePool.getByRole("tab")).toHaveCount(1);
   await expect(
-    page.getByRole("heading", { name: "Exhibition 1", exact: true }),
+    singlePool.getByRole("tab", { name: "Exhibition 1", exact: true }),
   ).toBeVisible();
   await page.goto("/public-mappools?duplicates");
   const pools = page.getByRole("tablist").first();
