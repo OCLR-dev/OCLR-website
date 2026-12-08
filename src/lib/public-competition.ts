@@ -26,6 +26,7 @@ import { remoteMode } from "./data-source";
 import { fixtureHasApprovedResult } from "./fixture-result-status";
 import { fixtureStatusAt } from "./fixture-status";
 import { frontendResource } from "./frontend-resource";
+import { publicStreamerChannel } from "./streamer-channels";
 import {
   matchGameSchema,
   matchSourceSchema,
@@ -398,6 +399,9 @@ async function databasePublicCompetition(
           : null;
       const referees = refereesByFixture.get(id)?.map(({ name }) => name);
       const streamer = streamerByFixture.get(id);
+      const streamerUrl = streamer
+        ? publicStreamerChannel(slug, streamer.osuId)
+        : undefined;
       const projected: PublicFixture = {
         pool:
           row.publicPoolId && row.publicPoolName
@@ -424,7 +428,8 @@ async function databasePublicCompetition(
         ),
         result,
         ...(referees?.length ? { referees } : {}),
-        ...(streamer ? { streamer } : {}),
+        ...(streamer ? { streamer: streamer.name } : {}),
+        ...(streamerUrl ? { streamerUrl } : {}),
         updatedAt: (row.resultPublishedAt ?? f.updatedAt).toISOString(),
       };
       visiting.delete(id);

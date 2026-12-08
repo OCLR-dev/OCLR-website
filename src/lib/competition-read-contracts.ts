@@ -1,6 +1,7 @@
 import { fixtureStatuses } from "./fixture-status";
 import { z } from "zod";
 import { matchVodUrl } from "./match-vod";
+import { httpsLinkUrl } from "./https-link";
 
 const text = z.string();
 const number = z.number();
@@ -101,6 +102,7 @@ const publicFixture = z.strictObject({
   result: z.union([z.null(), publicMatchResult]),
   referees: z.array(text).optional(),
   streamer: text.optional(),
+  streamerUrl: httpsLinkUrl.optional(),
   updatedAt: text,
 });
 export const publicCompetitionReadContract = z.union([

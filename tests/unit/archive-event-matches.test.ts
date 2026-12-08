@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   archiveEventMatches,
   archiveScheduleGroups,
@@ -11,9 +11,51 @@ import {
 } from "../../src/lib/historical-archive";
 import { historicalArchive } from "../fixtures/historical-archive";
 
+vi.mock("../../src/data/streamer-channels.json", () => ({
+  default: {
+    live: {},
+    archive: {
+      "history-test": {
+        one: {
+          streamer: "Historical Streamer",
+          url: "https://stream.example.test/123",
+        },
+        alternative: {
+          streamer: "Historical Streamer",
+          url: "javascript:alert(1)",
+        },
+      },
+    },
+  },
+}));
+
 const href = (section: string, id?: string) =>
   `/tournaments/history/${section}/${id}`;
 describe("historical schedule adapter", () => {
+  it("links only the archived match and streamer with a reviewed HTTPS room", () => {
+    const [recorded, alternative] = historicalArchive.matches;
+    const streamer = "Historical Streamer";
+    const [matched, changed, unrelated, unsafe] = archiveEventMatches(
+      historicalArchive,
+      [
+        { ...recorded, streamer },
+        { ...recorded, streamer: "Another Streamer" },
+        { ...recorded, id: "other-match", streamer },
+        { ...alternative, streamer },
+      ],
+      href,
+      "Asia/Shanghai",
+      "en",
+    );
+    expect(matched).toMatchObject({
+      streamer,
+      streamerUrl: "https://stream.example.test/123",
+    });
+    expect(changed.streamerUrl).toBeUndefined();
+    expect(unrelated.streamerUrl).toBeUndefined();
+    expect(unsafe.streamerUrl).toBeUndefined();
+  });
+
   for (const season of [7, 8, 9, 10])
     it(`preserves S${season} published evidence`, () => {
       const archive = historicalArchiveSchema.parse(

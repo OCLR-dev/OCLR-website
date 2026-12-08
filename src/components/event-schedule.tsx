@@ -640,7 +640,19 @@ export function EventSchedule({
                         )}
                       </td>
                       <td>{m.referee ?? "—"}</td>
-                      <td>{m.streamer ?? "—"}</td>
+                      <td>
+                        {m.streamer && m.streamerUrl ? (
+                          <a
+                            href={m.streamerUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {m.streamer}
+                          </a>
+                        ) : (
+                          (m.streamer ?? "—")
+                        )}
+                      </td>
                     </tr>
                   );
                 })
