@@ -9,6 +9,7 @@ import { chatRequestBlockReason } from "@/lib/chat-request-filter";
 import { chatAnswer, chatScopeReply, chatTextReply } from "@/lib/chat-answer";
 import { createChatTrace, safeChatError } from "@/lib/chat-trace";
 import { chatWrite } from "@/lib/chat-write-contract";
+import { searchChatWeb, webSearchQuery } from "@/lib/chat-web-search";
 import { chatEvidence } from "@/lib/chat-sources";
 import { selfPlayerRequest } from "@/lib/chat-player-profile";
 import { DeveloperApiError, DeveloperApiLimiter } from "@/lib/developer-api";
@@ -43,7 +44,9 @@ export async function POST(request: Request) {
         { status: 400, headers },
       );
     }
-    const { edition, locale, questions } = input.data;
+    const { edition, locale } = input.data;
+    const searchQuery = webSearchQuery(input.data.questions.at(-1)!);
+    const questions = input.data.questions.map((q) => webSearchQuery(q) ?? q);
     trace("request_validated", undefined, {
       locale,
       questionCount: questions.length,
@@ -149,14 +152,39 @@ export async function POST(request: Request) {
         evidence.sources.map(({ title, url }) => ({ title: tr(title), url })),
       );
     }
+    const webTarget = evidence.webTarget ?? searchQuery;
+    let webSearch;
+    if (
+      webTarget &&
+      !evidence.greeting &&
+      !evidence.selfRequest &&
+      !evidence.draftRecommendation &&
+      !evidence.draftFollowup &&
+      (!evidence.officialProfile || evidence.webTarget)
+    ) {
+      stage = "web_search";
+      const search = await searchChatWeb(
+        webTarget,
+        request.signal,
+        config.proxyURL,
+      );
+      trace("web_search", search.httpStatus, {
+        target: typeof webTarget === "string" ? "sites" : webTarget.kind,
+        outcome: search.status,
+        sourceCount: search.sources.length,
+      });
+      if (searchQuery || search.status === "ok") webSearch = search;
+    }
     const evidenceKind = evidence.greeting
       ? "greeting"
-      : evidence.sources.length
-        ? "published"
-        : "none";
+      : webSearch?.sources.length
+        ? "web"
+        : evidence.sources.length
+          ? "published"
+          : "none";
     trace("evidence_ready", undefined, {
       edition,
-      sourceCount: evidence.sources.length,
+      sourceCount: evidence.sources.length + (webSearch?.sources.length ?? 0),
       retrievalMs: Math.round(performance.now() - retrievalStarted),
       route: "model",
       evidenceKind,
@@ -176,6 +204,7 @@ export async function POST(request: Request) {
       maxOutputTokens: settings.maxOutputTokens,
       config,
       evidence,
+      webSearch,
       locale,
       question,
       previousTurns,

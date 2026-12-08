@@ -765,7 +765,22 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
       });
       return completion("A public OCLR player.");
     });
-    vi.stubGlobal("fetch", upstream);
+    const lookups: string[] = [];
+    vi.stubEnv("OSU_CLIENT_ID", "42");
+    vi.stubEnv("OSU_CLIENT_SECRET", "synthetic-osu-secret");
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      if (url === "https://osu.ppy.sh/oauth/token")
+        return Response.json({
+          access_token: "synthetic-public-token",
+          token_type: "Bearer",
+          expires_in: 3600,
+        });
+      if (url.startsWith("https://osu.ppy.sh/api/v2/users/@")) {
+        lookups.push(decodeURIComponent(url.split("@")[1].split("/")[0]));
+        return Response.json({}, { status: 404 });
+      }
+      return upstream(url, init);
+    });
     for (const query of [question, path, ...alias.questions]) {
       expect((await chatEvidence(cup, query, "")).sources).toEqual([
         expect.objectContaining({ url: path, title: player.username }),
@@ -778,6 +793,12 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
     ]) {
       expect((await chatEvidence(cup, query, "")).sources).toEqual([]);
     }
+    expect(lookups).toEqual([
+      player.username,
+      alias.name,
+      applicant.username,
+      alias.privateName,
+    ]);
     expect(upstream).not.toHaveBeenCalled();
     context.token = (await createSession(player.osuId)).token;
     const response = await ask([question, "是的"], { edition: cup });
@@ -795,6 +816,85 @@ describe.skipIf(!testUrl)("authenticated tournament assistant", () => {
     });
   });
 
+  it("automatically enriches a named player and BID with the matching official pages", async () => {
+    const reader = { osuId: 1425327, username: "Web test" };
+    await db().insert(users).values(reader);
+    context.token = (await createSession(reader.osuId)).token;
+    await seedEditions([season(slug, "Web lookup")]);
+    vi.stubEnv("OSU_CLIENT_ID", "42");
+    vi.stubEnv("OSU_CLIENT_SECRET", "synthetic-osu-secret");
+    vi.stubEnv("OCLR_CHAT_TAVILY_API_KEY", "synthetic-search");
+    const pages: string[] = [];
+    const prompts: {
+      evidence: { text: string; kind?: string; source: number }[];
+    }[] = [];
+    const id = 918344;
+    await db().delete(userProfileCache).where(eq(userProfileCache.osuId, id));
+    const officialUser = { id, username: "SampleWeb", statistics: { pp: 789 } };
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (url === "https://osu.ppy.sh/oauth/token")
+        return Response.json({
+          access_token: "synthetic-public-token",
+          token_type: "Bearer",
+          expires_in: 3600,
+        });
+      if (
+        url === "https://osu.ppy.sh/api/v2/users/@SampleWeb/osu" ||
+        url === "https://osu.ppy.sh/api/v2/users/918344/osu?key=id"
+      )
+        return Response.json(officialUser);
+      if (url === "https://osu.ppy.sh/api/v2/beatmaps/916533")
+        return Response.json({
+          id: 916533,
+          beatmapset_id: 913333,
+          beatmapset: { title: "Song", creator: "Mapper", artist: "Artist" },
+          version: "Hard",
+          total_length: 120,
+          difficulty_rating: 4,
+          bpm: 183,
+          mode: "osu",
+        });
+      if (url === "https://api.tavily.com/extract") {
+        const body = JSON.parse(String(init.body));
+        pages.push(body.urls[0]);
+        expect(String(init.body)).not.toContain("history marker");
+        expect(new Headers(init.headers).get("Authorization")).toBe(
+          "Bearer synthetic-search",
+        );
+        return Response.json({
+          results: [{ url: body.urls[0], raw_content: "Web supplement" }],
+        });
+      }
+      expect(url).toBe("https://provider.example/v1/chat/completions");
+      const prompt = JSON.parse(
+        JSON.parse(String(init.body)).messages.at(-1).content,
+      );
+      prompts.push(prompt);
+      return completion("Answer [1][2]");
+    });
+    try {
+      const userReply = await (
+        await ask(["history marker", "查詢玩家SampleWeb"])
+      ).text();
+      const mapReply = await (await ask(["BID 916533 的 BPM 是多少？"])).text();
+      expect(pages).toEqual([
+        "https://osu.ppy.sh/users/918344",
+        "https://osu.ppy.sh/beatmapsets/913333",
+      ]);
+      expect(userReply).toContain(pages[0]);
+      expect(mapReply).toContain(pages[1]);
+      expect(JSON.parse(prompts[0].evidence[0].text).statistics.pp).toBe(789);
+      expect(JSON.parse(prompts[1].evidence[0].text).bpm).toBe(183);
+      for (const prompt of prompts)
+        expect(prompt.evidence[1]).toMatchObject({
+          kind: "web",
+          text: "Web supplement",
+          source: 2,
+        });
+    } finally {
+      vi.stubEnv("OCLR_CHAT_TAVILY_API_KEY", "");
+    }
+  });
   it("forwards standalone greetings to the model without retrieving season facts", async () => {
     const user = { osuId: 1425098, username: "Greeting test" };
     await db().insert(users).values(user);
