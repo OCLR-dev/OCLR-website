@@ -30,12 +30,16 @@ export async function readLatestIrcConnection(
       .limit(1)
   )[0];
 }
-/** Called under the shared referee write lock by authorized fixture services. */
-export async function refereeIrcRoomId(reader: Reader, fixtureId: string) {
-  const connection = await readLatestIrcConnection(reader, fixtureId);
+export function savedIrcRoomId(
+  connection?: Pick<typeof connections.$inferSelect, "status" | "roomId">,
+) {
   return connection && connection.status !== "revoked" && connection.roomId > 0
     ? connection.roomId
     : null;
+}
+/** Called under the shared referee write lock by authorized fixture services. */
+export async function refereeIrcRoomId(reader: Reader, fixtureId: string) {
+  return savedIrcRoomId(await readLatestIrcConnection(reader, fixtureId));
 }
 /** Derive expiry on saved-only reads even when the desktop never polls again. */
 export function observedIrcCommandStatus(

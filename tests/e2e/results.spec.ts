@@ -29,6 +29,10 @@ test.describe("private referee review and Admin publication", () => {
     // Inclusion requires a substantive review explanation, while ordinary games do not.
     const source = structuredClone(seed.source);
     source.games[0].scores[0].team = null;
+    // This FM game is eligible for the explicit batch action.
+    source.games[1].scores.forEach((score, slot) => {
+      score.mods = [slot % 2 ? "HR" : "HD"];
+    });
     source.fingerprint = createHash("sha256")
       .update(JSON.stringify(source.games))
       .digest("hex");

@@ -1,6 +1,7 @@
 {
   "batch_row_error": "Row {row}: {error}",
   "m0016d5aa7406": "Sort ",
+  "m0092292067bd": "Reset to MP auto-detected mods",
   "m010ba54c338a": "Copy beatmap ID",
   "m01734f4123dc": "in_progress",
   "m01963f122717": "No rating data",
@@ -252,6 +253,7 @@
   "m6969c765fff3": "Group {name}",
   "m69728f1dbfbd": "This message request has already been used.",
   "m69a6fb311fc4": "No mappools recorded.",
+  "m69cc84f82221": "Select mods",
   "m6aef76c6cb35": "scheduled",
   "m6b36feae636d": "Checking history…",
   "m6b9f0ba90a37": "Message not found.",
@@ -541,6 +543,7 @@
   "md9e246bdf2e4": "Mod ratings",
   "mda00fa968bd8": "Confirm delete",
   "mdac1875370ad": "Use the first page collection version to request later pages.",
+  "mdaee7606b339": "Reset",
   "mdb77c87c9afb": "No official beatmap selected yet.",
   "mdc58d8b7248f": "New API token",
   "mdc937b598926": "None",
