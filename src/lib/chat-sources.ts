@@ -2,6 +2,8 @@ import {
   officialProfileTarget,
   officialProfileSource,
 } from "./chat-osu-profile";
+import { officialBeatmap } from "./chat-osu-beatmap";
+import type { WebTarget } from "./chat-web-search";
 import { draftFollowupEvidence } from "./chat-draft-followup";
 import { chatAnalysisIntent } from "./chat-analysis-intent";
 import { chatTechnicalAnalysis } from "./chat-technical-analysis";
@@ -62,6 +64,7 @@ type ChatEvidence = {
   draftFollowup?: true;
   draftRecommendation?: true;
   playerProfile?: true;
+  webTarget?: WebTarget;
   officialProfile?: "available" | "unavailable";
   selfRequest?: NonNullable<ReturnType<typeof selfPlayerRequest>>;
   playerDirectory?: true;
@@ -208,6 +211,28 @@ export async function chatEvidence(
         : [],
     };
   }
+  const map =
+    !scope && !selfRequest && (await officialBeatmap(question, previous));
+  if (map) {
+    signal?.throwIfAborted();
+    const local =
+      map.source && !/OCLR|[圖图]池|[賽赛]季|比[賽赛]/i.test(question)
+        ? { edition: selected.name, sources: [] }
+        : await seasonEvidence(
+            selected,
+            question,
+            previous,
+            previousSearch,
+            now,
+            signal,
+            onEmbeddingFallback,
+          );
+    return {
+      ...local,
+      webTarget: map.target,
+      sources: map.source ? [map.source, ...local.sources] : local.sources,
+    };
+  }
   const official =
     !scope && officialProfileTarget(question, previous, requesterId);
   if (official) {
@@ -229,6 +254,7 @@ export async function chatEvidence(
     return {
       edition: selected.name,
       playerProfile: true,
+      webTarget: result ? { kind: "player", id: result.osuId } : undefined,
       officialProfile: result ? "available" : "unavailable",
       sources: [result?.source ?? null, saved].filter(
         (s): s is ChatSource => s !== null,
