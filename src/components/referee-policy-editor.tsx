@@ -12,6 +12,7 @@ import {
   type RefereeCommandPolicy,
 } from "@/lib/referee-commands";
 import {
+  defaultRefereeCommandValues,
   standardRefereeCategoryMods,
   s11RefereeSteps,
   type RefereeDefaults,
@@ -55,7 +56,7 @@ export function RefereePolicyEditor({
     initialBanRules?.repeatExceptions ?? [],
   );
   const [roomSize, setRoomSize] = useState(
-    policy?.commands?.roomSize.toString() ?? "",
+    String(initialCommands?.roomSize ?? defaultRefereeCommandValues.roomSize),
   );
   const standardMods = standardRefereeCategoryMods();
   const hasCustomMods = Boolean(
@@ -77,7 +78,9 @@ export function RefereePolicyEditor({
     banSeconds: initialCommands?.banSeconds?.toString() ?? "",
     pickSeconds: initialCommands?.pickSeconds?.toString() ?? "",
     prepareSeconds: initialCommands?.prepareSeconds?.toString() ?? "",
-    startSeconds: initialCommands?.startSeconds?.toString() ?? "",
+    startSeconds: initialCommands
+      ? (initialCommands.startSeconds?.toString() ?? "")
+      : String(defaultRefereeCommandValues.startSeconds),
   });
   const [maxReplays, setMaxReplays] = useState(
     policy?.maxReplaysPerMap?.toString() ?? "",
