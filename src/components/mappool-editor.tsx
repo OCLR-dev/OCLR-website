@@ -3032,6 +3032,19 @@ function MappoolEditorContent({
                 roundName={round?.name ?? pool.name}
                 entries={poolEntries}
                 active={activeTask === "workbench"}
+                slotBackups={
+                  slotBackups
+                    ? {
+                        writable: Boolean(
+                          slotBackups.writable && editable && !readOnly,
+                        ),
+                        beatmapIds: backupIds,
+                      }
+                    : undefined
+                }
+                onSlotBackupsChange={(slotKey, ids) =>
+                  handleSlotBackupsChange(pool.version, slotKey, ids)
+                }
                 onFeedback={setFeedback}
               />
             </div>

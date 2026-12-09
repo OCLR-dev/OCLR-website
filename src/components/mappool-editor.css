@@ -1444,6 +1444,109 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   font-weight: 750;
 }
 
+.mappool-wb-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.mappool-wb-dest-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 0.54rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  gap: 2px;
+}
+
+.themed-site.private-site
+  .mappool-workbench-import
+  button.mappool-wb-dest-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  height: 26px;
+  padding: 0 0.62rem;
+  border-radius: 0.42rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--site-secondary-text, var(--site-muted));
+  font-size: 0.74rem;
+  font-weight: 750;
+  box-shadow: none;
+  transform: none;
+  white-space: nowrap;
+}
+
+.themed-site.private-site
+  .mappool-workbench-import
+  button.mappool-wb-dest-btn:hover:not(:disabled) {
+  background: var(--site-raised);
+  color: var(--site-foreground);
+  transform: none;
+}
+
+.themed-site.private-site
+  .mappool-workbench-import
+  button.mappool-wb-dest-btn[aria-pressed="true"] {
+  background: var(--site-primary, var(--site-accent));
+  border-color: var(--site-primary, var(--site-accent));
+  color: var(--site-on-primary, #ffffff);
+}
+
+.mappool-wb-backup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.52rem 0.72rem;
+  border-radius: 0.58rem;
+  border: 1px solid color-mix(in srgb, var(--site-accent) 30%, var(--site-border));
+  background: var(--site-tint);
+}
+
+.mappool-wb-backup-slot-field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.mappool-wb-backup-slot-field > span {
+  font-size: 0.76rem;
+  font-weight: 750;
+  color: var(--site-foreground);
+  white-space: nowrap;
+}
+
+.mappool-wb-backup-slot-field select {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 24rem;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 1.9rem 0 0.55rem;
+  border-radius: 0.46rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.mappool-wb-backup-hint {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.mappool-wb-backup-error {
+  margin: 0.5rem 0.95rem 0;
+}
+
 .mappool-wb-mod-bar {
   display: flex;
   flex-wrap: wrap;

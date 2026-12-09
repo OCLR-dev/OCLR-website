@@ -20,6 +20,9 @@ import { MappoolReplayDialog } from "../../src/components/mappool-replay-dialog"
 import { MappoolReplayPlayer } from "../../src/components/mappool-replay-player";
 import { MappoolReplays } from "../../src/components/mappool-replays";
 import {
+  MappoolWorkbenchImport,
+  buildPoolBackupSlots,
+  buildWorkbenchBackupImportPlan,
   buildWorkbenchImportPlan,
   filterWorkbenchCandidates,
 } from "../../src/components/mappool-workbench-import";
@@ -1218,5 +1221,163 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
       version: 0,
     });
     expect(resolved["e-none"]).toEqual({ tags: [], version: 0 });
+  });
+
+  it("builds pool backup slot options and plans deduplicated workbench backup imports", () => {
+    const poolEntries = baseData.entries.filter((e) => e.poolId === "p-gs-1");
+    const slots = buildPoolBackupSlots(
+      {
+        id: "p-gs-1",
+        plannedSlotCounts: { NM: 3, HD: 0, HR: 1, DT: 1, FM: 0, TB: 1 },
+      },
+      poolEntries,
+    );
+    expect(slots.map((slot) => slot.label)).toEqual([
+      "NM1",
+      "NM2",
+      "NM3",
+      "HD3",
+      "HR1",
+      "DT1",
+      "TB",
+    ]);
+    expect(slots[0].beatmapId).toBe(4821034);
+    expect(slots[1].beatmapId).toBeNull();
+    expect(slots[1].title).toBeNull();
+
+    const candidates: SelectionWorkspace["candidates"] = [
+      {
+        id: "c-official",
+        beatmapId: 4821034,
+        category: "NM",
+        roundIds: ["r-gs"],
+        skillsetTags: [],
+        skillsetVersion: 1,
+        metadata: baseData.entries[0].metadata,
+        metadataFetchedAt: now,
+        authorId: 1,
+        authorName: "Staff",
+        createdAt: now,
+        commentCount: 0,
+      },
+      {
+        id: "c-already-backup",
+        beatmapId: 5000010,
+        category: "NM",
+        roundIds: ["r-gs"],
+        skillsetTags: [],
+        skillsetVersion: 1,
+        metadata: baseData.entries[0].metadata,
+        metadataFetchedAt: now,
+        authorId: 1,
+        authorName: "Staff",
+        createdAt: now,
+        commentCount: 0,
+      },
+      {
+        id: "c-fresh-1",
+        beatmapId: 5000011,
+        category: "NM",
+        roundIds: ["r-gs"],
+        skillsetTags: [],
+        skillsetVersion: 1,
+        metadata: baseData.entries[0].metadata,
+        metadataFetchedAt: now,
+        authorId: 1,
+        authorName: "Staff",
+        createdAt: now,
+        commentCount: 0,
+      },
+      {
+        id: "c-fresh-dup",
+        beatmapId: 5000011,
+        category: "unassigned",
+        roundIds: ["r-gs"],
+        skillsetTags: [],
+        skillsetVersion: 1,
+        metadata: baseData.entries[0].metadata,
+        metadataFetchedAt: now,
+        authorId: 1,
+        authorName: "Staff",
+        createdAt: now,
+        commentCount: 0,
+      },
+      {
+        id: "c-fresh-2",
+        beatmapId: 5000012,
+        category: "DT",
+        roundIds: ["r-gs"],
+        skillsetTags: [],
+        skillsetVersion: 1,
+        metadata: baseData.entries[0].metadata,
+        metadataFetchedAt: now,
+        authorId: 1,
+        authorName: "Staff",
+        createdAt: now,
+        commentCount: 0,
+      },
+    ];
+
+    const filtered = filterWorkbenchCandidates(candidates, {
+      mod: "all",
+      stageFilter: "all",
+      search: "",
+      hideExisting: true,
+      existingBeatmaps: new Map([[4821034, "NM1"]]),
+      existingBackupIds: new Set([5000010]),
+    });
+    expect(filtered.visible.map((c) => c.id)).toEqual([
+      "c-fresh-1",
+      "c-fresh-dup",
+      "c-fresh-2",
+    ]);
+
+    const backupPlan = buildWorkbenchBackupImportPlan(
+      ["c-official", "c-already-backup", "c-fresh-1", "c-fresh-dup", "c-fresh-2"],
+      candidates,
+      slots[0],
+      [5000010],
+    );
+    expect(backupPlan.beatmapIds).toEqual([5000011, 5000012]);
+    expect(backupPlan.candidateIds).toEqual(["c-fresh-1", "c-fresh-2"]);
+    expect(
+      buildWorkbenchBackupImportPlan(["c-fresh-1"], candidates, null, [])
+        .beatmapIds,
+    ).toEqual([]);
+
+    const writableHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolWorkbenchImport
+          slug="s11"
+          url="/api/admin/tournaments/s11/mappools"
+          pool={baseData.pools[0]}
+          roundName="Group Stage"
+          entries={baseData.entries}
+          active
+          slotBackups={{ writable: true, beatmapIds: {} }}
+          onFeedback={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(writableHtml).toContain('aria-label="Import destination"');
+    expect(writableHtml).toContain("Import to pool");
+    expect(writableHtml).toContain("Import to backups");
+
+    const readOnlyHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolWorkbenchImport
+          slug="s11"
+          url="/api/admin/tournaments/s11/mappools"
+          pool={baseData.pools[0]}
+          roundName="Group Stage"
+          entries={baseData.entries}
+          active
+          slotBackups={{ writable: false, beatmapIds: {} }}
+          onFeedback={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(readOnlyHtml).not.toContain('aria-label="Import destination"');
+    expect(readOnlyHtml).not.toContain("Import to backups");
   });
 });

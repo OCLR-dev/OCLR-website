@@ -8,6 +8,8 @@ import {
   formatBeatmapNumber,
   mappoolBatchSelectionLimit,
   mappoolSlotOrder,
+  plannedSlotCount,
+  slotDiscussionKey,
   slotLabel,
   type MappoolCategory,
 } from "@/lib/mappool-model";
@@ -21,13 +23,26 @@ import {
 import type { SelectionWorkspace } from "@/lib/mappool-workbench-reads";
 import { BeatmapCover } from "./beatmap-cover";
 import { ConfirmMutation } from "./confirm-mutation";
+import { Spinner } from "./spinner";
 import { ReadOnlyFields } from "./staff-read-only";
+import { usePendingRefresh } from "./use-pending-refresh";
 
 type Pool = MappoolWorkspace["pools"][number];
 type Entry = MappoolWorkspace["entries"][number];
 type Candidate = SelectionWorkspace["candidates"][number];
 export type WorkbenchModFilter = CandidateCategory | "all";
 export type WorkbenchStageFilter = "all" | "none" | string;
+export type WorkbenchImportDestination = "pool" | "backup";
+export type PoolBackupSlotOption = {
+  key: string;
+  category: MappoolCategory;
+  position: number;
+  label: string;
+  beatmapId: number | null;
+  title: string | null;
+};
+
+const BACKUP_BATCH_LIMIT = 20;
 
 const modFilterOrder: readonly WorkbenchModFilter[] = [
   "all",
@@ -43,12 +58,14 @@ export function filterWorkbenchCandidates(
     search,
     hideExisting,
     existingBeatmaps,
+    existingBackupIds,
   }: {
     mod: WorkbenchModFilter;
     stageFilter: WorkbenchStageFilter;
     search: string;
     hideExisting: boolean;
     existingBeatmaps: ReadonlyMap<number, string>;
+    existingBackupIds?: ReadonlySet<number>;
   },
 ) {
   const query = search.trim().toLowerCase();
@@ -60,7 +77,12 @@ export function filterWorkbenchCandidates(
       !candidate.roundIds.includes(stageFilter)
     )
       return false;
-    if (hideExisting && existingBeatmaps.has(candidate.beatmapId)) return false;
+    if (
+      hideExisting &&
+      (existingBeatmaps.has(candidate.beatmapId) ||
+        existingBackupIds?.has(candidate.beatmapId))
+    )
+      return false;
     if (!query) return true;
     return (
       candidate.metadata.title.toLowerCase().includes(query) ||
@@ -144,6 +166,66 @@ export function buildWorkbenchImportPlan(
   return { assignments, text: rows.join("\n") };
 }
 
+export function buildPoolBackupSlots(
+  pool: Pick<Pool, "id" | "plannedSlotCounts">,
+  entries: readonly Pick<
+    Entry,
+    "category" | "position" | "beatmapId" | "metadata"
+  >[],
+): PoolBackupSlotOption[] {
+  const slots: PoolBackupSlotOption[] = [];
+  for (const category of mappoolSlotOrder) {
+    const categoryEntries = entries.filter(
+      (entry) => entry.category === category,
+    );
+    const entryByPosition = new Map(
+      categoryEntries.map((entry) => [entry.position, entry]),
+    );
+    const planned = plannedSlotCount(pool.plannedSlotCounts, category);
+    const positions = new Set<number>(entryByPosition.keys());
+    for (let position = 1; position <= planned; position++) {
+      positions.add(position);
+    }
+    for (const position of [...positions].sort((a, b) => a - b)) {
+      const entry = entryByPosition.get(position);
+      slots.push({
+        key: slotDiscussionKey(pool.id, category, position),
+        category,
+        position,
+        label: slotLabel(category, position),
+        beatmapId: entry?.beatmapId ?? null,
+        title: entry?.metadata.title ?? null,
+      });
+    }
+  }
+  return slots;
+}
+
+export function buildWorkbenchBackupImportPlan(
+  selectedIds: readonly string[],
+  candidates: readonly Candidate[],
+  targetSlot: Pick<PoolBackupSlotOption, "beatmapId"> | null,
+  existingBackupIds: readonly number[],
+) {
+  if (!targetSlot) {
+    return { candidateIds: [] as string[], beatmapIds: [] as number[] };
+  }
+  const blocked = new Set<number>(existingBackupIds);
+  if (targetSlot.beatmapId !== null) blocked.add(targetSlot.beatmapId);
+  const candidateById = new Map(candidates.map((c) => [c.id, c]));
+  const candidateIds: string[] = [];
+  const beatmapIds: number[] = [];
+
+  for (const id of selectedIds.slice(0, mappoolBatchSelectionLimit)) {
+    const candidate = candidateById.get(id);
+    if (!candidate || blocked.has(candidate.beatmapId)) continue;
+    blocked.add(candidate.beatmapId);
+    candidateIds.push(candidate.id);
+    beatmapIds.push(candidate.beatmapId);
+  }
+  return { candidateIds, beatmapIds };
+}
+
 function candidatePrimaryDisplay(candidate: Candidate) {
   const { metadata, category, beatmapId } = candidate;
   const input = {
@@ -167,6 +249,8 @@ export function MappoolWorkbenchImport({
   roundName,
   entries,
   active,
+  slotBackups,
+  onSlotBackupsChange,
   onFeedback,
 }: {
   slug: string;
@@ -175,9 +259,15 @@ export function MappoolWorkbenchImport({
   roundName: string;
   entries: Entry[];
   active: boolean;
+  slotBackups?: {
+    writable: boolean;
+    beatmapIds: Record<string, number[]>;
+  };
+  onSlotBackupsChange?: (slotKey: string, beatmapIds: number[]) => void;
   onFeedback: (message: string, failed?: boolean) => void;
 }) {
   const tr = useAppTranslations();
+  const { refresh } = usePendingRefresh();
   const [workspace, setWorkspace] = useState<SelectionWorkspace | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -191,8 +281,59 @@ export function MappoolWorkbenchImport({
   const [overrides, setOverrides] = useState<Record<string, MappoolCategory>>(
     {},
   );
+  const [importDestination, setImportDestination] =
+    useState<WorkbenchImportDestination>("pool");
+  const [targetBackupSlotKey, setTargetBackupSlotKey] = useState("");
+  const [backupSubmitting, setBackupSubmitting] = useState(false);
+  const [backupError, setBackupError] = useState("");
   const [version, setVersion] = useState(pool.version);
   const requested = useRef(false);
+
+  const canImportBackups = Boolean(slotBackups?.writable);
+  const destination: WorkbenchImportDestination =
+    canImportBackups ? importDestination : "pool";
+
+  const backupSlots = useMemo(
+    () => buildPoolBackupSlots(pool, entries),
+    [pool, entries],
+  );
+
+  const backupSlotsByCategory = useMemo(
+    () =>
+      mappoolSlotOrder
+        .map((category) => ({
+          category,
+          slots: backupSlots.filter((slot) => slot.category === category),
+        }))
+        .filter((group) => group.slots.length > 0),
+    [backupSlots],
+  );
+
+  const targetBackupSlot = useMemo(() => {
+    if (!backupSlots.length) return null;
+    const matched = backupSlots.find(
+      (slot) => slot.key === targetBackupSlotKey,
+    );
+    if (matched) return matched;
+    if (modFilter !== "all" && modFilter !== "unassigned") {
+      const modMatch = backupSlots.find((slot) => slot.category === modFilter);
+      if (modMatch) return modMatch;
+    }
+    return backupSlots[0];
+  }, [backupSlots, targetBackupSlotKey, modFilter]);
+
+  const targetSlotBackupIds = useMemo(
+    () =>
+      targetBackupSlot
+        ? (slotBackups?.beatmapIds[targetBackupSlot.key] ?? [])
+        : [],
+    [targetBackupSlot, slotBackups],
+  );
+
+  const targetSlotBackupSet = useMemo(
+    () => new Set(targetSlotBackupIds),
+    [targetSlotBackupIds],
+  );
 
   if (version !== pool.version) {
     setVersion(pool.version);
@@ -265,6 +406,8 @@ export function MappoolWorkbenchImport({
         search,
         hideExisting,
         existingBeatmaps,
+        existingBackupIds:
+          destination === "backup" ? targetSlotBackupSet : undefined,
       }),
     [
       workspace,
@@ -273,6 +416,8 @@ export function MappoolWorkbenchImport({
       search,
       hideExisting,
       existingBeatmaps,
+      destination,
+      targetSlotBackupSet,
     ],
   );
 
@@ -287,10 +432,40 @@ export function MappoolWorkbenchImport({
     [selectedIds, workspace, entries, overrides],
   );
 
+  const backupPlan = useMemo(
+    () =>
+      buildWorkbenchBackupImportPlan(
+        selectedIds,
+        workspace?.candidates ?? [],
+        targetBackupSlot,
+        targetSlotBackupIds,
+      ),
+    [selectedIds, workspace, targetBackupSlot, targetSlotBackupIds],
+  );
+
+  const backupSelectedSet = useMemo(
+    () => new Set(backupPlan.candidateIds),
+    [backupPlan.candidateIds],
+  );
+
   const selectableVisible = useMemo(
     () =>
-      visible.filter((candidate) => !existingBeatmaps.has(candidate.beatmapId)),
-    [visible, existingBeatmaps],
+      visible.filter((candidate) => {
+        if (destination === "backup") {
+          if (!targetBackupSlot) return false;
+          if (targetSlotBackupSet.has(candidate.beatmapId)) return false;
+          if (targetBackupSlot.beatmapId === candidate.beatmapId) return false;
+          return true;
+        }
+        return !existingBeatmaps.has(candidate.beatmapId);
+      }),
+    [
+      visible,
+      destination,
+      targetBackupSlot,
+      targetSlotBackupSet,
+      existingBeatmaps,
+    ],
   );
 
   const activeStageLabel =
@@ -300,7 +475,81 @@ export function MappoolWorkbenchImport({
         ? tr("No stage assigned")
         : (roundNameById.get(effectiveStageFilter) ?? roundName);
 
-  const assignedCount = plan.assignments.size;
+  const assignedCount =
+    destination === "backup"
+      ? backupPlan.beatmapIds.length
+      : plan.assignments.size;
+
+  async function submitBackupImport() {
+    if (
+      backupSubmitting ||
+      destination !== "backup" ||
+      !targetBackupSlot ||
+      backupPlan.beatmapIds.length === 0
+    ) {
+      return;
+    }
+    setBackupSubmitting(true);
+    setBackupError("");
+    const endpoint = `/api/admin/tournaments/${slug}/mappools/pools/${pool.id}/slots/${targetBackupSlot.category}/${targetBackupSlot.position}/backups`;
+    let totalAdded = 0;
+    let latestBackupIds: number[] | null = null;
+    try {
+      for (
+        let offset = 0;
+        offset < backupPlan.beatmapIds.length;
+        offset += BACKUP_BATCH_LIMIT
+      ) {
+        const chunk = backupPlan.beatmapIds
+          .slice(offset, offset + BACKUP_BATCH_LIMIT)
+          .map(String);
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "add_batch",
+            beatmaps: chunk,
+          }),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(
+            body?.error || "Could not import backup maps to this slot.",
+          );
+        }
+        totalAdded += Number(body?.added ?? chunk.length);
+        if (Array.isArray(body?.backups)) {
+          latestBackupIds = body.backups.map(
+            (item: { beatmapId: number }) => item.beatmapId,
+          );
+        }
+      }
+      if (latestBackupIds) {
+        onSlotBackupsChange?.(targetBackupSlot.key, latestBackupIds);
+      }
+      setSelectedIds([]);
+      onFeedback(
+        tr("Imported {count} backup maps to {slot}.", {
+          count: totalAdded,
+          slot: targetBackupSlot.label,
+        }),
+      );
+      refresh();
+    } catch (err) {
+      if (latestBackupIds) {
+        onSlotBackupsChange?.(targetBackupSlot.key, latestBackupIds);
+        refresh();
+      }
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Could not import backup maps to this slot.";
+      setBackupError(message);
+      onFeedback(tr(message), true);
+    } finally {
+      setBackupSubmitting(false);
+    }
+  }
 
   return (
     <ReadOnlyFields>
@@ -319,16 +568,95 @@ export function MappoolWorkbenchImport({
               </span>
             </div>
             <div className="mappool-wb-top-actions">
+              {canImportBackups && (
+                <div
+                  className="mappool-wb-dest-toggle"
+                  role="group"
+                  aria-label={tr("Import destination")}
+                >
+                  <button
+                    type="button"
+                    className="secondary mappool-wb-dest-btn"
+                    aria-pressed={destination === "pool"}
+                    disabled={backupSubmitting}
+                    onClick={() => {
+                      setImportDestination("pool");
+                      setBackupError("");
+                    }}
+                  >
+                    {tr("Import to pool")}
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary mappool-wb-dest-btn"
+                    aria-pressed={destination === "backup"}
+                    disabled={backupSubmitting}
+                    onClick={() => {
+                      setImportDestination("backup");
+                      setBackupError("");
+                    }}
+                  >
+                    {tr("Import to backups")}
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 className="secondary mappool-wb-small-btn"
-                disabled={loading}
+                disabled={loading || backupSubmitting}
                 onClick={() => void loadWorkspace()}
               >
                 {loading ? tr("Loading…") : tr("Refresh workbench")}
               </button>
             </div>
           </div>
+
+          {destination === "backup" && (
+            <div className="mappool-wb-backup-bar">
+              {backupSlots.length > 0 && targetBackupSlot ? (
+                <>
+                  <label className="mappool-wb-backup-slot-field">
+                    <span>{tr("Target backup slot")}</span>
+                    <select
+                      aria-label={tr("Target backup slot")}
+                      value={targetBackupSlot.key}
+                      disabled={backupSubmitting}
+                      onChange={(event) => {
+                        setTargetBackupSlotKey(event.target.value);
+                        setBackupError("");
+                      }}
+                    >
+                      {backupSlotsByCategory.map((group) => (
+                        <optgroup key={group.category} label={group.category}>
+                          {group.slots.map((slot) => {
+                            const count =
+                              slotBackups?.beatmapIds[slot.key]?.length ?? 0;
+                            const desc = slot.title ?? tr("Pending beatmap");
+                            return (
+                              <option key={slot.key} value={slot.key}>
+                                {`${slot.label} · ${desc}${count > 0 ? ` (${count})` : ""}`}
+                              </option>
+                            );
+                          })}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </label>
+                  <span className="mappool-wb-backup-hint small muted">
+                    {tr("Backups ({count})", {
+                      count: targetSlotBackupIds.length,
+                    })}
+                  </span>
+                </>
+              ) : (
+                <p className="small muted mb-0">
+                  {tr(
+                    "Add or plan a map slot in this pool before importing backups.",
+                  )}
+                </p>
+              )}
+            </div>
+          )}
 
           <div
             className="mappool-wb-mod-bar"
@@ -342,7 +670,23 @@ export function MappoolWorkbenchImport({
                 className="secondary mappool-wb-mod-btn"
                 data-category={category === "all" ? undefined : category}
                 aria-pressed={modFilter === category}
-                onClick={() => setModFilter(category)}
+                onClick={() => {
+                  setModFilter(category);
+                  if (
+                    destination === "backup" &&
+                    category !== "all" &&
+                    category !== "unassigned" &&
+                    targetBackupSlot?.category !== category
+                  ) {
+                    const match = backupSlots.find(
+                      (slot) => slot.category === category,
+                    );
+                    if (match) {
+                      setTargetBackupSlotKey(match.key);
+                      setBackupError("");
+                    }
+                  }
+                }}
               >
                 <span className="mappool-wb-mod-dot" aria-hidden="true" />
                 <span>
@@ -486,14 +830,36 @@ export function MappoolWorkbenchImport({
             <ul className="mappool-wb-candidates">
               {visible.map((candidate) => {
                 const existingSlot = existingBeatmaps.get(candidate.beatmapId);
+                const inTargetBackup =
+                  destination === "backup" &&
+                  targetSlotBackupSet.has(candidate.beatmapId);
+                const isTargetOfficialMap =
+                  destination === "backup" &&
+                  targetBackupSlot?.beatmapId === candidate.beatmapId;
                 const selected = selectedIds.includes(candidate.id);
-                const assigned = plan.assignments.get(candidate.id);
+                const assigned =
+                  destination === "pool"
+                    ? plan.assignments.get(candidate.id)
+                    : undefined;
+                const assignedBackup =
+                  destination === "backup" &&
+                  targetBackupSlot &&
+                  backupSelectedSet.has(candidate.id)
+                    ? targetBackupSlot
+                    : undefined;
                 const targetMod: MappoolCategory =
                   candidate.category === "unassigned"
                     ? (overrides[candidate.id] ?? "NM")
                     : candidate.category;
+                const blockedByDestination =
+                  destination === "backup"
+                    ? !targetBackupSlot ||
+                      inTargetBackup ||
+                      isTargetOfficialMap
+                    : Boolean(existingSlot);
                 const disabled =
-                  Boolean(existingSlot) ||
+                  blockedByDestination ||
+                  backupSubmitting ||
                   (!selected &&
                     selectedIds.length >= mappoolBatchSelectionLimit);
                 const display = candidatePrimaryDisplay(candidate);
@@ -505,8 +871,10 @@ export function MappoolWorkbenchImport({
                   <li
                     key={candidate.id}
                     className="mappool-wb-cand-row"
-                    data-selected={selected ? "true" : undefined}
-                    data-in-pool={existingSlot ? "true" : undefined}
+                    data-selected={
+                      selected && !blockedByDestination ? "true" : undefined
+                    }
+                    data-in-pool={blockedByDestination ? "true" : undefined}
                   >
                     <label className="mappool-wb-check-wrap">
                       <input
@@ -561,6 +929,13 @@ export function MappoolWorkbenchImport({
                         {existingSlot && (
                           <span className="mappool-wb-inpool-badge">
                             {tr("In pool · {slot}", { slot: existingSlot })}
+                          </span>
+                        )}
+                        {inTargetBackup && targetBackupSlot && (
+                          <span className="mappool-wb-inpool-badge">
+                            {tr("In {slot} backups", {
+                              slot: targetBackupSlot.label,
+                            })}
                           </span>
                         )}
                       </div>
@@ -627,7 +1002,8 @@ export function MappoolWorkbenchImport({
                           {formatBeatmapNumber(display.bpm)} {tr("BPM")} ·{" "}
                           {formatBeatmapDuration(display.duration)}
                         </span>
-                        {candidate.category === "unassigned" &&
+                        {destination === "pool" &&
+                          candidate.category === "unassigned" &&
                           !existingSlot && (
                             <select
                               className="mappool-wb-override-select"
@@ -659,6 +1035,16 @@ export function MappoolWorkbenchImport({
                             {assigned.slot}
                           </span>
                         )}
+                        {assignedBackup && (
+                          <span
+                            className="mappool-wb-target-pill"
+                            data-category={assignedBackup.category}
+                          >
+                            {tr("→ {slot} backup", {
+                              slot: assignedBackup.label,
+                            })}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </li>
@@ -668,9 +1054,42 @@ export function MappoolWorkbenchImport({
           )}
         </div>
 
+        {backupError && destination === "backup" && (
+          <p className="notice error-text mappool-wb-backup-error" role="alert">
+            {tr(backupError)}
+          </p>
+        )}
+
         <div className="mappool-wb-import-bar">
           <div className="mappool-wb-slot-preview">
-            {assignedCount === 0 ? (
+            {destination === "backup" ? (
+              !targetBackupSlot ? (
+                <span className="muted small">
+                  {tr(
+                    "Add or plan a map slot in this pool before importing backups.",
+                  )}
+                </span>
+              ) : assignedCount === 0 ? (
+                <span className="muted small">
+                  {tr("Select candidates above to add as backups for {slot}.", {
+                    slot: targetBackupSlot.label,
+                  })}
+                </span>
+              ) : (
+                <>
+                  <span className="small">
+                    {tr("Selected ({count}):", { count: assignedCount })}
+                  </span>
+                  <span
+                    className="mappool-slot-badge"
+                    data-category={targetBackupSlot.category}
+                  >
+                    {targetBackupSlot.label}
+                  </span>
+                  <span className="small muted">{tr("Backups")}</span>
+                </>
+              )
+            ) : assignedCount === 0 ? (
               <span className="muted small">
                 {tr("Select candidates above to preview assigned slots.")}
               </span>
@@ -695,36 +1114,59 @@ export function MappoolWorkbenchImport({
             <button
               type="button"
               className="secondary"
-              disabled={selectedIds.length === 0}
+              disabled={selectedIds.length === 0 || backupSubmitting}
               onClick={() => setSelectedIds([])}
             >
               {tr("Clear selection")}
             </button>
-            <ConfirmMutation
-              className="primary"
-              requireConfirmation={false}
-              loadingFeedback="button"
-              label={
-                assignedCount > 0
-                  ? tr("Import {count} to pool", { count: assignedCount })
-                  : tr("Import to pool")
-              }
-              title={tr("Import from selection workbench")}
-              url={url}
-              disabled={assignedCount === 0 || !plan.text}
-              onSuccess={() => {
-                setSelectedIds([]);
-                onFeedback(tr("Beatmap batch imported."));
-              }}
-              payload={{
-                action: "batch_import",
-                poolId: pool.id,
-                expectedVersion: pool.version,
-                confirmed: true,
-                text: plan.text,
-                category: null,
-              }}
-            />
+            {destination === "backup" ? (
+              <button
+                type="button"
+                className="primary"
+                disabled={
+                  !targetBackupSlot || assignedCount === 0 || backupSubmitting
+                }
+                aria-busy={backupSubmitting}
+                onClick={() => void submitBackupImport()}
+              >
+                {backupSubmitting ? (
+                  <Spinner compact />
+                ) : targetBackupSlot && assignedCount > 0 ? (
+                  tr("Import {count} to {slot} backups", {
+                    count: assignedCount,
+                    slot: targetBackupSlot.label,
+                  })
+                ) : (
+                  tr("Import to backups")
+                )}
+              </button>
+            ) : (
+              <ConfirmMutation
+                className="primary"
+                requireConfirmation={false}
+                loadingFeedback="button"
+                label={
+                  assignedCount > 0
+                    ? tr("Import {count} to pool", { count: assignedCount })
+                    : tr("Import to pool")
+                }
+                title={tr("Import from selection workbench")}
+                url={url}
+                disabled={assignedCount === 0 || !plan.text}
+                onSuccess={() => {
+                  setSelectedIds([]);
+                  onFeedback(tr("Beatmap batch imported."));
+                }}
+                payload={{
+                  action: "batch_import",
+                  poolId: pool.id,
+                  expectedVersion: pool.version,
+                  confirmed: true,
+                  text: plan.text,
+                  category: null,
+                }}
+              />
+            )}
           </div>
         </div>
       </section>
