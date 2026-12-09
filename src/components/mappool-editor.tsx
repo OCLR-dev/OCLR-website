@@ -724,8 +724,13 @@ export function EntryForm({
   const readOnly = useStaffReadOnly();
   const tr = useAppTranslations();
   const attrGroupId = useId();
+  const defaultModConfiguration: DifficultyConfiguration | null =
+    category === "HD" || category === "HR" || category === "DT"
+      ? category
+      : null;
   const initialDifficultyConfig =
-    entry?.metadata.attributes?.configuration ?? null;
+    entry?.metadata.attributes?.configuration ??
+    (backup ? defaultModConfiguration : null);
 
   const [difficultyConfiguration, setDifficultyConfiguration] =
     useState<DifficultyConfiguration | null>(initialDifficultyConfig);

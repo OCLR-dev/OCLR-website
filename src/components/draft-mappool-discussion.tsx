@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { baseDifficulty, displayDifficulty } from "@/lib/difficulty-display";
 import {
   formatBeatmapDuration,
   formatBeatmapNumber,
@@ -10,10 +11,15 @@ import {
   slotLabel,
   type BeatmapMetadata,
   type BeatmapSnapshot,
+  type DifficultyConfiguration,
   type MappoolCategory,
 } from "@/lib/mappool-model";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
-import { commentLength, commentLimit } from "@/lib/mappool-workbench-model";
+import {
+  candidateFreeMods,
+  commentLength,
+  commentLimit,
+} from "@/lib/mappool-workbench-model";
 import type {
   CandidateComments,
   SelectionWorkspace,
@@ -75,6 +81,45 @@ type SlotBackupMutationResult = {
   skipped: number;
   backups: SlotBackupItem[];
 };
+
+export function slotBackupDifficulty(
+  beatmapId: number,
+  category: MappoolCategory,
+  metadata: BeatmapMetadata,
+) {
+  const singleMod: DifficultyConfiguration | null =
+    category === "HD" || category === "HR" || category === "DT"
+      ? category
+      : null;
+  const matchingAttributes =
+    singleMod && metadata.attributes?.configuration === singleMod
+      ? metadata.attributes
+      : undefined;
+  const input = {
+    beatmapId,
+    category,
+    base: baseDifficulty(metadata),
+    ruleset: metadata.mode,
+    checksum: metadata.checksum,
+    attributes: matchingAttributes,
+    snapshot: metadata.difficultySnapshot,
+  };
+  if (category === "FM") {
+    return {
+      primary: displayDifficulty(input, { adjusted: false, fm: "" }),
+      freeModVariants: candidateFreeMods.map((fm) =>
+        displayDifficulty(input, { adjusted: true, fm }),
+      ),
+    };
+  }
+  return {
+    primary: displayDifficulty(input, {
+      adjusted: singleMod !== null,
+      fm: "",
+    }),
+    freeModVariants: null,
+  };
+}
 
 function parseDirectBackupInputs(raw: string): {
   empty: boolean;
@@ -197,6 +242,7 @@ export function DraftMappoolDiscussion({
   const [directInput, setDirectInput] = useState("");
   const [directPreview, setDirectPreview] = useState<{
     beatmapId: number;
+    category: MappoolCategory;
     status: "loading" | "ready" | "error";
     metadata?: BeatmapMetadata;
     message?: string;
@@ -320,23 +366,49 @@ export function DraftMappoolDiscussion({
       ? parsedDirect.tokens[0].beatmapId
       : null;
 
+  const targetCategory = targetSlot?.category ?? null;
+  const directPreviewConfig: DifficultyConfiguration | null =
+    targetCategory === "HD" ||
+    targetCategory === "HR" ||
+    targetCategory === "DT"
+      ? targetCategory
+      : null;
+
   const localDirectMetadata = useMemo(() => {
-    if (!singleDirectBid) return null;
-    const localOfficial = entries.find(
-      (item) => item.beatmapId === singleDirectBid,
-    );
-    if (localOfficial) return localOfficial.metadata;
+    if (!singleDirectBid || !targetCategory) return null;
+    const isSufficient = (meta: BeatmapMetadata) => {
+      const display = slotBackupDifficulty(
+        singleDirectBid,
+        targetCategory,
+        meta,
+      );
+      return (
+        display.primary.status !== "missing" &&
+        (!display.freeModVariants ||
+          display.freeModVariants.every((item) => item.status !== "missing"))
+      );
+    };
     const existingBackup = backups?.find(
       (item) => item.beatmapId === singleDirectBid,
     );
-    return existingBackup?.metadata ?? null;
-  }, [singleDirectBid, entries, backups]);
+    if (existingBackup && isSufficient(existingBackup.metadata)) {
+      return existingBackup.metadata;
+    }
+    const localOfficial = entries.find(
+      (item) => item.beatmapId === singleDirectBid,
+    );
+    if (localOfficial && isSufficient(localOfficial.metadata)) {
+      return localOfficial.metadata;
+    }
+    return null;
+  }, [singleDirectBid, targetCategory, entries, backups]);
 
   useEffect(() => {
     if (
       tab !== "backup" ||
       !canWriteBackups ||
       !singleDirectBid ||
+      !targetCategory ||
       localDirectMetadata
     ) {
       return;
@@ -344,16 +416,21 @@ export function DraftMappoolDiscussion({
     const generation = ++directPreviewGeneration.current;
     const timer = window.setTimeout(() => {
       if (directPreviewGeneration.current === generation) {
-        setDirectPreview({ beatmapId: singleDirectBid, status: "loading" });
+        setDirectPreview({
+          beatmapId: singleDirectBid,
+          category: targetCategory,
+          status: "loading",
+        });
       }
       request<BeatmapSnapshot>(`/api/admin/tournaments/${slug}/mappools/preview`, {
         beatmap: String(singleDirectBid),
-        difficultyConfiguration: null,
+        difficultyConfiguration: directPreviewConfig,
       })
         .then((snapshot) => {
           if (directPreviewGeneration.current === generation) {
             setDirectPreview({
               beatmapId: singleDirectBid,
+              category: targetCategory,
               status: "ready",
               metadata: snapshot.metadata,
             });
@@ -363,6 +440,7 @@ export function DraftMappoolDiscussion({
           if (directPreviewGeneration.current === generation) {
             setDirectPreview({
               beatmapId: singleDirectBid,
+              category: targetCategory,
               status: "error",
               message: error.message,
             });
@@ -372,19 +450,34 @@ export function DraftMappoolDiscussion({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [tab, canWriteBackups, singleDirectBid, localDirectMetadata, slug]);
+  }, [
+    tab,
+    canWriteBackups,
+    singleDirectBid,
+    targetCategory,
+    directPreviewConfig,
+    localDirectMetadata,
+    slug,
+  ]);
 
-  const effectiveDirectPreview = singleDirectBid
-    ? localDirectMetadata
-      ? {
-          beatmapId: singleDirectBid,
-          status: "ready" as const,
-          metadata: localDirectMetadata,
-        }
-      : directPreview?.beatmapId === singleDirectBid
-        ? directPreview
-        : { beatmapId: singleDirectBid, status: "loading" as const }
-    : null;
+  const effectiveDirectPreview =
+    singleDirectBid && targetCategory
+      ? localDirectMetadata
+        ? {
+            beatmapId: singleDirectBid,
+            category: targetCategory,
+            status: "ready" as const,
+            metadata: localDirectMetadata,
+          }
+        : directPreview?.beatmapId === singleDirectBid &&
+            directPreview.category === targetCategory
+          ? directPreview
+          : {
+              beatmapId: singleDirectBid,
+              category: targetCategory,
+              status: "loading" as const,
+            }
+      : null;
 
   const handleCommentsChange = useCallback(
     (rows: CandidateComments) => {
@@ -839,6 +932,12 @@ export function DraftMappoolDiscussion({
           >
             {backups.map((item) => {
               const isCurrentOfficial = entry?.beatmapId === item.beatmapId;
+              const { primary, freeModVariants } = slotBackupDifficulty(
+                item.beatmapId,
+                targetSlot.category,
+                item.metadata,
+              );
+              const stats = primary.values;
               return (
                 <li key={item.id} className={styles.backupCard}>
                   <div className={styles.backupCardTop}>
@@ -908,21 +1007,59 @@ export function DraftMappoolDiscussion({
                       </span>
                     </div>
                   </div>
-                  <div className={styles.backupCardStats}>
-                    <span>{formatBeatmapNumber(item.metadata.stars, 2)} ★</span>
-                    {item.metadata.cs != null && (
-                      <span>CS {formatBeatmapNumber(item.metadata.cs)}</span>
+                  <div
+                    className={styles.backupCardStats}
+                    data-stat-tone={targetSlot.category}
+                  >
+                    {freeModVariants ? (
+                      <>
+                        <span data-stat-tone="FM" title={tr("Base SR")}>
+                          FM {formatBeatmapNumber(stats.stars, 2)} ★
+                        </span>
+                        {freeModVariants.map((variant) => (
+                          <span
+                            key={variant.configuration}
+                            data-stat-tone={variant.configuration ?? "FM"}
+                            title={
+                              variant.status === "missing"
+                                ? tr("Not calculated")
+                                : (variant.configuration ?? undefined)
+                            }
+                          >
+                            {variant.configuration}{" "}
+                            {formatBeatmapNumber(variant.values.stars, 2)} ★
+                          </span>
+                        ))}
+                      </>
+                    ) : (
+                      <span
+                        title={
+                          primary.status === "missing"
+                            ? tr("Not calculated")
+                            : primary.status === "adjusted"
+                              ? (primary.configuration ?? undefined)
+                              : undefined
+                        }
+                      >
+                        {primary.status !== "base" && primary.configuration
+                          ? `${primary.configuration} `
+                          : ""}
+                        {formatBeatmapNumber(stats.stars, 2)} ★
+                      </span>
                     )}
-                    {item.metadata.ar != null && (
-                      <span>AR {formatBeatmapNumber(item.metadata.ar)}</span>
+                    {stats.cs != null && (
+                      <span>CS {formatBeatmapNumber(stats.cs)}</span>
                     )}
-                    {item.metadata.od != null && (
-                      <span>OD {formatBeatmapNumber(item.metadata.od)}</span>
+                    {stats.ar != null && (
+                      <span>AR {formatBeatmapNumber(stats.ar)}</span>
+                    )}
+                    {stats.od != null && (
+                      <span>OD {formatBeatmapNumber(stats.od)}</span>
                     )}
                     <span>
-                      {formatBeatmapNumber(item.metadata.bpm)} {tr("BPM")}
+                      {formatBeatmapNumber(stats.bpm)} {tr("BPM")}
                     </span>
-                    <span>{formatBeatmapDuration(item.metadata.duration)}</span>
+                    <span>{formatBeatmapDuration(stats.duration)}</span>
                   </div>
                   <div className={styles.backupCardFoot}>
                     <span className={styles.backupCardMeta}>
@@ -1026,39 +1163,44 @@ export function DraftMappoolDiscussion({
                       </span>
                     )}
                     {effectiveDirectPreview?.status === "ready" &&
-                      effectiveDirectPreview.metadata && (
-                        <div className={styles.backupAdderPreviewRow}>
-                          <div className={styles.backupAdderThumb}>
-                            <BeatmapCover
-                              setId={effectiveDirectPreview.metadata.setId}
-                              compact
-                            />
+                      effectiveDirectPreview.metadata &&
+                      (() => {
+                        const previewDiff = slotBackupDifficulty(
+                          singleDirectBid,
+                          targetSlot.category,
+                          effectiveDirectPreview.metadata,
+                        );
+                        const previewStats = previewDiff.primary.values;
+                        return (
+                          <div className={styles.backupAdderPreviewRow}>
+                            <div className={styles.backupAdderThumb}>
+                              <BeatmapCover
+                                setId={effectiveDirectPreview.metadata.setId}
+                                compact
+                              />
+                            </div>
+                            <div className={styles.backupAdderPreviewMeta}>
+                              <strong>
+                                #{singleDirectBid} ·{" "}
+                                {effectiveDirectPreview.metadata.title}
+                                {effectiveDirectPreview.metadata.difficulty
+                                  ? ` [${effectiveDirectPreview.metadata.difficulty}]`
+                                  : ""}
+                              </strong>
+                              <span>
+                                {previewDiff.primary.status !== "base" &&
+                                previewDiff.primary.configuration
+                                  ? `${previewDiff.primary.configuration} `
+                                  : ""}
+                                {formatBeatmapNumber(previewStats.stars, 2)} ★ ·{" "}
+                                {formatBeatmapNumber(previewStats.bpm)}{" "}
+                                {tr("BPM")} ·{" "}
+                                {formatBeatmapDuration(previewStats.duration)}
+                              </span>
+                            </div>
                           </div>
-                          <div className={styles.backupAdderPreviewMeta}>
-                            <strong>
-                              #{singleDirectBid} ·{" "}
-                              {effectiveDirectPreview.metadata.title}
-                              {effectiveDirectPreview.metadata.difficulty
-                                ? ` [${effectiveDirectPreview.metadata.difficulty}]`
-                                : ""}
-                            </strong>
-                            <span>
-                              {formatBeatmapNumber(
-                                effectiveDirectPreview.metadata.stars,
-                                2,
-                              )}{" "}
-                              ★ ·{" "}
-                              {formatBeatmapNumber(
-                                effectiveDirectPreview.metadata.bpm,
-                              )}{" "}
-                              {tr("BPM")} ·{" "}
-                              {formatBeatmapDuration(
-                                effectiveDirectPreview.metadata.duration,
-                              )}
-                            </span>
-                          </div>
-                        </div>
-                      )}
+                        );
+                      })()}
                     {directDuplicates.length > 0 && (
                       <p className={styles.backupAdderDupLine} role="status">
                         {tr("BID #{id} is already in {slot} backups.", {
