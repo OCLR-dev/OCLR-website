@@ -43,10 +43,17 @@ test("landing page exposes the official identity and working tournament entry", 
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
     /osu! Chinese League Rookie/,
   );
-  const tournamentEntry = page.getByRole("link", {
-    name: "Information page",
-    exact: true,
-  });
+  const tournamentEntry = process.env.TEST_DATABASE_URL
+    ? page
+        .getByRole("region", { name: "Current tournaments" })
+        .getByRole("link", {
+          name: "View tournament: Synthetic test edition",
+          exact: true,
+        })
+    : page.getByRole("link", {
+        name: "The next edition has not been announced yet.",
+        exact: true,
+      });
   await expect(tournamentEntry).toHaveAttribute("href", /^\/tournaments/);
   await tournamentEntry.click();
   await expect(page).toHaveURL(/\/tournaments(?:\/[a-z0-9-]+)?$/);

@@ -75,7 +75,7 @@ test("the layered hero keeps logo, entries and Liru apart and the next section o
       expect(entries.y + entries.height).toBeLessThanOrEqual(
         art.y + art.height * 0.41,
       );
-      // all four buttons keep one size, and stay inside the column (#698)
+      // All entry buttons keep one size and stay inside the column (#698).
       const buttons = await page
         .locator(".home-entry-links a")
         .evaluateAll((nodes) =>
@@ -88,7 +88,7 @@ test("the layered hero keeps logo, entries and Liru apart and the next section o
             };
           }),
         );
-      expect(buttons).toHaveLength(4);
+      expect(buttons).toHaveLength(3);
       for (const button of buttons) {
         expect(button.width).toBeCloseTo(buttons[0].width, 0);
         expect(button.height).toBeCloseTo(buttons[0].height, 0);

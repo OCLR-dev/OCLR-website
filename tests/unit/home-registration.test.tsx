@@ -186,6 +186,33 @@ describe("homepage milestone banner", () => {
     expect(html).toContain("In progress");
     expect(html).toContain(`href="/tournaments/${edition.slug}/draft"`);
   });
+  it("groups live and upcoming cards above completed editions", async () => {
+    const live = {
+      ...summary("closed"),
+      name: "Live edition",
+      status: "live" as const,
+    };
+    showTournament(live);
+    vi.mocked(frontendTournaments).mockResolvedValue([
+      { ...live, slug: "past", name: "Past edition", status: "completed" },
+      live,
+      { ...live, slug: "next", name: "Next edition", status: "upcoming" },
+    ]);
+    const html = await render();
+    const sections = html.match(
+      /<section[^>]+aria-labelledby="(?:current-tournaments-title|archive-title)"[^>]*>.*?<\/section>/g,
+    );
+    expect(sections).toHaveLength(2);
+    expect(sections?.[0]).toContain("Current tournaments");
+    expect(sections?.[0]?.match(/<article>[^<]+<\/article>/g)).toEqual([
+      "<article>Live edition</article>",
+      "<article>Next edition</article>",
+    ]);
+    expect(sections?.[1]).toContain("Past tournament");
+    expect(sections?.[1]?.match(/<article>[^<]+<\/article>/g)).toEqual([
+      "<article>Past edition</article>",
+    ]);
+  });
   it("does not advertise registration when there is no current edition", async () => {
     vi.mocked(frontendTournaments).mockResolvedValue([
       { ...summary("closed"), status: "completed" },
@@ -194,6 +221,7 @@ describe("homepage milestone banner", () => {
     expect(frontendTournaments).toHaveBeenCalledOnce();
     expect(frontendTournament).not.toHaveBeenCalled();
     expect(html).toContain("The next edition has not been announced yet.");
+    expect(html).not.toContain("Current tournaments");
     expect(html).not.toContain("Registration phase");
     expect(html).not.toContain("Deadline ");
   });

@@ -13,13 +13,14 @@
 }
 
 .entries .contact,
-.entries .overview,
 .entries .registration {
   display: grid;
   align-items: center;
   min-width: 0;
   min-height: 44px;
   color: inherit;
+  font-size: 1rem;
+  font-weight: 700;
   background: transparent;
   text-decoration: none;
   border: 1px solid var(--entry-line);
@@ -27,13 +28,10 @@
   transition: background-color 160ms ease;
 }
 
-.entries .contact,
-.entries .overview {
+.entries .contact {
   grid-template-columns: 40px minmax(0, 1fr) 20px;
   gap: 14px;
   padding: 8px 12px;
-  font-size: 1rem;
-  font-weight: 700;
 }
 
 .iconCell {
@@ -57,11 +55,6 @@
   line-height: 1;
 }
 
-.entries .overview {
-  font-size: 1.125rem;
-  font-weight: 750;
-}
-
 .entries .registration {
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 14px;
@@ -82,8 +75,6 @@
 }
 
 .phase {
-  font-size: 1rem;
-  font-weight: 700;
   word-break: keep-all;
 }
 
@@ -110,11 +101,11 @@
   color: #a0efd7;
 }
 
-.entries :is(.contact, .overview, .registration):hover {
+.entries :is(.contact, .registration):hover {
   background: #c29af414;
 }
 
-.entries :is(.contact, .overview, .registration):focus-visible {
+.entries :is(.contact, .registration):focus-visible {
   outline: 2px solid #f1d9ff;
   outline-offset: 3px;
 }
@@ -128,7 +119,6 @@
     display: contents;
   }
   .entries .contact,
-  .entries .overview,
   .entries .registration {
     grid-template-columns: 16px minmax(0, 1fr);
     min-height: 36px;
@@ -145,15 +135,11 @@
     width: 12px;
     height: 12px;
   }
-  .phase {
-    font-size: 0.75rem;
-  }
   .registrationText {
     gap: 2px 6px;
     line-height: 1.25;
   }
-  .contact > span:nth-child(2),
-  .overview > span:nth-child(2) {
+  .contact > span:nth-child(2) {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

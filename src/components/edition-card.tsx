@@ -71,7 +71,7 @@ export async function EditionCard({
       : undefined;
   return (
     <article
-      className={`edition-card ${styles.card}${historical ? ` ${styles.historical}` : ` ${styles.current}`}`}
+      className={`edition-card ${styles.card} ${showLinks ? styles.withLinks : styles.withRegistration}`}
       style={cardStyle}
     >
       <PendingLink
@@ -89,7 +89,7 @@ export async function EditionCard({
             <strong>OCLR</strong>
             <span>{leagueName}</span>
           </div>
-          <h2>{title}</h2>
+          <h3>{title}</h3>
         </div>
         {showLinks ? (
           <nav className={styles.links} aria-label={edition.name}>
