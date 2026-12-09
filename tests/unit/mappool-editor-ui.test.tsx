@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import zhHant from "../../messages/zh-Hant";
 import { EntryForm, MappoolEditor } from "../../src/components/mappool-editor";
-import { DraftMappoolDiscussion } from "../../src/components/draft-mappool-discussion";
+import {
+  DraftMappoolDiscussion,
+  slotBackupDifficulty,
+} from "../../src/components/draft-mappool-discussion";
 import { BidPreviewPopover } from "../../src/components/comment-bid-preview";
 import {
   buildCategorySlots,
@@ -1379,5 +1382,117 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     );
     expect(readOnlyHtml).not.toContain('aria-label="Import destination"');
     expect(readOnlyHtml).not.toContain("Import to backups");
+  });
+
+  it("computes mod-adjusted backup metadata for HD, HR, DT, FM, and ignores mismatched attributes", () => {
+    const checksum = "a".repeat(32);
+    const fetchedAt = "2026-12-08T07:27:00.000Z";
+    const baseMeta = {
+      setId: 2245542,
+      title: "BAKENOHANA",
+      artist: "25-ji, Nightcord de. x KAITO",
+      difficulty: "Seolv's Painful Twilight Extra",
+      mapper: "Seolv",
+      stars: 5.92,
+      bpm: 180,
+      duration: 115,
+      cs: 4,
+      ar: 9.3,
+      od: 8.5,
+      hp: 6,
+      mode: "osu" as const,
+      checksum,
+    };
+
+    const nm = slotBackupDifficulty(4830253, "NM", baseMeta);
+    expect(nm.primary.status).toBe("base");
+    expect(nm.primary.values).toMatchObject({
+      stars: 5.92,
+      cs: 4,
+      ar: 9.3,
+      od: 8.5,
+      bpm: 180,
+      duration: 115,
+    });
+    expect(nm.freeModVariants).toBeNull();
+
+    // Without official mod attributes yet, DT still adjusts AR/OD/BPM/duration and marks SR missing
+    const dtMissing = slotBackupDifficulty(4830253, "DT", baseMeta);
+    expect(dtMissing.primary.status).toBe("missing");
+    expect(dtMissing.primary.configuration).toBe("DT");
+    expect(dtMissing.primary.values.stars).toBeNull();
+    expect(dtMissing.primary.values.bpm).toBe(270);
+    expect(dtMissing.primary.values.duration).toBeCloseTo(115 / 1.5, 4);
+    expect(dtMissing.primary.values.ar).toBeGreaterThan(10.5);
+    expect(dtMissing.primary.values.od).toBeGreaterThan(10);
+
+    // With official HR attributes stored on metadata, HR uses adjusted SR and HR-scaled CS/AR/OD
+    const hrMeta = {
+      ...baseMeta,
+      attributes: {
+        configuration: "HR" as const,
+        mods: ["HR"],
+        ruleset: "osu" as const,
+        stars: 6.45,
+        maxCombo: 980,
+        values: {},
+        fetchedAt,
+      },
+    };
+    const hr = slotBackupDifficulty(4830253, "HR", hrMeta);
+    expect(hr.primary.status).toBe("adjusted");
+    expect(hr.primary.configuration).toBe("HR");
+    expect(hr.primary.values.stars).toBe(6.45);
+    expect(hr.primary.values.cs).toBeCloseTo(5.2, 4);
+    expect(hr.primary.values.ar).toBe(10);
+    expect(hr.primary.values.od).toBe(10);
+
+    // Mismatched HR attributes must not leak into a DT or TB slot backup
+    const dtFromHrMeta = slotBackupDifficulty(4830253, "DT", hrMeta);
+    expect(dtFromHrMeta.primary.configuration).toBe("DT");
+    expect(dtFromHrMeta.primary.status).toBe("missing");
+    expect(dtFromHrMeta.primary.values.bpm).toBe(270);
+    const tbFromHrMeta = slotBackupDifficulty(4830253, "TB", hrMeta);
+    expect(tbFromHrMeta.primary.status).toBe("base");
+    expect(tbFromHrMeta.primary.values.stars).toBe(5.92);
+
+    // FM exposes base primary plus HD and HR mod variants from difficultySnapshot
+    const fmMeta = {
+      ...baseMeta,
+      difficultySnapshot: {
+        beatmapId: 4830253,
+        ruleset: "osu" as const,
+        checksum,
+        fetchedAt,
+        base: {
+          stars: 5.92,
+          bpm: 180,
+          duration: 115,
+          cs: 4,
+          ar: 9.3,
+          od: 8.5,
+          hp: 6,
+        },
+        variants: {
+          HD: {
+            configuration: "HD" as const,
+            mods: ["HD"],
+            ruleset: "osu" as const,
+            stars: 6.18,
+            maxCombo: 980,
+            values: {},
+            fetchedAt,
+          },
+          HR: hrMeta.attributes,
+        },
+      },
+    };
+    const fm = slotBackupDifficulty(4830253, "FM", fmMeta);
+    expect(fm.primary.status).toBe("base");
+    expect(fm.primary.values.stars).toBe(5.92);
+    expect(fm.freeModVariants?.map((v) => [v.configuration, v.values.stars])).toEqual([
+      ["HD", 6.18],
+      ["HR", 6.45],
+    ]);
   });
 });

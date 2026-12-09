@@ -5,6 +5,7 @@ import {
   mappoolCandidates,
   mappoolEntries,
   mappools,
+  mappoolSlotBackups,
 } from "@/db/schema";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -19,6 +20,7 @@ import {
 import type {
   DifficultyConfiguration,
   DifficultySnapshot,
+  MappoolCategory,
 } from "./mappool-model";
 import {
   fetchBeatmap,
@@ -40,6 +42,7 @@ type DifficultyTarget = {
   configurations: readonly DifficultyConfiguration[];
   previous?: DifficultySnapshot;
   candidate?: { id: string; category: CandidateCategory };
+  backup?: { id: string; category: MappoolCategory };
 };
 
 async function pendingDifficulties(
@@ -95,6 +98,24 @@ async function pendingDifficulties(
     )
     .where(sql`${editionState.configuration}->>'status' <> 'completed'`)
     .orderBy(desc(mappoolCandidates.createdAt), mappoolCandidates.id);
+  const backups = await database
+    .select({
+      id: mappoolSlotBackups.id,
+      beatmapId: mappoolSlotBackups.beatmapId,
+      category: mappoolSlotBackups.category,
+      metadataFetchedAt: mappoolSlotBackups.metadataFetchedAt,
+      snapshot: sql<unknown>`${mappoolSlotBackups.metadata}->'difficultySnapshot'`,
+      retryAt: sql<
+        string | null
+      >`${mappoolSlotBackups.metadata}->>'difficultyRetryAt'`,
+    })
+    .from(mappoolSlotBackups)
+    .innerJoin(
+      editionState,
+      eq(editionState.slug, mappoolSlotBackups.editionSlug),
+    )
+    .where(sql`${editionState.configuration}->>'status' <> 'completed'`)
+    .orderBy(desc(mappoolSlotBackups.createdAt), mappoolSlotBackups.id);
   const targets = new Map<number, Set<DifficultyConfiguration>>();
   function add(beatmapId: unknown, configurations: DifficultyConfiguration[]) {
     if (
@@ -178,7 +199,34 @@ async function pendingDifficulties(
         candidate: { id, category },
       });
   }
-  return { pending, tracked: targets.size + candidates.length, deferred };
+  let trackedBackups = 0;
+  for (const backup of backups) {
+    const { id, category, beatmapId, retryAt } = backup;
+    const configurations = candidateDifficultyConfigurations(category);
+    if (!configurations.length) continue;
+    trackedBackups++;
+    const parsed = difficultySnapshotSchema.safeParse(backup.snapshot);
+    const previous =
+      parsed.data?.beatmapId === beatmapId ? parsed.data : undefined;
+    if (
+      isFresh(previous, now) &&
+      configurations.every((mod) => isFresh(previous?.variants[mod], now))
+    )
+      continue;
+    if (retryAt && Date.parse(retryAt) > now) deferred++;
+    else
+      pending.push({
+        beatmapId,
+        configurations,
+        previous,
+        backup: { id, category },
+      });
+  }
+  return {
+    pending,
+    tracked: targets.size + candidates.length + trackedBackups,
+    deferred,
+  };
 }
 
 /** Independent worker entry point. Public reads never call this function. */
@@ -220,6 +268,7 @@ export async function refreshBeatmapDifficulties(apply = false) {
       configurations,
       previous,
       candidate,
+      backup,
     } of pending.slice(0, batchSize)) {
       const retry = { at: null as Date | null, limited: false };
       function defer(error: unknown) {
@@ -281,6 +330,42 @@ export async function refreshBeatmapDifficulties(apply = false) {
             and(
               eq(mappoolCandidates.id, candidate.id),
               eq(mappoolCandidates.category, candidate.category),
+            ),
+          );
+      } else if (backup) {
+        const retryAt = retry.at?.toISOString() ?? null;
+        const singleMod =
+          backup.category === "HD" ||
+          backup.category === "HR" ||
+          backup.category === "DT"
+            ? backup.category
+            : null;
+        const matchingAttributes =
+          singleMod && snapshot ? snapshot.variants[singleMod] : undefined;
+        await database
+          .update(mappoolSlotBackups)
+          .set(
+            snapshot && base
+              ? {
+                  metadata: sql`${JSON.stringify({
+                    ...base.metadata,
+                    maxCombo: base.metadata.maxCombo ?? null,
+                    ...(matchingAttributes
+                      ? { attributes: matchingAttributes }
+                      : {}),
+                    difficultySnapshot: snapshot,
+                    difficultyRetryAt: retryAt,
+                  })}::jsonb`,
+                  metadataFetchedAt: new Date(base.fetchedAt),
+                }
+              : {
+                  metadata: sql`${mappoolSlotBackups.metadata} || ${JSON.stringify({ difficultyRetryAt: retryAt })}::jsonb`,
+                },
+          )
+          .where(
+            and(
+              eq(mappoolSlotBackups.id, backup.id),
+              eq(mappoolSlotBackups.category, backup.category),
             ),
           );
       } else {

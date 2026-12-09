@@ -5,22 +5,30 @@ import {
   mappoolCandidates,
   mappoolEntries,
   mappoolEvents,
+  mappools,
   mappoolSlotBackups as slotBackups,
 } from "@/db/schema";
 import { assertOperationalEdition } from "./archive-guard";
 import type { User } from "./auth/sessions";
 import { assertCapability, assertReadCapability } from "./auth/staff";
 import { remoteMode } from "./data-source";
+import { baseDifficulty } from "./difficulty-display";
 import { HttpError } from "./http-error";
 import { resolveMappoolSlotTarget } from "./mappool-discussion";
 import {
   parseBackupBeatmapId,
   slotDiscussionKey,
+  type BeatmapAttributes,
   type BeatmapMetadata,
+  type BeatmapSnapshot,
+  type DifficultyConfiguration,
+  type DifficultySnapshot,
   type MappoolCategory,
 } from "./mappool-model";
+import { candidateDifficultyConfigurations } from "./mappool-workbench-model";
 import { slotBackupCommandInput } from "./mappool-write-contracts";
-import { fetchBeatmaps } from "./osu-beatmaps";
+import { fetchBeatmaps, withBeatmapAttributes } from "./osu-beatmaps";
+import { loadSavedDifficulties, selectSavedDifficulty } from "./saved-difficulty";
 
 export const slotBackupLimit = 50;
 
@@ -123,14 +131,152 @@ export async function promoteMappoolSlotBackup(
   });
 }
 
-function readSlotBackups(
+function singleModConfiguration(
+  category: MappoolCategory,
+): DifficultyConfiguration | null {
+  return category === "HD" || category === "HR" || category === "DT"
+    ? category
+    : null;
+}
+
+function isCompatibleSnapshot(
+  snapshot: DifficultySnapshot | undefined,
+  beatmapId: number,
+  metadata: BeatmapMetadata,
+): snapshot is DifficultySnapshot {
+  return Boolean(
+    snapshot &&
+      snapshot.beatmapId === beatmapId &&
+      (!metadata.mode || snapshot.ruleset === metadata.mode) &&
+      (!metadata.checksum || snapshot.checksum === metadata.checksum),
+  );
+}
+
+function collectCompatibleVariants(
+  beatmapId: number,
+  metadata: BeatmapMetadata,
+  sources: readonly (BeatmapMetadata | undefined)[],
+  savedSnapshot?: DifficultySnapshot,
+): {
+  variants: DifficultySnapshot["variants"];
+  fetchedAt: string;
+} {
+  const variants: DifficultySnapshot["variants"] = {};
+  let latestFetchedAt = "";
+  const remember = (attr: BeatmapAttributes | undefined) => {
+    if (
+      !attr ||
+      (metadata.mode && attr.ruleset !== metadata.mode) ||
+      !Number.isFinite(attr.stars) ||
+      attr.stars < 0
+    ) {
+      return;
+    }
+    const current = variants[attr.configuration];
+    if (
+      !current ||
+      Date.parse(attr.fetchedAt) > Date.parse(current.fetchedAt)
+    ) {
+      variants[attr.configuration] = attr;
+    }
+    if (
+      !latestFetchedAt ||
+      Date.parse(attr.fetchedAt) > Date.parse(latestFetchedAt)
+    ) {
+      latestFetchedAt = attr.fetchedAt;
+    }
+  };
+  if (isCompatibleSnapshot(savedSnapshot, beatmapId, metadata)) {
+    for (const attr of Object.values(savedSnapshot.variants)) remember(attr);
+    if (
+      !latestFetchedAt ||
+      Date.parse(savedSnapshot.fetchedAt) > Date.parse(latestFetchedAt)
+    ) {
+      latestFetchedAt = savedSnapshot.fetchedAt;
+    }
+  }
+  for (const source of sources) {
+    if (!source) continue;
+    if (
+      source.checksum &&
+      metadata.checksum &&
+      source.checksum !== metadata.checksum
+    ) {
+      continue;
+    }
+    if (isCompatibleSnapshot(source.difficultySnapshot, beatmapId, metadata)) {
+      for (const attr of Object.values(source.difficultySnapshot.variants)) {
+        remember(attr);
+      }
+      if (
+        !latestFetchedAt ||
+        Date.parse(source.difficultySnapshot.fetchedAt) >
+          Date.parse(latestFetchedAt)
+      ) {
+        latestFetchedAt = source.difficultySnapshot.fetchedAt;
+      }
+    }
+    remember(source.attributes);
+  }
+  return { variants, fetchedAt: latestFetchedAt };
+}
+
+function applyCategoryDifficulty(
+  beatmapId: number,
+  category: MappoolCategory,
+  metadata: BeatmapMetadata,
+  fetchedAt: Date,
+  variants: DifficultySnapshot["variants"],
+  snapshotFetchedAt?: string,
+): BeatmapMetadata {
+  const single = singleModConfiguration(category);
+  const hasVariants = Object.keys(variants).length > 0;
+  const ruleset =
+    metadata.mode ??
+    Object.values(variants).find((attr) => attr?.ruleset)?.ruleset;
+  const baseMetadata: BeatmapMetadata = { ...metadata };
+  delete baseMetadata.attributes;
+  delete baseMetadata.difficultySnapshot;
+  const matchingAttribute = single ? variants[single] : undefined;
+  const nextSnapshot: DifficultySnapshot | undefined =
+    hasVariants && ruleset
+      ? {
+          beatmapId,
+          ruleset,
+          checksum: metadata.checksum ?? null,
+          fetchedAt: snapshotFetchedAt || fetchedAt.toISOString(),
+          base: baseDifficulty(metadata),
+          variants,
+        }
+      : undefined;
+  return {
+    ...baseMetadata,
+    ...(matchingAttribute ? { attributes: matchingAttribute } : {}),
+    ...(nextSnapshot ? { difficultySnapshot: nextSnapshot } : {}),
+  };
+}
+
+function hasRequiredCategoryDifficulty(
+  beatmapId: number,
+  category: MappoolCategory,
+  metadata: BeatmapMetadata,
+): boolean {
+  const required = candidateDifficultyConfigurations(category);
+  if (!required.length) return true;
+  const { variants } = collectCompatibleVariants(beatmapId, metadata, [
+    metadata,
+  ]);
+  return required.every((mod) => Boolean(variants[mod]));
+}
+
+async function readSlotBackups(
   reader: Reader,
   slug: string,
   poolId: string,
   category: MappoolCategory,
   position: number,
 ): Promise<MappoolSlotBackup[]> {
-  return reader
+  const rows = await reader
     .select({
       id: slotBackups.id,
       beatmapId: slotBackups.beatmapId,
@@ -143,6 +289,100 @@ function readSlotBackups(
     .from(slotBackups)
     .where(slotBackupScope(slug, poolId, category, position))
     .orderBy(desc(slotBackups.createdAt), desc(slotBackups.id));
+  if (!rows.length) return rows;
+
+  const required = candidateDifficultyConfigurations(category);
+  const single = singleModConfiguration(category);
+  const missingIds = [
+    ...new Set(
+      rows
+        .filter(
+          (row) =>
+            !hasRequiredCategoryDifficulty(
+              row.beatmapId,
+              category,
+              row.metadata,
+            ),
+        )
+        .map((row) => row.beatmapId),
+    ),
+  ];
+
+  const saved = missingIds.length
+    ? await loadSavedDifficulties(missingIds)
+    : new Map<number, DifficultySnapshot>();
+  const extraSources = new Map<number, BeatmapMetadata[]>();
+  const pushSource = (beatmapId: number, meta: BeatmapMetadata) => {
+    const list = extraSources.get(beatmapId) ?? [];
+    list.push(meta);
+    extraSources.set(beatmapId, list);
+  };
+
+  if (missingIds.length) {
+    const [entryRows, candidateRows] = await Promise.all([
+      reader
+        .select({
+          beatmapId: mappoolEntries.beatmapId,
+          metadata: mappoolEntries.metadata,
+        })
+        .from(mappoolEntries)
+        .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
+        .where(
+          and(
+            eq(mappools.editionSlug, slug),
+            inArray(mappoolEntries.beatmapId, missingIds),
+          ),
+        ),
+      reader
+        .select({
+          beatmapId: mappoolCandidates.beatmapId,
+          metadata: mappoolCandidates.metadata,
+        })
+        .from(mappoolCandidates)
+        .where(
+          and(
+            eq(mappoolCandidates.editionSlug, slug),
+            inArray(mappoolCandidates.beatmapId, missingIds),
+          ),
+        ),
+    ]);
+    for (const row of entryRows) pushSource(row.beatmapId, row.metadata);
+    for (const row of candidateRows) pushSource(row.beatmapId, row.metadata);
+  }
+
+  return rows.map((row) => {
+    const hasMismatchedAttributes =
+      row.metadata.attributes !== undefined &&
+      row.metadata.attributes.configuration !== single;
+    if (!missingIds.includes(row.beatmapId) && !hasMismatchedAttributes) {
+      return row;
+    }
+    const savedSnapshot = selectSavedDifficulty(
+      saved,
+      row.beatmapId,
+      required,
+      row.metadata.difficultySnapshot,
+      row.metadata.checksum,
+      row.metadata.mode,
+    );
+    const { variants, fetchedAt } = collectCompatibleVariants(
+      row.beatmapId,
+      row.metadata,
+      [row.metadata, ...(extraSources.get(row.beatmapId) ?? [])],
+      savedSnapshot,
+    );
+    return {
+      ...row,
+      metadata: applyCategoryDifficulty(
+        row.beatmapId,
+        category,
+        row.metadata,
+        row.metadataFetchedAt,
+        variants,
+        fetchedAt,
+      ),
+    };
+  });
 }
 
 function assertEditableSlotTarget(target: {
@@ -226,6 +466,7 @@ export async function mappoolSlotBackups(
 async function resolveBackupMetadata(
   slug: string,
   poolId: string,
+  category: MappoolCategory,
   beatmapIds: number[],
 ): Promise<Map<number, { metadata: BeatmapMetadata; fetchedAt: Date }>> {
   const resolved = new Map<
@@ -234,32 +475,40 @@ async function resolveBackupMetadata(
   >();
   if (!beatmapIds.length) return resolved;
 
-  const entryRows = await db()
-    .select({
-      beatmapId: mappoolEntries.beatmapId,
-      metadata: mappoolEntries.metadata,
-      metadataFetchedAt: mappoolEntries.metadataFetchedAt,
-    })
-    .from(mappoolEntries)
-    .where(
-      and(
-        eq(mappoolEntries.poolId, poolId),
-        inArray(mappoolEntries.beatmapId, beatmapIds),
-      ),
-    );
-  for (const row of entryRows) {
-    if (!resolved.has(row.beatmapId)) {
-      resolved.set(row.beatmapId, {
-        metadata: row.metadata,
-        fetchedAt: row.metadataFetchedAt,
-      });
+  const extraSources = new Map<number, BeatmapMetadata[]>();
+  const recordSource = (
+    beatmapId: number,
+    metadata: BeatmapMetadata,
+    fetchedAt: Date,
+  ) => {
+    const list = extraSources.get(beatmapId) ?? [];
+    list.push(metadata);
+    extraSources.set(beatmapId, list);
+    if (!resolved.has(beatmapId)) {
+      resolved.set(beatmapId, { metadata, fetchedAt });
     }
-  }
+  };
 
-  let missing = beatmapIds.filter((id) => !resolved.has(id));
-  if (missing.length) {
-    const candidateRows = await db()
+  const [entryRows, candidateRows, existingBackupRows] = await Promise.all([
+    db()
       .select({
+        poolId: mappoolEntries.poolId,
+        category: mappoolEntries.category,
+        beatmapId: mappoolEntries.beatmapId,
+        metadata: mappoolEntries.metadata,
+        metadataFetchedAt: mappoolEntries.metadataFetchedAt,
+      })
+      .from(mappoolEntries)
+      .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
+      .where(
+        and(
+          eq(mappools.editionSlug, slug),
+          inArray(mappoolEntries.beatmapId, beatmapIds),
+        ),
+      ),
+    db()
+      .select({
+        category: mappoolCandidates.category,
         beatmapId: mappoolCandidates.beatmapId,
         metadata: mappoolCandidates.metadata,
         metadataFetchedAt: mappoolCandidates.metadataFetchedAt,
@@ -268,23 +517,12 @@ async function resolveBackupMetadata(
       .where(
         and(
           eq(mappoolCandidates.editionSlug, slug),
-          inArray(mappoolCandidates.beatmapId, missing),
+          inArray(mappoolCandidates.beatmapId, beatmapIds),
         ),
-      );
-    for (const row of candidateRows) {
-      if (!resolved.has(row.beatmapId)) {
-        resolved.set(row.beatmapId, {
-          metadata: row.metadata,
-          fetchedAt: row.metadataFetchedAt,
-        });
-      }
-    }
-  }
-
-  missing = beatmapIds.filter((id) => !resolved.has(id));
-  if (missing.length) {
-    const existingBackupRows = await db()
+      ),
+    db()
       .select({
+        category: slotBackups.category,
         beatmapId: slotBackups.beatmapId,
         metadata: slotBackups.metadata,
         metadataFetchedAt: slotBackups.metadataFetchedAt,
@@ -293,20 +531,33 @@ async function resolveBackupMetadata(
       .where(
         and(
           eq(slotBackups.editionSlug, slug),
-          inArray(slotBackups.beatmapId, missing),
+          inArray(slotBackups.beatmapId, beatmapIds),
         ),
-      );
-    for (const row of existingBackupRows) {
-      if (!resolved.has(row.beatmapId)) {
-        resolved.set(row.beatmapId, {
-          metadata: row.metadata,
-          fetchedAt: row.metadataFetchedAt,
-        });
-      }
-    }
+      ),
+  ]);
+
+  const sortedEntries = [...entryRows].sort(
+    (a, b) =>
+      Number(b.poolId === poolId) - Number(a.poolId === poolId) ||
+      Number(b.category === category) - Number(a.category === category),
+  );
+  for (const row of sortedEntries) {
+    recordSource(row.beatmapId, row.metadata, row.metadataFetchedAt);
+  }
+  const sortedCandidates = [...candidateRows].sort(
+    (a, b) => Number(b.category === category) - Number(a.category === category),
+  );
+  for (const row of sortedCandidates) {
+    recordSource(row.beatmapId, row.metadata, row.metadataFetchedAt);
+  }
+  const sortedBackups = [...existingBackupRows].sort(
+    (a, b) => Number(b.category === category) - Number(a.category === category),
+  );
+  for (const row of sortedBackups) {
+    recordSource(row.beatmapId, row.metadata, row.metadataFetchedAt);
   }
 
-  missing = beatmapIds.filter((id) => !resolved.has(id));
+  const missing = beatmapIds.filter((id) => !resolved.has(id));
   if (missing.length) {
     const snapshots = await fetchBeatmaps(missing);
     for (const id of missing) {
@@ -314,11 +565,73 @@ async function resolveBackupMetadata(
       if (!value)
         throw new HttpError(502, "osu! returned unavailable metadata.");
       if (value instanceof HttpError) throw value;
-      resolved.set(id, {
-        metadata: value.metadata,
-        fetchedAt: new Date(value.fetchedAt),
-      });
+      recordSource(id, value.metadata, new Date(value.fetchedAt));
     }
+  }
+
+  const required = candidateDifficultyConfigurations(category);
+  const saved = required.length
+    ? await loadSavedDifficulties(beatmapIds)
+    : new Map<number, DifficultySnapshot>();
+
+  for (const beatmapId of beatmapIds) {
+    const baseRecord = resolved.get(beatmapId);
+    if (!baseRecord) continue;
+    const savedSnapshot = required.length
+      ? selectSavedDifficulty(
+          saved,
+          beatmapId,
+          required,
+          baseRecord.metadata.difficultySnapshot,
+          baseRecord.metadata.checksum,
+          baseRecord.metadata.mode,
+        )
+      : undefined;
+    const collected = collectCompatibleVariants(
+      beatmapId,
+      baseRecord.metadata,
+      extraSources.get(beatmapId) ?? [baseRecord.metadata],
+      savedSnapshot,
+    );
+    const missingMods = required.filter((mod) => !collected.variants[mod]);
+    let snapshotFetchedAt = collected.fetchedAt;
+    if (missingMods.length && baseRecord.metadata.mode) {
+      const baseSnapshot: BeatmapSnapshot = {
+        beatmapId,
+        metadata: baseRecord.metadata,
+        fetchedAt: baseRecord.fetchedAt.toISOString(),
+        fingerprint: "",
+      };
+      for (const mod of missingMods) {
+        try {
+          const enriched = await withBeatmapAttributes(baseSnapshot, mod);
+          const attr = enriched?.metadata?.attributes;
+          if (attr && attr.configuration === mod) {
+            collected.variants[mod] = attr;
+            if (
+              !snapshotFetchedAt ||
+              Date.parse(attr.fetchedAt) > Date.parse(snapshotFetchedAt)
+            ) {
+              snapshotFetchedAt = attr.fetchedAt;
+            }
+          }
+        } catch {
+          // Preserve verified base metadata; client derives mod parameters and
+          // background difficulty sync backfills official mod SR later.
+        }
+      }
+    }
+    resolved.set(beatmapId, {
+      metadata: applyCategoryDifficulty(
+        beatmapId,
+        category,
+        baseRecord.metadata,
+        baseRecord.fetchedAt,
+        collected.variants,
+        snapshotFetchedAt,
+      ),
+      fetchedAt: baseRecord.fetchedAt,
+    });
   }
 
   return resolved;
@@ -389,7 +702,12 @@ export async function changeMappoolSlotBackups(
         "This beatmap is already in the backup list for this slot.",
       );
     }
-    metadataMap = await resolveBackupMetadata(slug, target.poolId, toFetch);
+    metadataMap = await resolveBackupMetadata(
+      slug,
+      target.poolId,
+      target.category,
+      toFetch,
+    );
   }
 
   try {
