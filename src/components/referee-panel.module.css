@@ -3,6 +3,9 @@
   --referee-sticky-bottom: 8rem;
   --referee-gap: 1rem;
   --referee-anchor-offset: calc(var(--referee-sticky-bottom) + 1rem);
+  --referee-controls-offset: calc(
+    var(--referee-anchor-offset) + var(--referee-summary-height, 0px) + 0.5rem
+  );
   --ref-red-wash: light-dark(#fcf0f2, #392631);
   --ref-red-border: light-dark(rgba(200, 52, 93, 0.28), rgba(244, 102, 137, 0.35));
   --ref-blue-wash: light-dark(#edf6ff, #1c304a);
@@ -638,6 +641,10 @@
   gap: 1.75rem;
   min-width: 0;
   padding-block-start: 1.15rem;
+}
+.bpFlow :is(a, button, input, select, textarea, summary, [tabindex]),
+.workspace .recordControls {
+  scroll-margin-top: var(--referee-controls-offset);
 }
 .stage {
   display: grid;
@@ -1364,7 +1371,6 @@
   min-width: 0;
   container-type: inline-size;
   padding: 0.75rem;
-  scroll-margin-top: var(--referee-anchor-offset);
 }
 .recordControls > h2 {
   margin-bottom: 0.75rem;

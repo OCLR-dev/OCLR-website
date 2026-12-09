@@ -2097,7 +2097,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 .match-loser {
   color: var(--site-muted, #b7bbd1);
-  opacity: 0.66;
 }
 .match-winner {
   background: var(--bracket-upper-tint, #75409926);

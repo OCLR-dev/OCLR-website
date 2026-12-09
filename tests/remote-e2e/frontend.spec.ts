@@ -298,27 +298,10 @@ test("uses real remote grants for core SSR/navigation without local DB or OAuth,
       exact: true,
     }),
   ).toBeVisible();
-  await page.goto("/tournaments/test-cup/players");
-  await page.reload();
-  async function showAllPlayers() {
-    const rows = page.locator(".event-player-row");
-    const showMore = page.getByRole("button", {
-      name: "Show more players",
-      exact: true,
-    });
-    await expect(rows).toHaveCount(40);
-    for (const count of [80, 108]) {
-      await rows
-        .last()
-        .evaluate((row) =>
-          row.scrollIntoView({ block: "end", behavior: "instant" }),
-        );
-      await expect(rows).toHaveCount(count);
-    }
-    await expect(showMore).toHaveCount(0);
-  }
-  await showAllPlayers();
-  await expect(page.locator(".event-player-identity .avatar")).toHaveCount(108);
+  const memberName = `Synthetic Directory ${base} Member`;
+  await page.goto(
+    `/tournaments/test-cup/players?q=${encodeURIComponent(memberName)}`,
+  );
   await expect(
     page
       .locator(".event-player-identity")
@@ -329,11 +312,8 @@ test("uses real remote grants for core SSR/navigation without local DB or OAuth,
   ).toHaveCount(0);
   const member = page
     .locator(".event-player-row")
-    .filter({ hasText: `Synthetic Directory ${base} Member` });
+    .filter({ hasText: memberName });
   await expect(member.locator("dd")).toHaveText(["—", "0"]);
-  await expect(
-    page.getByRole("link", { name: "OCLR profile", exact: true }),
-  ).toHaveCount(108);
   const legacyDirectory = await context.request.get(
     "/api/tournaments/test-cup/players",
   );
@@ -497,14 +477,31 @@ test("uses real remote grants for core SSR/navigation without local DB or OAuth,
   // every palette. Keep the connection fresh before the revocation checks.
   await setEditionAppearance("test-cup", "skyline-pop");
   await renewConnection();
+  await context.addCookies([{ name: "oclr-theme", value: "dark", url: local }]);
   await page.goto("/tournaments/test-cup/players");
-  await showAllPlayers();
+  // Scrolling all pages also fetches visible message previews. Exercise it
+  // once, after the saved profile journey, with the renewed connection.
+  const rows = page.locator(".event-player-row");
+  await expect(rows).toHaveCount(40);
+  for (const count of [80, 108]) {
+    await rows
+      .last()
+      .evaluate((row) =>
+        row.scrollIntoView({ block: "end", behavior: "instant" }),
+      );
+    await expect(rows).toHaveCount(count);
+  }
+  await expect(
+    page.getByRole("button", { name: "Show more players", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator(".event-player-identity .avatar")).toHaveCount(108);
+  await expect(
+    page.getByRole("link", { name: "OCLR profile", exact: true }),
+  ).toHaveCount(108);
   await expect(page.locator("html")).toHaveAttribute(
     "data-appearance",
     "skyline-pop",
   );
-  await context.addCookies([{ name: "oclr-theme", value: "dark", url: local }]);
-  await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.screenshot({
     path: info.outputPath("remote-players-dark.png"),

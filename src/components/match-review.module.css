@@ -754,7 +754,7 @@
 
 .gameRow {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.25rem;
   align-items: start;
   padding: 0 0.45rem;
@@ -781,7 +781,7 @@
 
 .gameDetails > summary {
   display: grid;
-  grid-template-columns: 0.55rem minmax(0, 1fr) auto auto auto;
+  grid-template-columns: 0.55rem minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.35rem 0.65rem;
   min-height: 2.85rem;
@@ -919,6 +919,17 @@
   color: var(--mr-warn-ink);
 }
 
+.quickRowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding-block: 0.5rem;
+}
+
+.quickRowActions:empty {
+  display: none;
+}
+
 @container (max-width: 48rem) {
   .gameDetails > summary {
     grid-template-columns: 0.55rem minmax(0, 1fr) auto;
@@ -939,8 +950,19 @@
   }
 
   .quickRowActions {
-    grid-column: 2 / -1;
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@container (max-width: 34rem) {
+  .gameDetails > summary {
+    grid-template-columns: 0.55rem minmax(0, 1fr);
+  }
+
+  .gameDecisionPill {
+    grid-column: 2;
+    justify-self: start;
   }
 }
 
@@ -1134,7 +1156,6 @@ ul.messages {
 }
 
 .banPoolCard[data-state="locked"] {
-  opacity: 0.62;
   background: var(--site-raised);
 }
 
@@ -1454,12 +1475,6 @@ ul.messages {
 .filterToggleGroup {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.28rem;
-}
-
-.quickRowActions {
-  display: inline-flex;
-  align-items: center;
   gap: 0.28rem;
 }
 

@@ -72,6 +72,7 @@ test.describe("isolated multi-captain rehearsal", () => {
   test("captain-direct and staff-on-behalf picks publish atomically and survive reconnect", async ({
     browser,
     isMobile,
+    baseURL,
   }) => {
     const slug = isMobile ? "draft-mobile-test" : "draft-desktop-test";
     const base = isMobile ? 120001 : 110001;
@@ -237,9 +238,9 @@ test.describe("isolated multi-captain rehearsal", () => {
         .getByRole("list", { name: "My team roster", exact: true })
         .locator("li"),
     ).toHaveCount(1);
-    await expect(choose.locator("img")).toHaveAttribute(
+    await expect(choose.locator("img")).toHaveJSProperty(
       "src",
-      `/api/osu-images/avatar/${fixture.players[0].osuId}`,
+      new URL(`/api/osu-images/avatar/${fixture.players[0].osuId}`, baseURL).href,
     );
     expect(
       (
@@ -460,20 +461,25 @@ test.describe("isolated multi-captain rehearsal", () => {
     await expect(bracketPage).toHaveURL(
       new RegExp(`/tournaments/${slug}/players$`),
     );
-    await expect(
-      bracketPage
-        .locator(".event-player-identity .muted")
-        .filter({ hasText: /^Captain/ }),
-    ).toHaveCount(2);
+    const directory = await spectator.context.request.get(
+      `/api/tournaments/${slug}/players`,
+    );
+    expect(directory.status()).toBe(200);
+    const { rows } = (await directory.json()) as {
+      rows: { captain: boolean; osuId: number }[];
+    };
+    expect(
+      new Set(rows.filter((row) => row.captain).map((row) => row.osuId)),
+    ).toEqual(new Set([fixture.a.osuId, fixture.b.osuId]));
     // Accepted players remain public even when they have no released roster.
     await expect(
-      bracketPage.getByRole("link", {
+      bracketPage.getByRole("button", {
         name: fixture.players[0].username,
         exact: true,
       }),
     ).toBeVisible();
     await expect(
-      bracketPage.getByRole("link", {
+      bracketPage.getByRole("button", {
         name: fixture.players[7].username,
         exact: true,
       }),
