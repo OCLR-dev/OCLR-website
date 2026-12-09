@@ -105,11 +105,47 @@ it("links the streamer name when a public room is present", () => {
   expect(html).toContain(
     '<a href="https://stream.example.test/123" target="_blank" rel="noreferrer">Room host</a>',
   );
-  expect(html).toContain("<th scope=\"col\">Commentators</th>");
-  expect(html).toContain("<td>Host without room</td><td>Commentator One · Commentator Two</td></tr>");
+  expect(html).toContain('<th scope="col">Staff</th>');
+  expect(html).toContain("<dt>Streamer</dt><dd>Host without room</dd>");
+  expect(html).toContain(
+    "<dt>Commentators</dt><dd>Commentator One · Commentator Two</dd>",
+  );
   const unassigned = html.match(/<tr id="row-unassigned">.*?<\/tr>/)?.[0];
-  expect(unassigned).toMatch(/<td>—<\/td><\/tr>$/);
+  expect(unassigned).toMatch(
+    /<td class="schedule-cell-links"><span class="schedule-empty-cell">—<\/span><\/td><\/tr>$/,
+  );
 });
+
+it.each([8, 9])(
+  "only limits the table height above eight matches (%i)",
+  (count) => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <EventSchedule
+          edition="synthetic"
+          matches={Array.from({ length: count }, (_, index) => ({
+            id: `match-${index}`,
+            stage: "group",
+            round: "R1",
+            pool: "Pool",
+            time: "—",
+            red: "Aurora",
+            blue: "Comets",
+            score: null,
+          }))}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toContain(`${count} matches shown`);
+    const table = html.match(/<div class="event-table-scroll"[^>]*>/)?.[0];
+    expect(table).toBeDefined();
+    expect(table?.includes('data-expanded="false"')).toBe(count > 8);
+    expect(html.includes('class="secondary event-table-expand"')).toBe(
+      count > 8,
+    );
+  },
+);
 
 it("registers the schedule table labels for extraction", () => {
   const messages = sourceMessages();
@@ -120,10 +156,12 @@ it("registers the schedule table labels for extraction", () => {
     "Red team",
     "Score",
     "Blue team",
+    "Ban / Pick",
     "First pick",
     "First ban",
     "Red bans",
     "Blue bans",
+    "Staff",
     "MPLink",
     "Recording",
     "Referee",
@@ -165,18 +203,17 @@ it.each([
         />
       </NextIntlClientProvider>,
     );
-    expect(html).toContain(`<th scope="col">${time}</th>`);
-    expect(html).toContain(`<th scope="col">${result}</th>`);
-    expect(html).toContain(`<th scope="col">${red}</th>`);
-    expect(html).toContain(`<th scope="col">${blue}</th>`);
-    expect(html).toContain(`<th scope="col">${firstBan}</th>`);
-    expect(html).toContain("<td>Blue team 原文</td><td>Red team 原文</td>");
-    expect(html).toContain("Red team 原文");
+    expect(html).toContain(`${time}</th>`);
+    expect(html).toContain(`<th scope="col">${result}`);
+    expect(html).toContain(`<span class="sr-only">${red}: </span>`);
+    expect(html).toContain(`<span class="sr-only">${blue}: </span>`);
+    expect(html).toContain(`<dt>${firstBan}</dt><dd>Red team 原文</dd>`);
     expect(html).toContain("Blue team 原文");
+    expect(html).toContain("Red team 原文");
     expect(html).toContain("Original Pool");
     if (locale !== "en") {
-      expect(html).not.toContain('<th scope="col">Red team</th>');
-      expect(html).not.toContain('<th scope="col">Blue team</th>');
+      expect(html).not.toContain('<span class="sr-only">Red team: </span>');
+      expect(html).not.toContain('<span class="sr-only">Blue team: </span>');
     }
   },
 );

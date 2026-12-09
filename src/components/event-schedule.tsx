@@ -1,7 +1,7 @@
 "use client";
 import "../app/tournaments/[edition]/event-pages.css";
 import { selectFragment, useUrlFragment } from "./url-fragment";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { BracketDisplay, BracketDisplayMatch } from "@/lib/bracket-model";
 import { progressionColumns } from "@/lib/bracket-routing";
@@ -97,10 +97,15 @@ export function EventSchedule({
     defaultPhase ??
     openingPhase();
   useEffect(() => {
-    if (linkedMatch && fragment.startsWith("#match-"))
+    if (
+      linkedMatch &&
+      (fragment.startsWith("#match-") || fragment.startsWith("#row-"))
+    )
       document
         .getElementById(fragment.slice(1))
-        ?.scrollIntoView({ block: "nearest" });
+        ?.scrollIntoView({
+          block: fragment.startsWith("#row-") ? "center" : "nearest",
+        });
   }, [fragment, linkedMatch]);
   const [status, setStatus] = useState<typeof initialStatus | "cancelled">(
     initialStatus,
@@ -115,6 +120,8 @@ export function EventSchedule({
   const [selectedGroup, setSelectedGroup] = useState("");
   const [summaryGroup, setSummaryGroup] = useState("");
   const [timeOrder, setTimeOrder] = useState<MatchTimeOrder>("default");
+  const [tableExpanded, setTableExpanded] = useState(false);
+  const tableRegionId = useId();
   const selected = listed.filter((m) => m.stage === phase);
   const showGroupDistinction = groups.length >= 2;
   const formatGroup = (name: string) => tr("Group {name}", { name });
@@ -162,23 +169,26 @@ export function EventSchedule({
   const visibleStandingsGroups = activeGroup
     ? groups.filter((group) => group.key === activeGroup)
     : groups;
-  const columns = [
-    tr("Mappool"),
-    tr("Match time"),
-    tr("Red team"),
-    tr("Score"),
-    tr("Blue team"),
-    tr("Match result"),
-    tr("First pick"),
-    tr("First ban"),
-    tr("Red bans"),
-    tr("Blue bans"),
-    tr("MPLink"),
-    tr("Recording"),
-    tr("Referee"),
-    tr("Streamer"),
-    tr("Commentators"),
-  ];
+  const summaryColumnCount = 5;
+  const labels = {
+    mappool: tr("Mappool"),
+    matchTime: tr("Match time"),
+    matchResult: tr("Match result"),
+    redTeam: tr("Red team"),
+    score: tr("Score"),
+    blueTeam: tr("Blue team"),
+    banPick: tr("Ban / Pick"),
+    firstPick: tr("First pick"),
+    firstBan: tr("First ban"),
+    redBans: tr("Red bans"),
+    blueBans: tr("Blue bans"),
+    staff: tr("Staff"),
+    referee: tr("Referee"),
+    streamer: tr("Streamer"),
+    commentators: tr("Commentators"),
+    mpLink: tr("MPLink"),
+    recording: tr("Recording"),
+  };
   function matchName(match: EventMatch) {
     return match.label || `${match.red} ${tr("vs")} ${match.blue}`;
   }
@@ -230,6 +240,7 @@ export function EventSchedule({
     );
   });
   const tableMatches = orderScheduleMatches(filteredMatches, timeOrder);
+  const canExpandTable = tableMatches.length > 8;
 
   function matchRounds() {
     type Round = BracketDisplay["groups"][number]["rounds"][number];
@@ -438,7 +449,25 @@ export function EventSchedule({
       )}
       <section className="event-match-summary" id="match-information">
         <div className="event-section-heading">
-          <h2>{tr("Match information")}</h2>
+          <div className="event-match-summary-bar">
+            <h2>{tr("Match information")}</h2>
+            <span className="event-match-count">
+              {tr("{count, plural, one {# match shown} other {# matches shown}}", {
+                count: tableMatches.length,
+              })}
+            </span>
+            {canExpandTable && (
+              <button
+                type="button"
+                className="secondary event-table-expand"
+                aria-controls={tableRegionId}
+                aria-expanded={tableExpanded}
+                onClick={() => setTableExpanded((open) => !open)}
+              >
+                {tableExpanded ? tr("Show less") : tr("Show more")}
+              </button>
+            )}
+          </div>
           {showMatchTools && (
             <>
               <label>
@@ -513,30 +542,64 @@ export function EventSchedule({
         </div>
         <div
           className="event-table-scroll"
+          id={tableRegionId}
+          data-expanded={canExpandTable ? tableExpanded : undefined}
           tabIndex={0}
           role="region"
           aria-label={tr("Match information")}
         >
           <table className="event-table event-matches">
+            <colgroup>
+              <col className="schedule-col-meta" />
+              <col className="schedule-col-matchup" />
+              <col className="schedule-col-bp" />
+              <col className="schedule-col-staff" />
+              <col className="schedule-col-links" />
+            </colgroup>
             <thead>
               <tr>
-                {columns.map((c) => (
-                  <th scope="col" key={c}>
-                    {c}
-                  </th>
-                ))}
+                <th scope="col">
+                  {labels.mappool} · {labels.matchTime}
+                </th>
+                <th scope="col">
+                  {labels.matchResult}
+                  <span className="sr-only">
+                    {" "}
+                    ({labels.redTeam} / {labels.score} / {labels.blueTeam})
+                  </span>
+                </th>
+                <th scope="col">{labels.banPick}</th>
+                <th scope="col">{labels.staff}</th>
+                <th scope="col">
+                  {labels.mpLink} / {labels.recording}
+                </th>
               </tr>
             </thead>
             <tbody>
               {!tableMatches.length ? (
-                <tr>
-                  <td colSpan={columns.length}>
+                <tr className="event-matches-empty">
+                  <td colSpan={summaryColumnCount}>
                     {tr("No matches in this view.")}
                   </td>
                 </tr>
               ) : (
                 tableMatches.map((m) => {
                   const group = matchGroup(m);
+                  const mpUrls = m.mps ?? (m.mp ? [m.mp] : []);
+                  const hasBp = Boolean(
+                    m.firstPick || m.firstBan || m.redBan || m.blueBan,
+                  );
+                  const hasStaff = Boolean(
+                    m.referee || m.streamer || m.commentators,
+                  );
+                  const hasLinks = mpUrls.length > 0 || Boolean(m.vod);
+                  const scoreText = m.forfeit
+                    ? m.winner === 0
+                      ? `${tr("Winner")} : ${tr("Forfeit")}`
+                      : `${tr("Forfeit")} : ${tr("Winner")}`
+                    : (m.reviewScore ?? m.score)
+                      ? (m.reviewScore ?? m.score)!.join(" : ")
+                      : "—";
                   return (
                     <tr
                       key={m.id}
@@ -546,16 +609,20 @@ export function EventSchedule({
                       data-recorded={m.recorded}
                       data-group-tone={group?.tone}
                     >
-                      <td>
-                        <strong>
-                          {m.poolHref ? (
-                            <a href={m.poolHref}>{m.pool}</a>
-                          ) : (
-                            m.pool
+                      <td className="schedule-cell-meta">
+                        <div className="schedule-cell-round">
+                          <strong>
+                            {m.poolHref ? (
+                              <a href={m.poolHref}>{m.pool}</a>
+                            ) : (
+                              m.pool
+                            )}
+                          </strong>
+                          {m.round !== m.pool && (
+                            <span className="schedule-round-label">
+                              {m.round}
+                            </span>
                           )}
-                        </strong>
-                        <small>
-                          {m.round}
                           {group && (
                             <span className="schedule-table-group">
                               <span
@@ -565,96 +632,187 @@ export function EventSchedule({
                               {group.name}
                             </span>
                           )}
-                        </small>
-                      </td>
-                      <td>
-                        <time dateTime={m.scheduledAt}>{m.time}</time>
+                        </div>
+                        <div className="schedule-cell-time">
+                          <time dateTime={m.scheduledAt}>{m.time}</time>
+                          {m.status === "cancelled" && (
+                            <small
+                              className="schedule-status-badge"
+                              data-tone="cancelled"
+                            >
+                              {tr("Cancelled")}
+                            </small>
+                          )}
+                          {m.status === "in_progress" && (
+                            <small
+                              className="schedule-status-badge"
+                              data-tone="live"
+                            >
+                              {tr("In progress")}
+                            </small>
+                          )}
+                          {m.status === "ended" && (
+                            <small
+                              className="schedule-status-badge"
+                              data-tone="ended"
+                            >
+                              {tr("Ended")}
+                            </small>
+                          )}
+                        </div>
                         {m.roomOpenedAt && (
-                          <small>
+                          <small className="schedule-room-opened">
                             {tr("MP room opened")} · {m.roomOpenedAt}
                           </small>
                         )}
-                        {m.status === "cancelled" && (
-                          <small>{tr("Cancelled")}</small>
-                        )}
-                        {m.status === "in_progress" && (
-                          <small>{tr("In progress")}</small>
-                        )}
-                        {m.status === "ended" && <small>{tr("Ended")}</small>}
                       </td>
-                      <td>
-                        {m.redHref ? (
-                          <a href={m.redHref}>{sideLabel(m, 0)}</a>
+                      <td className="schedule-cell-matchup">
+                        <div className="schedule-matchup">
+                          <span
+                            className="schedule-side"
+                            data-side="red"
+                            data-winner={m.winner === 0 || undefined}
+                          >
+                            <span className="sr-only">{labels.redTeam}: </span>
+                            {m.redHref ? (
+                              <a href={m.redHref}>{sideLabel(m, 0)}</a>
+                            ) : (
+                              sideLabel(m, 0)
+                            )}
+                          </span>
+                          <span className="event-score schedule-score">
+                            <span className="sr-only">{labels.score}: </span>
+                            {scoreText}
+                            {m.reviewScore && (
+                              <small>{tr("Unconfirmed records")}</small>
+                            )}
+                          </span>
+                          <span
+                            className="schedule-side"
+                            data-side="blue"
+                            data-winner={m.winner === 1 || undefined}
+                          >
+                            <span className="sr-only">{labels.blueTeam}: </span>
+                            {m.blueHref ? (
+                              <a href={m.blueHref}>{sideLabel(m, 1)}</a>
+                            ) : (
+                              sideLabel(m, 1)
+                            )}
+                          </span>
+                        </div>
+                        <div className="schedule-match-link">
+                          <a href={m.href ?? `#match-${m.id}`}>
+                            {matchName(m)}
+                          </a>
+                        </div>
+                      </td>
+                      <td className="schedule-cell-bp">
+                        {hasBp ? (
+                          <dl className="schedule-meta-list">
+                            {m.firstPick && (
+                              <div className="schedule-meta-item">
+                                <dt>{labels.firstPick}</dt>
+                                <dd>{m.firstPick}</dd>
+                              </div>
+                            )}
+                            {m.firstBan && (
+                              <div className="schedule-meta-item">
+                                <dt>{labels.firstBan}</dt>
+                                <dd>{m.firstBan}</dd>
+                              </div>
+                            )}
+                            {m.redBan && (
+                              <div
+                                className="schedule-meta-item"
+                                data-side="red"
+                              >
+                                <dt>{labels.redBans}</dt>
+                                <dd>{m.redBan}</dd>
+                              </div>
+                            )}
+                            {m.blueBan && (
+                              <div
+                                className="schedule-meta-item"
+                                data-side="blue"
+                              >
+                                <dt>{labels.blueBans}</dt>
+                                <dd>{m.blueBan}</dd>
+                              </div>
+                            )}
+                          </dl>
                         ) : (
-                          sideLabel(m, 0)
+                          <span className="schedule-empty-cell">—</span>
                         )}
                       </td>
-                      <td className="event-score">
-                        {m.forfeit
-                          ? m.winner === 0
-                            ? `${tr("Winner")} : ${tr("Forfeit")}`
-                            : `${tr("Forfeit")} : ${tr("Winner")}`
-                          : (m.reviewScore ?? m.score)
-                            ? (m.reviewScore ?? m.score)!.join(" : ")
-                            : "—"}
-                        {m.reviewScore && (
-                          <small>{tr("Unconfirmed records")}</small>
-                        )}
-                      </td>
-                      <td>
-                        {m.blueHref ? (
-                          <a href={m.blueHref}>{sideLabel(m, 1)}</a>
+                      <td className="schedule-cell-staff">
+                        {hasStaff ? (
+                          <dl className="schedule-meta-list">
+                            {m.referee && (
+                              <div className="schedule-meta-item">
+                                <dt>{labels.referee}</dt>
+                                <dd>{m.referee}</dd>
+                              </div>
+                            )}
+                            {m.streamer && (
+                              <div className="schedule-meta-item">
+                                <dt>{labels.streamer}</dt>
+                                <dd>
+                                  {m.streamerUrl ? (
+                                    <a
+                                      href={m.streamerUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      {m.streamer}
+                                    </a>
+                                  ) : (
+                                    m.streamer
+                                  )}
+                                </dd>
+                              </div>
+                            )}
+                            {m.commentators && (
+                              <div className="schedule-meta-item">
+                                <dt>{labels.commentators}</dt>
+                                <dd>{m.commentators}</dd>
+                              </div>
+                            )}
+                          </dl>
                         ) : (
-                          sideLabel(m, 1)
+                          <span className="schedule-empty-cell">—</span>
                         )}
                       </td>
-                      <td>
-                        <a href={m.href ?? `#match-${m.id}`}>{matchName(m)}</a>
-                      </td>
-                      <td>{m.firstPick ?? "—"}</td>
-                      <td>{m.firstBan ?? "—"}</td>
-                      <td>{m.redBan ?? "—"}</td>
-                      <td>{m.blueBan ?? "—"}</td>
-                      <td>
-                        {(m.mps ?? (m.mp ? [m.mp] : [])).length
-                          ? (m.mps ?? [m.mp!]).map((url, index) => (
+                      <td className="schedule-cell-links">
+                        {hasLinks ? (
+                          <div className="schedule-links">
+                            {mpUrls.map((url, index) => (
                               <a
                                 key={url}
+                                className="schedule-link-pill"
                                 href={url}
                                 target="_blank"
                                 rel="noreferrer"
                               >
                                 {m.mps
                                   ? `MP ${index + 1}`
-                                  : `${url.split("/").at(-1)} ↗`}{" "}
+                                  : `${url.split("/").at(-1)} ↗`}
                               </a>
-                            ))
-                          : "—"}
-                      </td>
-                      <td>
-                        {m.vod ? (
-                          <a href={m.vod} target="_blank" rel="noreferrer">
-                            {tr("Recording")} ↗
-                          </a>
+                            ))}
+                            {m.vod && (
+                              <a
+                                className="schedule-link-pill"
+                                href={m.vod}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {labels.recording} ↗
+                              </a>
+                            )}
+                          </div>
                         ) : (
-                          "—"
+                          <span className="schedule-empty-cell">—</span>
                         )}
                       </td>
-                      <td>{m.referee ?? "—"}</td>
-                      <td>
-                        {m.streamer && m.streamerUrl ? (
-                          <a
-                            href={m.streamerUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {m.streamer}
-                          </a>
-                        ) : (
-                          (m.streamer ?? "—")
-                        )}
-                      </td>
-                      <td>{m.commentators ?? "—"}</td>
                     </tr>
                   );
                 })

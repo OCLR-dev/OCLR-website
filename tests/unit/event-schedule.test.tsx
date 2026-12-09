@@ -126,7 +126,9 @@ describe("published schedule semantics", () => {
     );
     const html = await render();
     expect(html).toContain(`data-refresh-at="${Date.parse(next.scheduledAt)}"`);
-    expect(html).toContain("<small>In progress</small>");
+    expect(html).toContain(
+      '<small class="schedule-status-badge" data-tone="live">In progress</small>',
+    );
   });
   it("lists a published group result while the bracket is showing a live knockout match", async () => {
     const group = fixture();
@@ -161,9 +163,14 @@ describe("published schedule semantics", () => {
     vi.mocked(publicCompetition).mockResolvedValue(competition([match], policy));
 
     const html = await render("recorded");
-    expect(html).toContain('<th scope="col">First pick</th><th scope="col">First ban</th>');
-    expect(html).toContain("<td>Blue</td><td>Red</td><td>NM4 · HD2</td><td>DT #2</td>");
-    expect(html).toContain("<td>Aki · Rin</td><td>Haru</td>");
+    expect(html).toContain('<th scope="col">Ban / Pick</th>');
+    expect(html).toContain('<th scope="col">Staff</th>');
+    expect(html).toContain("<dt>First pick</dt><dd>Blue</dd>");
+    expect(html).toContain("<dt>First ban</dt><dd>Red</dd>");
+    expect(html).toContain("<dt>Red bans</dt><dd>NM4 · HD2</dd>");
+    expect(html).toContain("<dt>Blue bans</dt><dd>DT #2</dd>");
+    expect(html).toContain("<dt>Referee</dt><dd>Aki · Rin</dd>");
+    expect(html).toContain("<dt>Streamer</dt><dd>Haru</dd>");
   });
   it.each([
     ["in_progress", "GROUP STAGE"],
@@ -213,7 +220,9 @@ describe("published schedule semantics", () => {
       expect(html).toContain(
         `data-status-tone="${status === "ended" ? "completed" : "cancelled"}">${label}</`,
       );
-      expect(html).toContain(`<small>${label}</small>`);
+      expect(html).toContain(
+        `<small class="schedule-status-badge" data-tone="${status === "ended" ? "ended" : "cancelled"}">${label}</small>`,
+      );
       expect(html).toContain(`data-status="${status}"`);
       expect(html).toContain(
         `/tournaments/${edition.slug}/matches/${match.id}`,
@@ -293,7 +302,7 @@ describe("published schedule semantics", () => {
     );
 
     expect(await render()).toContain(
-      `<td><a href="${vod}" target="_blank" rel="noreferrer">Recording`,
+      `<a class="schedule-link-pill" href="${vod}" target="_blank" rel="noreferrer">Recording`,
     );
   });
   it("retains pending ranks instead of inferring ranks from wins", async () => {
