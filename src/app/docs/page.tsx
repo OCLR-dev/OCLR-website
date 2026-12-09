@@ -95,10 +95,7 @@ async function ResourcesHubPage() {
             <ul className={styles.newsFeed}>
               {latestAnnouncements.map((item, index) => (
                 <li key={item.slug} className={styles.newsItem}>
-                  <Link
-                    className={styles.newsRow}
-                    href={`/docs/news/${item.slug}`}
-                  >
+                  <div className={styles.newsRow}>
                     <div className={styles.newsMeta}>
                       <span
                         className={`${styles.kindBadge}${
@@ -115,11 +112,18 @@ async function ResourcesHubPage() {
                         {publicNewsDate(item, tr.locale)}
                       </time>
                     </div>
-                    <h3 className={styles.newsTitle}>{item.title}</h3>
+                    <h3 className={styles.newsTitle}>
+                      <Link
+                        className={styles.newsTitleLink}
+                        href={`/docs/news/${item.slug}`}
+                      >
+                        {item.title}
+                      </Link>
+                    </h3>
                     {index === 0 && item.summary && (
                       <p className={styles.newsSummary}>{item.summary}</p>
                     )}
-                  </Link>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -158,15 +162,15 @@ async function ResourcesHubPage() {
 
             <ul className={styles.articleList}>
               {articles.map((article) => (
-                <li key={article.slug}>
+                <li key={article.slug} className={styles.articleItem}>
+                  <span className={styles.articleCategory}>
+                    {article.category}
+                  </span>
                   <Link
-                    className={styles.articleItem}
+                    className={styles.articleTitleLink}
                     href={wikiHref(article.slug)}
                   >
-                    <span className={styles.articleCategory}>
-                      {article.category}
-                    </span>
-                    <span className={styles.articleTitle}>{article.title}</span>
+                    {article.title}
                   </Link>
                 </li>
               ))}

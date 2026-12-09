@@ -162,22 +162,20 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   transform: translateX(3px);
 }
 
-.bentoPanel :is(a.cardHeader, .newsRow, .articleItem) {
+.bentoPanel a.cardHeader {
+  border-radius: 0.5rem;
   text-decoration: none;
 }
 
-.bentoPanel :is(a.cardHeader, .newsRow) {
-  border-radius: 0.5rem;
+.bentoPanel a.cardHeader:is(:hover, :focus-visible) .cardHeading {
+  color: var(--site-accent-strong, var(--site-accent));
 }
 
 .bentoPanel
-  :is(a.cardHeader, .newsRow, .articleItem):is(:hover, :focus-visible) {
-  background: var(--site-tint);
-}
-
-.bentoPanel :is(a.cardHeader, .newsRow, .articleItem):focus-visible {
+  :is(a.cardHeader, .newsTitleLink, .articleTitleLink):focus-visible {
   outline: 2px solid var(--site-focus, var(--site-accent));
   outline-offset: 2px;
+  border-radius: 0.25rem;
 }
 
 /* Docs: Announcements Feed */
@@ -246,6 +244,18 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   color: var(--site-foreground);
 }
 
+.newsTitleLink {
+  color: inherit;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.newsTitleLink:is(:hover, :focus-visible) {
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
 .newsSummary {
   margin: 0;
   font-size: var(--text-label);
@@ -289,11 +299,20 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   color: var(--site-accent-strong, var(--site-accent));
 }
 
-.articleTitle {
+.articleTitleLink {
+  justify-self: start;
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 1.35;
   color: var(--site-foreground);
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.articleTitleLink:is(:hover, :focus-visible) {
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 /* Amusement: Dual Primary Cards & Compact Mascot Bar */
