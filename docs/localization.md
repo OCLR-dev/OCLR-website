@@ -70,6 +70,12 @@ Traditional Chinese README.
 On 2026-11-03 (#761), the organizer also selected 核對 and 審核 for
 Traditional Chinese interface text. Use 核 consistently in these terms.
 
+## Replay terminology
+
+For recordings of osu! gameplay, use 回放 (replay) in both Chinese locales.
+This includes the player, saved replays, uploads, downloads, and historical
+match links.
+
 ## Staff role terminology
 
 The organizer confirmed the following Chinese role labels on 2026-10-29:
