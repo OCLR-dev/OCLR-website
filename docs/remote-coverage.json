@@ -3527,7 +3527,7 @@
     {
       "file": "src/components/mappool-workbench-import.tsx",
       "kind": "client",
-      "authority": "static-or-local-interaction",
+      "authority": "command-disabled",
       "operations": [],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Inherited or static",
