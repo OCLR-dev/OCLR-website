@@ -28,21 +28,42 @@ test.describe("OCL Chess saved canvas", () => {
     try {
       await page.goto("/");
       const menu = page.locator(".menu-toggle");
-      if (await menu.isVisible()) await menu.click();
-      else
-        await page
-          .locator("#main-navigation")
-          .getByRole("link", { name: "Entertainment", exact: true })
-          .hover();
-      const entry = page.locator("#main-navigation").getByRole("link", {
+      const navigation = page.getByRole("navigation", {
+        name: "Main navigation",
+      });
+      const entry = navigation.getByRole("link", {
         name: "Chess",
         exact: true,
       });
+      const compactMenu = await menu.isVisible();
+      const entertainment = navigation.getByRole("button", {
+        name: "Entertainment",
+        exact: true,
+      });
+      if (compactMenu) {
+        await menu.click();
+        await expect(entertainment).toHaveAttribute("aria-expanded", "false");
+        await expect(entry).toBeHidden();
+        await entertainment.click();
+      } else {
+        await navigation
+          .getByRole("link", { name: "Entertainment", exact: true })
+          .hover();
+      }
       await entry.click();
       await expect(page).toHaveURL(/\/amusement\/chess$/);
-      await expect(entry).toHaveAttribute("aria-current", "page");
-      if (await menu.isVisible())
+      if (compactMenu) {
         await expect(menu).toHaveAttribute("aria-expanded", "false");
+        await menu.click();
+        await expect(entertainment).toHaveAttribute("aria-expanded", "false");
+        await entertainment.click();
+      } else {
+        await navigation
+          .getByRole("link", { name: "Entertainment", exact: true })
+          .hover();
+      }
+      await expect(entry).toHaveAttribute("aria-current", "page");
+      if (compactMenu) await menu.click();
       await expect(
         page.getByRole("button", { name: "Confirm pixel" }),
       ).toBeEnabled();

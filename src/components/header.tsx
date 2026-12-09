@@ -307,6 +307,8 @@ export function Header({
     },
   ];
   const [open, setOpen] = useState(false);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+  const navigationId = useId();
   const path = usePathname() ?? "/";
   const header = useRef<HTMLElement>(null);
   const scrollHidden = useMobileHeaderScroll(header, open, path);
@@ -362,7 +364,10 @@ export function Header({
           aria-label={open ? tr("Close") : tr("Menu")}
           aria-expanded={open}
           aria-controls="header-menu-panel"
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setExpandedGroup(null);
+            setOpen(!open);
+          }}
         >
           <svg
             aria-hidden="true"
@@ -426,16 +431,42 @@ export function Header({
                     {label}
                   </Link>
                 );
+              const groupId = `${navigationId}${href.replaceAll("/", "-")}`;
+              const expanded = open && expandedGroup === href;
               return (
                 <div className="nav-item" key={href}>
                   <Link
+                    id={groupId}
                     href={href}
                     aria-current={current ? "page" : undefined}
                     onClick={() => setOpen(false)}
                   >
                     {label}
                   </Link>
+                  <button
+                    type="button"
+                    className="nav-submenu-toggle"
+                    aria-labelledby={groupId}
+                    aria-controls={`${groupId}-submenu`}
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedGroup(expanded ? null : href)}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m4 6 4 4 4-4" />
+                    </svg>
+                  </button>
                   <div
+                    id={`${groupId}-submenu`}
                     className={
                       children.length > 8
                         ? "nav-dropdown nav-dropdown-scroll"

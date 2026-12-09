@@ -96,31 +96,23 @@
     width: 90%;
   }
 }
-.home-archive-section {
+.home-season-sections {
+  display: grid;
+  gap: 3rem;
   padding-block: 3.5rem 5rem;
+}
+.home-season-sections > section {
   scroll-margin-top: 6rem;
 }
-.home-archive-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
+.home-season-heading {
+  margin: 0 0 1.75rem;
   padding-bottom: 1.5rem;
-  margin-bottom: 1.75rem;
+  font-size: 1.8rem;
   border-bottom: 1px solid var(--site-border);
 }
-.home-archive-heading h2 {
-  margin: 0;
-  font-size: 1.8rem;
-}
-.home-archive-grid {
+.home-season-cards {
   display: grid;
-  grid-template-columns: 1fr;
   gap: 1.5rem;
-}
-.home-other-current {
-  display: grid;
-  gap: 1rem;
-  margin-bottom: 3rem;
 }
 
 html[data-appearance="swiss-minimal"] .home-redesign .home-archive-art {
@@ -156,17 +148,11 @@ html[data-appearance="swiss-minimal"] .home-redesign .home-archive-art {
   .home-wordmark {
     font-size: clamp(4.225rem, 20.15vw, 9.1rem);
   }
-  .home-archive-section {
+  .home-season-sections {
     padding-block: 2.5rem;
   }
-  .home-archive-grid {
-    grid-template-columns: 1fr;
+  .home-season-cards {
     gap: 1rem;
-  }
-}
-@media (max-width: 420px) {
-  .home-archive-grid {
-    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 360px) {

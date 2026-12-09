@@ -176,9 +176,9 @@ test.describe("concise public tournament surfaces", () => {
         .from(editionState)
         .where(eq(editionState.slug, featured.slug));
       await page.goto("/");
-      await expect(page.locator(".home-full-name")).toHaveText(
-        "osu! Chinese League Rookie",
-      );
+      await expect(
+        page.getByRole("heading", { level: 1 }),
+      ).toHaveAccessibleName(/osu! Chinese League Rookie/);
       await expect(page.locator(".home-feature")).not.toContainText(
         "awaiting organizer approval",
       );
@@ -226,10 +226,11 @@ test.describe("concise public tournament surfaces", () => {
       })
       .where(eq(editionState.slug, featured.slug));
     await page.goto("/");
-    await expect(page.locator(".home-information-link")).toHaveAttribute(
-      "href",
-      "/tournaments/test-cup",
-    );
+    await expect(
+      page
+        .getByRole("region", { name: "Current tournaments" })
+        .getByRole("link", { name: `View tournament: ${featured.name}` }),
+    ).toHaveAttribute("href", "/tournaments/test-cup");
     await page.goto("/tournaments");
     await expect(page.locator(".edition-card")).toContainText(
       "Approved event-specific details.",

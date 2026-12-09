@@ -65,7 +65,7 @@ function LiruBubble({ label, action }: { label: string; action: string }) {
   );
 }
 
-function EntryIcon({ kind }: { kind: "discord" | "qq" | "home" | "calendar" }) {
+function EntryIcon({ kind }: { kind: "discord" | "qq" | "calendar" }) {
   if (kind === "qq") return <QqIcon className={entryStyles.icon} />;
   if (kind === "discord") return <DiscordIcon className={entryStyles.icon} />;
   return (
@@ -79,15 +79,8 @@ function EntryIcon({ kind }: { kind: "discord" | "qq" | "home" | "calendar" }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {kind === "home" && (
-        <path d="M3 10.5 12 3l9 7.5M5 9v12h14V9m-9 12v-6h4v6" />
-      )}
-      {kind === "calendar" && (
-        <>
-          <rect x="3" y="5" width="18" height="16" rx="2" />
-          <path d="M7 3v4M17 3v4M3 10h18m-13 5 3 3 5-5" />
-        </>
-      )}
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 3v4M17 3v4M3 10h18m-13 5 3 3 5-5" />
     </svg>
   );
 }
@@ -95,9 +88,9 @@ function EntryIcon({ kind }: { kind: "discord" | "qq" | "home" | "calendar" }) {
 async function HomeContent() {
   const tr = await getAppTranslations();
   const editions = await frontendTournaments();
+  const current = editions.filter((edition) => edition.status !== "completed");
   const featured =
-    editions.find((e) => e.status === "live") ??
-    editions.find((e) => e.status === "upcoming");
+    current.find((edition) => edition.status === "live") ?? current[0];
   const detail = featured
     ? await frontendTournament(featured.slug).catch((error: unknown) => {
         if (error instanceof RemoteDataError && error.code === "NOT_FOUND")
@@ -144,9 +137,6 @@ async function HomeContent() {
         edition,
         href: `/tournaments/${edition.slug}`,
       }));
-  const otherCurrent = editions.filter(
-    (e) => e.status !== "completed" && e.slug !== featured?.slug,
-  );
   const base = featured ? `/tournaments/${featured.slug}` : "/tournaments";
   const planned = detail
     ? tournamentTimeline(detail, tr, tr.locale).stages
@@ -326,18 +316,6 @@ async function HomeContent() {
                 </a>
               </div>
               <Link
-                className={`home-information-link ${entryStyles.overview}`}
-                href={base}
-              >
-                <span className={entryStyles.iconCell}>
-                  <EntryIcon kind="home" />
-                </span>
-                <span>{tr("Information page")}</span>
-                <span className={entryStyles.arrow} aria-hidden="true">
-                  →
-                </span>
-              </Link>
-              <Link
                 className={`home-registration-link ${entryStyles.registration}`}
                 href={milestoneHref}
               >
@@ -459,29 +437,24 @@ async function HomeContent() {
           </Link>
         </div>
       </section>
-      <div className="container home-archive-section" id="past-seasons">
-        {otherCurrent.length > 0 && (
-          <section className="home-other-current">
-            <h2>{tr("Current tournaments")}</h2>
-            {otherCurrent.map((edition) => (
-              <Link
-                className="context-link"
-                key={edition.slug}
-                href={`/tournaments/${edition.slug}`}
-              >
-                {edition.slug.startsWith("dev-")
-                  ? `OCLR S${edition.season}`
-                  : edition.name}{" "}
-                →
-              </Link>
-            ))}
+      <div className="container home-season-sections">
+        {current.length > 0 && (
+          <section aria-labelledby="current-tournaments-title">
+            <h2 className="home-season-heading" id="current-tournaments-title">
+              {tr("Current tournaments")}
+            </h2>
+            <div className="home-season-cards">
+              {current.map((edition) => (
+                <EditionCard key={edition.slug} edition={edition} />
+              ))}
+            </div>
           </section>
         )}
-        <section aria-labelledby="archive-title">
-          <div className="home-archive-heading">
-            <h2 id="archive-title">{tr("Past tournament")}</h2>
-          </div>
-          <div className="home-archive-grid">
+        <section id="past-seasons" aria-labelledby="archive-title">
+          <h2 className="home-season-heading" id="archive-title">
+            {tr("Past tournament")}
+          </h2>
+          <div className="home-season-cards">
             {archiveCards.map(({ edition, href }) => (
               <EditionCard
                 key={`${edition.slug}-${edition.season}`}

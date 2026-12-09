@@ -58,10 +58,12 @@ test.describe("derived public content", () => {
         page.getByRole("heading", { name: "Sign in before applying" }),
       ).toBeVisible();
       await page.goto("/");
-      await expect(page.locator(".home-information-link")).toHaveAttribute(
-        "href",
-        "/tournaments/test-cup",
-      );
+      const current = page.getByRole("region", { name: "Current tournaments" });
+      await expect(
+        current.getByRole("link", {
+          name: "View tournament: Synthetic Season 12",
+        }),
+      ).toHaveAttribute("href", "/tournaments/test-cup");
       await expect(page.locator(".home-registration-link")).toHaveAttribute(
         "href",
         "/tournaments/test-cup/register",
