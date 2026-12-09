@@ -32,15 +32,18 @@ import ResourcesPage from "../../src/app/docs/page";
 import EntertainmentPage from "../../src/app/amusement/page";
 
 describe("section hub pages (/docs and /amusement)", () => {
-  it("renders /docs Bento hub with three whole-card links and live announcements", async () => {
+  it("links each announcement and article separately from the section links", async () => {
     const html = renderToStaticMarkup(await ResourcesPage());
     expect(html).toContain("Resources");
     expect(html).toContain('href="/docs/news"');
+    expect(html).toContain('href="/docs/news/s11-group-stage-mappool"');
     expect(html).toContain("S11 Group Stage Mappool Released");
     expect(html).toContain('href="/docs/article"');
+    expect(html).toContain('href="/docs/article/ex"');
+    expect(html).toContain('href="/docs/article/latency"');
     expect(html).toContain("EX mode and back-row players");
     expect(html).toContain('href="/docs/about"');
-    expect(html.match(/<a /g)).toHaveLength(3);
+    expect(html.match(/<a /g)).toHaveLength(7);
   });
 
   it("renders /amusement Bento hub with three whole-card links, Liru artwork, and pixel grid", async () => {
@@ -52,7 +55,8 @@ describe("section hub pages (/docs and /amusement)", () => {
     expect(html).toContain('data-rarity="SSR"');
     expect(html).toContain('href="/amusement/liru"');
     expect(html).toContain('href="/amusement/chess"');
-    expect(html).toContain("128 × 128");
+    expect(html.match(/128 × 128/g)).toHaveLength(1);
+    expect(html).not.toMatch(/\b\d+ cards\b/);
     expect(html).not.toContain("paletteStrip");
     expect(html.match(/<a /g)).toHaveLength(3);
   });

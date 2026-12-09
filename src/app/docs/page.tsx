@@ -8,7 +8,7 @@ import {
   publicNewsKind,
 } from "@/lib/public-news-model";
 import { remotePage } from "@/lib/remote-page";
-import { wikiArticles } from "@/lib/wiki-articles";
+import { wikiArticles, wikiHref } from "@/lib/wiki-articles";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -63,8 +63,11 @@ async function ResourcesHubPage() {
       </div>
 
       <nav className={styles.docsBento} aria-label={tr("Resources")}>
-        <Link className={styles.bentoCardLink} href="/docs/news">
-          <div className={styles.cardHeader}>
+        <section
+          className={styles.bentoPanel}
+          aria-labelledby="announcements-heading"
+        >
+          <Link className={styles.cardHeader} href="/docs/news">
             <div className={styles.cardTitleGroup}>
               <span className={styles.iconBadge} aria-hidden="true">
                 <svg
@@ -81,16 +84,21 @@ async function ResourcesHubPage() {
                   <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
                 </svg>
               </span>
-              <h2 className={styles.cardHeading}>{tr("Announcements")}</h2>
+              <h2 className={styles.cardHeading} id="announcements-heading">
+                {tr("Announcements")}
+              </h2>
             </div>
             <ArrowIcon />
-          </div>
+          </Link>
 
           {latestAnnouncements.length > 0 ? (
             <ul className={styles.newsFeed}>
               {latestAnnouncements.map((item, index) => (
                 <li key={item.slug} className={styles.newsItem}>
-                  <div className={styles.newsRow}>
+                  <Link
+                    className={styles.newsRow}
+                    href={`/docs/news/${item.slug}`}
+                  >
                     <div className={styles.newsMeta}>
                       <span
                         className={`${styles.kindBadge}${
@@ -111,18 +119,21 @@ async function ResourcesHubPage() {
                     {index === 0 && item.summary && (
                       <p className={styles.newsSummary}>{item.summary}</p>
                     )}
-                  </div>
+                  </Link>
                 </li>
               ))}
             </ul>
           ) : (
             <p className={styles.emptyNote}>{tr("No announcements yet.")}</p>
           )}
-        </Link>
+        </section>
 
         <div className={styles.docsSideStack}>
-          <Link className={styles.bentoCardLink} href="/docs/article">
-            <div className={styles.cardHeader}>
+          <section
+            className={styles.bentoPanel}
+            aria-labelledby="articles-heading"
+          >
+            <Link className={styles.cardHeader} href="/docs/article">
               <div className={styles.cardTitleGroup}>
                 <span className={styles.iconBadge} aria-hidden="true">
                   <svg
@@ -138,22 +149,29 @@ async function ResourcesHubPage() {
                     <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
                   </svg>
                 </span>
-                <h2 className={styles.cardHeading}>{tr("Articles")}</h2>
+                <h2 className={styles.cardHeading} id="articles-heading">
+                  {tr("Articles")}
+                </h2>
               </div>
               <ArrowIcon />
-            </div>
+            </Link>
 
             <ul className={styles.articleList}>
               {articles.map((article) => (
-                <li key={article.slug} className={styles.articleItem}>
-                  <span className={styles.articleCategory}>
-                    {article.category}
-                  </span>
-                  <span className={styles.articleTitle}>{article.title}</span>
+                <li key={article.slug}>
+                  <Link
+                    className={styles.articleItem}
+                    href={wikiHref(article.slug)}
+                  >
+                    <span className={styles.articleCategory}>
+                      {article.category}
+                    </span>
+                    <span className={styles.articleTitle}>{article.title}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
-          </Link>
+          </section>
 
           <Link className={styles.bentoCardLink} href="/docs/about">
             <div className={styles.cardHeader}>

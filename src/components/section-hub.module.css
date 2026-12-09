@@ -56,13 +56,18 @@
 
 .amusementBento {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.15rem;
 }
 
-.amusementSplit {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.15rem;
+@media (min-width: 40rem) {
+  .amusementBento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chessCard {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (min-width: 56rem) {
@@ -70,13 +75,10 @@
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     align-items: stretch;
   }
-
-  .amusementSplit {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
-/* Whole-Card Link */
+/* Hub cards */
+.bentoPanel,
 .bentoCardLink {
   position: relative;
   display: flex;
@@ -154,10 +156,28 @@
     color 140ms ease;
 }
 
-.bentoCardLink:hover .arrowIcon,
-.bentoCardLink:focus-visible .arrowIcon {
+.bentoCardLink:is(:hover, :focus-visible) .arrowIcon,
+a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   color: var(--site-accent-strong, var(--site-accent));
   transform: translateX(3px);
+}
+
+.bentoPanel :is(a.cardHeader, .newsRow, .articleItem) {
+  text-decoration: none;
+}
+
+.bentoPanel :is(a.cardHeader, .newsRow) {
+  border-radius: 0.5rem;
+}
+
+.bentoPanel
+  :is(a.cardHeader, .newsRow, .articleItem):is(:hover, :focus-visible) {
+  background: var(--site-tint);
+}
+
+.bentoPanel :is(a.cardHeader, .newsRow, .articleItem):focus-visible {
+  outline: 2px solid var(--site-focus, var(--site-accent));
+  outline-offset: 2px;
 }
 
 /* Docs: Announcements Feed */
@@ -185,10 +205,6 @@
 
 .newsItem:first-child .newsRow {
   padding-top: 0.95rem;
-}
-
-.newsItem:last-child .newsRow {
-  padding-bottom: 0.15rem;
 }
 
 .newsMeta {
@@ -295,23 +311,15 @@
 .featuredLayout {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 1.25rem;
-}
-
-@media (min-width: 46rem) {
-  .featuredLayout {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.75rem;
-  }
+  flex: 1;
 }
 
 .featuredBody {
   display: grid;
   gap: 0.95rem;
   min-width: 0;
-  flex: 1 1 auto;
 }
 
 .featuredLead {
@@ -502,6 +510,8 @@
 /* Amusement: Chess Pixel Canvas Card */
 .pixelGrid {
   display: grid;
+  width: min(100%, 46rem);
+  align-self: center;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 3px;
   padding: 0.6rem;
