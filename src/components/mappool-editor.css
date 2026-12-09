@@ -166,8 +166,10 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   > .workspace-tabs {
   margin: 0;
   flex: none;
-  border-radius: 0.65rem;
-  padding: 0.22rem;
+  align-items: center;
+  border: 0;
+  border-radius: 0.68rem;
+  padding: 0.1875rem;
 }
 
 .themed-site.private-site
@@ -175,30 +177,40 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   .mappool-context-top
   > .workspace-tabs
   button {
-  min-height: 2rem;
-  padding: 0.2rem 0.8rem;
-  border-radius: 0.43rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.875rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 0.48rem;
+  line-height: 1;
 }
 
 .mappool-context-divider {
   width: 1px;
-  height: 1.5rem;
+  height: 1.35rem;
   background: var(--site-border);
   flex: none;
 }
 
 .mappool-stage-panel {
+  display: flex;
+  align-items: center;
   flex: 1 1 16rem;
   min-width: 0;
 }
 
-.mappool-workbench .mappool-round-bar {
+.themed-site.private-site .mappool-workbench .mappool-round-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  flex: 1 1 auto;
+  min-width: 0;
   gap: 0.5rem 0.75rem;
   margin: 0;
+  padding: 0;
 }
 
 .mappool-workbench .mappool-rounds {
@@ -210,14 +222,18 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .themed-site.private-site .mappool-workbench .mappool-rounds button {
-  min-height: 2.05rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border-radius: 0.6rem;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
   color: var(--site-secondary-text);
   font-size: var(--text-label);
   font-weight: 650;
+  line-height: 1;
   transform: none;
   box-shadow: none;
 }
@@ -239,10 +255,14 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 }
 
 .themed-site.private-site .mappool-workbench .mappool-new-btn {
-  min-height: 2.05rem;
-  padding: 0.25rem 0.8rem;
-  border-radius: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border-radius: 0.6rem;
   font-size: var(--text-label);
+  line-height: 1;
   white-space: nowrap;
 }
 
