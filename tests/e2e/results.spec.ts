@@ -24,6 +24,8 @@ test.describe("private referee review and Admin publication", () => {
       adminId,
       refereeId,
       isMobile ? 304000 : 303000,
+      "group",
+      true,
     );
     // Synthetic ambiguous provider colors still have authoritative roster identities.
     // Inclusion requires a substantive review explanation, while ordinary games do not.
@@ -48,15 +50,17 @@ test.describe("private referee review and Admin publication", () => {
         .update(matchImports)
         .set({ source, fingerprint: source.fingerprint })
         .where(eq(matchImports.id, seed.importId));
-      await tx
-        .update(matchGames)
-        .set({ data: source.games[0] })
-        .where(
-          and(
-            eq(matchGames.importId, seed.importId),
-            eq(matchGames.externalGameId, source.games[0].id),
-          ),
-        );
+      for (const game of source.games.slice(0, 2)) {
+        await tx
+          .update(matchGames)
+          .set({ data: game })
+          .where(
+            and(
+              eq(matchGames.importId, seed.importId),
+              eq(matchGames.externalGameId, game.id),
+            ),
+          );
+      }
     });
     await context.addCookies([refCookie]);
     const endpoint = `/api/admin/tournaments/test-cup/matches/${seed.fixtureId}/results`;

@@ -690,37 +690,6 @@ function SourceReview({
                       </span>
                     </span>
                     <span
-                      className={styles.quickRowActions}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                    >
-                      {canQuickInclude && !decision?.included && (
-                        <button
-                          type="button"
-                          className={`secondary ${styles.quickRowBtn}`}
-                          data-kind="include"
-                          onClick={() => quickIncludeGame(g.game.id)}
-                        >
-                          {tr("Include")}
-                        </button>
-                      )}
-                      {(!decision || decision.included) && (
-                        <button
-                          type="button"
-                          className={`secondary ${styles.quickRowBtn}`}
-                          data-kind="exclude"
-                          onClick={() => {
-                            quickExcludeGame(g.game.id, "");
-                            openReviewGame(g.game.id);
-                          }}
-                        >
-                          {tr("Exclude")}
-                        </button>
-                      )}
-                    </span>
-                    <span
                       className={styles.gameDecisionPill}
                       data-state={
                         decision
@@ -1179,6 +1148,31 @@ function SourceReview({
                     </p>
                   </div>
                 </details>
+                <div className={styles.quickRowActions}>
+                  {canQuickInclude && !decision?.included && (
+                    <button
+                      type="button"
+                      className={`secondary ${styles.quickRowBtn}`}
+                      data-kind="include"
+                      onClick={() => quickIncludeGame(g.game.id)}
+                    >
+                      {tr("Include")}
+                    </button>
+                  )}
+                  {(!decision || decision.included) && (
+                    <button
+                      type="button"
+                      className={`secondary ${styles.quickRowBtn}`}
+                      data-kind="exclude"
+                      onClick={() => {
+                        quickExcludeGame(g.game.id, "");
+                        openReviewGame(g.game.id);
+                      }}
+                    >
+                      {tr("Exclude")}
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}

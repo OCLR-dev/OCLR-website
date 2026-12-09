@@ -209,10 +209,12 @@ export function RefereePanel({
   const [activeStage, setActiveStage] = useState<string>(stageIds[0]);
   const workspace = useRef<HTMLDivElement>(null);
   const stageNav = useRef<HTMLElement>(null);
+  const pinnedSummary = useRef<HTMLElement>(null);
   const ircComposer = useRef<HTMLFormElement>(null);
   useEffect(() => {
     const node = workspace.current;
     const nav = stageNav.current;
+    const summary = pinnedSummary.current;
     const header = document.querySelector<HTMLElement>(".site-header");
     if (!node || !nav || accessLost) return;
 
@@ -240,11 +242,16 @@ export function RefereePanel({
       stickyBottom = headerHeight + nav.getBoundingClientRect().height;
       node.style.setProperty("--referee-header-height", `${headerHeight}px`);
       node.style.setProperty("--referee-sticky-bottom", `${stickyBottom}px`);
+      node.style.setProperty(
+        "--referee-summary-height",
+        `${summary?.getBoundingClientRect().height ?? 0}px`,
+      );
       updateStage();
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(nav);
+    if (summary) observer.observe(summary);
     const headerVisibility = new MutationObserver(measure);
     if (header) {
       observer.observe(header);
@@ -948,6 +955,7 @@ export function RefereePanel({
     syncFeedback: ReactNode = null,
   ) => (
     <section
+      ref={pinnedSummary}
       className={`panel ${styles.pinnedSummary}`}
       aria-label={tr("Referee records")}
     >

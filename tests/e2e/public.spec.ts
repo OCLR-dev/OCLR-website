@@ -63,7 +63,7 @@ test("news is approved content only and about uses the official identity", async
 }) => {
   await page.goto("/docs/about");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Organizers",
+    "About",
   );
   await expect(page.locator(".organizer-heading")).toContainText(
     "osu! Chinese League Rookie",

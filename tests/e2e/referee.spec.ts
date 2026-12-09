@@ -1,5 +1,5 @@
 import { bpSyncSource } from "../../src/lib/referee-sync";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import { db, closeDb } from "../../src/db";
 import { eq } from "drizzle-orm";
 import {
@@ -19,6 +19,14 @@ import { assertTestDatabase } from "../database";
 import { appearances } from "../../src/lib/preferences";
 import { englishStorage } from "../fixtures/preferences";
 import type { RefereeWorkspace } from "../../src/lib/referee-workspace";
+
+async function clickBetweenPinnedControls(control: Locator) {
+  // Position the control using the page's scroll margins before testing a real click.
+  await control.evaluate((element) =>
+    element.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  await control.click();
+}
 
 async function seed() {
   assertTestDatabase(process.env.TEST_DATABASE_URL);
@@ -321,20 +329,22 @@ test.describe("referee command workspace", () => {
       summary.getByRole("button", { name: "Automatic sync", exact: true }),
     ).toBeDisabled();
     const records = page.locator("#referee-record-editor");
-    await records.getByRole("button", { name: /PICK NM2/ }).click();
-    await records
-      .getByRole("button", { name: "Record win: Red team", exact: true })
-      .click();
+    const pick = records.getByRole("button", { name: /PICK NM2/ });
+    await clickBetweenPinnedControls(pick);
+    await clickBetweenPinnedControls(
+      records.getByRole("button", { name: "Record win: Red team", exact: true }),
+    );
     await expect
       .poll(async () => (await read()).projection.score[home.id])
       .toBe(1);
-    await expect(summary.locator('[data-team="red"] > span')).toHaveText(
-      home.name,
+    const redScore = summary.locator('div[data-team="red"]');
+    await expect(redScore.locator("span")).toHaveText(home.name);
+    await expect(redScore.locator("strong")).toHaveText("1");
+    await expect(pick).toHaveAttribute("aria-expanded", "false");
+    await clickBetweenPinnedControls(pick);
+    await clickBetweenPinnedControls(
+      records.getByRole("button", { name: "Record replay", exact: true }),
     );
-    await expect(summary.locator('[data-team="red"] > strong')).toHaveText("1");
-    await page
-      .getByRole("button", { name: "Record replay", exact: true })
-      .click();
     await expect
       .poll(async () => (await read()).projection.score[home.id])
       .toBe(0);
@@ -459,16 +469,15 @@ test.describe("referee command workspace", () => {
       exact: true,
     });
     const map = seeded.workspace.maps.find((entry) => entry.category !== "TB")!;
-    await pool
-      .getByRole("button", {
+    await clickBetweenPinnedControls(
+      pool.getByRole("button", {
         name: `${map.category}${map.position}`,
         exact: true,
-      })
-      .click();
-    await pool
-      .getByRole("button", { name: "Red team BAN", exact: true })
-      .first()
-      .click();
+      }),
+    );
+    await clickBetweenPinnedControls(
+      pool.getByRole("button", { name: "Red team BAN", exact: true }).first(),
+    );
     await expect
       .poll(
         async () =>
@@ -477,7 +486,7 @@ test.describe("referee command workspace", () => {
       )
       .toBe(1);
     await expect(
-      page.getByText("Queued for local IRC", { exact: true }),
+      page.getByText("Accepted by desktop IRC", { exact: true }),
     ).toBeVisible();
     expect(commands).toHaveLength(1);
     expect(selection).toBeUndefined();
