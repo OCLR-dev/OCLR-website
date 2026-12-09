@@ -55,6 +55,12 @@ describe("section hub pages (/docs and /amusement)", () => {
     expect(html).toContain('data-rarity="SSR"');
     expect(html).toContain('href="/amusement/liru"');
     expect(html).toContain('href="/amusement/chess"');
+    expect(html.indexOf('href="/amusement/gallery"')).toBeLessThan(
+      html.indexOf('href="/amusement/chess"'),
+    );
+    expect(html.indexOf('href="/amusement/chess"')).toBeLessThan(
+      html.indexOf('href="/amusement/liru"'),
+    );
     expect(html.match(/128 × 128/g)).toHaveLength(1);
     expect(html).not.toMatch(/\b\d+ cards\b/);
     expect(html).not.toContain("paletteStrip");
