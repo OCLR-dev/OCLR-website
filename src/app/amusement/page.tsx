@@ -64,14 +64,6 @@ export default async function EntertainmentPage() {
     <div className={`container page ${styles.hubPage}`}>
       <div className={styles.hubHeader}>
         <PageHeading title={tr("Entertainment")} />
-        <div className={styles.hubHeaderMeta}>
-          <span className={styles.metaPill}>
-            {tr("{count} cards", { count: gallery.length })}
-          </span>
-          <span className={styles.metaPill}>
-            {`${chessSize} × ${chessSize}`}
-          </span>
-        </div>
       </div>
 
       <nav className={styles.amusementBento} aria-label={tr("Entertainment")}>
@@ -157,90 +149,91 @@ export default async function EntertainmentPage() {
           </div>
         </Link>
 
-        <div className={styles.amusementSplit}>
-          <Link className={styles.bentoCardLink} href="/amusement/liru">
-            <div className={styles.cardHeader}>
-              <div className={styles.cardTitleGroup}>
-                <span className={styles.iconBadge} aria-hidden="true">
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
-                  </svg>
-                </span>
-                <h2 className={styles.cardHeading}>{tr("Mascot")}</h2>
-              </div>
+        <Link className={styles.bentoCardLink} href="/amusement/liru">
+          <div className={styles.cardHeader}>
+            <div className={styles.cardTitleGroup}>
+              <span className={styles.iconBadge} aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+                </svg>
+              </span>
+              <h2 className={styles.cardHeading}>{tr("Mascot")}</h2>
+            </div>
+            <ArrowIcon />
+          </div>
+
+          <div className={styles.mascotStage} aria-hidden="true">
+            <Image
+              src="/branding/home-hero/liru-chibi-wave-400.webp"
+              alt=""
+              width={282}
+              height={400}
+              unoptimized
+              className={styles.mascotArt}
+            />
+          </div>
+        </Link>
+
+        <Link
+          className={`${styles.bentoCardLink} ${styles.chessCard}`}
+          href="/amusement/chess"
+        >
+          <div className={styles.cardHeader}>
+            <div className={styles.cardTitleGroup}>
+              <span className={styles.iconBadge} aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                </svg>
+              </span>
+              <h2 className={styles.cardHeading}>{tr("Chess")}</h2>
+            </div>
+            <div className={styles.cardHeaderEnd}>
+              <span className={styles.specBadge}>
+                {`${chessSize} × ${chessSize}`}
+              </span>
               <ArrowIcon />
             </div>
+          </div>
 
-            <div className={styles.mascotStage} aria-hidden="true">
-              <Image
-                src="/branding/home-hero/liru-chibi-wave-400.webp"
-                alt=""
-                width={282}
-                height={400}
-                unoptimized
-                className={styles.mascotArt}
+          <div className={styles.pixelGrid} aria-hidden="true">
+            {pixelPreview.map((colorIndex, idx) => (
+              <span
+                key={idx}
+                className={
+                  colorIndex === 0
+                    ? `${styles.pixelCell} ${styles.pixelCellEmpty}`
+                    : styles.pixelCell
+                }
+                style={
+                  colorIndex === 0
+                    ? undefined
+                    : { backgroundColor: chessPalette[colorIndex] }
+                }
               />
-            </div>
-          </Link>
-
-          <Link className={styles.bentoCardLink} href="/amusement/chess">
-            <div className={styles.cardHeader}>
-              <div className={styles.cardTitleGroup}>
-                <span className={styles.iconBadge} aria-hidden="true">
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="3" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="14" width="7" height="7" rx="1" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" />
-                  </svg>
-                </span>
-                <h2 className={styles.cardHeading}>{tr("Chess")}</h2>
-              </div>
-              <div className={styles.cardHeaderEnd}>
-                <span className={styles.specBadge}>
-                  {`${chessSize} × ${chessSize}`}
-                </span>
-                <ArrowIcon />
-              </div>
-            </div>
-
-            <div className={styles.pixelGrid} aria-hidden="true">
-              {pixelPreview.map((colorIndex, idx) => (
-                <span
-                  key={idx}
-                  className={
-                    colorIndex === 0
-                      ? `${styles.pixelCell} ${styles.pixelCellEmpty}`
-                      : styles.pixelCell
-                  }
-                  style={
-                    colorIndex === 0
-                      ? undefined
-                      : { backgroundColor: chessPalette[colorIndex] }
-                  }
-                />
-              ))}
-            </div>
-          </Link>
-        </div>
+            ))}
+          </div>
+        </Link>
       </nav>
     </div>
   );
