@@ -1,25 +1,31 @@
 import { expect, test } from "@playwright/test";
 
 // The 404 regression needs a browser to verify actual image loading and the
-// card's CSS artwork as well as the interactive compact/detail consumers.
+// card's CSS artwork as well as the compact cover and its preview.
 test("a reviewed alternative loads across views without changing the original map actions", async ({
   page,
 }) => {
+  const alternative =
+    "https://assets.ppy.sh/beatmaps/743685/covers/fullsize.jpg";
+  const artwork = {
+    path: "public/archive/beatmaps/2314568/cover.jpg",
+    contentType: "image/jpeg",
+  };
+  await page.route("https://assets.ppy.sh/beatmaps/**", (route) =>
+    route.fulfill(
+      route.request().url() === alternative ? artwork : { status: 404 },
+    ),
+  );
   await page.route("**/api/osu-images/{cover,list}/*", async (route) => {
     if (route.request().url().includes("/api/osu-images/cover/743685"))
-      await route.fulfill({
-        path: "public/archive/beatmaps/2314568/cover.jpg",
-        contentType: "image/jpeg",
-      });
+      await route.fulfill(artwork);
     else await route.fulfill({ status: 404 });
   });
-  await page.goto("/public-mappools?archive&early-season=s1&pool=gs");
+  const url = "/public-mappools?archive&early-season=s1&pool=gs";
+  await page.goto(url);
   const card = page.locator("#map-NM3");
-  const image = card.locator("img");
-  await expect(image).toHaveAttribute(
-    "src",
-    "/api/osu-images/cover/743685",
-  );
+  const image = card.locator(".beatmap-cover img:visible");
+  await expect(image).toHaveAttribute("src", alternative);
   await expect
     .poll(() =>
       image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
@@ -32,22 +38,19 @@ test("a reviewed alternative loads across views without changing the original ma
   await expect(
     card.getByRole("link", { name: /Open on osu!/ }),
   ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/659750");
-  await page.locator(".mappool-view-toggle button").nth(1).click();
-  await expect(image).toHaveAttribute(
-    "src",
-    "/api/osu-images/cover/743685",
-  );
+  await page.goto(`${url}&compact=true`);
+  await expect(image).toHaveAttribute("src", alternative);
   await expect
     .poll(() =>
       image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
     )
     .toBe(1920);
-  await card.locator(".map-open-button").click();
-  const detail = page.getByRole("dialog");
-  await expect(detail.locator("img")).toHaveAttribute(
-    "src",
-    "/api/osu-images/cover/743685",
-  );
+  await expect(
+    card.getByRole("link", { name: /Open on osu!/ }),
+  ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/659750");
+  await image.click();
+  const detail = page.getByRole("dialog", { name: "Beatmap preview" });
+  await expect(detail.locator("img")).toHaveAttribute("src", alternative);
   await expect
     .poll(() =>
       detail
@@ -55,13 +58,6 @@ test("a reviewed alternative loads across views without changing the original ma
         .evaluate((node) => (node as HTMLImageElement).naturalWidth),
     )
     .toBe(1920);
-  await expect(detail).toContainText("Alternative background");
-  await expect(
-    detail.getByRole("link", { name: "Alternative background", exact: true }),
-  ).toHaveAttribute("href", "https://osu.ppy.sh/beatmapsets/743685");
-  await expect(
-    detail.getByRole("link", { name: "Open on osu!", exact: true }),
-  ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/659750");
 });
 
 // A real browser is needed to verify the recovered JPEG actually loads in each
@@ -88,27 +84,29 @@ for (const entry of [
     od: "8.3",
   },
 ])
-  test(`${entry.season} recovered cover loads in card, compact and detail views`, async ({
+  test(`${entry.season} recovered cover loads in both views and previews the original`, async ({
     page,
   }) => {
     await page.route("**/api/osu-images/{cover,list}/*", (route) =>
       route.fulfill({ status: 404 }),
     );
-    await page.goto(`/public-mappools?archive&${entry.query}`);
-    const image = page.locator(`#map-${entry.slot} img`);
-    await expect(image).toHaveAttribute(
-      "src",
-      new RegExp(`/archive/beatmaps/${entry.bid}/cover\\.jpg$`),
-    );
-    await expect
-      .poll(() =>
-        image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
-      )
-      .toBe(entry.width);
-    await expect(page.locator(`#map-${entry.slot} .map-card-art`)).toHaveCSS(
-      "background-image",
-      new RegExp(`/archive/beatmaps/${entry.bid}/cover\\.jpg`),
-    );
+    const url = `/public-mappools?archive&${entry.query}`;
+    await page.goto(url);
+    const card = page.locator(`#map-${entry.slot}`);
+    const image = card.locator(".beatmap-cover img:visible");
+    const original = `/archive/beatmaps/${entry.bid}/cover.jpg`;
+    const expectVariant = async (target: typeof image) => {
+      await expect(target).toHaveAttribute("src", original);
+      await expect
+        .poll(() =>
+          target.evaluate((node: HTMLImageElement) =>
+            node.naturalWidth > 0 ? node.currentSrc : "",
+          ),
+        )
+        .toContain("/branding/responsive-artwork/");
+    };
+    await expectVariant(image);
+    await expectVariant(card.locator(".map-card-art img"));
     await expect(page.locator(`#map-${entry.slot}`)).toContainText(
       `CS ${entry.cs}`,
     );
@@ -122,30 +120,20 @@ for (const entry of [
       await expect(page.locator(`#map-${entry.slot}`)).toContainText(
         "Yakusoku no Ao",
       );
-      await expect(page.locator(`#map-${entry.slot}`)).toContainText("HP 5.5");
     }
-    await page.locator(".mappool-view-toggle button").nth(1).click();
-    await expect(image).toHaveAttribute(
-      "src",
-      new RegExp(`/archive/beatmaps/${entry.bid}/cover\\.jpg$`),
-    );
+    await page.goto(`${url}&compact=true`);
+    await expectVariant(image);
+    await image.click();
+    const detail = page.getByRole("dialog", { name: "Beatmap preview" });
+    const preview = detail.locator("img");
+    await expect(preview).toBeVisible();
     await expect
       .poll(() =>
-        image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
+        preview.evaluate((node) => (node as HTMLImageElement).naturalWidth),
       )
       .toBe(entry.width);
-    await page.locator(`#map-${entry.slot} .map-open-button`).click();
-    const detail = page.getByRole("dialog");
-    await expect(detail.locator("img")).toHaveAttribute(
-      "src",
-      new RegExp(`/archive/beatmaps/${entry.bid}/cover\\.jpg$`),
+    expect(new URL((await preview.getAttribute("src"))!, page.url()).href).toBe(
+      new URL(original, page.url()).href,
     );
-    await expect
-      .poll(() =>
-        detail
-          .locator("img")
-          .evaluate((node) => (node as HTMLImageElement).naturalWidth),
-      )
-      .toBe(entry.width);
     await page.keyboard.press("Escape");
   });

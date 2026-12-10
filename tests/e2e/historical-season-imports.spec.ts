@@ -153,7 +153,12 @@ test.describe("historical season import handoff", () => {
         });
         const thumbnail = card.locator(".edition-art img");
         await expect(thumbnail).toHaveAttribute("src", sample.thumbnail);
-        await expect(thumbnail).toHaveAttribute("srcset", /\/_next\/image\?/);
+        await expect(thumbnail).toHaveAttribute(
+          "srcset",
+          expect.stringContaining(
+            `/branding/responsive-artwork${sample.thumbnail}/`,
+          ),
+        );
         const bounds = await thumbnail.boundingBox();
         expect(bounds!.width / bounds!.height).toBeCloseTo(
           sample.thumbnailRatio,

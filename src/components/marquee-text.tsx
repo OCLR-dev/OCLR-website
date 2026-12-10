@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  type CSSProperties,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { CSSProperties, ReactNode } from "react";
 import styles from "./marquee-text.module.css";
+import { useTextOverflow } from "./use-text-overflow";
 
 export function MarqueeText({
   text,
@@ -20,29 +15,8 @@ export function MarqueeText({
   children?: ReactNode;
   hoverOnly?: boolean;
 }) {
-  const viewportRef = useRef<HTMLSpanElement>(null);
-  const textRef = useRef<HTMLSpanElement>(null);
-  const [overflow, setOverflow] = useState(0);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    const label = textRef.current;
-    if (!viewport || !label) return;
-    const measure = () => {
-      const next = Math.max(
-        0,
-        Math.ceil(label.scrollWidth - viewport.clientWidth),
-      );
-      setOverflow((prev) => (prev === next ? prev : next));
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(viewport);
-    observer.observe(label);
-    return () => observer.disconnect();
-  }, [text]);
-
+  const { viewportRef, textRef, overflow } =
+    useTextOverflow<HTMLSpanElement>(text);
   const marquee = overflow > 0;
   return (
     <span

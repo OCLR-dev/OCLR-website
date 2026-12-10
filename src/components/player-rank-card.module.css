@@ -137,7 +137,14 @@
 
 .nameTrack[data-marquee="true"] {
   animation: name-marquee var(--marquee-duration, 8s) linear infinite alternate;
-  will-change: transform;
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .identity[data-motion-visible] .nameTrack[data-marquee="true"] {
+    animation-play-state: running;
+    will-change: transform;
+  }
 }
 
 .name {

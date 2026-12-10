@@ -3,7 +3,10 @@ import { cachedImageUrl } from "@/lib/osu-image-urls";
 
 import type { CSSProperties, ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { beatmapCoverSources } from "@/lib/beatmap-artwork";
+import {
+  beatmapCoverSources,
+  isArchiveBeatmapCover,
+} from "@/lib/beatmap-artwork";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
 import { useCopyFeedback } from "./use-copy-feedback";
 import { starColor } from "@/lib/beatmap-star-color";
@@ -14,7 +17,7 @@ import {
   formatBeatmapNumber,
 } from "@/lib/mappool-model";
 import { BeatmapActions } from "./beatmap-actions";
-import { BeatmapCover } from "./beatmap-cover";
+import { ArchiveBeatmapCoverImage, BeatmapCover } from "./beatmap-cover";
 
 /**
  * Wide beatmap card: mod-coloured rail, flush cover, then title, credits and
@@ -131,6 +134,7 @@ export function MapCardBand({
     backgroundSetId,
     fallbackSetId: originalSetId,
   })[0];
+  const archiveArt = art && isArchiveBeatmapCover(art) ? art : null;
   const rawSlotMod = slotModInfo(slot);
   const slotMod =
     rawSlotMod.bg === modColors.DEFAULT.bg && dataCategory
@@ -282,9 +286,23 @@ export function MapCardBand({
         className="map-card-art"
         aria-hidden="true"
         style={
-          art ? { backgroundImage: `url("${cachedImageUrl(art)}")` } : undefined
+          art && !archiveArt
+            ? { backgroundImage: `url("${cachedImageUrl(art)}")` }
+            : undefined
         }
-      />
+      >
+        {archiveArt && (
+          <ArchiveBeatmapCoverImage
+            src={archiveArt}
+            style={{
+              display: "block",
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+            }}
+          />
+        )}
+      </div>
       {variant === "band" ? identity : null}
       <div className="map-card-copy">
         <div className="map-card-title-row">

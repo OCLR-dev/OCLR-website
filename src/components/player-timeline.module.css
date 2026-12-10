@@ -181,16 +181,8 @@
 .tipVisual {
   position: absolute;
   inset: 0;
-  background-image: var(--tip-art-light);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
   opacity: 0.4;
   pointer-events: none;
-}
-
-:global(html[data-theme="dark"]) .tipVisual {
-  background-image: var(--tip-art-dark, var(--tip-art-light));
 }
 
 /* A tournament's own cover is already a picture, so it stays sharp under a

@@ -7,6 +7,7 @@ import { useCopyFeedback } from "./use-copy-feedback";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import { formatStat } from "@/lib/stat-format";
 import { Avatar } from "./avatar";
+import { observeViewportMotion } from "./observe-viewport";
 import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
 import { LeaderboardViewControl, useLeaderboardView } from "./leaderboard-view";
 import { useLeaderboardList, type LeaderboardSort } from "./use-leaderboard-list";
@@ -517,6 +518,11 @@ export function PlayerLeaderboardCards({
                     ) : (
                       <td
                         key={column.key}
+                        ref={
+                          column.key === "mra" && classification
+                            ? observeViewportMotion
+                            : undefined
+                        }
                         data-column={column.key}
                         data-align={statsAlign(index)}
                         data-active={activeSort.key === column.key || undefined}

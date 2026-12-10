@@ -4,6 +4,7 @@ import type { BeatmapRankCardData } from "../../src/components/beatmap-rank-card
 import { PlayerLeaderboardCards } from "../../src/components/player-leaderboard-cards";
 import { BeatmapLeaderboardCards } from "../../src/components/beatmap-leaderboard-cards";
 import type { PlayerRankCardData } from "../../src/components/player-rank-card";
+import { PLAYER_CLASS_POLICY } from "../../src/lib/player-class";
 import en from "../../messages/en";
 
 const stats = {
@@ -32,16 +33,25 @@ const statPositions = {
   hr: 0.5,
   dt: 0.5,
 };
-const players: PlayerRankCardData[] = [3, 2, 1].map((mra, index) => ({
+const params = new URLSearchParams(location.search);
+const motion = params.has("motion");
+const ratings = motion
+  ? Array.from({ length: 50 }, (_, i) => 50 - i)
+  : [3, 2, 1];
+const players: PlayerRankCardData[] = ratings.map((mra, index) => ({
   rank: index + 1,
   osuId: 990001 + index,
-  username: `Synthetic ${mra}`,
+  username: motion
+    ? `Synthetic player ${mra} with a long display name for motion testing`
+    : `Synthetic ${mra}`,
   pp: mra * 1000,
   mra,
   stats,
   mraPosition: 0.5,
   statPositions,
-  classification: null,
+  classification: motion
+    ? { category: "BC", code: "SMA", policy: PLAYER_CLASS_POLICY }
+    : null,
   classIndices: null,
   avatarUrl: null,
   coverUrl: null,
@@ -77,8 +87,6 @@ const maps: BeatmapRankCardData[] = [3, 1].map((picks, index) => ({
     averageCombo: null,
   },
 }));
-
-const params = new URLSearchParams(location.search);
 
 createRoot(document.getElementById("root")!).render(
   <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">

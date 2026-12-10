@@ -4,12 +4,14 @@ import { useAppTranslations } from "@/i18n/shared";
 
 import {
   beatmapCoverSources,
+  isArchiveBeatmapCover,
   isOfficialBeatmapFullsize,
   type BeatmapCoverVariant,
 } from "@/lib/beatmap-artwork";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { BeatmapImagePreview } from "./beatmap-image-preview";
+import { ResponsiveArtwork } from "./responsive-artwork";
 
 const coverDimensions = {
   cover: { width: 180, height: 100 },
@@ -17,6 +19,32 @@ const coverDimensions = {
   thumbnail: { width: 96, height: 54 },
   card: { width: 320, height: 180 },
 } satisfies Record<BeatmapCoverVariant, { width: number; height: number }>;
+const cardSizes = "(max-width: 640px) 100vw, 300px";
+
+export function ArchiveBeatmapCoverImage({
+  src,
+  variant = "card",
+  style,
+  onError,
+}: {
+  src: string;
+  variant?: BeatmapCoverVariant;
+  style?: CSSProperties;
+  onError?: () => void;
+}) {
+  const dimensions = coverDimensions[variant];
+
+  return (
+    <ResponsiveArtwork
+      src={src}
+      alt=""
+      {...dimensions}
+      sizes={variant === "card" ? cardSizes : `${dimensions.width}px`}
+      style={style}
+      onError={onError}
+    />
+  );
+}
 
 export function BeatmapCover({
   setId,
@@ -46,23 +74,29 @@ export function BeatmapCover({
   });
   const [failedSources, setFailedSources] = useState<string[]>([]);
   const src = sources.find((value) => !failedSources.includes(value));
-  const image = src ? (
+  const markFailed = (source: string) =>
+    setFailedSources((value) =>
+      value.includes(source) ? value : [...value, source],
+    );
+  const image = !src ? null : isArchiveBeatmapCover(src) ? (
+    <ArchiveBeatmapCoverImage
+      src={src}
+      variant={variant}
+      onError={() => markFailed(src)}
+    />
+  ) : (
     <Image
       src={cachedImageUrl(src)}
       alt=""
       {...coverDimensions[variant]}
-      sizes={variant === "card" ? "(max-width: 640px) 100vw, 300px" : undefined}
+      sizes={variant === "card" ? cardSizes : undefined}
       unoptimized={
         !isOfficialBeatmapFullsize(src) ||
         (variant !== "card" && variant !== "thumbnail")
       }
-      onError={() =>
-        setFailedSources((value) =>
-          value.includes(src) ? value : [...value, src],
-        )
-      }
+      onError={() => markFailed(src)}
     />
-  ) : null;
+  );
   return (
     <div className="beatmap-cover">
       {!src ? (

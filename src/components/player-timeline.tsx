@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -22,6 +21,8 @@ import {
 } from "@/lib/player-timeline";
 import { seasonAccentPair } from "@/lib/season-accent";
 import { seasonArtworkPair, type SeasonArtwork } from "@/lib/season-artwork";
+import { SeasonArtworkBackdrop } from "./season-artwork-backdrop";
+import { ResponsiveArtwork } from "./responsive-artwork";
 import styles from "./player-timeline.module.css";
 
 /**
@@ -145,7 +146,8 @@ export function PlayerTimeline({ timeline }: { timeline: PlayerTimeline }) {
     else if (artwork) artworks.set(span.key, artwork);
   }
   const activeCover = active ? covers.get(active) : undefined;
-  const activeArtwork = active && !activeCover ? artworks.get(active) : undefined;
+  const activeArtwork =
+    active && !activeCover ? artworks.get(active) : undefined;
 
   // Both scales are rendered as custom properties, so the media query picks one
   // without a hydration mismatch. The capsule is centred on the true midpoint,
@@ -372,25 +374,19 @@ export function PlayerTimeline({ timeline }: { timeline: PlayerTimeline }) {
             style={tipLeft === null ? undefined : { left: tipLeft }}
           >
             {activeCover ? (
-              <Image
+              <ResponsiveArtwork
                 className={styles.tipCover}
                 src={activeCover}
                 alt=""
-                aria-hidden="true"
                 fill
-                unoptimized
-                sizes="260px"
+                sizes="384px"
               />
             ) : activeArtwork ? (
-              <span
+              <SeasonArtworkBackdrop
+                artwork={activeArtwork}
                 className={styles.tipVisual}
-                aria-hidden="true"
-                style={
-                  {
-                    "--tip-art-light": `url("${activeArtwork.light}")`,
-                    "--tip-art-dark": `url("${activeArtwork.dark}")`,
-                  } as CSSProperties
-                }
+                width={384}
+                height={128}
               />
             ) : null}
             <span

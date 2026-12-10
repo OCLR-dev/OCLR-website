@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties, MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { seasonArtworkPair } from "@/lib/season-artwork";
 import type { ParticipatedTournamentEdition } from "@/lib/player-competition";
 import { seasonAppearances, type SeasonAppearance } from "@/lib/preferences";
 import { trophyEditionLabel } from "./player-trophy";
+import { SeasonArtworkBackdrop } from "./season-artwork-backdrop";
 import styles from "./player-participated-tournaments.module.css";
+
+// Include the backdrop's 8px overscan on each side of the 170px × 80px card.
+const cardArtworkBox = { width: 186, height: 96 };
 
 function isSeasonAppearance(
   appearance: ParticipatedTournamentEdition["defaultAppearance"],
@@ -92,18 +96,14 @@ export function PlayerParticipatedTournaments({
                 href={`/players/${osuId}?edition=${edition.editionSlug}`}
                 aria-current={current ? "page" : undefined}
                 onClick={(event) => choose(event, edition.editionSlug)}
-                style={
-                  {
-                    "--card-art-light": artwork
-                      ? `url("${artwork.light}")`
-                      : "none",
-                    "--card-art-dark": artwork
-                      ? `url("${artwork.dark}")`
-                      : "none",
-                  } as CSSProperties
-                }
               >
-                <span className={styles.art} aria-hidden="true" />
+                {artwork && (
+                  <SeasonArtworkBackdrop
+                    artwork={artwork}
+                    className={styles.art}
+                    {...cardArtworkBox}
+                  />
+                )}
                 <span className={styles.label}>
                   {trophyEditionLabel(edition, tr)}
                 </span>
