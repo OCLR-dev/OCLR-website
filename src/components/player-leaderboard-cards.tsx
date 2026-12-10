@@ -1,18 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useId, useMemo, type CSSProperties } from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import { useCopyFeedback } from "./use-copy-feedback";
@@ -20,6 +8,8 @@ import { playerClassLabels } from "@/lib/player-class-labels";
 import { formatStat } from "@/lib/stat-format";
 import { Avatar } from "./avatar";
 import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
+import { LeaderboardViewControl, useLeaderboardView } from "./leaderboard-view";
+import { useLeaderboardList, type LeaderboardSort } from "./use-leaderboard-list";
 import { PlayerClassBadge } from "./player-class-badge";
 import { classRules, type PlayerClass } from "@/lib/player-class";
 import { TROPHY_STOPS } from "@/lib/rank-colors";
@@ -61,8 +51,7 @@ export type SortKey =
   | "averageAccuracy"
   | "longestWinStreak";
 
-type Direction = "desc" | "asc";
-export type Sort = { key: SortKey; dir: Direction };
+export type Sort = LeaderboardSort<SortKey>;
 type Ranked = {
   player: PlayerRankCardData | PlayerCareerRankCardData;
   rank: number;
@@ -81,111 +70,6 @@ export type LeaderboardColumn = {
 };
 
 type AnyRankCardData = PlayerRankCardData | PlayerCareerRankCardData;
-
-export type LeaderboardView = "cards" | "compact";
-
-type LeaderboardViewControls = {
-  view: LeaderboardView;
-  /** A visitor choice; it overrides the responsive default from then on. */
-  setView: (view: LeaderboardView) => void;
-  /** Applies the default measured by the board until the visitor chooses. */
-  setDefaultView: (view: LeaderboardView) => void;
-};
-
-const LeaderboardViewContext = createContext<LeaderboardViewControls | null>(
-  null,
-);
-
-/**
- * Lets a page move the cards/compact switch into its own heading while the
- * board below keeps reading the same choice.
- */
-export function LeaderboardViewProvider({ children }: { children: ReactNode }) {
-  const [view, setViewState] = useState<LeaderboardView>("cards");
-  const pinned = useRef(false);
-  const setView = useCallback((next: LeaderboardView) => {
-    pinned.current = true;
-    setViewState(next);
-  }, []);
-  const setDefaultView = useCallback((next: LeaderboardView) => {
-    if (pinned.current) return;
-    setViewState(next);
-  }, []);
-  const controls = useMemo<LeaderboardViewControls>(
-    () => ({ view, setView, setDefaultView }),
-    [view, setView, setDefaultView],
-  );
-  return (
-    <LeaderboardViewContext value={controls}>{children}</LeaderboardViewContext>
-  );
-}
-
-function LeaderboardViewControl({
-  view,
-  setView,
-  className,
-  highlightActive = false,
-}: Pick<LeaderboardViewControls, "view" | "setView"> & {
-  className?: string;
-  highlightActive?: boolean;
-}) {
-  const tr = useAppTranslations();
-  return (
-    <div
-      className={`event-pills ${className ?? ""}`}
-      role="group"
-      aria-label={tr("Display mode")}
-    >
-      {(["cards", "compact"] as const).map((mode) => (
-        <button
-          key={mode}
-          type="button"
-          className={
-            highlightActive && view === mode ? undefined : "secondary"
-          }
-          aria-pressed={view === mode}
-          onClick={() => setView(mode)}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-            <path
-              d={mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"}
-            />
-          </svg>
-          {mode === "cards" ? tr("Rich Card") : tr("Compact table")}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Read the page-level display switch from a view provider. */
-export function useLeaderboardViewControls() {
-  return useContext(LeaderboardViewContext);
-}
-
-/** Heading-level display switch; renders only inside a view provider. */
-export function LeaderboardViewToggle({ className }: { className?: string }) {
-  const controls = useContext(LeaderboardViewContext);
-  if (!controls) return null;
-  return (
-    <LeaderboardViewControl
-      view={controls.view}
-      setView={controls.setView}
-      className={className}
-      highlightActive
-    />
-  );
-}
 
 function UidCopyButton({ osuId }: { osuId: number }) {
   const tr = useAppTranslations();
@@ -221,10 +105,6 @@ function UidCopyButton({ osuId }: { osuId: number }) {
 
 // The list starts on MRA descending; that is also how the table ranks players.
 const DEFAULT_SORT: Sort = { key: "mra", dir: "desc" };
-const PAGE_SIZE = 50;
-// Must match `.table`'s min-width in the stylesheet. A page that supplies a
-// view provider starts on the compact table only when its board is this wide.
-const COMPACT_TABLE_MIN_WIDTH_REM = 75;
 
 // The v1 category order: BC > CA > MF > SP > WR > OR > CO > SU > LI > NO > EB > UN.
 const CLASS_ORDER = Object.keys(classRules) as (keyof typeof classRules)[];
@@ -410,41 +290,11 @@ export function PlayerLeaderboardCards({
   centerStatsFromType?: boolean;
 }) {
   const tr = useAppTranslations();
-  const headingControls = useContext(LeaderboardViewContext);
-  const [localView, setLocalView] = useState<LeaderboardView>("cards");
-  const view = headingControls?.view ?? localView;
-  function setView(next: LeaderboardView) {
-    if (headingControls) headingControls.setView(next);
-    else setLocalView(next);
-  }
+  const { boardRef, hasHeadingControls, view, setView } = useLeaderboardView();
+  const { activeSort, visibleCount, hasMore, sentinelRef, loadMore, toggleSort } =
+    useLeaderboardList(defaultSort, players.length);
   const classLabels = playerClassLabels(tr);
-  const [sort, setSort] = useState<Sort | null>(null);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const boardRef = useRef<HTMLDivElement | null>(null);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const activeSort = sort ?? defaultSort;
   const sortDescriptionId = useId();
-
-  // Without a visitor choice, follow whether the compact table fits the board.
-  // Phones keep the cards; a wide board starts on the table without scrolling.
-  const setDefaultView = headingControls?.setDefaultView;
-  useLayoutEffect(() => {
-    if (!setDefaultView) return;
-    const board = boardRef.current;
-    if (!board) return;
-    const update = () => {
-      const rootSize =
-        Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
-        16;
-      // Include the table wrapper's 1px border on each side.
-      const required = COMPACT_TABLE_MIN_WIDTH_REM * rootSize + 2;
-      setDefaultView(board.clientWidth >= required ? "compact" : "cards");
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(board);
-    return () => observer.disconnect();
-  }, [setDefaultView]);
 
   const columns: LeaderboardColumn[] = providedColumns ?? [
     { key: "uid", label: "#", tableHidden: true },
@@ -498,46 +348,6 @@ export function PlayerLeaderboardCards({
   }, [players, activeSort, tieBreakSorts]);
 
   const shown = sorted.slice(0, visibleCount);
-  const hasMore = visibleCount < sorted.length;
-
-  useEffect(() => {
-    if (!hasMore) return;
-    const node = sentinelRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisibleCount((count) =>
-            Math.min(count + PAGE_SIZE, sorted.length),
-          );
-        }
-      },
-      { rootMargin: "0px 0px 800px 0px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasMore, sorted.length, visibleCount]);
-
-  function toggle(key: SortKey) {
-    setVisibleCount(PAGE_SIZE);
-    setSort((current) => {
-      // MRA is the default order, so it only switches between descending and
-      // ascending. It goes dark only while another column owns the sort.
-      if (key === defaultSort.key) {
-        const effective = current ?? defaultSort;
-        if (effective.key !== defaultSort.key) {
-          return { key: defaultSort.key, dir: defaultSort.dir };
-        }
-        return {
-          key: defaultSort.key,
-          dir: effective.dir === "desc" ? "asc" : "desc",
-        };
-      }
-      if (!current || current.key !== key) return { key, dir: "desc" };
-      if (current.dir === "desc") return { key, dir: "asc" };
-      return null;
-    });
-  }
 
   return (
     <div ref={boardRef} className={styles.board}>
@@ -546,7 +356,7 @@ export function PlayerLeaderboardCards({
           ? tr("Sorted ascending")
           : tr("Sorted descending")}
       </span>
-      {!headingControls && (
+      {!hasHeadingControls && (
         <div className={styles.viewToolbar}>
           <LeaderboardViewControl
             view={view}
@@ -572,7 +382,7 @@ export function PlayerLeaderboardCards({
                   data-active={active || undefined}
                   aria-pressed={active}
                   aria-describedby={active ? sortDescriptionId : undefined}
-                  onClick={() => toggle(column.key)}
+                  onClick={() => toggleSort(column.key)}
                 >
                   <span
                     className={styles.arrow}
@@ -644,7 +454,7 @@ export function PlayerLeaderboardCards({
                     <button
                       type="button"
                       className={styles.tableSort}
-                      onClick={() => toggle(column.key)}
+                      onClick={() => toggleSort(column.key)}
                     >
                       {column.trophy && (
                         <PlacementTrophy tier={column.trophy} />
@@ -783,11 +593,7 @@ export function PlayerLeaderboardCards({
           <button
             type="button"
             className="secondary"
-            onClick={() =>
-              setVisibleCount((count) =>
-                Math.min(count + PAGE_SIZE, sorted.length),
-              )
-            }
+            onClick={loadMore}
           >
             {tr("Load more")}
           </button>

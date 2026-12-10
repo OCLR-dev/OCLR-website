@@ -9,7 +9,7 @@ for (const reset of [false, true]) {
     const cards = page.locator('[aria-label^="#"]');
     const mra = page
       .getByRole("toolbar")
-      .getByRole("button", { name: "MRA v4", exact: true });
+      .getByRole("button", { name: "MRA", exact: true });
     const pp = page
       .getByRole("toolbar")
       .getByRole("button", { name: "pp", exact: true });
@@ -104,9 +104,12 @@ test("beatmap sort controls expose the direction of the displayed order", async 
     "Synthetic map 1",
   );
   await expect(
-    rows.first().locator('[data-column="beatmapId"] a'),
+    rows.first().getByRole("link", {
+      name: "Synthetic artist - Synthetic map 1 [Synthetic difficulty]",
+      exact: true,
+    }),
   ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/990002");
-  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await page.getByRole("button", { name: "Rich Card", exact: true }).click();
   await expect(first).toHaveAccessibleName("#2 Synthetic map 1");
   await expect(plays).toHaveAccessibleDescription("Sorted ascending");
 });

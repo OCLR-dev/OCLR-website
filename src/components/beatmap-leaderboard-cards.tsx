@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useId, useMemo } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
-import { useLeaderboardViewControls } from "./player-leaderboard-cards";
+import { LeaderboardViewControl, useLeaderboardView } from "./leaderboard-view";
+import { useLeaderboardList, type LeaderboardSort } from "./use-leaderboard-list";
 import {
   BeatmapRankCard,
   beatmapRankPoolLabel,
@@ -35,8 +29,7 @@ type SortKey =
   | "averageAccuracy"
   | "averageCombo";
 
-type Direction = "desc" | "asc";
-type Sort = { key: SortKey; dir: Direction };
+type Sort = LeaderboardSort<SortKey>;
 type Ranked = {
   map: BeatmapRankCardData;
   rank: number;
@@ -48,9 +41,6 @@ export type BeatmapLeaderboardColumn = {
 };
 
 const DEFAULT_SORT: Sort = { key: "picks", dir: "desc" };
-const PAGE_SIZE = 50;
-// Must match `.table`'s min-width in the shared leaderboard stylesheet.
-const COMPACT_TABLE_MIN_WIDTH_REM = 75;
 
 function numericValue(map: BeatmapRankCardData, key: SortKey) {
   switch (key) {
@@ -168,38 +158,10 @@ export function BeatmapLeaderboardCards({
   ariaLabel?: string;
 }) {
   const tr = useAppTranslations();
-  const headingControls = useLeaderboardViewControls();
-  const [localView, setLocalView] = useState<"cards" | "compact">("cards");
-  const view = headingControls?.view ?? localView;
-  function setView(next: "cards" | "compact") {
-    if (headingControls) headingControls.setView(next);
-    else setLocalView(next);
-  }
-  const [sort, setSort] = useState<Sort | null>(null);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const boardRef = useRef<HTMLDivElement | null>(null);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const activeSort = sort ?? defaultSort;
+  const { boardRef, hasHeadingControls, view, setView } = useLeaderboardView();
+  const { activeSort, visibleCount, hasMore, sentinelRef, loadMore, toggleSort } =
+    useLeaderboardList(defaultSort, maps.length, view);
   const sortDescriptionId = useId();
-
-  // Without a visitor choice, follow whether the compact table fits the board.
-  const setDefaultView = headingControls?.setDefaultView;
-  useLayoutEffect(() => {
-    if (!setDefaultView) return;
-    const board = boardRef.current;
-    if (!board) return;
-    const update = () => {
-      const rootSize =
-        Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
-        16;
-      const required = COMPACT_TABLE_MIN_WIDTH_REM * rootSize + 2;
-      setDefaultView(board.clientWidth >= required ? "compact" : "cards");
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(board);
-    return () => observer.disconnect();
-  }, [setDefaultView]);
 
   const columns: BeatmapLeaderboardColumn[] = providedColumns ?? [
     { key: "title", label: tr("Beatmap") },
@@ -228,44 +190,6 @@ export function BeatmapLeaderboardCards({
   }, [maps, activeSort]);
 
   const shown = sorted.slice(0, visibleCount);
-  const hasMore = visibleCount < sorted.length;
-
-  useEffect(() => {
-    if (!hasMore) return;
-    const node = sentinelRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisibleCount((count) =>
-            Math.min(count + PAGE_SIZE, sorted.length),
-          );
-        }
-      },
-      { rootMargin: "0px 0px 800px 0px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasMore, sorted.length, visibleCount, view]);
-
-  function toggle(key: SortKey) {
-    setVisibleCount(PAGE_SIZE);
-    setSort((current) => {
-      if (key === defaultSort.key) {
-        const effective = current ?? defaultSort;
-        if (effective.key !== defaultSort.key) {
-          return { key: defaultSort.key, dir: defaultSort.dir };
-        }
-        return {
-          key: defaultSort.key,
-          dir: effective.dir === "desc" ? "asc" : "desc",
-        };
-      }
-      if (!current || current.key !== key) return { key, dir: "desc" };
-      if (current.dir === "desc") return { key, dir: "asc" };
-      return null;
-    });
-  }
 
   return (
     <div ref={boardRef} className={styles.board}>
@@ -274,42 +198,13 @@ export function BeatmapLeaderboardCards({
           ? tr("Sorted ascending")
           : tr("Sorted descending")}
       </span>
-      {!headingControls && (
+      {!hasHeadingControls && (
         <div className={styles.viewToolbar}>
-          <div
-            className={`event-pills ${styles.viewControl}`}
-            role="group"
-            aria-label={tr("Display mode")}
-          >
-            {(["cards", "compact"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className="secondary"
-                aria-pressed={view === mode}
-                onClick={() => setView(mode)}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <path
-                    d={
-                      mode === "cards" ? "M3 12h18" : "M3 9h18M3 15h18M9 3v18"
-                    }
-                  />
-                </svg>
-                {mode === "cards" ? tr("Rich Card") : tr("Compact table")}
-              </button>
-            ))}
-          </div>
+          <LeaderboardViewControl
+            view={view}
+            setView={setView}
+            className={styles.viewControl}
+          />
         </div>
       )}
       {view === "cards" ? (
@@ -329,7 +224,7 @@ export function BeatmapLeaderboardCards({
                   data-active={active || undefined}
                   aria-pressed={active}
                   aria-describedby={active ? sortDescriptionId : undefined}
-                  onClick={() => toggle(column.key)}
+                  onClick={() => toggleSort(column.key)}
                 >
                   <span
                     className={styles.arrow}
@@ -401,7 +296,7 @@ export function BeatmapLeaderboardCards({
                       <button
                         type="button"
                         className={styles.tableSort}
-                        onClick={() => toggle(column.key)}
+                        onClick={() => toggleSort(column.key)}
                       >
                         <span>{column.label}</span>
                         {active && (
@@ -517,11 +412,7 @@ export function BeatmapLeaderboardCards({
           <button
             type="button"
             className="secondary"
-            onClick={() =>
-              setVisibleCount((count) =>
-                Math.min(count + PAGE_SIZE, sorted.length),
-              )
-            }
+            onClick={loadMore}
           >
             {tr("Load more")}
           </button>
