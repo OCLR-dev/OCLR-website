@@ -305,12 +305,11 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
       get("/staff/tournaments", other.token),
     );
     expect(otherSubject.value.body.data).toEqual(privateList.body.data);
-    expect(
-      sameSubject.statements.some((s) => s.includes("archive_relation_heads")),
-    ).toBe(false);
-    expect(
-      otherSubject.statements.some((s) => s.includes("archive_relation_heads")),
-    ).toBe(true);
+    const summaryQuery = (statement: string) =>
+      statement.includes('from "edition_state"') &&
+      statement.includes("'capturedOn'");
+    expect(sameSubject.statements.some(summaryQuery)).toBe(false);
+    expect(otherSubject.statements.filter(summaryQuery)).toHaveLength(1);
     const publicList = await get("/tournaments", fullToken);
     expect(
       publicList.body.data.some(

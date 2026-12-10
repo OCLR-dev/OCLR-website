@@ -12,6 +12,7 @@ import {
   canRead,
   permits,
   staffAccess,
+  type StaffGrant,
 } from "./auth/staff";
 import type { SavedTournament } from "./configuration-read-contracts";
 import { remoteMode } from "./data-source";
@@ -23,7 +24,10 @@ import {
 } from "./editions";
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
-import { publicHistoricalArchive } from "./historical-archive";
+import {
+  historicalArchiveSchema,
+  publicHistoricalArchive,
+} from "./historical-archive";
 import { HttpError } from "./http-error";
 import { inReadChannel } from "./read-channel";
 import { compareTournamentSeasons } from "./tournament-order";
@@ -32,7 +36,15 @@ import { canViewStreaming } from "./streaming-staff";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 export function storedEdition(
-  row: typeof editionState.$inferSelect,
+  row: Pick<
+    typeof editionState.$inferSelect,
+    | "configuration"
+    | "slug"
+    | "configurationVersion"
+    | "createdAt"
+    | "configurationUpdatedAt"
+    | "registrationPausedAt"
+  >,
 ): SavedTournament | undefined {
   if (!row.configuration) return undefined;
   return {
@@ -88,6 +100,59 @@ export async function readTournaments(publicOnly = false) {
   return result;
 }
 
+const archiveHeaderSchema = z.object({
+  formatVersion: historicalArchiveSchema.shape.formatVersion,
+  editionSlug: historicalArchiveSchema.shape.editionSlug,
+  sourceUrl: historicalArchiveSchema.shape.sourceUrl,
+  capturedOn: historicalArchiveSchema.shape.capturedOn,
+});
+
+/** The list needs source provenance and branding, without the saved archive body. */
+export async function readTournamentSummaries(publicOnly = false) {
+  if (!process.env.DATABASE_URL) return [];
+  const configuration = editionState.configuration;
+  const rows = await db()
+    .select({
+      slug: editionState.slug,
+      configuration: sql<
+        typeof editionState.$inferSelect.configuration
+      >`${configuration} - 'archive'`,
+      configurationVersion: editionState.configurationVersion,
+      createdAt: editionState.createdAt,
+      configurationUpdatedAt: editionState.configurationUpdatedAt,
+      registrationPausedAt: editionState.registrationPausedAt,
+      archive: sql`CASE WHEN ${configuration} ? 'archive' THEN
+        jsonb_build_object(
+          'formatVersion', ${configuration}->'archive'->'formatVersion',
+          'editionSlug', ${configuration}->'archive'->'editionSlug',
+          'sourceUrl', ${configuration}->'archive'->'sourceUrl',
+          'capturedOn', ${configuration}->'archive'->'capturedOn'
+        ) END`,
+    })
+    .from(editionState)
+    .where(
+      and(
+        isNotNull(configuration),
+        publicOnly ? sql`${configuration}->>'published' = 'true'` : undefined,
+      ),
+    )
+    .orderBy(desc(editionState.configurationUpdatedAt), editionState.slug);
+  return rows.map(({ archive, ...row }) => {
+    const saved = storedEdition(row)!;
+    const header = archiveHeaderSchema.nullable().parse(archive);
+    if (
+      header &&
+      (header.editionSlug !== saved.edition.slug ||
+        saved.edition.status !== "completed" ||
+        saved.edition.registration)
+    )
+      throw new Error(
+        "Historical archives require a matching completed edition without registration.",
+      );
+    return { ...saved, archive: header ?? undefined };
+  });
+}
+
 export function tournamentReadiness(e: Edition) {
   return [
     { label: "Registration dates", ready: Boolean(e.registration) },
@@ -123,7 +188,7 @@ type TournamentList =
 async function databaseTournamentList(actor: User): Promise<TournamentList> {
   const grants = await staffAccess(actor);
   if (!grants.length) throw new HttpError(403, "Staff access is required.");
-  const rows = await readTournaments();
+  const rows = await readTournamentSummaries();
   return {
     canCreate: permits(grants, "configure_tournament"),
     rows: rows
@@ -310,12 +375,16 @@ async function readSiteEditions() {
 export async function tournamentSiteContext(
   actor: User | null,
   chatEnabled = false,
+  navigationGrants?: Promise<StaffGrant[]>,
 ) {
   const empty = { scopes: [], chatEditions: [], workspaceEditions: [] };
   if (!process.env.DATABASE_URL) return empty;
   try {
     const [grants, tournaments, workspaceAccess] = await Promise.all([
-      actor ? staffAccess(actor) : [],
+      actor
+        ? (navigationGrants?.catch(() => staffAccess(actor)) ??
+          staffAccess(actor))
+        : [],
       readSiteEditions(),
       actor ? playerWorkspaceAccess(actor.osuId).catch(() => []) : [],
     ]);

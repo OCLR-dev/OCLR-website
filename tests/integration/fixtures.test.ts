@@ -36,7 +36,13 @@ import { saveDiscordResultSettings } from "../../src/lib/discord-result-settings
 import { previewGroupSchedule } from "../../src/lib/group-schedule";
 import { previewKnockout } from "../../src/lib/knockout-schedule";
 import { doubleBracketMatches } from "../../src/lib/double-bracket-adapter";
-import { fixtureForReview, staffFixtures } from "../../src/lib/fixture-reads";
+import {
+  fixtureForReview,
+  staffFixtures,
+  staffGroupWorkspace,
+} from "../../src/lib/fixture-reads";
+import { captainSetupPresence } from "../../src/lib/captain-reads";
+import { observe } from "../archive-query-observer";
 import {
   chronologicalFixtures,
   groupedFixtures,
@@ -299,6 +305,42 @@ describe.skipIf(!url)(
       expect(
         (await staffFixtures(admin, "test-cup")).fixtures[0].homeTeamId,
       ).toBe(homeId);
+      const workspace = await observe(() =>
+        staffGroupWorkspace(admin, "test-cup"),
+      );
+      expect(workspace.value).toMatchObject({
+        canManage: true,
+        timeZone: "Asia/Taipei",
+        rounds: [{ id: roundId, name: "Synthetic Group Round" }],
+      });
+      expect(workspace.value.teams).toEqual(
+        data.teams.map(({ id, name, unpublished }) => ({
+          id,
+          name,
+          unpublished,
+        })),
+      );
+      expect(workspace.value.stages.map((stage) => stage.id)).toEqual(
+        data.stages
+          .filter((stage) => stage.kind === "group")
+          .map((stage) => stage.id),
+      );
+      expect(
+        workspace.statements.some((query) =>
+          /from "(fixtures|memberships|match_results|mappools)"/.test(query),
+        ),
+      ).toBe(false);
+      expect(await captainSetupPresence(admin, "test-cup")).toEqual({
+        hasCaptains: true,
+        hasCandidates: true,
+      });
+      expect(await captainSetupPresence(admin, "other-test-cup")).toEqual({
+        hasCaptains: false,
+        hasCandidates: false,
+      });
+      await expect(
+        captainSetupPresence(referee, "test-cup"),
+      ).rejects.toMatchObject({ status: 403 });
       expect(
         (await staffFixtures(referee, "test-cup")).teams.some(
           (t) => t.id === homeId,

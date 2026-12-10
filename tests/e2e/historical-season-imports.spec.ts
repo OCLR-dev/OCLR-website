@@ -11,7 +11,6 @@ const samples = [
   {
     key: "s8",
     thumbnail: "/archive/s8/thumbnail.webp",
-    thumbnailWidth: 1920,
     thumbnailRatio: 16 / 9,
     season: "8",
     results: 38,
@@ -28,7 +27,6 @@ const samples = [
   {
     key: "s10",
     thumbnail: "/archive/s10/thumbnail.webp",
-    thumbnailWidth: 1024,
     thumbnailRatio: 1,
     season: "10",
     results: 30,
@@ -155,13 +153,7 @@ test.describe("historical season import handoff", () => {
         });
         const thumbnail = card.locator(".edition-art img");
         await expect(thumbnail).toHaveAttribute("src", sample.thumbnail);
-        await expect
-          .poll(() =>
-            thumbnail.evaluate(
-              (image) => (image as HTMLImageElement).naturalWidth,
-            ),
-          )
-          .toBe(sample.thumbnailWidth);
+        await expect(thumbnail).toHaveAttribute("srcset", /\/_next\/image\?/);
         const bounds = await thumbnail.boundingBox();
         expect(bounds!.width / bounds!.height).toBeCloseTo(
           sample.thumbnailRatio,

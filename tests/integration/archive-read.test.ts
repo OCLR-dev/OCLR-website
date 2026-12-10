@@ -44,7 +44,7 @@ import { publicPlayer } from "../../src/lib/players";
 import { playerParticipationHistory } from "../../src/lib/player-history";
 import { playerCompetitionRecord } from "../../src/lib/player-competition";
 import { playerMapPerformance } from "../../src/lib/player-map-performance";
-import { observe } from "../archive-query-observer";
+import { observe, sourceJson } from "../archive-query-observer";
 
 vi.mock("@/data/beatmap-max-combos.json", () => ({
   default: { combos: { "10001": 1000, "10002": 1000 } },
@@ -127,6 +127,16 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
   it("preserves native/remote-facing read models and every analysis while replacing storage reads", async () => {
     vi.stubEnv("OCLR_ARCHIVE_READ_MODEL", "jsonb");
     const before = await outputs();
+    const summary = await observe(() => statisticsWorkspace(admin, "s7"));
+    expect(summary.value.summaries).toEqual(before.workspace.summaries);
+    expect(summary.value.reviews).toEqual([]);
+    expect(summary.value.blockers).toEqual([]);
+    expect(sourceJson(summary.statements)).toEqual([]);
+    expect(
+      summary.statements.some((statement) =>
+        statement.includes("jsonb_path_query_array"),
+      ),
+    ).toBe(true);
     expect(before.public!.edition.archive!.sourceFacts).toBeUndefined();
     expect(before.public!.edition.archive!.notes).toEqual([]);
     expect(before.tournament!.edition.archive!.sourceFacts).toEqual(

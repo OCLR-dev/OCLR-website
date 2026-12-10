@@ -1225,9 +1225,14 @@ test.describe("historical archive browser workflow", () => {
         );
         await expect
           .poll(() =>
-            thumbnail.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+            thumbnail.evaluate((element) => {
+              const image = element as HTMLImageElement;
+              return image.naturalWidth
+                ? new URL(image.currentSrc).searchParams.get("url")
+                : null;
+            }),
           )
-          .toBe(1920);
+          .toBe("/archive/s9/thumbnail.webp");
         const bounds = await thumbnail.boundingBox();
         expect(bounds!.width / bounds!.height).toBeCloseTo(16 / 9, 2);
         for (const path of [

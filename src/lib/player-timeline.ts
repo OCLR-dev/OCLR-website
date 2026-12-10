@@ -147,6 +147,14 @@ export type PlayerTimeline = {
   spans: TimelineSpan[];
 };
 
+export type PlayerTimelineViews = {
+  axis: Omit<PlayerTimeline, "spans">;
+  spans: TimelineSpan[];
+  allSpanCount: number;
+  /** Null shares the overall view's spans. Other entries index into spans. */
+  byEdition: Record<string, number[] | null>;
+};
+
 export type TimelineEdition = {
   editionSlug: string;
   editionName: string;
@@ -196,6 +204,23 @@ function recordedMatches(editions: readonly TimelineEdition[]) {
   return Number.isFinite(first) && first <= last ? { first, last } : null;
 }
 
+type TimelineInput = {
+  editions: readonly TimelineEdition[];
+  editionPool?: readonly TimelineEditionRef[];
+  joinedAt?: string | null;
+  lastSeenAt?: string | null;
+  updatedAt?: string | null;
+  now?: Date;
+  windows?: readonly SeasonWindow[];
+};
+
+function compareSpans(left: TimelineSpan, right: TimelineSpan) {
+  return (
+    Date.parse(left.start) - Date.parse(right.start) ||
+    left.season - right.season
+  );
+}
+
 export function buildPlayerTimeline({
   editions,
   editionPool = [],
@@ -204,15 +229,7 @@ export function buildPlayerTimeline({
   updatedAt,
   now = new Date(),
   windows = configuredWindows,
-}: {
-  editions: readonly TimelineEdition[];
-  editionPool?: readonly TimelineEditionRef[];
-  joinedAt?: string | null;
-  lastSeenAt?: string | null;
-  updatedAt?: string | null;
-  now?: Date;
-  windows?: readonly SeasonWindow[];
-}): PlayerTimeline {
+}: TimelineInput): PlayerTimeline {
   const end = Math.max(timelineOrigin + DAY, now.getTime());
 
   const publishedSlug = new Map<number, string>();
@@ -308,11 +325,7 @@ export function buildPlayerTimeline({
       participated: true,
     });
   }
-  spans.sort(
-    (left, right) =>
-      Date.parse(left.start) - Date.parse(right.start) ||
-      left.season - right.season,
-  );
+  spans.sort(compareSpans);
 
   const marks: TimelineMark[] = [];
   for (const [kind, value] of [
@@ -330,4 +343,81 @@ export function buildPlayerTimeline({
     marks,
     spans,
   };
+}
+
+/** Share axis, marks and spans across the overall and selected season views. */
+export function buildPlayerTimelineViews({
+  editions,
+  participatedEditions,
+  selectableSlugs,
+  now = new Date(),
+  windows = configuredWindows,
+  ...options
+}: TimelineInput & {
+  participatedEditions: readonly Omit<TimelineEdition, "matches">[];
+  selectableSlugs: readonly string[];
+}): PlayerTimelineViews {
+  const input = { ...options, now, windows };
+  const { spans: all, ...axis } = buildPlayerTimeline({ ...input, editions });
+  if (!selectableSlugs.length)
+    return { axis, spans: all, allSpanCount: all.length, byEdition: {} };
+  // Each selected view keeps the fixed windows and every participated season's
+  // accent. Match dates can only add a span for the selected edition.
+  const participants = participatedEditions.map((edition) => ({
+    ...edition,
+    matches: [],
+  }));
+  const { spans: fixed } = buildPlayerTimeline({
+    ...input,
+    editions: participants,
+  });
+  const fixedSeasons = new Set(fixed.map((span) => span.season));
+  const spans = [...all];
+  const spanIndices = new Map(
+    spans.map((span, index) => [JSON.stringify(span), index]),
+  );
+  const shareSpans = (view: TimelineSpan[]) => {
+    const indices = view.map((span) => {
+      const key = JSON.stringify(span);
+      const existing = spanIndices.get(key);
+      if (existing !== undefined) return existing;
+      const index = spans.length;
+      spans.push(span);
+      spanIndices.set(key, index);
+      return index;
+    });
+    return indices.length === all.length &&
+      indices.every((index, position) => index === position)
+      ? null
+      : indices;
+  };
+  const fixedIndices = shareSpans(fixed);
+  const byEdition = Object.fromEntries(
+    selectableSlugs.map((slug) => {
+      const season = seasonNumber(
+        participants.find((edition) => edition.editionSlug === slug)?.season,
+      );
+      const matches = editions.find(
+        (edition) => edition.editionSlug === slug,
+      )?.matches;
+      if (season === null || fixedSeasons.has(season) || !matches?.length)
+        return [slug, fixedIndices];
+      const { spans: inferred } = buildPlayerTimeline({
+        ...input,
+        windows: windows.filter((window) => window.season === season),
+        editions: participants
+          .filter((edition) => seasonNumber(edition.season) === season)
+          .map((edition) =>
+            edition.editionSlug === slug ? { ...edition, matches } : edition,
+          ),
+      });
+      return [
+        slug,
+        inferred.length
+          ? shareSpans([...fixed, ...inferred].sort(compareSpans))
+          : fixedIndices,
+      ];
+    }),
+  );
+  return { axis, spans, allSpanCount: all.length, byEdition };
 }

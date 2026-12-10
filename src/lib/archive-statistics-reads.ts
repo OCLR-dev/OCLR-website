@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { db, readOnlyData } from "@/db";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -8,6 +8,7 @@ import {
 } from "./archive-read";
 import {
   readStatisticsEdition,
+  readStatisticsReviewSummaries,
   readStatisticsSources,
 } from "./archive-statistics-data";
 import { statisticsArchiveKey } from "./archive-statistics-key";
@@ -48,13 +49,28 @@ async function databaseStatisticsWorkspace(
   await assertReadCapability(actor, "record_results", slug);
   const { archive } = await readStatisticsEdition(slug);
   const key = statisticsArchiveKey(archive);
-  const rows = (await readStatisticsSources(slug, db())).filter((r) =>
-    statisticsFixtures(archive).some(
-      (f) =>
-        f.id === r.fixtureId && f.mpUrls.some((u) => archiveMpId(u) === r.mpId),
+  const fixtures = statisticsFixtures(archive).map((m) => ({
+    id: m.id,
+    label: m.label,
+    stage: m.stage,
+    score: m.score,
+    teams: [m.teamA, m.teamB].map(
+      (id) => archive.teams.find((t) => t.id === id)!.name,
     ),
+    mpIds: m.mpUrls.map(archiveMpId),
+  }));
+  const mpIdsByFixture = new Map(fixtures.map(({ id, mpIds }) => [id, mpIds]));
+  const isCurrentSource = (row: { fixtureId: string; mpId: number }) =>
+    mpIdsByFixture.get(row.fixtureId)?.includes(row.mpId);
+  const summaryRows = (await readStatisticsReviewSummaries(slug)).filter(
+    isCurrentSource,
   );
-  const summaries = rows.map((r) => ({
+  const rows = mpIdsByFixture.has(fixtureId)
+    ? (await readStatisticsSources(slug, db(), fixtureId)).filter(
+        isCurrentSource,
+      )
+    : [];
+  const summaries = summaryRows.map((r) => ({
     mpId: r.mpId,
     fixtureId: r.fixtureId,
     version: r.version,
@@ -83,83 +99,70 @@ async function databaseStatisticsWorkspace(
       JSON.stringify(r.published.included) !== JSON.stringify(r.draft.included),
     stale: r.draft.archiveKey !== key,
   }));
-  const fixtures = statisticsFixtures(archive).map((m) => ({
-    id: m.id,
-    label: m.label,
-    stage: m.stage,
-    score: m.score,
-    teams: [m.teamA, m.teamB].map(
-      (id) => archive.teams.find((t) => t.id === id)!.name,
-    ),
-    mpIds: m.mpUrls.map(archiveMpId),
-  }));
   return {
     slug,
     fixtures,
     summaries,
     canPublish: await hasCapability(actor, "approve_results", slug),
     pools: archive.pools.map(({ id, name }) => ({ id, name })),
-    reviews: rows
-      .filter((r) => r.fixtureId === fixtureId)
-      .map((r) => ({
-        mpId: r.mpId,
-        version: r.version,
-        offline: r.draft.source.provenance?.kind === "offline",
-        sourceLabel: r.draft.source.provenance?.title ?? null,
-        sourceEvidence: r.draft.source.provenance?.evidence ?? null,
-        sourceCapturedOn: r.draft.source.provenance?.capturedOn ?? null,
-        sourceNote: r.draft.source.provenance?.note ?? null,
-        coveredMpIds: r.draft.source.provenance?.coveredMpIds ?? [r.mpId],
-        poolId: r.draft.poolId,
-        allowUnlistedMaps: r.draft.allowUnlistedMaps ?? false,
-        excludedScores: r.draft.excludedScores ?? [],
-        rosterTeamGames: r.draft.rosterTeamGames ?? [],
-        technicalAdjudication: hasStatisticsAdjudication(r.draft),
-        adjudication: r.draft
-          .adjudication as StatisticsSnapshot["adjudication"],
-        excludedGames: r.draft
-          .excludedGames as StatisticsSnapshot["excludedGames"],
-        reviewedBy: (r.draft.reviewedBy ?? null) as number | null | undefined,
-        reviewedAt: (r.draft.reviewedAt ?? null) as string | null | undefined,
-        evidenceUrl: (r.draft.evidenceUrl ?? null) as string | null | undefined,
-        complete: r.draft.source.complete,
-        fetchedAt: r.draft.source.fetchedAt,
-        warnings: r.draft.source.warnings,
-        games: r.draft.source.games.map((game) => ({
+    reviews: rows.map((r) => ({
+      mpId: r.mpId,
+      version: r.version,
+      offline: r.draft.source.provenance?.kind === "offline",
+      sourceLabel: r.draft.source.provenance?.title ?? null,
+      sourceEvidence: r.draft.source.provenance?.evidence ?? null,
+      sourceCapturedOn: r.draft.source.provenance?.capturedOn ?? null,
+      sourceNote: r.draft.source.provenance?.note ?? null,
+      coveredMpIds: r.draft.source.provenance?.coveredMpIds ?? [r.mpId],
+      poolId: r.draft.poolId,
+      allowUnlistedMaps: r.draft.allowUnlistedMaps ?? false,
+      excludedScores: r.draft.excludedScores ?? [],
+      rosterTeamGames: r.draft.rosterTeamGames ?? [],
+      technicalAdjudication: hasStatisticsAdjudication(r.draft),
+      adjudication: r.draft.adjudication as StatisticsSnapshot["adjudication"],
+      excludedGames: r.draft
+        .excludedGames as StatisticsSnapshot["excludedGames"],
+      reviewedBy: (r.draft.reviewedBy ?? null) as number | null | undefined,
+      reviewedAt: (r.draft.reviewedAt ?? null) as string | null | undefined,
+      evidenceUrl: (r.draft.evidenceUrl ?? null) as string | null | undefined,
+      complete: r.draft.source.complete,
+      fetchedAt: r.draft.source.fetchedAt,
+      warnings: r.draft.source.warnings,
+      games: r.draft.source.games.map((game) => ({
+        game,
+        included: r.draft.included.includes(game.id),
+        nonParticipantIds: game.scores
+          .filter(
+            (score) =>
+              canExcludeNonParticipantScore(archive, r.fixtureId, score) ||
+              canExcludeStatisticsBenchScore(
+                archive,
+                r.fixtureId,
+                game,
+                score,
+                (r.draft.excludedScores ?? [])
+                  .filter((e) => e.gameId === game.id)
+                  .map((e) => e.osuId),
+              ),
+          )
+          .map((score) => score.osuId!),
+        issues: statisticsGameIssues(
+          archive,
+          r.fixtureId,
+          r.draft.poolId,
           game,
-          included: r.draft.included.includes(game.id),
-          nonParticipantIds: game.scores
-            .filter(
-              (score) =>
-                canExcludeNonParticipantScore(archive, r.fixtureId, score) ||
-                canExcludeStatisticsBenchScore(
-                  archive,
-                  r.fixtureId,
-                  game,
-                  score,
-                  (r.draft.excludedScores ?? [])
-                    .filter((e) => e.gameId === game.id)
-                    .map((e) => e.osuId),
-                ),
-            )
-            .map((score) => score.osuId!),
-          issues: statisticsGameIssues(
-            archive,
-            r.fixtureId,
-            r.draft.poolId,
-            game,
-            r.draft.allowUnlistedMaps,
-            r.draft.excludedScores,
-            r.draft.rosterTeamGames?.includes(game.id),
-            r.draft.source.provenance?.kind === "offline",
-          ),
-        })),
+          r.draft.allowUnlistedMaps,
+          r.draft.excludedScores,
+          r.draft.rosterTeamGames?.includes(game.id),
+          r.draft.source.provenance?.kind === "offline",
+        ),
       })),
+    })),
     blockers: fixtureId
       ? fixtureStatisticsIssues(
           archive,
           fixtureId,
-          rows.filter((r) => r.fixtureId === fixtureId).map((r) => r.draft),
+          rows.map((r) => r.draft),
         )
       : [],
   };
@@ -176,7 +179,9 @@ export async function statisticsWorkspace(
       fixtureId,
     });
   }
-  return databaseStatisticsWorkspace(actor, slug, fixtureId);
+  return readOnlyData(() =>
+    databaseStatisticsWorkspace(actor, slug, fixtureId),
+  );
 }
 
 export type StatisticsWorkspace = ExplicitReadData<"statisticsWorkspace">;

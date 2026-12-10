@@ -6,7 +6,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { importedRatingsEdition } from "./player-rating-import-contract";
 import {
   readTournament,
-  readTournaments,
+  readTournamentSummaries,
   publicEditionSummary,
 } from "./tournament-reads";
 import { registrationAvailability } from "./registration-reads";
@@ -58,16 +58,20 @@ import {
 } from "./read-api-contract";
 
 type StoredTournament = NonNullable<Awaited<ReturnType<typeof readTournament>>>;
-export function editionDataSource(row: StoredTournament): ReadDataSource {
+export function editionDataSource(
+  row: StoredTournament,
+  archive: Pick<HistoricalArchive, "capturedOn"> | undefined = row.edition
+    .archive,
+): ReadDataSource {
   return {
-    kind: row.edition.archive
+    kind: archive
       ? "historical_archive"
       : informationPreview(row.edition.slug)
         ? "preview"
         : "database",
     revision: row.revision,
     updatedAt: row.updatedAt.toISOString(),
-    capturedOn: row.edition.archive?.capturedOn ?? null,
+    capturedOn: archive?.capturedOn ?? null,
   };
 }
 /** Server-only common context. API callers must project through the schemas below. */
@@ -99,10 +103,12 @@ export function historicalTournamentOverview(
 function summary(
   row: StoredTournament,
   availability: Awaited<ReturnType<typeof registrationAvailability>>,
+  archive: Pick<HistoricalArchive, "capturedOn" | "sourceUrl"> | undefined = row
+    .edition.archive,
 ) {
   const fields = publicEditionSummary(row.edition, availability);
   return publicTournamentSummarySchema.parse({
-    source: editionDataSource(row),
+    source: editionDataSource(row, archive),
     slug: fields.slug,
     name: fields.name,
     season: fields.season,
@@ -113,9 +119,7 @@ function summary(
       ...fields.branding,
       logo:
         fields.branding.logo ??
-        (row.edition.archive
-          ? (archiveKeyVisual(row.edition.archive, null)?.src ?? null)
-          : null),
+        (archive ? (archiveKeyVisual(archive, null)?.src ?? null) : null),
     },
     defaultAppearance: row.edition.defaultAppearance ?? null,
     registration: fields.registration,
@@ -130,16 +134,16 @@ function listRegistrationState(row: StoredTournament, asOf: Date) {
 
 export async function publicTournamentListModel(at = Date.now()) {
   const asOf = new Date(at);
-  return (await readTournaments(true))
-    .map((row) => summary(row, listRegistrationState(row, asOf)))
+  return (await readTournamentSummaries(true))
+    .map((row) => summary(row, listRegistrationState(row, asOf), row.archive))
     .sort(compareTournamentSeasons);
 }
 export async function privateTournamentListModel(at = Date.now()) {
   const asOf = new Date(at);
-  return (await readTournaments())
+  return (await readTournamentSummaries())
     .map((row) =>
       privateTournamentSummarySchema.parse({
-        ...summary(row, listRegistrationState(row, asOf)),
+        ...summary(row, listRegistrationState(row, asOf), row.archive),
         published: row.edition.published,
         registrationPaused: row.registrationPaused,
       }),

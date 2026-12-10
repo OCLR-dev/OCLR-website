@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { db, readOnlyData } from "@/db";
 import {
   captains,
   draftSessions,
@@ -24,6 +24,7 @@ import {
   isNotNull,
   isNull,
   or,
+  sql,
 } from "drizzle-orm";
 import { z } from "zod";
 import type { User } from "./auth/sessions";
@@ -40,6 +41,7 @@ import {
 import { draftBoardTiers } from "./award-tiers";
 import { getEdition } from "./content";
 import { remoteMode } from "./data-source";
+import { editionSchema } from "./editions";
 import {
   openExhibitionSides,
   exhibitionParticipants,
@@ -75,25 +77,56 @@ function staffFixtureStatus(
   };
 }
 
-export async function officialTeams(reader: Reader, slug: string) {
+function staffFixture(
+  {
+    exhibitionSides,
+    groupSeeds,
+    approved,
+    ...fixture
+  }: typeof fixtures.$inferSelect & {
+    approved: boolean;
+  },
+  referees: FixtureWorkspace["fixtures"][number]["referees"],
+  result: typeof matchResults.$inferSelect | null,
+  now: number,
+): FixtureWorkspace["fixtures"][number] {
+  return {
+    ...fixture,
+    ...staffFixtureStatus(fixture, now, approved),
+    ...(exhibitionSides ? { exhibitionSides } : {}),
+    ...(groupSeeds ? { groupSeeds } : {}),
+    referees,
+    refereeIds: referees.map((referee) => referee.osuId),
+    result,
+  };
+}
+
+const teamCaptain = and(
+  eq(captains.editionSlug, teams.editionSlug),
+  eq(captains.userId, teams.captainId),
+);
+const officialTeam = and(
+  eq(captains.published, true),
+  eq(teams.identityPublished, true),
+  eq(teams.rosterPublished, true),
+  isNotNull(teams.finalizedAt),
+  isNull(teams.archivedAt),
+);
+
+export async function officialTeams(
+  reader: Reader,
+  slug: string,
+  teamIds?: string[],
+) {
   const rows = await reader
     .select({ id: teams.id, name: teams.name, captainId: teams.captainId })
     .from(teams)
-    .innerJoin(
-      captains,
-      and(
-        eq(captains.editionSlug, teams.editionSlug),
-        eq(captains.userId, teams.captainId),
-        eq(captains.published, true),
-      ),
-    )
+    .innerJoin(captains, teamCaptain)
     .where(
       and(
         eq(teams.editionSlug, slug),
-        eq(teams.identityPublished, true),
-        eq(teams.rosterPublished, true),
-        isNotNull(teams.finalizedAt),
-        isNull(teams.archivedAt),
+        officialTeam,
+        teamIds ? inArray(teams.id, teamIds) : undefined,
       ),
     )
     .orderBy(teams.name);
@@ -300,13 +333,10 @@ async function databaseStaffFixtures(
         canManage,
         canViewAll: viewAll,
         timeZone: edition.timeZone,
-        fixtures: rows.map(
-          ({ exhibitionSides, groupSeeds, approved, ...f }) => ({
-            ...f,
-            ...staffFixtureStatus(f, now, approved),
-            ...(exhibitionSides ? { exhibitionSides } : {}),
-            ...(groupSeeds ? { groupSeeds } : {}),
-            referees: assignments
+        fixtures: rows.map((f) =>
+          staffFixture(
+            f,
+            assignments
               .filter((a) => a.fixtureId === f.id)
               .map((a) => ({
                 osuId: a.userId,
@@ -314,11 +344,9 @@ async function databaseStaffFixtures(
                   refereeNames.find((u) => u.osuId === a.userId)?.username ??
                   String(a.userId),
               })),
-            refereeIds: assignments
-              .filter((a) => a.fixtureId === f.id)
-              .map((a) => a.userId),
-            result: results.find((r) => r.fixtureId === f.id) ?? null,
-          }),
+            results.find((r) => r.fixtureId === f.id) ?? null,
+            now,
+          ),
         ),
         rounds,
         teams: viewAll
@@ -362,6 +390,242 @@ export async function staffFixtures(
 }
 
 export type FixtureWorkspace = ExplicitReadData<"staffFixtures">;
+
+export type StaffGroupStage = Pick<
+  FixtureWorkspace["stages"][number],
+  "id" | "version" | "groupConfiguration" | "groupsPublishedAt"
+>;
+type StaffGroupWorkspace = {
+  stages: StaffGroupStage[];
+  rounds: Pick<
+    FixtureWorkspace["rounds"][number]["round"],
+    "stageId" | "id" | "name"
+  >[];
+  teams: Pick<
+    FixtureWorkspace["teams"][number],
+    "id" | "name" | "unpublished"
+  >[];
+  timeZone: string;
+  canManage: boolean;
+};
+
+function selectGroupWorkspace(data: FixtureWorkspace): StaffGroupWorkspace {
+  return {
+    stages: data.stages
+      .filter((stage) => stage.kind === "group")
+      .map(({ id, version, groupConfiguration, groupsPublishedAt }) => ({
+        id,
+        version,
+        groupConfiguration,
+        groupsPublishedAt,
+      })),
+    rounds: data.rounds
+      .filter(({ stage }) => stage === "group")
+      .map(({ round: { id, name, stageId } }) => ({ id, name, stageId })),
+    teams: data.teams.map(({ id, name, unpublished }) => ({
+      id,
+      name,
+      unpublished,
+    })),
+    timeZone: data.timeZone,
+    canManage: data.canManage,
+  };
+}
+
+export async function staffGroupWorkspace(
+  actor: User,
+  slug: string,
+): Promise<StaffGroupWorkspace> {
+  if (remoteMode())
+    return selectGroupWorkspace(await staffFixtures(actor, slug));
+  const access = await staffAccess(actor);
+  if (!canRead(access, "manage_fixtures", slug))
+    return selectGroupWorkspace(await databaseStaffFixtures(actor, slug));
+  if (!process.env.DATABASE_URL) throw new HttpError(404, "Edition not found.");
+  const stageScope = and(
+    eq(tournamentStages.editionSlug, slug),
+    eq(tournamentStages.kind, "group"),
+  );
+  return db().transaction(
+    async (tx) => {
+      const [edition] = await tx
+        .select({ timeZone: sql`${editionState.configuration}->'timeZone'` })
+        .from(editionState)
+        .where(
+          and(
+            eq(editionState.slug, slug),
+            isNotNull(editionState.configuration),
+          ),
+        );
+      if (!edition) throw new HttpError(404, "Edition not found.");
+      const stages = await tx
+        .select({
+          id: tournamentStages.id,
+          version: tournamentStages.version,
+          groupConfiguration: tournamentStages.groupConfiguration,
+          groupsPublishedAt: tournamentStages.groupsPublishedAt,
+        })
+        .from(tournamentStages)
+        .where(stageScope);
+      const rounds = await tx
+        .select({
+          id: tournamentRounds.id,
+          name: tournamentRounds.name,
+          stageId: tournamentRounds.stageId,
+        })
+        .from(tournamentRounds)
+        .innerJoin(
+          tournamentStages,
+          eq(tournamentStages.id, tournamentRounds.stageId),
+        )
+        .where(and(stageScope, eq(tournamentRounds.editionSlug, slug)))
+        .orderBy(tournamentRounds.position);
+      const teamRows = await tx
+        .select({
+          id: teams.id,
+          name: teams.name,
+          unpublished: sql<boolean>`NOT coalesce(${officialTeam}, false)`,
+        })
+        .from(teams)
+        .leftJoin(captains, teamCaptain)
+        .where(and(eq(teams.editionSlug, slug), isNull(teams.archivedAt)))
+        .orderBy(teams.name);
+      return {
+        stages,
+        rounds,
+        teams: teamRows,
+        timeZone: editionSchema.shape.timeZone.parse(edition.timeZone),
+        canManage: permits(access, "manage_fixtures", slug),
+      };
+    },
+    { isolationLevel: "repeatable read" },
+  );
+}
+
+async function readMatchPreview<T>(
+  actor: User,
+  slug: string,
+  id: string,
+  afterProvider: boolean,
+  read: (
+    reader: Reader,
+    access: { canManage: boolean; canViewAll: boolean },
+  ) => Promise<T>,
+) {
+  const lookup = async () => {
+    const access = await staffAccess(actor);
+    if (!permits(access, "record_results", slug))
+      throw new HttpError(
+        403,
+        afterProvider
+          ? "Fixture access is required."
+          : "You do not have permission for this operation.",
+      );
+    const canManage = permits(access, "manage_fixtures", slug);
+    const validId = z.guid().safeParse(id).success;
+    if (!canManage) {
+      const [assignment] = validId
+        ? await db()
+            .select({ fixtureId: fixtureReferees.fixtureId })
+            .from(fixtureReferees)
+            .where(
+              and(
+                eq(fixtureReferees.fixtureId, id),
+                eq(fixtureReferees.userId, actor.osuId),
+              ),
+            )
+        : [];
+      if (!assignment)
+        throw new HttpError(403, "You are not assigned to this fixture.");
+    }
+    await configuredEdition(slug);
+    if (!validId) throw new HttpError(404, "Fixture not found.");
+    return read(db(), {
+      canManage,
+      canViewAll: canRead(access, "manage_fixtures", slug),
+    });
+  };
+  return process.env.DATABASE_URL && !remoteMode()
+    ? readOnlyData(lookup)
+    : lookup();
+}
+
+export function fixtureStatusForMatchPreview(
+  actor: User,
+  slug: string,
+  id: string,
+) {
+  return readMatchPreview(actor, slug, id, false, async (reader) => {
+    const [fixture] = await reader
+      .select({ status: fixtures.status })
+      .from(fixtures)
+      .where(and(eq(fixtures.id, id), eq(fixtures.editionSlug, slug)));
+    if (!fixture) throw new HttpError(404, "Fixture not found.");
+    return fixture.status;
+  });
+}
+
+async function matchPreviewTeamChoices(
+  reader: Reader,
+  actor: User,
+  slug: string,
+  { canManage, canViewAll }: { canManage: boolean; canViewAll: boolean },
+) {
+  if (canManage) return officialTeams(reader, slug);
+  if (canViewAll) return configurationTeams(reader, slug);
+  // A Referee's choices include the sides of their assigned fixtures in this edition.
+  const assignedSides = await reader
+    .select({ home: fixtures.homeTeamId, away: fixtures.awayTeamId })
+    .from(fixtureReferees)
+    .innerJoin(fixtures, eq(fixtures.id, fixtureReferees.fixtureId))
+    .where(
+      and(
+        eq(fixtureReferees.userId, actor.osuId),
+        eq(fixtures.editionSlug, slug),
+      ),
+    );
+  const teamIds = [
+    ...new Set(
+      assignedSides
+        .flatMap(({ home, away }) => [home, away])
+        .filter((id) => id !== null),
+    ),
+  ];
+  return (await officialTeams(reader, slug, teamIds)).map((team) => ({
+    ...team,
+    unpublished: false,
+  }));
+}
+
+export function fixtureForMatchPreview(actor: User, slug: string, id: string) {
+  return readMatchPreview(actor, slug, id, true, async (reader, access) => {
+    const [row] = await reader
+      .select({
+        fixture: fixtures,
+        approved: fixtureHasApprovedResult,
+        result: matchResults,
+      })
+      .from(fixtures)
+      .leftJoin(matchResults, eq(matchResults.fixtureId, fixtures.id))
+      .where(and(eq(fixtures.id, id), eq(fixtures.editionSlug, slug)));
+    if (!row) throw new HttpError(403, "You are not assigned to this fixture.");
+    const referees = await reader
+      .select({ osuId: fixtureReferees.userId, username: users.username })
+      .from(fixtureReferees)
+      .innerJoin(users, eq(users.osuId, fixtureReferees.userId))
+      .where(eq(fixtureReferees.fixtureId, id));
+    return {
+      fixture: staffFixture(
+        { ...row.fixture, approved: row.approved },
+        referees,
+        row.result,
+        Date.now(),
+      ),
+      teams: await matchPreviewTeamChoices(reader, actor, slug, access),
+    };
+  });
+}
+
 /** Private typed contract used by the MP importer. No browser-provided identity is accepted. */
 async function databaseFixtureForReview(
   actor: User,
