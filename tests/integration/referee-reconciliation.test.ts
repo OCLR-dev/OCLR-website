@@ -159,9 +159,9 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
       gameId: game.id,
     };
   }
-  it("projects all publicly credited match staff and withholds hidden assignments", async () => {
-    const hidden = { osuId: 891003, username: "Synthetic Hidden Referee" };
-    await db().insert(users).values(hidden);
+  it("projects all active assigned match staff (including admin referees) and withholds revoked or unpublished assignments", async () => {
+    const substitute = { osuId: 891003, username: "Synthetic Admin Substitute" };
+    await db().insert(users).values(substitute);
     await db()
       .insert(staffRoles)
       .values(([
@@ -170,10 +170,15 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
           userId: admin.osuId,
           role: "referee",
           editionSlug: "test-cup",
-          aboutPublished: true,
+          aboutPublished: false,
         },
-        { userId: admin.osuId, role: "streamer", aboutPublished: true },
-        { userId: hidden.osuId, role: "referee", editionSlug: "test-cup" },
+        { userId: admin.osuId, role: "streamer", aboutPublished: false },
+        {
+          userId: substitute.osuId,
+          role: "admin",
+          editionSlug: "test-cup",
+          aboutPublished: false,
+        },
         { userId: actor.osuId, role: "commentator", aboutPublished: true },
         {
           userId: admin.osuId,
@@ -181,17 +186,22 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
           editionSlug: "test-cup",
           aboutPublished: true,
         },
-        { userId: hidden.osuId, role: "commentator", editionSlug: "test-cup" },
+        {
+          userId: substitute.osuId,
+          role: "commentator",
+          editionSlug: "test-cup",
+          aboutPublished: false,
+        },
       ] as const).map((grant) => ({ ...grant, grantedBy: admin.osuId })));
     await db().insert(fixtureReferees).values(
-      [admin, hidden].map(({ osuId }) => ({
+      [admin, substitute].map(({ osuId }) => ({
         fixtureId,
         userId: osuId,
         assignedBy: admin.osuId,
       })),
     );
     await db().insert(fixtureCommentators).values(
-      [actor, admin, hidden].map(({ osuId }) => ({
+      [actor, admin, substitute].map(({ osuId }) => ({
         fixtureId,
         userId: osuId,
         assignedBy: admin.osuId,
@@ -210,8 +220,8 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
     expect((await publicCompetition("test-cup"))?.fixtures).toContainEqual(
       expect.objectContaining({
         id: fixtureId,
-        referees: [actor.username, admin.username],
-        commentators: [actor.username, admin.username],
+        referees: [substitute.username, actor.username, admin.username],
+        commentators: [substitute.username, actor.username, admin.username],
         streamer: admin.username,
         streamerUrl: "https://stream.example.test/123",
       }),
@@ -224,17 +234,20 @@ describe.skipIf(!url)("saved referee MP reconciliation boundaries", () => {
       );
     await db()
       .update(staffRoles)
-      .set({ aboutPublished: false })
+      .set({ revokedAt: new Date() })
       .where(
         and(eq(staffRoles.userId, admin.osuId), eq(staffRoles.role, "streamer")),
       );
-    const hiddenFixture = (await publicCompetition("test-cup"))?.fixtures.find(
+    const updatedFixture = (await publicCompetition("test-cup"))?.fixtures.find(
       (fixture) => fixture.id === fixtureId,
     );
-    expect(hiddenFixture).toBeDefined();
-    expect(hiddenFixture).not.toHaveProperty("streamer");
-    expect(hiddenFixture).not.toHaveProperty("streamerUrl");
-    expect(hiddenFixture?.commentators).toEqual([actor.username]);
+    expect(updatedFixture).toBeDefined();
+    expect(updatedFixture).not.toHaveProperty("streamer");
+    expect(updatedFixture).not.toHaveProperty("streamerUrl");
+    expect(updatedFixture?.commentators).toEqual([
+      substitute.username,
+      actor.username,
+    ]);
     await db()
       .update(fixtures)
       .set({ publishedAt: null })

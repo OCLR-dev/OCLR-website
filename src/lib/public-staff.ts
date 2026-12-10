@@ -9,8 +9,18 @@ import {
   userProfileCache,
   users,
 } from "@/db/schema";
-import { and, eq, exists, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { RatingReader } from "./approved-rating-games";
+import { bootstrapAdminIds } from "./auth/staff";
 import { remoteMode } from "./data-source";
 import { frontendResource } from "./frontend-resource";
 import type { ExplicitReadData } from "./explicit-read-contracts";
@@ -21,6 +31,7 @@ const publishedStaffGrant = and(
 );
 
 export async function publicFixtureStaff(tx: RatingReader, slug: string) {
+  const bootstrapAdmins = bootstrapAdminIds();
   function assignments(
     table:
       | typeof fixtureReferees
@@ -28,6 +39,28 @@ export async function publicFixtureStaff(tx: RatingReader, slug: string) {
       | typeof fixtureCommentators,
     role: "referee" | "streamer" | "commentator",
   ) {
+    const activeRole = exists(
+      tx
+        .select({ id: staffRoles.id })
+        .from(staffRoles)
+        .where(
+          and(
+            eq(staffRoles.userId, table.userId),
+            role === "referee"
+              ? inArray(staffRoles.role, ["referee", "admin"])
+              : eq(staffRoles.role, role),
+            isNull(staffRoles.revokedAt),
+            or(
+              isNull(staffRoles.editionSlug),
+              eq(staffRoles.editionSlug, slug),
+            ),
+          ),
+        ),
+    );
+    const authorized =
+      role === "referee" && bootstrapAdmins.length > 0
+        ? or(activeRole, inArray(table.userId, bootstrapAdmins))
+        : activeRole;
     return tx
       .select({
         fixtureId: table.fixtureId,
@@ -41,22 +74,7 @@ export async function publicFixtureStaff(tx: RatingReader, slug: string) {
         and(
           eq(fixtures.editionSlug, slug),
           isNotNull(fixtures.publishedAt),
-          exists(
-            tx
-              .select({ id: staffRoles.id })
-              .from(staffRoles)
-              .where(
-                and(
-                  eq(staffRoles.userId, table.userId),
-                  eq(staffRoles.role, role),
-                  publishedStaffGrant,
-                  or(
-                    isNull(staffRoles.editionSlug),
-                    eq(staffRoles.editionSlug, slug),
-                  ),
-                ),
-              ),
-          ),
+          authorized,
         ),
       )
       .orderBy(users.username, users.osuId);
