@@ -29,6 +29,7 @@ import { historicalArchiveSchema } from "../../src/lib/historical-archive";
 import { readArchiveProgression } from "../../src/lib/archive-progression";
 import { visiblePlayerNames } from "../../src/lib/player-identity";
 import { statisticsArchiveKey } from "../../src/lib/archive-statistics-key";
+import { scheduleCommittedRankingRefresh } from "../../src/lib/next-revalidation";
 import { statisticsSource } from "../fixtures/archive-statistics";
 import { completeArchive } from "../fixtures/archive-relations";
 import { edition } from "../fixtures/edition";
@@ -71,6 +72,7 @@ vi.mock("../../src/lib/auth/user", () => ({
 }));
 vi.mock("../../src/lib/next-revalidation", () => ({
   revalidateCommittedPath: vi.fn(),
+  scheduleCommittedRankingRefresh: vi.fn(),
 }));
 
 function completePackage() {
@@ -380,6 +382,7 @@ describe.skipIf(!url)("database historical season JSON", () => {
       POST(request(commit), context),
     ]);
     expect(outcomes.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(scheduleCommittedRankingRefresh).toHaveBeenCalledTimes(1);
     for (const response of outcomes) await response.json();
 
     const downloaded = await GET(new Request(path), context);
