@@ -10,9 +10,7 @@ and chose UTC+8 actual competition dates with missing dates left unknown.
 Native application and public readback were completed after the organizer
 deployed `eaea425e1d910479d378990837b18e206a4ac652`. All 110 placements and
 30 phase milestones are saved and public; all 12,800 previously published
-score facts and ten statistics source keys are unchanged. See the separate
-[production acceptance record](verification/issue-610-remaining/README.md#production-application-and-public-readback)
-for actual revisions, coverage and the four S10 reviews.
+score facts and ten statistics source keys are unchanged.
 
 ## Pre-application saved evidence
 

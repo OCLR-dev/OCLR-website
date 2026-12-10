@@ -174,10 +174,6 @@ tournament previews and public pages. After safely incorporating main’s #297
 update, the final build and 21 affected draft/i18n tests also passed. Full browser/remote suites remain for commit-specific CI.
 The isolated test database is stopped after verification.
 
-Synthetic local evidence, pending deployment and production approval:
-[desktop schedule](verification/issue-289/s6-approved-schedule-desktop.png) and
-[mobile schedule](verification/issue-289/s6-approved-schedule-mobile.png).
-
 ## Original rule hierarchy correction — 2026-10-25
 
 The organizer rejected the flattened 14-section import. The corrected
@@ -199,8 +195,7 @@ The checkpoint below records the earlier 14-section import, now superseded.
 After the original hierarchy correction, the three targeted S6 tests and both
 desktop/mobile directory-and-rules browser cases passed again; the latter check
 all four complete chapter bodies and six responsive widths. The isolated test
-database was stopped after verification. The linked 320px rules image below
-now shows this corrected four-chapter layout.
+database was stopped after verification.
 
 ## Consistent directory copy, artwork and sectioned rules — 2026-10-25
 
@@ -239,11 +234,6 @@ passed after fixing duplicate fixture-name selection and the select-label query.
 The final two cases also verify the image actually loads at 1920px natural width.
 Full browser/remote coverage is left to commit-specific CI, not claimed as a
 completed full local run. The test database is separate from production/demo.
-
-Synthetic local evidence, not screenshots of deployed fixes:
-[desktop directory card](verification/issue-289/s6-directory-desktop.png),
-[mobile directory card](verification/issue-289/s6-directory-mobile.png),
-[320px sectioned rules](verification/issue-289/s6-sectioned-rules-mobile-320.png).
 
 ## S6 published after private verification — 2026-10-25
 
@@ -390,10 +380,6 @@ After correcting that assertion and making the new test edition slugs unique
 across reruns, all four affected real-package/synthetic desktop/mobile cases
 passed. No application change was needed for those test corrections. Exact commit
 and commit-specific CI status are recorded on #289; no pending check is a pass.
-
-Local preview evidence (not a production import):
-[desktop 1440px](verification/issue-289/s6-private-review-desktop-1440.png),
-[mobile 320px](verification/issue-289/s6-private-review-mobile-320.png).
 
 The organizer then supplied [OCLR Mappool Collections](https://docs.google.com/spreadsheets/d/14o3t0nEwp5YnRZHbjgX8OBr9tj7yeajzV5FlVIZM0Vg/edit)
 and selected **S6GS, S6ES and S6FS** only. The organizer reiterated that match

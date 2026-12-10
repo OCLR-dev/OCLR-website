@@ -14,7 +14,7 @@
 | S8   | 櫻花折線 · Sakura Circuit    | [圖庫](s8.html)  | [設計](s8/DESIGN.md)、[素材](s8/ARTWORK.md)   | [紀錄](s8/verification.json)                   |
 | S9   | 冰晶鈷藍 · Glacier Blue      | [圖庫](s9.html)  | [設計](s9/DESIGN.md)、[素材](s9/ARTWORK.md)   | [紀錄](s9/verification.json)                   |
 | S10  | 晴空未來城 · Skyline Pop     | [圖庫](s10.html) | [設計](s10/DESIGN.md)、[素材](s10/ARTWORK.md) | [紀錄](s10/verification.json)                  |
-| S11  | 星雲初綻 · Nebula Bloom      |                  | [設計](../nebula-bloom.md)                    | [紀錄](../../verification/issue-858/README.md) |
+| S11  | 星雲初綻 · Nebula Bloom      |                  | [設計](../nebula-bloom.md)                    |                                              |
 
 ## 開啟樣本
 

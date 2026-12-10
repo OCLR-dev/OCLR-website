@@ -220,5 +220,3 @@ the one-year immutable header, then navigate the existing tab and open a fresh
 tab. Repeat through the public hostname with a cold edge cache. The supported
 asset overlap is one release. See [application rollback](deployment.md#routine-whole-site-updates)
 for preserving assets from the release being rolled back.
-
-See [local evidence](verification/issue-433/README.md) for performed checks and gaps.

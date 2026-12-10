@@ -16,7 +16,7 @@ Project overview and setup choices are available in [English](../README.md), [ç®
 - [Discord result notifications](discord-result-notifications.md) covers per-edition setup, delivery, and recovery.
 - [Competition workflows](competition-operations.md) covers captains, teams, drafts, fixtures, and result review.
 - [Mappools](mappools.md) covers beatmap metadata, slot order, candidates, and private Replays.
-- [Beatmap similarity prototype](verification/issue-1582/README.md) compares feature vectors with star rating and BPM and reports published pool coverage.
+- [Similar beatmaps and player practice](development.md#similar-beatmaps-and-player-practice-in-liru) describes comparison rules and published pool coverage.
 - [Player workspace](player-workspace.md) and [schedule requests](schedule-requests.md) cover practice, availability, and rescheduling.
 - [Referee MP sync](referee-mp-sync.md) covers provisional scores and reconciliation. See the [desktop integration design](referee-panel-integration.md) for proposed interfaces and the [rehearsal guide](referee-acceptance.md) for what to verify.
 - [Streaming tasks](streaming.md), [Streaming API](streaming-api.md), and [draft broadcast access](draft-broadcast-access.md) cover assignments, Overlay access, and OBS/presenter permissions.
@@ -42,4 +42,4 @@ Project overview and setup choices are available in [English](../README.md), [ç®
 - [Historical metadata](archive-metadata.md), [beatmap metadata](archive-map-metadata.md), and [historical statistics](historical-statistics.md) describe the saved fields and their public projections.
 - [Relational archive reads](archive-relational-queries.md) and [the JSONB inventory](archive-jsonb-inventory.md) cover storage, backfill, and compatibility.
 - Season records are available for [S1](s1-archive.md), [S2](s2-followup.md), [S4](s4-archive.md), [S5](s5-archive.md), [S6](s6-archive.md), [S7](s7-archive.md), [S8](s8-archive.md), [S9](s9-archive.md), and [S10](s10-archive.md). See also [S3 bracket reconstruction](s3-bracket-reconstruction.md), [S5 statistics publication](s5-statistics-publication.md), and [S6 match reconstruction](s6-match-reconstruction.md).
-- [Issue verification records](verification/) contain evidence for specific changes. [Website release archive](website-release-archive.md) documents historical site captures.
+- [Website release archive](website-release-archive.md) documents historical site captures.

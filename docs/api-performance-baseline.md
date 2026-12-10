@@ -32,8 +32,8 @@ page), public player-list SSR, private availability workspace, IRC referee poll,
 and versioned availability updates all use the normal route and permission
 checks. The benchmark blocks outbound fetch in the worker and fails if any
 scenario attempts it. It uses stored/synthetic data and does not measure live
-provider latency or background job throughput. The existing worker baseline is
-in [#917 verification](verification/issue-917/README.md).
+provider latency or background job throughput. Use the
+[worker benchmark](worker-performance-baseline.md) to measure background work.
 
 Each mode records one first hit per route, then 30 serial and 72 concurrent
 requests per route (12 lanes with six requests each). A first hit for a later

@@ -45,7 +45,6 @@ It contains no URLs, request bodies, credentials or SQL text.
   and backfill typed relations before sampling. Measure first generation,
   five unchanged-source checks and five forced rebuilds. A ready saved
   generation is required and reports rated maps per second for builds.
-  This complements the [earlier snapshot vs. request comparison](verification/issue-917/README.md).
 
 For each phase, `wallMs` measures the full operation and `cpuMs` measures
 the benchmark Node process. RSS and heap are end-of-phase samples. Event loop

@@ -178,8 +178,8 @@ Both discover all saved historical archives; optional slug arguments restrict th
 scope. Normal application writes still synchronize complete relations and
 invalidate stale score generations; rerun this optional backfill for updated
 stable archives. `OCLR_ARCHIVE_READ_MODEL=jsonb` retains the existing read rollback.
-No backfill occurs during public requests. See the [#911 verification record](verification/issue-911/README.md)
-for exact equivalence, migration preservation and synthetic query-plan evidence.
+No backfill occurs during public requests. The #911 checks covered read
+equivalence, preservation during migration and synthetic query plans.
 
 The pure projector roundtrips the archive and each source snapshot before a
 version is saved. Object-key ordering is ignored only for JSONB content hashes;
@@ -200,7 +200,7 @@ its own current source; stale or incomplete seasons fall back independently.
 These JSON query results are transport values, not new saved JSONB or a process
 cache. Publication and source changes are rechecked on subsequent reads. The
 profile retains all its season panels and immediate switching. No additional
-migration or backfill is required for this follow-up. See the [#913 investigation](verification/issue-913/README.md).
+migration or backfill is required for this follow-up.
 
 ### Direct archive reads after migration (#919)
 
@@ -372,12 +372,11 @@ and public projections, the staff workspace, player/history/competition records,
 map performance and public match statistics. They exercise private appendices,
 concurrent idempotency, stale-source fallback and withdrawal. Package roundtrips
 cover all eight maintained S4–S10 import files, including both S6 packages.
-The [#902 verification record](verification/issue-902/README.md) also covers
-transactional digest maintenance, a 0077-to-0078 upgrade, scoped SQL and exact
-analysis equivalence against the forced-JSONB reader.
-The [#905 verification record](verification/issue-905/README.md) covers complete
-typed documents, all-season discovery, a populated 0078 upgrade, transactional
-incremental writes and source/relational equality for every saved field.
+The #902 checks also covered transactional digest maintenance, a 0077-to-0078
+upgrade, scoped SQL and exact analysis equivalence against the forced-JSONB
+reader. The #905 checks covered complete typed documents, all-season discovery,
+a populated 0078 upgrade, transactional incremental writes and source/relational
+equality for every saved field.
 
 Actual production correction/backfill, deployment and performance improvement are
 not established by these tests. Current JSONB must be inspected through the

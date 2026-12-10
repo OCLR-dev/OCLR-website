@@ -201,9 +201,10 @@ first job, then confirm repeat reads use the same generation until sources
 change. If results remain pending, inspect the worker's count-only diagnostics
 and timer journal.
 
-The [#917 verification record](verification/issue-917/README.md) compares the complete
-saved leaderboard with the original request path and provides an isolated synthetic
-benchmark. Production HTTP timings and local synthetic timings are recorded separately.
+The #917 checks compared the complete saved leaderboard with the original
+request path using an isolated synthetic benchmark. Use the
+[worker baseline](worker-performance-baseline.md) to measure background
+leaderboard work independently of production HTTP requests.
 
 ## Saved-read compatibility and validation
 

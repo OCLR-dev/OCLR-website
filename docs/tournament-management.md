@@ -219,8 +219,7 @@ logic after their existing authorized reads; no new API contract or migration is
 needed. Search and pagination remain usable in read-only views.
 
 Desktop uses compact multi-column cards and mobile uses one column, retaining
-names, seasons, status, publication and the edition workspace link. See the
-[same-viewport comparison and verification notes](verification/issue-397/README.md).
+names, seasons, status, publication and the edition workspace link.
 
 ## Automatic staff audits
 
@@ -305,5 +304,3 @@ transactional automatic audits protect saves; remote Developer views remain
 read-only. The shared read schema and generated OpenAPI expose the additive
 fields. Chinese additions (including extraction of two existing private-media
 error messages) await organizer wording review.
-
-See [verification evidence](verification/issue-430/README.md).
