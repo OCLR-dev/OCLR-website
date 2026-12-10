@@ -15,7 +15,7 @@ import { seedSession } from "./session";
 test.describe("automatic staff auditing", () => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires isolated PostgreSQL");
   test.afterAll(async () => closeDb());
-  test("saves captain order, teams and draft setup without reason fields or routine dialogs", async ({
+  test("creates teams with captain appointments and saves draft setup without reason fields or routine dialogs", async ({
     page,
     context,
     isMobile,
@@ -274,7 +274,15 @@ test.describe("automatic staff auditing", () => {
       page.getByRole("button", { name: "Start draft" }),
     ).toBeEnabled();
     const events = await db().select().from(editionEvents);
-    expect(events).toHaveLength(8);
+    expect(events.map((event) => event.kind).sort()).toEqual([
+      "captain_appoint",
+      "captain_appoint",
+      "captain_appoint",
+      "captain_lock",
+      "captain_order",
+      "captain_revoke",
+      "draft_configure",
+    ]);
     for (const event of events) {
       expect(event.actorId).toBe(adminId);
       expect(event.reason).toBeNull();
@@ -282,17 +290,9 @@ test.describe("automatic staff auditing", () => {
       expect(event.detail).toHaveProperty("entity");
       expect(event.detail).toHaveProperty("before");
       expect(event.detail).toHaveProperty("after");
+      if (event.kind === "captain_appoint")
+        expect(event.detail).toHaveProperty("rosterChange.createdTeam");
     }
-    expect(events.map((e) => e.kind)).toEqual(
-      expect.arrayContaining([
-        "captain_appoint",
-        "captain_revoke",
-        "team_configure",
-        "captain_order",
-        "captain_lock",
-        "draft_configure",
-      ]),
-    );
     expect(
       (
         await new AxeBuilder({ page })
