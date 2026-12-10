@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import { useCopyFeedback } from "./use-copy-feedback";
 
 /**
  * The mappool beatmap-id pill, reused for the player's osu! id on their profile
@@ -19,24 +20,10 @@ export function PlayerIdBadge({
   className?: string;
 }) {
   const tr = useAppTranslations();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-
-  useEffect(() => {
-    if (copyState !== "copied") return;
-    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
-    return () => window.clearTimeout(timer);
-  }, [copyState]);
-
-  async function copyId() {
-    try {
-      await navigator.clipboard.writeText(String(osuId));
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-  }
+  const { copyState, copyText } = useCopyFeedback({
+    keepFailure: true,
+    nativeOnly: true,
+  });
 
   return (
     <>
@@ -65,7 +52,7 @@ export function PlayerIdBadge({
             : tr("Copy player ID")
         }
         aria-label={`${tr("Copy player ID")}: ${osuId}`}
-        onClick={() => void copyId()}
+        onClick={() => void copyText(String(osuId))}
       >
         {icon}
         <span className="profile-id-badge-value">#{osuId}</span>

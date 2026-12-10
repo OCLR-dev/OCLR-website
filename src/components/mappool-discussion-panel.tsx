@@ -27,6 +27,7 @@ import {
 import type { CandidateComments } from "@/lib/mappool-workbench-reads";
 import { Avatar } from "./avatar";
 import { BeatmapCover } from "./beatmap-cover";
+import { useBeatmapIdCopyFeedback } from "./use-copy-feedback";
 import { CommentBodyWithBids } from "./comment-bid-preview";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import styles from "./mappool-workbench.module.css";
@@ -203,21 +204,13 @@ function DrawerMapStats({
 
 function DrawerBidButton({ beatmapId }: { beatmapId: number }) {
   const tr = useAppTranslations();
-  const [copied, setCopied] = useState(false);
+  const { copied, copyId } = useBeatmapIdCopyFeedback(beatmapId);
   return (
     <button
       type="button"
       className={`secondary ${styles.drawerBidPill}`}
       title={tr("Copy beatmap ID: {id}", { id: beatmapId })}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(String(beatmapId));
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1100);
-        } catch {
-          // Clipboard unavailable in restricted contexts
-        }
-      }}
+      onClick={() => void copyId()}
     >
       {copied ? tr("Copied") : `${tr("BID")} ${beatmapId}`}
     </button>

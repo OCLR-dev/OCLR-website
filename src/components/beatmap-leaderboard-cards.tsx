@@ -18,7 +18,7 @@ import {
 } from "./beatmap-rank-card";
 import { BeatmapCover } from "./beatmap-cover";
 import { starColor } from "@/lib/beatmap-star-color";
-import { copyTextToClipboard } from "@/lib/clipboard";
+import { useCopyFeedback } from "./use-copy-feedback";
 import { formatStat } from "@/lib/stat-format";
 import styles from "./player-leaderboard-cards.module.css";
 import compactStyles from "./beatmap-leaderboard-cards.module.css";
@@ -92,15 +92,7 @@ function compareRows(left: Ranked, right: Ranked, sort: Sort) {
 
 function BeatmapIdCopyButton({ beatmapId }: { beatmapId: number }) {
   const tr = useAppTranslations();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-
-  useEffect(() => {
-    if (copyState === "idle") return;
-    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
-    return () => window.clearTimeout(timer);
-  }, [copyState]);
+  const { copyState, copyText } = useCopyFeedback();
 
   const feedback =
     copyState === "copied"
@@ -109,15 +101,6 @@ function BeatmapIdCopyButton({ beatmapId }: { beatmapId: number }) {
         ? tr("Could not copy the beatmap ID.")
         : "";
 
-  async function copyBid() {
-    try {
-      await copyTextToClipboard(String(beatmapId));
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-  }
-
   return (
     <>
       <button
@@ -125,7 +108,7 @@ function BeatmapIdCopyButton({ beatmapId }: { beatmapId: number }) {
         className={compactStyles.bidCopy}
         title={feedback || tr("Copy beatmap ID")}
         aria-label={`${tr("Copy beatmap ID")}: ${beatmapId}`}
-        onClick={() => void copyBid()}
+        onClick={() => void copyText(String(beatmapId))}
       >
         {copyState === "copied" ? tr("Copied") : beatmapId}
       </button>

@@ -2,7 +2,6 @@
 
 import { useAppTranslations } from "@/i18n/shared";
 import {
-  useEffect,
   useMemo,
   useState,
   type ComponentProps,
@@ -10,7 +9,7 @@ import {
 } from "react";
 import type { publicMappools } from "@/lib/mappool-reads";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
-import { copyTextToClipboard } from "@/lib/clipboard";
+import { useCopyFeedback } from "./use-copy-feedback";
 import {
   mappoolSlotOrder,
   type DifficultyValues,
@@ -98,14 +97,7 @@ function compareEntries(
 
 function BidCopyButton({ bid }: { bid: number }) {
   const tr = useAppTranslations();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-  useEffect(() => {
-    if (copyState === "idle") return;
-    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
-    return () => window.clearTimeout(timer);
-  }, [copyState]);
+  const { copyState, copyText } = useCopyFeedback();
 
   const feedback =
     copyState === "copied"
@@ -114,15 +106,6 @@ function BidCopyButton({ bid }: { bid: number }) {
         ? tr("Could not copy the beatmap ID.")
         : "";
 
-  async function copyBid() {
-    try {
-      await copyTextToClipboard(String(bid));
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-  }
-
   return (
     <>
       <button
@@ -130,7 +113,7 @@ function BidCopyButton({ bid }: { bid: number }) {
         className={styles.bidLink}
         title={feedback || tr("Copy beatmap ID")}
         aria-label={`${tr("Copy beatmap ID")}: ${bid}`}
-        onClick={() => void copyBid()}
+        onClick={() => void copyText(String(bid))}
       >
         {copyState === "copied" ? tr("Copied") : bid}
       </button>

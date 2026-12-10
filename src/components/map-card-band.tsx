@@ -1,11 +1,11 @@
 "use client";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { beatmapCoverSources } from "@/lib/beatmap-artwork";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
-import { copyTextToClipboard } from "@/lib/clipboard";
+import { useCopyFeedback } from "./use-copy-feedback";
 import { starColor } from "@/lib/beatmap-star-color";
 import { modColors, slotModInfo } from "@/lib/mod-colors";
 import {
@@ -136,25 +136,7 @@ export function MapCardBand({
     rawSlotMod.bg === modColors.DEFAULT.bg && dataCategory
       ? slotModInfo(dataCategory)
       : rawSlotMod;
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-
-  useEffect(() => {
-    if (copyState !== "copied") return;
-    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
-    return () => window.clearTimeout(timer);
-  }, [copyState]);
-
-  async function copyBeatmapId() {
-    if (!beatmapId) return;
-    try {
-      await copyTextToClipboard(String(beatmapId));
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-  }
+  const { copyState, copyText } = useCopyFeedback({ keepFailure: true });
 
   const identity = (
     <div className="map-card-cover">
@@ -195,7 +177,7 @@ export function MapCardBand({
           aria-label={`${tr("Copy beatmap ID")}: ${beatmapId}`}
           onClick={(event) => {
             event.stopPropagation();
-            void copyBeatmapId();
+            if (beatmapId) void copyText(String(beatmapId));
           }}
         >
           <span className="map-card-id-value">{beatmapId}</span>
