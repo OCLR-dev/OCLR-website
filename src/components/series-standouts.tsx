@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { useAppTranslations } from "@/i18n/shared";
 import { RATING_COLORS, ratingColors } from "@/lib/rating-colors";
@@ -27,6 +27,7 @@ import { PlayerClassBadge } from "./player-class-badge";
 import { GaugeRing } from "./player-performance-summary";
 import matchStyles from "./match-standouts.module.css";
 import styles from "./series-standouts.module.css";
+import { BandLabel, CardNumber, StandoutTally } from "./standout-card-parts";
 
 export type SeriesStandoutPlayer = {
   rank: number;
@@ -56,13 +57,6 @@ const colors = {
 // Low to high: bottom third, middle third, next sixth, top sixth.
 const barBands = ["poor", "okay", "good", "excellent"] as const;
 
-const bandCenters: Record<StandoutBand, number> = {
-  poor: 1 / 6,
-  okay: 1 / 2,
-  good: 3 / 4,
-  excellent: 11 / 12,
-};
-
 const rankAccents: Record<
   number,
   { color: string; wash: string; ink?: string }
@@ -80,107 +74,6 @@ const rankAccents: Record<
     wash: "var(--stat-rank-3-bg)",
   },
 };
-
-/** Center on the selected segment, then clamp the label to its metric's edges. */
-function BandLabel({
-  band,
-  children,
-}: {
-  band?: StandoutBand;
-  children: string;
-}) {
-  const container = useRef<HTMLElement>(null);
-  const label = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const box = container.current;
-    const text = label.current;
-    if (!box || !text) return;
-    const align = () => {
-      const width = box.getBoundingClientRect().width;
-      const textWidth = text.getBoundingClientRect().width;
-      const desired = width * (band ? bandCenters[band] : 0.5) - textWidth / 2;
-      const max = Math.max(0, width - textWidth);
-      text.style.setProperty(
-        "--band-offset",
-        `${Math.max(0, Math.min(desired, max))}px`,
-      );
-      text.dataset.align =
-        desired < 0 ? "left" : desired > max ? "right" : "center";
-    };
-    align();
-    const observer = new ResizeObserver(align);
-    observer.observe(box);
-    observer.observe(text);
-    return () => observer.disconnect();
-  }, [band, children]);
-  return (
-    <dd ref={container} className={matchStyles.band}>
-      <span ref={label}>{children}</span>
-    </dd>
-  );
-}
-
-function CardNumber({
-  value,
-  smallThousands = false,
-}: {
-  value: string;
-  smallThousands?: boolean;
-}) {
-  const suffixAt = value.search(smallThousands ? /[.,KM%]/ : /[.KM%]/);
-  const integer = suffixAt < 0 ? value : value.slice(0, suffixAt);
-  const suffix = suffixAt < 0 ? "" : value.slice(suffixAt);
-  return (
-    <>
-      {integer}
-      {suffix && <span className={matchStyles.decimal}>{suffix}</span>}
-    </>
-  );
-}
-
-function StandoutTally({
-  label,
-  entries,
-}: {
-  label: string;
-  entries: {
-    label: string;
-    count: number;
-    bg: string;
-    color: string;
-    name?: string;
-    flow?: boolean;
-  }[];
-}) {
-  return (
-    <div className={matchStyles.tally}>
-      <span className={matchStyles.tallyLabel}>{label}</span>
-      <dl className={matchStyles.tallyList} aria-label={label}>
-        {entries.map((entry) => (
-          <div className={matchStyles.tallyRow} key={entry.label}>
-            <dt
-              className={
-                entry.flow
-                  ? `${matchStyles.tallyBadge} ${matchStyles.tallyBadgeFlow}`
-                  : matchStyles.tallyBadge
-              }
-              style={
-                entry.flow
-                  ? { backgroundImage: entry.bg, color: entry.color }
-                  : { background: entry.bg, color: entry.color }
-              }
-              title={entry.name}
-            >
-              {entry.label}
-            </dt>
-            <dd>{entry.count}</dd>
-          </div>
-        ))}
-      </dl>
-      {!entries.length && <span className={matchStyles.tallyEmpty}>—</span>}
-    </div>
-  );
-}
 
 export function SeriesStandouts({
   players,

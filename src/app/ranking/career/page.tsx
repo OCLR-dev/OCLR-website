@@ -18,6 +18,7 @@ import { careerLeaderboard } from "@/lib/saved-rankings";
 import { readDerivedPlayerPp } from "@/lib/player-best-scores";
 import { remoteMode } from "@/lib/data-source";
 import { remotePage } from "@/lib/remote-page";
+import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
 
@@ -57,39 +58,6 @@ const CAREER_ACCESSORS: Record<
   longestWinStreak: (row) => row.career.longestWinStreak,
 };
 
-/**
- * Map each player to a 0-1 position for one stat. Players are ranked by value
- * ascending; equal values share a rank, and positions span 0-1 across the
- * assigned ranks so the minimum and maximum groups reach the end bands.
- */
-function positionsFor<T extends { osuId: number }>(
-  rows: T[],
-  pick: (row: T) => number | null,
-): Map<number, number> {
-  const entries = rows
-    .map((row) => ({ osuId: row.osuId, value: pick(row) }))
-    .filter(
-      (entry): entry is { osuId: number; value: number } =>
-        entry.value !== null && Number.isFinite(entry.value),
-    )
-    .sort(
-      (left, right) => left.value - right.value || left.osuId - right.osuId,
-    );
-  const positions = new Map<number, number>();
-  let rank = 0;
-  let previous: number | undefined;
-  for (const entry of entries) {
-    if (previous === undefined || entry.value !== previous) rank += 1;
-    previous = entry.value;
-    positions.set(entry.osuId, rank);
-  }
-  const lastRank = rank;
-  for (const [osuId, rawRank] of positions) {
-    positions.set(osuId, lastRank > 1 ? (rawRank - 1) / (lastRank - 1) : 0.5);
-  }
-  return positions;
-}
-
 /** Build the career card props for every ranked row. */
 async function rankCards(
   rows: CareerLeaderboardRow[],
@@ -99,7 +67,11 @@ async function rankCards(
     : await readDerivedPlayerPp(rows.map((row) => row.osuId));
   const statMaps = {} as Record<CareerStatKey, Map<number, number>>;
   for (const key of Object.keys(CAREER_ACCESSORS) as CareerStatKey[]) {
-    statMaps[key] = positionsFor(rows, CAREER_ACCESSORS[key]);
+    statMaps[key] = statRankPositions(
+      rows,
+      (row) => row.osuId,
+      CAREER_ACCESSORS[key],
+    );
   }
   return rows.map((row, index) => {
     const careerPositions = {} as Record<CareerStatKey, number | null>;

@@ -19,6 +19,7 @@ import { readDerivedPlayerPp } from "@/lib/player-best-scores";
 import { remoteMode } from "@/lib/data-source";
 import type { DirectoryArt } from "@/lib/osu-profiles";
 import { remotePage } from "@/lib/remote-page";
+import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
 
@@ -41,39 +42,6 @@ const STAT_ACCESSORS: Record<
   dt: (row) => row.dt,
 };
 
-/**
- * Map each player to a 0-1 position for one stat. Players are ranked by value
- * ascending; equal values share a rank, and positions span 0-1 across the
- * assigned ranks so the minimum and maximum groups reach the end bands.
- */
-function positionsFor(
-  rows: PlayerLeaderboardRow[],
-  pick: (row: PlayerLeaderboardRow) => number | null,
-): Map<number, number> {
-  const entries = rows
-    .map((row) => ({ osuId: row.osuId, value: pick(row) }))
-    .filter(
-      (entry): entry is { osuId: number; value: number } =>
-        entry.value !== null && Number.isFinite(entry.value),
-    )
-    .sort(
-      (left, right) => left.value - right.value || left.osuId - right.osuId,
-    );
-  const positions = new Map<number, number>();
-  let rank = 0;
-  let previous: number | undefined;
-  for (const entry of entries) {
-    if (previous === undefined || entry.value !== previous) rank += 1;
-    previous = entry.value;
-    positions.set(entry.osuId, rank);
-  }
-  const lastRank = rank;
-  for (const [osuId, rawRank] of positions) {
-    positions.set(osuId, lastRank > 1 ? (rawRank - 1) / (lastRank - 1) : 0.5);
-  }
-  return positions;
-}
-
 /** Saved rows from older backends omit all three indices. */
 function hasClassIndices(row: PlayerLeaderboardRow) {
   return (
@@ -91,10 +59,18 @@ async function rankCards(
   const derived = remoteMode()
     ? new Map<number, number | null>()
     : await readDerivedPlayerPp(rows.map((row) => row.osuId));
-  const mraPositions = positionsFor(rows, (row) => row.mra);
+  const mraPositions = statRankPositions(
+    rows,
+    (row) => row.osuId,
+    (row) => row.mra,
+  );
   const statMaps = {} as Record<RankStatKey, Map<number, number>>;
   for (const key of Object.keys(STAT_ACCESSORS) as RankStatKey[]) {
-    statMaps[key] = positionsFor(rows, STAT_ACCESSORS[key]);
+    statMaps[key] = statRankPositions(
+      rows,
+      (row) => row.osuId,
+      STAT_ACCESSORS[key],
+    );
   }
   return rows.map((row, index) => {
     const saved = art.get(row.osuId);

@@ -15,6 +15,7 @@ import type { BeatmapLeaderboardRow } from "@/lib/ranking-snapshot-model";
 import { beatmapLeaderboard } from "@/lib/saved-rankings";
 import { mixColor } from "@/lib/rank-colors";
 import { remotePage } from "@/lib/remote-page";
+import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
 
@@ -30,43 +31,6 @@ const STAT_ACCESSORS: Record<
     row.averageAccuracy === null ? null : row.averageAccuracy * 100,
   averageCombo: (row) => row.averageCombo,
 };
-
-/**
- * Map each map to a 0-1 position for one stat. Values are ranked ascending;
- * equal values share a rank, and positions span 0-1 across the assigned ranks
- * so the minimum and maximum groups reach the end bands.
- */
-function positionsFor(
-  rows: BeatmapLeaderboardRow[],
-  pick: (row: BeatmapLeaderboardRow) => number | null,
-): Map<number, number> {
-  const entries = rows
-    .map((row) => ({ beatmapId: row.beatmapId, value: pick(row) }))
-    .filter(
-      (entry): entry is { beatmapId: number; value: number } =>
-        entry.value !== null && Number.isFinite(entry.value),
-    )
-    .sort(
-      (left, right) =>
-        left.value - right.value || left.beatmapId - right.beatmapId,
-    );
-  const positions = new Map<number, number>();
-  let rank = 0;
-  let previous: number | undefined;
-  for (const entry of entries) {
-    if (previous === undefined || entry.value !== previous) rank += 1;
-    previous = entry.value;
-    positions.set(entry.beatmapId, rank);
-  }
-  const lastRank = rank;
-  for (const [beatmapId, rawRank] of positions) {
-    positions.set(
-      beatmapId,
-      lastRank > 1 ? (rawRank - 1) / (lastRank - 1) : 0.5,
-    );
-  }
-  return positions;
-}
 
 /**
  * Ten ranked shades per sign. Positive offsets rank from the smallest to the
@@ -107,7 +71,11 @@ function offsetPalettes(offsets: number[]) {
 function rankCards(rows: BeatmapLeaderboardRow[]): BeatmapRankCardData[] {
   const statMaps = {} as Record<BeatmapStatKey, Map<number, number>>;
   for (const key of Object.keys(STAT_ACCESSORS) as BeatmapStatKey[]) {
-    statMaps[key] = positionsFor(rows, STAT_ACCESSORS[key]);
+    statMaps[key] = statRankPositions(
+      rows,
+      (row) => row.beatmapId,
+      STAT_ACCESSORS[key],
+    );
   }
   const offsets = rows
     .map((row) => row.fittedOffset)
