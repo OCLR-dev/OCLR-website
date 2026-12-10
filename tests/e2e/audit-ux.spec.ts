@@ -15,7 +15,7 @@ import { seedSession } from "./session";
 test.describe("automatic staff auditing", () => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires isolated PostgreSQL");
   test.afterAll(async () => closeDb());
-  test("saves captain order, teams and draft setup without reason fields or routine dialogs", async ({
+  test("creates teams with captain appointments and saves draft setup without reason fields or routine dialogs", async ({
     page,
     context,
     isMobile,
@@ -78,16 +78,10 @@ test.describe("automatic staff auditing", () => {
     await expect(
       page.getByRole("heading", { name: "No teams yet", exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: "Save team configuration",
-        exact: true,
-      }),
-    ).toHaveCount(0);
     await page
       .getByRole("link", { name: "Appoint captains", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/teams#captains$/);
+    await expect(page).toHaveURL(/\/test-cup\/captains$/);
     await expect(
       page.getByRole("img", { name: "Taiwan flag", exact: true }),
     ).toHaveCount(3);
@@ -149,21 +143,14 @@ test.describe("automatic staff auditing", () => {
     await expect(
       page.getByRole("heading", { name: "No teams yet", exact: true }),
     ).toHaveCount(0);
-    await expect(
-      page.getByRole("heading", {
-        name: "Configure captain teams",
-        exact: true,
-      }),
-    ).toBeVisible();
-    const names = page.getByLabel("Approved team name");
-    await names.nth(0).fill("Synthetic Setup Team A");
-    await names.nth(1).fill("Synthetic Setup Team B");
-    await page.getByRole("button", { name: "Save team configuration" }).click();
-    await expect(
-      page.getByRole("row", {
-        name: /Synthetic Setup Team A/,
-      }),
-    ).toBeVisible();
+    const teamDirectory = page.getByRole("table", {
+      name: "Team management",
+      exact: true,
+    });
+    for (const captain of ["Synthetic Setup 0", "Synthetic Setup 1"])
+      await expect(
+        teamDirectory.getByRole("row", { name: new RegExp(captain) }),
+      ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.goto(captainPage);
     const first = page.locator(`[data-captain-id="${base}"]`),
@@ -270,12 +257,6 @@ test.describe("automatic staff auditing", () => {
     await expect(page.getByRole("status")).toContainText(
       "Roster capacity is locked for the draft",
     );
-    await expect(
-      page.getByRole("button", {
-        name: "Save team configuration",
-        exact: true,
-      }),
-    ).toHaveCount(0);
     await page
       .getByRole("link", { name: "Open live draft", exact: true })
       .click();
@@ -293,7 +274,15 @@ test.describe("automatic staff auditing", () => {
       page.getByRole("button", { name: "Start draft" }),
     ).toBeEnabled();
     const events = await db().select().from(editionEvents);
-    expect(events).toHaveLength(8);
+    expect(events.map((event) => event.kind).sort()).toEqual([
+      "captain_appoint",
+      "captain_appoint",
+      "captain_appoint",
+      "captain_lock",
+      "captain_order",
+      "captain_revoke",
+      "draft_configure",
+    ]);
     for (const event of events) {
       expect(event.actorId).toBe(adminId);
       expect(event.reason).toBeNull();
@@ -301,17 +290,9 @@ test.describe("automatic staff auditing", () => {
       expect(event.detail).toHaveProperty("entity");
       expect(event.detail).toHaveProperty("before");
       expect(event.detail).toHaveProperty("after");
+      if (event.kind === "captain_appoint")
+        expect(event.detail).toHaveProperty("rosterChange.createdTeam");
     }
-    expect(events.map((e) => e.kind)).toEqual(
-      expect.arrayContaining([
-        "captain_appoint",
-        "captain_revoke",
-        "team_configure",
-        "captain_order",
-        "captain_lock",
-        "draft_configure",
-      ]),
-    );
     expect(
       (
         await new AxeBuilder({ page })

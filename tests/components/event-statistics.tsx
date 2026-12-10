@@ -22,6 +22,7 @@ const score: EventScore = {
   fixture: "one",
 };
 const params = new URLSearchParams(location.search);
+const coverageNotes = params.has("coverage-notes");
 const scores = [
   score,
   { ...score, osuId: 22, teamId: "Y", score: 50 },
@@ -44,8 +45,32 @@ const coverage = {
     { id: "X", name: "Same team" },
     { id: "Y", name: "Same team" },
   ],
-  stages: [...new Set(scores.map((play) => play.round))],
-  fixtures: [],
+  stages: [
+    ...new Set([
+      ...scores.map((play) => play.round),
+      ...(coverageNotes ? ["Semifinal"] : []),
+    ]),
+  ],
+  fixtures: coverageNotes
+    ? [
+        {
+          id: "one",
+          label: "Synthetic Final",
+          stage: "Final",
+          covered: true,
+          technicalAdjudication: true,
+          score: [2, 0],
+        },
+        {
+          id: "uncovered",
+          label: "Synthetic Semifinal",
+          stage: "Semifinal",
+          covered: false,
+          technicalAdjudication: false,
+          score: null,
+        },
+      ]
+    : [],
   poolFixtures: [
     {
       id: "one",
@@ -71,6 +96,7 @@ createRoot(document.getElementById("root")!).render(
     <EventStatistics
       scores={scores}
       coverage={coverage}
+      matchReferences={coverageNotes ? [["one", "synthetic-final"]] : undefined}
       series={{
         fixtures: [
           { id: "one", roundId: "Final", roundName: "Final", complete: true },

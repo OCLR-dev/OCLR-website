@@ -235,13 +235,6 @@ export function standoutPlacement(
   return { band, position: Math.max(0, Math.min(1, 1 - above / span)) };
 }
 
-export function standoutBand(
-  value: number | null,
-  population: readonly (number | null)[],
-): StandoutBand | null {
-  return standoutPlacement(value, population)?.band ?? null;
-}
-
 export function compareStandout(
   player: MatchStandout,
   population: readonly MatchStandout[],

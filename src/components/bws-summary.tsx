@@ -8,7 +8,6 @@ import {
 } from "@/lib/bws-model";
 import type { ProfileBadge } from "@/lib/osu-profile-model";
 import type { OtrRating } from "@/lib/otr-rating";
-import type { ProfileRatings } from "@/lib/profile-ratings-model";
 import { isGameplayBadge } from "@/lib/badge-activity";
 import { globalRankTier, type GlobalRankTier } from "@/lib/rank-tier";
 
@@ -134,7 +133,6 @@ function CompactBwsSummary({
   globalRankPercent: number | null;
   oii: number | null;
   otrRating?: OtrRating | null;
-  profileRatings?: ProfileRatings | null;
   badges: ProfileBadge[] | null;
   derivedPp?: number | null;
   fallbackRank?: number | null;
@@ -405,7 +403,6 @@ export function BwsSummary({
   globalRankPercent = null,
   oii = null,
   otrRating,
-  profileRatings,
   badges = null,
   derivedPp = null,
   fallbackRank = null,
@@ -416,7 +413,6 @@ export function BwsSummary({
   globalRankPercent?: number | null;
   oii?: number | null;
   otrRating?: OtrRating | null;
-  profileRatings?: ProfileRatings | null;
   badges?: ProfileBadge[] | null;
   derivedPp?: number | null;
   fallbackRank?: number | null;
@@ -430,7 +426,6 @@ export function BwsSummary({
         globalRankPercent={globalRankPercent}
         oii={oii}
         otrRating={otrRating}
-        profileRatings={profileRatings}
         badges={badges}
         derivedPp={derivedPp}
         fallbackRank={fallbackRank}

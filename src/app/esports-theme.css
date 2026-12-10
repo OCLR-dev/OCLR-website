@@ -190,7 +190,6 @@ html[data-appearance="esports-broadcast"]
     .statistics-game-score,
     .archive-scoreboard,
     .pool-summary strong,
-    .countdown-days strong,
     .profile-statistics dd
   ) {
   font-variant-numeric: tabular-nums;

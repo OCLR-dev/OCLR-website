@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   database: vi.fn(),
   readOnly: vi.fn(),
   source: vi.fn(),
-  saved: vi.fn(),
   supports: vi.fn(),
   resource: vi.fn(),
   project: vi.fn(),
@@ -40,7 +39,6 @@ vi.mock("../../src/lib/frontend-data", () => ({
 }));
 vi.mock("../../src/lib/player-dominance-cache", () => ({
   dominanceSource: mocks.source,
-  matchingDominanceSnapshot: mocks.saved,
   latestPopulatedDominanceSnapshot: mocks.latest,
 }));
 vi.mock("../../src/lib/player-leaderboard", () => ({
@@ -113,7 +111,6 @@ beforeEach(() => {
     read(),
   );
   mocks.source.mockResolvedValue("current-source");
-  mocks.saved.mockResolvedValue({ result: graph });
   mocks.latest.mockResolvedValue(graph);
   mocks.inReadChannel.mockReturnValue(false);
   mocks.inReadOnlyScope.mockReturnValue(false);
@@ -258,7 +255,7 @@ describe("saved dominance public reader", () => {
     expect(mocks.database).not.toHaveBeenCalled();
     expect(mocks.readOnly).not.toHaveBeenCalled();
     expect(mocks.source).not.toHaveBeenCalled();
-    expect(mocks.saved).not.toHaveBeenCalled();
+    expect(mocks.latest).not.toHaveBeenCalled();
   });
 });
 
@@ -314,24 +311,8 @@ describe("dominance cache metadata", () => {
       expect(query).toContain(input);
   });
 
-  it("selects the newest matching source/scope and reads scope presence without graph payloads", async () => {
-    const { matchingDominanceSnapshot, dominanceSnapshotScopes } =
-      await actualCache();
-    const limit = vi.fn().mockResolvedValue([{ result: graph }]);
-    const orderBy = vi.fn().mockReturnValue({ limit });
-    const where = vi.fn().mockReturnValue({ orderBy });
-    const from = vi.fn().mockReturnValue({ where });
-    const select = vi.fn().mockReturnValue({ from });
-    expect(
-      await matchingDominanceSnapshot({ select } as never, "hash", "two"),
-    ).toEqual({ result: graph });
-    expect(new PgDialect().sqlToQuery(where.mock.calls[0][0]).params).toEqual([
-      "hash",
-      "two",
-    ]);
-    expect(orderBy.mock.calls[0]).toHaveLength(2);
-    expect(limit).toHaveBeenCalledWith(1);
-
+  it("reads cached scopes for the requested source without graph payloads", async () => {
+    const { dominanceSnapshotScopes } = await actualCache();
     const scopeWhere = vi
       .fn()
       .mockResolvedValue([{ scope: "" }, { scope: "two" }]);
@@ -361,9 +342,17 @@ describe("dominance cache metadata", () => {
       await latestPopulatedDominanceSnapshot({ select } as never, "two"),
     ).toEqual(graph);
     expect(offset.mock.calls).toEqual([[0], [1], [2]]);
-    expect(orderBy.mock.calls[0]).toHaveLength(2);
-    const query = new PgDialect().sqlToQuery(where.mock.calls[0][0]);
+    expect(limit.mock.calls).toEqual([[1], [1], [1]]);
+    const dialect = new PgDialect();
+    expect(
+      orderBy.mock.calls[0].map((column) => dialect.sqlToQuery(column).sql),
+    ).toEqual([
+      '"dominance_snapshots"."calculated_at" desc',
+      '"dominance_snapshots"."id" desc',
+    ]);
+    const query = dialect.sqlToQuery(where.mock.calls[0][0]);
     expect(query.params).toEqual(["two"]);
+    expect(query.sql).toContain('"dominance_snapshots"."scope" = $1');
     expect(query.sql).toContain("->'nodes'->0 IS NOT NULL");
     expect(query.sql).not.toContain("source_hash");
   });

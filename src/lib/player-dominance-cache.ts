@@ -59,28 +59,6 @@ export async function dominanceSource(reader: Reader): Promise<string | null> {
   return archiveContentHash([DOMINANCE_PROJECTOR, rankings.career, row.hash]);
 }
 
-export async function matchingDominanceSnapshot(
-  reader: Reader,
-  sourceHash: string,
-  scope: string,
-) {
-  const [snapshot] = await reader
-    .select({
-      result: dominanceSnapshots.result,
-      calculatedAt: dominanceSnapshots.calculatedAt,
-    })
-    .from(dominanceSnapshots)
-    .where(
-      and(
-        eq(dominanceSnapshots.sourceHash, sourceHash),
-        eq(dominanceSnapshots.scope, scope),
-      ),
-    )
-    .orderBy(desc(dominanceSnapshots.calculatedAt), desc(dominanceSnapshots.id))
-    .limit(1);
-  return snapshot;
-}
-
 /** Newest usable graph for this scope, regardless of source freshness. Empty or
  * malformed newer versions must not hide an older populated snapshot. */
 export async function latestPopulatedDominanceSnapshot(

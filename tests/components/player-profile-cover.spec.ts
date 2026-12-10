@@ -1,4 +1,37 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
+
+async function openNoteBelowHeader(
+  page: Page,
+  trigger: Locator,
+  isMobile: boolean,
+) {
+  await trigger.evaluate((node) => {
+    const header = document.querySelector("header.site-header")!;
+    window.scrollBy(
+      0,
+      node.getBoundingClientRect().top -
+        header.getBoundingClientRect().bottom -
+        8,
+    );
+  });
+  if (isMobile) await trigger.tap();
+  else await trigger.press("Enter");
+
+  const note = page.locator("[popover]:popover-open");
+  await expect(note).toBeVisible();
+  await expect(note).toHaveAttribute("data-positioned", "");
+  const noteBox = (await note.boundingBox())!;
+  const triggerBox = (await trigger.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  const triggerCenter = triggerBox.x + triggerBox.width / 2;
+  expect(noteBox.y).toBeGreaterThan(triggerBox.y + triggerBox.height);
+  expect(noteBox.x).toBeGreaterThanOrEqual(0);
+  expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(viewport.width);
+  expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(viewport.height);
+  expect(triggerCenter).toBeGreaterThanOrEqual(noteBox.x);
+  expect(triggerCenter).toBeLessThanOrEqual(noteBox.x + noteBox.width);
+  return note;
+}
 
 for (const viewport of [
   { name: "phone", width: 390, height: 844 },
@@ -70,100 +103,87 @@ test("the improvement index carries the faster-than-typical colour band", async 
   await expect(value).toHaveClass(/bws-value--rank-tier/);
 });
 
-test("hovering a rating note trigger opens its explanation", async ({
+test("rating notes preview on hover and stay open after a click", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "hover is a mouse interaction");
-  await page.goto("/player-profile-cover?rating-notes");
-  await expect(page.locator(".bws-card")).toHaveClass(/bws-card--with-ratings/);
-  const metric = page
-    .locator(".bws-card-metric")
-    .filter({ has: page.getByText("SIP", { exact: true }) });
-  await metric.getByRole("button").hover();
+  await page.goto("/player-profile-cover?compact-notes");
+  const sip = page.getByRole("button", { name: "About the SIP rating" });
+  await sip.hover();
 
   const note = page.locator("[popover]:popover-open");
   await expect(note).toBeVisible();
   await expect(note).toContainText("Overall SIP rating: -4");
 
-  // A click on the icon the pointer already hovers keeps the note open.
-  await metric.getByRole("button").click();
-  await expect(note).toBeVisible();
-
-  // Leaving the icon closes the note again, like the other hover hints.
   await page.mouse.move(0, 0);
+  await expect(note).toHaveCount(0);
+  await sip.hover();
+  await expect(note).toBeVisible();
+  await sip.click();
+  await page.mouse.move(0, 0);
+  await expect(note).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(note).toHaveCount(0);
 });
 
-for (const display of ["rating-notes", "compact-notes"]) {
-  test(`the ${display} profile controls expose both saved rating breakdowns`, async ({
-    page,
-    isMobile,
-  }) => {
-    await page.goto(`/player-profile-cover?${display}`);
-    const etx = page.getByRole("button", { name: "About the ETX rating" });
-    if (isMobile) await etx.tap();
-    else await etx.press("Enter");
-    const note = page.locator("[popover]:popover-open");
-    await expect(note).toContainText("Elitebotix API · OCLR fetch time");
-    await expect(note.locator("time")).toHaveAttribute(
-      "datetime",
-      "2025-06-02T12:00:00Z",
-    );
-    for (const [mod, value] of [
-      ["NM", "0 ★"],
-      ["HD", "5.13 ★"],
-      ["HR", "No rating data"],
-      ["DT", "6 ★"],
-      ["FM", "4 ★"],
-      ["Provisional rating", "Yes"],
-      ["Outdated rating", "Unknown"],
-    ]) {
-      await expect(
-        note.getByText(mod, { exact: true }).locator("..").locator("dd"),
-      ).toHaveText(value);
-    }
-    const bounds = (await note.boundingBox())!;
-    expect(bounds.x).toBeGreaterThanOrEqual(0);
-    expect(bounds.x + bounds.width).toBeLessThanOrEqual(
-      page.viewportSize()!.width,
-    );
-    await page.keyboard.press("Escape");
-    await expect(note).toHaveCount(0);
+test("profile rating notes expose both saved breakdowns below the sticky header", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/player-profile-cover?compact-notes&sticky-header");
+  const etx = page.getByRole("button", { name: "About the ETX rating" });
+  const note = await openNoteBelowHeader(page, etx, isMobile);
+  await expect(note).toContainText("Elitebotix API · OCLR fetch time");
+  await expect(note.locator("time")).toHaveAttribute(
+    "datetime",
+    "2025-06-02T12:00:00Z",
+  );
+  for (const [mod, value] of [
+    ["NM", "0 ★"],
+    ["HD", "5.13 ★"],
+    ["HR", "No rating data"],
+    ["DT", "6 ★"],
+    ["FM", "4 ★"],
+    ["Provisional rating", "Yes"],
+    ["Outdated rating", "Unknown"],
+  ]) {
+    await expect(
+      note.getByText(mod, { exact: true }).locator("..").locator("dd"),
+    ).toHaveText(value);
+  }
+  await page.keyboard.press("Escape");
+  await expect(note).toHaveCount(0);
 
-    const sip = page.getByRole("button", { name: "About the SIP rating" });
-    if (isMobile) await sip.tap();
-    else await sip.press("Enter");
-    await expect(note).toContainText("Overall SIP rating: -4");
-    await expect(
-      note.getByText(/S11 CSV · OCLR import time/).locator("time"),
-    ).toHaveAttribute("datetime", "2025-06-01T12:00:00Z");
-    await expect(
-      note.getByText(/SkillIssue API · OCLR fetch time/).locator("time"),
-    ).toHaveAttribute("datetime", "2025-06-03T12:00:00Z");
-    await expect(note.getByText("Hard Rock: 0", { exact: true })).toBeVisible();
-    await note.getByText("High AR: -12", { exact: true }).click();
-    await expect(
-      note
-        .locator("details[open]")
-        .getByText("SIP country rank", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Tournament ratings" }),
-    ).toHaveCount(0);
-  });
-}
+  const sip = page.getByRole("button", { name: "About the SIP rating" });
+  const sipNote = await openNoteBelowHeader(page, sip, isMobile);
+  await expect(sipNote).toContainText("Overall SIP rating: -4");
+  await expect(
+    sipNote.getByText(/S11 CSV · OCLR import time/).locator("time"),
+  ).toHaveAttribute("datetime", "2025-06-01T12:00:00Z");
+  await expect(
+    sipNote.getByText(/SkillIssue API · OCLR fetch time/).locator("time"),
+  ).toHaveAttribute("datetime", "2025-06-03T12:00:00Z");
+  await expect(
+    sipNote.getByText("Hard Rock: 0", { exact: true }),
+  ).toBeVisible();
+  await sipNote.getByText("High AR: -12", { exact: true }).click();
+  await expect(
+    sipNote
+      .locator("details[open]")
+      .getByText("SIP country rank", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Tournament ratings" }),
+  ).toHaveCount(0);
+});
 
 test("stat explanations open by their triggers and fit below the sticky header", async ({
   page,
   isMobile,
 }) => {
   await page.goto("/player-profile-cover?sticky-header");
-  const viewport = page.viewportSize()!;
   const card = page.locator(".bws-card");
-  const desktopSipLayout = await page.evaluate(
-    () => matchMedia("(min-width: 48rem) and (pointer: fine)").matches,
-  );
 
   for (const [label, linkName] of [
     ["pp"],
@@ -171,46 +191,14 @@ test("stat explanations open by their triggers and fit below the sticky header",
     ["Badges"],
     ["OII"],
     ["o!TR", "View on o!TR"],
-    ["SIP"],
-    ["ETX"],
   ]) {
     const metric = card.locator(".bws-card-metric").filter({
       has: page.getByText(label, { exact: true }),
     });
-    const trigger = metric.getByRole("button");
-    // Put each trigger just below the sticky header, including when the
-    // metrics stack vertically on the phone.
-    await trigger.evaluate((node) => {
-      const header = document.querySelector("header.site-header")!;
-      window.scrollBy(
-        0,
-        node.getBoundingClientRect().top -
-          header.getBoundingClientRect().bottom -
-          8,
-      );
-    });
-    if (isMobile) await trigger.tap();
-    else await trigger.press("Enter");
-
-    const note = metric.getByRole("note");
-    await expect(note).toBeVisible();
-    const noteBox = (await note.boundingBox())!;
-    const triggerBox = (await trigger.boundingBox())!;
-    expect(noteBox.y).toBeGreaterThan(triggerBox.y + triggerBox.height);
-    expect(noteBox.x).toBeGreaterThanOrEqual(0);
-    expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(viewport.width);
-    expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(viewport.height);
-    if (label === "SIP" && desktopSipLayout) {
-      // This profile has both the mod and skill breakdowns, shown side by side.
-      expect(noteBox.width).toBeCloseTo(26 * 16, 0);
-    } else {
-      expect(noteBox.width).toBeLessThanOrEqual(21 * 16);
-    }
-    expect(triggerBox.x + triggerBox.width / 2).toBeGreaterThanOrEqual(
-      noteBox.x,
-    );
-    expect(triggerBox.x + triggerBox.width / 2).toBeLessThanOrEqual(
-      noteBox.x + noteBox.width,
+    const note = await openNoteBelowHeader(
+      page,
+      metric.getByRole("button"),
+      isMobile,
     );
 
     if (linkName) {

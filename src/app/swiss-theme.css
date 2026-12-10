@@ -185,7 +185,7 @@ html[data-appearance="swiss-minimal"] .themed-site .eyebrow {
 }
 html[data-appearance="swiss-minimal"]
   .themed-site
-  :is(.countdown-days strong, .profile-statistics dd, .pool-summary strong) {
+  :is(.profile-statistics dd, .pool-summary strong) {
   color: var(--site-foreground);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
@@ -329,34 +329,6 @@ html[data-appearance="swiss-minimal"] .themed-site .event-intro {
 html[data-appearance="swiss-minimal"] .themed-site .event-intro h1 {
   font-size: clamp(2.5rem, 5vw, 4.75rem);
   line-height: 1;
-}
-html[data-appearance="swiss-minimal"] .themed-site .season-countdown {
-  border-top-color: var(--site-foreground);
-}
-html[data-appearance="swiss-minimal"] .themed-site .countdown-window progress {
-  height: 4px;
-  border-radius: 0;
-  color: var(--site-foreground);
-}
-html[data-appearance="swiss-minimal"]
-  .themed-site
-  .countdown-window
-  progress::-webkit-progress-bar {
-  border-radius: 0;
-}
-html[data-appearance="swiss-minimal"]
-  .themed-site
-  .countdown-window
-  progress::-webkit-progress-value {
-  border-radius: 0;
-  background: var(--site-foreground);
-}
-html[data-appearance="swiss-minimal"]
-  .themed-site
-  .countdown-window
-  progress::-moz-progress-bar {
-  border-radius: 0;
-  background: var(--site-foreground);
 }
 html[data-appearance="swiss-minimal"] .themed-site .event-pool-list a,
 html[data-appearance="swiss-minimal"] .themed-site .map-browse-card {

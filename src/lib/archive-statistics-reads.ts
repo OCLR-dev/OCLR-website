@@ -271,7 +271,7 @@ async function databasePublicArchiveStatistics(
       const release = releasedArchiveStatistics(archive, rows, fixtureId);
       const { fixtures, published } = release;
       const plays =
-        (await relationalPublicPlays(slug, rows, tx, { fixtureId })) ??
+        (await relationalPublicPlays(slug, tx, { fixtureId })) ??
         published.flatMap((r) =>
           projectStatistics(
             archive,

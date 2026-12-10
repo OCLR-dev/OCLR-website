@@ -5,7 +5,6 @@ import { BwsSummary } from "../../src/components/bws-summary";
 import { calculateBws, summarizeBws } from "../../src/lib/bws-model";
 import { normalizeOsuProfile } from "../../src/lib/osu-profile-model";
 import type { OtrRating } from "../../src/lib/otr-rating";
-import type { ProfileRatings } from "../../src/lib/profile-ratings-model";
 import messages from "../../messages/en";
 
 function render(
@@ -15,7 +14,6 @@ function render(
   variant: "detail" | "compact" = "detail",
   globalRankPercent: number | null = null,
   otrRating?: OtrRating | null,
-  profileRatings?: ProfileRatings | null,
   derivedPp: number | null = null,
 ) {
   const profile = normalizeOsuProfile(
@@ -40,7 +38,6 @@ function render(
         countryRank={profile.statistics.countryRank}
         globalRankPercent={profile.statistics.globalRankPercent}
         otrRating={otrRating}
-        profileRatings={profileRatings}
         derivedPp={derivedPp}
         value={summarizeBws({ profile, stale: true, notice: null }, null)}
       />
@@ -65,7 +62,7 @@ describe("shared public and staff BWS display", () => {
     expect(html).toContain("1,234");
   });
   it("labels a derived pp separately from the zero osu! pp", () => {
-    const html = render(null, 0, false, "compact", null, null, null, 6921.64);
+    const html = render(null, 0, false, "compact", null, null, 6921.64);
     expect(html).toContain("Derived pp: 6,921.64");
     expect(html).not.toContain("Original pp");
     expect(html).not.toContain("6,921.64?");
@@ -147,42 +144,10 @@ describe("shared public and staff BWS display", () => {
       'href="https://otr.stagec.net/players/321?ruleset=0"',
     );
     expect(html).toContain('dateTime="2026-11-10T02:30:00.000Z"');
+    expect(html).not.toMatch(/>SIP<|>ETX<|About the (SIP|ETX) rating/);
     expect(render(10000, 1234, false, "compact", null, null)).toContain(
       "No rating data",
     );
-  });
-  it("does not repeat SIP and ETX ratings in the BWS card", () => {
-    const fetchedAt = "2026-11-10T02:30:00.000Z";
-    const sipImportTime = "2026-11-11T02:30:00.000Z";
-    const etxReadTime = "2026-11-12T02:30:00.000Z";
-    const ratings: ProfileRatings = {
-      otr: null,
-      sip: {
-        api: { value: 0, fetchedAt, snapshot: null },
-        csv: { value: 75, importedAt: sipImportTime },
-      },
-      etx: {
-        value: 6.234567891,
-        provisional: true,
-        outdated: true,
-        importedAt: etxReadTime,
-        mods: { NM: 3.5 },
-      },
-    };
-    const html = render(10000, 1234, false, "compact", null, null, ratings);
-    for (const card of [
-      html,
-      render(10000, 1234, false, "compact", null, null, null),
-    ]) {
-      expect(card).toContain(">o!TR<");
-      expect(card).not.toContain(">SIP<");
-      expect(card).not.toContain(">ETX<");
-      expect(card).not.toContain('aria-label="About the SIP rating"');
-      expect(card).not.toContain('aria-label="About the ETX rating"');
-    }
-    expect(html).not.toContain(fetchedAt);
-    expect(html).not.toContain(sipImportTime);
-    expect(html).not.toContain(etxReadTime);
   });
   it("shows the plain rank and pp while badges await review", () => {
     expect(render(null, 0)).toContain('class="bws-value">0</strong>');

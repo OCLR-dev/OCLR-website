@@ -25,7 +25,6 @@ import "../../src/app/header-mobile.css";
 import "../../src/app/content-layout.css";
 import { useState } from "react";
 import { EventPlayers } from "../../src/components/event-players";
-import { SeasonCountdown } from "../../src/components/season-countdown";
 import "../../src/app/tournaments/[edition]/event-pages.css";
 import "../../src/app/home.css";
 import { TournamentShell } from "../../src/components/tournament-navigation";
@@ -130,16 +129,6 @@ function Harness() {
               </div>
             </article>
           </div>
-          <SeasonCountdown
-            registration={{
-              opensAt: "2026-11-26T20:00:00+08:00",
-              closesAt: "2026-11-30T20:00:00+08:00",
-              opensLabel: "2026年11月26日 20:00 (UTC+8)",
-              closesLabel: "2026年11月30日 20:00 (UTC+8)",
-            }}
-            state="upcoming"
-            initialNow={Date.parse("2026-11-01T12:00:00Z")}
-          />
         </>
       )}
       <a href="#content">Page content</a>

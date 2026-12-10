@@ -6,10 +6,7 @@ import {
   archiveRelationDocuments,
   archiveRelationHeads,
 } from "@/db/schema";
-import {
-  decodeArchiveRelations,
-  type RelationData,
-} from "./archive-relational-codec";
+import { decodeArchiveRelations } from "./archive-relational-codec";
 import {
   ARCHIVE_RELATION_CODEC,
   layoutFor,
@@ -217,77 +214,6 @@ export async function archiveReadIdentity(reader: Reader, slug: string) {
     )
     .where(eq(editionState.slug, slug));
   return row;
-}
-
-/** Batch the catalogue without one head/entity query per season. Each decoded
- * archive still has to match its current source hash independently.
- */
-export async function normalizedArchives(
-  states: ArchiveState[],
-  reader: Reader,
-) {
-  const result = new Map<
-    string,
-    ReturnType<typeof historicalArchiveSchema.parse>
-  >();
-  if (disabled()) return result;
-  const hashes = new Map(
-    states
-      .filter((s) => s.configuration?.archive)
-      .map((state) => [
-        state.slug,
-        archiveContentHash(
-          historicalArchiveSchema.parse(state.configuration!.archive),
-        ),
-      ]),
-  );
-  if (!hashes.size) return result;
-  const current = await reader
-    .select({ head: archiveRelationHeads, document: archiveRelationDocuments })
-    .from(archiveRelationHeads)
-    .innerJoin(
-      archiveRelationDocuments,
-      eq(archiveRelationHeads.documentId, archiveRelationDocuments.id),
-    )
-    .where(
-      and(
-        inArray(archiveRelationHeads.editionSlug, [...hashes.keys()]),
-        eq(archiveRelationHeads.documentKey, "archive"),
-      ),
-    );
-  const matching = current.filter(
-    ({ head, document }) =>
-      head.sourceHash === hashes.get(head.editionSlug) &&
-      document.contentHash === head.sourceHash &&
-      document.codecVersion === ARCHIVE_RELATION_CODEC,
-  );
-  if (!matching.length) return result;
-  let data: Map<string, RelationData>;
-  try {
-    data = await loadDocuments(
-      reader,
-      "archive",
-      matching.map((p) => p.document.id),
-    );
-  } catch {
-    return result;
-  }
-  for (const { head, document } of matching) {
-    try {
-      const archive = historicalArchiveSchema.parse(
-        decodeArchiveRelations(layoutFor("archive"), data.get(document.id)!),
-      );
-      if (archiveContentHash(archive) === hashes.get(head.editionSlug))
-        result.set(head.editionSlug, archive);
-    } catch {
-      /* One incomplete document never invalidates another season. */
-    }
-  }
-  return result;
-}
-
-export async function normalizedArchive(state: ArchiveState, reader: Reader) {
-  return (await normalizedArchives([state], reader)).get(state.slug);
 }
 
 /** No source JSONB is selected when every digest has a matching typed document. */

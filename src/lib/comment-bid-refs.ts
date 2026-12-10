@@ -39,7 +39,3 @@ export function parseCommentBidRefs(body: string): CommentBidSegment[] {
   }
   return segments;
 }
-
-export function hasCommentBidRef(body: string): boolean {
-  return parseCommentBidRefs(body).some((segment) => segment.type === "bid");
-}

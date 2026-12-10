@@ -203,7 +203,6 @@ export function PlayerEditionView({
           bws={selectedBws}
           derivedPp={derivedPp}
           otrRating={profileRatings?.otr ?? otrRating}
-          profileRatings={profileRatings ?? null}
         />
       ) : (
         <>

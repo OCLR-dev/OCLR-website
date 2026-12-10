@@ -1,9 +1,5 @@
 import { alias } from "drizzle-orm/pg-core";
-import {
-  normalizedArchive,
-  archiveReadIdentity,
-  readArchiveSummary,
-} from "./archive-relations";
+import { archiveReadIdentity, readArchiveSummary } from "./archive-relations";
 import {
   archivePlayColumns,
   archivePlayFromColumns,
@@ -23,239 +19,19 @@ import {
 import type { Reader } from "./archive-relation-storage";
 import {
   archiveReadVersions,
-  editionState,
   historicalStatistics,
   historicalStatisticsSources,
-  archiveReadTeams,
-  archiveReadPeople,
-  archiveReadPicks,
-  archiveReadMatches,
-  archiveReadMps,
-  archiveReadPools,
-  archiveReadMaps,
-  archiveReadPlacements,
-  archiveReadSnapshots,
-  archiveReadGames,
-  archiveReadScores,
-  archiveReadDecisions,
   archiveReadPlays,
 } from "@/db/schema";
 import {
   ARCHIVE_PROJECTOR_VERSION,
   archiveContentHash,
-  archiveSourceHash,
-  restoreArchiveReadData,
-  restoreStatisticsReadData,
-  type ArchiveReadData,
-  type ArchiveState,
-  type StatisticsRow,
 } from "./archive-read-model";
-import { historicalArchiveSchema } from "./historical-archive";
 import { remoteMode } from "./data-source";
 
-const empty = (): ArchiveReadData => ({
-  teams: [],
-  people: [],
-  picks: [],
-  matches: [],
-  mps: [],
-  pools: [],
-  maps: [],
-  placements: [],
-  snapshots: [],
-  games: [],
-  scores: [],
-  decisions: [],
-  plays: [],
-});
-
-async function currentVersion(
-  state: ArchiveState,
-  reader: Reader,
-  rows?: StatisticsRow[],
-) {
-  if (
-    remoteMode() ||
-    process.env.OCLR_ARCHIVE_READ_MODEL === "jsonb" ||
-    !state.configuration?.archive
-  )
-    return undefined;
-  const [version] = await reader
-    .select()
-    .from(archiveReadVersions)
-    .where(
-      and(
-        eq(archiveReadVersions.editionSlug, state.slug),
-        eq(
-          archiveReadVersions.configurationVersion,
-          state.configurationVersion,
-        ),
-        eq(archiveReadVersions.projectorVersion, ARCHIVE_PROJECTOR_VERSION),
-        eq(
-          archiveReadVersions.archiveHash,
-          archiveContentHash(
-            historicalArchiveSchema.parse(state.configuration.archive),
-          ),
-        ),
-        rows
-          ? eq(archiveReadVersions.sourceHash, archiveSourceHash(state, rows))
-          : undefined,
-      ),
-    )
-    .orderBy(desc(archiveReadVersions.createdAt), desc(archiveReadVersions.id))
-    .limit(1);
-  return version;
-}
-async function loadData(
-  reader: Reader,
-  generationId: string,
-  statistics = false,
-) {
-  const data = empty();
-  if (!statistics)
-    data.teams = await reader
-      .select()
-      .from(archiveReadTeams)
-      .where(eq(archiveReadTeams.generationId, generationId))
-      .orderBy(archiveReadTeams.position);
-  if (!statistics)
-    data.people = await reader
-      .select()
-      .from(archiveReadPeople)
-      .where(eq(archiveReadPeople.generationId, generationId))
-      .orderBy(archiveReadPeople.position);
-  if (!statistics)
-    data.picks = await reader
-      .select()
-      .from(archiveReadPicks)
-      .where(eq(archiveReadPicks.generationId, generationId))
-      .orderBy(archiveReadPicks.position);
-  if (!statistics)
-    data.matches = await reader
-      .select()
-      .from(archiveReadMatches)
-      .where(eq(archiveReadMatches.generationId, generationId))
-      .orderBy(archiveReadMatches.position);
-  if (!statistics)
-    data.mps = await reader
-      .select()
-      .from(archiveReadMps)
-      .where(eq(archiveReadMps.generationId, generationId))
-      .orderBy(archiveReadMps.position);
-  if (!statistics)
-    data.pools = await reader
-      .select()
-      .from(archiveReadPools)
-      .where(eq(archiveReadPools.generationId, generationId))
-      .orderBy(archiveReadPools.position);
-  if (!statistics)
-    data.maps = await reader
-      .select()
-      .from(archiveReadMaps)
-      .where(eq(archiveReadMaps.generationId, generationId))
-      .orderBy(archiveReadMaps.position);
-  if (!statistics)
-    data.placements = await reader
-      .select()
-      .from(archiveReadPlacements)
-      .where(eq(archiveReadPlacements.generationId, generationId))
-      .orderBy(archiveReadPlacements.position);
-  if (statistics)
-    data.snapshots = await reader
-      .select()
-      .from(archiveReadSnapshots)
-      .where(eq(archiveReadSnapshots.generationId, generationId));
-  if (statistics)
-    data.games = await reader
-      .select()
-      .from(archiveReadGames)
-      .where(eq(archiveReadGames.generationId, generationId))
-      .orderBy(
-        archiveReadGames.mpId,
-        archiveReadGames.kind,
-        archiveReadGames.position,
-      );
-  if (statistics)
-    data.scores = await reader
-      .select()
-      .from(archiveReadScores)
-      .where(eq(archiveReadScores.generationId, generationId))
-      .orderBy(
-        archiveReadScores.mpId,
-        archiveReadScores.kind,
-        archiveReadScores.gamePosition,
-        archiveReadScores.position,
-      );
-  if (statistics)
-    data.decisions = await reader
-      .select()
-      .from(archiveReadDecisions)
-      .where(eq(archiveReadDecisions.generationId, generationId))
-      .orderBy(
-        archiveReadDecisions.mpId,
-        archiveReadDecisions.kind,
-        archiveReadDecisions.position,
-      );
-  if (statistics)
-    data.plays = await reader
-      .select()
-      .from(archiveReadPlays)
-      .where(eq(archiveReadPlays.generationId, generationId))
-      .orderBy(archiveReadPlays.position);
-  return data;
-}
-
-/** Internal reader: caller retains the current edition's publication/permission gate. */
-export async function relationalArchive(state: ArchiveState, reader: Reader) {
-  const normalized = await normalizedArchive(state, reader);
-  if (normalized) return normalized;
-  const version = await currentVersion(state, reader);
-  if (!version) return undefined;
-  const data = await loadData(reader, version.id);
-  try {
-    const archive = restoreArchiveReadData(version.header, data);
-    return archiveContentHash(archive) === version.archiveHash
-      ? archive
-      : undefined;
-  } catch {
-    return undefined;
-  } // Incomplete derived rows fall back to source JSONB.
-}
-
-export async function relationalStatistics(
-  slug: string,
-  rows: StatisticsRow[],
-  reader: Reader,
-) {
-  const [state] = await reader
-    .select()
-    .from(editionState)
-    .where(eq(editionState.slug, slug));
-  if (!state) return rows;
-  const version = await currentVersion(state, reader, rows);
-  if (!version) return rows;
-  const data = await loadData(reader, version.id, true);
-  try {
-    return rows.map((row) => {
-      const draft = restoreStatisticsReadData(data, row.mpId, "draft");
-      const published = restoreStatisticsReadData(data, row.mpId, "published");
-      if (
-        archiveContentHash(draft) !== archiveContentHash(row.draft) ||
-        archiveContentHash(published) !== archiveContentHash(row.published)
-      )
-        throw new Error("Incomplete statistics projection.");
-      return { ...row, draft: draft!, published };
-    });
-  } catch {
-    return rows;
-  }
-}
-
-/** Anonymous score facts. Pass source rows and reader from the same read snapshot.
- * Every server entry point rechecks publication and the matching source manifest. */
+/** Anonymous score facts guarded by publication and the matching source manifest. */
 export async function relationalPublicPlays(
   slug: string,
-  _rows: StatisticsRow[],
   reader: Reader,
   filters: {
     fixtureId?: string;

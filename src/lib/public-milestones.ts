@@ -57,45 +57,6 @@ export function nextConfirmedMilestone(editions: Edition[], now = new Date()) {
     )[0];
 }
 
-export type RegistrationState =
-  "unannounced" | "upcoming" | "open" | "closed" | "paused" | "unavailable";
-/** Presentation only. Registration acceptance always uses the server's checks. */
-export function registrationCountdown(
-  registration: Pick<
-    NonNullable<Edition["registration"]>,
-    "opensAt" | "closesAt"
-  > | null,
-  state: RegistrationState,
-  now: number,
-) {
-  if (!registration || !["upcoming", "open"].includes(state)) return null;
-  const opens = Date.parse(registration.opensAt),
-    closes = Date.parse(registration.closesAt);
-  if (!Number.isFinite(opens) || !Number.isFinite(closes) || closes <= opens)
-    return null;
-  const phase = now < opens ? "upcoming" : now < closes ? "open" : "closed";
-  const target =
-    phase === "upcoming"
-      ? registration.opensAt
-      : phase === "open"
-        ? registration.closesAt
-        : null;
-  const remaining = target
-    ? Math.max(0, Math.ceil((Date.parse(target) - now) / 1000))
-    : 0;
-  return {
-    phase,
-    target,
-    days: Math.floor(remaining / 86400),
-    hours: Math.floor((remaining % 86400) / 3600),
-    minutes: Math.floor((remaining % 3600) / 60),
-    seconds: remaining % 60,
-    elapsed: Math.min(
-      100,
-      Math.max(0, ((now - opens) / (closes - opens)) * 100),
-    ),
-  };
-}
 export function nextPlannedMilestone(
   schedule: Edition["schedule"],
   now: number,

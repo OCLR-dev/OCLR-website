@@ -47,10 +47,6 @@ vi.mock("../../src/lib/mappool-reads", () => ({ publicMappools: vi.fn() }));
 vi.mock("../../src/lib/team-reads", () => ({ publishedTeams: vi.fn() }));
 vi.mock("../../src/lib/public-staff", () => ({ publicStaff: vi.fn() }));
 vi.mock("../../src/lib/draft-reads", () => ({ publicDraft: vi.fn() }));
-// The server composition test isolates client timer behavior (covered by browser tests).
-vi.mock("../../src/components/season-countdown", () => ({
-  SeasonCountdown: () => null,
-}));
 describe("overview partial data failures", () => {
   beforeEach(() => {
     vi.stubGlobal("React", React);

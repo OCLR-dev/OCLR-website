@@ -213,7 +213,7 @@ export const changeTeamsWrite = {
   },
   consumers: [
     "src/app/admin/tournaments/[edition]/teams/page.tsx",
-    "src/components/team-manager.tsx",
+    "src/components/team-directory.tsx",
     "src/components/team-coach-manager.tsx",
   ],
 } as const satisfies WriteApiOperation;
