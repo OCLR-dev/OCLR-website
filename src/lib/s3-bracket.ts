@@ -1,3 +1,7 @@
+import {
+  completeArchiveKnockoutPaths,
+  type ArchiveKnockoutInputs,
+} from "./archive-knockout-paths";
 import type { ResolvedMatch } from "./bracket-model";
 
 export const s3KnockoutOrder = [
@@ -21,7 +25,7 @@ export function isS3Source(url: string) {
 // Reconstructed from the saved competitors/outcomes; see
 // docs/s3-bracket-reconstruction.md. No dates, seed tie-breaks or reset
 // fixtures are invented. Keep reference semantics rather than official slots.
-const inputs: Record<string, [string, "winner" | "loser"][]> = {
+const inputs: ArchiveKnockoutInputs = {
   "ko-a5": [
     ["ko-a1", "winner"],
     ["ko-a3", "winner"],
@@ -48,34 +52,5 @@ const inputs: Record<string, [string, "winner" | "loser"][]> = {
   ],
 };
 export function completeS3Paths(matches: ResolvedMatch[]): boolean {
-  const byId = new Map(matches.map((m) => [m.id, m]));
-  if (
-    matches.length !== 10 ||
-    byId.size !== 10 ||
-    s3KnockoutOrder.some(
-      (id) => !byId.has(id) || byId.get(id)!.winnerSlot === null,
-    )
-  )
-    return false;
-  const updates: { target: ResolvedMatch; slot: number; source: string }[] = [];
-  for (const [id, sources] of Object.entries(inputs)) {
-    const target = byId.get(id)!;
-    const slots = new Set<number>();
-    for (const [origin, outcome] of sources) {
-      const source = byId.get(origin)!;
-      const team =
-        source.slots[
-          outcome === "winner" ? source.winnerSlot! : 1 - source.winnerSlot!
-        ].teamId;
-      const slot = target.slots.findIndex((s) => s.teamId === team);
-      if (!team || slot < 0 || slots.has(slot)) return false;
-      slots.add(slot);
-      updates.push({ target, slot, source: origin });
-    }
-  }
-  for (const match of matches)
-    for (const slot of match.slots) slot.sourceMatchId = null;
-  for (const { target, slot, source } of updates)
-    target.slots[slot].sourceMatchId = source;
-  return true;
+  return completeArchiveKnockoutPaths(matches, s3KnockoutOrder, inputs);
 }
