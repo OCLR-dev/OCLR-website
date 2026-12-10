@@ -115,7 +115,7 @@ and the player timeline share `appearanceLabel`: **S11 · 星云初绽** (zh-Han
 **S11 · 星雲初綻** (zh-Hant), **S11 · Nebula Bloom** (en). The timeline's S11
 identity selects this name independently of the viewer's appearance; its saved
 dates and published edition links retain their existing meaning. See the
-[design specification](design/nebula-bloom.md) and [review previews](verification/issue-858/README.md).
+[design specification](design/nebula-bloom.md).
 
 ## On-demand appearance styles (#812)
 

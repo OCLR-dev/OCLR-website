@@ -68,8 +68,6 @@ and user-opened player evaluations remain available as actual data/detail views.
 This is a rendering change only. Saved snapshots, source evidence, API fields,
 rating/scoring calculations and publication/authorization checks are unchanged.
 New Chinese status wording requires organizer review before acceptance.
-Same-viewport synthetic screenshots and the review wording are recorded in
-[the #377 verification notes](verification/issue-377/README.md).
 
 ## Consistency and delivery
 

@@ -326,8 +326,8 @@ repository's `.env.example` alone does not update an existing installation.
 
 This website change does not implement the Overlay launcher port setting tracked
 in [OCLR-stream-overlay #36](https://github.com/OCLR-dev/OCLR-stream-overlay/issues/36).
-Website-only synthetic verification and outstanding real integration checks are
-recorded in [#1093 verification](verification/issue-1093/README.md).
+The website checks for #1093 used synthetic fixtures. Live Overlay integration
+requires separate verification.
 
 The Overlay reads a page of up to five assignments by following `afterFixtureId`
 serially, refreshing every 15 seconds. Its task picker changes the preview only;

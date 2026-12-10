@@ -61,7 +61,7 @@ and [homepage credits](../../public/branding/README.md#layered-homepage-hero--20
 Liru's original design is by **JerrYamada**, **CC BY 4.0**; the ledger records the
 AI-assisted adaptations and source resolution limits.
 
-[Comparison previews and verification](../verification/issue-858/README.md)
-use actual page components and isolated synthetic records. Organizer review of
-the design and its Chinese naming remains the acceptance step; setting an S11
-default, publication and deployment require their own instruction.
+Local comparison checks used actual page components and isolated synthetic
+records. Organizer review of the design and its Chinese naming remains the
+acceptance step. Setting an S11 default, publication and deployment each require
+a separate instruction.

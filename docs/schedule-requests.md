@@ -85,8 +85,8 @@ release. Existing requests with a single proposed time remain readable.
 Application rollback
 must retain these tables, events and invalidation triggers; do not remove saved
 requests or rewrite history. This document does not authorize a production
-migration, role grant or deployment. The organizer approved the new Chinese interface wording on 2026-10-31 during
-[#591 acceptance](verification/issue-591/README.md#acceptance-audit--2026-10-31).
+migration, role grant or deployment. The organizer approved the new Chinese
+interface wording during #591 acceptance on 2026-10-31.
 
 A Developer using a direct website session can report their own availability and,
 when actually appointed as a participating captain, negotiate requests (#904).

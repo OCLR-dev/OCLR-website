@@ -533,7 +533,7 @@ runs the standalone project type check, including test files, and the test suite
 
 The website updater uses the selected commit's [archive allowlist](../scripts/website-release-paths.txt)
 and [exclusions](../scripts/website-release-excludes.txt). Design references,
-original image outputs, verification evidence and offline beatmap packages
+original image outputs and offline beatmap packages
 remain available in Git at that commit. Earlier commits use their exclusions
 or full source archive. See the [archive inventory and comparison](website-release-archive.md)
 for the retained paths and the command to inspect a website archive locally.

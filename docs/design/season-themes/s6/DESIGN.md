@@ -1,6 +1,6 @@
 # S6 — Orbital Pulse / 星環脈衝
 
-2026-11-02（[#696](https://github.com/OCLR-dev/OCLR-website/issues/696)）：電路與頻譜已整理為共用的明／暗背景素材，賽季主題與選手生涯時間軸引用同一組 SVG。見[素材與再生成方式](../../../../public/themes/orbital-pulse/README.md)及[本輪驗證](../../../verification/issue-696/README.md)；下列分層結構及舊圖庫結果保留為歷史記錄。
+2026-11-02（[#696](https://github.com/OCLR-dev/OCLR-website/issues/696)）：電路與頻譜已整理為共用的明／暗背景素材，賽季主題與選手生涯時間軸引用同一組 SVG。見[素材與再生成方式](../../../../public/themes/orbital-pulse/README.md)。下列分層結構及舊圖庫結果保留為歷史記錄。
 
 2026-10-29，依主辦方對 [#346](https://github.com/OCLR-dev/OCLR-website/issues/346) 的「banner增加電路信號紋理並更精緻，提交新PR」要求，從已合併 [#419](https://github.com/OCLR-dev/OCLR-website/pull/419) 的 main `9ca1e182d1f585d340a69849c6a6d57ee2e2a71b` 精修既有 `orbital-pulse`。本輪新PR供審閱，尚未合併或部署。
 

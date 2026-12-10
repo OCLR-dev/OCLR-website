@@ -16,7 +16,7 @@
 
 名單內的 1,716 筆成績全部保留，包含 217 筆零分及 WhiteCookies 的 16,059 分。只排除已核對為非選手／不在該場雙方選手名單的 291 筆紀錄，涉及 12 個 UID；其中唯二正分是 Sonoaoi 的 13 分與 buhei 的 3 分。排除是統計 review 決策，沒有刪除來源成績、替換 UID 或修改分數。未解析教練的身分提案沒有因此套用。
 
-九個遊戲中的名單內零分紀錄有房間顏色與已確認隊伍不一致的情況。經逐 UID 核對後，使用原生 Admin「使用已核對的名單雙方歸屬」控制；原始顏色保留。遊戲 ID 見[逐場發布證據](verification/issue-610-s5-publication/result.json)。
+九個遊戲中的名單內零分紀錄有房間顏色與已確認隊伍不一致的情況。經逐 UID 核對後，使用原生 Admin「使用已核對的名單雙方歸屬」控制；原始顏色保留。
 
 | 場次 | 已核准系列賽比分 | 實際 MP 計分局勝圖 | 已公開計分局 |
 |---|---|---|---:|
@@ -30,10 +30,8 @@
 - 獨立 Firefox 隱私視窗顯示「使用 osu! 登入」，確認為未登入；[公開統計頁](https://oclr.org/tournaments/s5/statistics)顯示 **34／34 場、251 局、72 位選手、1,716／1,716 準確率及連擊數**，四個更正後的 UID 連結正確。
 - 公開涵蓋清單 34 項均為已公開；[B28 詳情](https://oclr.org/tournaments/s5/matches/b28)與 [GF 詳情](https://oclr.org/tournaments/s5/matches/gf)分別顯示上表兩套比分與技術提示。
 - 回讀兩場管理 review：來源 complete、沒有 warnings／blockers，選中 ID 與離線核對完全一致。對兩場所有 25 個來源遊戲逐筆比較 UID、分數、原始顏色、passed 及正規化 Mods，均與舊快照一致；新匯入補上既有精簡快照沒有的 ACC／Combo／hit counts。
-- 將更新後名單套用於離線候選局，得到同樣的 1,716 筆、72 位及 217 筆零分，與公開涵蓋數一致。完整管理下載只留本機，不加入 repository fixtures；[結果 JSON](verification/issue-610-s5-publication/result.json)保存檔案 SHA-256、逐場選局 ID、版本、發布時間、差異與驗證範圍。
-- 本次只新增發布證據與更新文件；JSON、證據一致性、離線核對生成物及 `git diff --check` 檢查通過。沒有因這次線上資料操作重跑無關的全應用測試。先前真實隔離 PostgreSQL 的 7 檔／64 項通過紀錄見[資料庫驗證](verification/issue-610-postgres/result.json)。
-
-![未登入公開統計涵蓋情況](verification/issue-610-s5-publication/public-statistics.png)
+- 將更新後名單套用於離線候選局，得到同樣的 1,716 筆、72 位及 217 筆零分，與公開涵蓋數一致。完整管理下載只留本機。
+- 本次只新增發布證據與更新文件；JSON、證據一致性、離線核對生成物及 `git diff --check` 檢查通過。沒有因這次線上資料操作重跑無關的全應用測試。先前隔離 PostgreSQL 的 7 檔／64 項通過紀錄見[資料庫驗證](archive-metadata.md#postgresql-integration-acceptance--2026-10-31)。
 
 ## 仍保留的限制
 

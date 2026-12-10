@@ -17,7 +17,6 @@ when that directory exists in the selected commit.
 | Paths | Purpose | Website archive |
 | --- | --- | --- |
 | `design/`, `docs/design/`, `output/imagegen/` | Offline artwork, mockups, raw images, design tools and their source notices | Excluded. Retrieve from Git at the selected commit. |
-| `docs/verification/` | Historical review notes, screenshots and reproduction scripts | Excluded. Read and run them from the Git checkout at the selected commit. |
 | `public/`, `LICENSES/` | Published artwork, archived rules, fonts and required notices | Included |
 | `docs/imports/beatmaps/` | Original `.osz` packages used by offline review scripts | Excluded. The website's download links use the packages at their pinned Git revision. |
 | `tests/`, other `docs/imports/` | Source validation, test fixtures and historical inputs | Included. The current type check covers test sources and their imports. |
@@ -37,7 +36,7 @@ each path, so identical blobs at distinct paths count separately.
 | Tracked tree | 474.4 |
 | Local packed Git objects | 503.9 |
 | Local loose Git objects | 1.7 |
-| `docs/verification/` | 117.8 |
+| Former verification directory | 117.8 |
 | `design/` | 92.3 |
 | `public/` | 86.8 |
 | `output/imagegen/` | 74.9 |
@@ -82,20 +81,15 @@ The archive tools can read the originals from a full checkout.
 ## Verification evidence
 
 The design-only archive at `6ead6a06131577f3112bbee3fd1d33f345b951d5`
-includes 799 verification files, mostly screenshots. The second batch keeps
-the reviewed reaction export byte for byte, moves it into `tests/fixtures/`,
-and excludes `docs/verification/` from the website archive. The uncompressed
-tar drops from 258.2 to about 139.7 MiB. Git retains the review notes, attachments
-and scripts. Historical commits use their own manifests, so the design-only
-commit still packages the evidence and the export at their original paths.
+included 799 verification files, mostly screenshots. The next archive policy
+kept the reaction export byte for byte in `tests/fixtures/` and excluded the
+review notes and captures, reducing the uncompressed tar from 258.2 to about
+139.7 MiB. Historical commits use their own manifests.
 
-Keep lasting acceptance records under `docs/verification/`, with the reviewed
-commit, the commands and results, and links to the inputs. Store files needed
-by builds or tests with the code that consumes them. Put disposable browser
-screenshots and traces in the ignored `test-results/` directory. The existing
-[browser CI artifacts](ci.md) retain this output for seven days. Keep a Git
-copy of any reviewed evidence needed after artifact expiry and reference it
-from the acceptance record.
+Record acceptance in the corresponding PR or issue, with the reviewed commit,
+commands, results and links to CI runs. Store files needed by builds or tests
+with the code that consumes them. The ignored `test-results/` directory and
+[browser CI artifacts](ci.md) hold temporary screenshots and traces.
 
 ## Published assets and delivery boundaries
 
@@ -166,6 +160,5 @@ diff -u "$scratch/full.paths" "$scratch/website.paths" || test "$?" -eq 1
 
 Use `git ls-tree -r -l "$sha" -- PATH` for tracked path sizes or
 `git archive "$sha" -- PATH` to retrieve an omitted directory or file from the
-reviewed Git commit. For example, the acceptance record is under
-`docs/verification/` and the original beatmap packages are under
+reviewed Git commit. The original beatmap packages are under
 `docs/imports/beatmaps/`.

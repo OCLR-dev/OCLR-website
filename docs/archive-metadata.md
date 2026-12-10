@@ -172,7 +172,6 @@ The previous local database limitation is resolved for #610. Tested application
 commit `dcf76ffa4cc53e1afac5f425c3f382c3d4d93684` against a newly initialized,
 UTF-8 PostgreSQL 17.11 cluster, with Node 24.22.2. All migrations completed, and
 **7 integration files / 64 tests passed, zero failed or skipped** in 10.95 seconds.
-See [the per-test result record](verification/issue-610-postgres/result.json).
 
 Coverage includes `archive-statistics`, `historical-archive`, `player-history`,
 `players`, `read-api`, `archive-player-exchange` and `directory-statistics`.

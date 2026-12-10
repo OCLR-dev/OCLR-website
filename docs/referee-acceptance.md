@@ -132,7 +132,7 @@ the separate organizer/live-provider acceptance still tracked by #498 and IRC
 
 已有核准賽果的對局顯示已核准狀態，並可查看保存的 Ban／Pick 與逐圖紀錄。裁判頁只對仍需核對配置的對局提示撤回。
 
-沿用現有三語訊息及 MainSheet 明暗外觀。合成互動、隔離資料庫及畫面證據見 [#766 驗證](verification/issue-766/README.md)。真實網站部署／桌面瀏覽器聯調另行驗收。
+沿用現有三語訊息及 MainSheet 明暗外觀。本輪在隔離資料庫驗證合成互動。真實網站部署／桌面瀏覽器聯調另行驗收。
 
 ## 復原撤回的選禁（#1281）
 

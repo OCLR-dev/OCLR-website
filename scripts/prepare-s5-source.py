@@ -207,7 +207,7 @@ def report(data):
 
 - 主辦者附件：`OCLR β MainSheet.xlsx`，2026-10-25 收到；原檔保留不改寫。
 - [原表連結](https://docs.google.com/spreadsheets/d/100CrQhmcX3lQ_7yn4xcP3cC316A7t35wK6kGfSW2tyM/edit)：由 [#288](https://github.com/OCLR-dev/OCLR-website/issues/288) 留言提供。本次分析以附件快照為準，未宣稱與線上最新內容完全相同。
-- [選秀截圖](verification/issue-288/s5-draft-source.png)及[逐列轉錄](imports/s5-draft-screenshot.json)。Group1–12 是截圖隊伍標籤，不代表比賽分組或全局選秀先後順序。
+- [選秀截圖的逐列轉錄](imports/s5-draft-screenshot.json)。Group1–12 是截圖隊伍標籤，不代表比賽分組或全局選秀先後順序。
 - [結構化來源彙總](imports/s5-source-records.json)及[原始 MP 清單](imports/s5-match-links.json)。JSON 是分析資料，不是可直接上傳的歷史歸檔包。
 - [重建腳本](../scripts/prepare-s5-source.py)只讀白名單競賽欄位，保留儲存格出處；不執行 Excel 公式，不保存申請自介、聯絡資料、討論、評語或廢棄名單。
 
