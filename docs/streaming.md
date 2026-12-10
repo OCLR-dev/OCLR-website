@@ -16,7 +16,7 @@ One row in `fixture_streams` holds the current booking, separate from referee as
 
 Rescheduling preserves attribution and requires explicit reconfirmation of the new start/time zone. Cancelled and completed fixtures retain task history and can cancel existing bookings. Managers can add eligible commentators to an ended fixture or one with an approved result while its edition is operational. This records commentary credits using the existing assignment and audit workflow. Streamer assignment, self-selection, and reconfirmation still require an unfinished fixture. A booked fixture must have its task cancelled before deletion. Streaming history survives fixture deletion in the edition audit stream.
 
-Same-start warnings compare active unfinished bookings in this edition only. No end time or fixed match duration is invented; these warnings are not a complete overlap check and do not establish availability across editions. Every displayed start includes its stored time zone. Booking alone does not publish the assignment on the public schedule.
+Same-start warnings compare active unfinished bookings in this edition only. No end time or fixed match duration is invented; these warnings are not a complete overlap check and do not establish availability across editions. Every displayed start includes its stored time zone. Assignments on unpublished fixtures stay internal.
 
 New Chinese interface wording for internal streaming tasks is supplied in both catalogs and remains subject to organizer review. Local automated verification does not attest a live deployment or real-person scheduling rehearsal.
 
@@ -26,17 +26,19 @@ The Match information table links a publicly credited streamer when a room is
 recorded in [streamer-channels.json](../src/data/streamer-channels.json). Under
 `live`, key rooms by edition slug and the assigned streamer's numeric osu! ID.
 Add a room only after confirming it is the streamer's public room for that
-edition. Links follow the assignment and are hidden with private or revoked
-grants. A change of display name does not change the lookup.
+edition. On a published fixture, the schedule credits assigned streamers and
+commentators with an active grant for the relevant role in that edition or
+globally. Revocation hides the affected credit and any linked room. About
+directory visibility is a separate setting. Room lookup uses the assigned
+streamer's osu! ID across display name changes.
 
 Under `archive`, key a confirmed room by edition slug and archived match ID.
 Each entry stores `streamer` (the exact archived credit) and `url` (the public
 HTTPS room). This supports historical credits without an osu! ID and keeps one
 match's room from being applied to another match or to a changed credit. The
 recording link remains separate. When no verified room is recorded, the table
-shows the saved streamer name as text. The adjacent Commentators column shows
-assigned commentators with active public grants. Historical fixtures display
-their archived commentary credits.
+shows the credited streamer name as text. Historical fixtures display their
+archived commentary credits.
 
 The S11 entries were verified from the published assignments, the listed match
 recordings, and the matching livestream titles on Bilibili. The room for Lapis

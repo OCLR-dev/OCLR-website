@@ -60,6 +60,16 @@ Public News categories use the exhaustive `publicNewsKind` mapping in `src/lib/p
 
 Standard osu! mod names are non-translatable domain labels in every locale: NM — No Mod, HD — Hidden, DT — Double Time, HR — Hard Rock, FM — FM / Free Mod / Force Mod, TB — Tie Breaker. Render them from `categoryNames` / `fmModeNames`; translate surrounding help and errors. Preserve these names inside catalog sentences too. This organizer-approved terminology update is #83; it does not change gameplay settings or the 图池 / 圖池 and 选手池 / 選手池 glossary.
 
+## Traditional Chinese wording
+
+Follow the Taiwan wording used in `messages/zh-Hant/`. Use 圖譜 for beatmap,
+工作臺 for workbench, and 儲存, 載入 and 重新整理 for save, load and refresh.
+Use 唯讀 for read-only access and 核准 for an approval decision.
+
+The Taiwan terminology review retained the existing 當前 and 已禁用／禁用 FM
+wording. Tournament bans use 禁用, as in 禁用圖譜. Follow the specific review,
+replay and role terms below. [Taiwan wording review](https://github.com/OCLR-dev/OCLR-website/pull/2147)
+
 ## Review and audit terminology
 
 The organizer selected 審核 for all Traditional Chinese review and audit wording
