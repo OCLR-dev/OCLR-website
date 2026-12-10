@@ -2,7 +2,7 @@
 
 import { useAppTranslations } from "@/i18n/shared";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { publicMappools } from "@/lib/mappool-reads";
 import type { MappoolReviewSummaries } from "@/lib/mappool-reviews";
@@ -15,6 +15,7 @@ import {
   formatBeatmapNumber as number,
 } from "@/lib/mappool-model";
 import { mappoolReviewShareHref } from "@/lib/mappool-deep-link";
+import { selectMappoolBrowseEntries } from "@/lib/mappool-browse-model";
 import { MapCardBand } from "./map-card-band";
 import { MappoolView, type CompactMappoolSort } from "./mappool-view";
 import { useMappoolView } from "./mappool-view-toggle";
@@ -106,65 +107,75 @@ export function MappoolBrowser({
     adjusted: true,
     fm: "",
   });
-  const difficulty = (e: Entry) =>
-    displayMappoolDifficulty(
-      {
-        beatmapId: e.beatmapId,
-        category: e.category,
-        base: baseDifficulty(e.metadata),
-        ruleset: e.metadata.mode,
-        attributes: e.metadata.attributes,
-        snapshot: e.metadata.difficultySnapshot,
-        checksum: e.metadata.checksum,
-      },
-      choice,
-    );
-  const ordered = pool.entries.toSorted(compareMappoolSlots);
-  const term = search.trim().toLocaleLowerCase();
-  const entries = ordered.filter(
-    (e) =>
-      (!category || e.category === category) &&
-      (!term ||
-        [
-          slotLabel(e.category, e.position),
-          e.beatmapId,
-          e.metadata.title,
-          e.metadata.artist,
-          e.metadata.mapper,
-          e.metadata.difficulty,
+  const { orderedEntries, difficultyByEntry, stars } = useMemo(() => {
+    const maps = pool.entries.map((entry) => {
+      const { metadata, category, beatmapId, position } = entry;
+      return {
+        entry,
+        category,
+        title: metadata.title,
+        searchText: [
+          slotLabel(category, position),
+          beatmapId,
+          metadata.title,
+          metadata.artist,
+          metadata.mapper,
+          metadata.difficulty,
         ]
           .join(" ")
-          .toLocaleLowerCase()
-          .includes(term)),
-  );
-  if (sort === "title")
-    entries.sort((a, b) => a.metadata.title.localeCompare(b.metadata.title));
-  if (sort === "stars")
-    entries.sort(
-      (a, b) =>
-        (difficulty(b).values.stars ?? -Infinity) -
-        (difficulty(a).values.stars ?? -Infinity),
-    );
-
-  const reviewItems: MappoolReviewMapItem[] = entries.map((entry) => {
-    const summary = reviewSummaries?.[entry.id];
-    const values = difficulty(entry).values;
+          .toLocaleLowerCase(),
+        difficulty: displayMappoolDifficulty(
+          {
+            beatmapId,
+            category,
+            base: baseDifficulty(metadata),
+            ruleset: metadata.mode,
+            attributes: metadata.attributes,
+            snapshot: metadata.difficultySnapshot,
+            checksum: metadata.checksum,
+          },
+          choice,
+        ),
+      };
+    });
     return {
-      endpoint: `/api/tournaments/${encodeURIComponent(slug)}/mappools/entries/${entry.id}/beatmaps/${entry.beatmapId}/reviews`,
-      slot: slotLabel(entry.category, entry.position),
-      title: entry.metadata.title,
-      difficulty: entry.metadata.difficulty,
-      artist: entry.metadata.artist,
-      mapper: entry.metadata.mapper,
-      beatmapId: entry.beatmapId,
-      setId: entry.metadata.setId,
-      stars: values.stars,
-      bpm: values.bpm,
-      durationSeconds: values.duration,
-      maxCombo: entry.metadata.maxCombo,
-      summary: summary?.beatmapId === entry.beatmapId ? summary : undefined,
+      orderedEntries: maps.toSorted((a, b) =>
+        compareMappoolSlots(a.entry, b.entry),
+      ),
+      difficultyByEntry: new Map(
+        maps.map(({ entry, difficulty }) => [entry, difficulty]),
+      ),
+      stars: maps.map(({ difficulty }) => difficulty.values.stars),
     };
+  }, [pool.entries, choice]);
+  const difficulty = (entry: Entry) => difficultyByEntry.get(entry)!;
+  const entries = selectMappoolBrowseEntries(orderedEntries, {
+    category: category || null,
+    search,
+    sort,
   });
+
+  const reviewItems: MappoolReviewMapItem[] = entries.map(
+    ({ entry, difficulty }) => {
+      const summary = reviewSummaries?.[entry.id];
+      const values = difficulty.values;
+      return {
+        endpoint: `/api/tournaments/${encodeURIComponent(slug)}/mappools/entries/${entry.id}/beatmaps/${entry.beatmapId}/reviews`,
+        slot: slotLabel(entry.category, entry.position),
+        title: entry.metadata.title,
+        difficulty: entry.metadata.difficulty,
+        artist: entry.metadata.artist,
+        mapper: entry.metadata.mapper,
+        beatmapId: entry.beatmapId,
+        setId: entry.metadata.setId,
+        stars: values.stars,
+        bpm: values.bpm,
+        durationSeconds: values.duration,
+        maxCombo: entry.metadata.maxCombo,
+        summary: summary?.beatmapId === entry.beatmapId ? summary : undefined,
+      };
+    },
+  );
 
   function reviewSummary(entry: Entry) {
     const summary = reviewSummaries?.[entry.id];
@@ -218,7 +229,6 @@ export function MappoolBrowser({
       />
     );
   }
-  const stars = pool.entries.map((e) => difficulty(e).values.stars);
   const mean =
     stars.length &&
     stars.every((value) => value !== null && Number.isFinite(value))
@@ -306,7 +316,7 @@ export function MappoolBrowser({
       >
         {view === "compact" && entries.length > 0 && (
           <MappoolView
-            pool={{ ...pool, entries }}
+            pool={{ ...pool, entries: entries.map(({ entry }) => entry) }}
             headingLevel={headingLevel}
             showCategoryLinks={false}
             preserveEntryOrder={sort !== "slot"}
@@ -335,10 +345,9 @@ export function MappoolBrowser({
                 </p>
               )}
             <div className="map-card-grid">
-              {entries.map((e) => {
+              {entries.map(({ entry: e, difficulty: d }) => {
                 const slot = slotLabel(e.category, e.position);
-                const d = difficulty(e),
-                  values = d.values;
+                const values = d.values;
                 const replay = replayAction(e);
                 const panelId = `map-${e.id}-review`;
                 const triggerId = `${panelId}-trigger`;

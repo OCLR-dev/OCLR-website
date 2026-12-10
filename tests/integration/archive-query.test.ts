@@ -213,6 +213,7 @@ describe.skipIf(!url)("bounded historical queries", () => {
   it("limits detail reads to the requested fixture's sources", async () => {
     const current = await observe(() => publicArchiveStatistics("s7", "one"));
     expect(current.value.matchDetails).toHaveLength(1);
+    expect(current.sourceArchives).toBe(1);
     const selects = sourceJson(current.statements);
     expect(selects.length).toBeGreaterThan(0);
     expect(selects.every((s) => /"fixture_id" = \$/.test(s))).toBe(true);

@@ -3,7 +3,6 @@ import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
 import { requireStaff } from "@/lib/auth/staff-request";
-import { captainSetup } from "@/lib/captain-reads";
 import { remotePage } from "@/lib/remote-page";
 async function Issue271Page({
   params,
@@ -15,10 +14,9 @@ async function Issue271Page({
   return authorizedPage(async () => {
     const actor = await requireStaff();
     const { edition } = await params;
-    const setup = await captainSetup(actor, edition);
-    const identities = await (
+    const { setup, identities } = await (
       await import("@/lib/frontend-read-models")
-    ).captainIdentities(actor, edition);
+    ).captainSetupWithIdentities(actor, edition);
     return (
       <>
         <PageHeading

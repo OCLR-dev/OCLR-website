@@ -7,7 +7,7 @@ import { readTournament } from "./tournament-reads";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 
-export async function readStatisticsArchive(
+export async function readStatisticsEdition(
   slug: string,
   reader: Reader = db(),
   publicOnly = false,
@@ -15,7 +15,10 @@ export async function readStatisticsArchive(
   const t = await readTournament(slug, reader, publicOnly);
   if (!supportsArchiveStatistics(slug) || !t?.edition.archive)
     throw new HttpError(404, "Historical statistics are unavailable.");
-  return t.edition.archive;
+  return {
+    archive: t.edition.archive,
+    ezScoreMultiplier: t.edition.ezScoreMultiplier ?? 1,
+  };
 }
 export async function readStatisticsSources(slug: string, reader: Reader = db(), fixtureId?: string) {
   const rows = await readHistoricalStatistics(slug, reader, fixtureId);

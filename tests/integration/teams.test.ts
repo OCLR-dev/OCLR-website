@@ -25,7 +25,12 @@ import {
 } from "../../src/db/schema";
 import { captainSetup } from "../../src/lib/captain-reads";
 import { updateCaptains } from "../../src/lib/captains";
-import { staffTeams, ownTeam, publishedTeams } from "../../src/lib/team-reads";
+import {
+  staffTeams,
+  ownTeam,
+  publishedTeam,
+  publishedTeams,
+} from "../../src/lib/team-reads";
 import { updateTeams } from "../../src/lib/teams";
 import { edition } from "../fixtures/edition";
 import { tournamentCommand } from "../../src/lib/tournaments";
@@ -37,6 +42,7 @@ const coach = { osuId: 90101, username: "Synthetic Coach" };
 import { POST as writeRoute } from "../../src/app/api/admin/tournaments/[edition]/teams/route";
 import { changeTeamsWrite } from "../../src/lib/draft-setup-write-contracts";
 import { extendedSchemas } from "../../src/lib/extended-read-resources";
+import { observe } from "../archive-query-observer";
 const origin = "https://oclr.example.test";
 vi.mock("../../src/lib/auth/user", async (original) => ({
   ...(await original<typeof import("../../src/lib/auth/user")>()),
@@ -392,6 +398,29 @@ describe.skipIf(!url)(
         fromVersion: approved.version,
         toVersion: result.version,
       });
+      await updateTeams(
+        staff,
+        edition.slug,
+        command(result.version, {
+          action: "publish",
+          teamId: configured[1].id,
+          identityPublished: true,
+          rosterPublished: true,
+        }),
+      );
+      const list = await observe(() => publishedTeams(edition.slug));
+      expect(list.value.map((team) => team.members?.length)).toEqual([1, 1]);
+      for (const table of ["memberships", "team_coaches"]) {
+        expect(
+          list.statements.filter((statement) =>
+            statement.includes(`from "${table}"`),
+          ),
+        ).toHaveLength(1);
+      }
+      expect(await publishedTeam(edition.slug, configured[1].id)).toEqual(
+        list.value[1],
+      );
+      expect(await publishedTeam(edition.slug, "not-a-team")).toBeUndefined();
     });
     it("locks coach writes when disabled and retains assignments for re-enabling", async () => {
       const data = await configure();

@@ -42,6 +42,11 @@ their file when a call moves or gains another caller. `legacy.json` preserves
 older text whose feature could not be established from its references or Git
 history.
 
+The English interface reuses the source messages already bundled by the
+translation adapter. Its root provider does not serialize a second copy of
+the catalog. Both Chinese interfaces still receive their selected catalog
+with the page, so a language preference change renders in the selected locale.
+
 For an explicit context key, add it to the matching feature file in all three
 locales. Move a key between feature files in all three locales together. The
 extractor sorts keys and only rewrites files whose contents changed. To add a
@@ -146,7 +151,8 @@ navigation away from S9 keep it hidden without loading S9 CSS.
 
 The same generator derives the homepage shell class inventory from its actual
 layout/page component tree. Other page styles load with a React stylesheet
-resource when entering those routes. Generated files under
+resource when entering those routes. The historical tournament overview also
+loads its own metric-bar styles. Generated files under
 `public/appearance-styles/` and `src/app/shell.generated.css` are build artifacts;
 edit the original CSS. Public CSS uses Next's revalidation default, so rebuilding
 styles cannot leave a long-lived immutable URL serving older CSS. Component

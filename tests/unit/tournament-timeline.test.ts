@@ -107,6 +107,7 @@ describe("competition timeline", () => {
           { kind: "group", label: "swiss", at: null },
           { kind: "knockout", label: "grand_finals", at: null },
           { kind: "exhibition", label: "exhibition_3", at: null },
+          { label: "draft", at: null },
         ],
       },
       translate,
@@ -117,6 +118,7 @@ describe("competition timeline", () => {
       "瑞士輪",
       "總決賽",
       "表演賽 3",
+      "draft",
     ]);
     expect(model.stages[0]).toMatchObject({
       href: "/tournaments/test-cup/draft",

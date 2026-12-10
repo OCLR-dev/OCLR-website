@@ -43,7 +43,7 @@ const moduleRules = [
   ["liru", /^(?:liru|chat|site-chat-prompt|discord-bot)(?:-|$)/],
   ["ocl-chess", /^ocl-chess(?:-|$)/],
   ["wiki", /^(?:wiki|gallery)(?:-|$)/],
-  ["news", /^(?:news|public-news|announcements|public-milestones)(?:-|$)/],
+  ["news", /^(?:news|public-news|announcements)(?:-|$)/],
   ["developer", /^(?:developer|remote|api-access|read-api|write-api)(?:-|$)/],
   [
     "account",

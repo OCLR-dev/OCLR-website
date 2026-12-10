@@ -736,6 +736,12 @@ async function HistoricalArchiveContent({
     ];
     content = (
       <>
+        {/* eslint-disable-next-line @next/next/no-css-tags -- Keep the overview CSS in the same stylesheet group as the shared page styles. */}
+        <link
+          rel="stylesheet"
+          href="/appearance-styles/archive-overview.css"
+          precedence="site-pages"
+        />
         <div
           className={`archive-overview-summary${visual ? " has-visual" : ""}`}
         >

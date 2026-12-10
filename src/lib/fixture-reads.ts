@@ -216,7 +216,6 @@ async function databaseStaffFixtures(
           ),
         )
         .orderBy(tournamentStages.kind, tournamentRounds.position);
-      const official = await officialTeams(tx, slug);
       const assignments = rows.length
         ? await tx
             .select()
@@ -324,7 +323,7 @@ async function databaseStaffFixtures(
         rounds,
         teams: viewAll
           ? await configurationTeams(tx, slug)
-          : official
+          : (await officialTeams(tx, slug))
               .map((t) => ({ ...t, unpublished: false }))
               .filter((t) =>
                 rows.some(

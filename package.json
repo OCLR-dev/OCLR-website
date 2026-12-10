@@ -20,7 +20,7 @@
     "test:referee:acceptance": "node --import tsx scripts/referee-acceptance.ts",
     "test": "vitest run",
     "i18n:extract": "node --import tsx scripts/i18n.ts",
-    "test:i18n": "vitest run tests/unit/i18n.test.ts",
+    "test:i18n": "vitest run tests/unit/i18n.test.tsx",
     "read-api:generate": "node --import tsx scripts/generate-extended-contracts.ts && node --import tsx scripts/read-api-spec.ts && node --import tsx scripts/generate-remote-matrix.ts",
     "read-api:check": "node --import tsx scripts/generate-extended-contracts.ts --check && node --import tsx scripts/generate-remote-matrix.ts --check && vitest run tests/unit/read-api.test.ts tests/unit/read-api-dx.test.ts",
     "read-api:compare": "node --import tsx scripts/read-api-compare.ts",

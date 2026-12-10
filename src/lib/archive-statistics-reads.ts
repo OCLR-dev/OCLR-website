@@ -7,7 +7,7 @@ import {
   relationalPublicStatistics,
 } from "./archive-read";
 import {
-  readStatisticsArchive,
+  readStatisticsEdition,
   readStatisticsSources,
 } from "./archive-statistics-data";
 import { statisticsArchiveKey } from "./archive-statistics-key";
@@ -38,7 +38,6 @@ import {
 import { ratingSnapshot } from "./rating-snapshot";
 import { statisticsScore } from "./statistics-score";
 import { hasStatisticsAdjudication } from "./statistics-snapshot";
-import { readTournament } from "./tournament-reads";
 import type { RatingGame } from "./yumu-rating";
 
 async function databaseStatisticsWorkspace(
@@ -47,7 +46,7 @@ async function databaseStatisticsWorkspace(
   fixtureId = "",
 ): Promise<StatisticsWorkspace> {
   await assertReadCapability(actor, "record_results", slug);
-  const archive = await readStatisticsArchive(slug);
+  const { archive } = await readStatisticsEdition(slug);
   const key = statisticsArchiveKey(archive);
   const rows = (await readStatisticsSources(slug, db())).filter((r) =>
     statisticsFixtures(archive).some(
@@ -264,9 +263,11 @@ async function databasePublicArchiveStatistics(
             matchDetails: [],
           };
       }
-      const archive = await readStatisticsArchive(slug, tx, true);
-      const ezScoreMultiplier =
-        (await readTournament(slug, tx, true))?.edition.ezScoreMultiplier ?? 1;
+      const { archive, ezScoreMultiplier } = await readStatisticsEdition(
+        slug,
+        tx,
+        true,
+      );
       const rows = await readStatisticsSources(slug, tx, fixtureId);
       const release = releasedArchiveStatistics(archive, rows, fixtureId);
       const { fixtures, published } = release;

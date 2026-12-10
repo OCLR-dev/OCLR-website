@@ -5,7 +5,7 @@ import { EmptyState, PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { publicDraftResults } from "@/lib/broadcast";
 import { remotePage } from "@/lib/remote-page";
-import { publishedTeams } from "@/lib/team-reads";
+import { publishedTeam } from "@/lib/team-reads";
 import { publishedTeamRosterProfiles } from "@/lib/team-roster-profiles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,7 +19,7 @@ async function Issue271Page({
   const { edition, teamId } = await params;
   const archivePage = await historicalPage(edition, "team", teamId);
   if (archivePage) return archivePage;
-  const team = (await publishedTeams(edition)).find((t) => t.id === teamId);
+  const team = await publishedTeam(edition, teamId);
   if (!team) notFound();
   const [draft, profiles] = await Promise.all([
     team.members?.length ? publicDraftResults(edition) : null,
