@@ -117,7 +117,11 @@ export async function publicPlayersForEditions(
         ),
       )
       .where(
-        and(inArray(captains.editionSlug, slugs), eq(captains.published, true)),
+        and(
+          inArray(captains.editionSlug, slugs),
+          eq(captains.published, true),
+          exactOsuId ? eq(captains.userId, exactOsuId) : undefined,
+        ),
       );
     const roster = await tx
       .select({
@@ -149,6 +153,7 @@ export async function publicPlayersForEditions(
           eq(teams.rosterPublished, true),
           isNotNull(teams.finalizedAt),
           isNull(teams.archivedAt),
+          exactOsuId ? eq(memberships.userId, exactOsuId) : undefined,
         ),
       );
     const byIdentity = new Map<string, PublishedPlayer>(
@@ -216,6 +221,9 @@ export async function publicPlayersForEditions(
         ),
       );
     for (const c of coaches) {
+      // Reuse the directory's coach rows in the same order. A coach may be
+      // assigned to several teams, and the first team supplies their identity.
+      if (exactOsuId && c.osuId !== exactOsuId) continue;
       const key = `${c.editionSlug}:${c.osuId}`,
         previous = byIdentity.get(key);
       const team = { id: c.teamId, name: c.teamName };

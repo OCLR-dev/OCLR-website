@@ -328,10 +328,11 @@ resolve a merge conflict in them by picking either side: let the rebase/merge
 finish, then regenerate and commit the result.
 
 Run `npm run read-api:check` before pushing. It needs no database or build and
-runs the same drift checks as CI: `node --import tsx scripts/generate-extended-contracts.ts --check`,
-`node --import tsx scripts/generate-remote-matrix.ts --check` (the OpenAPI
-document has no `--check` flag, so the unit tests compare it against the runtime
-specification) and `tests/unit/read-api.test.ts` plus `tests/unit/read-api-dx.test.ts`.
+runs the same two suites included in CI. `tests/unit/read-api.test.ts` checks
+the read API contract, including comparing the OpenAPI document against the
+runtime specification. `tests/unit/read-api-dx.test.ts` runs both
+`scripts/generate-extended-contracts.ts` and `scripts/generate-remote-matrix.ts`
+with `--check` to detect drift.
 A stale contract is not only a documentation problem: `src/lib/extended-read-resources.ts`
 uses the generated contract as the runtime response schema, so drift makes HTTP
 reads fail with `INTERNAL_ERROR` and shows up as failing `verify` and `e2e` jobs.

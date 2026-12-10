@@ -17,6 +17,7 @@ import {
   editionState,
   etxRatingCache,
   otrRatingCache,
+  playerNames,
   registrations,
   sipRatingCache,
   staffRoles,
@@ -146,7 +147,7 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
   beforeEach(async () => {
     ownerId++;
     await db().execute(
-      sql`TRUNCATE users,edition_state,user_profile_cache,otr_rating_cache,sip_rating_cache,etx_rating_cache CASCADE`,
+      sql`TRUNCATE users,edition_state,user_profile_cache,otr_rating_cache,sip_rating_cache,etx_rating_cache,player_names CASCADE`,
     );
     seeded = await seedPublicDirectory(base);
     await seedEditions(
@@ -358,12 +359,29 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
       .insert(users)
       .values({ osuId: base + 1000, username: "Released Coach" });
     await db()
-      .insert(teamCoaches)
+      .update(captains)
+      .set({ published: true })
+      .where(eq(captains.userId, seeded.unpublishedCaptainId));
+    const [secondTeam] = await db()
+      .insert(teams)
       .values({
-        teamId: seeded.teamId,
-        userId: base + 1000,
         editionSlug: "test-cup",
-      });
+        captainId: seeded.unpublishedCaptainId,
+        name: "Second published team",
+        identityPublished: true,
+        rosterPublished: true,
+        finalizedAt: new Date(),
+      })
+      .returning({ id: teams.id });
+    await db()
+      .insert(teamCoaches)
+      .values(
+        [seeded.teamId, secondTeam.id].map((teamId) => ({
+          teamId,
+          userId: base + 1000,
+          editionSlug: "test-cup",
+        })),
+      );
     const coach = (await get("/tournaments/test-cup/players")).body.data.find(
       (player: { osuId: number }) => player.osuId === base + 1000,
     );
@@ -372,15 +390,19 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
       role: "coach",
       tier: null,
     });
+    expect(coach.coachedTeams).toHaveLength(2);
+    const coachPath = `/tournaments/test-cup/players/${base + 1000}`;
+    expect((await get(coachPath)).body.data.player).toEqual(coach);
     await db()
       .update(teams)
       .set({ identityPublished: false })
-      .where(eq(teams.id, seeded.teamId));
+      .where(eq(teams.editionSlug, "test-cup"));
     expect(
       (await get("/tournaments/test-cup/players")).body.data.some(
         (player: { osuId: number }) => player.osuId === base + 1000,
       ),
     ).toBe(false);
+    expect((await get(coachPath)).response.status).toBe(404);
   });
   it("whitelists the expressly public introduction and preserves profile zero/missing/stale semantics", async () => {
     await seedEditions([
@@ -438,6 +460,25 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
     expect(result.body.data).toEqual(
       (await publicPlayerDirectoryModel("test-cup")).rows,
     );
+    const profile = await observe(() =>
+      get(`/tournaments/test-cup/players/${base + 1}`),
+    );
+    expect(profile.value.response.status).toBe(200);
+    expect(profile.value.body.data.player).toEqual(zero);
+    for (const table of ["registrations", "captains", "memberships"]) {
+      expect(
+        profile.statements.some((statement) =>
+          statement.includes(`"${table}"."user_id" = $`),
+        ),
+      ).toBe(true);
+    }
+    expect(
+      profile.statements.filter((statement) =>
+        statement.includes('"user_profile_cache"."osu_id" in ('),
+      ),
+    ).toEqual([
+      expect.stringMatching(/"user_profile_cache"\."osu_id" in \(\$\d+\)/),
+    ]);
   });
   it("returns saved-only profiles across all explicit rulesets, sanitizes cache internals and preserves legacy lookup consumers", async () => {
     for (const mode of ["osu", "taiko", "fruits", "mania"] as const)
@@ -552,9 +593,25 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
         .response.status,
     ).toBe(404);
   });
-  it("keeps historical identity, Captain and recorded Tiers separate from current cached statistics", async () => {
+  it("keeps historical and preview identities separate from current saved profiles", async () => {
     const historicalId = historicalArchive.players[0].osuId;
     await cache(historicalId, "osu", 9999);
+    await db()
+      .insert(playerNames)
+      .values([
+        {
+          osuId: historicalId,
+          username: "Synthetic Public Former Name",
+          source: "osu_previous",
+          published: true,
+        },
+        {
+          osuId: historicalId,
+          username: "Synthetic Private Login Name",
+          source: "account",
+          published: true,
+        },
+      ]);
     const detail = await get(`/tournaments/${historicalArchive.editionSlug}`);
     expect(detail.response.status).toBe(200);
     expect(detail.body.data.overview).toMatchObject({
@@ -566,13 +623,52 @@ describe.skipIf(!url)("v1 public/private saved read projections", () => {
     );
     expect(player.response.status).toBe(200);
     expect(player.body.data.player).toMatchObject({
+      username: historicalArchive.players[0].username,
       role: "captain",
       tier: 0,
       tierLabel: "Captain",
       statistics: { pp: null, state: "not_recorded" },
     });
+    const archivedDirectory = await get(
+      `/tournaments/${historicalArchive.editionSlug}/players`,
+    );
+    expect(player.body.data.player).toEqual(
+      archivedDirectory.body.data.find(
+        (row: { osuId: number }) => row.osuId === historicalId,
+      ),
+    );
+    expect(player.body.data.player.previousUsernames).toContain(
+      "Synthetic Public Former Name",
+    );
+    expect(player.body.data.player.previousUsernames).not.toContain(
+      "Synthetic Private Login Name",
+    );
     expect(player.body.data.snapshot).toBeNull();
     expect(player.body.data.bws).toBeNull();
+    expect(
+      (
+        await get(
+          `/tournaments/${historicalArchive.editionSlug}/players/${historicalArchive.staff[0].osuId}`,
+        )
+      ).response.status,
+    ).toBe(404);
+
+    await seedEditions([{ ...edition, slug: "dev-s11" }], false);
+    const preview = await get("/tournaments/dev-s11/players/90000000");
+    expect(preview.response.status).toBe(200);
+    expect(preview.body.data).toMatchObject({
+      player: {
+        osuId: 90000000,
+        captain: true,
+        source: { kind: "preview" },
+        statistics: { pp: 5320, state: "preview" },
+      },
+      snapshot: null,
+      bws: null,
+    });
+    expect(
+      (await get("/tournaments/dev-s11/players/9000000")).response.status,
+    ).toBe(404);
   });
   it("reads current snapshots only for published historical directory players and only when requested", async () => {
     const archive = { ...historicalArchive, editionSlug: "s10" };

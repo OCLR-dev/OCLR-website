@@ -13,7 +13,7 @@ import {
   type PlayerCompetitionRecord,
 } from "./player-competition-model";
 import type { PublishedPlayer } from "./players";
-import { publishedTeams } from "./team-reads";
+import { publishedTeam } from "./team-reads";
 import { publicCompetition } from "./public-competition";
 import { archiveKeyVisual } from "./archive-key-visual";
 
@@ -145,10 +145,9 @@ async function editionRecord(
       edition?.defaultAppearance ??
       (edition?.season ? seasonAppearanceFor(edition.season) : null);
     if (base.team) {
+      const teamId = base.team.id;
       try {
-        const team = (await publishedTeams(slug)).find(
-          (entry) => entry.id === base.team!.id,
-        );
+        const team = await publishedTeam(slug, teamId);
         // `members` is null until staff finalize and publish the roster.
         if (team?.members)
           base.roster = team.members.map((member) => ({
@@ -164,7 +163,7 @@ async function editionRecord(
       if (!base.roster && edition?.archive) {
         const archived = edition.archive.players.filter(
           (person) =>
-            person.teamId === base.team!.id &&
+            person.teamId === teamId &&
             (person.role === "captain" || person.role === "player"),
         );
         if (archived.length)

@@ -284,8 +284,13 @@ export function historicalPlayerModel(
   edition: Edition,
   archive: HistoricalArchive,
   source: ReadDataSource,
+  exactOsuId?: number,
 ) {
-  return archive.players.map((player) =>
+  const players =
+    exactOsuId === undefined
+      ? archive.players
+      : archive.players.filter((player) => player.osuId === exactOsuId);
+  return players.map((player) =>
     publicPlayerSchema.parse({
       source,
       osuId: player.osuId,
@@ -398,14 +403,16 @@ async function currentHistoricalRatings(osuIds: number[], asOf?: number) {
 /** Full SSR list, with bounded saved-cache reads and no provider refresh/claims. */
 export async function publicPlayerDirectoryModel(
   slug: string,
-  q = "",
+  search: string | { osuId: number } = "",
   asOf?: number,
   historicalRatings = false,
 ) {
   if (!process.env.DATABASE_URL)
     throw new DeveloperApiError(404, "NOT_FOUND", "Tournament not found.");
+  const q = typeof search === "string" ? search : "";
+  const exactOsuId = typeof search === "string" ? undefined : search.osuId;
   return readOnlyData(() =>
-    readPublicPlayerDirectory(slug, q, asOf, historicalRatings),
+    readPublicPlayerDirectory(slug, q, asOf, historicalRatings, exactOsuId),
   );
 }
 async function readPublicPlayerDirectory(
@@ -413,6 +420,7 @@ async function readPublicPlayerDirectory(
   q: string,
   asOf: number | undefined,
   historicalRatings: boolean,
+  exactOsuId?: number,
 ) {
   const row = await publicEditionContext(slug);
   if (row.edition.archive) {
@@ -420,6 +428,7 @@ async function readPublicPlayerDirectory(
       row.edition,
       row.edition.archive,
       row.source,
+      exactOsuId,
     );
     const aliases = await (
       await import("./player-identity")
@@ -465,9 +474,11 @@ async function readPublicPlayerDirectory(
       source: row.source,
       rows: preview.players
         .filter((p) =>
-          `${p.name} ${p.id} ${p.team ?? ""}`
-            .toLowerCase()
-            .includes(q.trim().toLowerCase()),
+          exactOsuId === undefined
+            ? `${p.name} ${p.id} ${p.team ?? ""}`
+                .toLowerCase()
+                .includes(q.trim().toLowerCase())
+            : p.id === exactOsuId,
         )
         .map((p) =>
           publicPlayerSchema.parse({
@@ -498,6 +509,7 @@ async function readPublicPlayerDirectory(
   const result = await publicPlayersForEditions(
     publicPlayerFilters({ edition: slug, q }),
     [row.edition],
+    exactOsuId,
   );
   const aliases = await (
     await import("./player-identity")
@@ -610,8 +622,9 @@ export async function publicPlayerProfileModel(
   mode: ProfileMode,
 ) {
   const identity = parseOsuProfile(input, mode);
-  const { rows } = await publicPlayerDirectoryModel(slug);
-  const player = rows.find((candidate) => candidate.osuId === identity.osuId);
+  const {
+    rows: [player],
+  } = await publicPlayerDirectoryModel(slug, { osuId: identity.osuId });
   if (!player)
     throw new DeveloperApiError(
       404,
