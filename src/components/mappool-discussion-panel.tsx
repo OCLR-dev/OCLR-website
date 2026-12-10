@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { baseDifficulty, displayDifficulty } from "@/lib/difficulty-display";
 import { createUtcOffsetFormatter } from "@/lib/edition-time";
 import {
   formatBeatmapDuration,
@@ -18,8 +17,7 @@ import {
   type BeatmapMetadata,
 } from "@/lib/mappool-model";
 import {
-  candidateDifficultyConfigurations,
-  candidateFreeMods,
+  mappoolSlotDifficulties,
   commentLength,
   commentLimit,
   type CandidateCategory,
@@ -78,42 +76,6 @@ export function Stamp({ value }: { value: string | Date }) {
   );
 }
 
-function drawerMapDifficulties(
-  beatmapId: number,
-  category: CandidateCategory,
-  metadata: BeatmapMetadata,
-) {
-  const input = {
-    beatmapId,
-    category,
-    base: baseDifficulty(metadata),
-    ruleset: metadata.mode,
-    checksum: metadata.checksum,
-    attributes: metadata.attributes,
-    snapshot: metadata.difficultySnapshot,
-  };
-  const adjusted = candidateDifficultyConfigurations(category).length > 0;
-  const variants = (
-    category === "FM" ? candidateFreeMods : ([""] as const)
-  ).map((fm) => displayDifficulty(input, { adjusted, fm }));
-  const adjustedCombo = variants.find(
-    ({ attributes }) => attributes?.maxCombo != null,
-  )?.attributes?.maxCombo;
-  const baseCombo = metadata.maxCombo ?? null;
-  const sameCombo = variants[0].ruleset === "osu";
-  return {
-    variants,
-    maxCombo:
-      category === "FM"
-        ? (baseCombo ?? (sameCombo ? adjustedCombo : null))
-        : (adjustedCombo ?? (!adjusted || sameCombo ? baseCombo : null)),
-    freeModBase:
-      category === "FM"
-        ? displayDifficulty(input, { adjusted: false, fm: "" })
-        : undefined,
-  };
-}
-
 function DrawerMapStats({
   beatmapId,
   category,
@@ -124,11 +86,11 @@ function DrawerMapStats({
   metadata: BeatmapMetadata;
 }) {
   const tr = useAppTranslations();
-  const { variants, freeModBase, maxCombo } = drawerMapDifficulties(
+  const { variants, freeModBase, maxCombo } = mappoolSlotDifficulties({
     beatmapId,
     category,
     metadata,
-  );
+  });
   const [first] = variants;
   const timing = (freeModBase ?? first).values;
 

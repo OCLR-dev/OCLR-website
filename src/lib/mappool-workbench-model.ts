@@ -1,5 +1,13 @@
-import { categories, parseBeatmapId } from "./mappool-model";
-import { previewConfigurations } from "./difficulty-display";
+import {
+  categories,
+  parseBeatmapId,
+  type BeatmapMetadata,
+} from "./mappool-model";
+import {
+  baseDifficulty,
+  displayDifficulty,
+  previewConfigurations,
+} from "./difficulty-display";
 export const candidateCategories = ["unassigned", ...categories] as const;
 export type CandidateCategory = (typeof candidateCategories)[number];
 export const candidateFreeMods = ["HD", "HR"] as const;
@@ -7,6 +15,46 @@ export function candidateDifficultyConfigurations(category: CandidateCategory) {
   return category === "FM"
     ? candidateFreeMods
     : previewConfigurations(category);
+}
+export function mappoolSlotDifficulties({
+  beatmapId,
+  category,
+  metadata,
+}: {
+  beatmapId: number;
+  category: CandidateCategory;
+  metadata: BeatmapMetadata;
+}) {
+  const input = {
+    beatmapId,
+    category,
+    base: baseDifficulty(metadata),
+    ruleset: metadata.mode,
+    checksum: metadata.checksum,
+    attributes: metadata.attributes,
+    snapshot: metadata.difficultySnapshot,
+  };
+  const adjusted = candidateDifficultyConfigurations(category).length > 0;
+  const variants = (
+    category === "FM" ? candidateFreeMods : ([""] as const)
+  ).map((fm) => displayDifficulty(input, { adjusted, fm }));
+  const adjustedCombo = variants.find(
+    ({ attributes }) => attributes?.maxCombo != null,
+  )?.attributes?.maxCombo;
+  const baseCombo = metadata.maxCombo ?? null;
+  // Standard osu! HD, HR and DT leave the number of combo-bearing objects unchanged.
+  const sameCombo = variants[0].ruleset === "osu";
+  return {
+    variants,
+    maxCombo:
+      category === "FM"
+        ? (baseCombo ?? (sameCombo ? adjustedCombo : null))
+        : (adjustedCombo ?? (!adjusted || sameCombo ? baseCombo : null)),
+    freeModBase:
+      category === "FM"
+        ? displayDifficulty(input, { adjusted: false, fm: "" })
+        : undefined,
+  };
 }
 export const candidateBatchLimit = 50;
 export const candidateLimit = 500;
