@@ -7,11 +7,10 @@ import argparse
 import datetime as dt
 import json
 import math
-import posixpath
 import re
-import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
+
+from archive_xlsx import read_linked_sheets
 
 # Reviewed edit-to-original provenance; retained across worksheet regeneration.
 MAP_SUPPLEMENTS = json.loads((Path(__file__).resolve().parents[1] / 'src/data/archive-map-supplements.json').read_text())['s10']
@@ -24,32 +23,9 @@ parser.add_argument("output")
 parser.add_argument("--captured-on", required=True, type=dt.date.fromisoformat)
 parser.add_argument("--pool-conflicts", choices=["stages"], required=True, help="Organizer-approved independent stage worksheet priority")
 args = parser.parse_args()
-ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-rid = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
-with zipfile.ZipFile(args.source) as z:
-    strings = ["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml"))]
-    rels = {x.get("Id"): x.get("Target") for x in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
-    sheets = {}
-    allowed = {"Team", "Draft", "Schedule", "GroupScore", "Staff", "Stats", "Landing", "Mappools", "Group stage mappool"}
-    for sheet in ET.fromstring(z.read("xl/workbook.xml")).find("s:sheets", ns):
-        if sheet.get("name") not in allowed:
-            continue
-        path = posixpath.normpath("xl/" + rels[sheet.get(rid)])
-        root = ET.fromstring(z.read(path))
-        cells = {}
-        for c in root.findall(".//s:sheetData/s:row/s:c", ns):
-            raw = c.find("s:v", ns)
-            if raw is None:
-                continue
-            value = raw.text
-            if c.get("t") == "s" and value is not None:
-                value = strings[int(value)]
-            cells[c.get("r")] = {"v": value}
-        linkpath = posixpath.dirname(path) + "/_rels/" + posixpath.basename(path) + ".rels"
-        links = {x.get("Id"): x.get("Target") for x in ET.fromstring(z.read(linkpath))} if linkpath in z.namelist() else {}
-        for h in root.findall(".//s:hyperlink", ns):
-            cells.setdefault(h.get("ref"), {})["link"] = links.get(h.get(rid), h.get("location"))
-        sheets[sheet.get("name")] = cells
+allowed = {"Team", "Draft", "Schedule", "GroupScore", "Staff", "Stats", "Landing", "Mappools", "Group stage mappool"}
+sheets = read_linked_sheets(args.source, allowed, allow_empty_shared_value=True)
+
 
 def value(sheet, cell):
     v = sheets[sheet].get(cell, {}).get("v")

@@ -3,14 +3,17 @@
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("s6", ROOT / "scripts/prepare-s6-source.py")
 s6 = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(s6)
+with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+    spec.loader.exec_module(s6)
 
 
 class S6SourceSafety(unittest.TestCase):

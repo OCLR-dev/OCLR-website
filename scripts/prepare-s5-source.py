@@ -9,15 +9,19 @@ import collections
 import datetime as dt
 import hashlib
 import json
-import posixpath
 import re
 import unicodedata
-import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+from archive_xlsx import (
+    NS,
+    RELATIONSHIP_ID,
+    cached_cell_value,
+    workbook_sheets,
+    worksheet_link_targets,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 POOL_SHEETS = ["第一轮赛图", "二轮赛图数据", "季后赛R1图池", "Final 图池"]
 STATS_SHEETS = ["一轮赛图数据", "二轮赛图数据", "季后赛R1图池数据", "Final图池数据"]
@@ -42,12 +46,8 @@ def allowed(name, col, row):
 def read_source(path):
     sheets, links, inventory = {}, {}, []
     with zipfile.ZipFile(path) as z:
-        strings = ["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml"))]
-        rels = {x.get("Id"): x.get("Target") for x in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
-        for sh in ET.fromstring(z.read("xl/workbook.xml")).find("s:sheets", NS):
+        for sh, target, root, strings in workbook_sheets(z):
             name = sh.get("name")
-            target = posixpath.normpath("xl/" + rels[sh.get(RID)])
-            root = ET.fromstring(z.read(target))
             inventory.append({"name": name, "state": sh.get("state", "visible"), "declaredDimension": root.find("s:dimension", NS).get("ref")})
             cells = {}
             for cell in root.findall("s:sheetData/s:row/s:c", NS):
@@ -58,20 +58,19 @@ def read_source(path):
                 raw, formula = cell.find("s:v", NS), cell.find("s:f", NS)
                 if raw is None:
                     continue
-                value = strings[int(raw.text)] if cell.get("t") == "s" else raw.text
+                value = cached_cell_value(cell, raw, strings)
                 if value is None or not value.strip():
                     continue
                 cells[address] = {"value": value, "formula": formula.text if formula is not None else None}
             sheets[name] = cells
-            relpath = posixpath.dirname(target) + "/_rels/" + posixpath.basename(target) + ".rels"
-            targets = {x.get("Id"): x.get("Target") for x in ET.fromstring(z.read(relpath))} if relpath in z.namelist() else {}
+            targets = worksheet_link_targets(z, target)
             links[name] = {}
             for link in root.findall("s:hyperlinks/s:hyperlink", NS):
                 address = link.get("ref")
                 match = re.fullmatch(r"([A-Z]+)(\d+)", address)
                 if not match or not allowed(name, match[1], int(match[2])):
                     continue
-                url = targets.get(link.get(RID), "")
+                url = targets.get(link.get(RELATIONSHIP_ID), "")
                 if re.match(r"https://(?:osu\.ppy\.sh|old\.ppy\.sh|docs\.qq\.com)/", url):
                     links[name][address] = url
     return sheets, links, inventory

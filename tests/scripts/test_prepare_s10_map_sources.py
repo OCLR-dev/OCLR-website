@@ -1,6 +1,8 @@
 import ast
 import json
+import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -14,7 +16,8 @@ class S10SourceTests(unittest.TestCase):
                  isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in
                  ['MAP_SUPPLEMENTS', 'ORIGINAL_BEATMAP_IDS'] for t in node.targets)]
         namespace = {'__file__': str(path.resolve())}
-        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), namespace)
+        with patch.object(sys, "path", [str(path.resolve().parent), *sys.path]):
+            exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), namespace)
         package = json.loads(Path('docs/imports/s10-archive.json').read_text())
         supplements = json.loads(Path('src/data/archive-map-supplements.json').read_text())['s10']
         for entry in supplements:
