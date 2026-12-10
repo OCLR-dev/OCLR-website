@@ -1,4 +1,3 @@
-import React from "react";
 import { expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { english } from "../../src/i18n/translate";

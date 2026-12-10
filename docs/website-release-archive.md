@@ -55,7 +55,7 @@ installation or build.
 
 The largest tracked files are S11 source PNGs at 17.1, 16.0, 15.2 and 11.7 MiB
 under `output/imagegen/`. The app serves the derivative WebP files in
-`public/`, including the [S11 key visual](../src/components/event-artwork.tsx).
+`public/`, including the [enhanced S11 key visual](../public/oclr-s11-key-visual-enhanced-3840.webp).
 The largest published asset is `public/branding/home-s11/liru-refined-v2.svg`
 at 5.0 MiB. Its identical offline copy remains in
 `design/home-visual/layer-studio/assets/`. Both copies remain tracked.

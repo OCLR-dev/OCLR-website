@@ -269,7 +269,6 @@ export function MatchDetailsView({
   slug,
   teams,
   timeZone,
-  historical = false,
   mpRecordOnly = false,
   excludedPlayerIds = [],
   ratingContent,
@@ -279,7 +278,6 @@ export function MatchDetailsView({
   slug: string;
   teams: { id: string; name: string; exhibition?: boolean }[];
   timeZone: string;
-  historical?: boolean;
   mpRecordOnly?: boolean;
   excludedPlayerIds?: number[];
   ratingContent?: ReactNode;

@@ -590,32 +590,6 @@ html:is(
 .event-intro .actions {
   margin-top: 1.75rem;
 }
-.event-artwork {
-  min-width: 0;
-  background: var(--site-border);
-}
-.event-artwork picture {
-  display: contents;
-}
-.event-artwork img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 65% center;
-}
-.event-artwork-fallback {
-  display: grid;
-  place-content: center;
-  min-height: 280px;
-  padding: 2rem;
-  color: var(--site-accent);
-  text-align: center;
-}
-.event-artwork-fallback span {
-  font-size: 4rem;
-  font-weight: 900;
-}
 .event-milestones {
   display: flex;
   gap: 0.65rem;
@@ -680,10 +654,6 @@ html:is(
   }
 }
 @media (max-width: 760px) {
-  .event-artwork img {
-    height: auto;
-    object-fit: contain;
-  }
   .event-intro h1 {
     max-width: none;
   }
@@ -3859,20 +3829,6 @@ html[data-theme="dark"] .brand .oclr-wordmark {
   min-height: 0;
   background: var(--site-surface);
 }
-.season-hero-aside .event-artwork {
-  position: absolute;
-  inset: 0;
-  background: transparent;
-}
-.season-hero-aside .event-artwork img {
-  height: 100%;
-  object-fit: cover;
-  object-position: 35% 35%;
-}
-.season-hero-aside .event-artwork-fallback {
-  height: 100%;
-  min-height: 0;
-}
 .season-countdown {
   margin-top: 2rem;
   padding-top: 1.5rem;
@@ -4115,17 +4071,6 @@ html[data-theme="dark"] .brand .oclr-wordmark {
   .public-tournament .season-overview-hero.has-artwork {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
-  }
-  .season-hero-aside .event-artwork {
-    position: static;
-  }
-  .season-hero-aside .event-artwork img {
-    height: auto;
-    object-fit: contain;
-  }
-  .season-hero-aside .event-artwork-fallback {
-    height: auto;
-    min-height: 16rem;
   }
 }
 @media (max-width: 760px) {

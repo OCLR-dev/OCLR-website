@@ -98,14 +98,13 @@ function render(children: React.ReactNode) {
   );
 }
 
-function match(data: ReturnType<typeof details> | null, historical = false) {
+function match(data: ReturnType<typeof details> | null) {
   return render(
     <MatchDetailsView
       details={data}
       slug="s7"
       teams={statisticsArchive.teams}
       timeZone="UTC"
-      historical={historical}
     />,
   );
 }
@@ -195,36 +194,35 @@ describe("match-page presentation", () => {
     expect(html).not.toContain("Referee-recorded map outcomes");
   });
 
-  for (const historical of [false, true])
-    it(`keeps scores and rating without generic policy or source metadata (${historical ? "historical" : "ordinary"})`, () => {
-      const data = details();
-      const html = match(data, historical);
-      expect(html).toContain(`>Game #1 ${data.games[0].gameId}</span>`);
-      expect(html).not.toContain("/tournaments/s7/mappools?pool=final#map-NM1");
-      expect(html).toContain(">Score</th>");
-      expect(html).toContain("Accuracy");
-      expect(html).toMatch(/300<\/span>[\s\S]*?100<\/span>[\s\S]*?50<\/span>/);
-      expect(html).toContain("MRA");
-      expect(html).toContain(fixedDecimal(data.rating!.players[0].mra));
-      expect(html).toContain("/players/");
-      expect(html).not.toContain("/tournaments/s7/players/");
-      for (const text of [
-        "Failed-score policy",
-        "MRA v4 combines",
-        "Calculation sources",
-        "public-source-fingerprint",
-        data.rating!.policy,
-        "Published source version",
-        "Scope: this fixture only",
-        "Technical adjudication; recorded series score",
-        "Team mapping adjusted",
-        "Player data incomplete",
-        "Failed scores counted as 0",
-      ])
-        expect(html).not.toContain(text);
-      expect(html).not.toContain("<h2>");
-      expect(html).not.toContain("scored games ·");
-    });
+  it("keeps scores and rating without generic policy or source metadata", () => {
+    const data = details();
+    const html = match(data);
+    expect(html).toContain(`>Game #1 ${data.games[0].gameId}</span>`);
+    expect(html).not.toContain("/tournaments/s7/mappools?pool=final#map-NM1");
+    expect(html).toContain(">Score</th>");
+    expect(html).toContain("Accuracy");
+    expect(html).toMatch(/300<\/span>[\s\S]*?100<\/span>[\s\S]*?50<\/span>/);
+    expect(html).toContain("MRA");
+    expect(html).toContain(fixedDecimal(data.rating!.players[0].mra));
+    expect(html).toContain("/players/");
+    expect(html).not.toContain("/tournaments/s7/players/");
+    for (const text of [
+      "Failed-score policy",
+      "MRA v4 combines",
+      "Calculation sources",
+      "public-source-fingerprint",
+      data.rating!.policy,
+      "Published source version",
+      "Scope: this fixture only",
+      "Technical adjudication; recorded series score",
+      "Team mapping adjusted",
+      "Player data incomplete",
+      "Failed scores counted as 0",
+    ])
+      expect(html).not.toContain(text);
+    expect(html).not.toContain("<h2>");
+    expect(html).not.toContain("scored games ·");
+  });
 
   it("lists team bans beside the scoreboard heading in the timeline badge style", () => {
     const data = details();
@@ -738,7 +736,7 @@ describe("match-page presentation", () => {
     expect(modCategoryFromLabel("NF")).toBeUndefined();
 
     const data = details();
-    const html = match(data, true);
+    const html = match(data);
     expect(html).toContain('aria-label="Played maps timeline"');
     expect(html).toContain('data-mod="NM"');
     expect(html).toContain('id="section-match-rating"');

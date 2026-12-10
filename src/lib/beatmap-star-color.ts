@@ -112,11 +112,6 @@ export function reviewRatingPalette(value: number | null | undefined) {
   };
 }
 
-/** Light-theme review rating colour for a 1–5 review score. */
-export function reviewRatingColor(value: number | null | undefined) {
-  return reviewRatingPalette(value).light;
-}
-
 /** CSS custom properties exposing the dual-theme review rating colour pair. */
 export function reviewRatingVars(value: number | null | undefined) {
   const { light, dark } = reviewRatingPalette(value);
