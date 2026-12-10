@@ -73,23 +73,37 @@ test.describe("derived public content", () => {
       );
       await expectWorkflowFits(page);
       await page.goto("/docs/news");
+      await expect(
+        page.locator(
+          'link[rel="stylesheet"][href="/appearance-styles/pages.css"]',
+        ),
+      ).toHaveCount(0);
+      await expect(page.locator(".news-list article").first()).toHaveCSS(
+        "display",
+        "grid",
+      );
       await expect(page.locator(".news-list")).not.toContainText(/[→↗]/);
       await expect(page.locator(".news-list")).toContainText("(UTC+8)");
       await expect(page.locator(".news-list")).not.toContainText("Asia/Taipei");
       await expectWorkflowFits(page);
-      await page
-        .getByRole("link", {
-          name: "Scheduled: Captain draft — Synthetic Season 12",
-          exact: true,
-        })
-        .click();
+      const scheduledDraft = page.getByRole("link", {
+        name: "Scheduled: Captain draft — Synthetic Season 12",
+        exact: true,
+      });
+      await scheduledDraft.click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         "Scheduled: Captain draft — Synthetic Season 12",
       );
       await expect(page.locator(".page-heading .eyebrow")).toContainText(
         "Scheduled for",
       );
-      await expect(page.getByText(/plan, not confirmation/)).toBeVisible();
+      await expect(page.getByText(/Captain draft is scheduled for/)).toBeVisible();
+      await page.locator('a.context-link[href="/docs/news"]').click();
+      await expect(page.locator(".news-list article").first()).toHaveCSS(
+        "display",
+        "grid",
+      );
+      await scheduledDraft.click();
       await page
         .getByRole("link", { name: "View Synthetic Season 12", exact: true })
         .click();
@@ -101,7 +115,9 @@ test.describe("derived public content", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         "Scheduled: Past planned final — Synthetic Season 12",
       );
-      await expect(page.getByText(/plan, not confirmation/)).toBeVisible();
+      await expect(
+        page.getByText(/Past planned final is scheduled for/),
+      ).toBeVisible();
       const privateSlug = projectPublicNews(
         [
           {

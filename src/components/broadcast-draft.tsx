@@ -425,7 +425,10 @@ export function BroadcastDraft({
       : showClosing || closeDirectly || closingAction === "curtain" || !board
         ? undefined
         : board !== old || !scene.current || sceneLocale.current !== locale
-          ? captureBroadcastScene(overlay)
+          ? captureBroadcastScene(
+              overlay,
+              sameSession ? scene.current : undefined,
+            )
           : scene.current;
     const beginCurtain = () => {
       closingScene.current = captureClosingScene(overlay);

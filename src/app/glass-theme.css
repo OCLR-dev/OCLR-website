@@ -10,7 +10,8 @@
  * the board; the sticky header was also checked over black and white content.
  * Translucency is enabled only with backdrop-filter support; otherwise, and for
  * prefers-reduced-transparency, every pane falls back to a solid surface.
- * Blur is reserved for sticky navigation, the board and the footer. Scoped to
+ * Narrow screens frost the board with a soft colour field and reserve live
+ * blur for the smaller bars. Scoped to
  * ordinary pages: OBS output has no .themed-site. System fonts.
  */
 html[data-appearance="glassmorphism"]:not(:has(.broadcast-site)),
@@ -83,6 +84,8 @@ html[data-appearance="glassmorphism"] .themed-site {
   --glass-mat: #ffffff4d;
   --glass-blur: blur(36px) saturate(160%);
   --glass-bar-blur: blur(24px) saturate(160%);
+  --glass-sphere-fade-start: 93%;
+  --glass-sphere-fade-end: 95%;
   --glass-primary-edge: #c01f68;
   --glass-board-shadow:
     inset 0 1px 0 var(--glass-rim-top), inset 1px 0 0 #ffffff66,
@@ -108,19 +111,39 @@ html[data-appearance="glassmorphism"] .themed-site {
   --glass-spheres:
     radial-gradient(circle closest-side at 34% 30%, #ffffffd9, #fff0 60%)
       right -90px top 150px / 260px 260px no-repeat,
-    radial-gradient(circle closest-side, #ffc4e0, #ff5fa8 93%, #ff5fa800 95%)
+    radial-gradient(
+        circle closest-side,
+        #ffc4e0,
+        #ff5fa8 var(--glass-sphere-fade-start),
+        #ff5fa800 var(--glass-sphere-fade-end)
+      )
       right -90px top 150px / 260px 260px no-repeat,
     radial-gradient(circle closest-side at 34% 30%, #ffffffd9, #fff0 60%)
       left -84px top 56% / 200px 200px no-repeat,
-    radial-gradient(circle closest-side, #c9ecff, #2fb8ff 93%, #2fb8ff00 95%)
+    radial-gradient(
+        circle closest-side,
+        #c9ecff,
+        #2fb8ff var(--glass-sphere-fade-start),
+        #2fb8ff00 var(--glass-sphere-fade-end)
+      )
       left -84px top 56% / 200px 200px no-repeat,
     radial-gradient(circle closest-side at 34% 30%, #ffffffd9, #fff0 60%) right
       30% bottom -70px / 180px 180px no-repeat,
-    radial-gradient(circle closest-side, #ffe2c8, #ff9a4d 93%, #ff9a4d00 95%)
+    radial-gradient(
+        circle closest-side,
+        #ffe2c8,
+        #ff9a4d var(--glass-sphere-fade-start),
+        #ff9a4d00 var(--glass-sphere-fade-end)
+      )
       right 30% bottom -70px / 180px 180px no-repeat,
     radial-gradient(circle closest-side at 34% 30%, #ffffffd9, #fff0 60%) left
       22% top 34px / 120px 120px no-repeat,
-    radial-gradient(circle closest-side, #ddd2ff, #8a63ff 93%, #8a63ff00 95%)
+    radial-gradient(
+        circle closest-side,
+        #ddd2ff,
+        #8a63ff var(--glass-sphere-fade-start),
+        #8a63ff00 var(--glass-sphere-fade-end)
+      )
       left 22% top 34px / 120px 120px no-repeat;
   /* Rounded corners shared by the board (32px), tiles (20px) and controls. */
   --glass-board-radius: 32px;
@@ -198,13 +221,33 @@ html[data-appearance="glassmorphism"][data-theme="dark"] .themed-site {
     linear-gradient(135deg, #1a1030, #120d22 45%, #0d1630);
   /* Dark spheres shade towards black so light text keeps its contrast. */
   --glass-spheres:
-    radial-gradient(circle closest-side, #ff3d8f, #8a1550 93%, #8a155000 95%)
+    radial-gradient(
+        circle closest-side,
+        #ff3d8f,
+        #8a1550 var(--glass-sphere-fade-start),
+        #8a155000 var(--glass-sphere-fade-end)
+      )
       right -90px top 150px / 260px 260px no-repeat,
-    radial-gradient(circle closest-side, #1fa8ff, #0b4a86 93%, #0b4a8600 95%)
+    radial-gradient(
+        circle closest-side,
+        #1fa8ff,
+        #0b4a86 var(--glass-sphere-fade-start),
+        #0b4a8600 var(--glass-sphere-fade-end)
+      )
       left -84px top 56% / 200px 200px no-repeat,
-    radial-gradient(circle closest-side, #ff8a3d, #8a3a10 93%, #8a3a1000 95%)
+    radial-gradient(
+        circle closest-side,
+        #ff8a3d,
+        #8a3a10 var(--glass-sphere-fade-start),
+        #8a3a1000 var(--glass-sphere-fade-end)
+      )
       right 30% bottom -70px / 180px 180px no-repeat,
-    radial-gradient(circle closest-side, #7b4dff, #33197f 93%, #33197f00 95%)
+    radial-gradient(
+        circle closest-side,
+        #7b4dff,
+        #33197f var(--glass-sphere-fade-start),
+        #33197f00 var(--glass-sphere-fade-end)
+      )
       left 22% top 34px / 120px 120px no-repeat;
   color-scheme: dark;
 }
@@ -762,6 +805,16 @@ html[data-appearance="glassmorphism"] .themed-site progress::-moz-progress-bar {
     :is(.site-header, .event-context, .site-footer) {
     -webkit-backdrop-filter: var(--glass-bar-blur);
     backdrop-filter: var(--glass-bar-blur);
+  }
+  @media (max-width: 640px) {
+    html[data-appearance="glassmorphism"] .themed-site {
+      --glass-blur: none;
+      --glass-sphere-fade-start: 54%;
+      --glass-sphere-fade-end: 100%;
+    }
+    html[data-appearance="glassmorphism"] .themed-site > main {
+      isolation: isolate;
+    }
   }
 }
 

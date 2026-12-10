@@ -1,4 +1,5 @@
 import "../../src/app/globals.css";
+import "../../src/app/docs/news/news-list.css";
 import "../../src/app/public-tournament.css";
 import "../../src/app/workspace.css";
 import "../../src/app/pastel-theme.css";
