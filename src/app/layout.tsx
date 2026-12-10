@@ -214,7 +214,9 @@ async function RootLayoutContent({
         />
       </head>
       <body>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider
+          messages={locale === "en" ? { ui: {} } : undefined}
+        >
           <AppearanceProvider
             siteDefault={defaultAppearance}
             scopes={scopes}

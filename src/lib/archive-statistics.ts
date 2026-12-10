@@ -9,7 +9,7 @@ import {
   syncArchiveRelations,
 } from "./archive-relation-writes";
 import {
-  readStatisticsArchive,
+  readStatisticsEdition,
   readStatisticsSources,
 } from "./archive-statistics-data";
 import { readHistoricalStatistics } from "./archive-relations";
@@ -323,7 +323,7 @@ export async function statisticsCommand(
       c.excludedScores.some((e) => e.reason === "non-participant"))
   )
     await assertCapability(actor, "approve_results", slug);
-  const archive = await readStatisticsArchive(slug);
+  const { archive } = await readStatisticsEdition(slug);
   const key = statisticsArchiveKey(archive);
   const fixture = statisticsFixtures(archive).find((m) =>
     c.action === "importOffline"
@@ -424,7 +424,7 @@ export async function statisticsCommand(
         c.excludedScores.some((e) => e.reason === "non-participant"))
     )
       await assertCapability(actor, "approve_results", slug, tx);
-    const currentArchive = await readStatisticsArchive(slug, tx);
+    const { archive: currentArchive } = await readStatisticsEdition(slug, tx);
     if (statisticsArchiveKey(currentArchive) !== key)
       throw new HttpError(409, "Archive changed. Reload before retrying.");
     const rows = await readStatisticsSources(slug, tx);

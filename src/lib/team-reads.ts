@@ -9,11 +9,12 @@ import {
   userProfileCache,
   users,
 } from "@/db/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { User } from "./auth/sessions";
 import { assertReadCapability } from "./auth/staff";
 import { captainAppointment } from "./captain-reads";
-import { getEdition, getPublicEdition } from "./content";
+import { getEdition } from "./content";
 import { remoteMode } from "./data-source";
 import { teamsInPickOrder } from "./draft-order";
 import { releasedDraftData } from "./draft-reads";
@@ -26,6 +27,7 @@ import {
 import type { ExplicitReadData } from "./explicit-read-contracts";
 import { assertRemoteSubject, frontendResource } from "./frontend-resource";
 import { HttpError } from "./http-error";
+import { readTournament } from "./tournament-reads";
 
 type PublishedTeams = ExplicitReadData<"publishedTeams">;
 type StaffTeams = ExplicitReadData<"staffTeams">;
@@ -163,7 +165,7 @@ export async function ownTeam(userId: number, slug: string): Promise<OwnTeam> {
   return readOnlyData(() => databaseOwnTeam(userId, slug));
 }
 
-async function orderedPublishedTeamIdentities(slug: string) {
+async function orderedPublishedTeamIdentities(slug: string, teamId?: string) {
   const rows = await db()
     .select({
       id: teams.id,
@@ -186,6 +188,7 @@ async function orderedPublishedTeamIdentities(slug: string) {
     .where(
       and(
         eq(teams.editionSlug, slug),
+        teamId === undefined ? undefined : eq(teams.id, teamId),
         eq(teams.identityPublished, true),
         eq(captains.published, true),
         isNull(teams.archivedAt),
@@ -207,65 +210,95 @@ async function orderedPublishedTeamIdentities(slug: string) {
   return teamsInPickOrder(rows, order, (team) => team.id);
 }
 
-async function databasePublishedTeams(slug: string): Promise<PublishedTeams> {
-  if (!(await getPublicEdition(slug)) || !process.env.DATABASE_URL) return [];
+async function databasePublishedTeams(
+  slug: string,
+  teamId?: string,
+): Promise<PublishedTeams> {
+  if (!process.env.DATABASE_URL) return [];
   return readOnlyData(async () => {
     const tx = db();
-    const rows = await orderedPublishedTeamIdentities(slug);
-    const published: PublishedTeams = [];
-    for (const team of rows) {
-      const members =
-        team.finalizedAt && team.rosterPublished
-          ? await tx
-              .select({
-                osuId: memberships.userId,
-                username: users.username,
-                countryCode: sql<
-                  string | null
-                >`${userProfileCache.profile}->>'countryCode'`,
-                countryName: sql<
-                  string | null
-                >`${userProfileCache.profile}->>'countryName'`,
-              })
-              .from(memberships)
-              .innerJoin(users, eq(users.osuId, memberships.userId))
-              .leftJoin(
-                userProfileCache,
-                and(
-                  eq(userProfileCache.osuId, memberships.userId),
-                  eq(userProfileCache.mode, "osu"),
-                  sql`${userProfileCache.errorStatus} IS DISTINCT FROM 404`,
-                ),
+    if (!(await readTournament(slug, tx, true))) return [];
+    const rows = await orderedPublishedTeamIdentities(slug, teamId);
+    const releasedIds = rows
+      .filter((team) => team.finalizedAt && team.rosterPublished)
+      .map((team) => team.id);
+    const members = releasedIds.length
+      ? await tx
+          .select({
+            teamId: memberships.teamId,
+            osuId: memberships.userId,
+            username: users.username,
+            countryCode: sql<
+              string | null
+            >`${userProfileCache.profile}->>'countryCode'`,
+            countryName: sql<
+              string | null
+            >`${userProfileCache.profile}->>'countryName'`,
+          })
+          .from(memberships)
+          .innerJoin(users, eq(users.osuId, memberships.userId))
+          .leftJoin(
+            userProfileCache,
+            and(
+              eq(userProfileCache.osuId, memberships.userId),
+              eq(userProfileCache.mode, "osu"),
+              sql`${userProfileCache.errorStatus} IS DISTINCT FROM 404`,
+            ),
+          )
+          .where(
+            and(
+              inArray(memberships.teamId, releasedIds),
+              isNull(memberships.leftAt),
+            ),
+          )
+          .orderBy(memberships.joinedAt)
+      : [];
+    const coaches = releasedIds.length
+      ? await tx
+          .select({
+            teamId: teamCoaches.teamId,
+            osuId: users.osuId,
+            username: users.username,
+          })
+          .from(teamCoaches)
+          .innerJoin(users, eq(users.osuId, teamCoaches.userId))
+          .where(inArray(teamCoaches.teamId, releasedIds))
+          .orderBy(users.username)
+      : [];
+    const membersByTeam = Object.groupBy(members, (member) => member.teamId);
+    const coachesByTeam = Object.groupBy(coaches, (coach) => coach.teamId);
+    return rows.map(
+      ({
+        id,
+        name,
+        avatarKey,
+        captainId,
+        captainName,
+        finalizedAt,
+        rosterPublished,
+      }) => ({
+        id,
+        name,
+        avatarKey,
+        captainId,
+        captainName,
+        finalized: Boolean(finalizedAt),
+        members:
+          finalizedAt && rosterPublished
+            ? (membersByTeam[id] ?? []).map(
+                ({ osuId, username, countryCode, countryName }) => ({
+                  osuId,
+                  username,
+                  countryCode,
+                  countryName,
+                }),
               )
-              .where(
-                and(
-                  eq(memberships.teamId, team.id),
-                  isNull(memberships.leftAt),
-                ),
-              )
-              .orderBy(memberships.joinedAt)
-          : null;
-      const coaches =
-        team.finalizedAt && team.rosterPublished
-          ? await tx
-              .select({ osuId: users.osuId, username: users.username })
-              .from(teamCoaches)
-              .innerJoin(users, eq(users.osuId, teamCoaches.userId))
-              .where(eq(teamCoaches.teamId, team.id))
-              .orderBy(users.username)
-          : [];
-      published.push({
-        coaches,
-        id: team.id,
-        name: team.name,
-        avatarKey: team.avatarKey,
-        captainId: team.captainId,
-        captainName: team.captainName,
-        finalized: Boolean(team.finalizedAt),
-        members,
-      });
-    }
-    return published;
+            : null,
+        coaches: (coachesByTeam[id] ?? []).map(
+          ({ osuId, username }) => ({ osuId, username }),
+        ),
+      }),
+    );
   });
 }
 export async function publishedTeams(slug: string): Promise<PublishedTeams> {
@@ -273,4 +306,13 @@ export async function publishedTeams(slug: string): Promise<PublishedTeams> {
     return frontendResource<PublishedTeams>("publishedTeams", { slug });
   }
   return databasePublishedTeams(slug);
+}
+
+export async function publishedTeam(slug: string, teamId: string) {
+  if (remoteMode())
+    return (await publishedTeams(slug)).find((team) => team.id === teamId);
+  if (!z.guid().safeParse(teamId).success) return undefined;
+  return (await databasePublishedTeams(slug, teamId)).find(
+    (team) => team.id === teamId,
+  );
 }

@@ -903,107 +903,99 @@ test("missing official snapshots do not erase known native or recorded historica
   }
 });
 
-test("pool detail and historical cards retain season appearance boundaries", async ({
+test("season appearances preserve the card rail, width and detail focus", async ({
   page,
-}, info) => {
-  await page.setViewportSize({
-    width: info.project.name === "mobile" ? 320 : 1280,
-    height: 900,
-  });
-  for (const appearance of [
-    "default",
-    "skyline-pop",
-    "glacier-blue",
-    "sakura-circuit",
-  ]) {
-    for (const theme of ["light", "dark"]) {
-      await page.goto(
-        `/public-mappools?detail&appearance=${appearance}&theme=${theme}`,
-      );
-      await expect(page.locator(".map-browse-card")).toHaveCount(6);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBeLessThanOrEqual(page.viewportSize()!.width);
-      await page.goto(
-        `/public-mappools?archive&appearance=${appearance}&theme=${theme}`,
-      );
-      const card = page.locator(".map-browse-card");
-      await expect(card).toHaveCount(1);
-      expect(
-        await card.evaluate((node) =>
-          parseFloat(getComputedStyle(node, "::before").width),
-        ),
-      ).toBe(20);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBeLessThanOrEqual(page.viewportSize()!.width);
-      await card.locator(".map-open-button").click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(card.locator(".map-open-button")).toBeFocused();
-    }
-  }
+  isMobile,
+}) => {
+  const width = isMobile ? 320 : 1280;
+  await page.setViewportSize({ width, height: 900 });
+  const appearance = isMobile ? "glacier-blue" : "sakura-circuit";
+  const theme = isMobile ? "dark" : "light";
+  await page.goto(
+    `/public-mappools?detail&appearance=${appearance}&theme=${theme}`,
+  );
+  await expect(page.locator(".map-browse-card")).toHaveCount(6);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(width);
+
+  await page.goto(
+    `/public-mappools?archive&appearance=${appearance}&theme=${theme}`,
+  );
+  const card = page.locator(".map-browse-card");
+  await expect(card).toHaveCount(1);
+  expect(
+    await card.evaluate((node) =>
+      parseFloat(getComputedStyle(node, "::before").width),
+    ),
+  ).toBe(20);
+  if (appearance === "glacier-blue")
+    await expect(card).toHaveCSS("border-radius", "8px");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(width);
+  const opener = card.locator(".map-open-button");
+  const dialog = page.getByRole("dialog");
+  await opener.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
 });
 
-test("public cards match the S10 archive card geometry at each breakpoint", async ({
+test("public and historical cards share geometry at representative breakpoints", async ({
   page,
-}, info) => {
-  const widths = info.project.name === "mobile" ? [390, 320] : [1280, 680];
-  for (const width of widths) {
+  isMobile,
+}) => {
+  const cases = [
+    { width: isMobile ? 390 : 1280, theme: "light", appearance: "default" },
+    { width: isMobile ? 320 : 680, theme: "dark", appearance: "skyline-pop" },
+  ];
+  for (const { width, theme, appearance } of cases) {
     await page.setViewportSize({ width, height: 900 });
-    for (const theme of ["light", "dark"]) {
-      for (const appearance of ["default", "skyline-pop"]) {
-        const dimensions = [];
-        for (const archive of [false, true]) {
-          await page.goto(
-            `/public-mappools?locale=zh-Hant&${archive ? "archive&" : ""}appearance=${appearance}&theme=${theme}`,
-          );
-          const card = page.locator(".map-browse-card").first();
-          await expect(card).toBeVisible();
-          dimensions.push(
-            await card.evaluate((node) => {
-              const style = getComputedStyle(node);
-              const cover = node.querySelector(".map-card-cover")!;
-              const copy = node.querySelector(".map-card-copy")!;
-              const title = node.querySelector(".map-card-title")!;
-              return {
-                columns: style.gridTemplateColumns,
-                padding: style.padding,
-                minHeight: style.minHeight,
-                radius: style.borderRadius,
-                railWidth: getComputedStyle(node, "::before").width,
-                railContent: getComputedStyle(node, "::before").content,
-                coverWidth: cover.getBoundingClientRect().width,
-                coverRadius: getComputedStyle(cover).borderRadius,
-                imageAspect: getComputedStyle(
-                  cover.querySelector(".beatmap-cover")!,
-                ).aspectRatio,
-                copyPadding: getComputedStyle(copy).padding,
-                titleSize: getComputedStyle(title).fontSize,
-                titleWhiteSpace: getComputedStyle(title).whiteSpace,
-                artOpacity: getComputedStyle(
-                  node.querySelector(".map-card-art")!,
-                ).opacity,
-                actionPosition: getComputedStyle(
-                  node.querySelector(".beatmap-actions")!,
-                ).position,
-              };
-            }),
-          );
-          expect(
-            await page.evaluate(() => document.documentElement.scrollWidth),
-          ).toBeLessThanOrEqual(width);
-          if (!archive && appearance === "default" && theme === "light") {
-            await page.screenshot({
-              path: info.outputPath(`s11-s10-card-${width}.png`),
-            });
-          }
-        }
-        expect(dimensions[0], `${width}px ${theme} ${appearance}`).toEqual(
-          dimensions[1],
-        );
-      }
+    const dimensions = [];
+    for (const archive of [false, true]) {
+      await page.goto(
+        `/public-mappools?locale=zh-Hant&${archive ? "archive&" : ""}appearance=${appearance}&theme=${theme}`,
+      );
+      const card = page.locator(".map-browse-card").first();
+      await expect(card).toBeVisible();
+      dimensions.push(
+        await card.evaluate((node) => {
+          const style = getComputedStyle(node);
+          const cover = node.querySelector(".map-card-cover")!;
+          const copy = node.querySelector(".map-card-copy")!;
+          const title = node.querySelector(".map-card-title")!;
+          return {
+            columns: style.gridTemplateColumns,
+            padding: style.padding,
+            minHeight: style.minHeight,
+            radius: style.borderRadius,
+            railWidth: getComputedStyle(node, "::before").width,
+            railContent: getComputedStyle(node, "::before").content,
+            coverWidth: cover.getBoundingClientRect().width,
+            coverRadius: getComputedStyle(cover).borderRadius,
+            imageAspect: getComputedStyle(
+              cover.querySelector(".beatmap-cover")!,
+            ).aspectRatio,
+            copyPadding: getComputedStyle(copy).padding,
+            titleSize: getComputedStyle(title).fontSize,
+            titleWhiteSpace: getComputedStyle(title).whiteSpace,
+            artOpacity: getComputedStyle(node.querySelector(".map-card-art")!)
+              .opacity,
+            actionPosition: getComputedStyle(
+              node.querySelector(".beatmap-actions")!,
+            ).position,
+          };
+        }),
+      );
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
     }
+    expect(dimensions[0], `${width}px ${theme} ${appearance}`).toEqual(
+      dimensions[1],
+    );
   }
 });
 

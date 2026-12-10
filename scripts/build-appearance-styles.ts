@@ -7,17 +7,21 @@ import { transform } from "esbuild";
 import { appearanceStyleSources } from "../src/lib/appearance-styles";
 const output = new URL("../public/appearance-styles/", import.meta.url);
 await mkdir(output, { recursive: true });
-for (const [appearance, source] of Object.entries(appearanceStyleSources)) {
-  const css = await readFile(
-    new URL(`../src/app/${source}-theme.css`, import.meta.url),
-    "utf8",
-  );
+async function writeStylesheet(name: string, css: string) {
   const { code } = await transform(css, {
     loader: "css",
     minify: true,
     legalComments: "none",
   });
-  await writeFile(new URL(`${appearance}.css`, output), code);
+  await writeFile(new URL(`${name}.css`, output), code);
+}
+
+for (const [appearance, source] of Object.entries(appearanceStyleSources)) {
+  const css = await readFile(
+    new URL(`../src/app/${source}-theme.css`, import.meta.url),
+    "utf8",
+  );
+  await writeStylesheet(appearance, css);
 }
 
 // Keep the homepage shell small while deriving its class inventory from the
@@ -73,7 +77,6 @@ for (const name of [
   "globals",
   "public-tournament",
   "workspace",
-  "archive-counts",
   "header-mobile",
 ]) {
   const original = postcss.parse(
@@ -116,9 +119,11 @@ await writeFile(
   new URL("../src/app/shell.generated.css", import.meta.url),
   shell,
 );
-const pageStyles = await transform(pages, {
-  loader: "css",
-  minify: true,
-  legalComments: "none",
-});
-await writeFile(new URL("pages.css", output), pageStyles.code);
+await writeStylesheet("pages", pages);
+await writeStylesheet(
+  "archive-overview",
+  await readFile(
+    new URL("../src/app/archive-counts.css", import.meta.url),
+    "utf8",
+  ),
+);

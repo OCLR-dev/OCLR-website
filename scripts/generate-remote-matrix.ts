@@ -42,6 +42,7 @@ for (const [fn, id] of Object.entries({
   privacyContact: "getPublicSite",
   publicNews: "publicNewsModel",
   publicNewsItem: "publicNewsModel",
+  publishedTeam: "publishedTeams",
 }))
   known.set(fn, id);
 const componentOps: Record<string, string[]> = {
@@ -462,7 +463,10 @@ const rows = files.map((file) => {
     operations.add("publicEnrollment");
     operations.add("publicEnrollmentState");
   }
-  if (file.includes("/captains/page")) operations.add("captainIdentities");
+  if (file.includes("/captains/page")) {
+    operations.add("captainIdentities");
+    operations.add("captainSetup");
+  }
   const desktopLiveOnly =
     /\/desktop\/|\/api\/referee\/v1\/|\/referee\/irc\/route\.ts$|\/components\/(?:desktop-sessions|referee-irc)\.tsx$/.test(
       file,

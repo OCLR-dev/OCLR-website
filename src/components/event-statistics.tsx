@@ -42,6 +42,10 @@ import { PlayerRatingsTable } from "./player-ratings-table";
 import cardStyles from "./match-ratings.module.css";
 import styles from "./event-statistics.module.css";
 export type { SeriesProfile };
+type EventStatisticsCoverage = Pick<
+  PublicArchiveStatistics,
+  "slug" | "fixtures" | "poolFixtures" | "stages" | "teams"
+>;
 const views = [
   { id: "performance", label: "Performance scores", sort: "Average score" },
   { id: "mappools", label: "Mappool statistics", sort: "Map" },
@@ -74,7 +78,7 @@ export function EventStatistics({
   archive = false,
 }: {
   scores: EventScore[];
-  coverage?: PublicArchiveStatistics;
+  coverage?: EventStatisticsCoverage;
   matchReferences?: [string, string][];
   series?: SeasonSeries | null;
   profiles?: Record<number, SeriesProfile>;

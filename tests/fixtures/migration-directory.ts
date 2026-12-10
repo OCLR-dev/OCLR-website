@@ -1,6 +1,6 @@
 import {
   copyFileSync,
-  cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-type MigrationJournalEntry = { idx: number; tag: string };
+type MigrationJournalEntry = { idx: number; tag: string; when: number };
 type MigrationJournal = { entries: MigrationJournalEntry[] };
 
 export function createTemporaryMigrationDirectory(prefix: string) {
@@ -33,14 +33,13 @@ export function writeMigrationJournal(
 
 export function copyMigrationDirectory(
   folder: string,
-  keepEntry?: (entry: MigrationJournalEntry) => boolean,
+  keepEntry: (entry: MigrationJournalEntry) => boolean,
 ) {
-  cpSync("drizzle", folder, { recursive: true });
-  if (keepEntry) {
-    const journal = readMigrationJournal(folder);
-    journal.entries = journal.entries.filter(keepEntry);
-    writeMigrationJournal(folder, journal);
-  }
+  const journal = readMigrationJournal();
+  journal.entries = journal.entries.filter(keepEntry);
+  mkdirSync(join(folder, "meta"), { recursive: true });
+  copyMigrationSql(folder, journal.entries);
+  writeMigrationJournal(folder, journal);
 }
 
 export function copyMigrationSql(

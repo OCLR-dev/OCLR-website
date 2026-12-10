@@ -122,13 +122,18 @@ async function Issue271Page({
             })),
           }
         : data;
+    // Preserve the first recorded label if a legacy archive repeats an ID.
+    const playerNames = new Map<number, string>();
+    for (const { osuId, username } of data.players)
+      if (!playerNames.has(osuId)) playerNames.set(osuId, username);
+    const teamNames = new Map<string, string>();
+    for (const { id, name } of data.teams)
+      if (!teamNames.has(id)) teamNames.set(id, name);
     scores = data.plays.map((p) => ({
       osuId: p.osuId,
       teamId: p.teamId,
-      player:
-        data.players.find((u) => u.osuId === p.osuId)?.username ??
-        String(p.osuId),
-      team: data.teams.find((t) => t.id === p.teamId)?.name ?? p.teamId,
+      player: playerNames.get(p.osuId) ?? String(p.osuId),
+      team: teamNames.get(p.teamId) ?? p.teamId,
       round: p.stage,
       slot: p.slot,
       title: p.title,
@@ -237,7 +242,15 @@ async function Issue271Page({
       edition={slug}
       archive={Boolean(edition.archive)}
       scores={scores}
-      coverage={coverage}
+      coverage={
+        coverage && {
+          slug: coverage.slug,
+          fixtures: coverage.fixtures,
+          poolFixtures: coverage.poolFixtures,
+          stages: coverage.stages,
+          teams: coverage.teams,
+        }
+      }
       matchReferences={coverage?.fixtures.map(({ id }) => [
         id,
         references.referenceFor(id),

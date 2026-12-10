@@ -16,7 +16,6 @@ import {
   tournamentList,
   readTournament,
   readTournaments,
-  tournamentAppearanceScopes,
   tournamentSiteContext,
 } from "../../src/lib/tournament-reads";
 import {
@@ -41,6 +40,7 @@ import { prepareDraft } from "../fixtures/draft";
 import { seedEditions } from "../fixtures/editions";
 import { edition } from "../fixtures/edition";
 import { historicalArchive } from "../fixtures/historical-archive";
+import { observe } from "../archive-query-observer";
 import { seasonAppearances } from "../../src/lib/preferences";
 import { requireUser } from "../../src/lib/auth/user";
 import { POST as createRoute } from "../../src/app/api/admin/tournaments/route";
@@ -326,14 +326,16 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         },
       },
     });
-    expect((await tournamentAppearanceScopes(null)).map((s) => s.slug)).toEqual(
-      ["test-cup"],
-    );
     expect(
-      (await tournamentAppearanceScopes(mapper)).some((s) => s.slug === "s12"),
+      (await tournamentSiteContext(null)).scopes.map((s) => s.slug),
+    ).toEqual(["test-cup"]);
+    expect(
+      (await tournamentSiteContext(mapper)).scopes.some(
+        (s) => s.slug === "s12",
+      ),
     ).toBe(false);
     expect(
-      (await tournamentAppearanceScopes(admin)).find((s) => s.slug === "s12"),
+      (await tournamentSiteContext(admin)).scopes.find((s) => s.slug === "s12"),
     ).toEqual({
       slug: "s12",
       defaultAppearance: "swiss-minimal",
@@ -369,7 +371,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
       await expect(
         tournamentCommand(player, "test-cup", command),
       ).rejects.toMatchObject({ status: 403 });
-      const scopes = await tournamentAppearanceScopes(player);
+      const { scopes } = await tournamentSiteContext(player);
       expect(scopes.some((s) => s.slug === "s12" && s.staff)).toBe(true);
       expect(scopes.some((s) => s.slug === "private-test-cup")).toBe(false);
     },
@@ -423,7 +425,25 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
           published: true,
         },
       ]);
-    expect((await tournamentSiteContext(player)).workspaceEditions).toEqual([
+    const context = await observe(() => tournamentSiteContext(player, true));
+    expect(context.sourceArchives).toBe(0);
+    expect(
+      context.statements.some((statement) =>
+        statement.includes('"archive_relation_heads"'),
+      ),
+    ).toBe(false);
+    expect(context.value.chatEditions).toContainEqual({
+      slug: archived.slug,
+      name: archived.name,
+      season: archived.season ?? null,
+      status: archived.status,
+    });
+    expect(
+      context.value.chatEditions.some(
+        (entry) => entry.slug === "private-test-cup",
+      ),
+    ).toBe(false);
+    expect(context.value.workspaceEditions).toEqual([
       {
         slug: live.slug,
         name: live.name,

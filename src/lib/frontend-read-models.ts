@@ -90,10 +90,8 @@ export async function publicNewsModel(
 }
 
 async function databaseCaptainIdentities(
-  actor: User,
-  slug: string,
+  setup: ExplicitReadData<"captainSetup">,
 ): Promise<CaptainIdentities> {
-  const setup = await captainSetup(actor, slug);
   const ids = [
     ...new Set([...setup.captains, ...setup.pool].map((p) => p.userId)),
   ];
@@ -127,7 +125,15 @@ export async function captainIdentities(
     await assertRemoteSubject(actor.osuId);
     return frontendResource<CaptainIdentities>("captainIdentities", { slug });
   }
-  return databaseCaptainIdentities(actor, slug);
+  return databaseCaptainIdentities(await captainSetup(actor, slug));
+}
+
+export async function captainSetupWithIdentities(actor: User, slug: string) {
+  const setup = await captainSetup(actor, slug);
+  const identities = remoteMode()
+    ? await captainIdentities(actor, slug)
+    : await databaseCaptainIdentities(setup);
+  return { setup, identities };
 }
 
 async function databasePublicEnrollmentState(

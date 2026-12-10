@@ -101,6 +101,10 @@ DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate
 DATABASE_URL="$TEST_DATABASE_URL" npm test
 ```
 
+`npm test` runs both Vitest projects. Unit tests use up to three workers.
+Integration tests run one file at a time because their fixtures share the
+isolated test database. File path filters work with both projects.
+
 For message changes, run `npm run i18n:extract` and `npm run test:i18n` as described in [localization](localization.md). For the CI production audit gate, browser prerequisites, and suites run on request, see [CI coverage](ci.md#local-verification).
 
 After changing a read schema or resource registry, or rebasing or merging `main`, regenerate the [read API contracts and inventory](read-api.md#generating-and-checking-contracts) and commit the result with the source changes. Run `npm run read-api:check` before pushing and regenerate any conflicts in these files.

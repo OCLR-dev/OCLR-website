@@ -8,7 +8,7 @@ import {
   useArchivePoolStageFrames,
 } from "./archive-pool-stage";
 import stageCards from "./player-participated-tournaments.module.css";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import {
   parseArchiveTitle,
@@ -31,6 +31,7 @@ import {
 } from "@/lib/difficulty-display";
 import { DifficultyControls } from "./difficulty-display";
 import { publicMappoolReferences } from "@/lib/public-url-aliases";
+import { selectMappoolBrowseEntries } from "@/lib/mappool-browse-model";
 import {
   findMappoolDeepLinkTarget,
   type MappoolDeepLinkInput,
@@ -145,54 +146,55 @@ export function ArchiveMappools({
       difficulty={map.difficulty ?? ""}
     />
   );
-  const difficulty = (m: MapEntry) =>
-    displayMappoolDifficulty(
-      {
-        beatmapId: m.beatmapId,
-        category: m.slot.replace(/\d+$/, ""),
-        historical: true,
-        snapshot: m.difficultySnapshot,
-        base: {
-          stars: m.stars,
-          bpm: m.bpm,
-          duration: m.drainSeconds,
-          ar: m.ar,
-          od: m.od,
-          cs: m.cs,
-          hp: m.hp ?? null,
-        },
-      },
-      choice,
-    );
   // Preserve source order and literal titles; archive stats are not live osu! metadata.
-  const mods = [...new Set(pool.maps.map((m) => m.slot.replace(/\d+$/, "")))];
-  const query = search.trim().toLocaleLowerCase();
-  const maps = pool.maps.filter(
-    (m) =>
-      (mod === "all" || m.slot.replace(/\d+$/, "") === mod) &&
-      (!query ||
-        [
-          m.slot,
-          m.title,
-          m.artist,
-          m.difficulty,
-          m.mapper,
-          m.beatmapId,
-          m.originalId,
-        ]
-          .filter((v) => v !== null)
-          .join(" ")
-          .toLocaleLowerCase()
-          .includes(query)),
+  const orderedEntries = useMemo(
+    () =>
+      pool.maps.map((entry) => {
+        const category = entry.slot.replace(/\d+$/, "");
+        return {
+          entry,
+          category,
+          title: entry.title ?? "",
+          searchText: [
+            entry.slot,
+            entry.title,
+            entry.artist,
+            entry.difficulty,
+            entry.mapper,
+            entry.beatmapId,
+            entry.originalId,
+          ]
+            .filter((value) => value !== null)
+            .join(" ")
+            .toLocaleLowerCase(),
+          difficulty: displayMappoolDifficulty(
+            {
+              beatmapId: entry.beatmapId,
+              category,
+              historical: true,
+              snapshot: entry.difficultySnapshot,
+              base: {
+                stars: entry.stars,
+                bpm: entry.bpm,
+                duration: entry.drainSeconds,
+                ar: entry.ar,
+                od: entry.od,
+                cs: entry.cs,
+                hp: entry.hp ?? null,
+              },
+            },
+            choice,
+          ),
+        };
+      }),
+    [pool.maps, choice],
   );
-  if (sort === "title")
-    maps.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
-  if (sort === "stars")
-    maps.sort(
-      (a, b) =>
-        (difficulty(b).values.stars ?? -Infinity) -
-        (difficulty(a).values.stars ?? -Infinity),
-    );
+  const mods = [...new Set(orderedEntries.map(({ category }) => category))];
+  const maps = selectMappoolBrowseEntries(orderedEntries, {
+    category: mod === "all" ? null : mod,
+    search,
+    sort,
+  });
   const artwork = (m: MapEntry) => {
     const originalSetId = m.originalId
       ? (artworkSetIds[m.originalId] ?? null)
@@ -353,14 +355,13 @@ export function ArchiveMappools({
             onSortChange={setCompactSort}
             poolId={pool.id}
             name={pool.name}
-            entries={maps.map((m) => {
+            entries={maps.map(({ entry: m, category, difficulty: display }) => {
               const { setId, originalSetId, beatmapMissing } = artwork(m);
-              const display = difficulty(m);
               const parsed = parseArchiveTitle(m.title);
               return {
                 id: m.slot,
                 slot: m.slot,
-                category: m.slot.replace(/\d+$/, ""),
+                category,
                 title: parsed?.title ?? m.title ?? tr("Not recorded"),
                 artist: parsed?.artist ?? m.artist,
                 difficulty: parsed?.difficulty ?? m.difficulty,
@@ -390,10 +391,9 @@ export function ArchiveMappools({
           />
         ) : (
           <ol className="archive-map-cards map-card-grid">
-            {maps.map((m) => {
+            {maps.map(({ entry: m, category, difficulty: d }) => {
               const { setId, originalSetId, beatmapMissing } = artwork(m);
-              const d = difficulty(m),
-                values = d.values;
+              const values = d.values;
               const parsed = parseArchiveTitle(m.title);
               return (
                 <MapCardBand
@@ -401,7 +401,7 @@ export function ArchiveMappools({
                   className="archive-map-item"
                   key={m.slot}
                   id={`map-${m.slot}`}
-                  dataCategory={m.slot.replace(/\d+$/, "")}
+                  dataCategory={category}
                   slot={m.slot}
                   title={parsed?.title ?? m.title ?? tr("Not recorded")}
                   searchTitle={parsed?.title ?? m.title}

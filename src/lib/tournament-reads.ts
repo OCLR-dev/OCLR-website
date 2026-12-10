@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { draftSessions, editionState, registrations, teams } from "@/db/schema";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import { tournamentNavigation } from "./admin-navigation";
 import { archiveEditionStates } from "./archive-relations";
 import { supportsArchiveStatistics } from "./archive-statistics-model";
@@ -277,6 +278,34 @@ export type WorkspaceEdition = {
   streaming: boolean;
 };
 
+const siteEditionSchema = z.object({
+  slug: editionSchema.shape.slug,
+  name: editionSchema.shape.name,
+  season: editionSchema.shape.season,
+  status: editionSchema.shape.status,
+  published: editionSchema.shape.published,
+  defaultAppearance: editionSchema.shape.defaultAppearance,
+  archived: z.boolean(),
+});
+
+async function readSiteEditions() {
+  const configuration = editionState.configuration;
+  const rows = await db()
+    .select({
+      slug: editionState.slug,
+      name: sql`${configuration}->'name'`,
+      season: sql`${configuration}->'season'`,
+      status: sql`${configuration}->'status'`,
+      published: sql`${configuration}->'published'`,
+      defaultAppearance: sql`${configuration}->'defaultAppearance'`,
+      archived: sql<boolean>`${configuration} ? 'archive'`,
+    })
+    .from(editionState)
+    .where(isNotNull(configuration))
+    .orderBy(desc(editionState.configurationUpdatedAt), editionState.slug);
+  return rows.map((row) => siteEditionSchema.parse(row));
+}
+
 /** Resolve presentation data together so the root layout reads each edition once. */
 export async function tournamentSiteContext(
   actor: User | null,
@@ -287,7 +316,7 @@ export async function tournamentSiteContext(
   try {
     const [grants, tournaments, workspaceAccess] = await Promise.all([
       actor ? staffAccess(actor) : [],
-      readTournaments(),
+      readSiteEditions(),
       actor ? playerWorkspaceAccess(actor.osuId).catch(() => []) : [],
     ]);
     const byEdition = new Map(
@@ -295,14 +324,13 @@ export async function tournamentSiteContext(
     );
     const statusOrder = { live: 0, upcoming: 1, completed: 2 };
     const workspaceEditions: WorkspaceEdition[] = tournaments
-      .map(({ edition }) => edition)
-      .sort(
+      .toSorted(
         (a, b) =>
           statusOrder[a.status] - statusOrder[b.status] ||
           compareTournamentSeasons(a, b),
       )
-      .flatMap(({ slug, name, published, archive }) => {
-        const player = published && !archive && byEdition.has(slug);
+      .flatMap(({ slug, name, published, archived }) => {
+        const player = published && !archived && byEdition.has(slug);
         const captain = player && byEdition.get(slug)?.captainId != null;
         const selection = canRead(grants, "select_mappools", slug);
         const fixtures =
@@ -313,7 +341,7 @@ export async function tournamentSiteContext(
           ? [{ slug, name, player, captain, selection, fixtures, streaming }]
           : [];
       });
-    const scopes = tournaments.flatMap(({ edition }) => {
+    const scopes = tournaments.flatMap((edition) => {
       const staff = grants.some(
         (g) => !g.editionSlug || g.editionSlug === edition.slug,
       );
@@ -329,7 +357,7 @@ export async function tournamentSiteContext(
         : [];
     });
     const chatEditions = chatEnabled
-      ? tournaments.flatMap(({ edition }) =>
+      ? tournaments.flatMap((edition) =>
           edition.published
             ? [
                 {
@@ -349,9 +377,4 @@ export async function tournamentSiteContext(
     );
     return empty;
   }
-}
-
-/** Only public or actor-authorized cosmetic defaults leave the server. */
-export async function tournamentAppearanceScopes(actor: User | null) {
-  return (await tournamentSiteContext(actor)).scopes;
 }

@@ -26,6 +26,9 @@ Verify the exact head SHA, suite, and check conclusion in the run. Release and d
 
 Verify starts immediately and build waits for the suite plan. Browser jobs reuse the build artifact, which is packaged only when selected. Each browser runner uses its own isolated PostgreSQL with one Playwright worker. The pinned Playwright image matches the npm lockfile. CI preflights Chromium, plus Firefox for the header suite.
 
+Vitest runs the unit project with up to three workers. The integration
+project uses one worker for the shared isolated database.
+
 The ordinary CI target is under 20 minutes of execution on the critical path, with runner queue time reported separately. Browser jobs upload `test-results/ci-timings.json`, a job timing summary, and available failure traces/screenshots. The anonymous cookie checks permit only valid automatic locale and system theme preferences.
 
 ## Maintainers and merging

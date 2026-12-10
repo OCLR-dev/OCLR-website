@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -13,6 +12,7 @@ import { archiveQueryFixture } from "../fixtures/archive-query";
 import {
   copyMigrationDirectory,
   createTemporaryMigrationDirectory,
+  readMigrationJournal,
 } from "../fixtures/migration-directory";
 import {
   backfillArchiveRelations,
@@ -1462,14 +1462,8 @@ describe.skipIf(!base)("replay upgrade after the merged Yumu migration", () => {
         "oclr-replay-upgrade-test-",
       );
       try {
-        copyMigrationDirectory(folder);
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        const expectedMigrationCount = journal.entries.length;
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx <= 34,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        const expectedMigrationCount = readMigrationJournal().entries.length;
+        copyMigrationDirectory(folder, (entry) => entry.idx <= 34);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "INSERT INTO edition_state (slug) VALUES ('replay-upgrade-test')",
@@ -2191,17 +2185,13 @@ describe.skipIf(!base)(
           "oclr-before-schedule-test-",
         );
         try {
-          copyMigrationDirectory(folder);
-          const file = join(folder, "meta/_journal.json");
-          const journal = JSON.parse(readFileSync(file, "utf8"));
-          const predecessor = journal.entries.find(
-            (entry: { idx: number }) => entry.idx === 64,
-          );
+          const journal = readMigrationJournal();
+          const predecessor = journal.entries.find((entry) => entry.idx === 64);
           const schedule = journal.entries.find(
-            (entry: { tag: string }) => entry.tag === "0065_schedule_requests",
+            (entry) => entry.tag === "0065_schedule_requests",
           );
-          expect(predecessor.tag).toBe("0064_mappool_candidate_rounds");
-          expect(schedule.when).toBeGreaterThan(predecessor.when);
+          expect(predecessor?.tag).toBe("0064_mappool_candidate_rounds");
+          expect(schedule?.when).toBeGreaterThan(predecessor?.when ?? Infinity);
           const priorSnapshot = JSON.parse(
             readFileSync("drizzle/meta/0064_snapshot.json", "utf8"),
           );
@@ -2212,10 +2202,7 @@ describe.skipIf(!base)(
           expect(
             nextSnapshot.tables["public.mappool_candidate_rounds"],
           ).toEqual(priorSnapshot.tables["public.mappool_candidate_rounds"]);
-          journal.entries = journal.entries.filter(
-            (entry: { idx: number }) => entry.idx < 65,
-          );
-          writeFileSync(file, JSON.stringify(journal));
+          copyMigrationDirectory(folder, (entry) => entry.idx < 65);
           await migrate(drizzle(pool), { migrationsFolder: folder });
           const { slug, ...configuration } = edition;
           await pool.query(

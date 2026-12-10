@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTranslator } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -11,6 +12,7 @@ import { messageModule } from "../../scripts/i18n-modules";
 import { defaultLocale, locales, readLocale } from "../../src/i18n/config";
 import { contributionDescriptionOptions } from "../../src/i18n/contributor-descriptions";
 import { matchReviewMessage } from "../../src/i18n/match-review";
+import { useAppTranslations } from "../../src/i18n/shared";
 import { appTranslator } from "../../src/i18n/translate";
 import { readThemePreference } from "../../src/lib/preferences";
 import { formatDate } from "../../src/lib/editions";
@@ -18,6 +20,40 @@ import { historicalOverviewSummary } from "../../src/lib/historical-archive";
 import { dominanceTierDescription } from "../../src/lib/player-dominance-label";
 
 describe("localized interface catalogs", () => {
+  it("reuses bundled English messages when the provider omits them", () => {
+    function Labels() {
+      const tr = useAppTranslations();
+      return (
+        <p>
+          {[
+            tr.locale,
+            tr("Skip to content"),
+            tr("Pick committed to Synthetic."),
+            tr("Authored text"),
+          ].join(" / ")}
+        </p>
+      );
+    }
+    const render = (locale: "en" | "zh-Hant", messages: typeof en) =>
+      renderToStaticMarkup(
+        <NextIntlClientProvider
+          locale={locale}
+          timeZone="UTC"
+          messages={messages}
+        >
+          <Labels />
+        </NextIntlClientProvider>,
+      );
+    const english = render("en", en);
+    expect(english).toContain(
+      "en / Skip to content / Pick committed to Synthetic. / Authored text",
+    );
+    expect(render("en", { ui: {} })).toBe(english);
+    const traditional = render("zh-Hant", hant);
+    expect(traditional).toContain(
+      "zh-Hant / 跳至主要內容 / 已為 Synthetic 確認選人。 / Authored text",
+    );
+  });
   it("separates dominance faction, layer and literal branch codes in each language", () => {
     for (const [locale, catalog, expected] of [
       [

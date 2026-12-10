@@ -36,9 +36,13 @@ export function appTranslator(t: NativeTranslator, locale: string) {
     { locale },
   );
 }
-const en = createTranslator({ locale: "en", messages: source.ui });
-export const english = appTranslator(
-  (key, values) => en(key as keyof typeof source.ui, values),
-  "en-GB",
-);
+const en = createTranslator({
+  locale: "en",
+  messages: source.ui,
+  timeZone: "UTC",
+});
+const translateEnglish: NativeTranslator = (key, values) =>
+  en(key as keyof typeof source.ui, values);
+export const english = appTranslator(translateEnglish, "en-GB");
+export const englishInterface = appTranslator(translateEnglish, "en");
 export type AppTranslator = ReturnType<typeof appTranslator>;
