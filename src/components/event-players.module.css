@@ -588,7 +588,7 @@
 
 .trayCommentCount {
   flex-shrink: 0;
-  font-size: 0.74rem;
+  font-size: max(12px, var(--text-label, 0.75rem));
   font-weight: 700;
   color: var(--site-muted, var(--color-muted));
   font-variant-numeric: tabular-nums;
