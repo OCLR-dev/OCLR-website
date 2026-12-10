@@ -40,6 +40,8 @@ html[data-appearance="prism-overture"] .themed-site {
   --prism-reading-wash: #fcf9ffde;
   --prism-mobile-wash: #fcf9ff6b;
   --prism-edge-light: #ffffffa6;
+  --archive-section-art: var(--prism-facet-field);
+  --archive-section-surface: var(--prism-heading);
   background: var(--site-background);
 }
 html[data-appearance="prism-overture"][data-theme="dark"] {

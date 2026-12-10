@@ -41,6 +41,8 @@ html[data-appearance="orbital-pulse"] .themed-site {
   --orbital-rim: #c9d2e6;
   --orbital-edge-light: #ffffffc9;
   --orbital-edge-shade: #b9c8e233;
+  --archive-section-art: var(--orbital-field);
+  --archive-section-surface: var(--orbital-heading);
   background: var(--site-background);
 }
 html[data-appearance="orbital-pulse"][data-theme="dark"] {

@@ -23,14 +23,18 @@ export function PageHeading({
   title,
   info,
   children,
+  className,
 }: {
   eyebrow?: ReactNode;
   title: string;
   info?: ReactNode;
   children?: ReactNode;
+  className?: string;
 }) {
   return (
-    <header className="page-heading">
+    <header
+      className={className ? `page-heading ${className}` : "page-heading"}
+    >
       {eyebrow && <p className="eyebrow">{eyebrow}</p>}
       {info ? (
         <div className="page-heading-title">

@@ -326,6 +326,94 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
 .public-tournament .eyebrow {
   color: var(--site-accent);
 }
+/* The early archive banners keep their own artwork and reserve room for it
+   beside the title, or below it when the tournament content is narrow. */
+html:is(
+    [data-appearance="chromatic-origins"],
+    [data-appearance="verdant-prelude"],
+    [data-appearance="frost-waltz"],
+    [data-appearance="azure-brush"],
+    [data-appearance="prism-overture"],
+    [data-appearance="orbital-pulse"],
+    [data-appearance="graphite-arena"]
+  )
+  .themed-site
+  .public-tournament
+  .page-heading.archive-section-heading {
+  --archive-section-art-height: 6rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.25rem;
+  padding-block-end: calc(2.25rem + var(--archive-section-art-height));
+  background: var(--archive-section-surface);
+}
+html:is(
+    [data-appearance="chromatic-origins"],
+    [data-appearance="verdant-prelude"],
+    [data-appearance="frost-waltz"],
+    [data-appearance="azure-brush"],
+    [data-appearance="prism-overture"],
+    [data-appearance="orbital-pulse"],
+    [data-appearance="graphite-arena"]
+  )
+  .themed-site
+  .public-tournament
+  .page-heading.archive-section-heading::before {
+  content: "";
+  display: var(--archive-section-art-display, block);
+  position: absolute;
+  inset: var(--archive-section-art-inset, auto 1.25rem 1.25rem);
+  width: var(--archive-section-art-width, auto);
+  height: var(--archive-section-art-height);
+  background: var(--archive-section-art)
+    var(--archive-section-art-position, center) / contain no-repeat;
+  mask-image: var(--archive-section-art-mask, none);
+  pointer-events: none;
+}
+@container tournament (min-width: 42.5rem) {
+  html:is(
+      [data-appearance="chromatic-origins"],
+      [data-appearance="verdant-prelude"],
+      [data-appearance="frost-waltz"],
+      [data-appearance="azure-brush"],
+      [data-appearance="prism-overture"],
+      [data-appearance="orbital-pulse"],
+      [data-appearance="graphite-arena"]
+    )
+    .themed-site
+    .public-tournament
+    .page-heading.archive-section-heading {
+    --archive-section-art-inset: 1.25rem 2rem 1.25rem auto;
+    --archive-section-art-width: min(44%, 28rem);
+    --archive-section-art-height: auto;
+    --archive-section-art-position: right center;
+    min-block-size: 11rem;
+    padding: 1.5rem 2rem;
+    padding-inline-end: calc(var(--archive-section-art-width) + 3rem);
+  }
+}
+@media (forced-colors: active) {
+  html:is(
+      [data-appearance="chromatic-origins"],
+      [data-appearance="verdant-prelude"],
+      [data-appearance="frost-waltz"],
+      [data-appearance="azure-brush"],
+      [data-appearance="prism-overture"],
+      [data-appearance="orbital-pulse"],
+      [data-appearance="graphite-arena"]
+    )
+    .themed-site
+    .public-tournament
+    .page-heading.archive-section-heading {
+    --archive-section-art-display: none;
+    min-block-size: 0;
+    padding: 1.25rem;
+    background: none;
+    box-shadow: none;
+  }
+}
 .public-tournament .text-link {
   color: var(--site-accent);
 }

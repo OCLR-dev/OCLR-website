@@ -40,6 +40,8 @@ html[data-appearance="verdant-prelude"] .themed-site {
   --verdant-reading-wash: #f5faf7df;
   --verdant-mobile-wash: #f5faf780;
   --verdant-edge-light: #ffffffa6;
+  --archive-section-art: var(--verdant-paper-field);
+  --archive-section-surface: var(--verdant-heading);
   background: var(--site-background);
 }
 html[data-appearance="verdant-prelude"][data-theme="dark"] {
