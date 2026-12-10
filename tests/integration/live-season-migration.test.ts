@@ -1,13 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -34,6 +26,12 @@ import {
   seasonAvailabilityReadColumns,
 } from "../../src/lib/live-season-columns";
 import { assertTestDatabase } from "../database";
+import {
+  copyMigrationSql,
+  createTemporaryMigrationDirectory,
+  readMigrationJournal,
+  writeMigrationJournal,
+} from "../fixtures/migration-directory";
 
 const base = process.env.TEST_DATABASE_URL;
 describe.skipIf(!base)("live-season relational upgrade (#980)", () => {
@@ -44,30 +42,22 @@ describe.skipIf(!base)("live-season relational upgrade (#980)", () => {
     url.pathname = `/${name}`;
     const admin = new Pool({ connectionString: base });
     const pool = new Pool({ connectionString: url.toString() });
-    const folder = mkdtempSync(join(tmpdir(), "oclr-live-migration-test-"));
+    const { folder, cleanup } = createTemporaryMigrationDirectory(
+      "oclr-live-migration-test-",
+    );
     try {
       await admin.query(
         `CREATE DATABASE ${name} TEMPLATE template0 ENCODING 'UTF8'`,
       );
-      const journal = JSON.parse(
-        readFileSync("drizzle/meta/_journal.json", "utf8"),
-      );
+      const journal = readMigrationJournal();
       const cutover = journal.entries.findIndex(
-        (entry: { tag: string }) =>
-          entry.tag === "0092_live_season_relational_queries",
+        (entry) => entry.tag === "0092_live_season_relational_queries",
       );
       expect(cutover).toBeGreaterThan(0);
       journal.entries = journal.entries.slice(0, cutover);
       mkdirSync(join(folder, "meta"));
-      writeFileSync(
-        join(folder, "meta/_journal.json"),
-        JSON.stringify(journal),
-      );
-      for (const entry of journal.entries)
-        copyFileSync(
-          `drizzle/${entry.tag}.sql`,
-          join(folder, `${entry.tag}.sql`),
-        );
+      writeMigrationJournal(folder, journal);
+      copyMigrationSql(folder, journal.entries);
       const db = drizzle(pool);
       await migrate(db, { migrationsFolder: folder });
 
@@ -292,7 +282,7 @@ describe.skipIf(!base)("live-season relational upgrade (#980)", () => {
         await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
       } finally {
         await admin.end();
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }
   }, 60000);
