@@ -2,7 +2,6 @@ import { db } from "@/db";
 import {
   editionEvents,
   editionState,
-  fixtureReferees,
   fixtures,
   matchGames,
   matchImports,
@@ -12,9 +11,11 @@ import {
 } from "@/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 import type { User } from "./auth/sessions";
-import { assertCapability, hasCapability } from "./auth/staff";
+import { assertCapability } from "./auth/staff";
 import {
+  fixtureForMatchPreview,
   fixtureForReview,
+  fixtureStatusForMatchPreview,
   officialTeams,
   staffFixtures,
 } from "./fixture-reads";
@@ -275,36 +276,19 @@ export async function previewFixtureMatch(
   fixtureId: string,
   input: unknown,
 ): Promise<FixtureMatchPreview> {
-  await assertCapability(actor, "record_results", slug);
-  if (!(await hasCapability(actor, "manage_fixtures", slug))) {
-    const [assignment] = await db()
-      .select()
-      .from(fixtureReferees)
-      .where(
-        and(
-          eq(fixtureReferees.fixtureId, fixtureId),
-          eq(fixtureReferees.userId, actor.osuId),
-        ),
-      );
-    if (!assignment)
-      throw new HttpError(403, "You are not assigned to this fixture.");
-  }
-  const workspace = await staffFixtures(actor, slug);
-  const fixture = workspace.fixtures.find((f) => f.id === fixtureId);
-  if (!fixture) throw new HttpError(404, "Fixture not found.");
+  const status = await fixtureStatusForMatchPreview(actor, slug, fixtureId);
   const parsed = previewMatchImportWrite.request.safeParse(input);
   if (!parsed.success)
     throw new HttpError(400, "Confirm a valid MP link and current versions.");
-  if (fixture.status === "cancelled")
+  if (status === "cancelled")
     throw new HttpError(409, "Cancelled fixtures cannot import new results.");
   const source = await fetchMatchSource(parseMatchId(parsed.data.match));
   // Repeat authorization after the network call; revocations take effect immediately.
-  const refreshed = await staffFixtures(actor, slug);
-  if (!refreshed.fixtures.some((f) => f.id === fixtureId))
-    throw new HttpError(403, "You are not assigned to this fixture.");
-  const teams = refreshed.canManage
-    ? await officialTeams(db(), slug)
-    : refreshed.teams;
+  const { fixture, teams } = await fixtureForMatchPreview(
+    actor,
+    slug,
+    fixtureId,
+  );
   const playerIds = [
     ...new Set(
       source.games.flatMap((g) =>
@@ -319,33 +303,27 @@ export async function previewFixtureMatch(
       .map((t) => t.id),
   }));
   const matched = [...new Set(attribution.flatMap((p) => p.teamIds))];
-  const currentFixture = refreshed.fixtures.find((f) => f.id === fixtureId)!;
   const unique =
     attribution.length > 0 &&
     attribution.every((p) => p.teamIds.length === 1) &&
     matched.length === 2 &&
-    (!currentFixture.homeTeamId ||
-      matched.includes(currentFixture.homeTeamId)) &&
-    (!currentFixture.awayTeamId || matched.includes(currentFixture.awayTeamId));
+    (!fixture.homeTeamId || matched.includes(fixture.homeTeamId)) &&
+    (!fixture.awayTeamId || matched.includes(fixture.awayTeamId));
   const home =
-    currentFixture.homeTeamId ??
-    (unique
-      ? (matched.find((id) => id !== currentFixture.awayTeamId) ?? null)
-      : null);
+    fixture.homeTeamId ??
+    (unique ? (matched.find((id) => id !== fixture.awayTeamId) ?? null) : null);
   const away =
-    currentFixture.awayTeamId ??
+    fixture.awayTeamId ??
     (unique ? (matched.find((id) => id !== home) ?? null) : null);
   return {
     source,
     teams,
     attribution,
-    fixture: currentFixture,
+    fixture,
     suggested: { homeTeamId: home, awayTeamId: away },
     unique,
-    expectedFixtureVersion: refreshed.fixtures.find((f) => f.id === fixtureId)!
-      .version,
-    expectedVersion:
-      refreshed.fixtures.find((f) => f.id === fixtureId)!.result?.version ?? 0,
+    expectedFixtureVersion: fixture.version,
+    expectedVersion: fixture.result?.version ?? 0,
   };
 }
 export type { FixtureMatchPreview } from "./match-result-write-contracts";

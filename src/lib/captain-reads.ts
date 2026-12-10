@@ -7,7 +7,7 @@ import {
   teams,
   users,
 } from "@/db/schema";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, exists, isNotNull, isNull, sql } from "drizzle-orm";
 import type { User } from "./auth/sessions";
 import { assertReadCapability } from "./auth/staff";
 import { getEdition, getPublicEdition } from "./content";
@@ -102,6 +102,43 @@ export async function captainSetup(
     return frontendResource<CaptainSetup>("captainSetup", { slug });
   }
   return databaseCaptainSetup(actor, slug);
+}
+
+export async function captainSetupPresence(actor: User, slug: string) {
+  if (remoteMode()) {
+    const { captains, candidates } = await captainSetup(actor, slug);
+    return {
+      hasCaptains: captains.length > 0,
+      hasCandidates: candidates.length > 0,
+    };
+  }
+  await assertReadCapability(actor, "manage_captains", slug);
+  if (!process.env.DATABASE_URL) throw new HttpError(404, "Edition not found.");
+  const reader = db();
+  const appointed = reader
+    .select({ userId: captains.userId })
+    .from(captains)
+    .where(eq(captains.editionSlug, slug));
+  const accepted = reader
+    .select({ userId: registrations.userId })
+    .from(registrations)
+    .where(
+      and(
+        eq(registrations.editionSlug, slug),
+        eq(registrations.status, "accepted"),
+      ),
+    );
+  const [presence] = await reader
+    .select({
+      hasCaptains: sql<boolean>`${exists(appointed)}`,
+      hasCandidates: sql<boolean>`${exists(accepted)}`,
+    })
+    .from(editionState)
+    .where(
+      and(eq(editionState.slug, slug), isNotNull(editionState.configuration)),
+    );
+  if (!presence) throw new HttpError(404, "Edition not found.");
+  return presence;
 }
 
 async function databasePublicCaptains(slug: string): Promise<PublicCaptains> {

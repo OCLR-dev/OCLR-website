@@ -16,7 +16,7 @@ import {
   summarizePlayerRelationships,
   type PlayerRelationshipEdition,
 } from "@/lib/player-relationships-model";
-import type { PlayerTimeline } from "@/lib/player-timeline";
+import type { PlayerTimelineViews } from "@/lib/player-timeline";
 import { PlayerCompetition, PlayerTeamRecord } from "./player-competition";
 import { PlayerMapPerformance as PlayerMapPerformanceView } from "./player-map-performance";
 import { PlayerParticipatedTournaments } from "./player-participated-tournaments";
@@ -53,8 +53,7 @@ export function PlayerEditionView({
   relationships,
   mra,
   derivedPp = null,
-  timelines,
-  allTimeline,
+  timelineViews,
 }: {
   osuId: string;
   editions: ParticipatedTournamentEdition[];
@@ -73,8 +72,7 @@ export function PlayerEditionView({
   relationships?: PlayerRelationshipEdition[];
   mra: number | null;
   derivedPp?: number | null;
-  timelines: Record<string, PlayerTimeline>;
-  allTimeline: PlayerTimeline;
+  timelineViews: PlayerTimelineViews;
 }) {
   const tr = useAppTranslations();
   const params = useSearchParams();
@@ -83,18 +81,20 @@ export function PlayerEditionView({
   const [previousEdition, setPreviousEdition] = useState(urlEdition);
   const [noticeDismissed, setNoticeDismissed] = useState(false);
   const profile = useRef<HTMLDivElement>(null);
+  const canSelect = (slug: string) =>
+    Object.hasOwn(timelineViews.byEdition, slug);
 
   // Back/forward and any other router-driven URL change updates the panel.
   if (previousEdition !== urlEdition) {
     setPreviousEdition(urlEdition);
-    if (!urlEdition || timelines[urlEdition]) {
+    if (!urlEdition || canSelect(urlEdition)) {
       setSelected(urlEdition);
       setNoticeDismissed(false);
     }
   }
 
   const select = (slug: string | null) => {
-    if (slug && !timelines[slug]) return false;
+    if (slug && !canSelect(slug)) return false;
     if (slug === selected) return true;
     setSelected(slug);
     setNoticeDismissed(false);
@@ -132,9 +132,19 @@ export function PlayerEditionView({
   const selectedMapPerformance = selected
     ? (mapByEdition[selected] ?? null)
     : mapPerformance;
-  const timeline = selected
-    ? (timelines[selected] ?? allTimeline)
-    : allTimeline;
+  const timeline = useMemo(() => {
+    const { axis, spans, allSpanCount, byEdition } = timelineViews;
+    const indices =
+      selected && Object.hasOwn(byEdition, selected)
+        ? byEdition[selected]
+        : null;
+    return {
+      ...axis,
+      spans: indices
+        ? indices.map((index) => spans[index])
+        : spans.slice(0, allSpanCount),
+    };
+  }, [selected, timelineViews]);
   const selectedBws = selected ? (bwsByEdition[selected] ?? null) : bws;
   const showRatingFallback =
     (!snapshot || !selectedBws) && profileRatings != null;

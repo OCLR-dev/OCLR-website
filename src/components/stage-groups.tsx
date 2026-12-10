@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { maxStageGroups, maxTeamsPerStageGroup } from "@/lib/competition-model";
-import type { FixtureWorkspace } from "@/lib/fixture-reads";
+import type { FixtureWorkspace, StaffGroupStage } from "@/lib/fixture-reads";
 import { ReadOnlyFields, useStaffReadOnly } from "./staff-read-only";
 import { ConfirmMutation } from "./confirm-mutation";
 import { TeamAvatar } from "./team-avatar";
@@ -20,7 +20,10 @@ import styles from "./team-workspace.module.css";
 import { GroupScheduler } from "./group-scheduler";
 
 type Group = { key?: string; name: string; teamIds: string[] };
-type Team = FixtureWorkspace["teams"][number] & { avatarKey?: string | null };
+type Team = Pick<
+  FixtureWorkspace["teams"][number],
+  "id" | "name" | "unpublished"
+> & { avatarKey?: string | null };
 type Destination = number | "unassigned";
 function groupLetter(index: number): string {
   return index < 26
@@ -42,7 +45,7 @@ export function StageGroups({
 }: {
   slug: string;
   data: { teams: Team[] };
-  stage: FixtureWorkspace["stages"][number];
+  stage: StaffGroupStage;
   scheduling?: { rounds: { id: string; name: string }[]; timeZone: string };
 }) {
   const tr = useAppTranslations();

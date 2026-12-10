@@ -28,8 +28,8 @@ const tournamentArtwork = new Set([
   "/oclr-s11-key-visual.webp",
 ]);
 
-const bundle = await build({
-  entryPoints: [
+const componentEntries = new Map(
+  [
     "tests/components/liru-chat.tsx",
     "tests/components/pickem-admin.tsx",
     "tests/components/captain-strategy.tsx",
@@ -82,71 +82,101 @@ const bundle = await build({
     "tests/components/player-profile-no-cover.tsx",
     "tests/components/backup-manager.tsx",
     "tests/components/archive-importer.tsx",
-  ],
-  alias: { "next/image": resolve("tests/components/next-image.ts") },
-  external: [
-    "/lighting.png",
-    "/rookie-stage.svg",
-    "/themes/*",
-    "/fonts/*",
-    "/branding/*",
-  ],
-  bundle: true,
-  write: false,
-  outdir: "component-bundle",
-  platform: "browser",
-  define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" },
-});
-// Resolve theme declarations where tests measure actual control geometry.
-const themedStyles = new Map(
-  await Promise.all(
-    [
-      "liru-chat.css",
-      "wiki-gallery.css",
-      "developer-access.css",
-      "action-loading.css",
-      "player-reactions.css",
-      "player-sidebar.css",
-      "staff-navigation.css",
-      "staff-role-form.css",
-      "mappool-actions.css",
-      "mappool-sort.css",
-      "public-mappools.css",
-      "workbench-compact.css",
-      "country-flags.css",
-      "practice-records.css",
-      "captain-strategy.css",
-      "schedule-selection.css",
-      "streaming-manager.css",
-      "round-referee-policy.css",
-      "captain-manager.css",
-      "tournament-settings.css",
-    ].map(async (name) => {
-      const file = bundle.outputFiles.find(
-        (file) => basename(file.path) === name,
-      )!;
-      const result = await postcss([tailwind()]).process(file.text, {
-        from: file.path,
-      });
-      return [file, result.css] as const;
-    }),
-  ),
+  ].map((entry) => [basename(entry, ".tsx"), entry]),
 );
+
+// Resolve theme declarations where tests measure actual control geometry.
+const themedStyles = new Set([
+  "liru-chat.css",
+  "wiki-gallery.css",
+  "developer-access.css",
+  "action-loading.css",
+  "player-reactions.css",
+  "player-sidebar.css",
+  "staff-navigation.css",
+  "staff-role-form.css",
+  "mappool-actions.css",
+  "mappool-sort.css",
+  "public-mappools.css",
+  "workbench-compact.css",
+  "country-flags.css",
+  "practice-records.css",
+  "captain-strategy.css",
+  "schedule-selection.css",
+  "streaming-manager.css",
+  "round-referee-policy.css",
+  "captain-manager.css",
+  "tournament-settings.css",
+]);
+type FixtureBundle = Map<string, string | Uint8Array>;
+const fixtureBundles = new Map<string, Promise<FixtureBundle>>();
+
+async function buildFixture(entry: string): Promise<FixtureBundle> {
+  const bundle = await build({
+    entryPoints: [entry],
+    alias: { "next/image": resolve("tests/components/next-image.ts") },
+    external: [
+      "/lighting.png",
+      "/rookie-stage.svg",
+      "/themes/*",
+      "/fonts/*",
+      "/branding/*",
+    ],
+    bundle: true,
+    write: false,
+    outdir: "component-bundle",
+    platform: "browser",
+    define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" },
+  });
+  return new Map(
+    await Promise.all(
+      bundle.outputFiles.map(async (file) => {
+        const name = basename(file.path);
+        const contents = themedStyles.has(name)
+          ? (await postcss([tailwind()]).process(file.text, { from: file.path }))
+              .css
+          : file.contents;
+        return [name, contents] as const;
+      }),
+    ),
+  );
+}
+
+function fixtureBundle(entry: string) {
+  let pending = fixtureBundles.get(entry);
+  if (!pending) {
+    pending = buildFixture(entry).catch((error: unknown) => {
+      fixtureBundles.delete(entry);
+      throw error;
+    });
+    fixtureBundles.set(entry, pending);
+  }
+  return pending;
+}
+
 createServer(async (request, response) => {
   const path = request.url?.split("?")[0];
+  const asset = /^\/([a-z0-9-]+)\.(js|css)$/.exec(request.url ?? "");
+  const entryPoint = asset && componentEntries.get(asset[1]);
+  if (entryPoint) {
+    try {
+      const files = await fixtureBundle(entryPoint);
+      const contents = files.get(asset[0].slice(1));
+      response.setHeader(
+        "Content-Type",
+        asset[2] === "css"
+          ? "text/css; charset=utf-8"
+          : "text/javascript; charset=utf-8",
+      );
+      response.end(contents);
+    } catch (error) {
+      console.error("Unable to bundle the component fixture.", error);
+      response.writeHead(500).end();
+    }
+    return;
+  }
 
-  const file = bundle.outputFiles.find(
-    (output) => `/${basename(output.path)}` === request.url,
-  );
-  if (file) {
-    response.setHeader(
-      "Content-Type",
-      file.path.endsWith(".css")
-        ? "text/css; charset=utf-8"
-        : "text/javascript; charset=utf-8",
-    );
-    response.end(themedStyles.get(file) ?? file.contents);
-  } else if (
+  if (
     [
       "/archive/beatmaps/2314568/cover.jpg",
       "/archive/beatmaps/1009329/cover.jpg",

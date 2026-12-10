@@ -22,6 +22,8 @@ export function EditionArtwork({
     image === "/archive/s9/thumbnail.webp" ||
     image === "/archive/s8/thumbnail.webp" ||
     image === "/archive/s7/key-visual.jpg";
+  const bundledArchiveArtwork =
+    landscape || image === "/archive/s10/thumbnail.webp";
   return (
     <div
       className={`edition-art${image ? " edition-art-branded" : ""}${image === "/oclr-s11-square-logo.webp" ? " edition-art-s11" : ""}`}
@@ -30,7 +32,8 @@ export function EditionArtwork({
       {image ? (
         <Image
           src={image}
-          unoptimized
+          unoptimized={!bundledArchiveArtwork}
+          overrideSrc={image}
           alt=""
           width={
             image === "/archive/s2/key-visual.avif"

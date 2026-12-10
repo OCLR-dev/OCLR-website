@@ -36,6 +36,7 @@ import {
   resultRevisions,
   staffRoles,
   users,
+  fixtureReferees,
   fixtureRecordings,
   fixtureStreams,
   fixtures,
@@ -101,6 +102,7 @@ import {
 } from "../../src/lib/match-result-write-contracts";
 import { extendedSchemas } from "../../src/lib/extended-read-resources";
 import type { User } from "../../src/lib/auth/sessions";
+import { observe } from "../archive-query-observer";
 const origin = "https://oclr.example.test";
 let routeActor: User;
 vi.mock("@/data/beatmap-max-combos.json", () => ({
@@ -2082,16 +2084,24 @@ describe.skipIf(!url)(
     it("keeps repeated imports and exact command retries idempotent without duplicating games or reports", async () => {
       const initial = await matchReview(referee, "test-cup", fixtureId);
       const payload = { ...base(initial), match: String(syntheticMatchId) };
-      const preview = await post(
-        previewRoute,
-        previewMatchImportWrite.path,
-        fixtureId,
-        referee,
-        {
+      const { value: preview, statements } = await observe(() =>
+        post(previewRoute, previewMatchImportWrite.path, fixtureId, referee, {
           match: payload.match,
-        },
+        }),
       );
       expect(preview.status).toBe(200);
+      const fixtureReads = statements.filter((statement) =>
+        statement.includes('from "fixtures"'),
+      );
+      expect(fixtureReads).toHaveLength(2);
+      expect(fixtureReads).toEqual([
+        expect.stringMatching(
+          /select "status" from "fixtures" where \("fixtures"\."id" = \$\d+/,
+        ),
+        expect.stringMatching(
+          /left join "match_results".*where \("fixtures"\."id" = \$\d+/s,
+        ),
+      ]);
       const previewBody = await preview.json();
       expect(previewMatchImportWrite.response.parse(previewBody)).toEqual(
         previewBody,
@@ -2099,6 +2109,7 @@ describe.skipIf(!url)(
       expect(previewBody).toMatchObject({
         expectedVersion: 0,
         expectedFixtureVersion: initial.context.fixture.version,
+        fixture: { refereeIds: [referee.osuId], referees: [referee] },
         suggested: {
           homeTeamId: initial.context.fixture.homeTeamId,
           awayTeamId: initial.context.fixture.awayTeamId,
@@ -2149,6 +2160,65 @@ describe.skipIf(!url)(
           publicNote: "Different payload",
         }),
       ).rejects.toMatchObject({ status: 409 });
+    });
+    it("uses the current fixture and result versions and rechecks authorization after MP retrieval", async () => {
+      const preview = () =>
+        post(previewRoute, previewMatchImportWrite.path, fixtureId, referee, {
+          match: String(syntheticMatchId),
+        });
+      vi.mocked(fetchMatchSource).mockImplementationOnce(async () => {
+        await db()
+          .update(fixtures)
+          .set({ version: 2 })
+          .where(eq(fixtures.id, fixtureId));
+        await db().insert(matchResults).values({ fixtureId, version: 3 });
+        return source;
+      });
+      const response = await preview();
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        expectedFixtureVersion: 2,
+        expectedVersion: 3,
+        fixture: { id: fixtureId, version: 2, result: { version: 3 } },
+      });
+
+      await db().insert(staffRoles).values({
+        userId: referee.osuId,
+        role: "developer",
+        grantedBy: admin.osuId,
+      });
+      vi.mocked(fetchMatchSource).mockImplementationOnce(async () => {
+        await db()
+          .delete(fixtureReferees)
+          .where(
+            and(
+              eq(fixtureReferees.fixtureId, fixtureId),
+              eq(fixtureReferees.userId, referee.osuId),
+            ),
+          );
+        return source;
+      });
+      expect((await preview()).status).toBe(403);
+      await db().insert(fixtureReferees).values({
+        fixtureId,
+        userId: referee.osuId,
+        assignedBy: admin.osuId,
+      });
+      vi.mocked(fetchMatchSource).mockImplementationOnce(async () => {
+        await db()
+          .update(staffRoles)
+          .set({ revokedAt: new Date() })
+          .where(
+            and(
+              eq(staffRoles.userId, referee.osuId),
+              eq(staffRoles.role, "referee"),
+            ),
+          );
+        return source;
+      });
+      expect((await preview()).status).toBe(403);
+      expect(fetchMatchSource).toHaveBeenCalledTimes(3);
+      expect(await db().select().from(matchImports)).toHaveLength(0);
     });
     it("commits one competing referee/Admin submission and returns a conflict to the other", async () => {
       const view = await imported();

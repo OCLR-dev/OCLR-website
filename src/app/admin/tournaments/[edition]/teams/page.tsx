@@ -4,12 +4,12 @@ import { TeamManagementWorkspace } from "@/components/team-management-workspace"
 import styles from "@/components/team-workspace.module.css";
 import { StageGroups } from "@/components/stage-groups";
 import { StaffReadOnlyContext } from "@/components/staff-read-only";
-import { staffFixtures } from "@/lib/fixture-reads";
+import { staffGroupWorkspace } from "@/lib/fixture-reads";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
 import { requireStaff } from "@/lib/auth/staff-request";
-import { captainSetup } from "@/lib/captain-reads";
+import { captainSetupPresence } from "@/lib/captain-reads";
 import { remotePage } from "@/lib/remote-page";
 import { staffTeams } from "@/lib/team-reads";
 import Link from "next/link";
@@ -23,13 +23,13 @@ async function Issue271Page({
   return authorizedPage(async () => {
     const actor = await requireStaff();
     const { edition } = await params;
-    const setup = await captainSetup(actor, edition);
+    const setup = await captainSetupPresence(actor, edition);
     const data = await staffTeams(actor, edition);
     const discordBindings = await captainDiscordBindingsForAdmin(
       actor,
       edition,
     );
-    const competition = await staffFixtures(actor, edition);
+    const competition = await staffGroupWorkspace(actor, edition);
     const teamAvatars = new Map(
       data.teams.map((team) => [team.id, team.avatarKey]),
     );
@@ -37,7 +37,7 @@ async function Issue271Page({
       ...team,
       avatarKey: teamAvatars.get(team.id),
     }));
-    const stages = competition.stages.filter((stage) => stage.kind === "group");
+    const stages = competition.stages;
     const groups = stages.flatMap((stage) =>
       (stage.groupConfiguration?.groups ?? []).map((group, index) => ({
         id: stage.id + ":" + (group.key ?? index),
@@ -65,7 +65,7 @@ async function Issue271Page({
             </Link>
           </p>
         )}
-        {!data.locked && !data.teams.length && !setup.captains.length && (
+        {!data.locked && !data.teams.length && !setup.hasCaptains && (
           <section
             className="panel form-stack"
             aria-labelledby="team-setup-heading"
@@ -83,7 +83,7 @@ async function Issue271Page({
               >
                 {tr("Appoint captains")}
               </Link>
-              {!setup.candidates.length && (
+              {!setup.hasCandidates && (
                 <Link
                   className="button secondary"
                   href={`/admin/tournaments/${edition}/registrations`}
@@ -121,8 +121,8 @@ async function Issue271Page({
                   data={{ teams: groupTeams }}
                   scheduling={{
                     rounds: competition.rounds
-                      .filter(({ round }) => round.stageId === stage.id)
-                      .map(({ round: { id, name } }) => ({ id, name })),
+                      .filter((round) => round.stageId === stage.id)
+                      .map(({ id, name }) => ({ id, name })),
                     timeZone: competition.timeZone,
                   }}
                 />

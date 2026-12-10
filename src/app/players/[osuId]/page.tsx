@@ -21,10 +21,7 @@ import {
 import { publicPlayerMra } from "@/lib/player-leaderboard";
 import { playerRelationships } from "@/lib/player-relationships";
 import { readDerivedPlayerPp } from "@/lib/player-best-scores";
-import {
-  buildPlayerTimeline,
-  type PlayerTimeline,
-} from "@/lib/player-timeline";
+import { buildPlayerTimelineViews } from "@/lib/player-timeline";
 import { getPublicEditions } from "@/lib/content";
 import { historicalStaffHistory } from "@/lib/archive-staff-history";
 import { archiveKeyVisual } from "@/lib/archive-key-visual";
@@ -263,31 +260,14 @@ async function ProfileContent({
         (archive ? (archiveKeyVisual(archive, null)?.src ?? null) : null),
     }),
   );
-  const timelineInput = {
+  const timelineViews = buildPlayerTimelineViews({
+    editions: competition?.editions ?? [],
+    participatedEditions,
+    selectableSlugs: selectableEditions.map((edition) => edition.editionSlug),
     editionPool,
     joinedAt: profile?.joinedAt,
     lastSeenAt: profile?.lastSeenAt,
-  };
-  const allTimeline = buildPlayerTimeline({
-    editions: competition?.editions ?? [],
-    ...timelineInput,
   });
-  // The filtered timeline keeps every participated season's accent colour but
-  // draws only the selected edition's match marks.
-  const timelines: Record<string, PlayerTimeline> = {};
-  for (const entry of selectableEditions) {
-    const matches =
-      competition?.editions.find(
-        (record) => record.editionSlug === entry.editionSlug,
-      )?.matches ?? [];
-    timelines[entry.editionSlug] = buildPlayerTimeline({
-      editions: participatedEditions.map((season) => ({
-        ...season,
-        matches: season.editionSlug === entry.editionSlug ? matches : [],
-      })),
-      ...timelineInput,
-    });
-  }
 
   const snapshot = data.snapshot
     ? {
@@ -326,8 +306,7 @@ async function ProfileContent({
       mapByEdition={mapByEdition}
       relationships={relationships}
       mra={mra}
-      timelines={timelines}
-      allTimeline={allTimeline}
+      timelineViews={timelineViews}
     />
   );
 }

@@ -100,6 +100,15 @@ export function hasStatisticsAdjudication(
 /** In-memory compatibility migration; missing historical evidence stays absent. */
 export function parseStatisticsSnapshot(input: unknown): StatisticsSnapshot {
   const s = statisticsSnapshotSchema.parse(input);
+  return normalizeStatisticsReview(s, () => s.source.games.map(({ id }) => id));
+}
+
+export function normalizeStatisticsReview<
+  T extends Pick<
+    StatisticsSnapshot,
+    "technicalAdjudication" | "adjudication" | "excludedGames" | "included"
+  >,
+>(s: T, gameIds: () => number[]) {
   const { technicalAdjudication, ...rest } = s;
   return {
     ...rest,
@@ -107,8 +116,8 @@ export function parseStatisticsSnapshot(input: unknown): StatisticsSnapshot {
       s.adjudication ?? (technicalAdjudication ? { kind: "technical" } : null),
     excludedGames:
       s.excludedGames ??
-      s.source.games
-        .filter((g) => !s.included.includes(g.id))
-        .map((g) => ({ gameId: g.id, reason: "unknown" })),
+      gameIds()
+        .filter((id) => !s.included.includes(id))
+        .map((gameId) => ({ gameId, reason: "unknown" as const })),
   };
 }

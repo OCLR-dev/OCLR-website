@@ -43,6 +43,8 @@ for (const [fn, id] of Object.entries({
   publicNews: "publicNewsModel",
   publicNewsItem: "publicNewsModel",
   publishedTeam: "publishedTeams",
+  captainSetupPresence: "captainSetup",
+  staffGroupWorkspace: "staffFixtures",
 }))
   known.set(fn, id);
 const componentOps: Record<string, string[]> = {
@@ -426,6 +428,8 @@ const rows = files.map((file) => {
     )
       for (const item of node.importClause.namedBindings.elements) {
         const name = item.propertyName?.text ?? item.name.text;
+        // The root layout reads database grants only in its local branch.
+        if (file === "src/app/layout.tsx" && name === "staffAccess") continue;
         const op = known.get(name);
         if (op) operations.add(op);
         for (const op of componentOps[name] ?? []) operations.add(op);

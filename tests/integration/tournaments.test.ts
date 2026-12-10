@@ -43,6 +43,7 @@ import { historicalArchive } from "../fixtures/historical-archive";
 import { observe } from "../archive-query-observer";
 import { seasonAppearances } from "../../src/lib/preferences";
 import { requireUser } from "../../src/lib/auth/user";
+import { staffAccess } from "../../src/lib/auth/staff";
 import { POST as createRoute } from "../../src/app/api/admin/tournaments/route";
 import { POST as changeRoute } from "../../src/app/api/admin/tournaments/[edition]/route";
 import {
@@ -130,14 +131,33 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
   });
   it("orders authorized lists and API pagination by numeric season before slicing", async () => {
     await seedEditions(
-      [10, 11, 7, 8, 9, 12].map((season) => ({
+      [10, 11, 7, 8, 9, 12, 4, 6, 3, 5].map((season) => ({
         ...edition,
         slug: `s${season}`,
         season: String(season),
         name: `Synthetic Season ${season}`,
         published: season !== 12,
+        ...(season < 11 && {
+          status: "completed",
+          registration: null,
+          archive: {
+            ...historicalArchive,
+            editionSlug: `s${season}`,
+            ...(season === 6 && {
+              sourceUrl: "https://github.com/OCLR-dev/OCLR-website/issues/289",
+            }),
+          },
+        }),
       })),
     );
+    await db()
+      .update(editionState)
+      .set({
+        configuration: sql`jsonb_set(
+          ${editionState.configuration}, '{branding,logo}', '"/archive/s5/key-visual.png"'::jsonb
+        )`,
+      })
+      .where(eq(editionState.slug, "s5"));
     await db()
       .insert(staffRoles)
       .values(
@@ -152,17 +172,29 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
       (await tournamentList(admin)).rows
         .filter((row) => row.season)
         .map((row) => row.season),
-    ).toEqual(["12", "11", "10", "9", "8", "7"]);
+    ).toEqual(["12", "11", "10", "9", "8", "7", "6", "5", "4", "3"]);
     expect(
       (await tournamentList(mapper)).rows
         .filter((row) => row.season)
         .map((row) => row.season),
     ).toEqual(["11", "10", "7"]);
+    const publicList = await observe(() => publicTournamentListModel());
     expect(
-      (await publicTournamentListModel())
-        .filter((row) => row.season)
-        .map((row) => row.season),
-    ).toEqual(["11", "10", "9", "8", "7"]);
+      publicList.value.filter((row) => row.season).map((row) => row.season),
+    ).toEqual(["11", "10", "9", "8", "7", "6", "5", "4", "3"]);
+    expect(publicList.sourceArchives).toBe(0);
+    expect(publicList.statements).toHaveLength(1);
+    for (const season of [5, 6]) {
+      expect(
+        publicList.value.find((row) => row.season === String(season)),
+      ).toMatchObject({
+        source: {
+          kind: "historical_archive",
+          capturedOn: historicalArchive.capturedOn,
+        },
+        branding: { logo: `/archive/s${season}/key-visual.webp` },
+      });
+    }
     const all = await privateTournamentListModel();
     const first = collectionPage(all, new URLSearchParams({ pageSize: "2" }));
     expect(first.data.map((row) => row.season)).toEqual(["12", "11"]);
@@ -425,7 +457,16 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
           published: true,
         },
       ]);
-    const context = await observe(() => tournamentSiteContext(player, true));
+    const context = await observe(async () => {
+      const grants = staffAccess(player);
+      expect(await grants).toEqual([]);
+      return tournamentSiteContext(player, true, grants);
+    });
+    expect(
+      context.statements.filter((statement) =>
+        statement.includes('from "staff_roles"'),
+      ),
+    ).toHaveLength(1);
     expect(context.sourceArchives).toBe(0);
     expect(
       context.statements.some((statement) =>

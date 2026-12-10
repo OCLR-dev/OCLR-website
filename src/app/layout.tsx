@@ -17,7 +17,7 @@ import type { Appearance } from "@/lib/preferences";
 import { getAppTranslations } from "@/i18n/server";
 import type { Metadata } from "next";
 import "./content-layout.css";
-import { isStaff } from "@/lib/auth/staff";
+import { staffAccess, type StaffGrant } from "@/lib/auth/staff";
 import { hasStreamingMenuAccess } from "@/lib/streaming-api";
 import { hasDeveloperAccess } from "@/lib/developer-api";
 import { chatConfiguration } from "@/lib/chat-config";
@@ -161,21 +161,24 @@ async function RootLayoutContent({
       user = null;
     }
   } else {
+    let navigationGrants: Promise<StaffGrant[]> | undefined;
     try {
       user = await currentUser();
-      [staff, developer, streaming] = user
-        ? await Promise.all([
-            isStaff(user),
-            hasDeveloperAccess(user.osuId),
-            hasStreamingMenuAccess(user.osuId),
-          ])
-        : [false, false, false];
+      if (user) {
+        navigationGrants = staffAccess(user);
+        [staff, developer, streaming] = await Promise.all([
+          navigationGrants.then((grants) => grants.length > 0),
+          hasDeveloperAccess(user.osuId),
+          hasStreamingMenuAccess(user.osuId),
+        ]);
+      }
     } catch {
       authUnavailable = true;
     }
     ({ scopes, chatEditions, workspaceEditions } = await tournamentSiteContext(
       user,
       Boolean(chatConfiguration()),
+      navigationGrants,
     ));
   }
   const previewUser = preferences.has(localRolePreviewCookie) ? user : null;
