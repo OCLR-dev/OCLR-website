@@ -8,7 +8,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import {
   editionEvents,
@@ -616,45 +616,92 @@ describe.skipIf(!url)("authoritative edition streaming tasks", () => {
       (await streamingWorkspace(admin, slug, {}, id)).fixtures[0].vodUrl,
     ).toBeNull();
   });
-  it("protects booked deletion, preserves task audit after deletion and keeps public schedules unchanged", async () => {
+  it("publishes match staff, warns across roles and protects each booked fixture from deletion", async () => {
+    const grant = await changeStaffRole(admin, {
+      action: "grant",
+      confirmed: true,
+      userId: streamer.osuId,
+      role: "commentator",
+      editionSlug: slug,
+    });
+    await changeStaffRole(admin, {
+      action: "visibility",
+      confirmed: true,
+      grantId: grant.id,
+      expectedPublished: true,
+      published: false,
+    });
+
+    const fixtureIds = [id, secondId];
     await db()
       .update(fixtures)
       .set({ publishedAt: new Date() })
-      .where(eq(fixtures.id, id));
-    const before = await publicFixture(slug, id);
-    await streamingCommand(streamer, slug, id, command());
-    expect(await publicFixture(slug, id)).toEqual(before);
+      .where(inArray(fixtures.id, fixtureIds));
+    const beforeStream = await publicFixture(slug, id);
+    const beforeCommentary = await publicFixture(slug, secondId);
+    expect(beforeStream).toMatchObject({ id });
+    expect(beforeStream).not.toHaveProperty("streamer");
+    expect(beforeCommentary).toMatchObject({ id: secondId });
+    expect(beforeCommentary).not.toHaveProperty("commentators");
+
+    const bookStream = command();
+    const bookCommentary = command("select", 0, { task: "commentary" });
+    await streamingCommand(streamer, slug, id, bookStream);
+    await streamingCommand(streamer, slug, secondId, bookCommentary);
+    expect(await publicFixture(slug, id)).toEqual({
+      ...beforeStream,
+      streamer: streamer.username,
+    });
+    expect(await publicFixture(slug, secondId)).toEqual({
+      ...beforeCommentary,
+      commentators: [streamer.username],
+    });
+
+    const data = await streamingWorkspace(streamer, slug);
+    expect(
+      data.fixtures.find((f) => f.id === id)?.conflicts.map((f) => f.id),
+    ).toEqual([secondId]);
+    expect(
+      data.fixtures
+        .find((f) => f.id === secondId)
+        ?.commentators[0].conflicts.map((f) => f.id),
+    ).toEqual([id]);
+
     await db()
       .update(fixtures)
       .set({ publishedAt: null })
-      .where(eq(fixtures.id, id));
-    await expect(
+      .where(inArray(fixtures.id, fixtureIds));
+    const deleteFixture = (fixtureId: string) =>
       fixtureCommand(admin, slug, {
         action: "delete",
-        fixtureId: id,
+        fixtureId,
         expectedVersion: 0,
         expectedAssignmentRevision: 0,
         confirmed: true,
-      }),
-    ).rejects.toMatchObject({ status: 409 });
-    await streamingCommand(streamer, slug, id, command("cancel", 1));
-    await db()
-      .update(fixtures)
-      .set({ publishedAt: null })
-      .where(eq(fixtures.id, id));
-    await fixtureCommand(admin, slug, {
-      action: "delete",
-      fixtureId: id,
-      expectedVersion: 0,
-      expectedAssignmentRevision: 0,
-      confirmed: true,
-    });
+      });
+    for (const [fixtureId, message] of [
+      [id, "Cancel the streaming task before deleting this fixture."],
+      [secondId, "Cancel commentary tasks before deleting this fixture."],
+    ] as const) {
+      expect(await publicFixture(slug, fixtureId)).toBeNull();
+      await expect(deleteFixture(fixtureId)).rejects.toMatchObject({
+        status: 409,
+        message,
+      });
+    }
+
+    const cancelStream = command("cancel", 1);
+    await streamingCommand(streamer, slug, id, cancelStream);
+    await deleteFixture(id);
     expect(await db().select().from(fixtureStreams)).toEqual([]);
-    expect(
-      (await db().select().from(editionEvents)).filter(
-        (e) => e.kind === "streaming_task",
-      ),
-    ).toHaveLength(2);
+    const audit = await db()
+      .select({ id: editionEvents.id })
+      .from(editionEvents)
+      .where(eq(editionEvents.kind, "streaming_task"));
+    expect(audit.map((event) => event.id).sort()).toEqual(
+      [bookStream.requestKey, bookCommentary.requestKey, cancelStream.requestKey]
+        .sort(),
+    );
     await expect(
       streamingWorkspace(streamer, slug, {}, id),
     ).rejects.toMatchObject({ status: 404 });
@@ -1106,53 +1153,5 @@ describe.skipIf(!url)("authoritative edition streaming tasks", () => {
       command("cancel", 1, { task: "commentary", userId: commentator.osuId }),
     );
     expect(await db().select().from(fixtureCommentators)).toEqual([]);
-  });
-  it("includes cross-role same-start warnings and protects booked deletion without publishing identities", async () => {
-    const grant = await changeStaffRole(admin, {
-      action: "grant",
-      confirmed: true,
-      userId: streamer.osuId,
-      role: "commentator",
-      editionSlug: slug,
-    });
-    await changeStaffRole(admin, {
-      action: "visibility",
-      confirmed: true,
-      grantId: grant.id,
-      expectedPublished: true,
-      published: false,
-    });
-    await streamingCommand(streamer, slug, id, command());
-    await streamingCommand(
-      streamer,
-      slug,
-      secondId,
-      command("select", 0, { task: "commentary" }),
-    );
-    const data = await streamingWorkspace(streamer, slug);
-    expect(
-      data.fixtures.find((f) => f.id === id)?.conflicts.map((f) => f.id),
-    ).toEqual([secondId]);
-    expect(
-      data.fixtures
-        .find((f) => f.id === secondId)
-        ?.commentators[0].conflicts.map((f) => f.id),
-    ).toEqual([id]);
-    await expect(
-      fixtureCommand(admin, slug, {
-        action: "delete",
-        fixtureId: secondId,
-        expectedVersion: 0,
-        expectedAssignmentRevision: 0,
-        confirmed: true,
-      }),
-    ).rejects.toMatchObject({ status: 409 });
-    await db()
-      .update(fixtures)
-      .set({ publishedAt: new Date() })
-      .where(eq(fixtures.id, secondId));
-    const publicData = await publicFixture(slug, secondId);
-    expect(JSON.stringify(publicData)).not.toContain("commentator");
-    expect(publicData).not.toHaveProperty("commentators");
   });
 });

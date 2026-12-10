@@ -121,6 +121,27 @@ Before adding E2E coverage, explain the missing observable behavior and why it n
 
 Removing the Bloodline section also removes its model and loader suites: 24 cases → 0 (16 model, 8 loader). The retired behavior has no replacement coverage. Reviewed-map relationships remain covered by [the relationship tests](../tests/unit/player-relationships.test.ts), and the i18n module-routing assertion uses the surviving relationships component. Tests and before/after timings were not run under the local resource preference.
 
+### Streaming test consolidation (2026-12-10)
+
+The [streaming integration suite](../tests/integration/streaming.test.ts) combines
+the booked-streamer deletion case and the cross-role booking case into a single
+two-fixture workflow. It checks both directions of the cross-role warning and
+both deletion guards separately. The full public fixture responses gain only the
+assigned streamer or commentator names while published, including an About-hidden
+role. Both fixtures are hidden after unpublication. The case also verifies
+cancellation, successful deletion, saved audit IDs and the deleted workspace
+response. The [referee reconciliation suite](../tests/integration/referee-reconciliation.test.ts)
+continues to cover revoked grants and the public fixture staff rules.
+
+| Same isolated PostgreSQL 17 cluster and Node.js 24.24.0 | Cases | Result | Duration |
+| --- | ---: | --- | ---: |
+| Before on `058788cc` | 19 | 17 passed, 2 failed on the former visibility expectations | 6.20 s |
+| After | 18 | 18 passed | 5.04 s |
+
+Both runs used `npm test -- tests/integration/streaming.test.ts`. The first run
+stopped the two cases at the old assertions, so this is a record of the two runs
+and their coverage. CI suite selection stays the same.
+
 ## CI browser isolation and execution time
 
 See [CI coverage](ci.md) for the current suite matrix, job isolation, and timing evidence. Run Playwright locally only for requested or browser-specific verification. The DB-free component suite (`npm run test:components`) uses real components and synthetic HTTP responses. It covers client behavior such as the message board, statistics identity handling, and avatar previews under the app's CSP.
