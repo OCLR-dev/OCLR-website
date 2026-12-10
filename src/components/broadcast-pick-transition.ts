@@ -56,10 +56,10 @@ const closingLayers = [
 ] as const;
 
 type Layer = (typeof savedLayers)[number];
-type HistoryRow = { top: number; element: HTMLElement; copy: HTMLElement };
+type LayerSnapshot = ReturnType<typeof readLayer> & { content: HTMLElement };
 type Scene = {
-  layers: Map<Layer, HTMLElement>;
-  history: Map<string, HistoryRow>;
+  layers: Map<Layer, LayerSnapshot>;
+  history: Map<string, LayerSnapshot>;
 };
 
 function readLayer(element: HTMLElement) {
@@ -72,14 +72,10 @@ function readLayer(element: HTMLElement) {
   };
 }
 
-function copyLayer({
-  element,
-  top,
-  left,
-  width,
-  height,
-}: ReturnType<typeof readLayer>) {
-  const copy = element.cloneNode(true) as HTMLElement;
+function positionCopy(
+  copy: HTMLElement,
+  { top, left, width, height }: ReturnType<typeof readLayer>,
+) {
   copy.setAttribute("data-outgoing-pick", "");
   copy.setAttribute("aria-hidden", "true");
   copy.inert = true;
@@ -92,29 +88,54 @@ function copyLayer({
   return copy;
 }
 
-export function captureBroadcastScene(overlay: HTMLElement): Scene {
-  const measuredLayers = savedLayers.flatMap((attribute) => {
+function captureLayer(
+  element: HTMLElement,
+  previous: LayerSnapshot | undefined,
+): LayerSnapshot {
+  return {
+    ...readLayer(element),
+    content: previous?.content.isEqualNode(element)
+      ? previous.content
+      : (element.cloneNode(true) as HTMLElement),
+  };
+}
+
+export function captureBroadcastScene(
+  overlay: HTMLElement,
+  previous?: Scene,
+): Scene {
+  const layers = new Map<Layer, LayerSnapshot>();
+  for (const attribute of savedLayers) {
     const element = overlay.querySelector<HTMLElement>(`[${attribute}]`);
-    return element ? [[attribute, readLayer(element)] as const] : [];
-  });
-  const measuredRows = Array.from(
-    overlay.querySelectorAll<HTMLElement>("[data-history-pick]"),
-    readLayer,
-  );
-  const layers = new Map<Layer, HTMLElement>();
-  for (const [attribute, measure] of measuredLayers) {
-    const copy = copyLayer(measure);
-    copy.removeAttribute(attribute);
-    layers.set(attribute, copy);
+    if (element)
+      layers.set(
+        attribute,
+        captureLayer(element, previous?.layers.get(attribute)),
+      );
   }
-  const history = new Map<string, HistoryRow>();
-  for (const measure of measuredRows) {
-    const { element, top } = measure;
-    const copy = copyLayer(measure);
-    copy.removeAttribute("data-history-pick");
-    history.set(element.dataset.historyPick!, { top, element, copy });
+  const history = new Map<string, LayerSnapshot>();
+  for (const element of overlay.querySelectorAll<HTMLElement>(
+    "[data-history-pick]",
+  )) {
+    const id = element.dataset.historyPick!;
+    history.set(id, captureLayer(element, previous?.history.get(id)));
   }
   return { layers, history };
+}
+
+function takeCopy(
+  snapshot: LayerSnapshot,
+  next: LayerSnapshot | undefined,
+  attribute: Layer | "data-history-pick",
+) {
+  // An outgoing copy can be restyled and attached. Keep a shared snapshot
+  // detached and pristine for the next transition.
+  const copy =
+    snapshot.content === next?.content
+      ? (snapshot.content.cloneNode(true) as HTMLElement)
+      : snapshot.content;
+  copy.removeAttribute(attribute);
+  return positionCopy(copy, snapshot);
 }
 
 export function captureClosingScene(overlay: HTMLElement) {
@@ -160,7 +181,10 @@ export function captureClosingScene(overlay: HTMLElement) {
     },
   );
   return measured.map(({ layer, styles, ...entry }) => {
-    const copy = copyLayer(layer);
+    const copy = positionCopy(
+      layer.element.cloneNode(true) as HTMLElement,
+      layer,
+    );
     copy.dataset.outgoingClosing = "";
     const children = copy.querySelectorAll<HTMLElement | SVGElement>("*");
     for (const { index, ...style } of styles)
@@ -213,56 +237,54 @@ function visibleStyle(source: HTMLElement) {
   return { opacity, transform };
 }
 
-function retainVisibleLayers(root: HTMLElement, scene: Scene | undefined) {
-  if (!scene) return;
-  const updates: {
-    target: HTMLElement;
-    style: ReturnType<typeof visibleStyle>;
-  }[] = [];
-  const replacements: {
-    attribute: Layer;
-    source: HTMLElement;
-    style: ReturnType<typeof visibleStyle>;
-  }[] = [];
-  for (const attribute of savedLayers) {
-    const target = scene.layers.get(attribute);
-    const current = root.querySelector<HTMLElement>(`[${attribute}]`);
-    if (!target || !current) continue;
-    const alreadyLeaving = root.querySelector<HTMLElement>(
-      `[data-leaving-layer="${attribute}"]`,
-    );
-    const currentStyle = visibleStyle(current);
+function outgoingLayers(
+  root: HTMLElement,
+  scene: Scene | undefined,
+  nextScene: Scene | undefined,
+  interrupted: boolean,
+  sameTeam: boolean,
+) {
+  const layers = new Map<Layer, HTMLElement | null>();
+  for (const [attribute, snapshot] of scene?.layers ?? []) {
+    if (sameTeam && attribute === "data-turn-team") continue;
+    const next = nextScene?.layers.get(attribute);
+    if (!next) continue;
+    const current = next.element;
+    const currentStyle = interrupted ? visibleStyle(current) : undefined;
+    const alreadyLeaving = currentStyle
+      ? root.querySelector<HTMLElement>(`[data-leaving-layer="${attribute}"]`)
+      : null;
     const leavingStyle = alreadyLeaving && visibleStyle(alreadyLeaving);
-    if (
+    const leaving =
       alreadyLeaving &&
       leavingStyle &&
+      currentStyle &&
       Number(leavingStyle.opacity) >
         Number(currentStyle.opacity) *
           (attribute === "data-pick-feature" ? 0.35 : 1)
+        ? { element: alreadyLeaving, style: leavingStyle }
+        : undefined;
+    if (
+      attribute !== "data-pick-feature" &&
+      (leaving?.element ?? snapshot.content).textContent === current.textContent
     ) {
-      replacements.push({
-        attribute,
-        source: alreadyLeaving,
-        style: leavingStyle,
-      });
+      layers.set(attribute, null);
       continue;
     }
-    updates.push({ target, style: currentStyle });
-    if (attribute !== "data-pick-feature") continue;
+    const copy = leaving
+      ? (leaving.element.cloneNode(true) as HTMLElement)
+      : takeCopy(snapshot, next, attribute);
+    layers.set(attribute, copy);
+    Object.assign(copy.style, leaving?.style ?? currentStyle);
+    if (!currentStyle || leaving || attribute !== "data-pick-feature") continue;
     for (const [part] of featureParts) {
       const selector = `[data-feature-part="${part}"]`;
       const live = current.querySelector<HTMLElement>(selector);
-      const copy = target.querySelector<HTMLElement>(selector);
-      if (live && copy)
-        updates.push({ target: copy, style: visibleStyle(live) });
+      const outgoing = copy.querySelector<HTMLElement>(selector);
+      if (live && outgoing) Object.assign(outgoing.style, visibleStyle(live));
     }
   }
-  for (const { target, style } of updates) Object.assign(target.style, style);
-  for (const { attribute, source, style } of replacements) {
-    const copy = source.cloneNode(true) as HTMLElement;
-    Object.assign(copy.style, style);
-    scene.layers.set(attribute, copy);
-  }
+  return layers;
 }
 
 function interpolate(from: number, to: number, fraction: number) {
@@ -310,13 +332,12 @@ function readRadars(root: HTMLElement) {
 
 function roll(
   root: HTMLElement,
-  scene: Scene | undefined,
+  outgoing: HTMLElement | null | undefined,
   attribute: "data-turn-team" | "data-turn-round" | "data-turn-digit",
   animatePart: typeof animate,
 ) {
+  if (outgoing === null) return;
   const incoming = root.querySelector<HTMLElement>(`[${attribute}]`);
-  const outgoing = scene?.layers.get(attribute);
-  if (incoming?.textContent === outgoing?.textContent) return;
   // The duration includes the brief overlap, without overlapping the text baselines.
   animatePart(incoming, "turn", rollIn, 330, 350);
   if (!outgoing || !incoming?.parentElement) return;
@@ -505,10 +526,16 @@ export function createBroadcastMotion() {
     }
     const previousStats = scene?.layers
       .get("data-pick-feature")
-      ?.querySelectorAll<HTMLElement>("[data-motion-number]");
-    if (interrupted) retainVisibleLayers(root, scene);
+      ?.content.querySelectorAll<HTMLElement>("[data-motion-number]");
 
-    const previousFeature = scene?.layers.get("data-pick-feature");
+    const outgoing = outgoingLayers(
+      root,
+      scene,
+      nextScene,
+      interrupted,
+      sameTeam,
+    );
+    const previousFeature = outgoing.get("data-pick-feature");
     const visibleFeature = root.querySelector<HTMLElement>(
       "[data-pick-feature]",
     );
@@ -648,8 +675,9 @@ export function createBroadcastMotion() {
       }
     }
     const list = root.querySelector("[data-history] ol");
-    for (const [id, { copy }] of scene?.history ?? []) {
+    for (const [id, snapshot] of scene?.history ?? []) {
       if (currentRows?.has(id) || !list) continue;
+      const copy = takeCopy(snapshot, undefined, "data-history-pick");
       list.append(copy);
       removeAfter(
         copy,
@@ -679,9 +707,10 @@ export function createBroadcastMotion() {
         460,
         220,
       );
-    } else roll(root, scene, "data-turn-team", animatePart);
-    roll(root, scene, "data-turn-round", animatePart);
-    roll(root, scene, "data-turn-digit", animatePart);
+    } else
+      roll(root, outgoing.get("data-turn-team"), "data-turn-team", animatePart);
+    roll(root, outgoing.get("data-turn-round"), "data-turn-round", animatePart);
+    roll(root, outgoing.get("data-turn-digit"), "data-turn-digit", animatePart);
     animatePart(
       root.querySelector("[data-picking-pulse]"),
       "turn-ring",

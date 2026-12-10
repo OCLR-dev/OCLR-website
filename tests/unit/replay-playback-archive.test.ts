@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { unzipSync, zipSync, strToU8 } from "fflate";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { prepareReplayArchive } from "../../src/lib/replay-playback-archive";
+import { prepareReplayPlaybackArchives } from "../../src/lib/replay-playback-worker-client";
 import { inspectBeatmapPackage } from "../../src/lib/beatmap-cache-archive";
 
 function makeArchive(files: Record<string, string>) {
@@ -51,6 +52,39 @@ describe("replay playback archive", () => {
     const directory = view.getUint32(end + 16, true);
     view.setUint32(directory + 24, 129 * 1024 * 1024, true);
     expect(() => prepareReplayArchive(data)).toThrow("invalid");
+  });
+
+  it("transfers both assets and terminates archive processing when playback is cancelled", async () => {
+    const worker = { postMessage: vi.fn(), terminate: vi.fn() };
+    const createWorker = vi.fn(function () {
+      return worker;
+    });
+    vi.stubGlobal("Worker", createWorker);
+    try {
+      const source = {
+        beatmap: new ArrayBuffer(1),
+        skin: new ArrayBuffer(1),
+        beatmapHash: "a".repeat(32),
+      };
+      const controller = new AbortController();
+      const pending = prepareReplayPlaybackArchives(source, controller.signal);
+      controller.abort();
+      await expect(pending).rejects.toMatchObject({
+        name: "AbortError",
+      });
+      expect(worker.postMessage).toHaveBeenCalledWith(source, [
+        source.beatmap,
+        source.skin,
+      ]);
+      expect(worker.terminate).toHaveBeenCalledOnce();
+
+      await expect(
+        prepareReplayPlaybackArchives(source, controller.signal),
+      ).rejects.toMatchObject({ name: "AbortError" });
+      expect(createWorker).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("validates the server package by the exact difficulty bytes or saved BID", async () => {

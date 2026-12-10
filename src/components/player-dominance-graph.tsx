@@ -34,10 +34,16 @@ import {
 import { dominanceDrawingGraph } from "@/lib/player-dominance-selection";
 import { dominanceTierDescription } from "@/lib/player-dominance-label";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
+import { observeViewport } from "./observe-viewport";
 import styles from "./player-dominance-graph.module.css";
 
 type View = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
+type PositionedNode = ReturnType<typeof layoutDominanceGraph>[number] & {
+  factionCode: string;
+  factionColor: string;
+  concealed: boolean;
+};
 
 // Assign in full-graph faction order (A, B, …), never by player UID or filter.
 // Cycle the 26-colour palette for larger graphs.
@@ -70,69 +76,153 @@ const FACTION_COLORS = [
   "#7A6A53",
 ];
 
-// Start avatar requests after hydration, outside the SVG. Only populate each
-// node once its image is available; slow or failed requests keep the initial.
-const DominanceAvatar = memo(function DominanceAvatar({
-  id,
-  radius,
+// The smallest (24-unit) node reaches an 18px diameter at this scale.
+const avatarDetailScale = 0.75;
+
+const DominanceGraphNode = memo(function DominanceGraphNode({
+  node,
   prefix,
+  selected,
+  dimmed,
+  isolated,
+  showDetail,
+  moved,
+  onSelect,
 }: {
-  id: number;
-  radius: number;
+  node: PositionedNode;
   prefix: string;
+  selected: boolean;
+  dimmed: boolean;
+  isolated: boolean;
+  showDetail: boolean;
+  moved: RefObject<boolean>;
+  onSelect: (id: number) => void;
 }) {
+  const tr = useAppTranslations();
+  const { id, x, y, username, factionColor } = node;
+  const radius = dominanceNodeRadius(node);
+  const tier = dominanceTierDescription(node, tr);
+  const label = `${username} · ${id} · ${tier} · ${isolated ? tr("Isolated player") : node.concealed ? tr("Concealed player") : node.root ? tr("Root player") : node.cyclic ? tr("Cycle member") : tr("Faction member")}`;
   const src = cachedImageUrl(`https://a.ppy.sh/${id}`);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const [inViewport, setInViewport] = useState(false);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [visibleSrc, setVisibleSrc] = useState<string | null>(null);
+  const observeCircle = useCallback(
+    (circle: SVGCircleElement | null) => {
+      if (!showDetail || !circle) return;
+      const stop = observeViewport(circle, setInViewport);
+      if (!stop) setInViewport(true);
+      return () => {
+        stop?.();
+        setInViewport(false);
+      };
+    },
+    [showDetail],
+  );
+  const active = selected || keyboardFocused || (showDetail && inViewport);
+  // Keep the initial behind the photo so slow and failed requests have a fallback.
   useEffect(() => {
+    if (!active || loadedSrc === src) return;
     const image = new Image();
     image.onload = () => setLoadedSrc(src);
     image.src = src;
     return () => {
       image.onload = null;
     };
-  }, [src]);
+  }, [active, loadedSrc, src]);
   return (
-    <image
-      className={styles.avatar}
-      data-loaded={visibleSrc === src}
-      href={loadedSrc === src ? src : undefined}
-      x={-radius}
-      y={-radius}
-      width={radius * 2}
-      height={radius * 2}
-      preserveAspectRatio="xMidYMid slice"
-      clipPath={`url(#${prefix}-avatar-${id})`}
-      onLoad={() => setVisibleSrc(src)}
-      onError={(event) => {
-        event.currentTarget.style.display = "none";
+    <g
+      transform={`translate(${dominanceSvgNumber(x)} ${dominanceSvgNumber(y)})`}
+      className={styles.node}
+      data-dimmed={dimmed}
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      aria-pressed={selected}
+      onClick={() => {
+        if (!moved.current) onSelect(id);
       }}
-    />
+      onFocus={(event) =>
+        setKeyboardFocused(event.currentTarget.matches(":focus-visible"))
+      }
+      onBlur={() => setKeyboardFocused(false)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect(id);
+        }
+      }}
+    >
+      <title>{label}</title>
+      <circle ref={observeCircle} r={radius} fill={factionColor} />
+      <text
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={radius}
+        fill="#fff"
+        aria-hidden="true"
+      >
+        {Array.from(username)[0]}
+      </text>
+      <image
+        className={styles.avatar}
+        data-loaded={active && visibleSrc === src}
+        href={loadedSrc === src ? src : undefined}
+        x={-radius}
+        y={-radius}
+        width={radius * 2}
+        height={radius * 2}
+        preserveAspectRatio="xMidYMid slice"
+        clipPath={`url(#${prefix}-avatar-${id})`}
+        onLoad={() => setVisibleSrc(src)}
+        onError={(event) => {
+          event.currentTarget.style.display = "none";
+        }}
+      />
+      <circle
+        r={radius + 2}
+        fill="none"
+        className={selected ? styles.selectedRing : styles.focusRing}
+      />
+      <text
+        className={styles.nodeName}
+        y={radius + 22}
+        textAnchor="middle"
+        aria-hidden="true"
+      >
+        {username}
+      </text>
+      <text
+        className={styles.nodeTier}
+        y={radius + 44}
+        textAnchor="middle"
+        aria-hidden="true"
+      >
+        {node.tierLabel ?? tier}
+      </text>
+    </g>
   );
 });
 
-// Camera changes update the SVG viewBox and label visibility, not every node.
+// Keep camera updates in the SVG unless the avatar detail level changes.
 const DominanceDrawing = memo(function DominanceDrawing({
   graph,
   prefix,
   selectedId,
+  showAvatarDetail,
   isolated,
   moved,
   onSelect,
 }: {
   graph: {
-    nodes: Array<
-      ReturnType<typeof layoutDominanceGraph>[number] & {
-        factionCode: string;
-        factionColor: string;
-        concealed: boolean;
-      }
-    >;
+    nodes: PositionedNode[];
     links: Array<DominanceLink & { dimmed: boolean }>;
     highlightedIds: Set<number> | null;
   };
   prefix: string;
   selectedId: number | null;
+  showAvatarDetail: boolean;
   isolated: Set<number>;
   moved: RefObject<boolean>;
   onSelect: (id: number) => void;
@@ -234,71 +324,21 @@ const DominanceDrawing = memo(function DominanceDrawing({
           </path>
         );
       })}
-      {graph.nodes.map((node) => {
-        const radius = dominanceNodeRadius(node);
-        const tier = dominanceTierDescription(node, tr);
-        const label = `${node.username} · ${node.id} · ${tier} · ${isolated.has(node.id) ? tr("Isolated player") : node.concealed ? tr("Concealed player") : node.root ? tr("Root player") : node.cyclic ? tr("Cycle member") : tr("Faction member")}`;
-        return (
-          <g
-            key={node.id}
-            transform={`translate(${dominanceSvgNumber(node.x)} ${dominanceSvgNumber(node.y)})`}
-            className={styles.node}
-            data-dimmed={
-              graph.highlightedIds !== null &&
-              !graph.highlightedIds.has(node.id)
-            }
-            role="button"
-            tabIndex={0}
-            aria-label={label}
-            aria-pressed={selectedId === node.id}
-            onClick={() => {
-              if (!moved.current) onSelect(node.id);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onSelect(node.id);
-              }
-            }}
-          >
-            <title>{label}</title>
-            <circle r={radius} fill={node.factionColor} />
-            <text
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={radius}
-              fill="#fff"
-              aria-hidden="true"
-            >
-              {Array.from(node.username)[0]}
-            </text>
-            <DominanceAvatar id={node.id} radius={radius} prefix={prefix} />
-            <circle
-              r={radius + 2}
-              fill="none"
-              className={
-                selectedId === node.id ? styles.selectedRing : styles.focusRing
-              }
-            />
-            <text
-              className={styles.nodeName}
-              y={radius + 22}
-              textAnchor="middle"
-              aria-hidden="true"
-            >
-              {node.username}
-            </text>
-            <text
-              className={styles.nodeTier}
-              y={radius + 44}
-              textAnchor="middle"
-              aria-hidden="true"
-            >
-              {node.tierLabel ?? tier}
-            </text>
-          </g>
-        );
-      })}
+      {graph.nodes.map((node) => (
+        <DominanceGraphNode
+          key={node.id}
+          node={node}
+          prefix={prefix}
+          selected={selectedId === node.id}
+          dimmed={
+            graph.highlightedIds !== null && !graph.highlightedIds.has(node.id)
+          }
+          isolated={isolated.has(node.id)}
+          showDetail={showAvatarDetail}
+          moved={moved}
+          onSelect={onSelect}
+        />
+      ))}
     </>
   );
 });
@@ -425,13 +465,12 @@ export function PlayerDominanceGraph({
     },
     [visible, bounds, cancelFocusAnimation],
   );
-  // Update inherited opacity without rerendering every node while zooming.
-  const labelOpacity = dominanceLabelOpacity(
-    Math.min(
-      canvasSize.width / currentView.width,
-      canvasSize.height / currentView.height,
-    ),
+  const scale = Math.min(
+    canvasSize.width / currentView.width,
+    canvasSize.height / currentView.height,
   );
+  // Update inherited opacity without rerendering every node while zooming.
+  const labelOpacity = dominanceLabelOpacity(scale);
   const matches = useMemo(() => {
     const search = query.trim().toLocaleLowerCase(tr.locale);
     return visible.nodes.filter(
@@ -685,6 +724,7 @@ export function PlayerDominanceGraph({
               graph={drawing}
               prefix={prefix}
               selectedId={selectedId}
+              showAvatarDetail={scale >= avatarDetailScale}
               isolated={isolated}
               moved={moved}
               onSelect={selectPlayer}

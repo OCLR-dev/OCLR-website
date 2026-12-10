@@ -3589,12 +3589,7 @@ html[data-theme="dark"] .themed-site {
   color: var(--site-secondary-text);
 }
 .themed-site
-  :is(
-    .news-list article,
-    .home-news li,
-    .detail-list > div,
-    .public-staff-list > li
-  ) {
+  :is(.home-news li, .detail-list > div, .public-staff-list > li) {
   border-color: var(--site-border);
 }
 .themed-site :is(.edition-facts dt, .profile-statistics dt) {
@@ -3627,7 +3622,7 @@ html[data-theme="dark"] .themed-site {
     #090d1900 82%
   );
 }
-.themed-site :is(.context-link, .news-headline):hover {
+.themed-site .context-link:hover {
   color: var(--site-accent-strong);
 }
 .themed-site .profile-summary {

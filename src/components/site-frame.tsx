@@ -23,7 +23,7 @@ export function SiteFrame({
   const publicPage = isPublicPage(path, presenter);
   return (
     <>
-      {path !== "/" && (
+      {path !== "/" && path !== "/docs/news" && (
         <link
           rel="stylesheet"
           href="/appearance-styles/pages.css"

@@ -1,3 +1,4 @@
+import "./news-list.css";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { publicNews } from "@/lib/public-news";

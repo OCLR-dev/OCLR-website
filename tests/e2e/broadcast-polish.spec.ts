@@ -217,11 +217,16 @@ test.describe("OBS identity and one-time transitions", () => {
         broadcastStatRolls: statRolls,
       });
       Node.prototype.cloneNode = function (deep) {
-        if (
-          this instanceof HTMLElement &&
-          this.matches("[data-pick-feature]")
-        ) {
-          sceneCopies.push(this.textContent ?? "");
+        if (deep && this instanceof HTMLElement) {
+          if (this.dataset.historyPick)
+            sceneCopies.push(`history:${this.dataset.historyPick}`);
+          for (const layer of [
+            "data-pick-feature",
+            "data-turn-team",
+            "data-turn-round",
+            "data-turn-digit",
+          ])
+            if (this.hasAttribute(layer)) sceneCopies.push(layer);
         }
         return clone.call(this, deep);
       };
@@ -249,6 +254,12 @@ test.describe("OBS identity and one-time transitions", () => {
         () =>
           (window as unknown as { broadcastAnimations: string[] })
             .broadcastAnimations,
+      );
+    const sceneCopies = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { broadcastSceneCopies: string[] })
+            .broadcastSceneCopies,
       );
     await page.goto(overlay);
     await page.waitForTimeout(2300);
@@ -291,6 +302,7 @@ test.describe("OBS identity and one-time transitions", () => {
         ),
       };
     }
+    const beforePick = (await sceneCopies()).length;
     append("new-pick", 990001);
     await expect(page.locator("[data-featured]")).toContainText(
       "New public player 990001",
@@ -319,7 +331,7 @@ test.describe("OBS identity and one-time transitions", () => {
     await expect(etx).toHaveText("8");
     await expect(
       page.locator('[data-motion-radar="etx"] circle').first(),
-    ).toHaveAttribute("cy", "47.2");
+    ).toHaveAttribute("cy", "59.333333333333336");
     expect(
       await grid?.evaluate(
         (node) =>
@@ -327,17 +339,34 @@ test.describe("OBS identity and one-time transitions", () => {
       ),
     ).toBe(true);
     const count = (await animated()).length;
-    const sceneCopies = () =>
-      page.evaluate(
-        () =>
-          (window as unknown as { broadcastSceneCopies: string[] })
-            .broadcastSceneCopies.length,
-      );
-    const copyCount = await sceneCopies();
-    expect(copyCount).toBeGreaterThan(0);
-    await page.waitForTimeout(2300);
+    const copies = await sceneCopies();
+    expect(copies.slice(beforePick)).toEqual(
+      expect.arrayContaining(["data-pick-feature", "history:new-pick"]),
+    );
+    expect(copies.slice(beforePick)).not.toContain(
+      `history:${initial.picks[0].id}`,
+    );
+
+    // A radar-only revision reaches the board without rebuilding any
+    // of the detached pick, turn, or history snapshots.
+    board!.picks.at(-1)!.ratings!.etxMods!.NM = 6;
+    board = { ...board!, version: board!.version + 1 };
+    await expect(
+      page.locator('[data-motion-radar="etx"] circle').first(),
+    ).toHaveAttribute("cy", "89.66666666666667");
     expect((await animated()).length).toBe(count);
-    expect(await sceneCopies()).toBe(copyCount);
+    expect(await sceneCopies()).toEqual(copies);
+
+    // Only the history row with a visible correction gets a new snapshot.
+    const firstPick = board.picks[0];
+    firstPick.player.username = "Updated history name";
+    await expect(
+      page.locator(`[data-history-pick="${firstPick.id}"]`),
+    ).toContainText("Updated history name");
+    expect((await sceneCopies()).slice(copies.length)).toEqual([
+      `history:${firstPick.id}`,
+    ]);
+    expect((await animated()).length).toBe(count);
     await page.reload();
     await page.waitForTimeout(2300);
     expect(await animated()).toEqual([]);

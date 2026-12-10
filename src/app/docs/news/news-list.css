@@ -1,0 +1,54 @@
+.news-list article {
+  display: grid;
+  /* Keep the full timestamp inside its own column. */
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2rem);
+  align-items: start;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--site-border, #2d3045);
+}
+
+.news-list article > div {
+  min-width: 0;
+}
+
+.news-list h2 {
+  margin-bottom: 0.75rem;
+  font-size: var(--text-heading);
+  overflow-wrap: anywhere;
+}
+
+.news-list p {
+  margin-bottom: 0.5rem;
+  font-size: var(--text-support);
+  overflow-wrap: break-word;
+}
+
+.themed-site .news-list time {
+  white-space: normal;
+}
+
+.news-headline {
+  overflow-wrap: anywhere;
+  color: var(--color-foreground);
+  text-decoration: none;
+  border-radius: 0.2rem;
+}
+
+.news-headline:hover,
+.news-headline:focus-visible {
+  color: #e6bcfa;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.themed-site .news-headline:hover {
+  color: var(--site-accent-strong);
+}
+
+@media (max-width: 760px) {
+  .news-list article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+  }
+}

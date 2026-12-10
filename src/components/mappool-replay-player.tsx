@@ -162,10 +162,10 @@ export function MappoolReplayPlayer({
     setLoading(true);
 
     try {
-      const [viewer, archives, replayBytes, beatmapBytes, skinBytes] =
+      const [viewer, archiveWorker, replayBytes, beatmapBytes, skinBytes] =
         await Promise.all([
           import("replayviewer-js"),
-          import("@/lib/replay-playback-archive"),
+          import("@/lib/replay-playback-worker-client"),
           fetchAsset(replayUrl, signal, REPLAY_MAX_BYTES, "replay"),
           fetchAsset(
             `${assetsUrl}/beatmap.osz`,
@@ -198,23 +198,16 @@ export function MappoolReplayPlayer({
         throw new PlaybackFailure("replay");
       replay.beatmapHash = hash;
 
-      let beatmap: ArrayBuffer;
-      try {
-        beatmap = archives.prepareReplayArchive(beatmapBytes, hash);
-      } catch (error) {
-        throw new PlaybackFailure(
-          error instanceof archives.ReplayArchiveError &&
-            error.reason === "mismatch"
-            ? "mismatch"
-            : "beatmap",
-        );
-      }
+      const archives = await archiveWorker.prepareReplayPlaybackArchives(
+        { beatmap: beatmapBytes, skin: skinBytes, beatmapHash: hash },
+        signal,
+      );
+      signal.throwIfAborted();
+      if (!archives.ok) throw new PlaybackFailure(archives.reason);
+
       let skin: SkinAssets;
       try {
-        skin = await viewer.loadSkin(
-          archives.prepareReplayArchive(skinBytes),
-          audio,
-        );
+        skin = await viewer.loadSkin(archives.skin, audio);
         if (!skin.images.size) throw new Error();
       } catch {
         throw new PlaybackFailure("skin");
@@ -226,7 +219,7 @@ export function MappoolReplayPlayer({
         canvas: surface,
         audioContext: audio,
         replay,
-        beatmapSet: beatmap,
+        beatmapSet: archives.beatmap,
         skin: viewer.buildSkin(skin, undefined, { mode: replay.mode }),
         lazerDefaultsUrl: "/replay-lazer-defaults",
       });

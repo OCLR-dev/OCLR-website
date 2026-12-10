@@ -97,9 +97,8 @@ test("the sidebar collapses responsively and preserves its controls", async ({
   await expect(search).toHaveValue("Beta");
 });
 
-// Pending avatars must not block interaction; successful loads fade in and
-// failed loads stay hidden. SVG events, motion and coordinates need a browser.
-test("the graph pans and zooms before avatars finish, and keeps its view when they settle", async ({
+// Actual zoom, SVG clipping and keyboard focus determine network requests.
+test("the graph loads detail for close or focused nodes without blocking pan and zoom", async ({
   page,
 }) => {
   let release!: () => void;
@@ -109,7 +108,7 @@ test("the graph pans and zooms before avatars finish, and keeps its view when th
   const requested = new Set<string>();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.route("**/api/osu-images/avatar/*", async (route) => {
-    requested.add(route.request().url());
+    requested.add(new URL(route.request().url()).pathname.split("/").at(-1)!);
     await pending;
     if (route.request().url().endsWith("/102")) {
       await route.abort();
@@ -123,26 +122,31 @@ test("the graph pans and zooms before avatars finish, and keeps its view when th
   });
   try {
     // Do not wait for window.load: pending image requests can hold it open.
-    await page.goto("/player-dominance", { waitUntil: "domcontentloaded" });
+    await page.goto("/player-dominance?overview", {
+      waitUntil: "domcontentloaded",
+    });
     const canvas = page.locator("svg[aria-label='Dominance graph']");
+    const alpha = canvas.getByRole("button", { name: /^Alpha/ });
+    const beta = canvas.getByRole("button", { name: /^Beta/ });
+    const readScale = () =>
+      canvas.evaluate((svg: SVGSVGElement) => svg.getScreenCTM()!.a);
     await expect(canvas).toBeVisible();
-    await expect.poll(() => requested.size).toBe(2);
-    await expect(canvas.locator("image[href]")).toHaveCount(0);
-    for (const avatar of await canvas.locator("image").all()) {
-      await expect(avatar).toHaveCSS("opacity", "0");
-    }
-
-    await expect
-      .poll(() =>
-        canvas.evaluate((svg: SVGSVGElement) => {
-          return (
-            svg.viewBox.baseVal.width === svg.clientWidth &&
-            svg.viewBox.baseVal.height === svg.clientHeight
-          );
-        }),
-      )
-      .toBe(true);
+    await expect(canvas.getByRole("button")).toHaveCount(32);
+    await expect.poll(readScale).toBeLessThan(0.75);
+    expect(requested.size).toBe(0);
+    await expect(alpha.locator("text").first()).toHaveText("A");
     const initial = await canvas.getAttribute("viewBox");
+
+    await alpha.focus();
+    await expect.poll(() => [...requested]).toEqual(["101"]);
+    await expect(alpha).toHaveAttribute("aria-pressed", "false");
+    await alpha.press("Enter");
+    await expect(alpha).toHaveAttribute("aria-pressed", "true");
+    await alpha.press("Tab");
+    await expect(beta).toBeFocused();
+    await expect.poll(() => [...requested]).toEqual(["101", "102"]);
+    await expect(canvas.locator("image[href]")).toHaveCount(0);
+
     const box = (await canvas.boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + 20;
@@ -156,12 +160,20 @@ test("the graph pans and zooms before avatars finish, and keeps its view when th
     await page.mouse.wheel(0, -200);
     await expect(canvas).not.toHaveAttribute("viewBox", panned!);
     const wheeled = await canvas.getAttribute("viewBox");
-    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+    const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
+    await zoomIn.click();
     await expect(canvas).not.toHaveAttribute("viewBox", wheeled!);
+    for (let step = 0; step < 8 && (await readScale()) < 0.75; step++) {
+      await zoomIn.click();
+    }
+    await expect.poll(readScale).toBeGreaterThanOrEqual(0.75);
+    await expect.poll(() => requested.size).toBeGreaterThan(2);
+    expect(requested.size).toBeLessThan(32);
+    const closeId = [...requested].find((id) => Number(id) > 102)!;
+    const closeAvatar = canvas
+      .getByRole("button", { name: new RegExp(`^Player ${closeId} ·`) })
+      .locator("image");
 
-    const alpha = canvas.getByRole("button", { name: /^Alpha/ });
-    await alpha.press("Enter");
-    await expect(alpha).toHaveAttribute("aria-pressed", "true");
     const view = await canvas.getAttribute("viewBox");
     release();
     await expect(alpha.locator("image")).toHaveAttribute(
@@ -173,9 +185,7 @@ test("the graph pans and zooms before avatars finish, and keeps its view when th
     await expect(avatar).toHaveCSS("animation-duration", "0.24s");
     await expect(avatar).toHaveCSS("opacity", "1");
     await page.waitForLoadState("load");
-    const failedAvatar = canvas
-      .getByRole("button", { name: /^Beta/ })
-      .locator("image");
+    const failedAvatar = beta.locator("image");
     await expect(failedAvatar).not.toHaveAttribute("href");
     await expect(failedAvatar).toHaveCSS("opacity", "0");
     await expect(canvas).toHaveAttribute("viewBox", view!);
@@ -183,6 +193,10 @@ test("the graph pans and zooms before avatars finish, and keeps its view when th
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(avatar).toHaveCSS("animation-name", "none");
+    await expect(closeAvatar).toHaveCSS("opacity", "1");
+    await page.getByRole("button", { name: "Reset view" }).click();
+    await expect(canvas).toHaveAttribute("viewBox", initial!);
+    await expect(closeAvatar).toHaveCSS("opacity", "0");
     await expect(avatar).toHaveCSS("opacity", "1");
   } finally {
     release();
