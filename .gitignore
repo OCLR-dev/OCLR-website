@@ -25,6 +25,7 @@ AGENTS.local.md
 
 # Minified appearance styles are rebuilt from src/app during prepare/dev/build.
 /public/appearance-styles/
+/public/branding/responsive-artwork/
 /src/app/shell.generated.css
 /.agents/
 /.dsh/

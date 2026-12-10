@@ -18,6 +18,10 @@ export function isOfficialBeatmapFullsize(source: string) {
   );
 }
 
+export function isArchiveBeatmapCover(source: string) {
+  return /^\/archive\/beatmaps\/[1-9]\d*\/cover\.jpg$/.test(source);
+}
+
 /** Preview the artwork that actually loaded, preserving reviewed/custom sources. */
 export function beatmapFullsizeUrl(source: string) {
   return source.replace(

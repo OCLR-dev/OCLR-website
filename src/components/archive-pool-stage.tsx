@@ -1,5 +1,6 @@
 "use client";
 
+import { artworkSrcSet } from "@/lib/artwork-variants";
 import Link from "next/link";
 import {
   useEffect,
@@ -22,7 +23,7 @@ type StageFrame = {
   playing: boolean;
   initial: boolean;
 };
-type LoadedImage = { src: string; index: number };
+type LoadedImage = { src: string; source: string; index: number };
 type StagePlayback = {
   id: string;
   sources: string[];
@@ -85,21 +86,35 @@ export function useArchivePoolStageFrames(stages: StageArtwork[]) {
     };
 
     const load = (src: string) =>
-      new Promise<boolean>((resolve) => {
-        if (signal.aborted) return resolve(false);
+      new Promise<string | null>((resolve) => {
+        if (signal.aborted) return resolve(null);
         const image = new window.Image();
-        const finish = (loaded: boolean) => {
+        const finish = (loaded: string | null) => {
           window.clearTimeout(timeout);
           image.onload = null;
           image.onerror = null;
           signal.removeEventListener("abort", abort);
           resolve(loaded);
         };
-        const abort = () => finish(false);
-        const timeout = window.setTimeout(() => finish(false), LOAD_TIMEOUT_MS);
-        image.onload = () => finish(image.naturalWidth > 0);
-        image.onerror = () => finish(false);
+        const abort = () => finish(null);
+        const timeout = window.setTimeout(() => finish(null), LOAD_TIMEOUT_MS);
+        image.onload = () => {
+          const loaded = image.srcset ? image.currentSrc || src : src;
+          finish(image.naturalWidth > 0 ? loaded : null);
+        };
+        const fail = () => finish(null);
+        image.onerror = fail;
         signal.addEventListener("abort", abort, { once: true });
+        const srcSet = artworkSrcSet(src);
+        if (srcSet) {
+          // Cover the 170px stage card and its animated 1.2× overscan.
+          image.onerror = () => {
+            image.onerror = fail;
+            image.removeAttribute("srcset");
+          };
+          image.sizes = "224px";
+          image.srcset = srcSet;
+        }
         image.src = src;
       });
 
@@ -108,14 +123,16 @@ export function useArchivePoolStageFrames(stages: StageArtwork[]) {
       for (let offset = 0; offset < stage.sources.length; offset += 1) {
         if (signal.aborted) return;
         const index = (start + offset) % stage.sources.length;
-        const src = stage.sources[index];
-        if (src === stage.current?.src || stage.failed.has(src)) continue;
-        if (!(await load(src))) {
-          stage.failed.add(src);
+        const source = stage.sources[index];
+        if (source === stage.current?.source || stage.failed.has(source))
+          continue;
+        const src = await load(source);
+        if (!src) {
+          stage.failed.add(source);
           continue;
         }
         if (signal.aborted) return;
-        const image = { src, index };
+        const image = { src, source, index };
         if (!stage.current) {
           stage.current = image;
           publish();

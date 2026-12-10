@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import sharp from "sharp";
 import { bundledSeasonThemes } from "../fixtures/theme-assets";
 import { seasonArtwork, seasonArtworkPair } from "../../src/lib/season-artwork";
 import {
@@ -29,7 +30,17 @@ describe("season page-heading artwork", () => {
     expect(seasonArtworkPair("skyline-pop")).toEqual({
       light: "/themes/skyline-pop/coast.webp",
       dark: "/themes/skyline-pop/coast.webp",
+      raster: { width: 2172, height: 724 },
     });
+  });
+
+  it("keeps the raster sizes for cover cropping synchronized with the artwork", async () => {
+    for (const { light, dark, raster } of Object.values(seasonArtwork)) {
+      if (!raster) continue;
+      expect(light).toBe(dark);
+      const { width, height } = await sharp(`public${light}`).metadata();
+      expect(raster, light).toEqual({ width, height });
+    }
   });
 
   it("includes the original spectrum in both self-contained S6 backgrounds", () => {

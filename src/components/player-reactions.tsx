@@ -2,6 +2,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
+  type Ref,
+  useCallback,
   useId,
   useLayoutEffect,
   useMemo,
@@ -18,6 +20,7 @@ import {
   type PlayerReaction,
 } from "@/lib/player-reactions";
 import type { PlayerReactionSummary } from "@/lib/player-reaction-write-contract";
+import { observeViewport } from "./observe-viewport";
 
 const changeEvent = "oclr-player-reactions";
 const picksKey = "oclr-reaction-picks";
@@ -67,12 +70,15 @@ async function saveLocally(save: () => void) {
 function ReactionImage({
   reaction,
   animated = false,
+  pictureRef,
 }: {
   reaction: PlayerReaction;
   animated?: boolean;
+  pictureRef?: Ref<HTMLPictureElement>;
 }) {
   return (
     <picture
+      ref={pictureRef}
       className={`reaction-image${reaction.group === "osu" && reaction.src.endsWith(".svg") ? " reaction-image-mod" : ""}`}
     >
       {animated && reaction.animatedSrc && (
@@ -83,6 +89,20 @@ function ReactionImage({
       )}
       <Image src={reaction.src} width={32} height={32} alt="" unoptimized />
     </picture>
+  );
+}
+
+function ReactionBadgeImage({ reaction }: { reaction: PlayerReaction }) {
+  const [visible, setVisible] = useState(false);
+  const pictureRef = useCallback((picture: HTMLPictureElement | null) => {
+    if (picture) return observeViewport(picture, setVisible);
+  }, []);
+  return (
+    <ReactionImage
+      reaction={reaction}
+      animated={visible}
+      pictureRef={pictureRef}
+    />
   );
 }
 
@@ -288,12 +308,15 @@ function ReactionPicker({
     >
       {reactions.map(({ id, count, selected }) => {
         const reaction = playerReactionById.get(id);
+        const BadgeImage = reaction?.animatedSrc
+          ? ReactionBadgeImage
+          : ReactionImage;
         const label = reaction?.name ?? id;
         const countId = `${pickerId}-count-${id}`;
         const content = (
           <>
             {reaction ? (
-              <ReactionImage reaction={reaction} animated />
+              <BadgeImage reaction={reaction} />
             ) : (
               <span aria-hidden="true">{id}</span>
             )}

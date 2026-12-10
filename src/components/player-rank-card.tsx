@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { contrastInk } from "@/lib/color-contrast";
 import { modColors } from "@/lib/mod-colors";
@@ -25,7 +25,9 @@ import {
 } from "@/lib/rank-colors";
 import { formatStat } from "@/lib/stat-format";
 import { Avatar } from "./avatar";
+import { observeViewportMotion } from "./observe-viewport";
 import { PlacementTrophy } from "./player-trophy";
+import { useTextOverflow } from "./use-text-overflow";
 import styles from "./player-rank-card.module.css";
 
 /** Ten-step colour anchors for every stat box. */
@@ -217,9 +219,11 @@ export function PlayerRankCard({
 }) {
   const tr = useAppTranslations();
   const names = player.classification ? playerClassLabels(tr) : null;
-  const nameViewportRef = useRef<HTMLSpanElement>(null);
-  const nameTextRef = useRef<HTMLAnchorElement>(null);
-  const [nameOverflow, setNameOverflow] = useState(0);
+  const {
+    viewportRef: nameViewportRef,
+    textRef: nameTextRef,
+    overflow: nameOverflow,
+  } = useTextOverflow<HTMLAnchorElement>(player.username);
   const positions: Partial<Record<StatKey, number | null>> =
     "career" in player ? player.careerPositions : player.statPositions;
   // A player without a counted appearance has no ranked season data, so the
@@ -234,21 +238,6 @@ export function PlayerRankCard({
         ? NO_DATA_COLOR
         : bandColor(MRA_COLOR_STOPS, player.mraPosition);
   const mraInk = contrastInk(mraColor);
-
-  useEffect(() => {
-    const viewport = nameViewportRef.current;
-    const text = nameTextRef.current;
-    if (!viewport || !text) return;
-    const measure = () => {
-      const width = text.scrollWidth;
-      setNameOverflow(Math.max(0, width - viewport.clientWidth));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(viewport);
-    observer.observe(text);
-    return () => observer.disconnect();
-  }, [player.username]);
 
   const marquee = nameOverflow > 0;
   // Keep a missing season value as 0 once no appearance was counted, so the
@@ -450,7 +439,10 @@ export function PlayerRankCard({
       </Link>
       <span className={styles.rank}>#{player.rank}</span>
       <div className={styles.info}>
-        <span className={styles.identity}>
+        <span
+          className={styles.identity}
+          ref={marquee ? observeViewportMotion : undefined}
+        >
           <span className={styles.nameViewport} ref={nameViewportRef}>
             <span
               className={styles.nameTrack}

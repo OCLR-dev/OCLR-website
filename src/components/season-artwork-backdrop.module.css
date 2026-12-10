@@ -1,0 +1,14 @@
+.image {
+  object-fit: cover;
+}
+
+.background {
+  background-image: var(--season-art-light);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+:global(html[data-theme="dark"]) .background {
+  background-image: var(--season-art-dark);
+}

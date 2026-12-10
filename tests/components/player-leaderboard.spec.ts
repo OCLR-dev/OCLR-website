@@ -50,6 +50,48 @@ for (const reset of [false, true]) {
   });
 }
 
+test("leaderboard motion pauses outside the viewport and respects reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/osu-images/avatar/*", (route) => route.abort());
+  await page.goto("/player-leaderboard?motion");
+
+  const cards = page.getByRole("region", { name: /^#\d+ Synthetic player/ });
+  await expect(cards).toHaveCount(50);
+  const firstName = cards.first().locator('[data-marquee="true"]');
+  const lastName = cards.last().locator('[data-marquee="true"]');
+  await cards.first().scrollIntoViewIfNeeded();
+  await expect(firstName).toHaveCSS("animation-play-state", "running");
+  await expect(lastName).toHaveCSS("animation-play-state", "paused");
+  await expect(lastName).toHaveCSS("will-change", "auto");
+
+  const link = lastName.getByRole("link", {
+    name: "Synthetic player 1 with a long display name for motion testing",
+    exact: true,
+  });
+  await link.focus();
+  await expect(link).toBeFocused();
+  await expect(lastName).toHaveCSS("animation-play-state", "running");
+  await expect(firstName).toHaveCSS("animation-play-state", "paused");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(lastName).toHaveCSS("animation-name", "none");
+  await expect(lastName).toHaveCSS("will-change", "auto");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page
+    .getByRole("button", { name: "Compact table", exact: true })
+    .click();
+  const ratings = page
+    .getByRole("table", { name: "Player leaderboard" })
+    .locator('td[data-column="mra"][data-category]');
+  await ratings.first().scrollIntoViewIfNeeded();
+  await expect(ratings.first()).toHaveCSS("animation-play-state", "running");
+  await expect(ratings.last()).toHaveCSS("animation-play-state", "paused");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(ratings.first()).toHaveCSS("animation-name", "none");
+});
+
 test("beatmap sort controls expose the direction of the displayed order", async ({
   page,
 }) => {

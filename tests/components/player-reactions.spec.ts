@@ -92,6 +92,51 @@ test("image picker loads one batch at a time and preserves reactions and pick co
   ).toBe('{"qq-424":2}');
 });
 
+test("loads a directory badge animation only while the badge is in view", async ({
+  page,
+}) => {
+  const reaction = playerReactions.find(({ id }) => id === "qq-367")!;
+  const animatedSrc = reaction.animatedSrc!;
+  let animationRequested = false;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === animatedSrc)
+      animationRequested = true;
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    localStorage.setItem("oclr-reactions:synthetic-969:969002", '["qq-367"]');
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(
+      ".event-player-row + .event-player-row { margin-block-start: 120vh !important; }",
+    );
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  });
+  await page.goto("/player-reactions?locale=en");
+  const badge = page
+    .locator(".event-player-row")
+    .nth(1)
+    .locator(".player-reaction");
+  const image = badge.locator("img");
+  const currentImage = () =>
+    image.evaluate((element: HTMLImageElement) =>
+      element.currentSrc ? new URL(element.currentSrc).pathname : "",
+    );
+
+  await expect(image).toHaveAttribute("src", reaction.src);
+  await expect(badge).not.toBeInViewport();
+  await expect(badge.locator("source")).toHaveCount(0);
+  expect(animationRequested).toBe(false);
+
+  await badge.scrollIntoViewIfNeeded();
+  await expect.poll(currentImage).toBe(animatedSrc);
+  expect(animationRequested).toBe(true);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(badge).not.toBeInViewport();
+  await expect(badge.locator("source")).toHaveCount(0);
+  await expect.poll(currentImage).toBe(reaction.src);
+});
+
 test("reduced motion uses still images, legacy reactions survive, and escape returns focus", async ({
   page,
 }) => {

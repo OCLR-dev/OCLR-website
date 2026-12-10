@@ -9,6 +9,10 @@ import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 import { bundledSeasonThemes } from "../fixtures/theme-assets";
 import { playerReactionById } from "../../src/lib/player-reactions";
+import {
+  artworkVariantPath,
+  artworkWidths,
+} from "../../src/lib/artwork-variants";
 
 const reactionAssets = new Set(
   [...playerReactionById.values()].flatMap((reaction) =>
@@ -20,6 +24,11 @@ const themeAssets = new Set([
   "/lighting.png",
   ...bundledSeasonThemes.flatMap((theme) => theme.assets),
 ]);
+const artworkAssets = new Set(
+  Array.from(artworkWidths, ([src, widths]) =>
+    widths.map((width) => artworkVariantPath(src, width)),
+  ).flat(),
+);
 const tournamentArtwork = new Set([
   "/oclr-s11-square-logo.webp",
   "/branding/home-s11/header-wordmark-light.svg",
@@ -133,8 +142,11 @@ async function buildFixture(entry: string): Promise<FixtureBundle> {
       bundle.outputFiles.map(async (file) => {
         const name = basename(file.path);
         const contents = themedStyles.has(name)
-          ? (await postcss([tailwind()]).process(file.text, { from: file.path }))
-              .css
+          ? (
+              await postcss([tailwind()]).process(file.text, {
+                from: file.path,
+              })
+            ).css
           : file.contents;
         return [name, contents] as const;
       }),
@@ -191,6 +203,7 @@ createServer(async (request, response) => {
     request.url === "/mascot/liru/chat-launcher.webp" ||
     request.url === "/mascot/liru/chat-wink.webp" ||
     themeAssets.has(request.url ?? "") ||
+    artworkAssets.has(request.url ?? "") ||
     /^\/mascot\/liru\/gallery\/(elegant-maid|purple-punk)(-640)?\.webp$/.test(
       request.url ?? "",
     ) ||

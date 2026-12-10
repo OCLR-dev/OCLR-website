@@ -1228,11 +1228,13 @@ test.describe("historical archive browser workflow", () => {
             thumbnail.evaluate((element) => {
               const image = element as HTMLImageElement;
               return image.naturalWidth
-                ? new URL(image.currentSrc).searchParams.get("url")
+                ? new URL(image.currentSrc).pathname
                 : null;
             }),
           )
-          .toBe("/archive/s9/thumbnail.webp");
+          .toMatch(
+            /^\/branding\/responsive-artwork\/archive\/s9\/thumbnail\.webp\/\d+\.webp$/,
+          );
         const bounds = await thumbnail.boundingBox();
         expect(bounds!.width / bounds!.height).toBeCloseTo(16 / 9, 2);
         for (const path of [

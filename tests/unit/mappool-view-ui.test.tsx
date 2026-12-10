@@ -128,6 +128,34 @@ describe("MappoolView compact table", () => {
     expect(html).not.toContain("map-dialog");
   });
 
+  it("uses responsive artwork for recovered cards and keeps the original preview URL", () => {
+    const cover = "/archive/beatmaps/2314568/cover.jpg";
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MapCardBand
+          id="map-recovered"
+          slot="NM3"
+          dataCategory="NM"
+          title="Recovered map"
+          beatmapId={2314568}
+          setId={789}
+          coverPath={cover}
+          openLabel="View NM3: Recovered map"
+        />
+      </NextIntlClientProvider>,
+    );
+
+    const images = html.match(/<img\b[^>]*>/g)!;
+    expect(images).toHaveLength(2);
+    for (const image of images) {
+      expect(image).toContain(`src="${cover}"`);
+      expect(image).toContain('srcSet="/branding/responsive-artwork/');
+    }
+    expect(html).toContain(`href="${cover}"`);
+    expect(html).not.toContain(`background-image:url(&quot;${cover}&quot;)`);
+    expect(html).not.toContain("covers/fullsize.jpg");
+  });
+
   it("enables modded difficulty by default on current and historical public mappools (#2153)", () => {
     const currentHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
