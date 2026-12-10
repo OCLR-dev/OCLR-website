@@ -17,6 +17,7 @@ import {
 } from "@/lib/player-leaderboard";
 import { readDerivedPlayerPp } from "@/lib/player-best-scores";
 import { remoteMode } from "@/lib/data-source";
+import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import type { DirectoryArt } from "@/lib/osu-profiles";
 import { remotePage } from "@/lib/remote-page";
 
@@ -154,6 +155,7 @@ export async function generateMetadata() {
 async function LeaderboardContent() {
   const tr = await getAppTranslations();
   const data = await playerLeaderboard();
+  if (data.state === "pending") scheduleCommittedRankingRefresh();
   const cards = await rankCards(data.players, data.art);
   const description = tr(
     "Career YumuRating MRA v4 ranking built from published match statistics.",

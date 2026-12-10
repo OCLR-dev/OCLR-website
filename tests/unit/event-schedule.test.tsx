@@ -25,6 +25,11 @@ vi.mock("../../src/components/refresh-at", () => ({
     <span hidden data-refresh-at={time} />
   ),
 }));
+vi.mock("../../src/components/schedule-live-refresh", () => ({
+  ScheduleLiveRefresh: ({ edition }: { edition: string }) => (
+    <span hidden data-schedule-live-refresh={edition} />
+  ),
+}));
 vi.mock("../../src/lib/public-competition", () => ({
   publicCompetition: vi.fn(),
 }));

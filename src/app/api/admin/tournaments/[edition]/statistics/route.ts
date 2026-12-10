@@ -1,4 +1,8 @@
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
+import {
+  revalidateCommittedPath,
+  scheduleCommittedRankingRefresh,
+} from "@/lib/next-revalidation";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/user";
 import { apiError, readJson, requireSameOrigin } from "@/lib/http";
@@ -29,7 +33,10 @@ export async function POST(request: Request, context: Context) {
       changeHistoricalStatisticsWrite.maxBodyBytes,
     );
     const { statisticsCommand } = await import("@/lib/archive-statistics");
-    return NextResponse.json(await statisticsCommand(actor, edition, input), {
+    const saved = await statisticsCommand(actor, edition, input);
+    revalidateCommittedPath(`/tournaments/${edition}/statistics`);
+    scheduleCommittedRankingRefresh();
+    return NextResponse.json(saved, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

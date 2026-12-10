@@ -13,6 +13,7 @@ import { RankingContext } from "@/components/ranking-context";
 import { getAppTranslations } from "@/i18n/server";
 import type { BeatmapLeaderboardRow } from "@/lib/ranking-snapshot-model";
 import { beatmapLeaderboard } from "@/lib/saved-rankings";
+import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import { mixColor } from "@/lib/rank-colors";
 import { remotePage } from "@/lib/remote-page";
 
@@ -169,6 +170,7 @@ export async function generateMetadata() {
 async function BeatmapContent() {
   const tr = await getAppTranslations();
   const data = await beatmapLeaderboard();
+  if (data.state === "pending") scheduleCommittedRankingRefresh();
   const cards = rankCards(data.maps);
   return (
     <LeaderboardViewProvider>

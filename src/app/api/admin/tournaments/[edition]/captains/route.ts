@@ -1,4 +1,8 @@
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
+import {
+  revalidateCommittedPath,
+  scheduleCommittedRankingRefresh,
+} from "@/lib/next-revalidation";
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/auth/staff-request";
 import { captainSetup } from "@/lib/captain-reads";
@@ -28,7 +32,10 @@ export async function POST(
     const { edition } = await context.params;
     const input = await readJson(request, changeCaptainsWrite.maxBodyBytes);
     const { updateCaptains } = await import("@/lib/captains");
-    return NextResponse.json(await updateCaptains(actor, edition, input), {
+    const saved = await updateCaptains(actor, edition, input);
+    revalidateCommittedPath(`/tournaments/${edition}`, "layout");
+    scheduleCommittedRankingRefresh();
+    return NextResponse.json(saved, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

@@ -11,7 +11,10 @@ import {
   historicalSeasonJsonLimit,
 } from "@/lib/request-body-limits";
 import { apiError, HttpError, readJson, requireSameOrigin } from "@/lib/http";
-import { revalidateCommittedPath } from "@/lib/next-revalidation";
+import {
+  revalidateCommittedPath,
+  scheduleCommittedRankingRefresh,
+} from "@/lib/next-revalidation";
 
 type Context = { params: Promise<{ edition: string }> };
 
@@ -90,8 +93,10 @@ export async function POST(request: Request, { params }: Context) {
       command.expectedRevision,
       command.action === "import" ? command.previewToken : undefined,
     );
-    if (result.action === "import" && result.changed)
+    if (result.action === "import" && result.changed) {
       revalidateCommittedPath("/", "layout");
+      scheduleCommittedRankingRefresh();
+    }
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return apiError(error);
