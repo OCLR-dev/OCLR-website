@@ -207,15 +207,6 @@ async function orderedPublishedTeamIdentities(slug: string) {
   return teamsInPickOrder(rows, order, (team) => team.id);
 }
 
-export async function databasePublishedTeamOrder(
-  slug: string,
-): Promise<string[]> {
-  if (!(await getPublicEdition(slug)) || !process.env.DATABASE_URL) return [];
-  return readOnlyData(async () =>
-    (await orderedPublishedTeamIdentities(slug)).map((team) => team.id),
-  );
-}
-
 async function databasePublishedTeams(slug: string): Promise<PublishedTeams> {
   if (!(await getPublicEdition(slug)) || !process.env.DATABASE_URL) return [];
   return readOnlyData(async () => {

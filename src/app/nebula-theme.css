@@ -106,9 +106,7 @@ html[data-appearance="nebula-bloom"] .themed-site .page-heading > :last-child {
 }
 /* The overview already carries its approved S11 banner/character artwork.
  * Its outline follows the reading surface; no new artwork layer covers text. */
-html[data-appearance="nebula-bloom"]
-  .themed-site
-  :is(.information-banner, .event-artwork) {
+html[data-appearance="nebula-bloom"] .themed-site .information-banner {
   border: 1px solid var(--site-border);
   border-radius: var(--radius-panel);
   overflow: hidden;
@@ -189,7 +187,7 @@ html[data-appearance="nebula-bloom"]
 @media (forced-colors: active) {
   html[data-appearance="nebula-bloom"]
     .themed-site
-    :is(.page-heading, .information-banner, .event-artwork, th) {
+    :is(.page-heading, .information-banner, th) {
     background: Canvas;
     color: CanvasText;
     border-color: CanvasText;

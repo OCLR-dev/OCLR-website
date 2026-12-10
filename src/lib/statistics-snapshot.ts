@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { archiveEvidenceUrl } from "./archive-metadata";
-import { matchSourceSchema, type MatchSourceProvenance } from "./match-model";
+import { matchSourceSchema } from "./match-model";
 
 const id = z.number().int().positive();
 export const statisticsExcludedGameSchema = z
@@ -88,21 +88,7 @@ export const statisticsSnapshotSchema = z
     }
   });
 export type StatisticsSnapshot = z.infer<typeof statisticsSnapshotSchema>;
-export type StatisticsAdjudication = z.infer<
-  typeof statisticsAdjudicationSchema
->;
 
-/** Offline evidence is distinct from a fetched provider MP response. */
-export function statisticsSourceProvenance(
-  snapshot: Pick<StatisticsSnapshot, "source">,
-): MatchSourceProvenance | null {
-  return snapshot.source.provenance ?? null;
-}
-export function isOfflineStatisticsSnapshot(
-  snapshot: Pick<StatisticsSnapshot, "source">,
-) {
-  return snapshot.source.provenance?.kind === "offline";
-}
 export function hasStatisticsAdjudication(
   s: Pick<StatisticsSnapshot, "adjudication" | "technicalAdjudication">,
 ) {

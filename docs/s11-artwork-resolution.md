@@ -76,8 +76,10 @@ The exact prompts and observed output limits are recorded in `output/imagegen/oc
 
 The artifact-generation step delivered the requested larger image as sibling artifacts without changing the selected website artwork, text-free homepage background, branding configuration, responsive layout or production service. No application code or dependency changed at that step, so the application suite was not repeated for the exports.
 
-## Applied to the tournament key visual
+## Tournament key visual rollout on 2026-10-24
 
-The organizer explicitly requested applying the selected enhancement on 2026-10-24. `EventArtwork` now maps the existing approved S11 key-visual value to the enhanced image and supplies six static responsive widths. Existing published editions and previews receive the new artwork without changing stored configuration, permission checks or branding allowlists. The separate text-free home background retains its original illustration; this poster is not substituted into that different composition.
+The organizer requested applying the selected enhancement. The tournament overview at the time mapped the approved S11 key-visual value to the enhanced image in six responsive widths. The rollout covered published editions and previews under their existing branding configuration and permission checks. The text-free home background kept its own illustration.
 
-The 640/960/1280/1920/2560px derivatives use WebP q90 and the existing 3840px master remains q95. The source picture preserves the existing image fallback, alt text, layout, crop and theme behavior. Production deployment has not been performed.
+The 640/960/1280/1920/2560px derivatives use WebP q90 and the 3840px export uses q95. The original implementation kept the existing image fallback, alt text, layout, crop and theme behavior. Production deployment was pending at the time of this record.
+
+The current S11 overview displays the [winter banner](../public/branding/oclr-s11-winter-banner.svg). The enhanced WebP exports remain available under `public/`.

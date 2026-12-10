@@ -1031,7 +1031,6 @@ async function HistoricalArchiveContent({
               slug={edition.slug}
               teams={a.teams}
               timeZone={edition.timeZone}
-              historical
               ratingContent={
                 details ? (
                   <MatchRatingsSection
