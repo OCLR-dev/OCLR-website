@@ -6,8 +6,10 @@ vi.mock("../../src/lib/content", () => ({ getPublicEdition: vi.fn() }));
 vi.mock("../../src/lib/public-competition", () => ({
   publicCompetition: vi.fn(),
 }));
+vi.mock("../../src/lib/team-reads", () => ({ publishedTeam: vi.fn() }));
 import { getPublicEdition } from "../../src/lib/content";
 import { playerCompetitionRecord } from "../../src/lib/player-competition";
+import { publishedTeam } from "../../src/lib/team-reads";
 
 const person = (
   role: "player" | "coach",
@@ -36,12 +38,20 @@ function saved() {
 
 it("prefers the playing-roster placement when a player also coached another team", async () => {
   saved();
+  vi.mocked(publishedTeam).mockRejectedValueOnce(
+    new Error("Roster unavailable"),
+  );
   const record = await playerCompetitionRecord([
     person("coach", "alpha", 1),
     person("player", "beta", 2),
   ]);
   expect(record.editions[0].placingRange).toMatchObject({ start: 2, end: 2 });
   expect(record.editions[0].team?.id).toBe("beta");
+  expect(publishedTeam).toHaveBeenCalledWith("history-test", "beta");
+  expect(record.editions[0].roster).toEqual([
+    { osuId: 91002, username: "Historical Captain B", captain: true },
+  ]);
+  expect(record.editions[0].unavailable).toBe(false);
   expect(record.championships).toBe(0);
   expect(record.runnerUps).toBe(1);
 });

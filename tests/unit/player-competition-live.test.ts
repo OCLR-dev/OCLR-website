@@ -6,8 +6,10 @@ vi.mock("../../src/lib/content", () => ({ getPublicEdition: vi.fn() }));
 vi.mock("../../src/lib/public-competition", () => ({
   publicCompetition: vi.fn(),
 }));
+vi.mock("../../src/lib/team-reads", () => ({ publishedTeam: vi.fn() }));
 import { getPublicEdition } from "../../src/lib/content";
 import { publicCompetition } from "../../src/lib/public-competition";
+import { publishedTeam } from "../../src/lib/team-reads";
 import { playerCompetitionRecord } from "../../src/lib/player-competition";
 
 const person = (team: string): PublishedPlayer => ({
@@ -69,6 +71,59 @@ const fixture = (
         updatedAt: at,
       }
     : null,
+});
+
+it("looks up only the player's team and includes its roster only when public", async () => {
+  const id = "22222222-2222-4222-8222-222222222222";
+  const team = {
+    id,
+    name: "Synthetic roster",
+    avatarKey: null,
+    captainId: 91001,
+    captainName: "Synthetic captain",
+    finalized: true,
+    coaches: [{ osuId: 91004, username: "Synthetic coach" }],
+  };
+  vi.mocked(getPublicEdition).mockResolvedValue({ ...edition, status: "live" });
+  vi.mocked(publicCompetition).mockResolvedValue({
+    fixtures: [fixture("Grand Final", id, "b", id, "2026-11-02T12:00:00Z")],
+    groups: [],
+    databaseAuthority: true,
+  });
+  const readTeam = vi.mocked(publishedTeam);
+  readTeam
+    .mockClear()
+    .mockResolvedValueOnce({
+      ...team,
+      members: [
+        {
+          osuId: 91001,
+          username: team.captainName,
+          countryCode: "TW",
+          countryName: "Taiwan",
+        },
+        {
+          osuId: 91003,
+          username: "Synthetic participant",
+          countryCode: null,
+          countryName: null,
+        },
+      ],
+    })
+    .mockResolvedValueOnce({ ...team, members: null });
+
+  const released = await playerCompetitionRecord([person(id)]);
+  expect(released.editions[0].roster).toEqual([
+    { osuId: 91001, username: team.captainName, captain: true },
+    { osuId: 91003, username: "Synthetic participant", captain: false },
+  ]);
+  const unreleased = await playerCompetitionRecord([person(id)]);
+  expect(unreleased.editions[0].roster).toBeUndefined();
+  expect(unreleased).toMatchObject({ matches: 1, championships: 1 });
+  expect(readTeam.mock.calls).toEqual([
+    [edition.slug, id],
+    [edition.slug, id],
+  ]);
 });
 
 it("keeps semifinal match records without awarding a podium before the public final result", async () => {
