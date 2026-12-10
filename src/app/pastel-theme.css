@@ -463,12 +463,6 @@ html[data-appearance="cute-pastel"]
   .season-overview-hero:not(.has-artwork) {
   max-width: none;
 }
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .season-overview-hero:not(.has-artwork)
-  .season-countdown {
-  max-width: 42rem;
-}
 
 html[data-appearance="cute-pastel"] .themed-site .event-intro {
   position: relative;

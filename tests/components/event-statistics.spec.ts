@@ -117,8 +117,10 @@ test("statistics search matches displayed numbers and raw values", async ({
   await expect(rows.getByRole("link", { name: "1001 ↗" })).toBeVisible();
 });
 
-test("statistics notes remain visible below title", async ({ page }) => {
-  await page.goto("/event-statistics");
+test("statistics notes stay below the title and filter match coverage by round", async ({
+  page,
+}) => {
+  await page.goto("/event-statistics?coverage-notes");
   const panel = page.getByRole("region", { name: "Notes", exact: true });
   await expect(panel).toBeVisible();
   const header = page.locator("header.page-heading").filter({
@@ -129,9 +131,21 @@ test("statistics notes remain visible below title", async ({ page }) => {
   expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(
     heading!.y + heading!.height,
   );
-  await expect(panel).toBeVisible();
   await expect(panel).toContainText("Missing data is not zero");
-  await panel.getByText("Match coverage", { exact: true }).click();
+  const summary = panel.getByText("Match coverage", { exact: true });
+  await summary.focus();
+  await summary.press("Enter");
+  const fixtures = panel.getByRole("listitem");
+  await expect(fixtures).toHaveCount(2);
+  await expect(
+    panel.getByRole("link", { name: "Final · Synthetic Final" }),
+  ).toHaveAttribute("href", "/tournaments/synthetic/matches/synthetic-final");
+  await expect(fixtures.first()).toContainText(
+    "Technical adjudication; recorded series score 2 : 0",
+  );
+  await expect(fixtures.first()).toContainText(
+    "Player statistics reflect recorded MP scores only.",
+  );
   const bounds = (await panel.boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(
@@ -142,6 +156,15 @@ test("statistics notes remain visible below title", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Notes", exact: true }),
   ).toHaveCount(0);
+  await page
+    .getByRole("combobox", { name: "Rounds" })
+    .selectOption("Semifinal");
+  await expect(fixtures).toHaveCount(1);
+  await expect(fixtures).toContainText("Not yet covered");
+  await expect(fixtures).not.toContainText("Technical adjudication");
+  await expect(
+    panel.getByRole("link", { name: "Semifinal · Synthetic Semifinal" }),
+  ).toHaveAttribute("href", "/tournaments/synthetic/matches/uncovered");
 });
 
 test("placement ranks and scores keep their units when the map title contains rate", async ({

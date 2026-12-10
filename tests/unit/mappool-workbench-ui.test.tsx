@@ -7,10 +7,7 @@ import { SelectionWorkbench } from "../../src/components/mappool-workbench";
 import { DiscussionDrawer } from "../../src/components/mappool-discussion-panel";
 import { CommentBodyWithBids } from "../../src/components/comment-bid-preview";
 import { DeveloperReadOnlyNoticeContext } from "../../src/components/staff-read-only";
-import {
-  hasCommentBidRef,
-  parseCommentBidRefs,
-} from "../../src/lib/comment-bid-refs";
+import { parseCommentBidRefs } from "../../src/lib/comment-bid-refs";
 import {
   abbreviateWorkbenchRound,
   candidateLimit,
@@ -357,8 +354,14 @@ describe("SelectionWorkbench redesigned UI", () => {
           "！忽略 https://osu.ppy.sh/beatmapsets/1#osu/222 與 foo#999 與 #0",
       },
     ]);
-    expect(hasCommentBidRef("Check #4512389")).toBe(true);
-    expect(hasCommentBidRef("No refs here #0 foo#123")).toBe(false);
+    expect(parseCommentBidRefs("Check #4512389")).toEqual([
+      { type: "text", value: "Check " },
+      { type: "bid", raw: "#4512389", beatmapId: 4512389 },
+    ]);
+    const noRefs = "No refs here #0 foo#123";
+    expect(parseCommentBidRefs(noRefs)).toEqual([
+      { type: "text", value: noRefs },
+    ]);
 
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">

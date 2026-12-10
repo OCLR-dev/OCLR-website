@@ -35,10 +35,7 @@ import {
 } from "../../src/lib/archive-statistics-reads";
 import { statisticsCommand } from "../../src/lib/archive-statistics";
 import { backfillArchiveReads } from "../../src/lib/archive-read-maintenance";
-import {
-  relationalArchive,
-  relationalPublicPlays,
-} from "../../src/lib/archive-read";
+import { relationalPublicPlays } from "../../src/lib/archive-read";
 import {
   readTournament,
   readTournaments,
@@ -47,6 +44,7 @@ import { publicPlayer } from "../../src/lib/players";
 import { playerParticipationHistory } from "../../src/lib/player-history";
 import { playerCompetitionRecord } from "../../src/lib/player-competition";
 import { playerMapPerformance } from "../../src/lib/player-map-performance";
+import { observe } from "../archive-query-observer";
 
 vi.mock("@/data/beatmap-max-combos.json", () => ({
   default: { combos: { "10001": 1000, "10002": 1000 } },
@@ -159,10 +157,8 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
       statisticsArchive.players.length + statisticsArchive.staff.length,
     );
     expect(await db().select().from(archiveReadScores)).toHaveLength(32);
-    const [state] = await db().select().from(editionState);
-    expect(await relationalArchive(state, db())).toEqual(savedArchive);
     expect(
-      await relationalPublicPlays("s7", sourceBefore, db(), {
+      await relationalPublicPlays("s7", db(), {
         osuId: 91003,
         stage: "Final",
         teamId: "alpha",
@@ -184,8 +180,7 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
     await db()
       .update(historicalStatistics)
       .set({ version: 4, draft: { ...row.draft, included: [] } });
-    const changed = await db().select().from(historicalStatistics);
-    expect(await relationalPublicPlays("s7", changed, db())).toBeUndefined();
+    expect(await relationalPublicPlays("s7", db())).toBeUndefined();
     expect((await publicArchiveStatistics("s7")).plays).toHaveLength(8);
     await statisticsCommand(admin, "s7", {
       action: "withdraw",
@@ -201,15 +196,9 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
       .update(editionState)
       .set({ configuration: { ...state.configuration!, published: false } });
     expect(await readTournament("s7", undefined, true)).toBeUndefined();
-    expect(
-      await relationalPublicPlays(
-        "s7",
-        await db().select().from(historicalStatistics),
-        db(),
-      ),
-    ).toBeUndefined();
+    expect(await relationalPublicPlays("s7", db())).toBeUndefined();
   });
-  it("never serves changed archive payloads or partial failed generations", async () => {
+  it("falls back after an archive edit and never publishes invalid draft selections", async () => {
     await backfillArchiveReads("s7", true);
     const [state] = await db().select().from(editionState);
     const changed = {
@@ -217,11 +206,9 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
       archive: { ...statisticsArchive, notes: ["Changed evidence"] },
     };
     await db().update(editionState).set({ configuration: changed });
-    const [current] = await db().select().from(editionState);
-    expect(await relationalArchive(current, db())).toBeUndefined();
-    expect((await readTournament("s7"))!.edition.archive!.notes).toEqual([
-      "Changed evidence",
-    ]);
+    const current = await observe(() => readTournament("s7"));
+    expect(current.sourceArchives).toBe(1);
+    expect(current.value!.edition.archive!.notes).toEqual(["Changed evidence"]);
     await db()
       .update(historicalStatistics)
       .set({ draft: sql`jsonb_set(draft,'{included}','[999999]'::jsonb)` });
@@ -357,9 +344,7 @@ describe.skipIf(!url)("versioned historical relational reads", () => {
       .set({
         configuration: { ...state.configuration!, ezScoreMultiplier: 1.2345 },
       });
-    expect(
-      await relationalPublicPlays("s7", sourceBefore, db()),
-    ).toBeUndefined();
+    expect(await relationalPublicPlays("s7", db())).toBeUndefined();
     vi.stubEnv("OCLR_ARCHIVE_READ_MODEL", "jsonb");
     const expected = await outputs();
     const play = expected.statistics.plays.find(

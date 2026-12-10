@@ -78,16 +78,10 @@ test.describe("automatic staff auditing", () => {
     await expect(
       page.getByRole("heading", { name: "No teams yet", exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: "Save team configuration",
-        exact: true,
-      }),
-    ).toHaveCount(0);
     await page
       .getByRole("link", { name: "Appoint captains", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/teams#captains$/);
+    await expect(page).toHaveURL(/\/test-cup\/captains$/);
     await expect(
       page.getByRole("img", { name: "Taiwan flag", exact: true }),
     ).toHaveCount(3);
@@ -149,21 +143,14 @@ test.describe("automatic staff auditing", () => {
     await expect(
       page.getByRole("heading", { name: "No teams yet", exact: true }),
     ).toHaveCount(0);
-    await expect(
-      page.getByRole("heading", {
-        name: "Configure captain teams",
-        exact: true,
-      }),
-    ).toBeVisible();
-    const names = page.getByLabel("Approved team name");
-    await names.nth(0).fill("Synthetic Setup Team A");
-    await names.nth(1).fill("Synthetic Setup Team B");
-    await page.getByRole("button", { name: "Save team configuration" }).click();
-    await expect(
-      page.getByRole("row", {
-        name: /Synthetic Setup Team A/,
-      }),
-    ).toBeVisible();
+    const teamDirectory = page.getByRole("table", {
+      name: "Team management",
+      exact: true,
+    });
+    for (const captain of ["Synthetic Setup 0", "Synthetic Setup 1"])
+      await expect(
+        teamDirectory.getByRole("row", { name: new RegExp(captain) }),
+      ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.goto(captainPage);
     const first = page.locator(`[data-captain-id="${base}"]`),
@@ -270,12 +257,6 @@ test.describe("automatic staff auditing", () => {
     await expect(page.getByRole("status")).toContainText(
       "Roster capacity is locked for the draft",
     );
-    await expect(
-      page.getByRole("button", {
-        name: "Save team configuration",
-        exact: true,
-      }),
-    ).toHaveCount(0);
     await page
       .getByRole("link", { name: "Open live draft", exact: true })
       .click();

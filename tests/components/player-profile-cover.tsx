@@ -148,11 +148,6 @@ createRoot(document.getElementById("root")!).render(
                 globalRankPercent={0.0142}
                 oii={1.35}
                 otrRating={stickyHeader ? null : undefined}
-                profileRatings={
-                  scenario.has("rating-notes") || stickyHeader
-                    ? externalRatings
-                    : undefined
-                }
                 badges={stickyHeader ? [] : badges}
               />
             </div>

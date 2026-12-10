@@ -9,15 +9,6 @@ import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 import { bundledSeasonThemes } from "../fixtures/theme-assets";
 import { playerReactionById } from "../../src/lib/player-reactions";
-import { practiceWrite } from "../../src/lib/player-workspace-contracts";
-
-const practicePreview = process.env.OCLR_PRACTICE_PREVIEW === "1";
-const practicePreviewPath = "/tournaments/synthetic/player/practice";
-const previewFonts = new Set([
-  "/fonts/Torus-SemiBold.woff2",
-  "/fonts/Torus-Bold.woff2",
-  "/fonts/source-sans-3-variable.woff2",
-]);
 
 const reactionAssets = new Set(
   [...playerReactionById.values()].flatMap((reaction) =>
@@ -49,7 +40,6 @@ const bundle = await build({
     "tests/components/referee-reconciliation.tsx",
     "tests/components/fixture-manager.tsx",
     "tests/components/award-manager.tsx",
-    "tests/components/nebula-preview.tsx",
     "tests/components/mappool-sort.tsx",
     "tests/components/player-leaderboard.tsx",
     "tests/components/event-players.tsx",
@@ -83,7 +73,6 @@ const bundle = await build({
     "tests/components/s5-bracket.tsx",
     "tests/components/player-message-board.tsx",
     "tests/components/event-statistics.tsx",
-    "tests/components/statistics-explorer.tsx",
     "tests/components/team-editor.tsx",
     "tests/components/statistics-manager.tsx",
     "tests/components/rank-chart.tsx",
@@ -93,10 +82,7 @@ const bundle = await build({
     "tests/components/player-profile-no-cover.tsx",
     "tests/components/backup-manager.tsx",
     "tests/components/archive-importer.tsx",
-  ].filter(
-    (entry) =>
-      !practicePreview || entry === "tests/components/practice-records.tsx",
-  ),
+  ],
   alias: { "next/image": resolve("tests/components/next-image.ts") },
   external: [
     "/lighting.png",
@@ -120,7 +106,6 @@ const themedStyles = new Map(
       "developer-access.css",
       "action-loading.css",
       "player-reactions.css",
-      "nebula-preview.css",
       "player-sidebar.css",
       "staff-navigation.css",
       "staff-role-form.css",
@@ -136,72 +121,19 @@ const themedStyles = new Map(
       "round-referee-policy.css",
       "captain-manager.css",
       "tournament-settings.css",
-    ]
-      .filter((name) => !practicePreview || name === "practice-records.css")
-      .map(async (name) => {
-        const file = bundle.outputFiles.find(
-          (file) => basename(file.path) === name,
-        )!;
-        const result = await postcss([tailwind()]).process(file.text, {
-          from: file.path,
-        });
-        return [file, result.css] as const;
-      }),
+    ].map(async (name) => {
+      const file = bundle.outputFiles.find(
+        (file) => basename(file.path) === name,
+      )!;
+      const result = await postcss([tailwind()]).process(file.text, {
+        from: file.path,
+      });
+      return [file, result.css] as const;
+    }),
   ),
 );
 createServer(async (request, response) => {
   const path = request.url?.split("?")[0];
-  if (practicePreview && path && previewFonts.has(path)) {
-    response.setHeader("Content-Type", "font/woff2");
-    response.end(readFileSync(resolve("public", `.${path}`)));
-    return;
-  }
-  const previewCover = practicePreview
-    ? /^\/api\/osu-images\/(?:cover|list)\/(2314568|1009329)$/.exec(
-        path ?? "",
-      )?.[1]
-    : undefined;
-  if (previewCover) {
-    response.setHeader("Content-Type", "image/jpeg");
-    response.end(
-      readFileSync(
-        resolve("public", "archive", "beatmaps", previewCover, "cover.jpg"),
-      ),
-    );
-    return;
-  }
-  if (
-    practicePreview &&
-    request.method === "POST" &&
-    path === `/api${practicePreviewPath}`
-  ) {
-    try {
-      const chunks: Buffer[] = [];
-      let bytes = 0;
-      for await (const chunk of request) {
-        bytes += chunk.length;
-        if (bytes > practiceWrite.maxBodyBytes) {
-          response.writeHead(413).end();
-          return;
-        }
-        chunks.push(chunk);
-      }
-      const command = practiceWrite.request.parse(
-        JSON.parse(Buffer.concat(chunks).toString()),
-      );
-      response.setHeader("Content-Type", "application/json");
-      response.end(
-        JSON.stringify({
-          saved: true,
-          version:
-            "expectedVersion" in command ? command.expectedVersion + 1 : 1,
-        }),
-      );
-    } catch {
-      response.writeHead(400).end();
-    }
-    return;
-  }
 
   const file = bundle.outputFiles.find(
     (output) => `/${basename(output.path)}` === request.url,
@@ -307,47 +239,43 @@ createServer(async (request, response) => {
                               ? "team-editor"
                               : request.url?.startsWith("/event-statistics")
                                 ? "event-statistics"
-                                : request.url?.startsWith(
-                                      "/statistics-explorer",
-                                    )
-                                  ? "statistics-explorer"
-                                  : request.url?.startsWith("/player-id-badge")
-                                    ? "player-id-badge"
+                                : request.url?.startsWith("/player-id-badge")
+                                  ? "player-id-badge"
+                                  : request.url?.startsWith(
+                                        "/player-profile-cover",
+                                      )
+                                    ? "player-profile-cover"
                                     : request.url?.startsWith(
-                                          "/player-profile-cover",
+                                          "/player-profile-no-cover",
                                         )
-                                      ? "player-profile-cover"
-                                      : request.url?.startsWith(
-                                            "/player-profile-no-cover",
-                                          )
-                                        ? "player-profile-no-cover"
-                                        : request.url?.startsWith("/rank-chart")
-                                          ? "rank-chart"
+                                      ? "player-profile-no-cover"
+                                      : request.url?.startsWith("/rank-chart")
+                                        ? "rank-chart"
+                                        : request.url?.startsWith(
+                                              "/schedule-selection",
+                                            )
+                                          ? "schedule-selection"
                                           : request.url?.startsWith(
-                                                "/schedule-selection",
+                                                "/practice-records",
                                               )
-                                            ? "schedule-selection"
+                                            ? "practice-records"
                                             : request.url?.startsWith(
-                                                  "/practice-records",
+                                                  "/mappool-actions",
                                                 )
-                                              ? "practice-records"
+                                              ? "mappool-actions"
                                               : request.url?.startsWith(
-                                                    "/mappool-actions",
+                                                    "/streaming-manager",
                                                   )
-                                                ? "mappool-actions"
+                                                ? "streaming-manager"
                                                 : request.url?.startsWith(
-                                                      "/streaming-manager",
+                                                      "/captain-manager",
                                                     )
-                                                  ? "streaming-manager"
+                                                  ? "captain-manager"
                                                   : request.url?.startsWith(
-                                                        "/captain-manager",
+                                                        "/tournament-settings",
                                                       )
-                                                    ? "captain-manager"
-                                                    : request.url?.startsWith(
-                                                          "/tournament-settings",
-                                                        )
-                                                      ? "tournament-settings"
-                                                      : "player-message-board";
+                                                    ? "tournament-settings"
+                                                    : "player-message-board";
     const fixture = request.url?.startsWith("/exhibition-pool-import")
       ? "exhibition-pool-import"
       : request.url?.startsWith("/public-mappools")
@@ -375,7 +303,7 @@ createServer(async (request, response) => {
       path === "/captain-strategy" ||
       path === "/liru-chat" ||
       path === "/player-dominance";
-    const defaultFixtureName = directFixture
+    const fixtureName = directFixture
       ? path.slice(1)
       : request.url?.startsWith("/wiki-gallery")
         ? "wiki-gallery"
@@ -391,23 +319,17 @@ createServer(async (request, response) => {
                   ? "fixture-manager"
                   : request.url?.startsWith("/award-manager")
                     ? "award-manager"
-                    : request.url?.startsWith("/nebula-preview")
-                      ? "nebula-preview"
-                      : request.url?.startsWith("/mappool-sort")
-                        ? "mappool-sort"
-                        : request.url?.startsWith("/event-players")
-                          ? "event-players"
-                          : request.url?.startsWith("/appearance-navigation")
-                            ? "appearance-navigation"
-                            : request.url?.startsWith("/backup-manager")
-                              ? "backup-manager"
-                              : request.url?.startsWith("/archive-importer")
-                                ? "archive-importer"
-                                : fixture;
-    const fixtureName =
-      practicePreview && path === practicePreviewPath
-        ? "practice-records"
-        : defaultFixtureName;
+                    : request.url?.startsWith("/mappool-sort")
+                      ? "mappool-sort"
+                      : request.url?.startsWith("/event-players")
+                        ? "event-players"
+                        : request.url?.startsWith("/appearance-navigation")
+                          ? "appearance-navigation"
+                          : request.url?.startsWith("/backup-manager")
+                            ? "backup-manager"
+                            : request.url?.startsWith("/archive-importer")
+                              ? "archive-importer"
+                              : fixture;
     response.end(
       `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/${fixtureName}.css"></head><body><div id="root"></div><script nonce="${nonce}" src="/${fixtureName}.js"></script></body></html>`,
     );

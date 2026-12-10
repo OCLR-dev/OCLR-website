@@ -1,6 +1,5 @@
 "use client";
 
-import { Fragment } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { etxMods } from "@/lib/etx-rating-model";
 import {
@@ -104,65 +103,6 @@ export function CompactPlayerRatings({
         </dd>
       </div>
     </dl>
-  );
-}
-
-export function CoverPlayerRatings({ ratings }: Props) {
-  const tr = useAppTranslations();
-  const etx = ratings?.etx;
-  const metrics = [
-    {
-      provider: "SIP" as const,
-      label: tr("SIP"),
-      value: profileSipTotal(ratings),
-    },
-    {
-      provider: "ETX" as const,
-      label: tr("ETX"),
-      value: etx?.value ?? null,
-      unit: " ★",
-      fractionDigits: 2,
-      provisional: etx?.provisional,
-      outdated: etx?.outdated,
-    },
-  ];
-
-  return metrics.map(
-    ({
-      provider,
-      label,
-      value,
-      unit,
-      fractionDigits,
-      provisional,
-      outdated,
-    }) => (
-      <Fragment key={provider}>
-        <span className="bws-card-divider" aria-hidden="true" />
-        <div className="bws-card-metric">
-          <div className="bws-card-label-row">
-            <span className="bws-card-label">{label}</span>
-            <PlayerRatingNote provider={provider} ratings={ratings} />
-          </div>
-          <div className="bws-card-value-row">
-            {value === null ? (
-              <span className="bws-card-state">{tr("No rating data")}</span>
-            ) : (
-              <strong className="bws-value">
-                {number(tr.locale, value, fractionDigits)}
-                {unit}
-              </strong>
-            )}
-          </div>
-          {provisional && (
-            <span className="bws-card-state">{tr("Provisional rating")}</span>
-          )}
-          {outdated && (
-            <span className="bws-card-state">{tr("Outdated rating")}</span>
-          )}
-        </div>
-      </Fragment>
-    ),
   );
 }
 

@@ -1,13 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import {
-  CompactPlayerRatings,
-  CoverPlayerRatings,
-} from "../../src/components/player-profile-ratings";
+import { CompactPlayerRatings } from "../../src/components/player-profile-ratings";
 import { PlayerRatingRadar } from "../../src/components/player-rating-radar";
 import {
   profileRatingsSchema,
-  profileSipTotal,
   type ProfileRatings,
 } from "../../src/lib/profile-ratings-model";
 import { sipRating, sipResponse } from "../fixtures/sip-response";
@@ -17,15 +13,16 @@ vi.mock("../../src/i18n/shared", () => ({
     Object.assign((text: string) => text, { locale: "en" }),
 }));
 
-it("labels SIP sources separately and shows profile ETX ratings with up to two decimals", () => {
-  const time = "2025-06-04T12:34:00Z";
+it("labels rating sources and keeps dashboard and profile ETX precision", () => {
+  const sipFetchedAt = "2025-06-04T12:34:00Z";
+  const etxFetchedAt = "2025-06-04T15:40:00Z";
   const { modifications, skillsets } = sipResponse(1, 0);
   const ratings = profileRatingsSchema.parse({
     otr: null,
     sip: {
       api: {
         value: null,
-        fetchedAt: time,
+        fetchedAt: sipFetchedAt,
         snapshot: { rating: null, modifications, skillsets },
       },
       csv: { value: -4, importedAt: null },
@@ -34,47 +31,34 @@ it("labels SIP sources separately and shows profile ETX ratings with up to two d
       source: "api",
       value: 6.13512525816855,
       mods: { NM: 0, HD: 6.1 },
-      provisional: true,
-      outdated: true,
-      importedAt: time,
+      provisional: false,
+      outdated: false,
+      importedAt: etxFetchedAt,
     },
   });
-  const html = renderToStaticMarkup(<CoverPlayerRatings ratings={ratings} />);
+  const html = renderToStaticMarkup(
+    <CompactPlayerRatings ratings={ratings} etxFractionDigits={2} showNotes />,
+  );
+  expect(html).toMatch(/<dt>SIP<\/dt><dd[^>]*>-4</);
   for (const text of [
-    "-4",
     "SkillIssue API · OCLR fetch time",
     "S11 CSV · OCLR import time",
     "Elitebotix API · OCLR fetch time",
-    time,
+    `dateTime="${sipFetchedAt}"`,
+    `dateTime="${etxFetchedAt}"`,
     "Hard Rock: 0",
     "High AR: -12",
     "26%",
     "74%",
     "6.14 ★",
-    "Provisional rating",
-    "Outdated rating",
-    "0 ★",
-    "6.1 ★",
-    "No rating data",
+    "<dt>NM</dt><dd>0 ★</dd>",
+    "<dt>HD</dt><dd>6.1 ★</dd>",
+    "<dt>DT</dt><dd>No rating data</dd>",
   ])
     expect(html).toContain(text);
   expect(
-    renderToStaticMarkup(
-      <CompactPlayerRatings ratings={ratings} etxFractionDigits={2} />,
-    ),
-  ).toContain("6.14 ★");
-  expect(
     renderToStaticMarkup(<CompactPlayerRatings ratings={ratings} />),
   ).toContain("6.13512525816855 ★");
-  expect(
-    profileSipTotal({
-      ...ratings,
-      sip: {
-        ...ratings.sip,
-        api: { value: 0, snapshot: null, fetchedAt: time },
-      },
-    }),
-  ).toBe(0);
 });
 
 it("preserves SIP API zero, CSV fallback and ETX details in rating notes", () => {
@@ -102,8 +86,8 @@ it("preserves SIP API zero, CSV fallback and ETX details in rating notes", () =>
   const html = render(ratings);
   expect(html).toMatch(/<dt>SIP<\/dt><dd[^>]*>0</);
   expect(html).toContain("6.23 ★");
-  expect(html).toContain("Provisional rating");
-  expect(html).toContain("Outdated rating");
+  expect(html).toContain('data-kind="provisional">Provisional rating');
+  expect(html).toContain('data-kind="outdated">Outdated rating');
   expect(html).toContain("<dt>NM</dt><dd>3.5 ★</dd>");
   expect(html).toContain(`dateTime="${fetchedAt}"`);
   expect(html).toContain(`dateTime="${etxReadTime}"`);

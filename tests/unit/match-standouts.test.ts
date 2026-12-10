@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   compareStandout,
   matchPerformances,
-  standoutBand,
   standoutPlacement,
   standoutPlayCounts,
   teamStandouts,
@@ -92,33 +91,6 @@ describe("match standout grade and mod counts", () => {
 });
 
 describe("match standout percentile bands", () => {
-  it("includes exact one-sixth, one-third and two-thirds boundaries in the higher band", () => {
-    expect(standoutBand(7, population)).toBe("excellent");
-    expect(standoutBand(6, population)).toBe("excellent");
-    expect(standoutBand(5, population)).toBe("good");
-    expect(standoutBand(3, population)).toBe("okay");
-    expect(standoutBand(2, population)).toBe("poor");
-  });
-
-  it("promotes ties together rather than splitting equal values at a boundary", () => {
-    expect(standoutBand(6, [7, 6, 6, 6, 3, 2, 1])).toBe("excellent");
-    expect(standoutBand(5, [7, 6, 5, 5, 5, 2, 1])).toBe("good");
-    expect(standoutBand(1, [1, 1, 1])).toBe("excellent");
-  });
-
-  it("omits missing and nonfinite values from the population", () => {
-    expect(standoutBand(6, [...population, null, NaN, Infinity])).toBe(
-      "excellent",
-    );
-    expect(standoutBand(null, population)).toBeNull();
-    expect(standoutBand(NaN, population)).toBeNull();
-  });
-
-  it("leaves insufficient populations unranked", () => {
-    expect(standoutBand(1, [])).toBeNull();
-    expect(standoutBand(1, [1, null])).toBeNull();
-  });
-
   it("compares each metric independently and preserves valid zeroes", () => {
     const player: MatchStandout = {
       userId: 1,
@@ -176,6 +148,7 @@ describe("match standout percentile bands", () => {
       [6, "excellent", 5 / 6],
       [5, "good", 2 / 3],
       [3, "okay", 1 / 3],
+      [2, "poor", 1 / 6],
     ] as const) {
       const placement = standoutPlacement(value, population);
       expect(placement?.band).toBe(band);
@@ -183,16 +156,23 @@ describe("match standout percentile bands", () => {
     }
   });
 
-  it("shares marker positions for ties and omits them for insufficient data", () => {
-    const tied = [7, 6, 6, 6, 3, 2, 1, null, NaN];
-    expect(standoutPlacement(6, tied)?.position).toBeCloseTo(5 / 6);
+  it("shares bands and marker positions for ties and omits them for insufficient data", () => {
+    const tied = [7, 6, 6, 6, 3, 2, 1, null, NaN, Infinity];
+    const excellent = standoutPlacement(6, tied);
+    expect(excellent?.band).toBe("excellent");
+    expect(excellent?.position).toBeCloseTo(5 / 6);
+    const good = standoutPlacement(5, [7, 6, 5, 5, 5, 2, 1]);
+    expect(good?.band).toBe("good");
+    expect(good?.position).toBeCloseTo(2 / 3);
     expect(standoutPlacement(1, [1, 1, 1])).toEqual({
       band: "excellent",
       position: 1,
     });
     expect(standoutPlacement(null, population)).toBeNull();
+    expect(standoutPlacement(NaN, population)).toBeNull();
     expect(standoutPlacement(Infinity, population)).toBeNull();
-    expect(standoutPlacement(1, [1])).toBeNull();
+    expect(standoutPlacement(1, [])).toBeNull();
+    expect(standoutPlacement(1, [1, null])).toBeNull();
   });
 
   it("does not invent standouts for unavailable approved data", () => {
