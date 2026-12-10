@@ -40,6 +40,9 @@ html[data-appearance="chromatic-origins"] .themed-site {
   --chromatic-reading-wash: #fcf9ffde;
   --chromatic-mobile-wash: #fcf9ff6b;
   --chromatic-edge-light: #ffffffa6;
+  --archive-section-art: var(--chromatic-facet-field);
+  --archive-section-surface: var(--chromatic-heading);
+  --archive-section-art-mask: linear-gradient(90deg, transparent 12%, #000 40%);
   background: var(--site-background);
 }
 html[data-appearance="chromatic-origins"][data-theme="dark"] {

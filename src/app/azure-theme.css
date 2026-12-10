@@ -38,6 +38,8 @@ html[data-appearance="azure-brush"] .themed-site {
   --azure-brush-field: url("/themes/azure-brush/ink-brush.webp");
   --azure-reading-wash: #f7fbfdf5;
   --azure-mobile-wash: #f7fbfdad;
+  --archive-section-art: var(--azure-brush-field);
+  --archive-section-surface: var(--azure-heading);
   background: var(--site-background);
 }
 html[data-appearance="azure-brush"][data-theme="dark"] {

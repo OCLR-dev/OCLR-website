@@ -40,6 +40,8 @@ html[data-appearance="frost-waltz"] .themed-site {
   --frost-reading-wash: #f7fcffc9;
   --frost-mobile-wash: #f7fcffa8;
   --frost-edge-light: #ffffffa6;
+  --archive-section-art: var(--frost-snow-field);
+  --archive-section-surface: var(--frost-heading);
   background: var(--site-background);
 }
 html[data-appearance="frost-waltz"][data-theme="dark"] {

@@ -135,6 +135,15 @@ export async function historicalPage(
   ) : null;
 }
 
+const archiveSectionHeadings = new Set<ArchiveSection>([
+  "players",
+  "teams",
+  "draft",
+  "schedule",
+  "mappools",
+  "staff",
+]);
+
 /** Shared by private preview and published, edition-scoped historical pages. */
 async function HistoricalArchiveContent({
   edition,
@@ -1262,6 +1271,11 @@ async function HistoricalArchiveContent({
       className={`historical-archive stack${section === "mappools" || section === "pool" ? " archive-pool-page" : ""}${section === "overview" ? " archive-overview-page" : ""}`}
     >
       <PageHeading
+        className={
+          !preview && archiveSectionHeadings.has(section)
+            ? "archive-section-heading"
+            : undefined
+        }
         eyebrow={tr("Historical archive")}
         title={title}
         info={section === "mappools" ? <MappoolPageViewToggle /> : undefined}

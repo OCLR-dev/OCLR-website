@@ -603,6 +603,7 @@ export function EventStatistics({
       data-archive={archive || undefined}
     >
       <PageHeading
+        className={archive ? "archive-section-heading" : undefined}
         eyebrow={archive ? tr("Historical archive") : undefined}
         title={tr("Statistics")}
       />

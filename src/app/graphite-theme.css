@@ -57,6 +57,8 @@ html[data-appearance="graphite-arena"] .themed-site {
   --graphite-relief:
     inset 0 1px var(--graphite-edge-light),
     inset 0 -1px var(--graphite-edge-dark), 0 6px 12px -12px #17212b66;
+  --archive-section-art: var(--graphite-pattern);
+  --archive-section-surface: var(--graphite-metal);
   background: var(--site-background);
 }
 html[data-appearance="graphite-arena"][data-theme="dark"] {
