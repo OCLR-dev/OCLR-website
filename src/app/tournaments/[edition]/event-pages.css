@@ -668,9 +668,15 @@
   opacity: 0.82;
 }
 .event-matches {
+  --schedule-red: #c8345d;
+  --schedule-blue: #2474c2;
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
+}
+html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .event-matches {
+  --schedule-red: #f46689;
+  --schedule-blue: #60a9f6;
 }
 .schedule-col-meta {
   width: 18%;
@@ -843,10 +849,10 @@
   flex: none;
 }
 .schedule-side[data-side="red"]::after {
-  background: color-mix(in srgb, var(--site-danger) 85%, transparent);
+  background: var(--schedule-red);
 }
 .schedule-side[data-side="blue"]::before {
-  background: color-mix(in srgb, var(--site-accent) 85%, transparent);
+  background: var(--schedule-blue);
 }
 .schedule-side[data-winner="true"] {
   font-weight: 700;
@@ -949,13 +955,11 @@
   white-space: nowrap;
 }
 .schedule-ban-list .schedule-meta-item[data-side="red"] dt {
-  border-inline-start: 2px solid
-    color-mix(in srgb, var(--site-danger) 82%, transparent);
+  border-inline-start: 2px solid var(--schedule-red);
   padding-inline-start: 0.28rem;
 }
 .schedule-ban-list .schedule-meta-item[data-side="blue"] dt {
-  border-inline-start: 2px solid
-    color-mix(in srgb, var(--site-accent) 82%, transparent);
+  border-inline-start: 2px solid var(--schedule-blue);
   padding-inline-start: 0.28rem;
 }
 .schedule-ban-list dd {
