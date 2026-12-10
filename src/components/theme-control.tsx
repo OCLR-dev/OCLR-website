@@ -1,15 +1,7 @@
 "use client";
 import { useAppTranslations } from "@/i18n/shared";
 
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type KeyboardEvent,
-} from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import {
   systemThemeCookie,
   systemThemeQuery,
@@ -19,6 +11,7 @@ import {
 } from "@/lib/preferences";
 // Preference menus share geometry and focus styling.
 import styles from "./language-control.module.css";
+import { usePreferenceMenu } from "./use-preference-menu";
 
 const preferences = ["system", "light", "dark"] as const;
 function subscribe(change: () => void) {
@@ -86,11 +79,22 @@ export function ThemeControl({
     if (typeof window.matchMedia === "function")
       cookie(systemThemeCookie, system, 31536000);
   }, [preference, systemTheme]);
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null),
-    trigger = useRef<HTMLButtonElement>(null);
-  const focus = useRef<ThemePreference>(preference),
-    id = useId();
+  const {
+    open,
+    id,
+    root,
+    trigger,
+    onRootBlur,
+    onTriggerClick,
+    onTriggerKeyDown,
+    onMenuKeyDown,
+    closeAndFocusTrigger,
+  } = usePreferenceMenu({
+    optionAttribute: "data-theme-option",
+    selected: preference,
+    first: preferences[0],
+    last: preferences[preferences.length - 1],
+  });
   const name = (value: ThemePreference) =>
     value === "system"
       ? tr("Follow system")
@@ -101,60 +105,8 @@ export function ThemeControl({
     preference === "system"
       ? tr("Follow system ({value0})", { value0: name(theme) })
       : name(preference);
-  useEffect(() => {
-    if (!open) return;
-    root.current
-      ?.querySelector<HTMLButtonElement>(
-        `[data-theme-option="${focus.current}"]`,
-      )
-      ?.focus();
-    function outside(event: PointerEvent) {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function escape(event: globalThis.KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      setOpen(false);
-      trigger.current?.focus();
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-  function keyboard(event: KeyboardEvent<HTMLDivElement>) {
-    const items = [
-      ...root.current!.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitemradio"]',
-      ),
-    ];
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? items.length - 1
-          : event.key === "ArrowDown"
-            ? (index + 1) % items.length
-            : event.key === "ArrowUp"
-              ? (index - 1 + items.length) % items.length
-              : -1;
-    if (next >= 0) {
-      event.preventDefault();
-      items[next]?.focus();
-    }
-    if (event.key === "Tab") setOpen(false);
-  }
   return (
-    <div
-      className={`theme-menu ${styles.root}`}
-      ref={root}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-    >
+    <div className={`theme-menu ${styles.root}`} ref={root} onBlur={onRootBlur}>
       <button
         type="button"
         className="secondary theme-control"
@@ -164,16 +116,8 @@ export function ThemeControl({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => {
-          focus.current = preference;
-          setOpen(!open);
-        }}
-        onKeyDown={(event) => {
-          if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
-          event.preventDefault();
-          focus.current = event.key === "ArrowUp" ? "dark" : "system";
-          setOpen(true);
-        }}
+        onClick={onTriggerClick}
+        onKeyDown={onTriggerKeyDown}
       >
         <ThemeIcon value={preference} />
         <span className="mobile-preference-label" aria-hidden="true">
@@ -189,7 +133,7 @@ export function ThemeControl({
           role="menu"
           aria-label={tr("Color mode")}
           className={styles.menu}
-          onKeyDown={keyboard}
+          onKeyDown={onMenuKeyDown}
         >
           {preferences.map((value) => (
             <button
@@ -207,8 +151,7 @@ export function ThemeControl({
                   value === "system" ? 0 : 31536000,
                 );
                 setPreference(value);
-                setOpen(false);
-                trigger.current?.focus();
+                closeAndFocusTrigger();
               }}
             >
               <ThemeIcon value={value} />

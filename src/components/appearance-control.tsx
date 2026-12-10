@@ -4,14 +4,7 @@ import {
   activateAppearanceStylesheet,
 } from "@/lib/appearance-styles";
 import { appearanceLabel } from "@/i18n/appearance";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   appearanceCookie,
   publicAppearances,
@@ -22,6 +15,7 @@ import { useAppearanceScope } from "./appearance-provider";
 import { useAppTranslations } from "@/i18n/shared";
 // Preference menus share geometry and focus styling.
 import styles from "./language-control.module.css";
+import { usePreferenceMenu } from "./use-preference-menu";
 
 export function AppearanceControl({
   initialAppearance,
@@ -45,72 +39,35 @@ export function AppearanceControl({
   useLayoutEffect(() => {
     latestDefault.current = inheritedDefault;
   }, [inheritedDefault]);
-  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const root = useRef<HTMLDivElement>(null),
-    trigger = useRef<HTMLButtonElement>(null);
-  const focus = useRef<Appearance | "site">(preference),
-    id = useId();
+  const {
+    open,
+    id,
+    root,
+    trigger,
+    onRootBlur,
+    onTriggerClick,
+    onTriggerKeyDown,
+    onMenuKeyDown,
+    closeAndFocusTrigger,
+  } = usePreferenceMenu({
+    optionAttribute: "data-appearance-option",
+    selected: preference,
+    first: "site",
+    last: publicAppearances[publicAppearances.length - 1],
+  });
   const name = (value: Appearance | "site") =>
     value === "site"
       ? scope?.edition
         ? tr("Use tournament/site default")
         : tr("Use site default")
       : appearanceLabel(value, tr);
-  useEffect(() => {
-    if (!open) return;
-    root.current
-      ?.querySelector<HTMLButtonElement>(
-        `[data-appearance-option="${focus.current}"]`,
-      )
-      ?.focus();
-    function outside(event: PointerEvent) {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function escape(event: globalThis.KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      setOpen(false);
-      trigger.current?.focus();
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-  function keyboard(event: KeyboardEvent<HTMLDivElement>) {
-    const items = [
-      ...root.current!.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitemradio"]',
-      ),
-    ];
-    const current = items.indexOf(document.activeElement as HTMLButtonElement);
-    const index =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? items.length - 1
-          : event.key === "ArrowDown"
-            ? (current + 1) % items.length
-            : event.key === "ArrowUp"
-              ? (current - 1 + items.length) % items.length
-              : -1;
-    if (index >= 0) {
-      event.preventDefault();
-      items[index]?.focus();
-    }
-    if (event.key === "Tab") setOpen(false);
-  }
   return (
     <div
       className={`appearance-control ${styles.root}`}
       ref={root}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
+      onBlur={onRootBlur}
     >
       <button
         type="button"
@@ -121,19 +78,8 @@ export function AppearanceControl({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => {
-          focus.current = preference;
-          setOpen(!open);
-        }}
-        onKeyDown={(event) => {
-          if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
-          event.preventDefault();
-          focus.current =
-            event.key === "ArrowUp"
-              ? publicAppearances[publicAppearances.length - 1]
-              : "site";
-          setOpen(true);
-        }}
+        onClick={onTriggerClick}
+        onKeyDown={onTriggerKeyDown}
       >
         <svg
           viewBox="0 0 24 24"
@@ -163,7 +109,7 @@ export function AppearanceControl({
           role="menu"
           aria-label={tr("Website appearance")}
           className={styles.menu}
-          onKeyDown={keyboard}
+          onKeyDown={onMenuKeyDown}
         >
           {(["site", ...publicAppearances] as const).map((value) => (
             <button
@@ -227,8 +173,7 @@ export function AppearanceControl({
                 setLoading(false);
                 setPreference(value);
                 setAppearance(effective);
-                setOpen(false);
-                trigger.current?.focus();
+                closeAndFocusTrigger();
               }}
             >
               <span>{name(value)}</span>

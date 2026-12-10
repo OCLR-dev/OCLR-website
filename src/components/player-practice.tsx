@@ -48,6 +48,7 @@ import { Avatar } from "./avatar";
 import { BeatmapCover } from "./beatmap-cover";
 import { EmptyState } from "./ui";
 import { SheetIcon } from "./sheet-icon";
+import { useCopyFeedback } from "./use-copy-feedback";
 import { useUnsavedWorkspace, useWorkspaceSave } from "./player-workspace-save";
 import { PracticeMatchImport, type ImportScore } from "./practice-match-import";
 import {
@@ -822,14 +823,10 @@ function PracticeEntry({
   const links = beatmapLinks(entry.beatmapId, entry.metadata.setId);
   const label = slotLabel(entry.category, entry.position);
   const slotMod = slotModInfo(label);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-  useEffect(() => {
-    if (copyState !== "copied") return;
-    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
-    return () => window.clearTimeout(timer);
-  }, [copyState]);
+  const { copyState, copyText } = useCopyFeedback({
+    keepFailure: true,
+    nativeOnly: true,
+  });
   const [selected, setSelected] = useState("1");
   const editDialog = useRef<HTMLDialogElement>(null);
   const [inlineScoreTarget, setInlineScoreTarget] =
@@ -952,16 +949,7 @@ function PracticeEntry({
                     : tr("Copy beatmap ID")
                 }
                 data-copied={copyState === "copied"}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
-                      String(entry.beatmapId),
-                    );
-                    setCopyState("copied");
-                  } catch {
-                    setCopyState("failed");
-                  }
-                }}
+                onClick={() => void copyText(String(entry.beatmapId))}
               >
                 <span className={styles.copyValue} aria-hidden="true">
                   {entry.beatmapId}

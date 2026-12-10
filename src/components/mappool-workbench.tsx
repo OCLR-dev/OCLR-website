@@ -39,6 +39,7 @@ import { ConfirmMutation } from "./confirm-mutation";
 import { CandidateSkillsets } from "./candidate-skillsets";
 import { Avatar } from "./avatar";
 import { BeatmapCover } from "./beatmap-cover";
+import { useBeatmapIdCopyFeedback } from "./use-copy-feedback";
 import { BeatmapActions } from "./beatmap-actions";
 import {
   BidPreviewPopover,
@@ -176,22 +177,14 @@ function CandidateStats({
 
 function BidCopyButton({ beatmapId }: { beatmapId: number }) {
   const tr = useAppTranslations();
-  const [copied, setCopied] = useState(false);
+  const { copied, copyId } = useBeatmapIdCopyFeedback(beatmapId);
   return (
     <button
       type="button"
       className={`secondary ${styles.bidCopyBtn}`}
       aria-label={tr("Copy beatmap ID: {id}", { id: beatmapId })}
       title={tr("Copy beatmap ID: {id}", { id: beatmapId })}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(String(beatmapId));
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1100);
-        } catch {
-          // Clipboard unavailable
-        }
-      }}
+      onClick={() => void copyId()}
     >
       {copied ? "✓" : beatmapId}
     </button>

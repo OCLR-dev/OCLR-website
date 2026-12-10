@@ -15,7 +15,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
-import { copyTextToClipboard } from "@/lib/clipboard";
+import { useCopyFeedback } from "./use-copy-feedback";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import { formatStat } from "@/lib/stat-format";
 import { Avatar } from "./avatar";
@@ -189,15 +189,7 @@ export function LeaderboardViewToggle({ className }: { className?: string }) {
 
 function UidCopyButton({ osuId }: { osuId: number }) {
   const tr = useAppTranslations();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-
-  useEffect(() => {
-    if (copyState === "idle") return;
-    const timer = window.setTimeout(() => setCopyState("idle"), 1600);
-    return () => window.clearTimeout(timer);
-  }, [copyState]);
+  const { copyState, copyText } = useCopyFeedback();
 
   const feedback =
     copyState === "copied"
@@ -206,15 +198,6 @@ function UidCopyButton({ osuId }: { osuId: number }) {
         ? tr("Could not copy the player ID.")
         : "";
 
-  async function copyUid() {
-    try {
-      await copyTextToClipboard(String(osuId));
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-  }
-
   return (
     <>
       <button
@@ -222,7 +205,7 @@ function UidCopyButton({ osuId }: { osuId: number }) {
         className={styles.uidCopy}
         title={feedback || tr("Copy player ID")}
         aria-label={`${tr("Copy player ID")}: ${osuId}`}
-        onClick={() => void copyUid()}
+        onClick={() => void copyText(String(osuId))}
       >
         {copyState === "copied" ? tr("Copied") : osuId}
       </button>

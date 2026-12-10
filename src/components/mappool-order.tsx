@@ -13,6 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { usePendingRefresh } from "./use-pending-refresh";
+import { useBeatmapIdCopyFeedback } from "./use-copy-feedback";
 import { LoadingRegion } from "./loading-region";
 import type { MappoolWorkspace } from "@/lib/mappool-reads";
 import { baseDifficulty, displayDifficulty } from "@/lib/difficulty-display";
@@ -155,22 +156,14 @@ function SlotStats({
 
 function BidCopyPill({ beatmapId }: { beatmapId: number }) {
   const tr = useAppTranslations();
-  const [copied, setCopied] = useState(false);
+  const { copied, copyId } = useBeatmapIdCopyFeedback(beatmapId);
   return (
     <button
       type="button"
       className="secondary mappool-bid-pill"
       aria-label={tr("Copy beatmap ID: {id}", { id: beatmapId })}
       title={tr("Copy beatmap ID: {id}", { id: beatmapId })}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(String(beatmapId));
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1100);
-        } catch {
-          // Clipboard unavailable
-        }
-      }}
+      onClick={() => void copyId()}
     >
       <span className="sr-only">{tr("BID")} </span>
       {copied ? "✓" : beatmapId}
