@@ -6,6 +6,20 @@ import { remoteMode } from "./data-source";
 const channel = "oclr_live_snapshot";
 const recheckMs = 10000;
 
+export function scheduleLiveChannel(edition: string) {
+  return `schedule-public:${edition}`;
+}
+
+/** Notify subscribed live-snapshot streams after a committed write. */
+export async function notifyLiveSnapshot(key: string) {
+  if (remoteMode() || !process.env.DATABASE_URL) return;
+  try {
+    await getPool().query("SELECT pg_notify($1, $2)", [channel, key]);
+  } catch {
+    // The committed write already succeeded; periodic rechecks remain active.
+  }
+}
+
 type Subscriber = { refresh: () => void; disconnect: () => void };
 
 function createListener() {

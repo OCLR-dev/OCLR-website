@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyLiveSnapshot, scheduleLiveChannel } from "@/lib/live-snapshot";
 import { revalidateCommittedPath } from "@/lib/next-revalidation";
 import { requireUser } from "@/lib/auth/user";
 import { apiError, readJson, requireSameOrigin } from "@/lib/http";
@@ -31,6 +32,7 @@ export async function POST(
     const saved = await scheduleCommand(actor, edition, input);
     revalidateCommittedPath(`/tournaments/${edition}`, "layout");
     revalidateCommittedPath(`/admin/tournaments/${edition}`, "layout");
+    await notifyLiveSnapshot(scheduleLiveChannel(edition));
     return NextResponse.json(saved, {
       headers: { "Cache-Control": "no-store" },
     });

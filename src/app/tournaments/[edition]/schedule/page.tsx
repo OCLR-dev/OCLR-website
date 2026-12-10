@@ -1,6 +1,7 @@
 import { EventSchedule } from "@/components/event-schedule";
 import { historicalPage } from "@/components/historical-archive";
 import { RefreshAt } from "@/components/refresh-at";
+import { ScheduleLiveRefresh } from "@/components/schedule-live-refresh";
 import { getAppTranslations } from "@/i18n/server";
 import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { getPublicEdition } from "@/lib/content";
@@ -164,6 +165,7 @@ async function Issue271Page({
   return (
     <>
       {nextStart !== null && <RefreshAt time={nextStart} />}
+      <ScheduleLiveRefresh edition={slug} />
       <EventSchedule
         key={statusFilter}
         edition={slug}

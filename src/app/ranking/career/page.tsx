@@ -15,6 +15,7 @@ import { RankingContext } from "@/components/ranking-context";
 import { getAppTranslations } from "@/i18n/server";
 import type { CareerLeaderboardRow } from "@/lib/ranking-snapshot-model";
 import { careerLeaderboard } from "@/lib/saved-rankings";
+import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import { readDerivedPlayerPp } from "@/lib/player-best-scores";
 import { remoteMode } from "@/lib/data-source";
 import { remotePage } from "@/lib/remote-page";
@@ -109,6 +110,7 @@ export async function generateMetadata() {
 async function CareerContent() {
   const tr = await getAppTranslations();
   const data = await careerLeaderboard();
+  if (data.state === "pending") scheduleCommittedRankingRefresh();
   const cards = await rankCards(data.players);
   const columns: LeaderboardColumn[] = [
     { key: "uid", label: "#", tableHidden: true },

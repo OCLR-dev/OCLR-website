@@ -1,5 +1,9 @@
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
-import { revalidateCommittedPath } from "@/lib/next-revalidation";
+import { notifyLiveSnapshot, scheduleLiveChannel } from "@/lib/live-snapshot";
+import {
+  revalidateCommittedPath,
+  scheduleCommittedRankingRefresh,
+} from "@/lib/next-revalidation";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/user";
 import { mappoolWorkspace } from "@/lib/mappool-reads";
@@ -35,6 +39,8 @@ export async function POST(
     );
     revalidateCommittedPath(`/admin/tournaments/${edition}`, "layout");
     revalidateCommittedPath(`/tournaments/${edition}`, "layout");
+    await notifyLiveSnapshot(scheduleLiveChannel(edition));
+    scheduleCommittedRankingRefresh();
     return NextResponse.json(result, {
       headers: { "Cache-Control": "no-store" },
     });

@@ -1,4 +1,5 @@
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
+import { notifyLiveSnapshot, scheduleLiveChannel } from "@/lib/live-snapshot";
 import { revalidateCommittedPath } from "@/lib/next-revalidation";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/user";
@@ -27,6 +28,7 @@ export async function POST(request: Request, context: Context) {
     const { streamingCommand } = await import("@/lib/streaming");
     const saved = await streamingCommand(actor, edition, fixtureId, input);
     revalidateCommittedPath(`/admin/tournaments/${edition}`, "layout");
+    revalidateCommittedPath(`/tournaments/${edition}/schedule`);
     if (
       input &&
       typeof input === "object" &&
@@ -34,9 +36,9 @@ export async function POST(request: Request, context: Context) {
       input.action === "set_vod"
     ) {
       revalidateCommittedPath(`/tournaments/${edition}/results`);
-      revalidateCommittedPath(`/tournaments/${edition}/schedule`);
       revalidateCommittedPath(`/tournaments/${edition}/matches/${fixtureId}`);
     }
+    await notifyLiveSnapshot(scheduleLiveChannel(edition));
     return NextResponse.json(saved, {
       headers: { "Cache-Control": "no-store" },
     });

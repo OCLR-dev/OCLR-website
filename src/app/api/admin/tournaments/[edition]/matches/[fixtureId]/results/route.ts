@@ -1,6 +1,10 @@
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
 import { NextResponse } from "next/server";
-import { revalidateCommittedPath } from "@/lib/next-revalidation";
+import { notifyLiveSnapshot, scheduleLiveChannel } from "@/lib/live-snapshot";
+import {
+  revalidateCommittedPath,
+  scheduleCommittedRankingRefresh,
+} from "@/lib/next-revalidation";
 import { requireUser } from "@/lib/auth/user";
 import { resultCommand } from "@/lib/results";
 import { discordResultRepostStatus } from "@/lib/discord-result-settings";
@@ -40,8 +44,11 @@ export async function POST(
       fixtureId,
       await readJson(request, changeMatchResultWrite.maxBodyBytes),
     );
-    if (result.publicChanged)
+    if (result.publicChanged) {
       revalidateCommittedPath(`/tournaments/${edition}`, "layout");
+      await notifyLiveSnapshot(scheduleLiveChannel(edition));
+      scheduleCommittedRankingRefresh();
+    }
     return NextResponse.json(result.review, {
       headers: { "Cache-Control": "no-store" },
     });

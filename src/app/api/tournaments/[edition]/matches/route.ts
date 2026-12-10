@@ -1,13 +1,11 @@
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
 import { NextResponse } from "next/server";
 import { publicCompetition } from "@/lib/public-competition";
+import { liveSnapshot, scheduleLiveChannel } from "@/lib/live-snapshot";
 import { apiError, HttpError } from "@/lib/http";
-async function readGET(
-  _request: Request,
-  context: { params: Promise<{ edition: string }> },
-) {
+
+async function readSnapshot(edition: string) {
   try {
-    const { edition } = await context.params;
     const data = await publicCompetition(edition);
     if (!data) throw new HttpError(404, "Edition not found.");
     return NextResponse.json(
@@ -17,6 +15,16 @@ async function readGET(
   } catch (error) {
     return apiError(error);
   }
+}
+
+async function readGET(
+  request: Request,
+  context: { params: Promise<{ edition: string }> },
+) {
+  const { edition } = await context.params;
+  return liveSnapshot(request, scheduleLiveChannel(edition), () =>
+    readSnapshot(edition),
+  );
 }
 
 export async function GET(...args: Parameters<typeof readGET>) {

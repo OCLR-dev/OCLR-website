@@ -10,6 +10,7 @@ import type {
   CareerLeaderboardRow,
 } from "@/lib/ranking-snapshot-model";
 import { remotePage } from "@/lib/remote-page";
+import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import { beatmapLeaderboard, careerLeaderboard } from "@/lib/saved-rankings";
 import { formatStat } from "@/lib/stat-format";
 import Image from "next/image";
@@ -120,6 +121,12 @@ async function RankingHubPage() {
     careerLeaderboard(),
     beatmapLeaderboard(),
   ]);
+  if (
+    performance.state === "pending" ||
+    career.state === "pending" ||
+    beatmaps.state === "pending"
+  )
+    scheduleCommittedRankingRefresh();
 
   const topPerformance =
     performance.state === "ready" ? performance.players.slice(0, 3) : [];
