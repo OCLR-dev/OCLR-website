@@ -34,6 +34,41 @@ to a scalar. The legacy scalar reader is retained for unannotated rows to avoid
 changing existing published records on deployment. Old archives need an explicit
 reviewed metadata update to resolve that historical ambiguity.
 
+## S7–S9 source artwork
+
+The bundled S7, S8 and S9 images use the complete 1920×1080 source composition.
+S8 and S9 use WebP in the application, including when an older saved
+configuration uses the former JPEG or PNG path. See the
+[tournament artwork settings](tournament-management.md#tournament-content).
+
+- **S7 (#189).** The organizer supplied `LRS7.jpg` on 2026-10-24. The
+  [bundled JPEG](../public/archive/s7/key-visual.jpg) preserves the original
+  bytes.
+- **S8 (#168).** The workbook's Landing `C3` references an external image.
+  The original website JPEG came from `Image4.jpg` in the worksheet's PDF
+  export. The image stream was copied without rendering or re-encoding.
+  [Landing worksheet](https://docs.google.com/spreadsheets/d/16ASDCD95p3TgfjgSHCjXmRN3KJuuAD4KS0fImpcTiiM/edit?gid=164099060) ·
+  [Original JPEG](https://github.com/OCLR-dev/OCLR-website/blob/76d460e1c8f31e0b1592e9fb6c25b049c5a2c93b/public/archive/s8/thumbnail.jpg) ·
+  [Bundled WebP](../public/archive/s8/thumbnail.webp)
+- **S9 (#168).** The Landing `C3` drawing points to `rId1` in
+  `xl/drawings/drawing1.xml`, which resolves to `xl/media/image17.png`.
+  The original website PNG preserves those embedded bytes.
+  [Landing worksheet](https://docs.google.com/spreadsheets/d/11PwNlEsUFb6f3VCY2-sdGlPysP0ukihN8_lE4DGuzfA/edit?gid=164099060) ·
+  [Original PNG](https://github.com/OCLR-dev/OCLR-website/blob/76d460e1c8f31e0b1592e9fb6c25b049c5a2c93b/public/archive/s9/thumbnail.png) ·
+  [Bundled WebP](../public/archive/s9/thumbnail.webp)
+
+| Source | Original bytes | SHA-256 |
+| --- | ---: | --- |
+| S7 JPEG | 638,212 | `516ced09024af30f8df4be15e3cb254a8c514dbf1d1f3307f9ea3e552f224f2a` |
+| S8 JPEG | 443,916 | `d9cb5112ed5a859c2151b1aca014e5ef1166c072481008b7c9bc5cce48bf5cb5` |
+| S9 PNG | 2,571,904 | `302d9c35de6f112b4a2c335dfc3fdccb408ea5fc7e7110f3769a057ff84dabc4` |
+
+The S8 PDF captured on 2026-10-24 has SHA-256
+`42be8d8466a70fdb6b7d957852beafeae4623cf699d09fd123eed74d8aa4c97a`.
+Hash the bundled S7 JPEG with `shasum -a 256 public/archive/s7/key-visual.jpg`.
+For S8 and S9, pipe `git show <revision>:<original-path>` at the revision linked
+above into `shasum -a 256`. The hashes identify the source images linked above.
+
 ## S5 reproducible review package
 
 Run `node --import tsx scripts/prepare-s5-metadata.ts` to regenerate

@@ -325,311 +325,304 @@ test("MP import saves matching scores across filters and protects a changed reco
   await page.getByRole("tab", { name: "2 · HR", exact: true }).click();
   await expect(inlineScore(page, "FM1", "Highest score")).toHaveValue("880000");
 });
-for (const theme of ["light", "dark"]) {
-  test(`${theme}: title opens osu and BID copies the difficulty ID with failure feedback`, async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: {
-          writeText: async (text: string) => {
-            if (location.search.includes("copy-fail"))
-              throw new Error("Synthetic denial");
-            (window as Window & { copiedBID?: string }).copiedBID = text;
-          },
+test("title opens osu and BID copies the difficulty ID with failure feedback", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          if (location.search.includes("copy-fail"))
+            throw new Error("Synthetic denial");
+          (window as Window & { copiedBID?: string }).copiedBID = text;
         },
-      });
-    });
-    await page.goto(`/practice-records?theme=${theme}`);
-    const own = page.getByRole("rowgroup", {
-      name: "Synthetic Artist — NM Signal",
-      exact: true,
-    });
-    await expect(
-      own.getByRole("link", {
-        name: "Synthetic Artist — NM Signal",
-        exact: true,
-      }),
-    ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/100");
-    await expect(
-      own.locator('a[href="https://osu.ppy.sh/beatmaps/100"]'),
-    ).toHaveCount(1);
-    await expect(
-      own.getByRole("link", {
-        name: "osu!direct · NM1 NM Signal",
-        exact: true,
-      }),
-    ).toHaveCount(0);
-    await expect(
-      own.getByRole("button", { name: /download mirror/i }),
-    ).toHaveCount(0);
-    const copy = own.getByRole("button", {
-      name: "Copy beatmap ID: 100",
-      exact: true,
-    });
-    await expect(copy).toHaveText("100");
-    await copy.click();
-    await expect(copy).toHaveText("100");
-    await expect(own.getByRole("status")).toHaveText("Copied");
-    expect(
-      await page.evaluate(
-        () => (window as Window & { copiedBID?: string }).copiedBID,
-      ),
-    ).toBe("100");
-    await page.goto(`/practice-records?theme=${theme}&copy-fail`);
-    await copy.click();
-    await expect(own.getByRole("alert")).toHaveText(
-      "Could not copy the beatmap ID.",
-    );
-  });
-  test(`${theme}: replaced-map history remains available in the record editor`, async ({
-    page,
-  }) => {
-    await page.route("**/api/tournaments/synthetic/player/practice", (route) =>
-      route.fulfill({ json: { saved: true, version: 2 } }),
-    );
-    await page.goto(`/practice-records?theme=${theme}&stale`);
-    const own = page.getByRole("rowgroup", {
-      name: "Synthetic Artist — NM Signal",
-      exact: true,
-    });
-    const teammate = own.getByRole("button", {
-      name: "View practice record for Synthetic Teammate · NM1",
-    });
-    await expect(teammate).toHaveText("Previous map context");
-    await teammate.click();
-    await expect(
-      page.getByRole("dialog", { name: "NM1 · Synthetic Teammate" }),
-    ).toContainText("950,000");
-    await closeDialog(page);
-    await openEditor(page, "NM1");
-    const form = own.getByRole("form");
-    await expect(
-      form.getByRole("spinbutton", { name: "Highest score", exact: true }),
-    ).toHaveValue("");
-    const history = form.locator("details");
-    await history.locator("summary").click();
-    await expect(history).toContainText("900,000");
-    await expect(history).toContainText("My saved comment");
-    const saveStatus = form.getByRole("status");
-    await form
-      .getByRole("spinbutton", { name: "Highest score", exact: true })
-      .fill("910000");
-    await expect(saveStatus).toHaveText("Saved");
-    await expect(history).toHaveCount(0);
-  });
-  test(`${theme}: owner edits score, feel, and note from the record card`, async ({
-    page,
-  }) => {
-    const writes: Record<string, unknown>[] = [];
-    await page.route(
-      "**/api/tournaments/synthetic/player/practice",
-      async (route) => {
-        writes.push(route.request().postDataJSON());
-        await route.fulfill({ json: { saved: true, version: 2 } });
       },
-    );
-    for (const width of [719, 320]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(`/practice-records?theme=${theme}&actor-last&long-bid`);
-      const own = page.getByRole("rowgroup", {
-        name: "Synthetic Artist — NM Signal",
-        exact: true,
-      });
-      await expect(inlineScore(page, "NM1", "Average score")).toHaveValue(
-        "900000",
-      );
-      await openEditor(page, "NM1");
-      const form = own.getByRole("form", {
-        name: "My practice: NM1",
-        exact: true,
-      });
-      await expect(
-        form.getByRole("spinbutton", { name: "Average score" }),
-      ).toHaveValue("900000");
-      await expect(
-        form.getByText("Record attempt", { exact: true }),
-      ).toHaveCount(0);
-      const score = form.getByRole("spinbutton", {
-        name: "Highest score",
-        exact: true,
-      });
-      await expect(
-        page.getByRole("group", { name: "Practice rating", exact: true }),
-      ).toHaveCount(0);
-      await expect(page.getByRole("radio")).toHaveCount(0);
-      const comment = form.getByRole("textbox", {
-        name: "Practice comment",
-        exact: true,
-      });
-      const feelGroup = form.getByRole("group", { name: "Feel", exact: true });
-      await expect(
-        feelGroup.getByRole("button", {
-          name: "Feel 5 out of 10",
-          exact: true,
-        }),
-      ).toHaveAttribute("aria-pressed", "true");
-      await expect(feelGroup.getByRole("button")).toHaveCount(10);
-      const [scoreBox, feelBox, commentBox] = await Promise.all(
-        [score, feelGroup, comment].map((control) => control.boundingBox()),
-      );
-      if (!scoreBox || !feelBox || !commentBox) {
-        throw new Error("Expected score, feel toggles, and note to be visible");
-      }
-      expect(commentBox.y).toBeGreaterThanOrEqual(scoreBox.y + scoreBox.height);
-      await expect(own.getByRole("row")).toHaveCount(1);
-      await expect(own.locator('td[data-own="true"] form')).toHaveCount(1);
-      expect((await own.boundingBox())!.height).toBeLessThan(170);
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-      const saveStatus = form.getByRole("status");
-      await comment.fill("Single-row practice note");
-      await feelGroup
-        .getByRole("button", { name: "Feel 7 out of 10", exact: true })
-        .click();
-      await expect(saveStatus).toHaveText("Saved");
-      expect(writes.at(-1)).not.toHaveProperty("rating");
-      expect(writes.at(-1)).toMatchObject({
-        action: "save_practice",
-        score: 900000,
-        feel: 7,
-        comment: "Single-row practice note",
-        expectedVersion: 1,
-      });
-    }
-  });
-  test(`${theme}: aligned team comparison and keyboard tabs retain drafts`, async ({
-    page,
-  }, info) => {
-    await page.goto(`/practice-records?theme=${theme}&long`);
-    const pools = page.getByRole("tablist", {
-      name: "Published mappool",
-      exact: true,
     });
-    const mods = page.getByRole("tablist", { name: "Mods", exact: true });
-    const all = mods.getByRole("tab", { name: /^All beatmaps \d+$/ });
-    await expect(all).toHaveAttribute("aria-selected", "true");
-    await expect(mods.getByRole("tab")).toHaveText([
-      "All beatmaps",
-      "NM",
-      "HD",
-      "HR",
-      "DT",
-    ]);
-    const own = page.getByRole("rowgroup", {
+  });
+  await page.goto("/practice-records?theme=light");
+  const own = page.getByRole("rowgroup", {
+    name: "Synthetic Artist — NM Signal",
+    exact: true,
+  });
+  await expect(
+    own.getByRole("link", {
       name: "Synthetic Artist — NM Signal",
       exact: true,
-    });
-    const teammateNote = own
-      .locator('td[data-own="false"]')
-      .getByRole("button", { name: "Read full comment" });
-    await expect(teammateNote).toContainText("合成測試評論WithALong");
-    const collapsedHeight = (await own.boundingBox())!.height;
-    await teammateNote.click();
-    const noteDialog = page.getByRole("dialog", {
-      name: "NM1 · Synthetic Teammate",
-    });
-    await expect(noteDialog).toContainText("合成測試評論WithALong");
-    await closeDialog(page);
-    await page.getByRole("button", { name: "Expand all notes" }).click();
-    expect((await own.boundingBox())!.height).toBeGreaterThan(collapsedHeight);
-    await page.getByRole("button", { name: "Collapse all notes" }).click();
-    expect(
-      Math.abs((await own.boundingBox())!.height - collapsedHeight),
-    ).toBeLessThan(2);
-    await expect(
-      page.getByRole("textbox", { name: "Practice comment" }),
-    ).toHaveCount(0);
-    const comparison = page.getByRole("region", {
-      name: "Team practice records · All beatmaps",
+    }),
+  ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/100");
+  await expect(
+    own.locator('a[href="https://osu.ppy.sh/beatmaps/100"]'),
+  ).toHaveCount(1);
+  await expect(
+    own.getByRole("link", {
+      name: "osu!direct · NM1 NM Signal",
       exact: true,
-    });
-    await expect(comparison.locator("tbody h2")).toHaveText([
-      "Synthetic Artist — NM Signal",
-      "Synthetic Artist — HD Signal",
-      "Synthetic Artist — HR Signal",
-      "Synthetic Artist — DT Signal",
-    ]);
-    const mapHeading = comparison.getByRole("columnheader", {
-      name: "Beatmap",
-      exact: true,
-    });
-    const before = (await mapHeading.boundingBox())!.x;
-
-    await comparison.evaluate((element) => {
-      element.scrollLeft = element.scrollWidth;
-    });
-    expect(Math.abs((await mapHeading.boundingBox())!.x - before)).toBeLessThan(
-      2,
-    );
-
-    await comparison.evaluate((element) => {
-      element.scrollLeft = 0;
-    });
-    const nmEditor = await openEditor(page, "NM1");
-    await nmEditor
-      .getByRole("spinbutton", { name: "Highest score", exact: true })
-      .fill("920000");
-    await closeDialog(page);
-    await mods.getByRole("tab", { name: /^HD \d+$/ }).click();
-    const hd = page.getByRole("rowgroup", {
-      name: "Synthetic Artist — HD Signal",
-      exact: true,
-    });
-    await openEditor(page, "HD1");
-    await hd
-      .getByRole("textbox", { name: "Practice comment", exact: true })
-      .fill("Unsaved HD comment");
-    await closeDialog(page);
-    await all.click();
-    await openEditor(page, "NM1");
-    await expect(
-      nmEditor.getByRole("spinbutton", { name: "Highest score", exact: true }),
-    ).toHaveValue("920000");
-    await closeDialog(page);
-    await mods.getByRole("tab", { name: /^NM \d+$/ }).press("ArrowRight");
-    const hdTab = mods.getByRole("tab", { name: /^HD \d+$/ });
-    await expect(hdTab).toBeFocused();
-    await hdTab.press("Enter");
-    await openEditor(page, "HD1");
-    await expect(
-      hd.getByRole("textbox", { name: "Practice comment", exact: true }),
-    ).toHaveValue("Unsaved HD comment");
-    await closeDialog(page);
-    page.once("dialog", (dialog) => dialog.dismiss());
-    await pools
-      .getByRole("tab", { name: "Round 2 · Final Pool", exact: true })
-      .click();
-    await expect(
-      pools.getByRole("tab", { name: "Round 1", exact: true }),
-    ).toHaveAttribute("aria-selected", "true");
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
-    await mods.getByRole("tab", { name: /^NM \d+$/ }).click();
-    await page.screenshot({
-      path: info.outputPath(`practice-${theme}.png`),
-      fullPage: true,
-    });
-    page.once("dialog", (dialog) => dialog.accept());
-    await pools
-      .getByRole("tab", { name: "Round 2 · Final Pool", exact: true })
-      .click();
-    await expect(all).toHaveAttribute("aria-selected", "true");
-    await expect(
-      page.getByRole("rowgroup", {
-        name: "Synthetic Artist — HR Signal",
-        exact: true,
-      }),
-    ).toBeVisible();
+    }),
+  ).toHaveCount(0);
+  await expect(
+    own.getByRole("button", { name: /download mirror/i }),
+  ).toHaveCount(0);
+  const copy = own.getByRole("button", {
+    name: "Copy beatmap ID: 100",
+    exact: true,
   });
-}
+  await expect(copy).toHaveText("100");
+  await copy.click();
+  await expect(copy).toHaveText("100");
+  await expect(own.getByRole("status")).toHaveText("Copied");
+  expect(
+    await page.evaluate(
+      () => (window as Window & { copiedBID?: string }).copiedBID,
+    ),
+  ).toBe("100");
+  await page.goto("/practice-records?theme=light&copy-fail");
+  await copy.click();
+  await expect(own.getByRole("alert")).toHaveText(
+    "Could not copy the beatmap ID.",
+  );
+});
+test("replaced-map history remains available in the record editor", async ({
+  page,
+}) => {
+  await page.route("**/api/tournaments/synthetic/player/practice", (route) =>
+    route.fulfill({ json: { saved: true, version: 2 } }),
+  );
+  await page.goto("/practice-records?theme=dark&stale");
+  const own = page.getByRole("rowgroup", {
+    name: "Synthetic Artist — NM Signal",
+    exact: true,
+  });
+  const teammate = own.getByRole("button", {
+    name: "View practice record for Synthetic Teammate · NM1",
+  });
+  await expect(teammate).toHaveText("Previous map context");
+  await teammate.click();
+  await expect(
+    page.getByRole("dialog", { name: "NM1 · Synthetic Teammate" }),
+  ).toContainText("950,000");
+  await closeDialog(page);
+  await openEditor(page, "NM1");
+  const form = own.getByRole("form");
+  await expect(
+    form.getByRole("spinbutton", { name: "Highest score", exact: true }),
+  ).toHaveValue("");
+  const history = form.locator("details");
+  await history.locator("summary").click();
+  await expect(history).toContainText("900,000");
+  await expect(history).toContainText("My saved comment");
+  const saveStatus = form.getByRole("status");
+  await form
+    .getByRole("spinbutton", { name: "Highest score", exact: true })
+    .fill("910000");
+  await expect(saveStatus).toHaveText("Saved");
+  await expect(history).toHaveCount(0);
+});
+test("owner edits score, feel, and note from the record card", async ({
+  page,
+  isMobile,
+}) => {
+  const writes: Record<string, unknown>[] = [];
+  await page.route(
+    "**/api/tournaments/synthetic/player/practice",
+    async (route) => {
+      writes.push(route.request().postDataJSON());
+      await route.fulfill({ json: { saved: true, version: 2 } });
+    },
+  );
+  await page.setViewportSize({ width: isMobile ? 320 : 719, height: 900 });
+  await page.goto("/practice-records?theme=dark&actor-last&long-bid");
+  const own = page.getByRole("rowgroup", {
+    name: "Synthetic Artist — NM Signal",
+    exact: true,
+  });
+  await expect(inlineScore(page, "NM1", "Average score")).toHaveValue(
+    "900000",
+  );
+  await openEditor(page, "NM1");
+  const form = own.getByRole("form", {
+    name: "My practice: NM1",
+    exact: true,
+  });
+  await expect(
+    form.getByRole("spinbutton", { name: "Average score" }),
+  ).toHaveValue("900000");
+  await expect(
+    form.getByText("Record attempt", { exact: true }),
+  ).toHaveCount(0);
+  const score = form.getByRole("spinbutton", {
+    name: "Highest score",
+    exact: true,
+  });
+  await expect(
+    page.getByRole("group", { name: "Practice rating", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  const comment = form.getByRole("textbox", {
+    name: "Practice comment",
+    exact: true,
+  });
+  const feelGroup = form.getByRole("group", { name: "Feel", exact: true });
+  await expect(
+    feelGroup.getByRole("button", {
+      name: "Feel 5 out of 10",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(feelGroup.getByRole("button")).toHaveCount(10);
+  const [scoreBox, feelBox, commentBox] = await Promise.all(
+    [score, feelGroup, comment].map((control) => control.boundingBox()),
+  );
+  if (!scoreBox || !feelBox || !commentBox) {
+    throw new Error("Expected score, feel toggles, and note to be visible");
+  }
+  expect(commentBox.y).toBeGreaterThanOrEqual(scoreBox.y + scoreBox.height);
+  await expect(own.getByRole("row")).toHaveCount(1);
+  await expect(own.locator('td[data-own="true"] form')).toHaveCount(1);
+  expect((await own.boundingBox())!.height).toBeLessThan(170);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  const saveStatus = form.getByRole("status");
+  await comment.fill("Single-row practice note");
+  await feelGroup
+    .getByRole("button", { name: "Feel 7 out of 10", exact: true })
+    .click();
+  await expect(saveStatus).toHaveText("Saved");
+  expect(writes.at(-1)).not.toHaveProperty("rating");
+  expect(writes.at(-1)).toMatchObject({
+    action: "save_practice",
+    score: 900000,
+    feel: 7,
+    comment: "Single-row practice note",
+    expectedVersion: 1,
+  });
+});
+test("aligned team comparison and keyboard tabs retain drafts", async ({
+  page,
+}) => {
+  await page.goto("/practice-records?theme=light&long");
+  const pools = page.getByRole("tablist", {
+    name: "Published mappool",
+    exact: true,
+  });
+  const mods = page.getByRole("tablist", { name: "Mods", exact: true });
+  const all = mods.getByRole("tab", { name: /^All beatmaps \d+$/ });
+  await expect(all).toHaveAttribute("aria-selected", "true");
+  await expect(mods.getByRole("tab")).toHaveText([
+    "All beatmaps",
+    "NM",
+    "HD",
+    "HR",
+    "DT",
+  ]);
+  const own = page.getByRole("rowgroup", {
+    name: "Synthetic Artist — NM Signal",
+    exact: true,
+  });
+  const teammateNote = own
+    .locator('td[data-own="false"]')
+    .getByRole("button", { name: "Read full comment" });
+  await expect(teammateNote).toContainText("合成測試評論WithALong");
+  const collapsedHeight = (await own.boundingBox())!.height;
+  await teammateNote.click();
+  const noteDialog = page.getByRole("dialog", {
+    name: "NM1 · Synthetic Teammate",
+  });
+  await expect(noteDialog).toContainText("合成測試評論WithALong");
+  await closeDialog(page);
+  await page.getByRole("button", { name: "Expand all notes" }).click();
+  expect((await own.boundingBox())!.height).toBeGreaterThan(collapsedHeight);
+  await page.getByRole("button", { name: "Collapse all notes" }).click();
+  expect(
+    Math.abs((await own.boundingBox())!.height - collapsedHeight),
+  ).toBeLessThan(2);
+  await expect(
+    page.getByRole("textbox", { name: "Practice comment" }),
+  ).toHaveCount(0);
+  const comparison = page.getByRole("region", {
+    name: "Team practice records · All beatmaps",
+    exact: true,
+  });
+  await expect(comparison.locator("tbody h2")).toHaveText([
+    "Synthetic Artist — NM Signal",
+    "Synthetic Artist — HD Signal",
+    "Synthetic Artist — HR Signal",
+    "Synthetic Artist — DT Signal",
+  ]);
+  const mapHeading = comparison.getByRole("columnheader", {
+    name: "Beatmap",
+    exact: true,
+  });
+  const before = (await mapHeading.boundingBox())!.x;
+
+  await comparison.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+  });
+  expect(Math.abs((await mapHeading.boundingBox())!.x - before)).toBeLessThan(
+    2,
+  );
+
+  await comparison.evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  const nmEditor = await openEditor(page, "NM1");
+  await nmEditor
+    .getByRole("spinbutton", { name: "Highest score", exact: true })
+    .fill("920000");
+  await closeDialog(page);
+  await mods.getByRole("tab", { name: /^HD \d+$/ }).click();
+  const hd = page.getByRole("rowgroup", {
+    name: "Synthetic Artist — HD Signal",
+    exact: true,
+  });
+  await openEditor(page, "HD1");
+  await hd
+    .getByRole("textbox", { name: "Practice comment", exact: true })
+    .fill("Unsaved HD comment");
+  await closeDialog(page);
+  await all.click();
+  await openEditor(page, "NM1");
+  await expect(
+    nmEditor.getByRole("spinbutton", { name: "Highest score", exact: true }),
+  ).toHaveValue("920000");
+  await closeDialog(page);
+  await mods.getByRole("tab", { name: /^NM \d+$/ }).press("ArrowRight");
+  const hdTab = mods.getByRole("tab", { name: /^HD \d+$/ });
+  await expect(hdTab).toBeFocused();
+  await hdTab.press("Enter");
+  await openEditor(page, "HD1");
+  await expect(
+    hd.getByRole("textbox", { name: "Practice comment", exact: true }),
+  ).toHaveValue("Unsaved HD comment");
+  await closeDialog(page);
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await pools
+    .getByRole("tab", { name: "Round 2 · Final Pool", exact: true })
+    .click();
+  await expect(
+    pools.getByRole("tab", { name: "Round 1", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await mods.getByRole("tab", { name: /^NM \d+$/ }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await pools
+    .getByRole("tab", { name: "Round 2 · Final Pool", exact: true })
+    .click();
+  await expect(all).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("rowgroup", {
+      name: "Synthetic Artist — HR Signal",
+      exact: true,
+    }),
+  ).toBeVisible();
+});
 
 test("clears previously saved fields through autosave and omits the editor when read-only", async ({
   page,

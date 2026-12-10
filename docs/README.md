@@ -39,7 +39,7 @@ Project overview and setup choices are available in [English](../README.md), [ç®
 ## Historical data and evidence
 
 - [Season JSON transfer](historical-season-json.md) covers the shared format and transfer workflow.
-- [Historical metadata](archive-metadata.md), [beatmap metadata](archive-map-metadata.md), and [historical statistics](historical-statistics.md) describe the saved fields and their public projections.
+- [Historical metadata and source artwork](archive-metadata.md), [beatmap metadata](archive-map-metadata.md), and [historical statistics](historical-statistics.md) describe the saved fields and their public projections.
 - [Relational archive reads](archive-relational-queries.md) and [the JSONB inventory](archive-jsonb-inventory.md) cover storage, backfill, and compatibility.
 - Season records are available for [S1](s1-archive.md), [S2](s2-followup.md), [S4](s4-archive.md), [S5](s5-archive.md), [S6](s6-archive.md), [S7](s7-archive.md), [S8](s8-archive.md), [S9](s9-archive.md), and [S10](s10-archive.md). See also [S3 bracket reconstruction](s3-bracket-reconstruction.md), [S5 statistics publication](s5-statistics-publication.md), and [S6 match reconstruction](s6-match-reconstruction.md).
 - [Website release archive](website-release-archive.md) documents historical site captures.
