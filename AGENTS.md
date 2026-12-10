@@ -66,6 +66,7 @@ State the intended action directly. Avoid adding what you won't do, what will re
 - Full regression covers distinct business behavior and necessary browser differences. It must also shed redundant cases; moving duplicates to full/nightly, skipping them, reducing CI frequency or merely increasing timeouts does not complete test cleanup. Keep authorization, publication, ownership, version/conflict, idempotency and transaction coverage.
 - When changing test scope, record removed/merged cases, their surviving coverage and comparable before/after counts/timings. Update this file, docs/development.md and docs/ci.md together. See [test cleanup evidence](docs/verification/issue-869/README.md).
 - Player Bloodline removal (2026-12-01): retired its model and loader suites (24 cases → 0: 16 model, 8 loader). Reviewed-map relationship coverage remains in [the relationship tests](tests/unit/player-relationships.test.ts); i18n module routing now uses the surviving relationships component. Tests and timing measurements were not run under the local resource preference.
+- Streaming test consolidation (2026-12-10, #2240) combines the two booking and public schedule cases into one (19 → 18). Both role-specific deletion guards, cross-role conflicts, public staff fields and post-deletion audit remain covered. See [before and after runs](docs/development.md#streaming-test-consolidation-2026-12-10).
 
 ## Verification and data safety
 

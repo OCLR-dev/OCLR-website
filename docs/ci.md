@@ -36,6 +36,8 @@ The ordinary CI target is under 20 minutes of execution on the critical path, wi
 
 Player Bloodline removal (2026-12-01) retires 24 unit cases (16 model, 8 loader; 24 → 0) with the removed feature. [Reviewed-map relationship tests](../tests/unit/player-relationships.test.ts) and centralized i18n coverage remain; the i18n module-routing example now references the relationships component. Tests and comparable timings were not run under the local resource preference. CI suite selection is unchanged.
 
+Streaming coverage for #2240 combines two booking cases into one (19 → 18 cases). The surviving case checks published staff fields, cross-role conflicts, both deletion guards and audit retention. The focused runs took 6.20 s before and 5.04 s after on the same isolated PostgreSQL cluster. See the [streaming test coverage and results](development.md#streaming-test-consolidation-2026-12-10).
+
 Use the [development setup](development.md#checks-and-hosting) for static checks, build, and isolated database tests.
 
 Run `node scripts/check-production-audit.ts` to reproduce the production audit
