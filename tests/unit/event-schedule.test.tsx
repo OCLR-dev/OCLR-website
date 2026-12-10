@@ -167,8 +167,14 @@ describe("published schedule semantics", () => {
     expect(html).toContain('<th scope="col">Staff</th>');
     expect(html).toContain("<dt>First pick</dt><dd>Blue</dd>");
     expect(html).toContain("<dt>First ban</dt><dd>Red</dd>");
-    expect(html).toContain("<dt>Red bans</dt><dd>NM4 · HD2</dd>");
-    expect(html).toContain("<dt>Blue bans</dt><dd>DT #2</dd>");
+    expect(html).toContain(
+      '<dt>Red bans</dt><dd><span class="schedule-ban-chips"><span class="schedule-ban-chip" style="background-color:#5E6470;color:#ffffff">NM4</span><span class="schedule-ban-chip" style="background-color:#936900;color:#ffffff">HD2</span></span></dd>',
+    );
+    expect(html).toContain(
+      '<dt>Blue bans</dt><dd><span class="schedule-ban-chips"><span class="schedule-ban-chip" style="background-color:#5935A8;color:#ffffff">DT #2</span></span></dd>',
+    );
+    expect(html).toContain('data-winner="true"');
+    expect(html).toContain('data-loser="true"');
     expect(html).toContain("<dt>Referee</dt><dd>Aki · Rin</dd>");
     expect(html).toContain("<dt>Streamer</dt><dd>Haru</dd>");
   });
@@ -301,9 +307,11 @@ describe("published schedule semantics", () => {
       competition([match], policy),
     );
 
-    expect(await render()).toContain(
-      `<a class="schedule-link-pill" href="${vod}" target="_blank" rel="noreferrer">Recording`,
+    const html = await render();
+    expect(html).toContain(
+      `<a class="schedule-link-pill" data-kind="vod" href="${vod}" target="_blank" rel="noreferrer">`,
     );
+    expect(html).toContain("<span>Recording<!-- --> ↗</span>");
   });
   it("retains pending ranks instead of inferring ranks from wins", async () => {
     vi.mocked(publicCompetition).mockResolvedValue(

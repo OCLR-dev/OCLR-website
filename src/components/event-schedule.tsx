@@ -7,6 +7,7 @@ import type { BracketDisplay, BracketDisplayMatch } from "@/lib/bracket-model";
 import { progressionColumns } from "@/lib/bracket-routing";
 import type { EventMatch } from "@/lib/event-preview";
 import { buildGroupLookup, type GroupMembership } from "@/lib/group-tone";
+import { slotModInfo } from "@/lib/mod-colors";
 import type { PublicGroup } from "@/lib/public-competition";
 import {
   orderScheduleMatches,
@@ -22,6 +23,33 @@ import {
 import competitionStyles from "./archive-competition.module.css";
 import stageCards from "./player-participated-tournaments.module.css";
 const EMPTY_ARTWORK: Record<string, string[]> = {};
+
+function parseBanSlots(value?: string) {
+  return (value ?? "")
+    .split(/\s*[·,、/|]\s*/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function BanSlotChips({ value }: { value: string }) {
+  const slots = parseBanSlots(value);
+  return (
+    <span className="schedule-ban-chips">
+      {slots.map((slot, index) => {
+        const mod = slotModInfo(slot.split(/\s+/)[0]);
+        return (
+          <span
+            key={`${slot}-${index}`}
+            className="schedule-ban-chip"
+            style={{ backgroundColor: mod.bg, color: mod.color }}
+          >
+            {slot}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 export function EventSchedule({
   matches,
@@ -589,17 +617,23 @@ export function EventSchedule({
                   const hasBp = Boolean(
                     m.firstPick || m.firstBan || m.redBan || m.blueBan,
                   );
+                  const hasBans = Boolean(m.redBan || m.blueBan);
+                  const hasOrder = Boolean(m.firstPick || m.firstBan);
                   const hasStaff = Boolean(
                     m.referee || m.streamer || m.commentators,
                   );
                   const hasLinks = mpUrls.length > 0 || Boolean(m.vod);
+                  const scorePair = m.forfeit
+                    ? null
+                    : (m.reviewScore ?? m.score);
                   const scoreText = m.forfeit
                     ? m.winner === 0
                       ? `${tr("Winner")} : ${tr("Forfeit")}`
                       : `${tr("Forfeit")} : ${tr("Winner")}`
-                    : (m.reviewScore ?? m.score)
-                      ? (m.reviewScore ?? m.score)!.join(" : ")
+                    : scorePair
+                      ? scorePair.join(" : ")
                       : "—";
+                  const hasScore = Boolean(m.forfeit || scorePair);
                   return (
                     <tr
                       key={m.id}
@@ -672,6 +706,7 @@ export function EventSchedule({
                             className="schedule-side"
                             data-side="red"
                             data-winner={m.winner === 0 || undefined}
+                            data-loser={m.winner === 1 || undefined}
                           >
                             <span className="sr-only">{labels.redTeam}: </span>
                             {m.redHref ? (
@@ -680,17 +715,54 @@ export function EventSchedule({
                               sideLabel(m, 0)
                             )}
                           </span>
-                          <span className="event-score schedule-score">
-                            <span className="sr-only">{labels.score}: </span>
-                            {scoreText}
-                            {m.reviewScore && (
-                              <small>{tr("Unconfirmed records")}</small>
-                            )}
-                          </span>
+                          <div className="schedule-matchup-center">
+                            <span
+                              className="event-score schedule-score"
+                              data-scored={hasScore ? "true" : "false"}
+                              data-live={
+                                m.status === "in_progress" || undefined
+                              }
+                            >
+                              <span className="sr-only">{labels.score}: </span>
+                              {scorePair ? (
+                                <span className="schedule-score-value">
+                                  <span
+                                    data-winner={m.winner === 0 || undefined}
+                                    data-loser={m.winner === 1 || undefined}
+                                  >
+                                    {scorePair[0]}
+                                  </span>
+                                  <span
+                                    className="schedule-score-sep"
+                                    aria-hidden="true"
+                                  >
+                                    :
+                                  </span>
+                                  <span
+                                    data-winner={m.winner === 1 || undefined}
+                                    data-loser={m.winner === 0 || undefined}
+                                  >
+                                    {scorePair[1]}
+                                  </span>
+                                </span>
+                              ) : (
+                                scoreText
+                              )}
+                              {m.reviewScore && (
+                                <small>{tr("Unconfirmed records")}</small>
+                              )}
+                            </span>
+                            <div className="schedule-match-link">
+                              <a href={m.href ?? `#match-${m.id}`}>
+                                {matchName(m)}
+                              </a>
+                            </div>
+                          </div>
                           <span
                             className="schedule-side"
                             data-side="blue"
                             data-winner={m.winner === 1 || undefined}
+                            data-loser={m.winner === 0 || undefined}
                           >
                             <span className="sr-only">{labels.blueTeam}: </span>
                             {m.blueHref ? (
@@ -700,61 +772,80 @@ export function EventSchedule({
                             )}
                           </span>
                         </div>
-                        <div className="schedule-match-link">
-                          <a href={m.href ?? `#match-${m.id}`}>
-                            {matchName(m)}
-                          </a>
-                        </div>
                       </td>
                       <td className="schedule-cell-bp">
                         {hasBp ? (
-                          <dl className="schedule-meta-list">
-                            {m.firstPick && (
-                              <div className="schedule-meta-item">
-                                <dt>{labels.firstPick}</dt>
-                                <dd>{m.firstPick}</dd>
-                              </div>
+                          <div className="schedule-bp-stack">
+                            {hasBans && (
+                              <dl className="schedule-ban-list">
+                                {m.redBan && (
+                                  <div
+                                    className="schedule-meta-item"
+                                    data-side="red"
+                                  >
+                                    <dt>{labels.redBans}</dt>
+                                    <dd>
+                                      <BanSlotChips value={m.redBan} />
+                                    </dd>
+                                  </div>
+                                )}
+                                {m.blueBan && (
+                                  <div
+                                    className="schedule-meta-item"
+                                    data-side="blue"
+                                  >
+                                    <dt>{labels.blueBans}</dt>
+                                    <dd>
+                                      <BanSlotChips value={m.blueBan} />
+                                    </dd>
+                                  </div>
+                                )}
+                              </dl>
                             )}
-                            {m.firstBan && (
-                              <div className="schedule-meta-item">
-                                <dt>{labels.firstBan}</dt>
-                                <dd>{m.firstBan}</dd>
-                              </div>
+                            {hasOrder && (
+                              <dl className="schedule-order-list">
+                                {m.firstPick && (
+                                  <div
+                                    className="schedule-meta-item"
+                                    title={`${labels.firstPick}: ${m.firstPick}`}
+                                  >
+                                    <dt>{labels.firstPick}</dt>
+                                    <dd>{m.firstPick}</dd>
+                                  </div>
+                                )}
+                                {m.firstBan && (
+                                  <div
+                                    className="schedule-meta-item"
+                                    title={`${labels.firstBan}: ${m.firstBan}`}
+                                  >
+                                    <dt>{labels.firstBan}</dt>
+                                    <dd>{m.firstBan}</dd>
+                                  </div>
+                                )}
+                              </dl>
                             )}
-                            {m.redBan && (
-                              <div
-                                className="schedule-meta-item"
-                                data-side="red"
-                              >
-                                <dt>{labels.redBans}</dt>
-                                <dd>{m.redBan}</dd>
-                              </div>
-                            )}
-                            {m.blueBan && (
-                              <div
-                                className="schedule-meta-item"
-                                data-side="blue"
-                              >
-                                <dt>{labels.blueBans}</dt>
-                                <dd>{m.blueBan}</dd>
-                              </div>
-                            )}
-                          </dl>
+                          </div>
                         ) : (
                           <span className="schedule-empty-cell">—</span>
                         )}
                       </td>
                       <td className="schedule-cell-staff">
                         {hasStaff ? (
-                          <dl className="schedule-meta-list">
+                          <dl className="schedule-staff-list">
                             {m.referee && (
-                              <div className="schedule-meta-item">
+                              <div
+                                className="schedule-meta-item"
+                                title={m.referee}
+                              >
                                 <dt>{labels.referee}</dt>
                                 <dd>{m.referee}</dd>
                               </div>
                             )}
                             {m.streamer && (
-                              <div className="schedule-meta-item">
+                              <div
+                                className="schedule-meta-item"
+                                title={m.streamer}
+                              >
                                 <dt>{labels.streamer}</dt>
                                 <dd>
                                   {m.streamerUrl ? (
@@ -772,7 +863,10 @@ export function EventSchedule({
                               </div>
                             )}
                             {m.commentators && (
-                              <div className="schedule-meta-item">
+                              <div
+                                className="schedule-meta-item"
+                                title={m.commentators}
+                              >
                                 <dt>{labels.commentators}</dt>
                                 <dd>{m.commentators}</dd>
                               </div>
@@ -789,23 +883,63 @@ export function EventSchedule({
                               <a
                                 key={url}
                                 className="schedule-link-pill"
+                                data-kind="mp"
                                 href={url}
                                 target="_blank"
                                 rel="noreferrer"
                               >
-                                {m.mps
-                                  ? `MP ${index + 1}`
-                                  : `${url.split("/").at(-1)} ↗`}
+                                <svg
+                                  className="schedule-link-icon"
+                                  width="12"
+                                  height="12"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <rect
+                                    x="3"
+                                    y="4"
+                                    width="18"
+                                    height="16"
+                                    rx="2"
+                                  />
+                                  <path d="M8 10h8" />
+                                  <path d="M8 14h5" />
+                                </svg>
+                                <span>
+                                  {m.mps
+                                    ? `MP ${index + 1}`
+                                    : `${url.split("/").at(-1)} ↗`}
+                                </span>
                               </a>
                             ))}
                             {m.vod && (
                               <a
                                 className="schedule-link-pill"
+                                data-kind="vod"
                                 href={m.vod}
                                 target="_blank"
                                 rel="noreferrer"
                               >
-                                {labels.recording} ↗
+                                <svg
+                                  className="schedule-link-icon"
+                                  width="11"
+                                  height="11"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <polygon points="6 4 20 12 6 20 6 4" />
+                                </svg>
+                                <span>{labels.recording} ↗</span>
                               </a>
                             )}
                           </div>
