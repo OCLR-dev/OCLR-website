@@ -200,18 +200,37 @@ test("a shared rank sort stays selected in a season without ranks", async ({
   await expect(rows).toHaveText(["Subset Player 001", "Subset Player 002"]);
 });
 
-test("scrolling appends successive batches and retains the existing player rows", async ({
+test("scrolling appends player rows and loads message previews near the viewport", async ({
   page,
 }) => {
-  await page.goto("/event-players?group=list");
+  const messageReads = new Set<string>();
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      /^\/api\/tournaments\/synthetic\/players\/\d+\/messages$/.test(pathname)
+    ) {
+      messageReads.add(pathname);
+    }
+  });
+  await page.goto("/event-players?group=list&page=2");
   const rows = page.locator(".event-player-row");
   await expect(rows).toHaveCount(40);
+  await expect(rows.first()).toContainText("Subset Player 001");
+  const offscreen = rows.nth(39);
+  await expect(offscreen).toContainText("Subset Player 040");
+  await expect(offscreen).not.toBeInViewport();
+  const offscreenMessages = "/api/tournaments/synthetic/players/841040/messages";
+  await expect.poll(() => messageReads.size).toBeGreaterThan(0);
+  expect(messageReads.has(offscreenMessages)).toBe(false);
   await rows.first().evaluate((row) => {
     row.dataset.retained = "yes";
   });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(rows).toHaveCount(80);
   await expect(rows.first()).toHaveAttribute("data-retained", "yes");
+  await offscreen.scrollIntoViewIfNeeded();
+  await expect.poll(() => messageReads.has(offscreenMessages)).toBe(true);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(rows).toHaveCount(105);
   await expect(

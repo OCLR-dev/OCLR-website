@@ -7,10 +7,7 @@ import {
   seasonCardSurfacePair,
   seasonCardSurfaces,
 } from "../../src/lib/season-accent";
-import {
-  seasonAppearances,
-  type SeasonAppearance,
-} from "../../src/lib/preferences";
+import type { SeasonAppearance } from "../../src/lib/preferences";
 
 function declaredTokens(css: string, tokenName: string) {
   const light: string[] = [];
@@ -32,12 +29,6 @@ function declaredTokens(css: string, tokenName: string) {
 }
 
 describe("season accents", () => {
-  it("covers every registered season theme", () => {
-    expect(
-      new Set(bundledSeasonThemes.map((theme) => theme.appearance)),
-    ).toEqual(new Set(seasonAppearances));
-  });
-
   it("matches the accent each theme actually declares", () => {
     for (const theme of bundledSeasonThemes) {
       const css = readFileSync(

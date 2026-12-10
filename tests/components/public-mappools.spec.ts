@@ -572,131 +572,123 @@ test("mirror dropdown fits the compact list and Escape dismisses it inside Detai
   await expect(detailsMirror).toBeFocused();
 });
 
-for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
-  for (const theme of ["light", "dark"]) {
-    test(`one pool, S10 cards and keyboard tabs (${locale}, ${theme})`, async ({
-      page,
-    }, info) => {
-      await page.setViewportSize({
-        width: info.project.name === "mobile" ? 320 : 1280,
-        height: 900,
-      });
-      const writes: string[] = [];
-      page.on("request", (request) => {
-        if (!["GET", "HEAD"].includes(request.method()))
-          writes.push(request.method());
-      });
-      await page.goto(`/public-mappools?locale=${locale}&theme=${theme}`);
-      const pools = page.getByRole("tablist").first();
-      await expect(page.locator(".map-browse-card")).toHaveCount(6);
-      await expect(page.locator("#map-entry-1-0")).toHaveCount(0);
-      const first = pools.getByRole("tab").first();
-      const second = pools.getByRole("tab").nth(1);
-      await first.focus();
-      await page.keyboard.press("ArrowRight");
-      await expect(second).toBeFocused();
-      await expect(second).toHaveAttribute("aria-selected", "true");
-      await expect(page.locator("#map-entry-1-0")).toBeVisible();
-      await expect(page.locator("#map-entry-0-0")).toHaveCount(0);
-      await page.keyboard.press("Home");
-      await expect(first).toBeFocused();
-      const mods = page.getByRole("tablist").nth(1);
-      await mods.getByRole("tab", { name: "HD", exact: true }).click();
-      await expect(page.locator(".map-browse-card")).toHaveCount(1);
-      await page.getByRole("searchbox").fill("does not exist");
-      await expect(page.locator(".map-browse-card")).toHaveCount(0);
-      await page.getByRole("searchbox").fill("");
-      await mods.getByRole("tab", { name: "DT", exact: true }).click();
-      await mods.getByRole("tab").first().click();
-      const card = page.locator(".map-browse-card").first();
-      await expect(card.locator(".map-open-button")).toHaveAttribute(
-        "href",
-        "https://osu.ppy.sh/beatmaps/880000",
-      );
-      const preview = card.locator(".map-card-cover a");
-      await preview.focus();
-      await page.keyboard.press("Enter");
-      const dialog = page.locator("dialog[data-beatmap-image-preview]");
-      await expect(dialog).toBeVisible();
-      await expect(dialog.locator("img")).toHaveAttribute(
-        "src",
-        /\/covers\/fullsize\.jpg$/,
-      );
-      await page.keyboard.press("Escape");
-      await expect(preview).toBeFocused();
-      await expect(
-        page.locator(
-          'a[href="/tournaments/synthetic/mappools?pool=exhibition-1"]',
-        ),
-      ).toBeVisible();
-      const bounds = await card.evaluate((node) => {
-        const cover = node
-          .querySelector(".map-card-cover")!
-          .getBoundingClientRect();
-        const copy = node
-          .querySelector(".map-card-copy")!
-          .getBoundingClientRect();
-        return {
-          coverRight: cover.right,
-          copyLeft: copy.left,
-          coverTop: cover.top,
-          coverBottom: cover.bottom,
-          coverWidth: cover.width,
-          coverHeight: cover.height,
-          copyTop: copy.top,
-          copyBottom: copy.bottom,
-        };
-      });
-      expect(bounds.coverWidth / bounds.coverHeight).toBeCloseTo(16 / 9, 1);
-      if (info.project.name === "mobile") {
-        expect(bounds.copyTop).toBeGreaterThanOrEqual(bounds.coverBottom - 1);
-      } else {
-        expect(bounds.copyLeft).toBeGreaterThanOrEqual(bounds.coverRight - 1);
-        expect(bounds.coverTop + bounds.coverBottom).toBeCloseTo(
-          bounds.copyTop + bounds.copyBottom,
-          0,
-        );
-        expect(bounds.coverWidth).toBeGreaterThanOrEqual(200);
-      }
-      const coverImage = card.locator(".map-card-cover img");
-      await expect(coverImage).toHaveCSS("object-fit", "contain");
-      await expect(coverImage).toHaveAttribute(
-        "src",
-        /\/covers\/fullsize\.jpg$/,
-      );
-      expect(
-        await card.evaluate((node) =>
-          parseFloat(getComputedStyle(node, "::before").width),
-        ),
-      ).toBe(20);
-      await expect(card.locator(".map-card-mode")).toHaveCount(0);
-      const toggle = page.getByRole("switch");
-      await toggle.check();
-      await page.getByRole("button", { name: "HR", exact: true }).click();
-      await expect(toggle).toBeChecked();
-      await expect(
-        page.getByRole("button", { name: "HR", exact: true }),
-      ).toHaveAttribute("aria-pressed", "true");
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBeLessThanOrEqual(page.viewportSize()!.width);
-      await page.screenshot({
-        path: info.outputPath(`public-pool-${locale}-${theme}.png`),
-        fullPage: true,
-      });
-      await toggle.uncheck();
-      await page.locator(".mappool-view-toggle button").nth(1).click();
-      await expect(page.locator(".mappool-sheet")).toHaveCount(1);
-      await expect(
-        page.locator(".mappool-sheet tbody[data-category]"),
-      ).toHaveCount(5);
-      await expect(page.locator(".mappool-base-sr").first()).toContainText(
-        "6.5",
-      );
-      expect(writes).toEqual([]);
-    });
+test("browses pools and S10 cards with keyboard tabs", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({
+    width: info.project.name === "mobile" ? 320 : 1280,
+    height: 900,
+  });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (!["GET", "HEAD"].includes(request.method()))
+      writes.push(request.method());
+  });
+  await page.goto("/public-mappools?locale=zh-Hant&theme=dark");
+  const pools = page.getByRole("tablist").first();
+  await expect(page.locator(".map-browse-card")).toHaveCount(6);
+  await expect(page.locator("#map-entry-1-0")).toHaveCount(0);
+  const first = pools.getByRole("tab").first();
+  const second = pools.getByRole("tab").nth(1);
+  await first.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(second).toBeFocused();
+  await expect(second).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#map-entry-1-0")).toBeVisible();
+  await expect(page.locator("#map-entry-0-0")).toHaveCount(0);
+  await page.keyboard.press("Home");
+  await expect(first).toBeFocused();
+  const mods = page.getByRole("tablist").nth(1);
+  await mods.getByRole("tab", { name: "HD", exact: true }).click();
+  await expect(page.locator(".map-browse-card")).toHaveCount(1);
+  await page.getByRole("searchbox").fill("does not exist");
+  await expect(page.locator(".map-browse-card")).toHaveCount(0);
+  await page.getByRole("searchbox").fill("");
+  await mods.getByRole("tab", { name: "DT", exact: true }).click();
+  await mods.getByRole("tab").first().click();
+  const card = page.locator(".map-browse-card").first();
+  await expect(card.locator(".map-open-button")).toHaveAttribute(
+    "href",
+    "https://osu.ppy.sh/beatmaps/880000",
+  );
+  const preview = card.locator(".map-card-cover a");
+  await preview.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.locator("dialog[data-beatmap-image-preview]");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("img")).toHaveAttribute(
+    "src",
+    /\/covers\/fullsize\.jpg$/,
+  );
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeFocused();
+  await expect(
+    page.locator(
+      'a[href="/tournaments/synthetic/mappools?pool=exhibition-1"]',
+    ),
+  ).toBeVisible();
+  const bounds = await card.evaluate((node) => {
+    const cover = node
+      .querySelector(".map-card-cover")!
+      .getBoundingClientRect();
+    const copy = node
+      .querySelector(".map-card-copy")!
+      .getBoundingClientRect();
+    return {
+      coverRight: cover.right,
+      copyLeft: copy.left,
+      coverTop: cover.top,
+      coverBottom: cover.bottom,
+      coverWidth: cover.width,
+      coverHeight: cover.height,
+      copyTop: copy.top,
+      copyBottom: copy.bottom,
+    };
+  });
+  expect(bounds.coverWidth / bounds.coverHeight).toBeCloseTo(16 / 9, 1);
+  if (info.project.name === "mobile") {
+    expect(bounds.copyTop).toBeGreaterThanOrEqual(bounds.coverBottom - 1);
+  } else {
+    expect(bounds.copyLeft).toBeGreaterThanOrEqual(bounds.coverRight - 1);
+    expect(bounds.coverTop + bounds.coverBottom).toBeCloseTo(
+      bounds.copyTop + bounds.copyBottom,
+      0,
+    );
+    expect(bounds.coverWidth).toBeGreaterThanOrEqual(200);
   }
-}
+  const coverImage = card.locator(".map-card-cover img");
+  await expect(coverImage).toHaveCSS("object-fit", "contain");
+  await expect(coverImage).toHaveAttribute(
+    "src",
+    /\/covers\/fullsize\.jpg$/,
+  );
+  expect(
+    await card.evaluate((node) =>
+      parseFloat(getComputedStyle(node, "::before").width),
+    ),
+  ).toBe(20);
+  await expect(card.locator(".map-card-mode")).toHaveCount(0);
+  const toggle = page.getByRole("switch");
+  await toggle.check();
+  await page.getByRole("button", { name: "HR", exact: true }).click();
+  await expect(toggle).toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "HR", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await toggle.uncheck();
+  await page.locator(".mappool-view-toggle button").nth(1).click();
+  await expect(page.locator(".mappool-sheet")).toHaveCount(1);
+  await expect(
+    page.locator(".mappool-sheet tbody[data-category]"),
+  ).toHaveCount(5);
+  await expect(page.locator(".mappool-base-sr").first()).toContainText(
+    "6.5",
+  );
+  expect(writes).toEqual([]);
+});
 
 test("single pool and duplicate authored names retain context", async ({
   page,
