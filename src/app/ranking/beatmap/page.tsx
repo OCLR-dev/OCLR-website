@@ -8,7 +8,7 @@ import { BeatmapLeaderboardCards } from "@/components/beatmap-leaderboard-cards"
 import {
   LeaderboardViewProvider,
   LeaderboardViewToggle,
-} from "@/components/player-leaderboard-cards";
+} from "@/components/leaderboard-view";
 import { RankingContext } from "@/components/ranking-context";
 import { getAppTranslations } from "@/i18n/server";
 import type { BeatmapLeaderboardRow } from "@/lib/ranking-snapshot-model";

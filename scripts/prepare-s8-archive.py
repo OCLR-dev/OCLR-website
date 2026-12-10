@@ -8,11 +8,10 @@ import argparse
 import datetime as dt
 import json
 import math
-import posixpath
 import re
-import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
+
+from archive_xlsx import read_linked_sheets
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("source")
@@ -22,8 +21,6 @@ parser.add_argument("--draft-results", choices=["final-roster"], required=True,
                     help="Organizer-approved final roster plus recorded captain order")
 parser.add_argument("--pool-conflicts", choices=["stages"], required=True)
 args = parser.parse_args()
-ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-rid = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 roster_columns = ["K", "P", "U", "Z", "AE", "AJ", "AO", "AT"]
 
 
@@ -52,31 +49,7 @@ def allowed_cell(sheet, cell):
 
 
 allowed_sheets = {"Team", "Pick Turn", "Schedule", "GroupScore", "Landing", "Stat List", "Current Mappool", "All Mappools"}
-sheets = {}
-with zipfile.ZipFile(args.source) as z:
-    strings = ["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml"))]
-    rels = {x.get("Id"): x.get("Target") for x in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
-    for sheet in ET.fromstring(z.read("xl/workbook.xml")).find("s:sheets", ns):
-        name = sheet.get("name")
-        if name not in allowed_sheets:
-            continue
-        path = posixpath.normpath("xl/" + rels[sheet.get(rid)])
-        root = ET.fromstring(z.read(path))
-        cells = {}
-        for c in root.findall(".//s:sheetData/s:row/s:c", ns):
-            if not allowed_cell(name, c.get("r")):
-                continue
-            raw = c.find("s:v", ns)
-            if raw is None:
-                continue
-            val = strings[int(raw.text)] if c.get("t") == "s" else raw.text
-            cells[c.get("r")] = {"v": val}
-        rp = posixpath.dirname(path) + "/_rels/" + posixpath.basename(path) + ".rels"
-        links = {x.get("Id"): x.get("Target") for x in ET.fromstring(z.read(rp))} if rp in z.namelist() else {}
-        for h in root.findall(".//s:hyperlink", ns):
-            if allowed_cell(name, h.get("ref")):
-                cells.setdefault(h.get("ref"), {})["link"] = links.get(h.get(rid), h.get("location"))
-        sheets[name] = cells
+sheets = read_linked_sheets(args.source, allowed_sheets, allowed_cell)
 
 
 def value(sheet, cell):

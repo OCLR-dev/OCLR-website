@@ -1,19 +1,17 @@
 import { describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  writeFileSync,
-  rmSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { assertTestDatabase } from "../database";
+import {
+  copyMigrationSql,
+  createTemporaryMigrationDirectory,
+  readMigrationJournal,
+  writeMigrationJournal,
+} from "../fixtures/migration-directory";
 import {
   statisticsArchive,
   statisticsSource,
@@ -30,8 +28,8 @@ describe.skipIf(!base)(
       const admin = new Pool({ connectionString: base });
       const url = new URL(base);
       url.pathname = `/${name}`;
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-archive-migration-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-archive-migration-test-",
       );
       let pool: Pool | undefined;
       try {
@@ -40,18 +38,11 @@ describe.skipIf(!base)(
         );
         pool = new Pool({ connectionString: url.toString() });
         mkdirSync(join(folder, "meta"));
-        const file = join(folder, "meta/_journal.json"),
-          journal = JSON.parse(
-            readFileSync("drizzle/meta/_journal.json", "utf8"),
-          );
+        const journal = readMigrationJournal();
         const entries = journal.entries;
-        journal.entries = entries.filter((e: { idx: number }) => e.idx < 77);
-        for (const entry of journal.entries)
-          copyFileSync(
-            `drizzle/${entry.tag}.sql`,
-            join(folder, `${entry.tag}.sql`),
-          );
-        writeFileSync(file, JSON.stringify(journal));
+        journal.entries = entries.filter((entry) => entry.idx < 77);
+        copyMigrationSql(folder, journal.entries);
+        writeMigrationJournal(folder, journal);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "INSERT INTO edition_state(slug,configuration) VALUES ('s7',$1)",
@@ -71,15 +62,12 @@ describe.skipIf(!base)(
           .rows;
         // A populated pre-cutover database must retain its existing typed
         // documents/heads and start in the compatible source-read state.
-        journal.entries = entries.filter((e: { idx: number }) => e.idx < 82);
-        for (const entry of journal.entries.filter(
-          (e: { idx: number }) => e.idx >= 77,
-        ))
-          copyFileSync(
-            `drizzle/${entry.tag}.sql`,
-            join(folder, `${entry.tag}.sql`),
-          );
-        writeFileSync(file, JSON.stringify(journal));
+        journal.entries = entries.filter((entry) => entry.idx < 82);
+        copyMigrationSql(
+          folder,
+          journal.entries.filter((entry) => entry.idx >= 77),
+        );
+        writeMigrationJournal(folder, journal);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         const hash = archiveContentHash(statisticsArchive);
         const document = (
@@ -93,12 +81,9 @@ describe.skipIf(!base)(
           [document.id, hash],
         );
         // Populate the actual 0082 cache/source shape before upgrading 0083.
-        journal.entries = entries.filter((e: { idx: number }) => e.idx < 83);
-        copyFileSync(
-          "drizzle/0082_archive_relational_cutover.sql",
-          join(folder, "0082_archive_relational_cutover.sql"),
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        journal.entries = entries.filter((entry) => entry.idx < 83);
+        copyMigrationSql(folder, [{ tag: "0082_archive_relational_cutover" }]);
+        writeMigrationJournal(folder, journal);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         const oldSources = (
           await pool.query("SELECT * FROM historical_archive_sources")
@@ -233,7 +218,7 @@ describe.skipIf(!base)(
         await pool?.end();
         await admin.query(`DROP DATABASE IF EXISTS ${name}`);
         await admin.end();
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }, 60000);
   },

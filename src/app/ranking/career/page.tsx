@@ -7,6 +7,8 @@ import type {
 import {
   LeaderboardViewProvider,
   LeaderboardViewToggle,
+} from "@/components/leaderboard-view";
+import {
   PlayerLeaderboardCards,
   type LeaderboardColumn,
   type Sort,

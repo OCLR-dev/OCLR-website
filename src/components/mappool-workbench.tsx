@@ -13,7 +13,6 @@ import { useSlideOverMotion } from "./use-slide-over-motion";
 import { useDeveloperReadOnlyNotice } from "./staff-read-only";
 import type { SelectionWorkspace } from "@/lib/mappool-workbench-reads";
 import type { CandidatePreview } from "@/lib/mappool-write-contracts";
-import { baseDifficulty, displayDifficulty } from "@/lib/difficulty-display";
 import {
   formatBeatmapDuration,
   formatBeatmapNumber,
@@ -22,8 +21,7 @@ import {
 import {
   abbreviateWorkbenchRound,
   candidateCategories,
-  candidateDifficultyConfigurations,
-  candidateFreeMods,
+  mappoolSlotDifficulties,
   type CandidateCategory,
   candidateLimit,
 } from "@/lib/mappool-workbench-model";
@@ -50,43 +48,7 @@ import { DiscussionDrawer, request, Stamp } from "./mappool-discussion-panel";
 import "./mappool-row-layout.css";
 import styles from "./mappool-workbench.module.css";
 
-type Candidate = SelectionWorkspace["candidates"][number];
-
-function candidateDifficulties(candidate: Candidate) {
-  const { metadata, category, beatmapId } = candidate;
-  const input = {
-    beatmapId,
-    category,
-    base: baseDifficulty(metadata),
-    ruleset: metadata.mode,
-    checksum: metadata.checksum,
-    attributes: metadata.attributes,
-    snapshot: metadata.difficultySnapshot,
-  };
-  const adjusted = candidateDifficultyConfigurations(category).length > 0;
-  const variants = (
-    category === "FM" ? candidateFreeMods : ([""] as const)
-  ).map((fm) => displayDifficulty(input, { adjusted, fm }));
-  const adjustedCombo = variants.find(
-    ({ attributes }) => attributes?.maxCombo != null,
-  )?.attributes?.maxCombo;
-  const baseCombo = metadata.maxCombo ?? null;
-  // Standard osu! HD, HR and DT leave the number of combo-bearing objects unchanged.
-  const sameCombo = variants[0].ruleset === "osu";
-  return {
-    variants,
-    maxCombo:
-      category === "FM"
-        ? (baseCombo ?? (sameCombo ? adjustedCombo : null))
-        : (adjustedCombo ?? (!adjusted || sameCombo ? baseCombo : null)),
-    freeModBase:
-      category === "FM"
-        ? displayDifficulty(input, { adjusted: false, fm: "" })
-        : undefined,
-  };
-}
-
-type CandidateDifficulty = ReturnType<typeof candidateDifficulties>;
+type CandidateDifficulty = ReturnType<typeof mappoolSlotDifficulties>;
 
 function CandidateStats({
   difficulty,
@@ -599,7 +561,7 @@ export function SelectionWorkbench({
     () =>
       new Map(
         data.candidates.map((candidate) => {
-          const difficulty = candidateDifficulties(candidate);
+          const difficulty = mappoolSlotDifficulties(candidate);
           const stars = Math.max(
             ...difficulty.variants.map(({ values }) => values.stars ?? -1),
           );

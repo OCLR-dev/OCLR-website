@@ -9,14 +9,12 @@ import argparse
 import datetime as dt
 import hashlib
 import json
-import posixpath
 import re
-import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+from archive_xlsx import NS, cached_cell_value, workbook_sheets
+
 TEAM_ROWS = range(3, 48, 4)
 
 
@@ -44,13 +42,12 @@ def allowed(sheet, address):
 def read_cells(path):
     sheets = {}
     with zipfile.ZipFile(path) as z:
-        strings = ["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml"))]
-        rels = {x.get("Id"): x.get("Target") for x in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
-        for sh in ET.fromstring(z.read("xl/workbook.xml")).find("s:sheets", NS):
+        allowed_names = {
+            "队伍表", "测试表", "Cover", "对阵表", "小组赛图池", "队长资格赛赛图",
+            "教练赛赛图", "教练资格赛", "队长资格赛",
+        }
+        for sh, _, root, strings in workbook_sheets(z, allowed_names):
             name = sh.get("name")
-            if name not in ["队伍表", "测试表", "Cover", "对阵表", "小组赛图池", "队长资格赛赛图", "教练赛赛图", "教练资格赛", "队长资格赛"]:
-                continue
-            root = ET.fromstring(z.read(posixpath.normpath("xl/" + rels[sh.get(RID)])))
             cells = {}
             for c in root.findall(".//s:sheetData/s:row/s:c", NS):
                 if not allowed(name, c.get("r")) or c.find("s:f", NS) is not None:
@@ -58,7 +55,7 @@ def read_cells(path):
                 raw = c.find("s:v", NS)
                 if raw is None:
                     continue
-                val = strings[int(raw.text)] if c.get("t") == "s" else raw.text
+                val = cached_cell_value(c, raw, strings)
                 if val and val.strip() and val.strip() not in ["#N/A", "#REF!", "/"]:
                     cells[c.get("r")] = val.strip()
             sheets[name] = cells

@@ -7,8 +7,8 @@ import {
 import {
   LeaderboardViewProvider,
   LeaderboardViewToggle,
-  PlayerLeaderboardCards,
-} from "@/components/player-leaderboard-cards";
+} from "@/components/leaderboard-view";
+import { PlayerLeaderboardCards } from "@/components/player-leaderboard-cards";
 import { RankingContext } from "@/components/ranking-context";
 import { getAppTranslations } from "@/i18n/server";
 import {

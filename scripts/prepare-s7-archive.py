@@ -7,11 +7,11 @@ Source formulas are inspected as text and never executed. No network/DB writes.
 import argparse
 import datetime as dt
 import json
-import posixpath
 import re
-import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
+
+from archive_xlsx import NS, cached_cell_value, workbook_sheets
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("source")
@@ -35,8 +35,6 @@ staff_identities = {
     "feifeiis": (4734497, "feifeiis"),
     "Alice Mana": (1698898, "Alice Mana"),
 }
-ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-rid = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
 
 def allowed(name, address):
@@ -57,19 +55,15 @@ def allowed(name, address):
 
 sheets = {}
 with zipfile.ZipFile(args.source) as z:
-    strings = ["".join(x.itertext()) for x in ET.fromstring(z.read("xl/sharedStrings.xml"))]
-    rels = {x.get("Id"): x.get("Target") for x in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
-    for sh in ET.fromstring(z.read("xl/workbook.xml")).find("s:sheets", ns):
+    allowed_names = {"Team List", "测试表", "Staff", "对阵表", "Mappools"}
+    for sh, _, root, strings in workbook_sheets(z, allowed_names):
         name = sh.get("name")
-        if name not in ["Team List", "测试表", "Staff", "对阵表", "Mappools"]:
-            continue
-        root = ET.fromstring(z.read(posixpath.normpath("xl/" + rels[sh.get(rid)])))
         cells = {}
-        for c in root.findall(".//s:sheetData/s:row/s:c", ns):
+        for c in root.findall(".//s:sheetData/s:row/s:c", NS):
             if not allowed(name, c.get("r")):
                 continue
-            raw, formula = c.find("s:v", ns), c.find("s:f", ns)
-            val = strings[int(raw.text)] if raw is not None and c.get("t") == "s" else raw.text if raw is not None else None
+            raw, formula = c.find("s:v", NS), c.find("s:f", NS)
+            val = cached_cell_value(c, raw, strings)
             cells[c.get("r")] = {"v": val, "f": formula.text if formula is not None else None}
         sheets[name] = cells
 

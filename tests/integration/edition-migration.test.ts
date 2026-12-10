@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
-import {
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -17,6 +10,10 @@ import { closeDb } from "../../src/db";
 import { importLegacyEditions } from "../../scripts/import-editions";
 import { edition } from "../fixtures/edition";
 import { archiveQueryFixture } from "../fixtures/archive-query";
+import {
+  copyMigrationDirectory,
+  createTemporaryMigrationDirectory,
+} from "../fixtures/migration-directory";
 import {
   backfillArchiveRelations,
   verifyArchiveRelations,
@@ -28,15 +25,11 @@ const base = process.env.TEST_DATABASE_URL;
 describe.skipIf(!base)("edition FM policy migration", () => {
   it("adopts a released FM policy ahead of competing drafts and keeps legacy pool rows", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-before-edition-fm-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-before-edition-fm-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const path = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(path, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 152,
-        );
-        writeFileSync(path, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 152);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(`
           INSERT INTO edition_state (slug) VALUES ('fm-test-cup'), ('fm-test-empty');
@@ -82,7 +75,7 @@ describe.skipIf(!base)("edition FM policy migration", () => {
           })),
         );
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -90,15 +83,11 @@ describe.skipIf(!base)("edition FM policy migration", () => {
 describe.skipIf(!base)("historical analysis index upgrade (#911)", () => {
   it("upgrades 0079 facts without changing source JSONB, revisions or saved payloads", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-analysis-upgrade-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-analysis-upgrade-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const path = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(path, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 80,
-        );
-        writeFileSync(path, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 80);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         const f = archiveQueryFixture(),
           row = f.rows[0];
@@ -160,7 +149,7 @@ describe.skipIf(!base)("historical analysis index upgrade (#911)", () => {
             .rows,
         ).toEqual([{ title: payload.title, payload }]);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -168,17 +157,11 @@ describe.skipIf(!base)("historical analysis index upgrade (#911)", () => {
 describe.skipIf(!base)("complete historical relations upgrade (#905)", () => {
   it("upgrades a populated 0078 database without changing JSONB, revisions or existing read generations", async () =>
     isolated(async (pool, connection) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-complete-relations-upgrade-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-complete-relations-upgrade-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const path = join(folder, "meta/_journal.json"),
-          journal = JSON.parse(readFileSync(path, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 79,
-        );
-        writeFileSync(path, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 79);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         const fixture = archiveQueryFixture(),
           row = fixture.rows[0];
@@ -267,7 +250,7 @@ describe.skipIf(!base)("complete historical relations upgrade (#905)", () => {
           })),
         );
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -275,15 +258,11 @@ describe.skipIf(!base)("complete historical relations upgrade (#905)", () => {
 describe.skipIf(!base)("historical source manifests upgrade (#902)", () => {
   it("preserves JSONB and prior generations, with transactional digests and retained deletion history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-source-manifests-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-source-manifests-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 78,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 78);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         const fixture = archiveQueryFixture(2);
         const { slug: _slug, ...configuration } = {
@@ -386,7 +365,7 @@ describe.skipIf(!base)("historical source manifests upgrade (#902)", () => {
             .rows,
         ).toEqual(retained);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -411,15 +390,11 @@ describe.skipIf(!base)("S10 stored pool-name correction (#261)", () => {
 
   it("upgrades raw stored names once, preserving all other data and immutable history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-before-s10-names-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-before-s10-names-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 36,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 36);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         // No-delimiter names must remain literal. Reuse a map-free extra pool.
         const unchangedPool = {
@@ -527,7 +502,7 @@ describe.skipIf(!base)("S10 stored pool-name correction (#261)", () => {
           ).rows,
         ).toEqual([{ version: 7 }, { version: 8 }]);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 
@@ -607,17 +582,11 @@ async function isolated(
 describe.skipIf(!base)("Developer API upgrade (#268)", () => {
   it("preserves browser sessions and grants, enforces credential constraints and retains audit after logout", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-developer-api-upgrade-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-developer-api-upgrade-test-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 37,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 37);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "INSERT INTO users (osu_id,username) VALUES (268001,'Synthetic Developer')",
@@ -675,7 +644,7 @@ describe.skipIf(!base)("Developer API upgrade (#268)", () => {
           (await pool.query("SELECT * FROM developer_api_events")).rows,
         ).toHaveLength(1);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -696,15 +665,11 @@ async function expectAppearanceHistoryPreserved(
 describe.skipIf(!base)("Swiss appearance constraint upgrade", () => {
   it("preserves existing defaults and audit history while accepting the new design", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-swiss-migration-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-swiss-migration-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 27,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 27);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='cute-pastel', revision=1 WHERE id=1",
@@ -761,22 +726,18 @@ describe.skipIf(!base)("Swiss appearance constraint upgrade", () => {
           ).rows[0].count,
         ).toBe(2);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
 describe.skipIf(!base)("Claymorphism appearance constraint upgrade", () => {
   it("rejects the design before 0038 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-clay-migration-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-clay-migration-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 38,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 38);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='swiss-minimal', revision=1 WHERE id=1",
@@ -812,22 +773,18 @@ describe.skipIf(!base)("Claymorphism appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
 describe.skipIf(!base)("Manga halftone appearance constraint upgrade", () => {
   it("rejects the design before 0039 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-manga-migration-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-manga-migration-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 39,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 39);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='claymorphism', revision=1 WHERE id=1",
@@ -863,22 +820,18 @@ describe.skipIf(!base)("Manga halftone appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
 describe.skipIf(!base)("Glassmorphism appearance constraint upgrade", () => {
   it("rejects the design before 0040 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-glass-migration-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-glass-migration-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 40,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 40);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='manga-halftone', revision=1 WHERE id=1",
@@ -914,7 +867,7 @@ describe.skipIf(!base)("Glassmorphism appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -923,17 +876,11 @@ describe.skipIf(!base)(
   () => {
     it("rejects the design before 0041 and accepts it afterwards without touching history", async () =>
       isolated(async (pool) => {
-        const folder = mkdtempSync(
-          join(tmpdir(), "oclr-esports-migration-test-"),
+        const { folder, cleanup } = createTemporaryMigrationDirectory(
+          "oclr-esports-migration-test-",
         );
         try {
-          cpSync("drizzle", folder, { recursive: true });
-          const file = join(folder, "meta/_journal.json");
-          const journal = JSON.parse(readFileSync(file, "utf8"));
-          journal.entries = journal.entries.filter(
-            (entry: { idx: number }) => entry.idx < 41,
-          );
-          writeFileSync(file, JSON.stringify(journal));
+          copyMigrationDirectory(folder, (entry) => entry.idx < 41);
           await migrate(drizzle(pool), { migrationsFolder: folder });
           await pool.query(
             "UPDATE site_settings SET default_appearance='claymorphism', revision=1 WHERE id=1",
@@ -969,7 +916,7 @@ describe.skipIf(!base)(
             ),
           ).rejects.toThrow();
         } finally {
-          rmSync(folder, { recursive: true, force: true });
+          cleanup();
         }
       }));
   },
@@ -977,15 +924,11 @@ describe.skipIf(!base)(
 describe.skipIf(!base)("Retro arcade appearance constraint upgrade", () => {
   it("rejects the design before 0042 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-arcade-migration-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-arcade-migration-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 42,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 42);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='swiss-minimal', revision=1 WHERE id=1",
@@ -1021,24 +964,18 @@ describe.skipIf(!base)("Retro arcade appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
 describe.skipIf(!base)("Frutiger Aero appearance constraint upgrade", () => {
   it("rejects the design before 0044 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-frutiger-migration-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-frutiger-migration-test-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 44,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 44);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='retro-arcade', revision=1 WHERE id=1",
@@ -1074,7 +1011,7 @@ describe.skipIf(!base)("Frutiger Aero appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -1181,15 +1118,11 @@ describe.skipIf(!base)(
       "upgrades populated 0012 anchors without changing acknowledgments, teams, draft, pools or result data",
       async () =>
         isolated(async (pool) => {
-          const folder = mkdtempSync(join(tmpdir(), "oclr-before-editions-"));
+          const { folder, cleanup } = createTemporaryMigrationDirectory(
+            "oclr-before-editions-",
+          );
           try {
-            cpSync("./drizzle", folder, { recursive: true });
-            const path = join(folder, "meta/_journal.json");
-            const journal = JSON.parse(readFileSync(path, "utf8"));
-            journal.entries = journal.entries.filter(
-              (e: { idx: number }) => e.idx < 13,
-            );
-            writeFileSync(path, JSON.stringify(journal));
+            copyMigrationDirectory(folder, (entry) => entry.idx < 13);
             await migrate(drizzle(pool), { migrationsFolder: folder });
             const t1 = randomUUID(),
               t2 = randomUUID(),
@@ -1456,7 +1389,7 @@ describe.skipIf(!base)(
               ).rows[0].configuration.published,
             ).toBe(false);
           } finally {
-            rmSync(folder, { recursive: true, force: true });
+            cleanup();
           }
         }),
       60000,
@@ -1467,15 +1400,11 @@ describe.skipIf(!base)(
 describe.skipIf(!base)("registration operation provenance migration", () => {
   it("adds nullable provenance without inventing historical attribution or losing acknowledgments", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-107-migration-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-107-migration-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 23,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 23);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "INSERT INTO users (osu_id,username) VALUES (710001,'Synthetic historical registrant')",
@@ -1521,7 +1450,7 @@ describe.skipIf(!base)("registration operation provenance migration", () => {
           ).rows[0].count,
         ).toBe(1);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -1529,9 +1458,11 @@ describe.skipIf(!base)("registration operation provenance migration", () => {
 describe.skipIf(!base)("replay upgrade after the merged Yumu migration", () => {
   it("preserves the existing policy and applies replay migration exactly once", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-replay-upgrade-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-replay-upgrade-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
+        copyMigrationDirectory(folder);
         const file = join(folder, "meta/_journal.json");
         const journal = JSON.parse(readFileSync(file, "utf8"));
         const expectedMigrationCount = journal.entries.length;
@@ -1564,7 +1495,7 @@ describe.skipIf(!base)("replay upgrade after the merged Yumu migration", () => {
           ).rows[0].count,
         ).toBe(expectedMigrationCount);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -1572,15 +1503,11 @@ describe.skipIf(!base)("replay upgrade after the merged Yumu migration", () => {
 describe.skipIf(!base)("Yumu award policy upgrade", () => {
   it("preserves a persisted legacy award configuration and release, including repeated migration", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-yumu-upgrade-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-yumu-upgrade-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 34,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 34);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "INSERT INTO edition_state (slug) VALUES ('legacy-rating-test')",
@@ -1634,7 +1561,7 @@ describe.skipIf(!base)("Yumu award policy upgrade", () => {
           ).rows,
         ).toEqual([legacy]);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -1690,17 +1617,11 @@ describe.skipIf(!base)("contributor directory migration (#275)", () => {
 describe.skipIf(!base)("S10 Skyline Pop appearance constraint upgrade", () => {
   it("rejects the design before 0045 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-skyline-migration-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-skyline-migration-test-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 45,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 45);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='frutiger-aero', revision=1 WHERE id=1",
@@ -1736,7 +1657,7 @@ describe.skipIf(!base)("S10 Skyline Pop appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -1744,17 +1665,11 @@ describe.skipIf(!base)("S10 Skyline Pop appearance constraint upgrade", () => {
 describe.skipIf(!base)("S9 Glacier Blue appearance constraint upgrade", () => {
   it("rejects the design before 0046 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-glacier-migration-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-glacier-migration-test-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 46,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 46);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='skyline-pop', revision=1 WHERE id=1",
@@ -1790,7 +1705,7 @@ describe.skipIf(!base)("S9 Glacier Blue appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -1800,17 +1715,11 @@ describe.skipIf(!base)(
   () => {
     it("rejects the design before 0047 and accepts it afterwards without touching history", async () =>
       isolated(async (pool) => {
-        const folder = mkdtempSync(
-          join(tmpdir(), "oclr-sakura-migration-test-"),
+        const { folder, cleanup } = createTemporaryMigrationDirectory(
+          "oclr-sakura-migration-test-",
         );
         try {
-          cpSync("drizzle", folder, { recursive: true });
-          const file = join(folder, "meta/_journal.json");
-          const journal = JSON.parse(readFileSync(file, "utf8"));
-          journal.entries = journal.entries.filter(
-            (entry: { idx: number }) => entry.idx < 47,
-          );
-          writeFileSync(file, JSON.stringify(journal));
+          copyMigrationDirectory(folder, (entry) => entry.idx < 47);
           await migrate(drizzle(pool), { migrationsFolder: folder });
           await pool.query(
             "UPDATE site_settings SET default_appearance='glacier-blue', revision=1 WHERE id=1",
@@ -1846,7 +1755,7 @@ describe.skipIf(!base)(
             ),
           ).rejects.toThrow();
         } finally {
-          rmSync(folder, { recursive: true, force: true });
+          cleanup();
         }
       }));
   },
@@ -1857,17 +1766,11 @@ describe.skipIf(!base)(
   () => {
     it("rejects the design before 0048 and accepts it afterwards without touching history", async () =>
       isolated(async (pool) => {
-        const folder = mkdtempSync(
-          join(tmpdir(), "oclr-graphite-migration-test-"),
+        const { folder, cleanup } = createTemporaryMigrationDirectory(
+          "oclr-graphite-migration-test-",
         );
         try {
-          cpSync("drizzle", folder, { recursive: true });
-          const file = join(folder, "meta/_journal.json");
-          const journal = JSON.parse(readFileSync(file, "utf8"));
-          journal.entries = journal.entries.filter(
-            (entry: { idx: number }) => entry.idx < 48,
-          );
-          writeFileSync(file, JSON.stringify(journal));
+          copyMigrationDirectory(folder, (entry) => entry.idx < 48);
           await migrate(drizzle(pool), { migrationsFolder: folder });
           await pool.query(
             "UPDATE site_settings SET default_appearance='sakura-circuit', revision=1 WHERE id=1",
@@ -1903,7 +1806,7 @@ describe.skipIf(!base)(
             ),
           ).rejects.toThrow();
         } finally {
-          rmSync(folder, { recursive: true, force: true });
+          cleanup();
         }
       }));
   },
@@ -1912,17 +1815,11 @@ describe.skipIf(!base)(
 describe.skipIf(!base)("S6 Orbital Pulse appearance constraint upgrade", () => {
   it("rejects the design before 0050 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-orbital-migration-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-orbital-migration-test-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 50,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 50);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='graphite-arena', revision=1 WHERE id=1",
@@ -1958,7 +1855,7 @@ describe.skipIf(!base)("S6 Orbital Pulse appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -1968,17 +1865,11 @@ describe.skipIf(!base)(
   () => {
     it("rejects the design before 0051 and accepts it afterwards without touching history", async () =>
       isolated(async (pool) => {
-        const folder = mkdtempSync(
-          join(tmpdir(), "oclr-prism-migration-test-"),
+        const { folder, cleanup } = createTemporaryMigrationDirectory(
+          "oclr-prism-migration-test-",
         );
         try {
-          cpSync("drizzle", folder, { recursive: true });
-          const file = join(folder, "meta/_journal.json");
-          const journal = JSON.parse(readFileSync(file, "utf8"));
-          journal.entries = journal.entries.filter(
-            (entry: { idx: number }) => entry.idx < 51,
-          );
-          writeFileSync(file, JSON.stringify(journal));
+          copyMigrationDirectory(folder, (entry) => entry.idx < 51);
           await migrate(drizzle(pool), { migrationsFolder: folder });
           await pool.query(
             "UPDATE site_settings SET default_appearance='orbital-pulse', revision=1 WHERE id=1",
@@ -2014,7 +1905,7 @@ describe.skipIf(!base)(
             ),
           ).rejects.toThrow();
         } finally {
-          rmSync(folder, { recursive: true, force: true });
+          cleanup();
         }
       }));
   },
@@ -2023,15 +1914,11 @@ describe.skipIf(!base)(
 describe.skipIf(!base)("S4 Azure Brush appearance constraint upgrade", () => {
   it("rejects the design before 0052 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-azure-migration-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-azure-migration-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 52,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 52);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='prism-overture', revision=1 WHERE id=1",
@@ -2067,7 +1954,7 @@ describe.skipIf(!base)("S4 Azure Brush appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -2077,17 +1964,11 @@ describe.skipIf(!base)(
   () => {
     it("rejects the design before 0053 and accepts it afterwards without touching history", async () =>
       isolated(async (pool) => {
-        const folder = mkdtempSync(
-          join(tmpdir(), "oclr-verdant-migration-test-"),
+        const { folder, cleanup } = createTemporaryMigrationDirectory(
+          "oclr-verdant-migration-test-",
         );
         try {
-          cpSync("drizzle", folder, { recursive: true });
-          const file = join(folder, "meta/_journal.json");
-          const journal = JSON.parse(readFileSync(file, "utf8"));
-          journal.entries = journal.entries.filter(
-            (entry: { idx: number }) => entry.idx < 53,
-          );
-          writeFileSync(file, JSON.stringify(journal));
+          copyMigrationDirectory(folder, (entry) => entry.idx < 53);
           await migrate(drizzle(pool), { migrationsFolder: folder });
           await pool.query(
             "UPDATE site_settings SET default_appearance='azure-brush', revision=1 WHERE id=1",
@@ -2123,7 +2004,7 @@ describe.skipIf(!base)(
             ),
           ).rejects.toThrow();
         } finally {
-          rmSync(folder, { recursive: true, force: true });
+          cleanup();
         }
       }));
   },
@@ -2134,17 +2015,11 @@ describe.skipIf(!base)(
   () => {
     it("rejects the design before 0054 and accepts it afterwards without touching history", async () =>
       isolated(async (pool) => {
-        const folder = mkdtempSync(
-          join(tmpdir(), "oclr-chromatic-migration-test-"),
+        const { folder, cleanup } = createTemporaryMigrationDirectory(
+          "oclr-chromatic-migration-test-",
         );
         try {
-          cpSync("drizzle", folder, { recursive: true });
-          const file = join(folder, "meta/_journal.json");
-          const journal = JSON.parse(readFileSync(file, "utf8"));
-          journal.entries = journal.entries.filter(
-            (entry: { idx: number }) => entry.idx < 54,
-          );
-          writeFileSync(file, JSON.stringify(journal));
+          copyMigrationDirectory(folder, (entry) => entry.idx < 54);
           await migrate(drizzle(pool), { migrationsFolder: folder });
           await pool.query(
             "UPDATE site_settings SET default_appearance='prism-overture', revision=1 WHERE id=1",
@@ -2180,7 +2055,7 @@ describe.skipIf(!base)(
             ),
           ).rejects.toThrow();
         } finally {
-          rmSync(folder, { recursive: true, force: true });
+          cleanup();
         }
       }));
   },
@@ -2188,15 +2063,11 @@ describe.skipIf(!base)(
 describe.skipIf(!base)("S3 Frost Waltz appearance constraint upgrade", () => {
   it("rejects the design before 0055 and accepts it afterwards without touching history", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(join(tmpdir(), "oclr-frost-migration-test-"));
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-frost-migration-test-",
+      );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 55,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 55);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "UPDATE site_settings SET default_appearance='verdant-prelude', revision=1 WHERE id=1",
@@ -2232,7 +2103,7 @@ describe.skipIf(!base)("S3 Frost Waltz appearance constraint upgrade", () => {
           ),
         ).rejects.toThrow();
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -2240,17 +2111,11 @@ describe.skipIf(!base)("S3 Frost Waltz appearance constraint upgrade", () => {
 describe.skipIf(!base)("Streaming API upgrade (#540)", () => {
   it("preserves Developer credentials, upgrades idle leases and repeats safely", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-streaming-upgrade-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-streaming-upgrade-test-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 61,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 61);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "INSERT INTO users (osu_id,username) VALUES (540001,'Synthetic Streamer')",
@@ -2312,7 +2177,7 @@ describe.skipIf(!base)("Streaming API upgrade (#540)", () => {
           (await pool.query("SELECT * FROM streaming_api_tokens")).rows,
         ).toEqual([]);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -2322,11 +2187,11 @@ describe.skipIf(!base)(
   () => {
     it("preserves main's 0064 round plans while installing and replaying schedule migration 0065", async () =>
       isolated(async (pool) => {
-        const folder = mkdtempSync(
-          join(tmpdir(), "oclr-before-schedule-test-"),
+        const { folder, cleanup } = createTemporaryMigrationDirectory(
+          "oclr-before-schedule-test-",
         );
         try {
-          cpSync("drizzle", folder, { recursive: true });
+          copyMigrationDirectory(folder);
           const file = join(folder, "meta/_journal.json");
           const journal = JSON.parse(readFileSync(file, "utf8"));
           const predecessor = journal.entries.find(
@@ -2410,7 +2275,7 @@ describe.skipIf(!base)(
             (await pool.query("SELECT * FROM mappool_candidate_rounds")).rows,
           ).toEqual(before);
         } finally {
-          rmSync(folder, { recursive: true, force: true });
+          cleanup();
         }
       }));
   },
@@ -2419,17 +2284,11 @@ describe.skipIf(!base)(
 describe.skipIf(!base)("Commentator and Mapper upgrade (#661)", () => {
   it("adds both roles while preserving assignments and audit history on repeat migrations", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-staff-roles-upgrade-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-staff-roles-upgrade-test-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 68,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 68);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         await pool.query(
           "INSERT INTO users (osu_id,username) VALUES (661001,'Synthetic migration staff')",
@@ -2482,7 +2341,7 @@ describe.skipIf(!base)("Commentator and Mapper upgrade (#661)", () => {
           (await pool.query("SELECT * FROM staff_roles")).rows,
         ).toHaveLength(3);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
@@ -2490,17 +2349,11 @@ describe.skipIf(!base)("Commentator and Mapper upgrade (#661)", () => {
 describe.skipIf(!base)("Multiple commentary task upgrade (#667)", () => {
   it("preserves the existing Streamer and fixture while adding independent multi-person commentary", async () =>
     isolated(async (pool) => {
-      const folder = mkdtempSync(
-        join(tmpdir(), "oclr-commentary-upgrade-test-"),
+      const { folder, cleanup } = createTemporaryMigrationDirectory(
+        "oclr-commentary-upgrade-test-",
       );
       try {
-        cpSync("drizzle", folder, { recursive: true });
-        const file = join(folder, "meta/_journal.json");
-        const journal = JSON.parse(readFileSync(file, "utf8"));
-        journal.entries = journal.entries.filter(
-          (entry: { idx: number }) => entry.idx < 69,
-        );
-        writeFileSync(file, JSON.stringify(journal));
+        copyMigrationDirectory(folder, (entry) => entry.idx < 69);
         await migrate(drizzle(pool), { migrationsFolder: folder });
         const { slug, ...configuration } = edition;
         await pool.query(
@@ -2559,7 +2412,7 @@ describe.skipIf(!base)("Multiple commentary task upgrade (#667)", () => {
           (await pool.query("SELECT * FROM fixture_streams")).rows,
         ).toEqual(stream);
       } finally {
-        rmSync(folder, { recursive: true, force: true });
+        cleanup();
       }
     }));
 });
