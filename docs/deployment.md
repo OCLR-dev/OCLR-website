@@ -151,14 +151,23 @@ addition to S11. The best-score job refreshes saved osu!standard profiles
 for those archived players as it processes them, using the existing profile
 cache and retry schedule. o!TR already covers all published participants.
 Migration 0154 lets SIP and ETX store observations for published archive
-players without an OCLR website account.
+players without an OCLR website account. Apply migration 0170 before running
+the updated SIP, o!TR or ETX workers.
+
+The three rating workers attempt each eligible ID at most once per Taipei
+calendar day. They prioritize current players each day and refresh archived
+ratings after seven days. Each worker processes up to one seventh of its
+archive roster per day, rounded up, starting with the oldest observations or
+attempts. This also spreads the initial refresh over several days. A confirmed
+missing rating becomes eligible again after 30 days. Requests stay at least
+one second apart.
 
 Keep `SIP_API_TOKEN` and `OTR_API_KEY` in the protected
 `/etc/oclr/runtime.env` to enable those providers. ETX uses its public
 endpoint. The daemon loads environment changes on service start. The
 runtime database role needs read access to the published
 player sources and SELECT, INSERT and UPDATE on the cache tables
-(`sip_rating_cache`, `otr_rating_cache`, `etx_rating_cache`,
+(`sip_rating_cache`, `otr_rating_cache`, `etx_rating_cache`, `rating_refresh_cooldowns`,
 `player_best_score_cache`).
 
 The daemon records each attempt before starting the provider process in
@@ -189,8 +198,12 @@ through the existing service definition. If the release is rolled back
 to a version that used separate timers, restore the previous token
 configuration and re-enable its timers after verifying the website.
 
-Provider counts and errors appear in the website journal during scheduled
-runs. When a provider returns HTTP 429, let the next scheduled run resume it.
+Provider counts and errors appear in the website journal during scheduled runs.
+HTTP 429 stops that provider and stores its `Retry-After` deadline in PostgreSQL,
+with a one-hour fallback when no valid deadline is supplied. Three consecutive
+temporary failures stop that provider for at least 15 minutes. Scheduled and
+manual runs check the same cooldown before contacting the provider. Other
+providers can still run.
 For a deliberate manual refresh, export the approved runtime environment and
 run the command for the intended provider:
 

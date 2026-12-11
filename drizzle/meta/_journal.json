@@ -1191,6 +1191,13 @@
       "when": 1796719883769,
       "tag": "0169_referee_key_rules_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1796953463057,
+      "tag": "0170_rating_refresh_cooldowns",
+      "breakpoints": true
     }
   ]
 }

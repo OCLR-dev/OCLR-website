@@ -1,15 +1,21 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vitest";
 import { closeDb, db } from "../../src/db";
-import { otrRatingCache, registrations, users } from "../../src/db/schema";
+import {
+  otrRatingCache,
+  ratingRefreshCooldowns,
+  registrations,
+  users,
+} from "../../src/db/schema";
 import { getDirectoryOtrRatings, getOtrRating } from "../../src/lib/otr-rating";
 import { refreshOtrRatings } from "../../src/lib/otr-rating-worker";
 import { assertTestDatabase } from "../database";
@@ -32,9 +38,7 @@ describe.skipIf(!url)("daily o!TR rating cache", () => {
   beforeAll(async () => {
     assertTestDatabase(url);
     vi.stubEnv("DATABASE_URL", url);
-    await db().execute(
-      sql`TRUNCATE edition_state, users, otr_rating_cache CASCADE`,
-    );
+    await db().execute(sql`TRUNCATE edition_state, users CASCADE`);
     await seedEditions([
       edition,
       { ...edition, slug: "otr-hidden-test", published: false },
@@ -66,6 +70,13 @@ describe.skipIf(!url)("daily o!TR rating cache", () => {
           }),
         ),
       );
+  });
+
+  beforeEach(async () => {
+    await db().delete(otrRatingCache);
+    await db()
+      .delete(ratingRefreshCooldowns)
+      .where(eq(ratingRefreshCooldowns.provider, "otr"));
     await db()
       .insert(otrRatingCache)
       .values(
@@ -77,8 +88,17 @@ describe.skipIf(!url)("daily o!TR rating cache", () => {
       );
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
   afterAll(async () => {
+    if (url && process.env.DATABASE_URL === url) {
+      assertTestDatabase(url);
+      await db()
+        .delete(ratingRefreshCooldowns)
+        .where(eq(ratingRefreshCooldowns.provider, "otr"));
+    }
     await closeDb();
     vi.unstubAllEnvs();
   });
@@ -98,24 +118,32 @@ describe.skipIf(!url)("daily o!TR rating cache", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("paces public refreshes across workers, retains stale values and stops on 429", async () => {
+  it("paces public refreshes and keeps the provider paused across workers after 429", async () => {
+    const now = new Date("2026-12-11T04:00:00.000Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
     vi.stubEnv("OTR_API_KEY", "synthetic-key");
     const starts: number[] = [];
     const fetch = vi.fn(async (url: URL) => {
       starts.push(performance.now());
       const id = Number(url.pathname.split("/")[3]);
-      if (id === saved) {
-        await expect(refreshOtrRatings(true)).resolves.toMatchObject({
-          status: "busy",
-        });
+      if (id === saved || id === remaining) {
+        if (id === saved)
+          await expect(refreshOtrRatings(true)).resolves.toMatchObject({
+            status: "busy",
+          });
         return Response.json({
-          playerInfo: { id: 321, osuId: saved },
+          playerInfo: { id: 321, osuId: id },
           ruleset: 0,
           rating: { ruleset: 0, rating: 1630 },
         });
       }
-      const status = id === missing ? 404 : id === failed ? 503 : 429;
-      return new Response(null, { status });
+      if (id === limited)
+        return new Response(null, {
+          status: 429,
+          headers: { "Retry-After": "7200" },
+        });
+      return new Response(null, { status: id === missing ? 404 : 503 });
     });
     vi.stubGlobal("fetch", fetch);
 
@@ -132,6 +160,7 @@ describe.skipIf(!url)("daily o!TR rating cache", () => {
       saved: 1,
       missing: 1,
       failed: 2,
+      retryAt: new Date("2026-12-11T06:00:00.000Z"),
     });
     expect(fetch.mock.calls.map(([url]) => url.pathname)).toEqual(
       [saved, missing, failed, limited].map((id) => `/api/players/${id}/stats`),
@@ -152,6 +181,45 @@ describe.skipIf(!url)("daily o!TR rating cache", () => {
       tracked: 5,
       pending: 1,
     });
+    expect(await refreshOtrRatings(true)).toMatchObject({
+      status: "cooldown",
+      pending: 1,
+      retryAt: new Date("2026-12-11T06:00:00.000Z"),
+    });
     expect(fetch).toHaveBeenCalledTimes(4);
+    vi.setSystemTime(new Date("2026-12-11T06:00:00.000Z"));
+    expect(await refreshOtrRatings(true)).toMatchObject({
+      status: "complete",
+      pending: 0,
+      saved: 1,
+    });
+    expect(fetch.mock.lastCall?.[0].pathname).toBe(
+      `/api/players/${remaining}/stats`,
+    );
+    vi.setSystemTime(new Date("2026-12-12T04:00:00.000Z"));
+    expect(await refreshOtrRatings()).toMatchObject({
+      status: "preview",
+      pending: 4,
+    });
+  });
+
+  it("pauses after three consecutive provider failures", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T04:00:00.000Z"));
+    vi.stubEnv("OTR_API_KEY", "synthetic-key");
+    const fetch = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetch);
+
+    expect(await refreshOtrRatings(true)).toMatchObject({
+      status: "unavailable",
+      pending: 2,
+      failed: 3,
+    });
+    expect(await getOtrRating(failed)).toEqual(rating);
+    expect(await refreshOtrRatings(true)).toMatchObject({
+      status: "cooldown",
+      retryAt: new Date("2026-12-11T04:15:00.000Z"),
+    });
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 });

@@ -1,13 +1,22 @@
 import { closeDb, db } from "../../src/db";
 import {
   importedPlayerRatings,
+  ratingRefreshCooldowns,
   registrations,
   sipRatingCache,
   users,
 } from "../../src/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { sipResponse } from "../fixtures/sip-response";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { publicPlayerDirectoryModel } from "../../src/lib/public-read-models";
 import { refreshSipRatings } from "../../src/lib/sip-rating-worker";
 import { assertTestDatabase } from "../database";
@@ -17,6 +26,8 @@ import { seedEditions } from "../fixtures/editions";
 
 const url = process.env.TEST_DATABASE_URL;
 const slug = "s11";
+const firstRefresh = new Date("2026-01-01T12:00:00Z");
+const dayMs = 86_400_000;
 const ids = [90401, 90402, 90403, 90404, 90405, 90406, 90407, 90408, 90409];
 const [
   updated,
@@ -38,6 +49,9 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
     await db().execute(
       sql`TRUNCATE edition_state, users, sip_rating_cache CASCADE`,
     );
+    await db()
+      .delete(ratingRefreshCooldowns)
+      .where(eq(ratingRefreshCooldowns.provider, "sip"));
     await seedEditions([{ ...edition, slug }, edition]);
     await db()
       .insert(users)
@@ -81,8 +95,10 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
     vi.unstubAllEnvs();
     await closeDb();
   });
+  afterEach(() => vi.useRealTimers());
 
   it("paces provider calls, excludes private players and serves only verified saved totals", async () => {
+    vi.setSystemTime(firstRefresh);
     const calls: { id: number; at: number }[] = [];
     vi.stubGlobal("fetch", async (input: string, init: RequestInit) => {
       const id = Number(input.split("/").at(-1));
@@ -107,7 +123,10 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
       }
       if (id === missing) return new Response(null, { status: 404 });
       if (id === failed) return Response.json(sipResponse(id + 1, 9999));
-      return new Response(null, { status: 429 });
+      return new Response(null, {
+        status: 429,
+        headers: { "Retry-After": "900" },
+      });
     });
 
     expect((await refreshSipRatings(false)).pending).toBe(8);
@@ -118,6 +137,7 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
       missing: 2,
       failed: 1,
       stopped: "rate-limited",
+      retryAt: new Date(firstRefresh.getTime() + 900_000),
     });
     expect(calls.map(({ id }) => id)).toEqual([
       updated,
@@ -131,8 +151,22 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
     for (let i = 1; i < calls.length; i++)
       expect(calls[i].at - calls[i - 1].at).toBeGreaterThanOrEqual(990);
 
-    // Successful and unrated players need no second request on the same day.
-    expect((await refreshSipRatings(false)).pending).toBe(3);
+    // A manual refresh cannot retry claimed players or bypass the provider's pause.
+    expect((await refreshSipRatings(false)).pending).toBe(1);
+    const [cooldown] = await db()
+      .select({ resumeAt: ratingRefreshCooldowns.resumeAt })
+      .from(ratingRefreshCooldowns)
+      .where(eq(ratingRefreshCooldowns.provider, "sip"));
+    expect(cooldown.resumeAt).toEqual(
+      new Date(firstRefresh.getTime() + 900_000),
+    );
+    vi.setSystemTime(firstRefresh.getTime() + 300_000);
+    expect((await refreshSipRatings(true)).stopped).toBe("cooldown");
+    expect(calls).toHaveLength(7);
+
+    // Confirmed no-rating responses have a longer lifetime than active ratings.
+    vi.setSystemTime(firstRefresh.getTime() + dayMs);
+    expect((await refreshSipRatings(false)).pending).toBe(6);
     const { rows } = await publicPlayerDirectoryModel(slug);
     expect(rows.find((row) => row.osuId === updated)?.importedRatings).toEqual({
       sip: 4567,
@@ -173,7 +207,8 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
     expect(calls).toHaveLength(7);
   });
 
-  it("looks up a published historical player without a website account", async () => {
+  it("looks up unvisited and stale historical players without website accounts", async () => {
+    vi.setSystemTime(firstRefresh.getTime() + dayMs);
     await seedEditions([
       { ...edition, slug, published: false },
       {
@@ -184,13 +219,23 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
         archive: { ...historicalArchive, editionSlug: "s10" },
       },
     ]);
-    const [player, ...remaining] = historicalArchive.players;
+    const [player, recentlyRated, staleRating, recentlyMissing] =
+      historicalArchive.players;
+    const seenAgo = (days: number) => new Date(Date.now() - days * dayMs);
     await db()
       .insert(sipRatingCache)
-      .values(remaining.map(({ osuId }) => ({ osuId, fetchedAt: new Date() })));
+      .values([
+        { osuId: recentlyRated.osuId, value: 2, fetchedAt: seenAgo(2) },
+        { osuId: staleRating.osuId, value: 3, fetchedAt: seenAgo(8) },
+        {
+          osuId: recentlyMissing.osuId,
+          fetchedAt: seenAgo(15),
+          notFoundAt: seenAgo(15),
+        },
+      ]);
     const fetchRating = vi.fn(async (input: string) => {
-      expect(input).toBe(`https://skillissue.app/ratings/${player.osuId}`);
-      return Response.json(sipResponse(player.osuId, 123));
+      const osuId = Number(input.split("/").at(-1));
+      return Response.json(sipResponse(osuId, 123));
     });
     vi.stubGlobal("fetch", fetchRating);
     expect(await refreshSipRatings(true)).toMatchObject({
@@ -198,6 +243,44 @@ describe.skipIf(!url)("Daily S11 SIP cache", () => {
       updated: 1,
       failed: 0,
     });
-    expect(fetchRating).toHaveBeenCalledTimes(1);
+    expect((await refreshSipRatings(false)).pending).toBe(0);
+    vi.setSystemTime(firstRefresh.getTime() + 2 * dayMs);
+    expect(await refreshSipRatings(true)).toMatchObject({
+      pending: 1,
+      updated: 1,
+      failed: 0,
+    });
+    expect(fetchRating.mock.calls.map(([input]) => input)).toEqual([
+      `https://skillissue.app/ratings/${player.osuId}`,
+      `https://skillissue.app/ratings/${staleRating.osuId}`,
+    ]);
+  });
+
+  it("pauses after consecutive failures without refreshing the saved result", async () => {
+    vi.setSystemTime(firstRefresh.getTime() + 3 * dayMs);
+    await seedEditions([{ ...edition, slug }]);
+    const savedRating = { value: 3210, fetchedAt: firstRefresh };
+    await db()
+      .insert(sipRatingCache)
+      .values({ osuId: updated, ...savedRating })
+      .onConflictDoUpdate({
+        target: sipRatingCache.osuId,
+        set: { ...savedRating, snapshot: null, notFoundAt: null },
+      });
+    const fetchRating = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchRating);
+
+    expect(await refreshSipRatings(true)).toMatchObject({
+      updated: 0,
+      failed: 3,
+      stopped: "unavailable",
+    });
+    expect((await refreshSipRatings(true)).stopped).toBe("cooldown");
+    expect(fetchRating).toHaveBeenCalledTimes(3);
+    const [retained] = await db()
+      .select()
+      .from(sipRatingCache)
+      .where(eq(sipRatingCache.osuId, updated));
+    expect(retained).toMatchObject(savedRating);
   });
 });

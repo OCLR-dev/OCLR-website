@@ -136,12 +136,9 @@ for [#1170](https://github.com/OCLR-dev/OCLR-website/issues/1170). A timeout,
 rate limit, server error or invalid observation preserves the last valid rating
 and its original fetch time.
 
-The worker looks up public S11 directory UIDs and stores results in PostgreSQL.
-The existing daemon runs ETX alongside SIP and o!TR during the
-[daily rating refresh](deployment.md#daily-rating-refresh). A database lock
-prevents overlapping ETX runs. Requests are sequential, at least one second
-apart, with at most one attempt per UID per Taipei calendar day. HTTP 429 ends
-the ETX batch. Let the next scheduled run resume the refresh.
+The worker looks up public S11 directory and S1–S10 archive UIDs and stores
+results in PostgreSQL. The existing daemon runs ETX alongside SIP and o!TR
+using the [shared refresh cadence and cooldowns](deployment.md#daily-rating-refresh).
 
 These extended query parameters belong to the page UI, not new API filters. The page loads the full publication-checked read model once (completing remote collection pages when needed) and changes URL state through native browser history. Filter changes do not reload the page or fetch provider statistics; message boards retain their keyed identity across sorting/group changes. Mobile keeps search and sorting visible and can collapse other controls. Existing directory API contracts and background statistics refresh/revalidation remain in place.
 

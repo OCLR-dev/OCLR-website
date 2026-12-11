@@ -1,29 +1,54 @@
 import { setTimeout } from "node:timers/promises";
-import { and, eq, gt, inArray, lte } from "drizzle-orm";
+import { and, eq, inArray, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { db, getPool } from "@/db";
 import { otrRatingCache } from "@/db/schema";
 import { remoteMode } from "./data-source";
 import { fetchOtrRating, OtrRequestError } from "./otr-rating-provider";
-import { publicPlayerIds } from "./public-player-ids";
+import { publicPlayerIdGroups } from "./public-player-ids";
+import {
+  pauseRatingRefresh,
+  ratingRefreshCooldown,
+} from "./rating-refresh-cooldown";
+import {
+  planRatingRefresh,
+  ratingRefreshDay,
+  ratingRefreshFailureLimit,
+} from "./rating-refresh-policy";
 
-async function pendingPlayers(database: Pick<ReturnType<typeof db>, "select">) {
-  const ids = await publicPlayerIds();
+async function pendingPlayers(
+  database: Pick<ReturnType<typeof db>, "select">,
+  now = new Date(),
+) {
+  const { currentIds, historicalIds } = await publicPlayerIdGroups();
+  const ids = [...currentIds, ...historicalIds];
   if (!ids.length) return { ids, tracked: 0 };
-  const deferred = new Set(
-    (
-      await database
-        .select({ osuId: otrRatingCache.osuId })
-        .from(otrRatingCache)
-        .where(
-          and(
-            inArray(otrRatingCache.osuId, ids),
-            gt(otrRatingCache.retryAt, new Date()),
-          ),
-        )
-    ).map((row) => row.osuId),
-  );
-  return { ids: ids.filter((id) => !deferred.has(id)), tracked: ids.length };
+  const rows = await database
+    .select({
+      osuId: otrRatingCache.osuId,
+      attemptedOn: otrRatingCache.attemptedOn,
+      rating: otrRatingCache.rating,
+      notFoundAt: otrRatingCache.notFoundAt,
+      retryAt: otrRatingCache.retryAt,
+    })
+    .from(otrRatingCache)
+    .where(inArray(otrRatingCache.osuId, ids));
+  const plan = planRatingRefresh({
+    currentIds,
+    historicalIds,
+    observations: rows.map(({ rating, notFoundAt, ...observation }) => {
+      const fetchedAt = rating ? Date.parse(rating.fetchedAt) : NaN;
+      return {
+        ...observation,
+        checkedAt: Number.isFinite(fetchedAt)
+          ? new Date(fetchedAt)
+          : notFoundAt,
+        missing: notFoundAt !== null,
+      };
+    }),
+    now,
+  });
+  return { ids: plan.ids, tracked: plan.tracked };
 }
 
 function nextTaipeiDay(now: Date) {
@@ -57,10 +82,15 @@ export async function refreshOtrRatings(apply = false) {
     );
     if (!lock.rows[0].locked) return { status: "busy", ...counts };
     const database = drizzle(client);
-    const { ids, tracked } = await pendingPlayers(database);
+    const startedAt = new Date();
+    const { ids, tracked } = await pendingPlayers(database, startedAt);
     counts.tracked = tracked;
     counts.pending = ids.length;
+    const cooldown = await ratingRefreshCooldown(database, "otr");
+    if (cooldown) return { status: "cooldown", ...counts, retryAt: cooldown };
+    const attemptedOn = ratingRefreshDay(startedAt);
     let status = "complete";
+    let consecutiveFailures = 0;
 
     for (const osuId of ids) {
       // Wait before the first request too, so consecutive worker runs cannot
@@ -68,12 +98,13 @@ export async function refreshOtrRatings(apply = false) {
       await setTimeout(1000);
       const now = new Date();
       const retryAt = nextTaipeiDay(now);
+      if (ratingRefreshDay(now) !== attemptedOn) break;
       const [claim] = await database
         .insert(otrRatingCache)
-        .values({ osuId, retryAt })
+        .values({ osuId, retryAt, attemptedOn })
         .onConflictDoUpdate({
           target: otrRatingCache.osuId,
-          set: { retryAt },
+          set: { retryAt, attemptedOn },
           setWhere: lte(otrRatingCache.retryAt, now),
         })
         .returning({ osuId: otrRatingCache.osuId });
@@ -86,17 +117,31 @@ export async function refreshOtrRatings(apply = false) {
       } catch (error) {
         counts.failed++;
         if (error instanceof OtrRequestError) {
-          if (error.status === 429) status = "rate-limited";
-          if (error.status === 401 || error.status === 403)
+          if (error.status === 429) {
+            const retryAt = await pauseRatingRefresh(database, "otr", {
+              reason: "rate-limited",
+              retryAfter: error.retryAfter,
+            });
+            return { status: "rate-limited", ...counts, retryAt };
+          }
+          if (error.status === 401 || error.status === 403) {
             status = "unauthorized";
+            break;
+          }
         }
-        if (status !== "complete") break;
+        if (++consecutiveFailures >= ratingRefreshFailureLimit) {
+          const retryAt = await pauseRatingRefresh(database, "otr", {
+            reason: "unavailable",
+          });
+          return { status: "unavailable", ...counts, retryAt };
+        }
         continue;
       }
 
+      consecutiveFailures = 0;
       await database
         .update(otrRatingCache)
-        .set({ rating })
+        .set({ rating, notFoundAt: rating ? null : new Date() })
         .where(
           and(
             eq(otrRatingCache.osuId, osuId),

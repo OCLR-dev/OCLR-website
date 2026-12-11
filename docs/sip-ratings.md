@@ -12,17 +12,14 @@ details independently of an osu! snapshot. If the API total is unavailable,
 a still-public accepted S11 player can use their saved S11 CSV total. An old
 CSV row without an import time does not acquire a synthetic timestamp.
 
-The daily job sends requests serially, with at least one second of delay before
-each request. A PostgreSQL session lock prevents simultaneous jobs on the same
-database. Successful and missing ratings are checked at most once per UTC day;
-a manual rerun can finish players skipped after a failure. Timeouts, invalid
-payloads and other temporary errors preserve the last good rating. A 404
-counts as missing for this run and prevents a repeat lookup today, without
-changing any verified value, details or fetch time. The worker saves Mod and
-skillset ratings even when the overall rating is absent. A total or any such
-entry counts as updated. A successful response with no ratings counts as
-missing. A 401, 403 or 429 stops the run without retries. Run a single worker
-schedule for this token because independent databases do not share the lock.
+The job follows the [shared refresh cadence and cooldowns](deployment.md#daily-rating-refresh).
+Timeouts, invalid payloads and other temporary errors preserve the last good
+rating. A 404 counts as a confirmed miss without changing any verified value,
+details or fetch time. The worker saves Mod and skillset ratings even when the
+overall rating is absent. A total or any such entry counts as updated. A
+successful response with no ratings counts as a confirmed miss. A 401 or 403
+stops the run. Run a single worker schedule for this token because independent
+databases do not share the lock or cooldown.
 
 ## Operator setup
 
@@ -33,7 +30,8 @@ receives it in the `source` header on the fixed `https://skillissue.app`
 origin, and the client rejects redirects.
 
 The runtime database role needs read access to published tournament and
-player sources, plus SELECT, INSERT and UPDATE on `sip_rating_cache`.
+player sources, plus SELECT, INSERT and UPDATE on `sip_rating_cache` and
+`rating_refresh_cooldowns`.
 Check the public S11 list after the first successful run. The job reports
 only counts for pending, updated, missing and failed lookups and whether it
 stopped early.

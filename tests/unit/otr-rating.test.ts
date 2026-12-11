@@ -40,14 +40,16 @@ describe("o!TR player rating provider", () => {
         .fn()
         .mockResolvedValueOnce(Response.json(stats))
         .mockResolvedValueOnce(Response.json({ ...stats, ruleset: 1 }))
-        .mockResolvedValueOnce(new Response(null, { status: 429 })),
+        .mockResolvedValueOnce(
+          new Response(null, { status: 429, headers: { "Retry-After": "90" } }),
+        ),
     );
     await expect(fetchOtrRating(1061, "test")).rejects.toThrow(
       "different player",
     );
     await expect(fetchOtrRating(1060, "test")).rejects.toThrow();
     await expect(fetchOtrRating(1060, "test")).rejects.toEqual(
-      new OtrRequestError(429),
+      new OtrRequestError(429, "90"),
     );
   });
 
