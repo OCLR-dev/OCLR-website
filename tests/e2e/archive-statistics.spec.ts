@@ -354,7 +354,7 @@ test.describe("historical statistics review and public exploration", () => {
               path: "/",
             },
           ]);
-          await page.goto("/tournaments/" + slug + "/statistics");
+          await page.goto("/tournaments/" + slug + "/statistics#scores");
           await expect(page.locator(".event-table tbody tr")).toHaveCount(4);
           if (slug === "s2") {
             await expect(
@@ -377,12 +377,12 @@ test.describe("historical statistics review and public exploration", () => {
     }
     await page.goto("/tournaments/s2/statistics");
     for (const view of [
-      "Performance scores",
-      "Mappool statistics",
-      "Individual leaderboard",
-      "Team leaderboard",
+      "Player scores",
+      "Mappool scores",
+      "Beatmap player scores",
+      "Beatmap team scores",
       "Team placements",
-      "Solo placements",
+      "Player placements",
     ]) {
       await page.getByRole("button", { name: view, exact: true }).click();
       await expect(
@@ -391,7 +391,7 @@ test.describe("historical statistics review and public exploration", () => {
       await expect(page.locator(".event-table tbody tr")).not.toHaveCount(0);
     }
     await page
-      .getByRole("button", { name: "Performance scores", exact: true })
+      .getByRole("button", { name: "Player scores", exact: true })
       .click();
     await expect(
       page.locator('a[href="/players/91001?edition=s2"]').first(),
@@ -418,7 +418,7 @@ test.describe("historical statistics review and public exploration", () => {
     await search.fill("Historical Player");
     await expect(page.locator(".event-table tbody tr")).toHaveCount(1);
     await page
-      .getByRole("button", { name: "Individual leaderboard", exact: true })
+      .getByRole("button", { name: "Beatmap player scores", exact: true })
       .click();
     await expect(page.locator(".event-table tbody tr")).not.toHaveCount(0);
     for (const locale of ["zh-Hans", "zh-Hant"]) {
@@ -565,7 +565,7 @@ test.describe("historical statistics review and public exploration", () => {
     await context.addCookies([
       { name: "oclr-locale", value: "en", domain: "127.0.0.1", path: "/" },
     ]);
-    await page.goto("/tournaments/s7/statistics");
+    await page.goto("/tournaments/s7/statistics#scores");
     await expect(page.locator(".event-table tbody tr")).not.toHaveCount(0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(

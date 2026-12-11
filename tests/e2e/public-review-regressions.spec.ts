@@ -237,7 +237,7 @@ test.describe("PR 191 public data regressions", () => {
     }
     await page.goto("/tournaments/s7/statistics");
     await page
-      .getByRole("button", { name: "Mappool statistics", exact: true })
+      .getByRole("button", { name: "Mappool scores", exact: true })
       .click();
     const rows = page.locator(".event-table tbody tr");
     await expect(rows).toHaveCount(3);
@@ -258,7 +258,7 @@ test.describe("PR 191 public data regressions", () => {
     await expect(rows).toHaveCount(1);
     await expect(rows).toContainText("Synthetic second-round map");
     await maps.selectOption("");
-    for (const view of ["Team placements", "Solo placements"]) {
+    for (const view of ["Team placements", "Player placements"]) {
       await page.getByRole("button", { name: view, exact: true }).click();
       await expect(
         page.getByRole("button", {

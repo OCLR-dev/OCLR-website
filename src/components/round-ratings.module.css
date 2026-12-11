@@ -83,6 +83,15 @@
   font-size: var(--text-label);
 }
 
+.equivalentNote {
+  margin: 0;
+  padding: 0.2rem 0 1.1rem;
+  color: var(--site-muted);
+  font-size: var(--text-support);
+  line-height: 1.5;
+  text-align: start;
+}
+
 .titleGroup {
   display: flex;
   flex-wrap: wrap;
@@ -91,7 +100,10 @@
   min-width: 0;
 }
 
-.titleGroup h2 {
+/* Outrank the page-level `.event-statistics h2` spacing so the title and the
+   badge/coverage on its right share one row. */
+.section .titleGroup h2,
+.roundSection .titleGroup h2 {
   margin: 0;
   font-size: 1.04rem;
   font-weight: 800;

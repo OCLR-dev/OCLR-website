@@ -96,7 +96,7 @@ test.describe("historical page notes", () => {
           published: snapshot,
           publishedAt: new Date("2026-10-23T00:00:00Z"),
         });
-      await page.goto(`/tournaments/${slug}/statistics`);
+      await page.goto(`/tournaments/${slug}/statistics#scores`);
       await expect(page.locator(".event-table tbody tr")).toHaveCount(4);
       await afterContent(page, ".event-table-scroll");
       const notes = page.getByRole("region", { name: "Notes", exact: true });
@@ -125,7 +125,7 @@ test.describe("historical page notes", () => {
         .selectOption("alpha");
       await expect(notes).toContainText("Known accuracy 4 / 4");
       await page
-        .getByRole("button", { name: "Mappool statistics", exact: true })
+        .getByRole("button", { name: "Mappool scores", exact: true })
         .click();
       await expect(notes).toContainText("Bans use published schedule records");
       await expect(notes).toContainText("Rates require known mappools");

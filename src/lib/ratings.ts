@@ -210,59 +210,50 @@ async function databasePublicRoundRatings(
         );
       return [...new Set(fixtures.map((f) => f.roundId))].flatMap((roundId) => {
         const round = fixtures.filter((f) => f.roundId === roundId);
-        const scopes = [
-          { key: "", name: "", teamIds: null as string[] | null },
-          ...competition.groups.map((g) => ({
-            key: g.key,
-            name: g.name,
-            teamIds: g.rows.map((r) => r.team.id),
-          })),
-        ];
-        return scopes
-          .filter((scope) => !scope.key || round[0].stage === "group")
-          .flatMap((scope) => {
-            const selected = round.filter(
-              (f) =>
-                !scope.teamIds ||
-                (scope.teamIds.includes(f.home.team?.id ?? "") &&
-                  scope.teamIds.includes(f.away.team?.id ?? "")),
-            );
-            if (!selected.length) return [];
-            const available = selected.filter((f) => f.result);
-            const ids = new Set(available.map((f) => f.id));
-            const source = games.filter((g) => ids.has(g.fixtureId));
-            const withheld = source.some((g) =>
-              g.scores.some((s) => !identities.has(s.userId)),
-            );
-            const report = ratingSnapshot(withheld ? [] : source, identities);
-            const complete =
-              available.length === selected.length &&
-              !report.issues.length &&
-              !withheld &&
-              available.every((f) =>
-                source.some((g) => g.fixtureId === f.id),
-              ) &&
-              allFixtures
-                .filter((f) => f.roundId === roundId)
-                .every((f) => round.some((p) => p.id === f.id));
-            return [
-              {
-                roundId,
-                roundName: round[0].roundName,
-                stage: round[0].stage,
-                groupKey: scope.key,
-                groupName: scope.name,
-                publishedFixtures: selected.length,
-                ratedFixtures: withheld
-                  ? 0
-                  : available.filter((f) =>
-                      source.some((g) => g.fixtureId === f.id),
-                    ).length,
-                complete,
-                report,
-              },
-            ];
-          });
+        // A mappool is the rating scope: groups that share a pool are rated
+        // together, and one round may publish more than one pool.
+        const scopes = [...Map.groupBy(round, (f) => f.pool?.id ?? "")].map(
+          ([key, selected]) => ({
+            key,
+            name: selected[0].pool?.name ?? "",
+            selected,
+          }),
+        );
+        return scopes.map((scope) => {
+          const selected = scope.selected;
+          const available = selected.filter((f) => f.result);
+          const ids = new Set(available.map((f) => f.id));
+          const source = games.filter((g) => ids.has(g.fixtureId));
+          const withheld = source.some((g) =>
+            g.scores.some((s) => !identities.has(s.userId)),
+          );
+          const report = ratingSnapshot(withheld ? [] : source, identities);
+          const complete =
+            available.length === selected.length &&
+            !report.issues.length &&
+            !withheld &&
+            available.every((f) =>
+              source.some((g) => g.fixtureId === f.id),
+            ) &&
+            allFixtures
+              .filter((f) => f.roundId === roundId)
+              .every((f) => round.some((p) => p.id === f.id));
+          return {
+            roundId,
+            roundName: round[0].roundName,
+            stage: round[0].stage,
+            groupKey: scope.key,
+            groupName: scope.name,
+            publishedFixtures: selected.length,
+            ratedFixtures: withheld
+              ? 0
+              : available.filter((f) =>
+                  source.some((g) => g.fixtureId === f.id),
+                ).length,
+            complete,
+            report,
+          };
+        });
       });
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },

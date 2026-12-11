@@ -886,11 +886,11 @@ export function AwardManager({ initial }: { initial: Data }) {
         </form>
       </details>
 
-      {/* 4. Collapsible Round YumuRating Reference Drawer */}
+      {/* 4. Collapsible Round MRA Reference Drawer */}
       {data.roundRatings.length > 0 && (
         <details className={`panel ${styles.roundRatingsPanel}`}>
           <summary className={styles.configSummary}>
-            <span>{tr("Round YumuRating")}</span>
+            <span>{tr("Round MRA")}</span>
             <span className={styles.configSummaryMeta}>
               <span
                 className={styles.summaryBadge}

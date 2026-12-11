@@ -26,9 +26,9 @@ test.describe("round ratings and MRA awards", () => {
     await context.addCookies([await seedSession(admin)]);
     await seedSession(193002);
     await seedAwardReview(admin, 193002, 193100);
-    await page.goto("/tournaments/test-cup/statistics#yumu-rating-series");
+    await page.goto("/tournaments/test-cup/statistics#rating");
     const round = page.getByRole("region", {
-      name: "Round YumuRating",
+      name: "Round MRA",
       exact: true,
     });
     await expect(round.getByRole("table")).toBeVisible();

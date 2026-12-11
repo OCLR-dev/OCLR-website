@@ -190,7 +190,7 @@ describe("AwardManager redesigned UI", () => {
     const reviewIdx = html.indexOf("Winner preview");
     const tableIdx = html.indexOf("award-table");
     const configIdx = html.indexOf("Weeks and player Tiers");
-    const roundRatingsIdx = html.indexOf("Round YumuRating");
+    const roundRatingsIdx = html.indexOf("Round MRA");
     const policyIdx = html.indexOf("Award policy and calculation");
     expect(reviewIdx).toBeGreaterThan(-1);
     expect(tableIdx).toBeGreaterThan(reviewIdx);
@@ -242,6 +242,6 @@ describe("AwardManager redesigned UI", () => {
     const html = render(empty);
     expect(html).toContain("Configure award weeks before reviewing results.");
     expect(html).toContain("All clear");
-    expect(html).not.toContain("Round YumuRating");
+    expect(html).not.toContain("Round MRA");
   });
 });
