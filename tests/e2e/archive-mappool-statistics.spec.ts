@@ -88,7 +88,7 @@ test("pool denominators, ban-only maps, sorting and team filters", async ({
     ]);
     await page.goto("/tournaments/s7/statistics");
     await page
-      .getByRole("button", { name: "Mappool statistics", exact: true })
+      .getByRole("button", { name: "Mappool scores", exact: true })
       .click();
     await expect(page.locator(".event-table tbody tr")).toHaveCount(6);
     const map = (slot: string, mapId: number) =>

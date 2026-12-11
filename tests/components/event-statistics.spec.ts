@@ -4,7 +4,7 @@ test("Series keeps the full ranking when filtering a team or searching by UID", 
 }) => {
   await page.goto("/event-statistics");
   await page
-    .getByRole("button", { name: "YumuRating Series", exact: true })
+    .getByRole("button", { name: "MRA Series", exact: true })
     .click();
   const rows = page.locator("tbody tr");
   await expect(rows).toHaveCount(2);
@@ -24,6 +24,9 @@ test("all six statistics views preserve identity and same-name team filters", as
   page,
 }) => {
   await page.goto("/event-statistics");
+  await page
+    .getByRole("button", { name: "Player scores", exact: true })
+    .click();
   const rows = page.locator("tbody tr");
   const player = (id: number) =>
     rows.filter({
@@ -42,19 +45,19 @@ test("all six statistics views preserve identity and same-name team filters", as
     page.getByText("Players with data").locator("..").locator("strong"),
   ).toHaveText("2");
   await page
-    .getByRole("button", { name: "Mappool statistics", exact: true })
+    .getByRole("button", { name: "Mappool scores", exact: true })
     .click();
   await expect(rows).toHaveCount(1);
   await expect(player(11)).toHaveCount(1);
   await expect(rows.locator("td").nth(10)).toHaveText("100"); // best team; never 150
   await page
-    .getByRole("button", { name: "Individual leaderboard", exact: true })
+    .getByRole("button", { name: "Beatmap player scores", exact: true })
     .click();
   await expect(rows).toHaveCount(3);
   await expect(player(11)).toHaveCount(2);
   await expect(player(22)).toHaveCount(1);
   await page
-    .getByRole("button", { name: "Team leaderboard", exact: true })
+    .getByRole("button", { name: "Beatmap team scores", exact: true })
     .click();
   await expect(player(22).locator("td").nth(7)).toHaveText("50");
   await page
@@ -62,7 +65,7 @@ test("all six statistics views preserve identity and same-name team filters", as
     .click();
   await expect(rows).toHaveCount(2);
   await page
-    .getByRole("button", { name: "Solo placements", exact: true })
+    .getByRole("button", { name: "Player placements", exact: true })
     .click();
   await expect(rows).toHaveCount(2);
   await page
@@ -72,14 +75,14 @@ test("all six statistics views preserve identity and same-name team filters", as
   await expect(player(22)).toContainText("50");
   await expect(rows.locator("td").nth(2)).toHaveText("2"); // full comparison population
   await page
-    .getByRole("button", { name: "Performance scores", exact: true })
+    .getByRole("button", { name: "Player scores", exact: true })
     .click();
   await expect(rows).toHaveCount(1);
   await expect(player(22)).toContainText("50");
   // Filtering out the winner must not award another team an MVP.
   await expect(player(22).locator("td").nth(mvpColumn)).toHaveText("0");
   await page
-    .getByRole("button", { name: "Mappool statistics", exact: true })
+    .getByRole("button", { name: "Mappool scores", exact: true })
     .click();
   await expect(player(22)).toHaveCount(1);
   await expect(rows.locator("td").nth(10)).toHaveText("50");
@@ -90,7 +93,7 @@ test("statistics search matches displayed numbers and raw values", async ({
 }) => {
   await page.goto("/event-statistics");
   await page
-    .getByRole("button", { name: "Individual leaderboard", exact: true })
+    .getByRole("button", { name: "Beatmap player scores", exact: true })
     .click();
   const rows = page.locator("tbody tr");
   const search = page.getByRole("textbox", { name: "Search" });
@@ -109,7 +112,7 @@ test("statistics search matches displayed numbers and raw values", async ({
   await search.fill("   ");
   await expect(rows).toHaveCount(3);
   await page
-    .getByRole("button", { name: "Mappool statistics", exact: true })
+    .getByRole("button", { name: "Mappool scores", exact: true })
     .click();
   await search.fill("1,001");
   await expect(rows).toHaveCount(0);
@@ -178,7 +181,7 @@ test("placement ranks and scores keep their units when the map title contains ra
   await expect(
     rows.first().getByRole("cell", { name: "100%", exact: true }),
   ).toBeVisible();
-  for (const view of ["Solo placements", "Team placements"]) {
+  for (const view of ["Player placements", "Team placements"]) {
     await page.getByRole("button", { name: view, exact: true }).click();
     await expect(
       page.getByRole("columnheader", {

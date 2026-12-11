@@ -21,6 +21,7 @@ function RoundRatingSections({
   teams,
   covers,
   pp,
+  equivalent = false,
 }: {
   data: RoundRatingData;
   slug: string;
@@ -28,6 +29,8 @@ function RoundRatingSections({
   teams?: Record<string, Record<number, string>>;
   covers?: Record<number, string | null>;
   pp?: Record<number, number | null>;
+  /** Replace the table with a note when the only pool matches the overall table. */
+  equivalent?: boolean;
 }) {
   const tr = useAppTranslations();
   return (
@@ -73,11 +76,11 @@ function RoundRatingSections({
           <section
             key={key}
             className={styles.roundSection}
-            aria-label={tr("Round YumuRating")}
+            aria-label={tr("Round MRA")}
           >
             <header className={styles.flatHeader}>
               <div className={styles.titleGroup}>
-                <h2>{tr("Round YumuRating")}</h2>
+                <h2>{tr("Round MRA")}</h2>
                 <span className={styles.roundChip}>{scope.roundName}</span>
               </div>
               <div
@@ -105,22 +108,32 @@ function RoundRatingSections({
             <p className={styles.subtitle}>
               {stageName} · {scope.groupName || tr("All groups")} · {coverage}
             </p>
-            <div
-              className={cardStyles.team}
-              style={{ "--side-color": "var(--site-accent)" } as CSSProperties}
-            >
-              <PlayerRatings
-                report={scope.report}
-                slug={slug}
-                inRound
-                compact
-                performances={standout}
-                extras={{ team, appearances }}
-                playerPp={pp}
-                playerCovers={covers}
-                minWidth="54rem"
-              />
-            </div>
+            {equivalent ? (
+              <p className={styles.equivalentNote}>
+                {tr(
+                  "The current MRA matches the overall table, so no separate breakdown is shown.",
+                )}
+              </p>
+            ) : (
+              <div
+                className={cardStyles.team}
+                style={
+                  { "--side-color": "var(--site-accent)" } as CSSProperties
+                }
+              >
+                <PlayerRatings
+                  report={scope.report}
+                  slug={slug}
+                  inRound
+                  compact
+                  performances={standout}
+                  extras={{ team, appearances }}
+                  playerPp={pp}
+                  playerCovers={covers}
+                  minWidth="54rem"
+                />
+              </div>
+            )}
           </section>
         );
       })}
@@ -148,6 +161,9 @@ export function RoundRatings({
   const tr = useAppTranslations();
   const [selected, setSelected] = useState("");
   if (!data.length) return null;
+  // With a single published pool, per-pool ratings cannot differ from the
+  // overall series table. Rounds without a pool still show their own table.
+  const equivalent = flat && data.length === 1 && !!data[0].groupKey;
   if (flat)
     return (
       <RoundRatingSections
@@ -157,6 +173,7 @@ export function RoundRatings({
         teams={teams}
         covers={covers}
         pp={pp}
+        equivalent={equivalent}
       />
     );
 
@@ -177,11 +194,11 @@ export function RoundRatings({
   return (
     <section
       className={`panel ${styles.section}`}
-      aria-label={tr("Round YumuRating")}
+      aria-label={tr("Round MRA")}
     >
       <div className={styles.header}>
         <div className={styles.titleGroup}>
-          <h2>{tr("Round YumuRating")}</h2>
+          <h2>{tr("Round MRA")}</h2>
           <span className={styles.roundChip}>
             {stageName} · {current.roundName}
           </span>

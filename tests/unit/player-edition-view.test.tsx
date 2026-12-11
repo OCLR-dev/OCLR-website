@@ -62,7 +62,7 @@ function renderProfile(
 }
 
 describe("PlayerEditionView", () => {
-  it("omits the Round YumuRating section and leaves no placeholder on single-season profiles", () => {
+  it("omits the Round MRA section and leaves no placeholder on single-season profiles", () => {
     const html = renderProfile("s11", [edition]);
 
     expect(html).toContain("Synthetic player");
@@ -73,7 +73,7 @@ describe("PlayerEditionView", () => {
     expect(html).toMatch(
       /temporarily unavailable\.<\/p><section[^>]*aria-labelledby="player-timeline"/,
     );
-    expect(html).not.toContain("Round YumuRating");
+    expect(html).not.toContain("Round MRA");
     expect(html).not.toContain("Rating coverage");
   });
 

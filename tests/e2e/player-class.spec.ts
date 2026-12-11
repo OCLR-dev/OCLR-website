@@ -82,7 +82,7 @@ test.describe("scoped player evaluation", () => {
     );
     expect(playerPage?.status()).toBe(200);
     await expect(
-      page.getByRole("region", { name: "Round YumuRating", exact: true }),
+      page.getByRole("region", { name: "Round MRA", exact: true }),
     ).toHaveCount(0);
   });
 });

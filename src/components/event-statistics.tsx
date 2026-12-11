@@ -47,19 +47,29 @@ type EventStatisticsCoverage = Pick<
   "slug" | "fixtures" | "poolFixtures" | "stages" | "teams"
 >;
 const views = [
-  { id: "performance", label: "Performance scores", sort: "Average score" },
-  { id: "mappools", label: "Mappool statistics", sort: "Map" },
+  { id: "scores", label: "Player scores", sort: "Average score" },
+  { id: "mappools", label: "Mappool scores", sort: "Map" },
   {
-    id: "individual-leaderboard",
-    label: "Individual leaderboard",
+    id: "beatmap-player",
+    label: "Beatmap player scores",
     sort: "Score",
   },
-  { id: "team-leaderboard", label: "Team leaderboard", sort: "Team score" },
+  {
+    id: "beatmap-team",
+    label: "Beatmap team scores",
+    sort: "Team score",
+  },
   { id: "team-placements", label: "Team placements", sort: "Average score" },
-  { id: "solo-placements", label: "Solo placements", sort: "Average score" },
-  { id: "yumu-rating-series", label: "YumuRating Series", sort: "MRA" },
+  { id: "player-placements", label: "Player placements", sort: "Average score" },
+  { id: "rating", label: "MRA Series", sort: "MRA" },
 ];
 const SERIES_VIEW = views.length - 1;
+// The rating leaderboard is shown first; the view indices stay stable for the
+// table logic below.
+const tabOrder = [
+  SERIES_VIEW,
+  ...views.map((_, index) => index).filter((index) => index !== SERIES_VIEW),
+];
 const percentageColumns = new Set([
   "Accuracy",
   "Average accuracy",
@@ -89,8 +99,7 @@ export function EventStatistics({
   const tr = useAppTranslations();
   const fragment = useUrlFragment();
   const selected = views.findIndex(({ id }) => fragment === `#${id}`);
-  const view =
-    selected >= 0 ? selected : !scores.length && series ? SERIES_VIEW : 0;
+  const view = selected >= 0 ? selected : series ? SERIES_VIEW : 0;
   const [previousView, setPreviousView] = useState(view);
   const [round, setRound] = useState(""),
     [team, setTeam] = useState(""),
@@ -690,16 +699,19 @@ export function EventStatistics({
 
       <div className={styles.commandCard}>
         <div className={`event-tabs ${styles.tabsRow}`}>
-          {views.map(({ id, label }, i) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === i}
-              onClick={() => selectFragment(`#${id}`)}
-            >
-              {tr(label)}
-            </button>
-          ))}
+          {tabOrder.map((index) => {
+            const { id, label } = views[index];
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === index}
+                onClick={() => selectFragment(`#${id}`)}
+              >
+                {tr(label)}
+              </button>
+            );
+          })}
         </div>
 
         <div className={`event-tools ${styles.filtersRow}`}>

@@ -183,7 +183,7 @@ test.describe("confirmed historical player exchange", () => {
     ]);
     const guestPage = await guest.newPage();
     await guestPage.goto(
-      new URL("/tournaments/s6/statistics", page.url()).href,
+      new URL("/tournaments/s6/statistics#scores", page.url()).href,
     );
     await expect(
       guestPage.locator(".statistics-summary strong").first(),

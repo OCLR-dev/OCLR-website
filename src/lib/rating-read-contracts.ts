@@ -169,6 +169,7 @@ export const ratingReadContracts = {
         z.literal("knockout"),
         z.literal("exhibition"),
       ]),
+      /** Published mappool ID for public round ratings; empty when no pool is assigned. */
       groupKey: z.string(),
       groupName: z.string(),
       publishedFixtures: z.number(),

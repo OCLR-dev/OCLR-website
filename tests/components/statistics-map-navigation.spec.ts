@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const view of ["Performance scores", "Mappool statistics"]) {
+for (const view of ["Player scores", "Mappool scores"]) {
   test(`round changes keep only compatible maps in ${view}`, async ({
     page,
   }) => {
@@ -26,23 +26,23 @@ for (const view of ["Performance scores", "Mappool statistics"]) {
 
     await round.selectOption("Final");
     const unplayed = map.getByRole("option", { name: "Final · HD1 · 1002" });
-    await expect(unplayed).toHaveCount(view === "Mappool statistics" ? 1 : 0);
+    await expect(unplayed).toHaveCount(view === "Mappool scores" ? 1 : 0);
   });
 }
 
 for (const view of [
-  "Performance scores",
-  "Individual leaderboard",
-  "Team leaderboard",
+  "Player scores",
+  "Beatmap player scores",
+  "Beatmap team scores",
   "Team placements",
-  "Solo placements",
+  "Player placements",
 ]) {
   test(`unplayed map does not leave a hidden filter in ${view}`, async ({
     page,
   }) => {
     await page.goto("/event-statistics?unplayed");
     await page
-      .getByRole("button", { name: "Mappool statistics", exact: true })
+      .getByRole("button", { name: "Mappool scores", exact: true })
       .click();
     const map = page.getByRole("combobox", { name: "Map", exact: true });
     await map.selectOption(JSON.stringify(["Final", "HD1", 1002]));
@@ -51,7 +51,7 @@ for (const view of [
     await page.getByRole("button", { name: view, exact: true }).click();
     await expect(map).toHaveValue("");
     await expect(page.locator("tbody tr")).toHaveCount(
-      view === "Individual leaderboard" || view === "Team leaderboard" ? 3 : 2,
+      view === "Beatmap player scores" || view === "Beatmap team scores" ? 3 : 2,
     );
   });
 }
@@ -61,7 +61,7 @@ test("played map and team filters survive statistics view changes", async ({
 }) => {
   await page.goto("/event-statistics?unplayed");
   await page
-    .getByRole("button", { name: "Mappool statistics", exact: true })
+    .getByRole("button", { name: "Mappool scores", exact: true })
     .click();
   const map = page.getByRole("combobox", { name: "Map", exact: true });
   const key = JSON.stringify(["Final", "NM1", 1001]);
@@ -70,7 +70,7 @@ test("played map and team filters survive statistics view changes", async ({
     .getByRole("combobox", { name: "Team", exact: true })
     .selectOption("Y");
   await page
-    .getByRole("button", { name: "Individual leaderboard", exact: true })
+    .getByRole("button", { name: "Beatmap player scores", exact: true })
     .click();
   await expect(map).toHaveValue(key);
   await expect(page.locator("tbody tr")).toHaveCount(1);
@@ -84,7 +84,7 @@ test("a map filter falls back to a visible sort and lets the user reverse it", a
 }) => {
   await page.goto("/event-statistics?two-played-maps");
   await page
-    .getByRole("button", { name: "Solo placements", exact: true })
+    .getByRole("button", { name: "Player placements", exact: true })
     .click();
   const previous = page.getByRole("columnheader", {
     name: /Final · NM1 · 1001 Score/,

@@ -1,4 +1,4 @@
-/* Statistics workspace & YumuRating Series visual system */
+/* Statistics workspace & MRA Series visual system */
 .statistics {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
