@@ -25,7 +25,11 @@ export async function fetchSipRating(osuId: number, token: string) {
     if (response.status === 404) return { kind: "not-found" } as const;
     if (response.status === 401 || response.status === 403)
       return { kind: "unauthorized" } as const;
-    if (response.status === 429) return { kind: "rate-limited" } as const;
+    if (response.status === 429)
+      return {
+        kind: "rate-limited",
+        retryAfter: response.headers.get("retry-after"),
+      } as const;
     throw new Error("Skill Issue rating request failed.");
   }
 

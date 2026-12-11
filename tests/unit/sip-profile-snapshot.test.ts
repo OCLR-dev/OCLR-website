@@ -55,7 +55,6 @@ it.each([
 it.each([
   [403, "unauthorized"],
   [404, "not-found"],
-  [429, "rate-limited"],
 ] as const)(
   "distinguishes HTTP %i from a successful unrated player",
   async (status, kind) => {
@@ -66,6 +65,23 @@ it.each([
     expect(await read()).toEqual({ kind });
   },
 );
+
+it("passes the provider's cooldown advice to the worker", async () => {
+  const retryAfter = "Wed, 15 Oct 2025 12:00:00 GMT";
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response(null, {
+        status: 429,
+        headers: { "Retry-After": retryAfter },
+      }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", fetch);
+
+  expect(await read()).toEqual({ kind: "rate-limited", retryAfter });
+  expect(await read()).toEqual({ kind: "rate-limited", retryAfter: null });
+});
 
 it("sets a deadline and does not convert a timeout to a missing rating", async () => {
   const timeout = vi.spyOn(AbortSignal, "timeout");

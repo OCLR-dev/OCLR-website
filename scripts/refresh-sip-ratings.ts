@@ -17,7 +17,11 @@ try {
     assertArchiveOperatorEnvironment();
     const result = await refreshSipRatings(args[0] === "--apply");
     console.log(JSON.stringify(result));
-    if (result.failed || (result.stopped && result.stopped !== "busy"))
+    if (
+      result.failed ||
+      result.stopped === "unauthorized" ||
+      result.stopped === "rate-limited"
+    )
       process.exitCode = 1;
   }
 } catch {

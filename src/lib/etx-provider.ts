@@ -33,7 +33,9 @@ const payloadSchema = z.object({
 
 export async function fetchEtxRating(
   osuId: number,
-): Promise<EtxRating | "throttled" | null> {
+): Promise<
+  EtxRating | { kind: "throttled"; retryAfter: string | null } | null
+> {
   if (!Number.isSafeInteger(osuId) || osuId <= 0)
     throw new Error("Invalid osu! UID");
   const url = new URL(
@@ -55,7 +57,11 @@ export async function fetchEtxRating(
       if (missing) return null;
     } else {
       void response.body?.cancel().catch(() => {});
-      if (response.status === 429) return "throttled";
+      if (response.status === 429)
+        return {
+          kind: "throttled",
+          retryAfter: response.headers.get("retry-after"),
+        };
     }
     throw new Error("ETX rating request failed");
   }

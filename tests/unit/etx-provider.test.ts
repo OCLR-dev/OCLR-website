@@ -86,14 +86,19 @@ it("distinguishes the documented missing rating and rate limit from transient fa
         status: 404,
       }),
     )
-    .mockResolvedValueOnce(new Response(null, { status: 429 }))
+    .mockResolvedValueOnce(
+      new Response(null, { status: 429, headers: { "Retry-After": "1200" } }),
+    )
     .mockResolvedValueOnce(new Response("Unknown route", { status: 404 }))
     .mockResolvedValueOnce(new Response(null, { status: 500 }))
     .mockResolvedValueOnce(new Response("malformed JSON"))
     .mockRejectedValueOnce(new DOMException("Timed out", "TimeoutError"));
   vi.stubGlobal("fetch", request);
   await expect(fetchEtxRating(42)).resolves.toBeNull();
-  await expect(fetchEtxRating(42)).resolves.toBe("throttled");
+  await expect(fetchEtxRating(42)).resolves.toEqual({
+    kind: "throttled",
+    retryAfter: "1200",
+  });
   for (let failure = 0; failure < 4; failure++)
     await expect(fetchEtxRating(42)).rejects.toThrow();
   await expect(fetchEtxRating(0)).rejects.toThrow();

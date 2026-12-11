@@ -163,6 +163,8 @@ export const otrRatingCache = pgTable("otr_rating_cache", {
   osuId: bigint("osu_id", { mode: "number" }).primaryKey(),
   rating: jsonb("rating").$type<import("@/lib/otr-rating-cache").OtrRating>(),
   retryAt: timestamp("retry_at", { withTimezone: true }).notNull(),
+  attemptedOn: date("attempted_on"),
+  notFoundAt: timestamp("not_found_at", { withTimezone: true }),
 });
 export const etxRatingCache = pgTable("etx_rating_cache", {
   osuId: bigint("osu_id", { mode: "number" }).primaryKey(),
@@ -179,7 +181,21 @@ export const sipRatingCache = pgTable("sip_rating_cache", {
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
   // Negative-cache a 404 without advancing the time of a verified snapshot.
   notFoundAt: timestamp("not_found_at", { withTimezone: true }),
+  attemptedOn: date("attempted_on"),
 });
+export const ratingRefreshCooldowns = pgTable(
+  "rating_refresh_cooldowns",
+  {
+    provider: text("provider").$type<"etx" | "sip" | "otr">().primaryKey(),
+    resumeAt: timestamp("resume_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    check(
+      "rating_refresh_cooldowns_provider",
+      sql`${t.provider} IN ('etx', 'sip', 'otr')`,
+    ),
+  ],
+);
 // Best-score (BP) projection used to estimate pp for accounts osu! reports
 // without a current ranking. Historical archive players have no users row, so
 // this table intentionally has no OAuth identity foreign key.

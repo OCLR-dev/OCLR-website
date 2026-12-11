@@ -12,7 +12,10 @@ const playerStats = z.object({
 });
 
 export class OtrRequestError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly retryAfter: string | null = null,
+  ) {
     super("o!TR rating request failed");
   }
 }
@@ -31,8 +34,14 @@ export async function fetchOtrRating(
     redirect: "error",
     signal: AbortSignal.timeout(2000),
   });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new OtrRequestError(response.status);
+  if (!response.ok) {
+    void response.body?.cancel().catch(() => {});
+    if (response.status === 404) return null;
+    throw new OtrRequestError(
+      response.status,
+      response.headers.get("Retry-After"),
+    );
+  }
 
   const stats = playerStats.parse(await response.json());
   if (stats.playerInfo.osuId !== osuId)

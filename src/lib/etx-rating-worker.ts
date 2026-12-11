@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { db, getPool, readOnlyData } from "@/db";
 import { etxRatingCache } from "@/db/schema";
@@ -7,15 +7,18 @@ import { fetchEtxRating } from "./etx-provider";
 import { importedRatingsEdition } from "./player-rating-import-contract";
 import { publicPlayerFilters, publicPlayersForEditions } from "./players";
 import { historicalDirectoryPlayerIds } from "./public-player-ids";
+import {
+  pauseRatingRefresh,
+  ratingRefreshCooldown,
+} from "./rating-refresh-cooldown";
+import {
+  planRatingRefresh,
+  ratingRefreshDay,
+  ratingRefreshFailureLimit,
+} from "./rating-refresh-policy";
 import { readTournament } from "./tournament-reads";
 
 const requestIntervalMs = 1000;
-const taipeiDate = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Taipei",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
 
 export async function refreshEtxRatings() {
   const client = await getPool().connect();
@@ -25,6 +28,10 @@ export async function refreshEtxRatings() {
       "SELECT pg_try_advisory_lock(1329810514, 1176704) AS locked",
     );
     if (!rows[0].locked) return { state: "busy" } as const;
+
+    const database = drizzle(client);
+    const cooldown = await ratingRefreshCooldown(database, "etx");
+    if (cooldown) return { state: "cooldown", retryAt: cooldown } as const;
 
     const directory = await readOnlyData(async () => {
       const tournament = await readTournament(
@@ -48,44 +55,40 @@ export async function refreshEtxRatings() {
     });
     if (!directory) return { state: "unavailable" } as const;
 
-    const database = drizzle(client);
-    const attemptedOn = taipeiDate.format(new Date());
     const { current, historicalIds } = directory;
-    const attempts = new Map(
-      (
-        await database
-          .select({
-            osuId: etxRatingCache.osuId,
-            day: etxRatingCache.attemptedOn,
-          })
-          .from(etxRatingCache)
-          .where(
-            inArray(etxRatingCache.osuId, [
-              ...new Set([...current, ...historicalIds]),
-            ]),
-          )
-      ).map(({ osuId, day }) => [osuId, day]),
-    );
-    const historical = historicalIds.filter((id) => !current.has(id));
-    // Rotate the archived list so an interrupted refresh can reach old misses.
-    historical.sort((a, b) =>
-      (attempts.get(a) ?? "").localeCompare(attempts.get(b) ?? ""),
-    );
-    const ids = [...current, ...historical];
+    const observations = await database
+      .select({
+        osuId: etxRatingCache.osuId,
+        attemptedOn: etxRatingCache.attemptedOn,
+        checkedAt: etxRatingCache.fetchedAt,
+        missing: sql<boolean>`${etxRatingCache.fetchedAt} IS NOT NULL AND ${etxRatingCache.rating} IS NULL`,
+      })
+      .from(etxRatingCache)
+      .where(
+        inArray(etxRatingCache.osuId, [
+          ...new Set([...current, ...historicalIds]),
+        ]),
+      );
+    const now = new Date();
+    const { ids, skipped } = planRatingRefresh({
+      currentIds: current,
+      historicalIds,
+      observations,
+      now,
+    });
     const result = {
-      state: "complete" as "complete" | "throttled",
+      state: "complete" as const,
       updated: 0,
       missing: 0,
       failed: 0,
-      skipped: 0,
+      skipped,
     };
+    const attemptedOn = ratingRefreshDay(now);
+    let consecutiveFailures = 0;
     for (const osuId of ids) {
-      if ((attempts.get(osuId) ?? "") >= attemptedOn) {
-        result.skipped++;
-        continue;
-      }
       // Pace even the first call so a new worker cannot burst after a restart.
       await setTimeout(requestIntervalMs);
+      if (ratingRefreshDay() !== attemptedOn) break;
       await database
         .insert(etxRatingCache)
         .values({ osuId, attemptedOn })
@@ -100,13 +103,24 @@ export async function refreshEtxRatings() {
       } catch {
         // Keep the last confirmed response when the provider fails.
         result.failed++;
+        consecutiveFailures++;
+        if (consecutiveFailures >= ratingRefreshFailureLimit) {
+          const retryAt = await pauseRatingRefresh(database, "etx", {
+            reason: "unavailable",
+          });
+          return { ...result, state: "provider-unavailable", retryAt } as const;
+        }
         continue;
       }
-      if (rating === "throttled") {
-        result.state = "throttled";
+      if (rating && "kind" in rating) {
         result.failed++;
-        break;
+        const retryAt = await pauseRatingRefresh(database, "etx", {
+          reason: "rate-limited",
+          retryAfter: rating.retryAfter,
+        });
+        return { ...result, state: "throttled", retryAt } as const;
       }
+      consecutiveFailures = 0;
       await database
         .update(etxRatingCache)
         .set({ rating, fetchedAt: new Date() })

@@ -1,6 +1,7 @@
 import { readOnlyData } from "@/db";
 import { getPublicEditions } from "./content";
 import { historicalPlayerDirectorySeason } from "./historical-player-directory";
+import { publicPlayersForEditions } from "./players";
 
 /** IDs released in the official S1–S10 historical player directories. */
 export async function historicalDirectoryPlayerIds() {
@@ -15,13 +16,16 @@ export async function historicalDirectoryPlayerIds() {
     ),
   ].sort((a, b) => a - b);
 }
-import { publicPlayersForEditions } from "./players";
-
 /**
  * Every UID released by the public directory or a published archive. Used by
  * background caches that need the full public population, not one page.
  */
 export async function publicPlayerIds() {
+  const { currentIds, historicalIds } = await publicPlayerIdGroups();
+  return [...currentIds, ...historicalIds].sort((a, b) => a - b);
+}
+
+export async function publicPlayerIdGroups() {
   return readOnlyData(async () => {
     const editions = (await getPublicEditions()).filter(
       (edition) => !edition.slug.startsWith("dev-"),
@@ -30,17 +34,29 @@ export async function publicPlayerIds() {
       { q: "", edition: "", page: 1 },
       editions,
     );
-    const ids = new Set(rows.map((player) => player.osuId));
+    const currentEditions = new Set(
+      editions.filter(({ archive }) => !archive).map(({ slug }) => slug),
+    );
+    const currentIds = new Set<number>();
+    const historicalIds = new Set<number>();
+    for (const { osuId, editionSlug } of rows) {
+      const ids = currentEditions.has(editionSlug) ? currentIds : historicalIds;
+      ids.add(osuId);
+    }
     for (const { archive } of editions) {
-      for (const player of archive?.players ?? []) ids.add(player.osuId);
+      for (const { osuId } of archive?.players ?? []) historicalIds.add(osuId);
       for (const replacement of archive?.rosterReplacements ?? []) {
         for (const player of replacement.people) {
-          if (player.osuId !== null) ids.add(player.osuId);
+          if (player.osuId !== null) historicalIds.add(player.osuId);
         }
       }
     }
-    return [...ids]
-      .filter((id) => Number.isSafeInteger(id) && id > 0)
-      .sort((a, b) => a - b);
+    const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
+    return {
+      currentIds: [...currentIds].filter(validId).sort((a, b) => a - b),
+      historicalIds: [...historicalIds]
+        .filter((id) => validId(id) && !currentIds.has(id))
+        .sort((a, b) => a - b),
+    };
   });
 }

@@ -6,12 +6,29 @@ import { setTimeout as wait } from "node:timers/promises";
 import { eventPreview } from "./event-preview";
 import { importedRatingsEdition as edition } from "./player-rating-import-contract";
 import { historicalDirectoryPlayerIds } from "./public-player-ids";
+import {
+  pauseRatingRefresh,
+  ratingRefreshCooldown,
+} from "./rating-refresh-cooldown";
+import {
+  planRatingRefresh,
+  ratingRefreshDay,
+  ratingRefreshFailureLimit,
+} from "./rating-refresh-policy";
 import { fetchSipRating } from "./sip-provider";
+import type { SipSnapshot } from "./sip-rating-model";
 import { readTournament } from "./tournament-reads";
 
-async function pendingPlayers() {
-  const day = new Date();
-  day.setUTCHours(0, 0, 0, 0);
+function hasSipRating(value: number | null, snapshot: SipSnapshot | null) {
+  return (
+    value !== null ||
+    Boolean(snapshot?.rating) ||
+    Object.keys(snapshot?.modifications ?? {}).length > 0 ||
+    Object.keys(snapshot?.skillsets ?? {}).length > 0
+  );
+}
+
+async function pendingPlayers(now: Date) {
   return readOnlyData(async () => {
     const tournament = await readTournament(edition, db(), true);
     const accepted =
@@ -27,32 +44,39 @@ async function pendingPlayers() {
             )
             .orderBy(asc(registrations.userId))
         : [];
-    const current = new Set(accepted.map(({ osuId }) => osuId));
-    const historical = (await historicalDirectoryPlayerIds()).filter(
-      (id) => !current.has(id),
-    );
-    const ids = [...current, ...historical];
+    const currentIds = accepted.map(({ osuId }) => osuId);
+    const historicalIds = await historicalDirectoryPlayerIds();
+    const ids = [...new Set([...currentIds, ...historicalIds])];
     if (!ids.length) return [];
-    const attempts = new Map(
-      (
-        await db()
-          .select({
-            osuId: sipRatingCache.osuId,
-            fetchedAt: sipRatingCache.fetchedAt,
-            notFoundAt: sipRatingCache.notFoundAt,
-          })
-          .from(sipRatingCache)
-          .where(inArray(sipRatingCache.osuId, ids))
-      ).map(({ osuId, fetchedAt, notFoundAt }) => [
-        osuId,
-        Math.max(fetchedAt.getTime(), notFoundAt?.getTime() ?? 0),
-      ]),
+    const saved = await db()
+      .select({
+        osuId: sipRatingCache.osuId,
+        attemptedOn: sipRatingCache.attemptedOn,
+        fetchedAt: sipRatingCache.fetchedAt,
+        notFoundAt: sipRatingCache.notFoundAt,
+        value: sipRatingCache.value,
+        snapshot: sipRatingCache.snapshot,
+      })
+      .from(sipRatingCache)
+      .where(inArray(sipRatingCache.osuId, ids));
+    const observations = saved.map(
+      ({ osuId, attemptedOn, fetchedAt, notFoundAt, value, snapshot }) => {
+        const rated = hasSipRating(value, snapshot);
+        const lastMissingAt =
+          notFoundAt && notFoundAt >= fetchedAt ? notFoundAt : null;
+        const confirmed = snapshot !== null || rated;
+        const checkedAt = lastMissingAt ?? (confirmed ? fetchedAt : null);
+        return {
+          osuId,
+          // Legacy rows used an observation timestamp for same-day deduplication.
+          attemptedOn: attemptedOn ?? ratingRefreshDay(checkedAt ?? fetchedAt),
+          checkedAt,
+          missing: lastMissingAt !== null || (confirmed && !rated),
+        };
+      },
     );
-    // Give unvisited archive IDs priority when the provider stops a run early.
-    historical.sort((a, b) => (attempts.get(a) ?? 0) - (attempts.get(b) ?? 0));
-    return [...current, ...historical].filter(
-      (id) => (attempts.get(id) ?? 0) < day.getTime(),
-    );
+    return planRatingRefresh({ currentIds, historicalIds, observations, now })
+      .ids;
   });
 }
 
@@ -62,9 +86,16 @@ export async function refreshSipRatings(apply: boolean) {
     updated: 0,
     missing: 0,
     failed: 0,
-    stopped: null as "busy" | "unauthorized" | "rate-limited" | null,
+    stopped: null as
+      | "busy"
+      | "unauthorized"
+      | "rate-limited"
+      | "cooldown"
+      | "unavailable"
+      | null,
   };
-  if (!apply) return { ...summary, pending: (await pendingPlayers()).length };
+  if (!apply)
+    return { ...summary, pending: (await pendingPlayers(new Date())).length };
 
   const token = process.env.SIP_API_TOKEN?.trim();
   if (!token) throw new Error("SIP_API_TOKEN is required.");
@@ -85,40 +116,66 @@ export async function refreshSipRatings(apply: boolean) {
     locked = result.rows[0].locked;
     if (!locked) return { ...summary, stopped: "busy" };
 
-    const pending = await pendingPlayers();
-    summary.pending = pending.length;
     const writer = drizzle(client);
+    const now = new Date();
+    const cooldown = await ratingRefreshCooldown(writer, "sip", now);
+    if (cooldown)
+      return { ...summary, stopped: "cooldown", retryAt: cooldown } as const;
+
+    const pending = await pendingPlayers(now);
+    summary.pending = pending.length;
+    const attemptedOn = ratingRefreshDay(now);
+    let consecutiveFailures = 0;
     for (const osuId of pending) {
       // Also pace the first call so consecutive runs cannot send a burst.
       await wait(1_000);
       if (connectionLost)
         throw new Error("SIP refresh lost its database lock.");
+      const attempt = new Date();
+      if (ratingRefreshDay(attempt) !== attemptedOn) break;
+      await writer
+        .insert(sipRatingCache)
+        .values({ osuId, attemptedOn, fetchedAt: attempt })
+        .onConflictDoUpdate({
+          target: sipRatingCache.osuId,
+          set: { attemptedOn },
+        });
+
       let rating: Awaited<ReturnType<typeof fetchSipRating>>;
       try {
         rating = await fetchSipRating(osuId, token);
       } catch {
         // Keep the last good value on a timeout, invalid response or 5xx.
         summary.failed++;
+        consecutiveFailures++;
+        if (consecutiveFailures >= ratingRefreshFailureLimit) {
+          const retryAt = await pauseRatingRefresh(writer, "sip", {
+            reason: "unavailable",
+          });
+          return { ...summary, stopped: "unavailable", retryAt } as const;
+        }
         continue;
       }
+      consecutiveFailures = 0;
       if (rating.kind === "not-found") {
         const notFoundAt = new Date();
-        // On a cache miss this is a negative-cache row, not a snapshot. On a
-        // hit, keep even a pre-breakdown total and its original fetch time.
+        // Preserve any last verified snapshot and its original fetch time.
         await writer
-          .insert(sipRatingCache)
-          .values({ osuId, fetchedAt: notFoundAt, notFoundAt })
-          .onConflictDoUpdate({
-            target: sipRatingCache.osuId,
-            set: { notFoundAt },
-          });
+          .update(sipRatingCache)
+          .set({ notFoundAt })
+          .where(eq(sipRatingCache.osuId, osuId));
         summary.missing++;
         continue;
       }
-      if (rating.kind !== "rating") {
-        summary.stopped = rating.kind;
-        break;
+      if (rating.kind === "rate-limited") {
+        const retryAt = await pauseRatingRefresh(writer, "sip", {
+          reason: rating.kind,
+          retryAfter: rating.retryAfter,
+        });
+        return { ...summary, stopped: "rate-limited", retryAt } as const;
       }
+      if (rating.kind === "unauthorized")
+        return { ...summary, stopped: "unauthorized" } as const;
       const snapshot = {
         value: rating.value,
         snapshot: rating.snapshot,
@@ -126,15 +183,10 @@ export async function refreshSipRatings(apply: boolean) {
         notFoundAt: null,
       };
       await writer
-        .insert(sipRatingCache)
-        .values({ osuId, ...snapshot })
-        .onConflictDoUpdate({ target: sipRatingCache.osuId, set: snapshot });
-      const { modifications, skillsets } = rating.snapshot;
-      if (
-        rating.value !== null ||
-        Object.keys(modifications ?? {}).length > 0 ||
-        Object.keys(skillsets ?? {}).length > 0
-      ) {
+        .update(sipRatingCache)
+        .set(snapshot)
+        .where(eq(sipRatingCache.osuId, osuId));
+      if (hasSipRating(rating.value, rating.snapshot)) {
         summary.updated++;
       } else {
         summary.missing++;
