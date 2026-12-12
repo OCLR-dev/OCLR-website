@@ -3,7 +3,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { db, getPool, readOnlyData } from "@/db";
 import { etxRatingCache } from "@/db/schema";
-import { fetchEtxRating } from "./etx-provider";
+import { etxRatingTransport, fetchEtxRating } from "./etx-provider";
 import { importedRatingsEdition } from "./player-rating-import-contract";
 import { publicPlayerFilters, publicPlayersForEditions } from "./players";
 import { historicalDirectoryPlayerIds } from "./public-player-ids";
@@ -21,6 +21,8 @@ import { readTournament } from "./tournament-reads";
 const requestIntervalMs = 1000;
 
 export async function refreshEtxRatings() {
+  // Validate the operator's proxy before claiming any player attempts.
+  const send = etxRatingTransport();
   const client = await getPool().connect();
   try {
     // Hold one lock for the provider across manual and scheduled processes.
@@ -99,7 +101,7 @@ export async function refreshEtxRatings() {
 
       let rating;
       try {
-        rating = await fetchEtxRating(osuId);
+        rating = await fetchEtxRating(osuId, send);
       } catch {
         // Keep the last confirmed response when the provider fails.
         result.failed++;

@@ -12,7 +12,7 @@ try {
   }
 } catch {
   console.error(
-    "ETX refresh failed. Check the runtime database and migration.",
+    "ETX refresh failed. Check OCLR_ETX_PROXY_URL, the runtime database and migration.",
   );
   process.exitCode = 1;
 } finally {

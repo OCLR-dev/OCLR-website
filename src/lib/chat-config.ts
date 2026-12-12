@@ -1,4 +1,5 @@
 import { remoteMode } from "./data-source";
+import { isForwardProxyURL } from "./forward-proxy-url";
 
 export function chatConfiguration() {
   const baseURL = process.env.OCLR_CHAT_BASE_URL?.trim();
@@ -16,24 +17,7 @@ export function chatConfiguration() {
   )
     return null;
   const proxyURL = process.env.OCLR_CHAT_PROXY_URL?.trim();
-  if (proxyURL) {
-    const proxy = URL.parse(proxyURL);
-    if (
-      !proxy ||
-      !["http:", "https:"].includes(proxy.protocol) ||
-      proxy.pathname !== "/" ||
-      proxy.search ||
-      proxy.hash
-    )
-      return null;
-    try {
-      // ProxyAgent decodes URL credentials before sending Basic authentication.
-      decodeURIComponent(proxy.username);
-      decodeURIComponent(proxy.password);
-    } catch {
-      return null;
-    }
-  }
+  if (proxyURL && !isForwardProxyURL(proxyURL)) return null;
   return { baseURL, model, apiKey, proxyURL };
 }
 
