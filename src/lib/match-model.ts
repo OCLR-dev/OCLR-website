@@ -1,3 +1,5 @@
+// Reserved for server approval provenance only. Never an osu! account or staff grant.
+export const SYSTEM_RESULT_APPROVER = -1;
 export const OPEN_MATCH_WARNING =
   "The lobby is still open. Review incomplete and extra games explicitly.";
 import { z } from "zod";

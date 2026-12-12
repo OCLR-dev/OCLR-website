@@ -8,7 +8,10 @@ import {
   matchImports,
   matchResults,
   pickemWindows,
+  refereeAutoReviews,
+  refereeEvents,
   refereeMpScores,
+  users,
   resultAuditEvents,
   resultGameClaims,
   resultRevisions,
@@ -27,6 +30,8 @@ import {
 import { slotLabel } from "./mappool-model";
 import {
   reviewedResultSchema,
+  SYSTEM_RESULT_APPROVER,
+  hasMatchClosureEvent,
   type GameDecision,
   type MatchBan,
   type MatchSource,
@@ -39,7 +44,7 @@ import {
   validateScoreSupplements,
 } from "./match-score-supplement";
 import { previewMatch, previewNewMpReview } from "./match-scoring";
-import { checkedStoredMatchSource } from "./match-source";
+import { checkedStoredMatchSource, compareMatchSources } from "./match-source";
 import {
   hasResultCommandReceipt,
   resultRequestHash,
@@ -344,6 +349,7 @@ type ResultRequest = ReturnType<typeof changeMatchResultWrite.request.parse>;
 async function fetchAutoReview(
   review: MatchReview,
   command: Extract<ResultRequest, { action: "auto_approve" }>,
+  trigger?: CompletionTrigger,
 ) {
   const { fixture, result, round } = review.context;
   if (
@@ -374,12 +380,41 @@ async function fetchAutoReview(
       409,
       "The match ID differs from the saved referee room.",
     );
+  if (
+    trigger &&
+    (record.revision !== trigger.revision ||
+      (review.refereeMpId ?? null) !== trigger.room ||
+      (!trigger.room && review.source?.match.id !== matchId))
+  )
+    throw new HttpError(
+      409,
+      "The referee record changed. Refresh and review it again.",
+    );
   const source = await fetchMatchSource(matchId);
+  if (
+    trigger &&
+    (!source.complete ||
+      source.currentGameId !== null ||
+      (!source.match.endTime && !hasMatchClosureEvent(source)))
+  )
+    throw new PendingMatchHistory();
+  // An early import can gain the remaining games and a closure event.
+  // Never silently replace a finished game or a closed snapshot.
+  const prior = review.source;
+  const diff =
+    trigger &&
+    prior &&
+    prior.match.id === matchId &&
+    !prior.match.endTime &&
+    !hasMatchClosureEvent(prior)
+      ? compareMatchSources(prior, source)
+      : null;
+  const appended = diff && !diff.removed.length && !diff.changed.length;
   if (
     source.match.id !== matchId ||
     review.diff ||
     review.sourceError ||
-    (review.source && review.source.fingerprint !== source.fingerprint)
+    (prior && prior.fingerprint !== source.fingerprint && !appended)
   )
     throw new HttpError(
       409,
@@ -527,6 +562,63 @@ async function submitAutoReview(
   return submitted;
 }
 
+export class PendingMatchHistory extends Error {}
+
+type CompletionTrigger = {
+  eventId: string;
+  attempts: number;
+  revision: number;
+  room: number | null;
+};
+
+// The worker can only consume a stored completion event. It accepts neither
+// a user identity nor an arbitrary result command from a caller.
+export async function approveQueuedRefereeResult(
+  eventId: string,
+  attempts: number,
+) {
+  const [saved] = await db()
+    .select({
+      job: refereeAutoReviews,
+      revision: refereeEvents.ordinal,
+      actor: { osuId: users.osuId, username: users.username },
+      slug: fixtures.editionSlug,
+    })
+    .from(refereeAutoReviews)
+    .innerJoin(
+      refereeEvents,
+      and(
+        eq(refereeEvents.id, refereeAutoReviews.eventId),
+        eq(refereeEvents.fixtureId, refereeAutoReviews.fixtureId),
+      ),
+    )
+    .innerJoin(users, eq(users.osuId, refereeEvents.actorId))
+    .innerJoin(fixtures, eq(fixtures.id, refereeAutoReviews.fixtureId))
+    .where(
+      and(
+        eq(refereeAutoReviews.eventId, eventId),
+        eq(refereeAutoReviews.attempts, attempts),
+      ),
+    );
+  if (!saved) return;
+  const { job, actor, slug, revision } = saved;
+  await fixtureForReview(actor, slug, job.fixtureId);
+  await executeResultCommand(
+    actor,
+    slug,
+    job.fixtureId,
+    {
+      action: "auto_approve",
+      confirmed: true,
+      requestKey: eventId,
+      match: String(job.matchId),
+      expectedVersion: job.resultVersion,
+      expectedFixtureVersion: job.fixtureVersion,
+    },
+    { eventId, attempts, revision, room: job.fromBinding ? job.matchId : null },
+  );
+}
+
 export async function resultCommand(
   actor: User,
   slug: string,
@@ -540,8 +632,26 @@ export async function resultCommand(
       400,
       "Confirm a valid result operation, complete review and current versions.",
     );
-  const command = parsed.data;
+  const publicChanged = await executeResultCommand(
+    actor,
+    slug,
+    fixtureId,
+    parsed.data,
+  );
+  return { review: await matchReview(actor, slug, fixtureId), publicChanged };
+}
+
+async function executeResultCommand(
+  actor: User,
+  slug: string,
+  fixtureId: string,
+  command: ResultRequest,
+  trigger?: CompletionTrigger,
+) {
+  const automatic = trigger && command.action === "auto_approve";
+  const approver = automatic ? SYSTEM_RESULT_APPROVER : actor.osuId;
   const capability =
+    automatic ||
     command.action === "submit" ||
     command.action === "submit_referee" ||
     command.action === "submit_score_supplement"
@@ -565,19 +675,17 @@ export async function resultCommand(
   if (command.action === "auto_approve") {
     const review = await matchReview(actor, slug, fixtureId);
     if (
-      await hasResultCommandReceipt(
+      !trigger &&
+      (await hasResultCommandReceipt(
         db(),
         actor,
         fixtureId,
         command.requestKey,
         hash,
-      )
+      ))
     )
-      return {
-        review: await matchReview(actor, slug, fixtureId),
-        publicChanged: false,
-      };
-    autoReview = await fetchAutoReview(review, command);
+      return false;
+    autoReview = await fetchAutoReview(review, command, trigger);
   }
   let publicChanged = discordChanged;
   try {
@@ -598,7 +706,21 @@ export async function resultCommand(
       await assertCapability(actor, capability, slug, tx);
       if (c.action === "approve_publish")
         await assertCapability(actor, "publish_results", slug, tx);
-      if (
+      if (trigger) {
+        // Consume the exact lease in the approval transaction. A correction,
+        // replacement job or lost lease invalidates a late provider response.
+        const [claimed] = await tx
+          .delete(refereeAutoReviews)
+          .where(
+            and(
+              eq(refereeAutoReviews.fixtureId, fixtureId),
+              eq(refereeAutoReviews.eventId, trigger.eventId),
+              eq(refereeAutoReviews.attempts, trigger.attempts),
+            ),
+          )
+          .returning();
+        if (!claimed) return;
+      } else if (
         await hasResultCommandReceipt(tx, actor, fixtureId, c.requestKey, hash)
       )
         return;
@@ -644,6 +766,10 @@ export async function resultCommand(
         state = await submitAutoReview(tx, actor, slug, context, autoReview);
         detail = {
           automatic: true,
+          ...(trigger && {
+            refereeEventId: trigger.eventId,
+            triggeredBy: actor.osuId,
+          }),
           importId: state.latestImportId,
           externalMatchId: autoReview.source.match.id,
           refereeRevision: autoReview.record.revision,
@@ -938,7 +1064,7 @@ export async function resultCommand(
             );
           await tx
             .update(resultRevisions)
-            .set({ approvedAt: new Date(), approvedBy: actor.osuId })
+            .set({ approvedAt: new Date(), approvedBy: approver })
             .where(
               and(
                 eq(resultRevisions.fixtureId, fixtureId),
@@ -964,7 +1090,7 @@ export async function resultCommand(
               await tx.insert(mappoolEvents).values({
                 editionSlug: slug,
                 poolId: pool.id,
-                actorId: actor.osuId,
+                actorId: approver,
                 action: "completed_fixture_lock",
                 before: { pool },
                 after: { pool: locked, fixtureId, revision: c.revision },
@@ -1149,6 +1275,11 @@ export async function resultCommand(
         .select()
         .from(matchResults)
         .where(eq(matchResults.fixtureId, fixtureId));
+      // An explicit first proposal or Admin approval takes over from the worker.
+      if (!trigger && !before.currentRevision && after.currentRevision)
+        await tx
+          .delete(refereeAutoReviews)
+          .where(eq(refereeAutoReviews.fixtureId, fixtureId));
       await queueNextMatches?.();
       if (discordChanged) {
         await queueDiscordResult(
@@ -1161,7 +1292,7 @@ export async function resultCommand(
       }
       await tx.insert(resultAuditEvents).values({
         fixtureId,
-        actorId: actor.osuId,
+        actorId: approver,
         action: `result_${c.action}`,
         reason: "decisionNote" in c ? c.decisionNote : null,
         requestKey: c.requestKey,
@@ -1185,5 +1316,5 @@ export async function resultCommand(
       );
     throw error;
   }
-  return { review: await matchReview(actor, slug, fixtureId), publicChanged };
+  return publicChanged;
 }

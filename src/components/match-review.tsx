@@ -20,6 +20,7 @@ import type { MatchReview } from "@/lib/result-review";
 import {
   hasMatchClosureEvent,
   OPEN_MATCH_WARNING,
+  SYSTEM_RESULT_APPROVER,
   type GameDecision,
   type MatchBan,
 } from "@/lib/match-model";
@@ -2762,13 +2763,15 @@ export function MatchReviewPanel({
                       <p className="small muted">
                         {tr("Submitted by osu! ID ")}
                         {r.createdBy}
-                        {r.approvedBy && (
+                        {r.approvedBy === SYSTEM_RESULT_APPROVER ? (
+                          <> · {tr("Automatically approved by the system")}</>
+                        ) : r.approvedBy ? (
                           <>
                             {" · "}
                             {tr("Approved by osu! ID ")}
                             {r.approvedBy}
                           </>
-                        )}
+                        ) : null}
                       </p>
                       {!!r.proposal?.bans?.length && (
                         <MatchBansSummary

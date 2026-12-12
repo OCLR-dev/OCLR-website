@@ -1031,6 +1031,16 @@ export function RefereePanel({
           <span>{tr("Teams not resolved")}</span>
         )}
       </div>
+      {!simulation &&
+        state.complete &&
+        !hasApprovedResult &&
+        !data.round.exhibition && (
+          <p className="small muted">
+            {tr(
+              "Close the MP room after play. The system checks the saved match against the referee record and approves matching results. Discrepancies need manual review.",
+            )}
+          </p>
+        )}
       <dl className={styles.summaryRows}>
         <div>
           <dt>{tr("BP sequence")}</dt>

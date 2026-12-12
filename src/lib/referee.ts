@@ -2,6 +2,9 @@ import { db } from "@/db";
 import {
   editionState,
   fixtures,
+  matchImports,
+  matchResults,
+  refereeAutoReviews,
   refereeEvents,
   refereeSessions,
   resultAuditEvents,
@@ -10,6 +13,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { readRefereeEvidence } from "./result-review";
 import { assertOperationalEdition } from "./archive-guard";
 import type { User } from "./auth/sessions";
 import { assertCapability } from "./auth/staff";
@@ -33,6 +37,43 @@ import { persistRoundRefereePolicy } from "./round-referee-policy";
 type Transaction = Parameters<
   Parameters<ReturnType<typeof db>["transaction"]>[0]
 >[0];
+
+async function queueCompletedReview(
+  tx: Transaction,
+  actor: User,
+  slug: string,
+  workspace: Awaited<ReturnType<typeof readRefereeWorkspace>>,
+  eventId: string,
+) {
+  const fixtureId = workspace.fixture.id;
+  const [state] = await tx
+    .select({
+      version: matchResults.version,
+      currentRevision: matchResults.currentRevision,
+      matchId: matchImports.externalMatchId,
+    })
+    .from(matchResults)
+    .leftJoin(matchImports, eq(matchImports.id, matchResults.latestImportId))
+    .where(eq(matchResults.fixtureId, fixtureId));
+  if (state?.currentRevision) return;
+  const { refereeMpId, refereeReview } = await readRefereeEvidence(
+    tx,
+    actor,
+    slug,
+    fixtureId,
+    workspace,
+  );
+  const matchId = refereeMpId ?? state?.matchId;
+  if (!matchId || !refereeReview || refereeReview.blocker) return;
+  await tx.insert(refereeAutoReviews).values({
+    fixtureId,
+    eventId,
+    matchId,
+    fromBinding: refereeMpId !== null,
+    fixtureVersion: workspace.fixture.version,
+    resultVersion: state?.version ?? 0,
+  });
+}
 
 /** Writes share role, edition, and fixture locks with existing staff/result services. */
 export async function refereeCommand(
@@ -271,6 +312,20 @@ export async function refereeCommand(
       },
     });
     const updated = await readRefereeWorkspace(tx, actor, slug, fixtureId);
+    // The new event supersedes any in-flight check of an earlier outcome.
+    if (workspace.projection.complete || updated.projection.complete)
+      await tx
+        .delete(refereeAutoReviews)
+        .where(eq(refereeAutoReviews.fixtureId, fixtureId));
+    if (
+      updated.projection.complete &&
+      !updated.round.exhibition &&
+      !updated.readiness.length &&
+      !updated.fixture.hasApprovedResult &&
+      (payload.type === "attempt_resolved" ||
+        payload.type === "selection_restored")
+    )
+      await queueCompletedReview(tx, actor, slug, updated, eventId);
     const event = updated.events.find((item) => item.id === eventId)!;
     const plan: BpPlanItem[] = [];
     if (
