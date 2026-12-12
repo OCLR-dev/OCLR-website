@@ -91,6 +91,12 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
   });
 
   it("paces public lookups, caches confirmed results and preserves them on failure", async () => {
+    // Start at Taipei noon so the 20-minute cooldown stays on one refresh day.
+    // Keep performance.now() and the real request pacing timers running.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-11T04:00:00Z"),
+    });
     vi.stubEnv("OCLR_ETX_PROXY_URL", "http://user:secret@proxy.example/path");
     await expect(refreshEtxRatings()).rejects.toThrow(
       /^Invalid OCLR_ETX_PROXY_URL$/,
@@ -140,7 +146,6 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
     expect(await refreshEtxRatings()).toMatchObject({ skipped: 3 });
     expect(fetchRating).toHaveBeenCalledTimes(3);
 
-    vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now() + 24 * 60 * 60_000);
     fetchRating
       .mockReset()
