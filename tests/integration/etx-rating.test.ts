@@ -55,6 +55,7 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
   beforeAll(async () => {
     assertTestDatabase(url);
     vi.stubEnv("DATABASE_URL", url);
+    vi.stubEnv("OCLR_ETX_PROXY_URL", "");
     isolatedDatabaseReady = true;
     await db().execute(
       sql`TRUNCATE edition_state, users, etx_rating_cache CASCADE`,
@@ -90,6 +91,11 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
   });
 
   it("paces public lookups, caches confirmed results and preserves them on failure", async () => {
+    vi.stubEnv("OCLR_ETX_PROXY_URL", "http://user:secret@proxy.example/path");
+    await expect(refreshEtxRatings()).rejects.toThrow(
+      /^Invalid OCLR_ETX_PROXY_URL$/,
+    );
+    vi.stubEnv("OCLR_ETX_PROXY_URL", "");
     const starts: number[] = [];
     const fetchRating = vi
       .fn<(url: URL) => Promise<Response>>()

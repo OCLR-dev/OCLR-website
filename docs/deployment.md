@@ -170,6 +170,18 @@ player sources and SELECT, INSERT and UPDATE on the cache tables
 (`sip_rating_cache`, `otr_rating_cache`, `etx_rating_cache`, `rating_refresh_cooldowns`,
 `player_best_score_cache`).
 
+To route ETX through an HTTP or HTTPS forward proxy, set
+`OCLR_ETX_PROXY_URL=http://127.0.0.1:7890` in `/etc/oclr/runtime.env` using
+the proxy address reachable from the website host. Restart `oclr.service`
+to load the setting. For manual refreshes, export the same variable in the
+worker environment. Leave it blank for a direct connection.
+
+The proxy must support CONNECT to `www.eliteronix.de:443`. For Basic
+authentication, use `https://user:password@proxy.example:8443` and percent-encode
+special characters in both credentials. Keep the URL in the protected server
+environment. An invalid proxy setting stops ETX before it claims any players.
+A failed tunnel follows the usual ETX failure policy without retrying directly.
+
 The daemon records each attempt before starting the provider process in
 `/var/lib/oclr/rating-refresh`. A same-day restart can start providers it had
 yet to reach. It skips providers already started that UTC day, even if

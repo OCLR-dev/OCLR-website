@@ -1,7 +1,16 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { type AddressInfo } from "node:net";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fetchEtxRating } from "../../src/lib/etx-provider";
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.stubEnv("OCLR_ETX_PROXY_URL", "");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 function reply(payload: unknown) {
   const request = vi.fn().mockResolvedValue(Response.json(payload));
@@ -10,6 +19,7 @@ function reply(payload: unknown) {
 }
 
 it("requests one osu! UID and projects the total and five observed mod ratings", async () => {
+  vi.stubEnv("OCLR_CHAT_PROXY_URL", "http://chat-proxy.example");
   const request = reply({
     osuUserId: "42",
     duelRating: {
@@ -31,6 +41,7 @@ it("requests one osu! UID and projects the total and five observed mod ratings",
     mods: { NM: 0, HD: 5.1, HR: 4.25, DT: 6, FM: 2.75 },
   });
   const [url, options] = request.mock.calls[0];
+  expect(options).not.toHaveProperty("dispatcher");
   expect(String(url)).toBe(
     "https://www.eliteronix.de/elitebotix/api/player-duelrating?u=42",
   );
@@ -39,6 +50,38 @@ it("requests one osu! UID and projects the total and five observed mod ratings",
     cache: "no-store",
     signal: expect.any(AbortSignal),
   });
+});
+
+it("uses the ETX proxy for CONNECT and never retries a rejected tunnel directly", async () => {
+  const tunnel = vi.fn();
+  const proxy = createServer();
+  proxy.on("connect", (request, socket) => {
+    tunnel(request.url, request.headers["proxy-authorization"]);
+    socket.end(
+      "HTTP/1.1 407 Proxy Authentication Required\r\nContent-Length: 0\r\n\r\n",
+    );
+  });
+  proxy.listen(0, "127.0.0.1");
+  await once(proxy, "listening");
+  const { port } = proxy.address() as AddressInfo;
+  vi.stubEnv("OCLR_ETX_PROXY_URL", `http://user:p%40ss@127.0.0.1:${port}`);
+  const nativeFetch = globalThis.fetch;
+  const request = vi.fn<typeof fetch>((input, init) => {
+    // A regression must never send this test's UID to the public API.
+    if (!init || !("dispatcher" in init)) throw new Error("Direct request");
+    return nativeFetch(input, init);
+  });
+  vi.stubGlobal("fetch", request);
+  try {
+    await expect(fetchEtxRating(42)).rejects.toThrow();
+    expect(tunnel).toHaveBeenCalledWith(
+      "www.eliteronix.de:443",
+      "Basic " + Buffer.from("user:p@ss").toString("base64"),
+    );
+    expect(request).toHaveBeenCalledTimes(1);
+  } finally {
+    proxy.close();
+  }
 });
 
 it.each([{ osuUserId: 42 }, {}])(

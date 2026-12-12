@@ -2,6 +2,17 @@ import { z } from "zod";
 import type { EtxRating } from "./etx-rating";
 import { readRatingBody } from "./rating-provider-body";
 import { etxMods, type EtxMod, type EtxMods } from "./etx-rating-model";
+import { createProxyFetch } from "./forward-proxy";
+import { isForwardProxyURL } from "./forward-proxy-url";
+
+const etxProxyFetch = createProxyFetch();
+
+export function etxRatingTransport() {
+  const proxyURL = process.env.OCLR_ETX_PROXY_URL?.trim();
+  if (proxyURL && !isForwardProxyURL(proxyURL))
+    throw new Error("Invalid OCLR_ETX_PROXY_URL");
+  return etxProxyFetch(proxyURL) ?? fetch;
+}
 
 const modFields = {
   NM: "osuNoModDuelStarRating",
@@ -33,6 +44,7 @@ const payloadSchema = z.object({
 
 export async function fetchEtxRating(
   osuId: number,
+  send = etxRatingTransport(),
 ): Promise<
   EtxRating | { kind: "throttled"; retryAfter: string | null } | null
 > {
@@ -42,7 +54,7 @@ export async function fetchEtxRating(
     "https://www.eliteronix.de/elitebotix/api/player-duelrating",
   );
   url.searchParams.set("u", String(osuId));
-  const response = await fetch(url, {
+  const response = await send(url, {
     cache: "no-store",
     redirect: "error",
     signal: AbortSignal.timeout(8000),
