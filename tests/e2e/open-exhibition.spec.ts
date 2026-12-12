@@ -128,7 +128,7 @@ test.describe("open exhibition editing and reviewed publication", () => {
       .click();
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(
-      page.getByRole("tab", { name: "Approval, publication & bans Published" }),
+      page.getByText("Published · Rev #1", { exact: true }),
     ).toBeVisible();
     const review = await (await context.request.get(endpoint)).json();
     expect(review.published.proposal.rulesSnapshot).toBeNull();

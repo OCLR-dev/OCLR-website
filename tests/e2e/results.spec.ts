@@ -238,12 +238,12 @@ test.describe("private referee review and Admin publication", () => {
         .getByRole("button", { name: "Approve & publish result", exact: true })
         .click();
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
-      const publishedTab = page.getByRole("tab", {
-        name: "Approval, publication & bans Published",
+      const publishedRevision = page.getByText("Published · Rev #1", {
+        exact: true,
       });
-      await expect(publishedTab).toBeVisible();
+      await expect(publishedRevision).toBeVisible();
       await page.reload();
-      await expect(publishedTab).toBeVisible();
+      await expect(publishedRevision).toBeVisible();
       review = await (await context.request.get(endpoint)).json();
       const published = await (await guest.request.get(publicEndpoint)).json();
       expect(published.result).toMatchObject({

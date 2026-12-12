@@ -1,11 +1,13 @@
 import { db } from "@/db";
 import {
+  fixtureReferees,
   fixtures,
   matchImports,
   refereeMpBindings,
   refereeSessions,
   resultAuditEvents,
   resultRevisions,
+  users,
 } from "@/db/schema";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -97,6 +99,16 @@ async function databaseMatchReview(
   return db().transaction(
     async (tx) => {
       const context = await fixtureForReview(actor, slug, fixtureId, tx, true);
+      const assignedReferees =
+        context.fixture.status === "scheduled" ||
+        context.fixture.status === "in_progress"
+          ? await tx
+              .select({ username: users.username })
+              .from(fixtureReferees)
+              .innerJoin(users, eq(users.osuId, fixtureReferees.userId))
+              .where(eq(fixtureReferees.fixtureId, fixtureId))
+              .orderBy(users.username)
+          : undefined;
       const [latest] = context.result?.latestImportId
         ? await tx
             .select()
@@ -254,6 +266,9 @@ async function databaseMatchReview(
       );
       return {
         context,
+        ...(assignedReferees && {
+          assignedReferees: assignedReferees.map(({ username }) => username),
+        }),
         ...(refereeMpId ? { refereeMpId } : {}),
         ...(refereeReview ? { refereeReview } : {}),
         source,

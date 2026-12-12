@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MatchReviewHeading } from "@/components/match-review-heading";
 import { MatchReviewPanel } from "@/components/match-review";
 import { MatchSourceCompletion } from "@/components/match-source-completion";
 import { RefreshAt } from "@/components/refresh-at";
@@ -8,7 +9,6 @@ import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
 import { canRead, staffAccess } from "@/lib/auth/staff";
 import { requireUser } from "@/lib/auth/user";
-import { formatDate } from "@/lib/editions";
 import { fixtureSlot } from "@/lib/fixture-views";
 import { staffFixtures } from "@/lib/fixture-reads";
 import { fixtureStatusAt, nextFixtureStart } from "@/lib/fixture-status";
@@ -76,10 +76,20 @@ async function Issue271Page({
       return (
         <>
           {nextStart !== null && <RefreshAt time={nextStart} />}
-          <PageHeading eyebrow={tr("PLANNED MATCH")} title={fixture.label}>
-            {fixtureSlot(workspace, fixture, "home").label} {tr(" vs")}{" "}
-            {fixtureSlot(workspace, fixture, "away").label}
-          </PageHeading>
+          <MatchReviewHeading
+            fixture={fixture}
+            stage={tr("PLANNED MATCH")}
+            teams={[
+              {
+                id: "home",
+                name: fixtureSlot(workspace, fixture, "home").label,
+              },
+              {
+                id: "away",
+                name: fixtureSlot(workspace, fixture, "away").label,
+              },
+            ]}
+          />
           <div className="actions">
             <Link
               className="button"
@@ -88,19 +98,7 @@ async function Issue271Page({
               {tr("Referee panel")}
             </Link>
           </div>
-          {streamingPanel}
           <div className="panel form-stack planned-match-panel">
-            <p>
-              {fixture.scheduledAt
-                ? tr(
-                    formatDate(
-                      fixture.scheduledAt,
-                      fixture.timeZone,
-                      tr.locale,
-                    ),
-                  )
-                : tr("Match time TBA")}
-            </p>
             <p>
               {tr("Assigned referees:")}{" "}
               {fixture.referees.map((r) => r.username).join(", ") || tr("None")}
@@ -111,6 +109,7 @@ async function Issue271Page({
               canManage={workspace.canManage}
             />
           </div>
+          {streamingPanel}
         </>
       );
     }

@@ -9,6 +9,7 @@ export function WorkspaceTabs<T extends string>({
   value,
   onChange,
   appearance = "segmented",
+  panelId,
 }: {
   id: string;
   label: string;
@@ -16,6 +17,7 @@ export function WorkspaceTabs<T extends string>({
   value: T;
   onChange: (value: T) => void;
   appearance?: "segmented" | "line";
+  panelId?: (value: T) => string;
 }) {
   const tr = useAppTranslations();
   // Reveal a restored/deep-linked tab horizontally without moving the page.
@@ -48,7 +50,7 @@ export function WorkspaceTabs<T extends string>({
           type="button"
           role="tab"
           id={`${id}-${item.value}`}
-          aria-controls={`${id}-panel`}
+          aria-controls={panelId?.(item.value) ?? `${id}-panel`}
           aria-selected={value === item.value}
           data-empty={item.empty ? "true" : undefined}
           tabIndex={value === item.value ? 0 : -1}
