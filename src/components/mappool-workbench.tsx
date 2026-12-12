@@ -1552,7 +1552,6 @@ export function SelectionWorkbench({
             writable={writable}
             viewerId={viewerId}
             draft={draftsByCandidate[activeCandidate.id] ?? ""}
-            slideOver
             focusComposerTick={focusComposerTick}
             onDraftChange={(value) =>
               setDraftsByCandidate((prev) => ({

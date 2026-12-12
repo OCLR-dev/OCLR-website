@@ -292,7 +292,6 @@ describe("SelectionWorkbench redesigned UI", () => {
           writable
           viewerId={1001}
           draft="Test #4512389"
-          slideOver
           onDraftChange={vi.fn()}
           onClose={vi.fn()}
           onSelectBid={vi.fn()}
@@ -323,7 +322,6 @@ describe("SelectionWorkbench redesigned UI", () => {
           writable={false}
           viewerId={1001}
           draft=""
-          slideOver
           onDraftChange={vi.fn()}
           onClose={vi.fn()}
           onSelectBid={vi.fn()}

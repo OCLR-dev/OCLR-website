@@ -162,7 +162,6 @@ export function DraftMappoolDiscussion({
   mapDraft,
   slotCount,
   mapCount,
-  slideOver = true,
   focusComposerTick = 0,
   focusBackupInputTick = 0,
   onSlotDraftChange,
@@ -191,7 +190,6 @@ export function DraftMappoolDiscussion({
   mapDraft: string;
   slotCount: number;
   mapCount: number;
-  slideOver?: boolean;
   focusComposerTick?: number;
   focusBackupInputTick?: number;
   onSlotDraftChange: (draft: string) => void;
@@ -1330,7 +1328,6 @@ export function DraftMappoolDiscussion({
         writable={activeAccess.writable}
         viewerId={activeAccess.viewerId}
         draft={tab === "slot" ? slotDraft : mapDraft}
-        slideOver={slideOver}
         focusComposerTick={focusComposerTick}
         backupBeatmapIds={tab === "slot" && canReadBackups ? backupIdSet : undefined}
         customBody={backupsBody}

@@ -415,11 +415,9 @@ export function DiscussionDrawer({
   readUrl,
   writeUrl,
   candidateId,
-  summary,
   writable,
   viewerId,
   draft,
-  slideOver = false,
   focusComposerTick = 0,
   backupBeatmapIds,
   customBody,
@@ -427,7 +425,6 @@ export function DiscussionDrawer({
   hideRefresh = false,
   onDraftChange,
   onChange,
-  onCountChange,
   onCommentsChange,
   onStep,
   onClose,
@@ -451,11 +448,9 @@ export function DiscussionDrawer({
   readUrl: string | null;
   writeUrl: string | null;
   candidateId?: string;
-  summary?: ReactNode;
   writable: boolean;
   viewerId: number;
   draft: string;
-  slideOver?: boolean;
   focusComposerTick?: number;
   backupBeatmapIds?: ReadonlySet<number>;
   customBody?: ReactNode;
@@ -463,7 +458,6 @@ export function DiscussionDrawer({
   hideRefresh?: boolean;
   onDraftChange: (value: string) => void;
   onChange?: () => Promise<void>;
-  onCountChange?: (beatmapId: number, count: number) => void;
   onCommentsChange?: (comments: CandidateComments) => void;
   onStep?: (delta: -1 | 1) => void;
   onClose: () => void;
@@ -503,7 +497,6 @@ export function DiscussionDrawer({
   }, [focusComposerTick, writable]);
 
   useEffect(() => {
-    if (!slideOver) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (
@@ -518,7 +511,7 @@ export function DiscussionDrawer({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [slideOver, onClose]);
+  }, [onClose]);
 
   const load = useCallback(async () => {
     if (!readUrl) return;
@@ -551,11 +544,8 @@ export function DiscussionDrawer({
   }, [readUrl]);
 
   useEffect(() => {
-    if (comments !== null) {
-      if (map) onCountChange?.(map.beatmapId, comments.length);
-      onCommentsChange?.(comments);
-    }
-  }, [comments, map, onCountChange, onCommentsChange]);
+    if (comments !== null) onCommentsChange?.(comments);
+  }, [comments, onCommentsChange]);
 
   async function refresh() {
     if (!readUrl || pending.current) return;
@@ -595,11 +585,7 @@ export function DiscussionDrawer({
     <aside
       id={id}
       tabIndex={-1}
-      className={
-        slideOver
-          ? `${styles.discussionDrawer} ${styles.discussionDrawerSlideOver}`
-          : styles.discussionDrawer
-      }
+      className={styles.discussionDrawer}
       aria-label={label}
     >
       <div className={styles.drawerHeader}>
@@ -701,14 +687,13 @@ export function DiscussionDrawer({
                 </a>
               </div>
             </div>
-            {summary ??
-              (effectiveCategory ? (
-                <DrawerMapStats
-                  beatmapId={map.beatmapId}
-                  category={effectiveCategory}
-                  metadata={map.metadata}
-                />
-              ) : null)}
+            {effectiveCategory && (
+              <DrawerMapStats
+                beatmapId={map.beatmapId}
+                category={effectiveCategory}
+                metadata={map.metadata}
+              />
+            )}
           </div>
         ) : (
           emptyMapHeader
@@ -883,7 +868,6 @@ export function DiscussionDrawer({
     </aside>
   );
 
-  if (!slideOver) return aside;
   return (
     <>
       <div
