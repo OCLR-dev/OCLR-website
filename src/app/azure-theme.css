@@ -195,7 +195,6 @@ html[data-appearance="azure-brush"]
     .rules-desktop-contents,
     .rules-mobile-contents,
     .map-browse-card,
-    .public-match-card,
     .empty-state
   ) {
   border: 1px solid var(--site-border);
@@ -318,8 +317,7 @@ html[data-appearance="azure-brush"]
     .score,
     .event-score,
     .match-slot > strong,
-    .archive-score-team > strong,
-    .event-match-side > b
+    .archive-score-team > strong
   ) {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-variant-numeric: tabular-nums;

@@ -85,9 +85,6 @@ export const deletePlayerMessageWrite = {
   errors: { ...errors, 409: "The message has changed since the supplied version." },
 } as const satisfies WriteApiOperation;
 
-export type PostPlayerMessageInput = z.input<
-  typeof postPlayerMessageWrite.request
->;
 export type EditPlayerMessageInput = z.input<
   typeof editPlayerMessageWrite.request
 >;

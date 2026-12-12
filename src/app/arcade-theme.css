@@ -225,7 +225,6 @@ html[data-appearance="retro-arcade"]
   .themed-site
   :is(h1:not(.home-wordmark), h2):not(
     .map-detail-identity h2,
-    .event-bracket-round h2,
     .news-list h2,
     .prose h1
   ) {
@@ -263,7 +262,6 @@ html[data-appearance="retro-arcade"]
     .badge,
     .eyebrow,
     .map-slot-badge,
-    .event-bracket-round h2,
     .information-active .badge,
     .pool-summary,
     .rules-desktop-contents a,
@@ -288,7 +286,6 @@ html[data-appearance="retro-arcade"]
     .badge,
     .eyebrow,
     .map-slot-badge,
-    .event-bracket-round h2,
     .information-active .badge,
     .pool-summary,
     .rules-desktop-contents a,
@@ -615,14 +612,12 @@ html[data-appearance="retro-arcade"]
     .directory-details,
     .about-aside,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents,
     .mappool-context,
     .mappool-setup,
     .map-browse-card,
-    .public-match-card,
     .match-card,
     .player-card
   ) {
@@ -632,7 +627,7 @@ html[data-appearance="retro-arcade"]
 }
 html[data-appearance="retro-arcade"]
   .themed-site
-  :is(.map-browse-card, .public-match-card, .match-card, .player-card):hover {
+  :is(.map-browse-card, .match-card, .player-card):hover {
   border-color: var(--site-control-border);
 }
 html[data-appearance="retro-arcade"]

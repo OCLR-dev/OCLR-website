@@ -628,12 +628,10 @@ html[data-appearance="glassmorphism"]
   .themed-site
   :is(
     .panel,
-    .season-overview-hero,
     .edition-card,
     .directory-details,
     .about-aside,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents,
@@ -653,12 +651,11 @@ html[data-appearance="glassmorphism"]
 /* Never stack tiles: anything nested in a tile is a plain solid surface. */
 html[data-appearance="glassmorphism"]
   .themed-site
-  :is(.panel, .season-overview-hero, .settings-card, .registration-card)
+  :is(.panel, .settings-card, .registration-card)
   :is(
     .panel,
     .edition-card,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .table-scroll
   ) {
@@ -669,7 +666,7 @@ html[data-appearance="glassmorphism"]
 /* Repeated data: tiles with a light drop only, no blur per row or card. */
 html[data-appearance="glassmorphism"]
   .themed-site
-  :is(.match-card, .public-match-card, .map-browse-card, .player-card) {
+  :is(.match-card, .map-browse-card, .player-card) {
   border: 1px solid;
   border-color: var(--glass-rim-top) var(--glass-rim-side)
     var(--glass-rim-bottom);
@@ -738,9 +735,6 @@ html[data-appearance="glassmorphism"] .themed-site .stage-scroll-drum::before {
   border-radius: 16px;
   background: var(--site-surface);
   box-shadow: var(--glass-flat-shadow);
-}
-html[data-appearance="glassmorphism"] .themed-site .event-intro {
-  border-radius: var(--radius-panel);
 }
 
 /* Progress: explicit rendering since accent-color varies across engines. */

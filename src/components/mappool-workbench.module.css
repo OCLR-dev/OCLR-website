@@ -853,17 +853,6 @@
   overflow-wrap: anywhere;
 }
 
-.denseContext {
-  grid-area: context;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.42rem;
-  font-size: 0.74rem;
-  color: var(--site-muted);
-  min-width: 0;
-}
-
 .denseMapper {
   font-size: 0.76rem;
   font-weight: 600;
@@ -3051,45 +3040,13 @@ dialog.historyDialog button.historyRetryBtn {
   font-weight: 700;
 }
 
-/* Skillset Dialog & Fallback Block */
-.skillsets {
-  border-top: 1px solid var(--site-border);
-  padding: 0.65rem 0.85rem;
-}
-
-.discussionHeading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.skillsetSummary,
+/* Skillset dialog */
 .skillsetChoices,
 .skillsetActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
-}
-
-.skillsetSummary {
-  margin-top: 0.45rem;
-}
-
-.skillsetSummary > p {
-  margin: 0;
-}
-
-.skillsetSummary > span {
-  border: 1px solid var(--site-control-border);
-  border-radius: 999px;
-  background: var(--site-tint);
-  color: var(--site-accent);
-  padding: 0.14rem 0.58rem;
-  font-size: var(--text-label);
-  font-weight: 650;
 }
 
 dialog.skillsetDialog {

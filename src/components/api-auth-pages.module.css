@@ -154,13 +154,6 @@
   gap: 0.35rem;
 }
 
-.verifyCodeLabel {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--site-muted, var(--color-muted));
-  letter-spacing: 0.04em;
-}
-
 .verifyCodeVal {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: clamp(1.45rem, 6vw, 1.85rem);
@@ -232,14 +225,6 @@
 .permBlock {
   display: grid;
   gap: 0.5rem;
-}
-
-.permHeading {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--site-muted, var(--color-muted));
-  letter-spacing: 0.03em;
 }
 
 .permList {
@@ -374,20 +359,6 @@
     var(--site-border, #c9bcd7)
   );
   color: var(--site-success, #145e46);
-}
-
-.statusBadgeWarn {
-  background: color-mix(
-    in srgb,
-    var(--site-warning, #7d4d00) 12%,
-    var(--site-surface, #ffffff)
-  );
-  border-color: color-mix(
-    in srgb,
-    var(--site-warning, #7d4d00) 36%,
-    var(--site-border, #c9bcd7)
-  );
-  color: var(--site-warning, #7d4d00);
 }
 
 .statusBadgeErr {
@@ -552,23 +523,6 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
-}
-
-.sectionBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.sectionBarTitle {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 750;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .entryList {

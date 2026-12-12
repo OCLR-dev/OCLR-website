@@ -28,7 +28,6 @@ export function CandidateSkillsets({
   version,
   url,
   writable,
-  inline = false,
   maxInlineTags = MAX_INLINE_TAGS,
   buildPayload,
   onSaved,
@@ -40,7 +39,6 @@ export function CandidateSkillsets({
   version: number;
   url: string;
   writable: boolean;
-  inline?: boolean;
   maxInlineTags?: number;
   buildPayload?: (
     tags: SkillsetTag[],
@@ -151,8 +149,8 @@ export function CandidateSkillsets({
     })
     .filter((group) => group.matchingTags.length > 0);
 
-  const visibleTags = inline ? tags.slice(0, maxInlineTags) : tags;
-  const hiddenTags = inline ? tags.slice(maxInlineTags) : [];
+  const visibleTags = tags.slice(0, maxInlineTags);
+  const hiddenTags = tags.slice(maxInlineTags);
 
   const dialogNode = open && (
     <dialog
@@ -430,98 +428,64 @@ export function CandidateSkillsets({
     </dialog>
   );
 
-  if (inline) {
-    const toggleLabel = expanded
-      ? tr("Collapse skillset tags")
-      : tr("Expand skillset tags");
-    return (
-      <div
-        className={styles.inlineSkillsets}
-        role="group"
-        aria-label={tr("Skillset Tags")}
-      >
-        {visibleTags.map((tag) => (
+  const toggleLabel = expanded
+    ? tr("Collapse skillset tags")
+    : tr("Expand skillset tags");
+  return (
+    <div
+      className={styles.inlineSkillsets}
+      role="group"
+      aria-label={tr("Skillset Tags")}
+    >
+      {visibleTags.map((tag) => (
+        <span key={tag} className={styles.inlineSkillChip}>
+          {skillsetLabels[tag]}
+        </span>
+      ))}
+      {hiddenTags.length > 0 && (
+        <button
+          type="button"
+          className={`secondary ${styles.inlineSkillMore}`}
+          aria-expanded={expanded}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          onClick={(event) => {
+            event.stopPropagation();
+            setExpanded((value) => !value);
+          }}
+        >
+          {expanded ? "−" : `+${hiddenTags.length}`}
+        </button>
+      )}
+      {expanded &&
+        hiddenTags.map((tag) => (
           <span key={tag} className={styles.inlineSkillChip}>
             {skillsetLabels[tag]}
           </span>
         ))}
-        {hiddenTags.length > 0 && (
-          <button
-            type="button"
-            className={`secondary ${styles.inlineSkillMore}`}
-            aria-expanded={expanded}
-            aria-label={toggleLabel}
-            title={toggleLabel}
-            onClick={(event) => {
-              event.stopPropagation();
-              setExpanded((value) => !value);
-            }}
-          >
-            {expanded ? "−" : `+${hiddenTags.length}`}
-          </button>
-        )}
-        {expanded &&
-          hiddenTags.map((tag) => (
-            <span key={tag} className={styles.inlineSkillChip}>
-              {skillsetLabels[tag]}
-            </span>
-          ))}
-        {writable && (
-          <button
-            type="button"
-            className={`secondary ${styles.inlineSkillEdit}`}
-            ref={trigger}
-            aria-label={tr("Edit tags")}
-            title={tr("Edit tags")}
-            onClick={(event) => {
-              event.stopPropagation();
-              openEditor();
-            }}
-            disabled={busy}
-          >
-            {"+ "}
-            {tr("Edit tags")}
-          </button>
-        )}
-        {!open && error && (
-          <p role="alert" className="notice error-text">
-            {tr(error)}
-          </p>
-        )}
-        {dialogNode}
-      </div>
-    );
-  }
-
-  return (
-    <section className={styles.skillsets} aria-labelledby={`${id}-summary`}>
-      <div className={styles.discussionHeading}>
-        <h3 id={`${id}-summary`}>{tr("Skillset Tags")}</h3>
-        {writable && (
-          <button
-            type="button"
-            className="secondary"
-            ref={trigger}
-            onClick={openEditor}
-            disabled={busy}
-          >
-            {tr("Edit tags")}
-          </button>
-        )}
-      </div>
-      <div className={styles.skillsetSummary}>
-        {tags.length ? (
-          tags.map((tag) => <span key={tag}>{skillsetLabels[tag]}</span>)
-        ) : (
-          <p className="small muted">{tr("No skillset tags yet.")}</p>
-        )}
-      </div>
+      {writable && (
+        <button
+          type="button"
+          className={`secondary ${styles.inlineSkillEdit}`}
+          ref={trigger}
+          aria-label={tr("Edit tags")}
+          title={tr("Edit tags")}
+          onClick={(event) => {
+            event.stopPropagation();
+            openEditor();
+          }}
+          disabled={busy}
+        >
+          {"+ "}
+          {tr("Edit tags")}
+        </button>
+      )}
       {!open && error && (
         <p role="alert" className="notice error-text">
           {tr(error)}
         </p>
       )}
       {dialogNode}
-    </section>
+    </div>
   );
 }

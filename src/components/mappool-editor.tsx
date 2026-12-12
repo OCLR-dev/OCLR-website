@@ -2650,7 +2650,6 @@ function MappoolEditorContent({
                                       version={currentSkillsets.version}
                                       url={change.url}
                                       writable={canEditSkillsets}
-                                      inline
                                       maxInlineTags={5}
                                       buildPayload={(tags, expectedSkillsetVersion) => ({
                                         action: "entry_skillsets_set",

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { practiceImportWrite } from "@/lib/player-workspace-contracts";
 import type { PracticeMatchCandidate } from "@/lib/practice-match-import";
-import { SheetIcon } from "./sheet-icon";
 import styles from "./practice-match-import.module.css";
 
 export type ImportScore = (
@@ -15,12 +14,10 @@ export function PracticeMatchImport({
   slug,
   poolId,
   applyScore,
-  drawerOnly = false,
 }: {
   slug: string;
   poolId: string;
   applyScore: ImportScore;
-  drawerOnly?: boolean;
 }) {
   const tr = useAppTranslations();
   const [match, setMatch] = useState("");
@@ -93,8 +90,8 @@ export function PracticeMatchImport({
     }
   }
 
-  const content = (
-    <>
+  return (
+    <div className={styles.drawer}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -133,20 +130,6 @@ export function PracticeMatchImport({
           {error}
         </p>
       )}
-    </>
-  );
-
-  if (drawerOnly) {
-    return <div className={styles.drawer}>{content}</div>;
-  }
-
-  return (
-    <details className={styles.importer}>
-      <summary>
-        <SheetIcon kind="download" />
-        {tr("Import from osu! match")}
-      </summary>
-      {content}
-    </details>
+    </div>
   );
 }

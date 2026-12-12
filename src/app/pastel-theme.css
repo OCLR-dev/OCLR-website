@@ -451,89 +451,6 @@ html[data-appearance="cute-pastel"]
   border-radius: 999px;
 }
 
-/* Tournament overview hero and milestones. */
-html[data-appearance="cute-pastel"] .themed-site .season-overview-hero {
-  border: 1.5px solid var(--site-border);
-  border-radius: 2rem;
-  background: var(--site-tint);
-  box-shadow: 0 24px 60px -46px var(--site-shadow);
-}
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .season-overview-hero:not(.has-artwork) {
-  max-width: none;
-}
-
-html[data-appearance="cute-pastel"] .themed-site .event-intro {
-  position: relative;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--site-primary) 20%, var(--site-surface)),
-    var(--site-surface) 72%
-  );
-}
-
-html[data-appearance="cute-pastel"] .themed-site .event-intro::after {
-  content: "";
-  position: absolute;
-  right: -2.5rem;
-  bottom: -3rem;
-  width: 8.5rem;
-  height: 8.5rem;
-  border: 1rem solid color-mix(in srgb, var(--site-primary) 26%, transparent);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-html[data-appearance="cute-pastel"] .themed-site .event-intro > * {
-  position: relative;
-  z-index: 1;
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .event-intro
-  > .badge:not([class*="status-"]) {
-  margin-bottom: 1rem;
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .season-overview-hero:not(.has-artwork)
-  .event-intro
-  h1 {
-  font-size: clamp(2.4rem, 5vw, 4.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-}
-
-html[data-appearance="cute-pastel"] .themed-site .event-pool-list a,
-html[data-appearance="cute-pastel"] .themed-site .event-team-links li {
-  border-color: var(--site-border);
-}
-
-/* Restyle planned milestones without inferring stage completion from dates. */
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .season-stages
-  .event-milestones {
-  border: 1.5px solid var(--site-border);
-  border-radius: 1.5rem;
-  box-shadow: 0 20px 48px -42px var(--site-shadow);
-}
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .season-stages
-  .event-milestones
-  li::before {
-  top: calc(1.25rem - 3px);
-  height: 6px;
-  background: var(--site-connector);
-}
-html[data-appearance="cute-pastel"] .themed-site .season-stages .event-step {
-  border-width: 3px;
-}
-
 /* Shared surfaces, tables and forms. */
 html[data-appearance="cute-pastel"]
   .themed-site
@@ -721,26 +638,6 @@ html[data-appearance="cute-pastel"] .themed-site .rules-mobile-contents {
 }
 
 /* Match, pool and bracket surfaces inherit the same rounded language. */
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .public-tournament
-  .public-match-card {
-  border: 1.5px solid var(--site-border);
-  border-radius: 1.35rem;
-  background: var(--site-surface);
-  box-shadow: 0 16px 36px -34px var(--site-shadow);
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .public-match-list[data-view="compact"]
-  .public-match-card {
-  border: 0;
-  border-bottom: 1.5px solid var(--site-border);
-  border-radius: 0;
-  box-shadow: none;
-}
-
 html[data-appearance="cute-pastel"]
   .themed-site
   .public-tournament
@@ -1003,10 +900,6 @@ html[data-appearance="cute-pastel"] .themed-site .site-footer .footer-credit {
   html[data-appearance="cute-pastel"] .themed-site .rules-handbook {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  html[data-appearance="cute-pastel"] .themed-site .event-intro::after {
-    display: none;
-  }
 }
 
 @media (max-width: 760px) {
@@ -1029,10 +922,6 @@ html[data-appearance="cute-pastel"] .themed-site .site-footer .footer-credit {
     width: 9rem;
     height: 9rem;
     border-width: 0.9rem;
-  }
-
-  html[data-appearance="cute-pastel"] .themed-site .season-overview-hero {
-    border-radius: 1.5rem;
   }
 
   html[data-appearance="cute-pastel"]

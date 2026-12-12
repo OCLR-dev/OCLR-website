@@ -79,11 +79,11 @@ html[data-appearance="swiss-minimal"][data-theme="dark"] {
   --site-backdrop: #000a;
 }
 
-/* Flat materials, crisp rules and square controls, without changing geometry. */
+/* The repeated panel class keeps the two-class specificity of this :is() list. */
 html[data-appearance="swiss-minimal"]
   .themed-site
   :is(
-    .panel,
+    .panel.panel,
     .edition-card,
     .directory-details,
     .about-aside,
@@ -95,13 +95,11 @@ html[data-appearance="swiss-minimal"]
     .mappool-setup,
     .mappool-entry-controls,
     .match-card,
-    .public-match-card,
     .map-browse-card,
     .mappool-public-round,
     .mappool-release,
     .captain-player-card,
     .captain-order > li,
-    .identity-panel,
     .registration-card,
     .registration-cover,
     .table-scroll,
@@ -111,8 +109,6 @@ html[data-appearance="swiss-minimal"]
     .rules-version,
     .rules-desktop-contents,
     .rules-mobile-contents,
-    .season-overview-hero,
-    .season-stages .event-milestones,
     .event-pills,
     .account-control,
     .nav-login,
@@ -145,10 +141,8 @@ html[data-appearance="swiss-minimal"]
     .mappool-context,
     .mappool-setup,
     .match-card,
-    .public-match-card,
     .map-browse-card,
     .mappool-public-round,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents
@@ -323,14 +317,6 @@ html[data-appearance="swiss-minimal"]
   .hero-status[data-state="completed"]::before {
   background: var(--site-muted);
 }
-html[data-appearance="swiss-minimal"] .themed-site .event-intro {
-  background: var(--site-surface);
-}
-html[data-appearance="swiss-minimal"] .themed-site .event-intro h1 {
-  font-size: clamp(2.5rem, 5vw, 4.75rem);
-  line-height: 1;
-}
-html[data-appearance="swiss-minimal"] .themed-site .event-pool-list a,
 html[data-appearance="swiss-minimal"] .themed-site .map-browse-card {
   border-inline: 0;
 }

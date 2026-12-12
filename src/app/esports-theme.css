@@ -155,13 +155,7 @@ html[data-appearance="esports-broadcast"] .themed-site :is(h1, h2, h3) {
 }
 html[data-appearance="esports-broadcast"]
   .themed-site
-  :is(
-    .information-heading h1,
-    .event-intro h1,
-    .hero h1,
-    .season-overview-hero :is(h1, h2),
-    .information-banner > span
-  ) {
+  :is(.information-heading h1, .hero h1, .information-banner > span) {
   /* Named CJK fallbacks keep Chinese upright when the locale stack has none. */
   font-family:
     "OCLR Barlow Condensed", var(--font-sans), "PingFang SC", "Microsoft YaHei",
@@ -605,9 +599,7 @@ html[data-appearance="esports-broadcast"] .themed-site .tournament-menu {
 
 /* Hero: a magenta edge plus a decorative corner cut and cyan frame mark drawn
  * on a layer above the art; the container and artwork stay unclipped. */
-html[data-appearance="esports-broadcast"]
-  .themed-site
-  :is(.season-overview-hero, .information-banner) {
+html[data-appearance="esports-broadcast"] .themed-site .information-banner {
   border-left: 5px solid var(--site-primary);
   border-radius: var(--radius-panel);
 }
@@ -631,12 +623,6 @@ html[data-appearance="esports-broadcast"]
     linear-gradient(var(--esports-cyan), var(--esports-cyan)) right 14px top
       14px / 3px 26px no-repeat;
   pointer-events: none;
-}
-html[data-appearance="esports-broadcast"] .themed-site .season-overview-hero {
-  border-top: 1px solid var(--site-border);
-  border-right: 1px solid var(--site-border);
-  border-bottom: 1px solid var(--site-border);
-  background: var(--site-surface);
 }
 html[data-appearance="esports-broadcast"] .themed-site .information-active {
   border-radius: var(--radius-panel);
@@ -673,9 +659,6 @@ html[data-appearance="esports-broadcast"]
   height: 0.4rem;
   border-radius: 50%;
   background: #fff;
-}
-html[data-appearance="esports-broadcast"] .themed-site .event-intro {
-  border-radius: var(--radius-panel);
 }
 
 /* Light mode keeps a dark stage at the top of public pages and the login page
@@ -800,14 +783,12 @@ html[data-appearance="esports-broadcast"]
     .directory-details,
     .about-aside,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents,
     .mappool-context,
     .mappool-setup,
     .match-card,
-    .public-match-card,
     .map-browse-card,
     .mappool-public-round,
     .player-card,
@@ -827,7 +808,6 @@ html[data-appearance="esports-broadcast"]
     .panel,
     .edition-card,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents
   ) {
@@ -849,16 +829,7 @@ html[data-appearance="esports-broadcast"] .themed-site .event-player-basic {
 }
 html[data-appearance="esports-broadcast"]
   .themed-site
-  :is(.event-bracket, .event-knockout) {
-  background: linear-gradient(
-    140deg,
-    var(--site-raised),
-    var(--site-surface) 60%
-  );
-}
-html[data-appearance="esports-broadcast"]
-  .themed-site
-  :is(.match-card, .public-match-card, .map-browse-card):hover {
+  :is(.match-card, .map-browse-card):hover {
   border-color: var(--site-control-border);
 }
 /* Table heads echo the broadcast bar with a magenta underline; tokens flip so
@@ -911,32 +882,9 @@ html[data-appearance="esports-broadcast"] .themed-site .pool-summary {
   );
   color: #eef2f7;
 }
-html[data-appearance="esports-broadcast"]
-  .themed-site
-  :is(.pool-summary strong, .event-match-side b) {
+html[data-appearance="esports-broadcast"] .themed-site .pool-summary strong {
   color: var(--esports-cyan-ink);
   font-variant-numeric: tabular-nums;
-}
-/* Bracket sides: red for slot 1, cyan for slot 2, like a broadcast scorebug. */
-html[data-appearance="esports-broadcast"]
-  .themed-site
-  .event-match-side
-  > span:first-child {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.1rem;
-  border-radius: 2px;
-  background: var(--esports-red);
-  color: #fff;
-  font-weight: 700;
-}
-html[data-appearance="esports-broadcast"]
-  .themed-site
-  .event-match-side
-  + .event-match-side
-  > span:first-child {
-  background: var(--esports-cyan);
-  color: var(--esports-on-cyan);
 }
 html[data-appearance="esports-broadcast"]
   .themed-site
@@ -1087,11 +1035,7 @@ html[data-appearance="esports-broadcast"]
   }
   html[data-appearance="esports-broadcast"]
     .themed-site
-    :is(
-      .map-slot-badge,
-      .event-match-side > span:first-child,
-      .stage-scroll-row.is-current .stage-scroll-status
-    ) {
+    :is(.map-slot-badge, .stage-scroll-row.is-current .stage-scroll-status) {
     border: 1px solid CanvasText;
     background: Canvas;
     color: CanvasText;

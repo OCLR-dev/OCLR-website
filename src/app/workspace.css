@@ -207,9 +207,6 @@
   ) {
   color: var(--site-muted);
 }
-.themed-site.private-site .match-versus strong {
-  color: var(--site-accent);
-}
 
 /* Personal workspace: identity first, then useful edition-specific applications. */
 .player-page-heading {
@@ -223,27 +220,19 @@
 .player-page-heading .page-heading {
   margin: 0;
 }
-.themed-site .player-workspace .identity-panel {
-  border: 1px solid var(--site-border);
-  border-radius: var(--radius-panel);
-  box-shadow: 0 16px 36px -32px var(--site-panel-shadow);
-}
 .themed-site .registration-cover {
   border-radius: 1rem;
 }
 .themed-site .player-workspace .registration-card {
   border-radius: var(--radius-panel);
 }
-.themed-site.private-site :is(.draft-turn, .roster-panel, .draft-own-team) {
+.themed-site.private-site :is(.draft-turn, .draft-own-team) {
   background: var(--site-surface);
   border-color: var(--site-border);
   border-radius: var(--radius-panel);
 }
 .themed-site.private-site .draft-turn-mark {
   color: var(--site-accent);
-}
-.themed-site.private-site :is(.roster-panel li, .draft-picks li) {
-  border-color: var(--site-border);
 }
 .themed-site.private-site
   :is(.draft-player-list button, .draft-player-list button:hover) {
@@ -279,10 +268,6 @@
   display: none;
 }
 
-.themed-site.private-site
-  :is(.draft-picks p, .admin-breadcrumbs li + li::before) {
-  color: var(--site-muted);
-}
 .themed-site.private-site
   :is(.draft-order-preview li > ol > li, .captain-drop-zone.is-dragging) {
   background: var(--site-tint);
@@ -337,12 +322,6 @@
   width: 64px;
   height: 64px;
 }
-.match-versus > span {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.match-versus .team-monogram,
 .match-slot .team-monogram {
   width: 28px;
   height: 28px;
