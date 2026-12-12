@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copyTextToClipboard } from "@/lib/clipboard";
 
 export function useCopyFeedback({
@@ -28,18 +28,31 @@ export function useCopyFeedback({
   return { copyState, copyText };
 }
 
-export function useBeatmapIdCopyFeedback(beatmapId: number) {
-  const [copied, setCopied] = useState(false);
+export function useBeatmapIdClipboard(durationMs = 1100) {
+  const [copied, setCopied] = useState<{ id: number } | null>(null);
+  const latest = useRef(0);
 
-  async function copyId() {
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(null), durationMs);
+    return () => window.clearTimeout(timer);
+  }, [copied, durationMs]);
+
+  async function copyId(id: number) {
+    const request = ++latest.current;
     try {
-      await navigator.clipboard.writeText(String(beatmapId));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1100);
+      await navigator.clipboard.writeText(String(id));
+      // A fresh object restarts the timer when the same ID is copied twice.
+      if (request === latest.current) setCopied({ id });
     } catch {
       // The ID pills only show feedback on success.
     }
   }
 
-  return { copied, copyId };
+  return { copiedId: copied?.id ?? null, copyId };
+}
+
+export function useBeatmapIdCopyFeedback(beatmapId: number) {
+  const { copiedId, copyId } = useBeatmapIdClipboard();
+  return { copied: copiedId === beatmapId, copyId: () => copyId(beatmapId) };
 }

@@ -14,6 +14,12 @@ export function ratingRefreshDay(now = new Date()) {
   return taipeiDate.format(now);
 }
 
+export function nextTaipeiDay(now: Date) {
+  const taipeiOffset = 8 * 60 * 60_000;
+  const today = Math.floor((now.getTime() + taipeiOffset) / dayMs);
+  return new Date((today + 1) * dayMs - taipeiOffset);
+}
+
 type Observation = {
   osuId: number;
   attemptedOn: string | null;

@@ -11,6 +11,7 @@ import {
   ratingRefreshCooldown,
 } from "./rating-refresh-cooldown";
 import {
+  nextTaipeiDay,
   planRatingRefresh,
   ratingRefreshDay,
   ratingRefreshFailureLimit,
@@ -49,14 +50,6 @@ async function pendingPlayers(
     now,
   });
   return { ids: plan.ids, tracked: plan.tracked };
-}
-
-function nextTaipeiDay(now: Date) {
-  const day = 24 * 60 * 60_000;
-  const taipeiOffset = 8 * 60 * 60_000;
-  return new Date(
-    (Math.floor((now.getTime() + taipeiOffset) / day) + 1) * day - taipeiOffset,
-  );
 }
 
 export async function refreshOtrRatings(apply = false) {
