@@ -277,12 +277,12 @@ test("uses real remote grants for core SSR/navigation without local DB or OAuth,
     });
   await expect(tournamentLink).toBeVisible();
   await expect(tournamentLink).toHaveAttribute("href", "/tournaments/test-cup");
-  if (isMobile) {
-    // The separate Register action covers the whole-card link's center at 320px.
-    await tournamentLink.focus();
-    await tournamentLink.press("Enter");
-  } else await tournamentLink.click();
-  await expect(page).toHaveURL(/\/tournaments\/test-cup$/);
+  // The dev server compiles this route on the first navigation. At 320px
+  // the separate Register action covers the whole-card link's center.
+  await Promise.all([
+    page.waitForURL("/tournaments/test-cup"),
+    isMobile ? tournamentLink.press("Enter") : tournamentLink.click(),
+  ]);
   await expect(page.locator("html")).toHaveAttribute(
     "data-appearance",
     "esports-broadcast",

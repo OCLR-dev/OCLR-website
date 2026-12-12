@@ -293,13 +293,34 @@ test.describe("historical season import handoff", () => {
         sample.picks,
       );
       await page.goto(`/tournaments/${slug}/staff`);
+      if (sample.key === "s8") {
+        // Match credits are reviewed only for the original S8 workbook and
+        // edition. A copy imported under a different slug has no staff list.
+        await expect(page.locator(".archive-staff")).toHaveCount(0);
+        await expect(page.locator(".historical-archive")).toContainText(
+          "Not recorded",
+        );
+        await seedEditions([
+          {
+            ...edition,
+            slug: "s8",
+            name: "S8 reviewed staff verification",
+            season: "8",
+            published: true,
+            status: "completed",
+            registration: null,
+            archive: { ...archive, editionSlug: "s8" },
+          },
+        ]);
+        await page.goto("/tournaments/s8/staff");
+      }
       await expect(
         page.locator(".archive-staff .public-staff-list > li"),
       ).toHaveCount(sample.staff);
       if (sample.key === "s8") {
-        await expect(page.locator(".historical-archive")).toContainText(
-          "Sonoboi",
-        );
+        await expect(
+          page.getByRole("link", { name: "Sonoboi", exact: true }),
+        ).toHaveAttribute("href", "https://osu.ppy.sh/users/10040597");
         await page.goto(`/tournaments/${slug}/bracket`);
         await expect(
           page.locator(".historical-archive table tbody tr td:nth-child(2)"),

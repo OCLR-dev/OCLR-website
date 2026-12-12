@@ -448,8 +448,8 @@
 
 .metric[data-band] .band {
   color: light-dark(
-    color-mix(in srgb, var(--stat-from) 65%, #000),
-    var(--stat-to)
+    color-mix(in srgb, var(--stat-from) 52%, #000),
+    color-mix(in srgb, var(--stat-to) 70%, #fff)
   );
 }
 

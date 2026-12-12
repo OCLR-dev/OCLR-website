@@ -20,6 +20,7 @@ import { profileResponse } from "../fixtures/osu-profile";
 import { mappoolCommand } from "../../src/lib/mappools";
 import { fixtureCommand } from "../../src/lib/fixtures";
 import { openTournamentTool } from "./navigation";
+import { openHeaderPreferences } from "./header-preferences";
 import { toggleTheme } from "./theme";
 const origin = { origin: "http://127.0.0.1:3100" };
 const locales = ["en", "zh-Hans", "zh-Hant"];
@@ -195,6 +196,7 @@ test.describe("public and operational follow-ups", () => {
     await context.addCookies([cookie]);
     await page.goto("/admin");
     await expect(page.locator(".private-site")).toBeVisible();
+    await openHeaderPreferences(page);
     await expect(page.locator(".theme-control")).toBeVisible();
     await expect(page.locator(".themed-site")).toHaveCSS(
       "color-scheme",

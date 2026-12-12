@@ -104,7 +104,11 @@ test.describe("published match details", () => {
       });
     }
     const dataByLocale = new Map<string, string[]>();
-    for (const locale of ["en", "zh-Hans", "zh-Hant"])
+    for (const [locale, mra] of Object.entries({
+      en: "MRA",
+      "zh-Hans": "木斗力",
+      "zh-Hant": "木鬥力",
+    }))
       for (const appearance of locale === "en"
         ? appearances
         : (["default"] as const))
@@ -159,7 +163,7 @@ test.describe("published match details", () => {
           await expect(
             page
               .locator("#section-match-rating")
-              .getByRole("columnheader", { name: "MRA", exact: true }),
+              .getByRole("columnheader", { name: mra, exact: true }),
           ).toHaveCount(2);
           const data = await page.locator("main tbody tr").allTextContents();
           if (!dataByLocale.has(locale)) dataByLocale.set(locale, data);
@@ -203,9 +207,11 @@ test.describe("published match details", () => {
       { name: "oclr-locale", value: "en", url: "http://127.0.0.1:3100" },
     ]);
     await page.goto("/tournaments/s10/statistics#scores");
-    await expect(page.locator(".statistics-coverage li")).toContainText(
-      "Technical adjudication; recorded series score 2 : 1",
-    );
+    await expect(
+      page
+        .locator(".statistics-coverage li")
+        .filter({ hasText: "Historical Final" }),
+    ).toContainText("Technical adjudication; recorded series score 2 : 1");
     await db()
       .update(historicalStatistics)
       .set({ published: null, publishedAt: null })
@@ -242,7 +248,11 @@ test.describe("published match details", () => {
     }
     test.setTimeout(300000);
     const dataByLocale = new Map<string, string[]>();
-    for (const locale of ["en", "zh-Hans", "zh-Hant"])
+    for (const [locale, mra] of Object.entries({
+      en: "MRA",
+      "zh-Hans": "木斗力",
+      "zh-Hant": "木鬥力",
+    }))
       for (const appearance of locale === "en"
         ? appearances
         : (["default"] as const))
@@ -267,7 +277,7 @@ test.describe("published match details", () => {
           await expect(
             page
               .locator("#section-match-rating")
-              .getByRole("columnheader", { name: "MRA", exact: true }),
+              .getByRole("columnheader", { name: mra, exact: true }),
           ).toHaveCount(2);
           const data = await page.locator("main tbody tr").allTextContents();
           if (!dataByLocale.has(locale)) dataByLocale.set(locale, data);

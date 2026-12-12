@@ -1209,9 +1209,26 @@ test.describe("historical archive browser workflow", () => {
         )?.status(),
       ).toBe(200);
     }
+    // A legacy pool path redirects to the selector. An unknown pool falls
+    // back to the edition's first published pool and repairs the address.
+    const missingPool = `/tournaments/${slug}/mappools/missing`;
+    const redirect = await context.request.get(missingPool, {
+      maxRedirects: 0,
+    });
+    expect(redirect.status()).toBe(307);
+    expect(new URL(redirect.headers().location, page.url()).href).toBe(
+      new URL(`/tournaments/${slug}/mappools?pool=missing`, page.url()).href,
+    );
+    await page.goto(missingPool);
+    await expect(page).toHaveURL(
+      `/tournaments/${slug}/mappools?pool=historical-final-pool`,
+    );
+    await expect(
+      page.getByRole("button", { name: "Historical Final Pool", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".archive-map-item")).toHaveCount(2);
     for (const path of [
       "teams/missing",
-      "mappools/missing",
       "matches/missing",
       "matches/alternative",
     ]) {
@@ -1570,11 +1587,13 @@ test.describe("historical archive browser workflow", () => {
     // S9 stores its titles as "Artist - Song [Difficulty]".
     const song = (title: string | null) =>
       title?.split(" - ")[1]?.split(" [")[0] ?? "Not recorded";
-    for (const pool of archive.pools) {
+    const stageNames = ["Group Stage", "Semi-Finals", "Finals", "Grand Finals"];
+    for (const [index, pool] of archive.pools.entries()) {
+      const stageName = stageNames[index];
       const poolName = pool.name.toLowerCase().replaceAll(" ", "-");
       const compact = new URL(page.url()).searchParams.get("compact");
       await stageNav
-        .getByRole("button", { name: pool.name, exact: true })
+        .getByRole("button", { name: stageName, exact: true })
         .click();
       await expect(page).toHaveURL(
         (url) =>
@@ -1592,7 +1611,7 @@ test.describe("historical archive browser workflow", () => {
           url.searchParams.get("compact") === "true",
       );
       await page
-        .getByLabel(`Sort ${pool.name}`, { exact: true })
+        .getByLabel(`Sort ${stageName}`, { exact: true })
         .selectOption("title");
       const titleOrder = [...pool.maps].sort((a, b) =>
         song(b.title).localeCompare(song(a.title), "en", {
@@ -1608,11 +1627,11 @@ test.describe("historical archive browser workflow", () => {
         `Open on osu! · ${titleOrder[0].slot}: ${song(titleOrder[0].title)}`,
       );
       await page
-        .getByLabel(`Sort ${pool.name}`, { exact: true })
+        .getByLabel(`Sort ${stageName}`, { exact: true })
         .selectOption("slot");
       await expect(page.locator(".mappool-sheet tbody tr")).toHaveCount(19);
       await expect(stageNav.locator('[aria-pressed="true"]')).toContainText(
-        pool.name,
+        stageName,
       );
       await expect
         .poll(() =>
@@ -1673,7 +1692,7 @@ test.describe("historical archive browser workflow", () => {
     }
     await page.goBack();
     await expect(stageNav.locator('[aria-pressed="true"]')).toHaveText(
-      "FINALS",
+      "Finals",
     );
     await expect(page).toHaveURL(
       (url) =>
@@ -1683,7 +1702,7 @@ test.describe("historical archive browser workflow", () => {
     );
     await page.goForward();
     await expect(stageNav.locator('[aria-pressed="true"]')).toHaveText(
-      "GRAND FINALS",
+      "Grand Finals",
     );
     await expect(page).toHaveURL(
       (url) =>

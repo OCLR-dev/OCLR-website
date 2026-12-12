@@ -118,10 +118,13 @@ test.describe("anonymous tournament competition center", () => {
       }
       await expect(
         page.getByRole("link", {
-          name: "Released mappool: Synthetic Released Fixture Pool",
+          name: "Mappool: Synthetic Released Fixture Pool",
           exact: true,
         }),
-      ).toBeVisible();
+      ).toHaveAttribute(
+        "href",
+        "/tournaments/test-cup/mappools?pool=knockout-stage",
+      );
       const published = await (
         await context.request.get(publicEndpoint)
       ).json();
@@ -141,10 +144,10 @@ test.describe("anonymous tournament competition center", () => {
         expect(JSON.stringify(published)).not.toContain(privateField);
       await expect(
         page.getByRole("link", {
-          name: "osu! multiplayer source #999001 ↗",
+          name: "MP #999001 ↗",
           exact: true,
         }),
-      ).toBeVisible();
+      ).toHaveAttribute("href", "https://osu.ppy.sh/community/matches/999001");
       await page.goto("/tournaments/test-cup/bracket");
       const bracket = await (
         await context.request.get("/api/tournaments/test-cup/bracket")

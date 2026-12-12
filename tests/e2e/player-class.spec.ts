@@ -28,7 +28,11 @@ test.describe("scoped player evaluation", () => {
     await seedSession(admin);
     await seedSession(194002);
     const s = await seedAwardReview(admin, 194002, 194100);
-    for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
+    for (const [locale, mra] of Object.entries({
+      en: "MRA",
+      "zh-Hans": "木斗力",
+      "zh-Hant": "木鬥力",
+    })) {
       for (const theme of ["light", "dark"]) {
         for (const appearance of ["default", "cute-pastel", "swiss-minimal"]) {
           await context.addCookies([
@@ -50,7 +54,7 @@ test.describe("scoped player evaluation", () => {
             .getByRole("table");
           await expect(tables).toHaveCount(2);
           await expect(
-            tables.getByRole("columnheader", { name: "MRA", exact: true }),
+            tables.getByRole("columnheader", { name: mra, exact: true }),
           ).toHaveCount(2);
           await expect(tables.locator("tbody tr")).toHaveText([
             /194100 Member/,

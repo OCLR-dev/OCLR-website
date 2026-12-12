@@ -15,7 +15,8 @@ async function readGET(
 ) {
   try {
     const { teamId } = await context.params;
-    if (remoteMode()) return frontendMedia(`/media/teams/${teamId}/avatar`);
+    if (remoteMode())
+      return await frontendMedia(`/media/teams/${teamId}/avatar`);
     if (!z.uuid().safeParse(teamId).success)
       return new Response(null, { status: 404 });
     const [row] = await db()
