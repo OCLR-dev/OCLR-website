@@ -318,7 +318,6 @@ export function MappoolBrowser({
           <MappoolView
             pool={{ ...pool, entries: entries.map(({ entry }) => entry) }}
             headingLevel={headingLevel}
-            showCategoryLinks={false}
             preserveEntryOrder={sort !== "slot"}
             sort={compactSort}
             onSortChange={setCompactSort}

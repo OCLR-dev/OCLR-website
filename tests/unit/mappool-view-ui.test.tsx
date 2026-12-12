@@ -29,7 +29,7 @@ describe("MappoolView compact table", () => {
 
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-        <MappoolView pool={pool} showCategoryLinks={false} />
+        <MappoolView pool={pool} />
       </NextIntlClientProvider>,
     );
 
@@ -94,6 +94,32 @@ describe("MappoolView compact table", () => {
     expect(html).not.toContain("mappool-fm-note");
     expect(html).not.toContain(">HP</th>");
     expect(html).not.toContain("1482×");
+  });
+  it("keeps the first mod anchor and distinct group headings when sorting interleaves mods", () => {
+    const pool = syntheticPublicPools[0];
+    const entries = pool.entries.slice(0, 3).map((entry, i) => ({
+      ...entry,
+      metadata: { ...entry.metadata, stars: [6, 4, 5][i] },
+    }));
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolView
+          pool={{ ...pool, entries }}
+          sort={{ key: "stars", dir: "desc" }}
+        />
+      </NextIntlClientProvider>,
+    );
+    const prefix = `pool-${pool.id}-maps-`;
+    const groups = [`${prefix}NM`, `${prefix}HD`, `${prefix}NM-2`];
+    expect([...html.matchAll(/<tbody id="([^"]+)"/g)].map((m) => m[1])).toEqual(
+      groups,
+    );
+    expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1])).toEqual(
+      groups.map((id) => `${id}-title`),
+    );
+    expect(
+      [...html.matchAll(/<tr id="map-([^"]+)"/g)].map((m) => m[1]),
+    ).toEqual([entries[0].id, entries[2].id, entries[1].id]);
   });
   it("links card titles to the same original-map destination without a duplicate action", () => {
     const html = renderToStaticMarkup(

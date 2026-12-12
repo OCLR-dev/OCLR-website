@@ -653,11 +653,6 @@ html:is(
   ) {
   color: var(--site-muted);
 }
-.public-tournament .mappool-category-links a {
-  background: var(--site-raised);
-  color: var(--site-accent);
-  border-color: var(--site-border);
-}
 .mappool-browse {
   padding: 1rem 0;
 }
@@ -3245,13 +3240,6 @@ body:has(dialog[open].map-dialog) {
 .public-tournament .bracket-lane-final .match-winner strong {
   color: var(--bracket-final-ink);
 }
-.public-tournament .mappool-category-heading {
-  background: var(--site-tint);
-  border-color: var(--site-accent);
-}
-.public-tournament .mappool-category-heading strong {
-  color: var(--site-accent);
-}
 .public-tournament .mappool-map-title > span {
   color: var(--site-muted);
 }
@@ -3280,10 +3268,6 @@ body:has(dialog[open].map-dialog) {
 }
 .public-tournament .mappool-release-heading h3 {
   font-size: var(--text-body);
-}
-
-.public-tournament .mappool-category-heading > span {
-  color: var(--site-muted);
 }
 
 .themed-site .site-footer .footer-credit:hover,

@@ -1,12 +1,7 @@
 "use client";
 
 import { useAppTranslations } from "@/i18n/shared";
-import {
-  useMemo,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import type { publicMappools } from "@/lib/mappool-reads";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
 import { useCopyFeedback } from "./use-copy-feedback";
@@ -314,7 +309,6 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
 export function MappoolView({
   pool,
   headingLevel = 2,
-  showCategoryLinks = true,
   preserveEntryOrder = false,
   getDifficulty,
   replayAction,
@@ -323,7 +317,6 @@ export function MappoolView({
 }: {
   pool: Pool;
   headingLevel?: 2 | 4 | 5;
-  showCategoryLinks?: boolean;
   preserveEntryOrder?: boolean;
   getDifficulty?: (entry: Entry) => DifficultyDisplay;
   replayAction?: (entry: Entry) => ReactNode;
@@ -369,7 +362,6 @@ export function MappoolView({
       })}
       categoryName={categoryName}
       headingLevel={headingLevel}
-      showCategoryLinks={showCategoryLinks}
       baseOnly={!getDifficulty}
       sort={sort}
       onSortChange={onSortChange}
@@ -383,7 +375,6 @@ export function CompactMappoolTable({
   entries,
   categoryName,
   headingLevel = 2,
-  showCategoryLinks = false,
   baseOnly = false,
   sort: controlledSort,
   onSortChange,
@@ -393,7 +384,6 @@ export function CompactMappoolTable({
   entries: CompactMappoolEntry[];
   categoryName?: (category: string) => string;
   headingLevel?: 2 | 4 | 5;
-  showCategoryLinks?: boolean;
   baseOnly?: boolean;
   sort?: CompactMappoolSort;
   onSortChange?: (sort: CompactMappoolSort) => void;
@@ -445,22 +435,23 @@ export function CompactMappoolTable({
     category: string;
     entries: CompactMappoolEntry[];
   }[] = [];
-  const firstGroups = new Map<string, (typeof groups)[number]>();
+  const seenCategories = new Set<string>();
   for (const entry of sortedEntries) {
     const previous = groups.at(-1);
     if (previous?.category === entry.category) {
       previous.entries.push(entry);
       continue;
     }
-    const first = firstGroups.has(entry.category);
-    const suffix = first ? `-${groups.length}` : "";
-    const group = {
+    // Keep the original anchor on the first run of each mod.
+    const suffix = seenCategories.has(entry.category)
+      ? `-${groups.length}`
+      : "";
+    seenCategories.add(entry.category);
+    groups.push({
       id: `pool-${poolId}-maps-${entry.category}${suffix}`,
       category: entry.category,
       entries: [entry],
-    };
-    groups.push(group);
-    if (!first) firstGroups.set(entry.category, group);
+    });
   }
   const Heading = headingLevel === 5 ? "h5" : headingLevel === 4 ? "h4" : "h2";
   if (!groups.length)
@@ -476,25 +467,6 @@ export function CompactMappoolTable({
   };
   return (
     <div className={`mappool-public ${styles.sheet}`}>
-      {showCategoryLinks && firstGroups.size > 1 && (
-        <nav
-          className="mappool-category-links"
-          aria-label={tr("{value0}: map categories", { value0: name })}
-        >
-          {[...firstGroups.values()].map((group) => (
-            <a key={group.id} href={`#${group.id}`}>
-              {group.category}{" "}
-              <span>
-                {
-                  entries.filter((entry) => entry.category === group.category)
-                    .length
-                }
-              </span>
-            </a>
-          ))}
-        </nav>
-      )}
-
       {groups.map((group) => (
         <Heading key={group.id} id={`${group.id}-title`} className="sr-only">
           {group.category} {categoryName?.(group.category)}

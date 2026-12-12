@@ -2857,7 +2857,6 @@ function MappoolEditorContent({
                           0)
                         : 0
                     }
-                    slideOver
                     focusComposerTick={focusComposerTick}
                     focusBackupInputTick={focusBackupInputTick}
                     onSlotDraftChange={(value) => {

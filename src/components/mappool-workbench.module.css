@@ -1194,7 +1194,7 @@
   color: var(--wb-err-fg);
 }
 
-/* DISCUSSION DRAWER (DOCKED FOR DRAFT POOL / SLIDE-OVER FOR WORKBENCH) */
+/* Discussion drawer shared by the draft pool and selection workbench */
 .drawerBackdrop {
   position: fixed;
   inset: 0;
@@ -1203,32 +1203,24 @@
 }
 
 .discussionDrawer {
-  position: sticky;
-  top: 5.5rem;
-  max-height: calc(100dvh - 6.5rem);
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--site-border);
-  border-radius: 0.9rem;
-  background: var(--site-surface);
-  box-shadow: 0 10px 28px -18px var(--site-soft-shadow);
-  overflow: hidden;
-  min-width: 0;
-  scroll-margin-block-start: 6rem;
-}
-
-.discussionDrawerSlideOver {
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: 100;
+  display: flex;
+  flex-direction: column;
   width: min(444px, 100vw);
+  min-width: 0;
   max-height: 100dvh;
+  overflow: hidden;
+  scroll-margin-block-start: 6rem;
+  border: 1px solid var(--site-border);
   border-radius: 0;
   border-top: 0;
   border-right: 0;
   border-bottom: 0;
+  background: var(--site-surface);
   box-shadow: -14px 0 40px var(--site-dialog-shadow, rgba(0, 0, 0, 0.24));
 }
 
@@ -3636,11 +3628,6 @@ dialog.skillsetDialog button.skillsetApplyBtn {
   .cardMain {
     border-radius: 16px;
     box-shadow: 0 3px 10px -8px var(--site-shadow, rgba(49, 17, 59, 0.16));
-  }
-
-  .discussionDrawer:not(.discussionDrawerSlideOver) {
-    position: static;
-    max-height: 34rem;
   }
 }
 

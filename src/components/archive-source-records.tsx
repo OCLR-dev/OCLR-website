@@ -5,11 +5,9 @@ import type { HistoricalArchive } from "@/lib/historical-archive";
 export async function ArchiveRosterSources({
   archive: a,
   teamId,
-  showSources = false,
 }: {
   archive: HistoricalArchive;
   teamId?: string;
-  showSources?: boolean;
 }) {
   const tr = await getAppTranslations();
   const unresolved = (a.unresolvedPlayers ?? []).filter(
@@ -22,7 +20,6 @@ export async function ArchiveRosterSources({
   const teamName = (id: string) => a.teams.find((t) => t.id === id)!.name;
   return (
     <section className="stack">
-      {showSources && <h2>{tr("Review source records")}</h2>}
       <ul>
         {unresolved.map((p) => (
           <li key={p.id}>
@@ -36,7 +33,6 @@ export async function ArchiveRosterSources({
             <div className="muted small">
               {tr("osu! ID ")}
               {tr("Not recorded")}
-              {showSources ? ` · ${p.source}` : ""}
             </div>
           </li>
         ))}
@@ -52,11 +48,9 @@ export async function ArchiveRosterSources({
                 <li key={i}>
                   {p.username} · {tr("osu! ID ")}
                   {p.osuId ?? tr("Not recorded")}
-                  {showSources ? ` · ${p.source}` : ""}
                 </li>
               ))}
             </ul>
-            {showSources && <p className="muted small">{r.source}</p>}
           </li>
         ))}
       </ul>

@@ -882,11 +882,7 @@ async function HistoricalArchiveContent({
               false,
               countries,
             )}
-            <ArchiveRosterSources
-              archive={a}
-              teamId={t.id}
-              showSources={false}
-            />
+            <ArchiveRosterSources archive={a} teamId={t.id} />
           </section>
         ))}
       </div>
@@ -987,7 +983,7 @@ async function HistoricalArchiveContent({
           </>
         )}
         {section === "players" && (
-          <ArchiveRosterSources archive={a} showSources={false} />
+          <ArchiveRosterSources archive={a} />
         )}
       </>
     );

@@ -178,7 +178,9 @@ test.describe("published mappool mainsheet", () => {
       "4.25",
     );
 
-    await expect(sheet.locator(".mappool-category-links")).toHaveCount(0);
+    await expect(
+      sheet.getByRole("navigation", { includeHidden: true }),
+    ).toHaveCount(0);
     const modFilter = page.getByRole("tablist", {
       name: "Synthetic Released 30-Map Pool: mod filter",
     });
