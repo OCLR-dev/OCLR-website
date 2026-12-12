@@ -1,7 +1,7 @@
 # Background player analytics (#916)
 
-The same background job computes the cross-season performance (MRA v4), career
-and beatmap leaderboards, then the dominance graph. Player pages read one player's
+The same background job computes the cross-season performance (MRA v4), team,
+career and beatmap leaderboards, then the dominance graph. Player pages read one player's
 saved MRA. Ranking pages and their public API resources read saved results and show
 a pending state when a current snapshot is unavailable. The dominance page reads
 only a saved graph for all seasons or the selected season.
@@ -21,6 +21,23 @@ multiplier is not applied twice. Scores whose raw MP total is below the
 counted-score floor are excluded, so lobby occupants and quits cannot lower the
 guidance. A Score v2 map can be rated without the static maximum-combo asset.
 
+## Team leaderboard
+
+Migration `0172_team_ranking_snapshot.sql` lets the worker save a team snapshot
+for `/ranking/team`. Each published team with a recorded result has a separate
+row for its edition. The worker reads released archive statistics and approved
+live results. It uses the recorded winner for each fixture and map, including
+when a map lacks rating inputs. Draws count as appearances. Both win rates
+divide wins by decided outcomes. Accuracy and combo each average the available
+counted scores in a fixture first, then weight each fixture with data equally.
+
+For each map, divide each side's mean counted score by the shared v4 guidance.
+The resulting single sample per side feeds the usual [MRA v4](yumu-rating.md)
+calculation across teams. Missing guidance contributes no rating sample.
+The worker stores the public roster with the captain first, followed by players
+with unknown tiers and then descending draft tier numbers. The page reads
+current cached member avatars and the captain's cover when serving the snapshot.
+
 ## Consistency and retained data
 
 Migration `0081_background_player_leaderboards.sql` adds immutable typed result
@@ -39,14 +56,14 @@ editions and policy changes invalidate results immediately. Prior result version
 remain stored but cannot be requested by generation through the public API.
 Career freshness also tracks live published rosters, fixtures and approved
 results. Beatmap freshness tracks live published pool metadata and the fitted
-difficulty policy. The worker shares published match statistics across the three
+difficulty policy. The worker shares published match statistics across the four
 projections and checks whether each ranking needs a new snapshot.
 
 The worker skips unchanged inputs. A PostgreSQL advisory transaction lock prevents
 overlapping jobs. Projection runs on a separate read-only repeatable snapshot; a
 final manifest comparison rejects work superseded by concurrent changes. The
 rankings written by a run commit together. Performance rows retain their exact
-roundtrip verification, and the career and beatmap payloads are schema validated.
+roundtrip verification, and the team, career and beatmap payloads are schema validated.
 Failures preserve existing evidence. A still-current result remains usable; an
 invalidated result stays pending. Web reads never fill the cache. Bump
 `PLAYER_LEADERBOARD_PROJECTOR` or the corresponding policy in
@@ -128,7 +145,7 @@ SH
 
 No arguments also previews without writing. Count-only statuses are `pending`,
 `current`, `updated`, `busy` and `superseded`. The output includes separate
-career, beatmap and dominance statuses. `--apply --rebuild` recomputes all rankings
+team, career, beatmap and dominance statuses. `--apply --rebuild` recomputes all rankings
 and dominance scopes while retaining prior versions. Missing source digests fail closed;
 use the reviewed archive-normalization workflow to repair metadata. Diagnostics
 never print driver SQL, connection strings or raw sources.
@@ -194,8 +211,8 @@ production activation acceptance.
 
 ## Verify the ranking page after activation (#917)
 
-Check `/api/health` for the intended release, then read the performance, career
-and beatmap pages and `/api/v1/rankings/{players,career,beatmap}` anonymously.
+Check `/api/health` for the intended release, then read the performance, team,
+career and beatmap pages and `/api/v1/rankings/{players,teams,career,beatmap}` anonymously.
 Verify `state: "ready"`, expected counts and a calculation timestamp after the
 first job, then confirm repeat reads use the same generation until sources
 change. If results remain pending, inspect the worker's count-only diagnostics

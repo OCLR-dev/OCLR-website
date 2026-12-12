@@ -10,15 +10,17 @@ import styles from "./ranking-context.module.css";
 export function RankingContext({
   current = "performance",
 }: {
-  current?: "performance" | "career" | "beatmap";
+  current?: "performance" | "career" | "beatmap" | "team";
 }) {
   const tr = useAppTranslations();
   const currentLabel =
-    current === "career"
-      ? tr("Career")
-      : current === "beatmap"
-        ? tr("Beatmaps")
-        : tr("Performance");
+    current === "team"
+      ? tr("Teams")
+      : current === "career"
+        ? tr("Career")
+        : current === "beatmap"
+          ? tr("Beatmaps")
+          : tr("Performance");
   const context = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const bar = context.current;
@@ -65,6 +67,12 @@ export function RankingContext({
           aria-current={current === "performance" ? "page" : undefined}
         >
           {tr("Performance")}
+        </Link>
+        <Link
+          href="/ranking/team"
+          aria-current={current === "team" ? "page" : undefined}
+        >
+          {tr("Teams")}
         </Link>
         <Link
           href="/ranking/career"

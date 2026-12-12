@@ -6,16 +6,23 @@ import { useAppTranslations } from "@/i18n/shared";
 import { useCopyFeedback } from "./use-copy-feedback";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import { formatStat } from "@/lib/stat-format";
+import { TeamAvatar } from "./team-avatar";
 import { Avatar } from "./avatar";
 import { observeViewportMotion } from "./observe-viewport";
 import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
 import { LeaderboardViewControl, useLeaderboardView } from "./leaderboard-view";
-import { useLeaderboardList, type LeaderboardSort } from "./use-leaderboard-list";
+import {
+  useLeaderboardList,
+  type LeaderboardSort,
+} from "./use-leaderboard-list";
 import { PlayerClassBadge } from "./player-class-badge";
 import { classRules, type PlayerClass } from "@/lib/player-class";
 import { TROPHY_STOPS } from "@/lib/rank-colors";
 import {
   PlayerRankCard,
+  TeamRoster,
+  teamMraStyle,
+  type TeamRankCardData,
   type PlayerCareerRankCardData,
   type PlayerRankCardData,
 } from "./player-rank-card";
@@ -49,12 +56,13 @@ export type SortKey =
   | "mapsWon"
   | "mapsLost"
   | "mapWinRate"
+  | "averageCombo"
   | "averageAccuracy"
   | "longestWinStreak";
 
 export type Sort = LeaderboardSort<SortKey>;
 type Ranked = {
-  player: PlayerRankCardData | PlayerCareerRankCardData;
+  player: AnyRankCardData;
   rank: number;
 };
 
@@ -70,7 +78,18 @@ export type LeaderboardColumn = {
   classBadge?: boolean;
 };
 
-type AnyRankCardData = PlayerRankCardData | PlayerCareerRankCardData;
+type AnyRankCardData =
+  PlayerRankCardData | PlayerCareerRankCardData | TeamRankCardData;
+
+function rowKey(player: AnyRankCardData) {
+  return "team" in player
+    ? `${player.team.slug}/${player.team.id}`
+    : player.osuId;
+}
+
+function rowName(player: AnyRankCardData) {
+  return "team" in player ? player.team.name : player.username;
+}
 
 function UidCopyButton({ osuId }: { osuId: number }) {
   const tr = useAppTranslations();
@@ -118,6 +137,13 @@ function classKey(classification: PlayerClass | null) {
 }
 
 function numericValue(player: AnyRankCardData, key: SortKey) {
+  if ("team" in player) {
+    if (key in player.team) {
+      const value = player.team[key as keyof typeof player.team];
+      if (typeof value === "number") return value;
+    }
+    return null;
+  }
   if ("career" in player) {
     if (key === "pp") return player.pp;
     switch (key) {
@@ -193,12 +219,13 @@ function compareRows(a: Ranked, b: Ranked, sort: Sort) {
   const direction = sort.dir === "desc" ? -1 : 1;
   // The "#" control sorts by the stable osu! UID; the card order itself still
   // starts on MRA descending.
-  if (sort.key === "uid") return (a.player.osuId - b.player.osuId) * direction;
+  if (sort.key === "uid" && "osuId" in a.player && "osuId" in b.player)
+    return (a.player.osuId - b.player.osuId) * direction;
   if (sort.key === "player")
-    return a.player.username.localeCompare(b.player.username) * direction;
+    return rowName(a.player).localeCompare(rowName(b.player)) * direction;
   if (sort.key === "type") {
-    const left = classKey(a.player.classification);
-    const right = classKey(b.player.classification);
+    const left = classKey(a.player.classification ?? null);
+    const right = classKey(b.player.classification ?? null);
     if (!left && !right) return 0;
     if (!left) return 1;
     if (!right) return -1;
@@ -237,7 +264,7 @@ function compactValue(player: AnyRankCardData, key: SortKey) {
   if (key === "pp") {
     return value === null
       ? "—"
-      : `${Math.round(value).toLocaleString("en-US")}${player.ppEstimated ? "?" : ""}`;
+      : `${Math.round(value).toLocaleString("en-US")}${"ppEstimated" in player && player.ppEstimated ? "?" : ""}`;
   }
   const digits = [
     "mra",
@@ -292,8 +319,14 @@ export function PlayerLeaderboardCards({
 }) {
   const tr = useAppTranslations();
   const { boardRef, hasHeadingControls, view, setView } = useLeaderboardView();
-  const { activeSort, visibleCount, hasMore, sentinelRef, loadMore, toggleSort } =
-    useLeaderboardList(defaultSort, players.length);
+  const {
+    activeSort,
+    visibleCount,
+    hasMore,
+    sentinelRef,
+    loadMore,
+    toggleSort,
+  } = useLeaderboardList(defaultSort, players.length);
   const classLabels = playerClassLabels(tr);
   const sortDescriptionId = useId();
 
@@ -323,7 +356,10 @@ export function PlayerLeaderboardCards({
 
   const tableColumns = columns.filter((column) => !column.tableHidden);
   const inlinePpKey = columns.find((column) => column.inlineWithPlayer)?.key;
-  const typeIndex = tableColumns.findIndex((column) => column.key === "type");
+  const teamBoard = players.length > 0 && "team" in players[0];
+  const typeIndex = teamBoard
+    ? 1
+    : tableColumns.findIndex((column) => column.key === "type");
   const statsAlign =
     centerStatsFromType && typeIndex >= 0
       ? (index: number) => (index >= typeIndex ? "center" : undefined)
@@ -336,15 +372,10 @@ export function PlayerLeaderboardCards({
     }));
     const sorts = [
       activeSort,
-      ...(tieBreakSorts ?? []).filter(
-        (sort) => sort.key !== activeSort.key,
-      ),
+      ...(tieBreakSorts ?? []).filter((sort) => sort.key !== activeSort.key),
     ];
     return [...ranked].sort(
-      (a, b) =>
-        compareRowChain(a, b, sorts) ||
-        a.rank - b.rank ||
-        a.player.osuId - b.player.osuId,
+      (a, b) => compareRowChain(a, b, sorts) || a.rank - b.rank,
     );
   }, [players, activeSort, tieBreakSorts]);
 
@@ -409,7 +440,7 @@ export function PlayerLeaderboardCards({
           </LeaderboardSortToolbar>
           <div className={styles.list}>
             {shown.map(({ player }) => (
-              <PlayerRankCard key={player.osuId} player={player} />
+              <PlayerRankCard key={rowKey(player)} player={player} />
             ))}
           </div>
         </>
@@ -420,7 +451,7 @@ export function PlayerLeaderboardCards({
           aria-label={ariaLabel ?? tr("Player leaderboard")}
           tabIndex={0}
         >
-          <table className={styles.table}>
+          <table className={styles.table} data-team={teamBoard || undefined}>
             <caption className="sr-only">
               {ariaLabel ?? tr("Player leaderboard")}
             </caption>
@@ -475,10 +506,38 @@ export function PlayerLeaderboardCards({
             </thead>
             <tbody>
               {shown.map(({ player }) => (
-                <tr key={player.osuId}>
+                <tr key={rowKey(player)}>
                   <td className={styles.rankCell}>{player.rank}</td>
                   {tableColumns.map((column, index) => {
-                    const classification = player.classification;
+                    if ("team" in player && column.key === "player") {
+                      const { team } = player;
+                      return (
+                        <th
+                          scope="row"
+                          className={styles.playerCell}
+                          key={column.key}
+                        >
+                          <Link
+                            prefetch={false}
+                            href={`/tournaments/${team.slug}/teams/${team.id}`}
+                            className={styles.playerLink}
+                          >
+                            <TeamAvatar team={team} />
+                            <span
+                              className={styles.playerName}
+                              title={team.name}
+                            >
+                              <span className={styles.teamSeason}>
+                                {team.season}
+                              </span>{" "}
+                              {team.name}
+                            </span>
+                            <TeamRoster team={team} compact />
+                          </Link>
+                        </th>
+                      );
+                    }
+                    const classification = player.classification ?? null;
                     const zero = isZeroValue(player, column.key);
                     const trophy =
                       column.trophy && !zero ? column.trophy : undefined;
@@ -486,7 +545,7 @@ export function PlayerLeaderboardCards({
                       column.key === "player" && inlinePpKey
                         ? compactValue(player, inlinePpKey)
                         : null;
-                    return column.key === "player" ? (
+                    return column.key === "player" && !("team" in player) ? (
                       <th
                         scope="row"
                         className={styles.playerCell}
@@ -543,7 +602,9 @@ export function PlayerLeaderboardCards({
                         }
                         style={
                           column.key === "mra"
-                            ? mraClassVars(classification)
+                            ? "team" in player
+                              ? teamMraStyle(player)
+                              : mraClassVars(classification)
                             : trophy
                               ? ({
                                   "--trophy-ink": TROPHY_STOPS[trophy].max,
@@ -551,7 +612,7 @@ export function PlayerLeaderboardCards({
                               : undefined
                         }
                       >
-                        {column.key === "uid" ? (
+                        {column.key === "uid" && "osuId" in player ? (
                           <UidCopyButton osuId={player.osuId} />
                         ) : column.key === "type" ? (
                           classification ? (
@@ -559,7 +620,7 @@ export function PlayerLeaderboardCards({
                               <PlayerClassBadge
                                 classification={classification}
                                 indices={
-                                  "career" in player
+                                  !("classIndices" in player)
                                     ? undefined
                                     : (player.classIndices ?? undefined)
                                 }
@@ -596,11 +657,7 @@ export function PlayerLeaderboardCards({
       )}
       {hasMore ? (
         <div ref={sentinelRef} className={styles.loadMore}>
-          <button
-            type="button"
-            className="secondary"
-            onClick={loadMore}
-          >
+          <button type="button" className="secondary" onClick={loadMore}>
             {tr("Load more")}
           </button>
         </div>

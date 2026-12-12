@@ -85,3 +85,44 @@ export type CareerLeaderboard = z.infer<typeof careerLeaderboardReadContract>;
 export type BeatmapLeaderboard = z.infer<typeof beatmapLeaderboardReadContract>;
 export type CareerLeaderboardRow = CareerLeaderboard["players"][number];
 export type BeatmapLeaderboardRow = BeatmapLeaderboard["maps"][number];
+
+const teamMember = z.strictObject({
+  osuId: z.int().positive(),
+  username: z.string(),
+  tier: count.nullable(),
+});
+const teamRow = z.strictObject({
+  slug: z.string(),
+  season: z.string(),
+  id: z.string(),
+  name: z.string(),
+  avatarKey: z.uuid().nullable(),
+  captainId: z.int().positive(),
+  members: z.array(teamMember),
+  mra: nullableNumber,
+  wins: count,
+  losses: count,
+  appearances: count,
+  winRate: nullableNumber,
+  mapsWon: count,
+  mapsLost: count,
+  mapWinRate: nullableNumber,
+  averageAccuracy: nullableNumber,
+  averageCombo: nullableNumber,
+});
+export const teamRankingSnapshot = z.strictObject({
+  ...coverage,
+  teams: z.array(teamRow),
+});
+export const teamLeaderboardReadContract = teamRankingSnapshot.extend({
+  ...snapshotState,
+  teams: z.array(
+    teamRow.extend({
+      coverUrl: nullableString,
+      members: z.array(teamMember.extend({ avatarUrl: nullableString })),
+    }),
+  ),
+});
+export type TeamRankingSnapshot = z.infer<typeof teamRankingSnapshot>;
+export type TeamLeaderboard = z.infer<typeof teamLeaderboardReadContract>;
+export type TeamLeaderboardRow = TeamLeaderboard["teams"][number];

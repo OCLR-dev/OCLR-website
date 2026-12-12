@@ -3496,7 +3496,7 @@ export const rankingSnapshots = pgTable(
   "ranking_snapshots",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    kind: text("kind", { enum: ["career", "beatmap"] }).notNull(),
+    kind: text("kind", { enum: ["career", "beatmap", "team"] }).notNull(),
     sourceHash: text("source_hash").notNull(),
     calculatedAt: timestamp("calculated_at", { withTimezone: true })
       .notNull()
@@ -3509,7 +3509,7 @@ export const rankingSnapshots = pgTable(
       t.sourceHash,
       t.calculatedAt,
     ),
-    check("ranking_snapshots_kind", sql`${t.kind} IN ('career', 'beatmap')`),
+    check("ranking_snapshots_kind", sql`${t.kind} IN ('career', 'beatmap', 'team')`),
     check("ranking_snapshots_hash", sql`${t.sourceHash} ~ '^[a-f0-9]{64}$'`),
     check(
       "ranking_snapshots_result",

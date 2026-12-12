@@ -516,3 +516,23 @@
     padding: 0.1rem 0.35rem;
   }
 }
+
+.table[data-team] col[data-column="player"] {
+  width: 13rem;
+}
+
+.table[data-team] .playerLink :global(.team-monogram) {
+  grid-row: 1 / span 2;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.teamSeason {
+  font-size: var(--text-label);
+  color: var(--site-muted);
+  font-weight: 700;
+}
+
+.table[data-team] .mraValue {
+  font-size: 1.05rem;
+}

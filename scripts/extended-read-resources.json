@@ -610,6 +610,16 @@
   },
   {
     "module": "saved-rankings",
+    "fn": "teamLeaderboard",
+    "id": "teamLeaderboard",
+    "path": "/rankings/teams",
+    "args": [],
+    "public": true,
+    "query": [],
+    "scope": "tournaments:read"
+  },
+  {
+    "module": "saved-rankings",
     "fn": "careerLeaderboard",
     "id": "careerLeaderboard",
     "path": "/rankings/career",

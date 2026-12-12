@@ -21,6 +21,7 @@ import type { FixtureReadContracts } from "./fixture-read-contracts";
 import {
   beatmapLeaderboardReadContract,
   careerLeaderboardReadContract,
+  teamLeaderboardReadContract,
 } from "./ranking-snapshot-model";
 export type StructuralReadContracts = ConfigurationReadContracts &
   CompetitionDetailReadContracts &
@@ -221,6 +222,7 @@ export const explicitReadContracts = {
   publicPlayerParticipation: publicPlayerParticipationReadContract,
   playerLeaderboard: playerLeaderboardReadContract,
   careerLeaderboard: careerLeaderboardReadContract,
+  teamLeaderboard: teamLeaderboardReadContract,
   beatmapLeaderboard: beatmapLeaderboardReadContract,
   playerDominanceGraph: dominanceSnapshot,
   publicBracket: publicBracketReadContract,

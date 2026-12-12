@@ -518,6 +518,11 @@ cannot reproduce v4 ratings; older remote frontends remain readable but their
 Series table should be upgraded alongside the backend. See
 [YumuRating](yumu-rating.md).
 
+Contract 1.67.0 adds public `GET /api/v1/rankings/teams` with one row per
+team and edition, a public roster, artwork and match and map statistics.
+The [team leaderboard](background-player-analytics.md#team-leaderboard)
+shows a pending state on older backends or while its snapshot is missing.
+
 Contract 1.66.0 adds optional `keyRulesTemplate` to the private mappool
 workspace for staff who manage fixtures in that edition. It supplies a separate
 template revision and ordered items. Revision 0 returns the built-in template

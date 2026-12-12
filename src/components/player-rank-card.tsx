@@ -24,6 +24,8 @@ import {
   type ColorStops,
 } from "@/lib/rank-colors";
 import { formatStat } from "@/lib/stat-format";
+import type { TeamLeaderboardRow } from "@/lib/ranking-snapshot-model";
+import { TeamAvatar } from "./team-avatar";
 import { Avatar } from "./avatar";
 import { observeViewportMotion } from "./observe-viewport";
 import { PlacementTrophy } from "./player-trophy";
@@ -70,6 +72,7 @@ const STAT_COLOR_STOPS: Record<StatKey, ColorStops> = {
   mapsLost: LOSS_STOPS,
   mapWinRate: PERFORMANCE_STOPS,
   averageAccuracy: PERFORMANCE_STOPS,
+  averageCombo: PERFORMANCE_STOPS,
   longestWinStreak: PERFORMANCE_STOPS,
 };
 
@@ -130,7 +133,74 @@ export type PlayerCareerStats = {
 export type CareerStatKey = keyof PlayerCareerStats;
 
 /** Every key that owns a colour band in `STAT_COLOR_STOPS`. */
-export type StatKey = RankStatKey | CareerStatKey;
+export type StatKey = RankStatKey | CareerStatKey | TeamStatKey;
+
+export type TeamStatKey =
+  | "wins"
+  | "losses"
+  | "appearances"
+  | "winRate"
+  | "mapsWon"
+  | "mapsLost"
+  | "mapWinRate"
+  | "averageAccuracy"
+  | "averageCombo";
+
+export type TeamRankCardData = {
+  rank: number;
+  team: TeamLeaderboardRow;
+  statPositions: Record<TeamStatKey | "mra", number | null>;
+  classification?: never;
+};
+
+export function teamMraStyle(player: TeamRankCardData) {
+  const position = player.statPositions.mra;
+  const color =
+    position === null ? "#aaaaaa" : bandColor(MRA_COLOR_STOPS, position);
+  return { backgroundColor: color, color: contrastInk(color) };
+}
+
+export function TeamRoster({
+  team,
+  compact,
+}: {
+  team: TeamLeaderboardRow;
+  compact?: boolean;
+}) {
+  return (
+    <span
+      className={styles.roster}
+      style={
+        {
+          "--members": team.members.length,
+          "--size": compact ? "1.375rem" : undefined,
+        } as CSSProperties
+      }
+    >
+      {team.members.map(({ osuId, username, tier, avatarUrl }, index) => {
+        const label =
+          osuId === team.captainId ? "Captain" : tier ? `T${tier}` : "";
+        return (
+          <span
+            key={osuId}
+            className={styles.member}
+            style={{ zIndex: team.members.length - index }}
+            title={label ? `${username} · ${label}` : username}
+          >
+            <Avatar
+              osuId={osuId}
+              username={username}
+              avatarUrl={avatarUrl ?? undefined}
+            />
+            <span className="sr-only">
+              {username} {label}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 export type PlayerRankCardData = {
   rank: number;
@@ -215,28 +285,42 @@ function StatBox({ stat }: { stat: StatBoxData }) {
 export function PlayerRankCard({
   player,
 }: {
-  player: PlayerRankCardData | PlayerCareerRankCardData;
+  player: PlayerRankCardData | PlayerCareerRankCardData | TeamRankCardData;
 }) {
   const tr = useAppTranslations();
+  const team = "team" in player ? player.team : null;
+  const title = "team" in player ? player.team.name : player.username;
+  const href =
+    "team" in player
+      ? `/tournaments/${player.team.slug}/teams/${player.team.id}`
+      : `/players/${player.osuId}`;
+  const cover = "team" in player ? player.team.coverUrl : player.coverUrl;
   const names = player.classification ? playerClassLabels(tr) : null;
   const {
     viewportRef: nameViewportRef,
     textRef: nameTextRef,
     overflow: nameOverflow,
-  } = useTextOverflow<HTMLAnchorElement>(player.username);
+  } = useTextOverflow<HTMLAnchorElement>(title);
   const positions: Partial<Record<StatKey, number | null>> =
     "career" in player ? player.careerPositions : player.statPositions;
   // A player without a counted appearance has no ranked season data, so the
   // card shows zeroes on a neutral background instead of the null marks.
-  const noAppearances = !("career" in player) && player.stats.appearances === 0;
+  const noAppearances = "stats" in player && player.stats.appearances === 0;
   const mraValue =
-    "career" in player ? null : formatStat(noAppearances ? 0 : player.mra, 2);
+    "career" in player
+      ? null
+      : formatStat(
+          "team" in player ? player.team.mra : noAppearances ? 0 : player.mra,
+          2,
+        );
   const mraColor =
     "career" in player
       ? "#aaaaaa"
-      : noAppearances
-        ? NO_DATA_COLOR
-        : bandColor(MRA_COLOR_STOPS, player.mraPosition);
+      : "team" in player
+        ? teamMraStyle(player).backgroundColor
+        : noAppearances
+          ? NO_DATA_COLOR
+          : bandColor(MRA_COLOR_STOPS, player.mraPosition);
   const mraInk = contrastInk(mraColor);
 
   const marquee = nameOverflow > 0;
@@ -372,51 +456,102 @@ export function PlayerRankCard({
   const statBoxes =
     "career" in player
       ? []
-      : [
-          box("rws", tr("RWS"), seasonPercent(player.stats.rws), 1, 50),
-          box("wins", tr("Wins"), player.stats.wins, 0, 50),
-          box("losses", tr("Losses"), player.stats.losses, 0, 50),
-          box(
-            "appearances",
-            tr("Appearances"),
-            player.stats.appearances,
-            0,
-            50,
-          ),
-          box(
-            "winRate",
-            tr("Win rate"),
-            seasonPercent(player.stats.winRate),
-            1,
-            65,
-            "%",
-          ),
-          box(
-            "participation",
-            tr("Participation"),
-            seasonPercent(player.stats.participation),
-            1,
-            65,
-            "%",
-          ),
-          box("nm", tr("NM force"), player.stats.nm, 2, 50),
-          box("mod", tr("MOD force"), player.stats.mod, 2, 50),
-          box("hd", tr("HD force"), player.stats.hd, 2, 50),
-          box("hr", tr("HR force"), player.stats.hr, 2, 50),
-          box("dt", tr("DT force"), player.stats.dt, 2, 50),
-        ];
+      : "team" in player
+        ? [
+            box("wins", tr("Wins"), player.team.wins, 0, undefined),
+            box("losses", tr("Losses"), player.team.losses, 0, undefined),
+            box(
+              "appearances",
+              tr("Appearances"),
+              player.team.appearances,
+              0,
+              undefined,
+            ),
+            box(
+              "winRate",
+              tr("Win rate"),
+              seasonPercent(player.team.winRate),
+              1,
+              undefined,
+              "%",
+            ),
+            box("mapsWon", tr("Maps won"), player.team.mapsWon, 0, undefined),
+            box(
+              "mapsLost",
+              tr("Maps lost"),
+              player.team.mapsLost,
+              0,
+              undefined,
+            ),
+            box(
+              "mapWinRate",
+              tr("Map win rate"),
+              seasonPercent(player.team.mapWinRate),
+              1,
+              undefined,
+              "%",
+            ),
+            box(
+              "averageAccuracy",
+              tr("Average accuracy"),
+              seasonPercent(player.team.averageAccuracy),
+              2,
+              undefined,
+              "%",
+            ),
+            box(
+              "averageCombo",
+              tr("Average combo"),
+              player.team.averageCombo,
+              0,
+              undefined,
+            ),
+          ]
+        : [
+            box("rws", tr("RWS"), seasonPercent(player.stats.rws), 1, 50),
+            box("wins", tr("Wins"), player.stats.wins, 0, 50),
+            box("losses", tr("Losses"), player.stats.losses, 0, 50),
+            box(
+              "appearances",
+              tr("Appearances"),
+              player.stats.appearances,
+              0,
+              50,
+            ),
+            box(
+              "winRate",
+              tr("Win rate"),
+              seasonPercent(player.stats.winRate),
+              1,
+              65,
+              "%",
+            ),
+            box(
+              "participation",
+              tr("Participation"),
+              seasonPercent(player.stats.participation),
+              1,
+              65,
+              "%",
+            ),
+            box("nm", tr("NM force"), player.stats.nm, 2, 50),
+            box("mod", tr("MOD force"), player.stats.mod, 2, 50),
+            box("hd", tr("HD force"), player.stats.hd, 2, 50),
+            box("hr", tr("HR force"), player.stats.hr, 2, 50),
+            box("dt", tr("DT force"), player.stats.dt, 2, 50),
+          ];
   return (
     <section
       className={styles.card}
       data-category={player.classification?.category}
-      data-variant={careerBoxes ? "career" : undefined}
+      data-variant={careerBoxes ? "career" : team ? "team" : undefined}
       style={classColorVars(player.classification?.category)}
-      aria-label={`#${player.rank} ${player.username}`}
+      aria-label={`#${player.rank} ${title}`}
     >
-      {player.coverUrl && (
+      {cover && (
         <Image
           className={styles.banner}
-          src={player.coverUrl}
+          src={cover}
           alt=""
           width={1600}
           height={400}
@@ -428,14 +563,18 @@ export function PlayerRankCard({
       <Link
         prefetch={false}
         className={styles.avatarFrame}
-        href={`/players/${player.osuId}`}
-        aria-label={player.username}
+        href={href}
+        aria-label={title}
       >
-        <Avatar
-          osuId={player.osuId}
-          username={player.username}
-          avatarUrl={player.avatarUrl ?? undefined}
-        />
+        {"team" in player ? (
+          <TeamAvatar team={player.team} />
+        ) : (
+          <Avatar
+            osuId={player.osuId}
+            username={player.username}
+            avatarUrl={player.avatarUrl ?? undefined}
+          />
+        )}
       </Link>
       <span className={styles.rank}>#{player.rank}</span>
       <div className={styles.info}>
@@ -443,6 +582,11 @@ export function PlayerRankCard({
           className={styles.identity}
           ref={marquee ? observeViewportMotion : undefined}
         >
+          {team && (
+            <span className={styles.season} title={team.season}>
+              {team.season}
+            </span>
+          )}
           <span className={styles.nameViewport} ref={nameViewportRef}>
             <span
               className={styles.nameTrack}
@@ -460,32 +604,36 @@ export function PlayerRankCard({
                 prefetch={false}
                 ref={nameTextRef}
                 className={styles.name}
-                href={`/players/${player.osuId}`}
+                href={href}
               >
-                {player.username}
+                {title}
               </Link>
             </span>
           </span>
         </span>
-        <span className={styles.pp}>
-          {player.pp === null ? (
-            "—"
-          ) : (
-            <>
-              {Math.round(player.pp).toLocaleString("en-US")}
-              {player.ppEstimated && (
-                <span
-                  className={styles.ppEstimated}
-                  aria-hidden="true"
-                  data-estimated="true"
-                >
-                  ?
-                </span>
-              )}
-              {` ${tr("PP")}`}
-            </>
-          )}
-        </span>
+        {"team" in player ? (
+          <TeamRoster team={player.team} />
+        ) : (
+          <span className={styles.pp}>
+            {player.pp === null ? (
+              "—"
+            ) : (
+              <>
+                {Math.round(player.pp).toLocaleString("en-US")}
+                {player.ppEstimated && (
+                  <span
+                    className={styles.ppEstimated}
+                    aria-hidden="true"
+                    data-estimated="true"
+                  >
+                    ?
+                  </span>
+                )}
+                {` ${tr("PP")}`}
+              </>
+            )}
+          </span>
+        )}
         {player.classification && names && (
           <span className={styles.type}>
             {names[player.classification.code]} ·{" "}
@@ -499,14 +647,17 @@ export function PlayerRankCard({
         ) : (
           <>
             {mraValue && (
-              <span className={styles.statItem} style={{ width: 50 }}>
+              <span
+                className={styles.statItem}
+                style={team ? undefined : { width: 50 }}
+              >
                 <span className={`${styles.statLabel} ${styles.mraLabel}`}>
-                  {tr("MRA v4")}
+                  {team ? tr("standout_mra") : tr("MRA v4")}
                 </span>
                 <span
                   className={styles.mraBox}
                   style={{ backgroundColor: mraColor, color: mraInk }}
-                  title={`${tr("MRA v4")} ${mraValue.text}`}
+                  title={`${team ? tr("standout_mra") : tr("MRA v4")} ${mraValue.text}`}
                 >
                   <span className={styles.mraValue}>
                     <span className={styles.mraInteger}>

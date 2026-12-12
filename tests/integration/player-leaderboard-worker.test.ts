@@ -35,6 +35,7 @@ import {
 import {
   databaseBeatmapLeaderboard,
   databaseCareerLeaderboard,
+  databaseTeamLeaderboard,
 } from "../../src/lib/saved-rankings";
 import { projectPlayerLeaderboard } from "../../src/lib/player-leaderboard-projector";
 import * as statistics from "../../src/lib/archive-statistics-reads";
@@ -150,7 +151,7 @@ describe.skipIf(!url)("background public player analytics (#916)", () => {
   });
   it("publishes career totals and beatmap stats through the shared job and invalidates only the affected live ranking", async () => {
     const projection = vi.spyOn(statistics, "publicArchiveStatistics");
-    for (const kind of ["career", "beatmap"]) {
+    for (const kind of ["career", "beatmap", "teams"]) {
       const response = await readApiRoute(
         new Request(`https://oclr.example.test/api/v1/rankings/${kind}`),
       );
@@ -163,10 +164,18 @@ describe.skipIf(!url)("background public player analytics (#916)", () => {
     expect(projection).not.toHaveBeenCalled();
     expect(await db().select().from(rankingSnapshots)).toEqual([]);
     expect(await refreshPlayerLeaderboard(true)).toMatchObject({
+      team: "updated",
       career: "updated",
       beatmap: "updated",
     });
     expect(projection).toHaveBeenCalledTimes(1);
+    const initialTeams = await databaseTeamLeaderboard();
+    expect(initialTeams.state).toBe("ready");
+    const alpha = initialTeams.teams.find((row) => row.id === "alpha");
+    expect(alpha).toMatchObject({
+      slug: "s7", captainId: 91001, wins: 1, appearances: 1, mapsWon: 2, mra: expect.any(Number),
+    });
+    expect(alpha?.members[0].osuId).toBe(91001);
     const initialCareer = await databaseCareerLeaderboard();
     expect(
       initialCareer.players.find((row) => row.osuId === 91003)?.career,
@@ -257,6 +266,7 @@ describe.skipIf(!url)("background public player analytics (#916)", () => {
     });
     for (const [kind, result] of [
       ["career", career],
+      ["teams", await databaseTeamLeaderboard()],
       ["beatmap", beatmaps],
     ] as const) {
       const response = await readApiRoute(
@@ -301,6 +311,10 @@ describe.skipIf(!url)("background public player analytics (#916)", () => {
       .update(teams)
       .set({ rosterPublished: false })
       .where(eq(teams.id, team.id));
+    expect(await databaseTeamLeaderboard()).toMatchObject({
+      state: "pending",
+      teams: [],
+    });
     expect(await databaseCareerLeaderboard()).toMatchObject({
       state: "pending",
       players: [],

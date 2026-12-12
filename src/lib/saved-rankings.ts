@@ -1,4 +1,5 @@
 import { db, readOnlyData } from "@/db";
+import { cachedDirectoryStatistics } from "./osu-profiles";
 import { remoteMode } from "./data-source";
 import { frontendResource } from "./frontend-resource";
 import { leaderboardSource } from "./player-leaderboard-cache";
@@ -14,6 +15,8 @@ import {
 import {
   beatmapRankingSnapshot,
   careerRankingSnapshot,
+  teamRankingSnapshot,
+  type TeamLeaderboard,
   type BeatmapLeaderboard,
   type CareerLeaderboard,
 } from "./ranking-snapshot-model";
@@ -90,4 +93,37 @@ export async function beatmapLeaderboard(): Promise<BeatmapLeaderboard> {
   if (!remoteMode()) return databaseBeatmapLeaderboard();
   if (!(await supportsRankingReads(35))) return pendingBeatmaps();
   return frontendResource<BeatmapLeaderboard>("beatmapLeaderboard");
+}
+
+const pendingTeams = (): TeamLeaderboard => ({ ...pending(), teams: [] });
+
+export async function databaseTeamLeaderboard(): Promise<TeamLeaderboard> {
+  if (!process.env.DATABASE_URL) return pendingTeams();
+  return readOnlyData(async () => {
+    const snapshot = await readSnapshot("team");
+    if (!snapshot) return pendingTeams();
+    const result = teamRankingSnapshot.parse(snapshot.result);
+    const { art } = await cachedDirectoryStatistics(
+      result.teams.flatMap(({ members }) => members.map(({ osuId }) => osuId)),
+    );
+    return {
+      ...result,
+      teams: result.teams.map((team) => ({
+        ...team,
+        coverUrl: art.get(team.captainId)?.coverUrl ?? null,
+        members: team.members.map((member) => ({
+          ...member,
+          avatarUrl: art.get(member.osuId)?.avatarUrl ?? null,
+        })),
+      })),
+      state: "ready",
+      calculatedAt: snapshot.calculatedAt.toISOString(),
+    };
+  });
+}
+
+export async function teamLeaderboard(): Promise<TeamLeaderboard> {
+  if (!remoteMode()) return databaseTeamLeaderboard();
+  if (!(await supportsRankingReads(67))) return pendingTeams();
+  return frontendResource<TeamLeaderboard>("teamLeaderboard");
 }

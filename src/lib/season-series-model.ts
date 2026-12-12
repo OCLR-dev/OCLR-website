@@ -168,22 +168,8 @@ export function seasonSeriesOptions(series: SeasonSeries | null) {
   };
 }
 
-/** Round and map select whole games, never individual score rows. */
-export function rateSeasonSeries(
-  series: SeasonSeries | null,
-  round = "",
-  slot = "",
-) {
-  const fixtures = new Map(
-    (series?.fixtures ?? [])
-      .filter((f) => !round || f.roundId === round)
-      .map((f) => [f.id, f]),
-  );
-  const games = (series?.games ?? []).filter((g) => {
-    const f = fixtures.get(g.fixtureId);
-    return f && (!slot || mapKey(g, f.roundId) === slot);
-  });
-  const inputs: MraV4Game[] = games.map((game) => ({
+export function seriesRatingGame(game: SeriesGame): MraV4Game {
+  return {
     gameId: game.gameId,
     teamIds: game.teamIds,
     winnerTeamId: game.winnerTeamId,
@@ -201,7 +187,25 @@ export function rateSeasonSeries(
       combo: score.combo ?? null,
       mods: score.mods ?? [],
     })),
-  }));
+  };
+}
+
+/** Round and map select whole games, never individual score rows. */
+export function rateSeasonSeries(
+  series: SeasonSeries | null,
+  round = "",
+  slot = "",
+) {
+  const fixtures = new Map(
+    (series?.fixtures ?? [])
+      .filter((f) => !round || f.roundId === round)
+      .map((f) => [f.id, f]),
+  );
+  const games = (series?.games ?? []).filter((g) => {
+    const f = fixtures.get(g.fixtureId);
+    return f && (!slot || mapKey(g, f.roundId) === slot);
+  });
+  const inputs = games.map(seriesRatingGame);
   const { report, players: rated } = calculateRatingV4(inputs);
   const names = new Map(
     (series?.players ?? []).map((p) => [p.userId, p.username]),
