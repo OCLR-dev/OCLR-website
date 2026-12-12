@@ -55,7 +55,12 @@ import {
 import { chatTechnicalAnalysis } from "@/lib/chat-technical-analysis";
 import { approvedRatingGames } from "../../src/lib/approved-rating-games";
 import { ratingIdentities, staffRoundRatings } from "../../src/lib/rating-data";
-import { publicMatchRating, publicRoundRatings } from "../../src/lib/ratings";
+import {
+  publicMatchRating,
+  publicRoundRatings,
+  publicSeasonSeries,
+} from "../../src/lib/ratings";
+import { playGradeFor } from "../../src/lib/match-standouts-model";
 import { publicPlayer } from "../../src/lib/players";
 import { playerCompetitionRecord } from "../../src/lib/player-competition";
 import { playerMapPerformance } from "../../src/lib/player-map-performance";
@@ -1005,6 +1010,57 @@ describe.skipIf(!url)(
           .sort(),
       ).toEqual(["HD7", "HD8", "HD9"]);
       expect(maps.filter((m) => m.category === "HD")).toHaveLength(3);
+    });
+
+    it("keeps Series grades in sync with match details when osu! omits zero judgements", async () => {
+      const [first, second] = source.games;
+      const cases = [
+        { game: first, slot: 0, great: 97, ok: 3, mods: [], grade: "S" },
+        { game: first, slot: 1, great: 97, ok: 3, mods: ["HD"], grade: "SH" },
+        { game: first, slot: 2, great: 100, ok: null, mods: [], grade: "SS" },
+        {
+          game: first,
+          slot: 3,
+          great: 100,
+          ok: null,
+          mods: ["HD"],
+          grade: "SSH",
+        },
+        { game: second, slot: 0, great: 88, ok: 12, mods: [], grade: "A" },
+      ];
+      for (const { game, slot, great, ok, mods } of cases) {
+        const score = game.scores[slot];
+        score.providerFields.type = "legacy_match_score";
+        score.hitCounts = { great, ok, meh: null, miss: null };
+        score.accuracy = (3 * great + (ok ?? 0)) / 300;
+        score.mods = mods;
+      }
+      const view = await imported();
+      const submitted = await resultCommand(
+        referee,
+        "test-cup",
+        fixtureId,
+        submission(view),
+      );
+      await published(await approved(submitted.review));
+
+      const series = await publicSeasonSeries("test-cup", true);
+      const fixture = await publicFixture("test-cup", fixtureId);
+      for (const { game, slot, grade } of cases) {
+        const { osuId } = game.scores[slot];
+        const detail = fixture!.details!.games.find(
+          (g) => g.gameId === game.id,
+        )!;
+        const rated = series!.games.find((g) => g.gameId === game.id)!;
+        const score = detail.scores.find((s) => s.osuId === osuId)!;
+        expect(playGradeFor(detail, score)).toBe(grade);
+        expect(rated.scores.find((s) => s.userId === osuId)?.grade).toBe(grade);
+      }
+      expect(
+        series!.games
+          .find((g) => g.gameId === source.games[2].id)!
+          .scores.every((score) => score.grade === null),
+      ).toBe(true);
     });
 
     it("uses the edition EZ multiplier for approved statistics while preserving raw and reviewed results", async () => {
@@ -2741,7 +2797,9 @@ describe.skipIf(!url)(
         (await approvedRatingGames("test-cup", db())).find(
           (row) => row.gameId === game.id,
         )?.scores,
-      ).toContainEqual(expect.objectContaining({ userId: osuId, total: 150 }));
+      ).toContainEqual(
+        expect.objectContaining({ userId: osuId, total: 150, grade: "A" }),
+      );
       await expect(
         resultCommand(referee, "test-cup", fixtureId, {
           ...payload,

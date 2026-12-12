@@ -9,6 +9,7 @@ import type { DisplayRatingSnapshot } from "./rating-snapshot";
 import { statisticsScore } from "./statistics-score";
 import { slotLabel } from "./mappool-model";
 import { applyScoreSupplements } from "./match-score-supplement";
+import { matchHitCounts } from "./match-hit-counts";
 
 export type MatchDetailScore = {
   osuId: number;
@@ -125,19 +126,6 @@ export function detailScore(
     typeof s.providerFields[key] === "number"
       ? (s.providerFields[key] as number)
       : null;
-  const hits = s.hitCounts ? { ...s.hitCounts } : null;
-  // osu! omits zero judgements from modern legacy MP score statistics.
-  if (
-    mode === "osu" &&
-    s.providerFields.type === "legacy_match_score" &&
-    hits &&
-    Object.values(hits).some((count) => count !== null && count > 0)
-  ) {
-    hits.great ??= 0;
-    hits.ok ??= 0;
-    hits.meh ??= 0;
-    hits.miss ??= 0;
-  }
   return {
     osuId: s.osuId!,
     username,
@@ -155,7 +143,7 @@ export function detailScore(
     passed: s.passed,
     mods: [...s.mods],
     modsKnown: !s.problems.includes("Player mod data is unavailable."),
-    hits,
+    hits: matchHitCounts(s, mode),
     included,
     mapping,
     providerScores: {
