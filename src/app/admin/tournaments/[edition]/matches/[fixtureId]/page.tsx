@@ -73,6 +73,8 @@ async function Issue271Page({
     if ("planned" in review) {
       const { fixture, workspace } = review.planned;
       const nextStart = nextFixtureStart([fixture]);
+      const homeTeam = workspace.teams.find((t) => t.id === fixture.homeTeamId);
+      const awayTeam = workspace.teams.find((t) => t.id === fixture.awayTeamId);
       return (
         <>
           {nextStart !== null && <RefreshAt time={nextStart} />}
@@ -81,12 +83,16 @@ async function Issue271Page({
             stage={tr("PLANNED MATCH")}
             teams={[
               {
-                id: "home",
+                id: homeTeam?.id ?? "home",
                 name: fixtureSlot(workspace, fixture, "home").label,
+                avatarKey: homeTeam?.avatarKey ?? null,
+                captainId: homeTeam?.captainId ?? null,
               },
               {
-                id: "away",
+                id: awayTeam?.id ?? "away",
                 name: fixtureSlot(workspace, fixture, "away").label,
+                avatarKey: awayTeam?.avatarKey ?? null,
+                captainId: awayTeam?.captainId ?? null,
               },
             ]}
           />

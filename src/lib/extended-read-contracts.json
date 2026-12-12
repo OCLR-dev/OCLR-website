@@ -22,6 +22,34 @@
       ],
       "additionalProperties": false
     },
+    "Read00fd6f25deb6": {
+      "type": "object",
+      "properties": {
+        "captainId": { "type": "null" },
+        "avatarKey": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "null" }
+          ]
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "osuId": { "type": "number" },
+              "username": { "type": "string" }
+            },
+            "required": ["osuId", "username"],
+            "additionalProperties": false
+          }
+        },
+        "id": { "type": "string" },
+        "name": { "type": "string" }
+      },
+      "required": ["captainId", "members", "id", "name"],
+      "additionalProperties": false
+    },
     "Read013e8c9616bd": {
       "type": "object",
       "properties": {
@@ -858,28 +886,6 @@
         { "type": "string", "const": "/archive/s1/key-visual.webp" }
       ]
     },
-    "Read2591e2b8ab61": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "captainId": { "type": "number" },
-        "members": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "osuId": { "type": "number" },
-              "username": { "type": "string" }
-            },
-            "required": ["osuId", "username"],
-            "additionalProperties": false
-          }
-        }
-      },
-      "required": ["id", "name", "captainId", "members"],
-      "additionalProperties": false
-    },
     "Read26021d37f9fe": {
       "type": "array",
       "items": { "$ref": "#/$defs/Readfb82af355c8d" }
@@ -1143,6 +1149,16 @@
       ],
       "additionalProperties": false
     },
+    "Read366235620f48": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/Read448b9e126af9" },
+        { "$ref": "#/$defs/Read448b9e126af9" }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
     "Read369d92f8ee37": {
       "type": "object",
       "properties": {
@@ -1358,19 +1374,15 @@
       "required": ["id", "username", "teamId", "role", "tier", "source"],
       "additionalProperties": false
     },
-    "Read4265a4521f8d": {
-      "type": "array",
-      "prefixItems": [
-        { "$ref": "#/$defs/Read730b3019d4a9" },
-        { "$ref": "#/$defs/Read730b3019d4a9" }
-      ],
-      "items": false,
-      "minItems": 2,
-      "maxItems": 2
-    },
     "Read43f93358eaaa": {
       "type": "array",
       "items": { "$ref": "#/$defs/Readcacb0195227f" }
+    },
+    "Read448b9e126af9": {
+      "anyOf": [
+        { "$ref": "#/$defs/Read744db92d84c7" },
+        { "$ref": "#/$defs/Read00fd6f25deb6" }
+      ]
     },
     "Read4566e8a597a6": {
       "anyOf": [
@@ -2202,11 +2214,34 @@
       ],
       "additionalProperties": false
     },
-    "Read730b3019d4a9": {
-      "anyOf": [
-        { "$ref": "#/$defs/Read2591e2b8ab61" },
-        { "$ref": "#/$defs/Readbf787058e6ec" }
-      ]
+    "Read744db92d84c7": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "captainId": { "type": "number" },
+        "avatarKey": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "null" },
+            { "type": "string" }
+          ]
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "osuId": { "type": "number" },
+              "username": { "type": "string" }
+            },
+            "required": ["osuId", "username"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["id", "name", "captainId", "members"],
+      "additionalProperties": false
     },
     "Read74551ca73174": {
       "anyOf": [
@@ -3288,28 +3323,6 @@
       "required": ["redId", "blueId", "redName", "blueName"],
       "additionalProperties": false
     },
-    "Readbf787058e6ec": {
-      "type": "object",
-      "properties": {
-        "captainId": { "type": "null" },
-        "members": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "osuId": { "type": "number" },
-              "username": { "type": "string" }
-            },
-            "required": ["osuId", "username"],
-            "additionalProperties": false
-          }
-        },
-        "id": { "type": "string" },
-        "name": { "type": "string" }
-      },
-      "required": ["captainId", "members", "id", "name"],
-      "additionalProperties": false
-    },
     "Readc012244b07fc": {
       "anyOf": [
         { "type": "null", "x-oclr-undefined": true },
@@ -3814,6 +3827,43 @@
       ],
       "additionalProperties": false
     },
+    "Readd74d0a4a204f": {
+      "type": "object",
+      "properties": {
+        "exLineupTiers": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": { "type": "number" }
+            }
+          ]
+        },
+        "exDeclarations": { "$ref": "#/$defs/Read79d40c7d2bfd" },
+        "refereeBans": { "$ref": "#/$defs/Read087c758ab870" },
+        "fixture": { "$ref": "#/$defs/Read96d9ff4335da" },
+        "round": { "$ref": "#/$defs/Read140126bb5ad1" },
+        "teams": { "$ref": "#/$defs/Read366235620f48" },
+        "pool": { "$ref": "#/$defs/Read3d2aa58efb4b" },
+        "result": { "$ref": "#/$defs/Read4698e41ad379" },
+        "canApprove": { "type": "boolean" },
+        "canRecord": { "type": "boolean" },
+        "canViewAll": { "type": "boolean" }
+      },
+      "required": [
+        "exDeclarations",
+        "fixture",
+        "teams",
+        "pool",
+        "result",
+        "canApprove",
+        "canRecord",
+        "canViewAll"
+      ],
+      "additionalProperties": false
+    },
     "Readd7bc58ef93bd": {
       "type": "object",
       "properties": {
@@ -4061,43 +4111,6 @@
     },
     "Reade8693424c8e5": {
       "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read38888921c9c6" }]
-    },
-    "Reade8e67f35e149": {
-      "type": "object",
-      "properties": {
-        "exLineupTiers": {
-          "anyOf": [
-            { "type": "null", "x-oclr-undefined": true },
-            {
-              "type": "object",
-              "properties": {},
-              "required": [],
-              "additionalProperties": { "type": "number" }
-            }
-          ]
-        },
-        "exDeclarations": { "$ref": "#/$defs/Read79d40c7d2bfd" },
-        "refereeBans": { "$ref": "#/$defs/Read087c758ab870" },
-        "fixture": { "$ref": "#/$defs/Read96d9ff4335da" },
-        "round": { "$ref": "#/$defs/Read140126bb5ad1" },
-        "teams": { "$ref": "#/$defs/Read4265a4521f8d" },
-        "pool": { "$ref": "#/$defs/Read3d2aa58efb4b" },
-        "result": { "$ref": "#/$defs/Read4698e41ad379" },
-        "canApprove": { "type": "boolean" },
-        "canRecord": { "type": "boolean" },
-        "canViewAll": { "type": "boolean" }
-      },
-      "required": [
-        "exDeclarations",
-        "fixture",
-        "teams",
-        "pool",
-        "result",
-        "canApprove",
-        "canRecord",
-        "canViewAll"
-      ],
-      "additionalProperties": false
     },
     "Readeaba295ec90a": {
       "type": "object",
@@ -7516,6 +7529,13 @@
               "id": { "type": "string" },
               "name": { "type": "string" },
               "captainId": { "type": "number" },
+              "avatarKey": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "null" },
+                  { "type": "string" }
+                ]
+              },
               "members": {
                 "type": "array",
                 "items": {
@@ -8247,7 +8267,7 @@
     "matchReview": {
       "type": "object",
       "properties": {
-        "context": { "$ref": "#/$defs/Reade8e67f35e149" },
+        "context": { "$ref": "#/$defs/Readd74d0a4a204f" },
         "source": {
           "anyOf": [
             { "type": "null" },
@@ -9752,7 +9772,7 @@
         }
       ]
     },
-    "fixtureForReview": { "$ref": "#/$defs/Reade8e67f35e149" },
+    "fixtureForReview": { "$ref": "#/$defs/Readd74d0a4a204f" },
     "staffBws": {
       "type": "object",
       "properties": {

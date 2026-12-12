@@ -7876,6 +7876,20 @@
                 "captainId": {
                   "type": "number"
                 },
+                "avatarKey": {
+                  "anyOf": [
+                    {
+                      "type": "null",
+                      "x-oclr-undefined": true
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
                 "members": {
                   "type": "array",
                   "items": {
@@ -8328,7 +8342,7 @@
         "type": "object",
         "properties": {
           "context": {
-            "$ref": "#/components/schemas/Reade8e67f35e149"
+            "$ref": "#/components/schemas/Readd74d0a4a204f"
           },
           "source": {
             "anyOf": [
@@ -9227,7 +9241,7 @@
         ],
         "additionalProperties": false
       },
-      "Reade8e67f35e149": {
+      "Readd74d0a4a204f": {
         "type": "object",
         "properties": {
           "exLineupTiers": {
@@ -9259,7 +9273,7 @@
             "$ref": "#/components/schemas/Read140126bb5ad1"
           },
           "teams": {
-            "$ref": "#/components/schemas/Read4265a4521f8d"
+            "$ref": "#/components/schemas/Read366235620f48"
           },
           "pool": {
             "$ref": "#/components/schemas/Read3d2aa58efb4b"
@@ -9624,31 +9638,31 @@
         ],
         "additionalProperties": false
       },
-      "Read4265a4521f8d": {
+      "Read366235620f48": {
         "type": "array",
         "prefixItems": [
           {
-            "$ref": "#/components/schemas/Read730b3019d4a9"
+            "$ref": "#/components/schemas/Read448b9e126af9"
           },
           {
-            "$ref": "#/components/schemas/Read730b3019d4a9"
+            "$ref": "#/components/schemas/Read448b9e126af9"
           }
         ],
         "items": false,
         "minItems": 2,
         "maxItems": 2
       },
-      "Read730b3019d4a9": {
+      "Read448b9e126af9": {
         "anyOf": [
           {
-            "$ref": "#/components/schemas/Read2591e2b8ab61"
+            "$ref": "#/components/schemas/Read744db92d84c7"
           },
           {
-            "$ref": "#/components/schemas/Readbf787058e6ec"
+            "$ref": "#/components/schemas/Read00fd6f25deb6"
           }
         ]
       },
-      "Read2591e2b8ab61": {
+      "Read744db92d84c7": {
         "type": "object",
         "properties": {
           "id": {
@@ -9659,6 +9673,20 @@
           },
           "captainId": {
             "type": "number"
+          },
+          "avatarKey": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
           },
           "members": {
             "type": "array",
@@ -9688,11 +9716,22 @@
         ],
         "additionalProperties": false
       },
-      "Readbf787058e6ec": {
+      "Read00fd6f25deb6": {
         "type": "object",
         "properties": {
           "captainId": {
             "type": "null"
+          },
+          "avatarKey": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "members": {
             "type": "array",

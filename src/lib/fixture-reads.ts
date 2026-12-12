@@ -119,7 +119,12 @@ export async function officialTeams(
   teamIds?: string[],
 ) {
   const rows = await reader
-    .select({ id: teams.id, name: teams.name, captainId: teams.captainId })
+    .select({
+      id: teams.id,
+      name: teams.name,
+      captainId: teams.captainId,
+      avatarKey: teams.avatarKey,
+    })
     .from(teams)
     .innerJoin(captains, teamCaptain)
     .where(
@@ -160,7 +165,12 @@ export async function officialTeams(
 export async function configurationTeams(reader: Reader, slug: string) {
   const official = await officialTeams(reader, slug);
   const rows = await reader
-    .select({ id: teams.id, name: teams.name, captainId: teams.captainId })
+    .select({
+      id: teams.id,
+      name: teams.name,
+      captainId: teams.captainId,
+      avatarKey: teams.avatarKey,
+    })
     .from(teams)
     .where(and(eq(teams.editionSlug, slug), isNull(teams.archivedAt)))
     .orderBy(teams.name);
