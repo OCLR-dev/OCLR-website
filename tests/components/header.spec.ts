@@ -187,8 +187,8 @@ test("the account menu shows edition-specific staff tasks without unrelated work
   const menu = page.getByRole("menu", { name: "Dashboards" });
   const fixtures = menu.getByRole("menuitem", { name: /Fixtures & results/ });
   const streaming = menu.getByRole("menuitem", { name: /Streaming tasks/ });
-  const selection = menu.getByRole("menuitem", {
-    name: /Map selection workbench/,
+  const mappools = menu.getByRole("menuitem", {
+    name: /Mappool administration/,
   });
   const path = encodeURIComponent("/admin/tournaments/other-cup/matches");
   await page.goto(`/header?locale=en&user=referee&path=${path}`);
@@ -201,7 +201,7 @@ test("the account menu shows edition-specific staff tasks without unrelated work
   );
   await expect(fixtures).toHaveAttribute("aria-current", "page");
   await expect(streaming).toHaveCount(0);
-  await expect(selection).toHaveCount(0);
+  await expect(mappools).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(dashboard).toBeFocused();
 
@@ -230,17 +230,17 @@ test("the account menu shows edition-specific staff tasks without unrelated work
 
   await page.goto("/header?locale=en&user=mappooler&path=/tournaments/other-cup");
   await dashboard.click();
-  await expect(selection).toHaveAttribute(
+  await expect(mappools).toHaveAttribute(
     "href",
-    "/admin/tournaments/other-cup/mappool-workbench",
+    "/admin/tournaments/other-cup/mappools",
   );
-  await expect(selection).toContainText("Other Cup");
+  await expect(mappools).toContainText("Other Cup");
   await page.keyboard.press("Escape");
   await page.locator("[data-route-change]").click();
   await dashboard.click();
-  await expect(selection).toHaveAttribute(
+  await expect(mappools).toHaveAttribute(
     "href",
-    "/admin/tournaments/live-cup/mappool-workbench",
+    "/admin/tournaments/live-cup/mappools",
   );
 });
 

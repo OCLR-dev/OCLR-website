@@ -50,10 +50,10 @@ function AccountControl({
     ["player", "/tournaments", "player/practice", tr("PLAYER WORKSPACE")],
     ["captain", "/tournaments", "team", tr("CAPTAIN WORKSPACE")],
     [
-      "selection",
+      "mappools",
       "/admin/tournaments",
-      "mappool-workbench",
-      tr("Map selection workbench"),
+      "mappools",
+      tr("Mappool administration"),
     ],
     ["fixtures", "/admin/tournaments", "matches", tr("Fixtures & results")],
     ["streaming", "/admin/tournaments", "streaming", tr("Streaming tasks")],
