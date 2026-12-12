@@ -490,7 +490,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         name: live.name,
         player: true,
         captain: true,
-        selection: false,
+        mappools: false,
         fixtures: false,
         streaming: false,
       },
@@ -499,7 +499,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         name: edition.name,
         player: true,
         captain: false,
-        selection: false,
+        mappools: false,
         fixtures: false,
         streaming: false,
       },
@@ -512,7 +512,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
       name: edition.name,
       player: false,
       captain: false,
-      selection: true,
+      mappools: true,
       fixtures: false,
       streaming: false,
     };
@@ -541,7 +541,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         name: edition.name,
         player: false,
         captain: false,
-        selection: false,
+        mappools: false,
         fixtures: true,
         streaming: false,
       },
@@ -552,7 +552,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         name: edition.name,
         player: false,
         captain: false,
-        selection: false,
+        mappools: false,
         fixtures: false,
         streaming: true,
       },
@@ -563,7 +563,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     expect((await tournamentSiteContext(admin)).workspaceEditions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          selection: true,
+          mappools: true,
           fixtures: true,
           streaming: true,
         }),

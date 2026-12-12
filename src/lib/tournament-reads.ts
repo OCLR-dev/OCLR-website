@@ -338,7 +338,7 @@ export type WorkspaceEdition = {
   name: string;
   player: boolean;
   captain: boolean;
-  selection: boolean;
+  mappools: boolean;
   fixtures: boolean;
   streaming: boolean;
 };
@@ -401,13 +401,13 @@ export async function tournamentSiteContext(
       .flatMap(({ slug, name, published, archived }) => {
         const player = published && !archived && byEdition.has(slug);
         const captain = player && byEdition.get(slug)?.captainId != null;
-        const selection = canRead(grants, "select_mappools", slug);
+        const mappools = canRead(grants, "view_replays", slug);
         const fixtures =
           canRead(grants, "manage_fixtures", slug) ||
           canRead(grants, "record_results", slug);
         const streaming = canViewStreaming(grants, slug);
-        return player || selection || fixtures || streaming
-          ? [{ slug, name, player, captain, selection, fixtures, streaming }]
+        return player || mappools || fixtures || streaming
+          ? [{ slug, name, player, captain, mappools, fixtures, streaming }]
           : [];
       });
     const scopes = tournaments.flatMap((edition) => {
