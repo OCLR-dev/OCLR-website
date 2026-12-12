@@ -24,7 +24,10 @@ import { compareMatchSources } from "./match-source";
 import { approvedResultMpSource } from "./result-mp-evidence";
 import { readLatestIrcConnection, savedIrcRoomId } from "./referee-irc-reads";
 import { previewRefereeResult } from "./referee-result";
-import { readRefereeWorkspace } from "./referee-workspace";
+import {
+  readRefereeWorkspace,
+  type RefereeWorkspace,
+} from "./referee-workspace";
 
 const sourceDiffSchema = z
   .object({
@@ -40,11 +43,14 @@ export async function readRefereeEvidence(
   actor: User,
   slug: string,
   fixtureId: string,
+  current?: RefereeWorkspace,
 ) {
-  const [hasRefereeSession] = await tx
-    .select({ fixtureId: refereeSessions.fixtureId })
-    .from(refereeSessions)
-    .where(eq(refereeSessions.fixtureId, fixtureId));
+  const [hasRefereeSession] = current
+    ? [current.session]
+    : await tx
+        .select({ fixtureId: refereeSessions.fixtureId })
+        .from(refereeSessions)
+        .where(eq(refereeSessions.fixtureId, fixtureId));
   const irc = await readLatestIrcConnection(tx, fixtureId);
   // Local IRC uses an explicit MP binding without an HTTPS relay row.
   // Never fall back to a previous binding after an HTTPS room changes or is revoked.
@@ -63,9 +69,10 @@ export async function readRefereeEvidence(
           ),
         );
   const workspace =
-    hasRefereeSession || localBinding
+    current ??
+    (hasRefereeSession || localBinding
       ? await readRefereeWorkspace(tx, actor, slug, fixtureId)
-      : null;
+      : null);
   const localRoom =
     localBinding &&
     workspace &&

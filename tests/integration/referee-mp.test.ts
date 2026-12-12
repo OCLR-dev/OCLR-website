@@ -11,6 +11,7 @@ import {
 import { eq, sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import {
+  refereeAutoReviews,
   refereeMpBindings,
   refereeMpScores,
   mappools,
@@ -23,6 +24,7 @@ import {
   refereeReconciliations,
   refereeIrcConnections,
 } from "../../src/db/schema";
+import { drainRefereeAutoReviews } from "../../src/lib/referee-auto-review";
 import { refereeCommand } from "../../src/lib/referee";
 import { refereeWorkspace, type RefereeWorkspace } from "../../src/lib/referee-workspace";
 import { refereeMpCommand } from "../../src/lib/referee-mp";
@@ -305,6 +307,39 @@ describe.skipIf(!url)("MP binding and atomic provisional scores", () => {
         .where(eq(resultAuditEvents.action, "referee_mp_source_imported")),
     ).toHaveLength(1);
     expect(await db().select().from(refereeReconciliations)).toHaveLength(0);
+  });
+  it("reviews the deciding MP sync after its live score and referee event commit", async () => {
+    // This fixture normally includes a previous, unrelated manual import.
+    await db().delete(matchResults).where(eq(matchResults.fixtureId, w.fixture.id));
+    await bind();
+    const first = mpSource(w);
+    w = (await sync()).workspace;
+    expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
+    for (const beatmapId of [10005, 10002]) {
+      await action({
+        action: "record_selection",
+        entryId: w.maps.find((entry) => entry.beatmapId === beatmapId)!.id,
+      });
+    }
+    const final = mpSource(w, { gameId: 880002 });
+    final.games.unshift(first.games[0]);
+    final.events[0].id = 2;
+    final.events.unshift(first.events[0]);
+    final.latestEventId = 2;
+    final.match.startTime = first.match.startTime;
+    final.match.endTime = final.games[1].endTime;
+    final.warnings = [];
+    vi.mocked(fetchMatchSource).mockResolvedValue(fingerprint(final));
+    w = (await sync()).workspace;
+    expect(w.projection.complete).toBe(true);
+    expect(await db().select().from(refereeMpScores)).toHaveLength(2);
+    expect(await db().select().from(refereeAutoReviews)).toMatchObject([
+      { eventId: w.events.at(-1)!.id, matchId: final.match.id },
+    ]);
+    await drainRefereeAutoReviews();
+    expect(await db().select().from(matchResults)).toMatchObject([
+      { state: "approved", publishedRevision: null },
+    ]);
   });
   it("moves changed or replayed automatic results to human review and never automatically restores them", async () => {
     await bind();

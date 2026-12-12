@@ -2138,6 +2138,28 @@ export const refereeEvents = pgTable(
   ],
 );
 
+// Only a newly completed referee event can schedule the first private approval.
+export const refereeAutoReviews = pgTable(
+  "referee_auto_reviews",
+  {
+    fixtureId: uuid("fixture_id")
+      .primaryKey()
+      .references(() => refereeSessions.fixtureId, { onDelete: "cascade" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => refereeEvents.id, { onDelete: "cascade" }),
+    matchId: bigint("match_id", { mode: "number" }).notNull(),
+    fromBinding: boolean("from_binding").notNull(),
+    fixtureVersion: integer("fixture_version").notNull(),
+    resultVersion: integer("result_version").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("referee_auto_reviews_due").on(t.nextAttemptAt)],
+);
+
 export { refereeReconciliations } from "./referee-reconciliation-schema";
 // One bounded canvas serializes accepted pixel and moderation writes.
 export const chessBoards = pgTable(

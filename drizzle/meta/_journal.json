@@ -1198,6 +1198,13 @@
       "when": 1796953463057,
       "tag": "0170_rating_refresh_cooldowns",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1797047605531,
+      "tag": "0171_referee_auto_reviews",
+      "breakpoints": true
     }
   ]
 }

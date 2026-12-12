@@ -1,4 +1,5 @@
 import { refereeCommand } from "../../src/lib/referee";
+import { drainRefereeAutoReviews } from "../../src/lib/referee-auto-review";
 import { refereeWorkspace } from "../../src/lib/referee-workspace";
 let fixtureEditions: unknown[];
 import { seedEditions } from "../fixtures/editions";
@@ -29,6 +30,7 @@ import {
   matchGames,
   matchImports,
   matchResults,
+  refereeAutoReviews,
   refereeIrcConnections,
   refereeMpBindings,
   refereeMpScores,
@@ -1247,7 +1249,7 @@ describe.skipIf(!url)(
       expect((await review()).refereeMpId).toBeUndefined();
       expect(fetchMatchSource).not.toHaveBeenCalled();
     });
-    async function recordRefereeSeries() {
+    async function recordRefereeSeries({ bindRoom = false } = {}) {
       const [tb] = await db()
         .update(mappoolEntries)
         .set({ category: "TB", position: 1 })
@@ -1294,6 +1296,15 @@ describe.skipIf(!url)(
         firstBanTeamId: home.id,
         firstPickTeamId: home.id,
       });
+      if (bindRoom)
+        await db().insert(refereeMpBindings).values({
+          fixtureId,
+          matchId: syntheticMatchId,
+          revision: 1,
+          enabled: true,
+          dependencyFingerprint: workspace.dependencyFingerprint,
+          actorId: referee.osuId,
+        });
       for (const [beatmapId, winnerTeamId] of [
         [10004, null],
         [10001, home.id],
@@ -1317,16 +1328,117 @@ describe.skipIf(!url)(
       vi.mocked(fetchMatchSource).mockResolvedValue(fingerprint(source));
       return workspace;
     }
-    it("auto-approves matching referee and MP evidence once, including a modded TB, without publishing", async () => {
-      const workspace = await recordRefereeSeries();
-      await db().insert(refereeMpBindings).values({
-        fixtureId,
-        matchId: syntheticMatchId,
-        revision: 1,
-        enabled: true,
-        dependencyFingerprint: workspace.dependencyFingerprint,
-        actorId: referee.osuId,
+    function swapGameWinners() {
+      const [first, second] = source.games;
+      [first.scores, second.scores] = [second.scores, first.scores];
+      vi.mocked(fetchMatchSource).mockResolvedValue(fingerprint(source));
+    }
+    async function drainDueReview() {
+      const queued = await db()
+        .update(refereeAutoReviews)
+        .set({ nextAttemptAt: new Date(0) })
+        .where(eq(refereeAutoReviews.fixtureId, fixtureId))
+        .returning();
+      expect(queued).toMatchObject([{ fixtureId, matchId: syntheticMatchId }]);
+      await drainRefereeAutoReviews();
+    }
+    it("retries a completed referee series until MP closes and approves once before Admin publication", async () => {
+      const workspace = await recordRefereeSeries({ bindRoom: true });
+      vi.mocked(fetchMatchSource).mockResolvedValueOnce({
+        ...source,
+        match: { ...source.match, endTime: null },
       });
+      await drainDueReview();
+      const [pending] = await db().select().from(refereeAutoReviews);
+      expect(pending).toMatchObject({
+        eventId: workspace.events.at(-1)!.id,
+        attempts: 1,
+      });
+      expect(pending.nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
+      expect(await db().select().from(resultRevisions)).toHaveLength(0);
+
+      await drainDueReview();
+      await drainRefereeAutoReviews();
+      expect(fetchMatchSource).toHaveBeenCalledTimes(2);
+      expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
+      const review = await matchReview(admin, "test-cup", fixtureId);
+      expect(review.context.result).toMatchObject({
+        state: "approved",
+        currentRevision: 1,
+        publishedRevision: null,
+      });
+      expect(review.current?.approvedBy).toBe(-1);
+      expect(
+        await db()
+          .select()
+          .from(resultAuditEvents)
+          .where(eq(resultAuditEvents.action, "result_approve")),
+      ).toMatchObject([{ detail: { automatic: true } }]);
+      expect((await published(review)).context.result?.publishedRevision).toBe(
+        1,
+      );
+    });
+    it("uses an earlier MP import when the referee has no bound room", async () => {
+      const opening = structuredClone(source);
+      opening.match.endTime = null;
+      opening.games = opening.games.slice(0, 1);
+      opening.events = opening.events.slice(0, 1);
+      opening.latestEventId = opening.events[0].id;
+      vi.mocked(fetchMatchSource).mockResolvedValueOnce(fingerprint(opening));
+      await imported();
+      await recordRefereeSeries();
+      await drainDueReview();
+      expect(await db().select().from(resultRevisions)).toMatchObject([
+        { approvedBy: -1, proposal: { sourceFingerprint: source.fingerprint } },
+      ]);
+    });
+    it("discards a late MP response after withdrawal and processes the restored result once", async () => {
+      let current = await recordRefereeSeries({ bindRoom: true });
+      async function correct(action: "void_last" | "restore_last") {
+        current = (
+          await refereeCommand(referee, "test-cup", fixtureId, {
+            action,
+            requestKey: randomUUID(),
+            expectedRevision: current.session!.revision,
+            dependencyFingerprint: current.dependencyFingerprint,
+          })
+        ).workspace;
+      }
+      vi.mocked(fetchMatchSource).mockImplementationOnce(async () => {
+        await correct("void_last");
+        return source;
+      });
+      await drainDueReview();
+      expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
+      expect(await db().select().from(resultRevisions)).toHaveLength(0);
+      await correct("restore_last");
+      await Promise.all([drainRefereeAutoReviews(), drainRefereeAutoReviews()]);
+      expect(fetchMatchSource).toHaveBeenCalledTimes(2);
+      expect(await db().select().from(resultRevisions)).toMatchObject([
+        { approvedBy: -1, createdBy: referee.osuId },
+      ]);
+      expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
+    });
+    it.each(["conflicting winners", "revoked assignment"])(
+      "leaves a completed referee series for manual review after %s",
+      async (reason) => {
+        await recordRefereeSeries({ bindRoom: true });
+        if (reason === "revoked assignment") {
+          await db()
+            .delete(fixtureReferees)
+            .where(eq(fixtureReferees.fixtureId, fixtureId));
+        } else swapGameWinners();
+        await drainDueReview();
+        if (reason === "revoked assignment")
+          expect(fetchMatchSource).not.toHaveBeenCalled();
+        else expect(fetchMatchSource).toHaveBeenCalledWith(syntheticMatchId);
+        expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
+        expect(await db().select().from(resultRevisions)).toHaveLength(0);
+        expect(await db().select().from(resultGameClaims)).toHaveLength(0);
+      },
+    );
+    it("auto-approves matching referee and MP evidence once, including a modded TB, without publishing", async () => {
+      await recordRefereeSeries({ bindRoom: true });
       const command = {
         ...base(await matchReview(admin, "test-cup", fixtureId)),
         action: "auto_approve",
@@ -1344,6 +1456,7 @@ describe.skipIf(!url)(
       ).rejects.toMatchObject({ status: 409 });
       const run = () => resultCommand(admin, "test-cup", fixtureId, command);
       const { review, publicChanged } = await run();
+      expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
       expect(publicChanged).toBe(false);
       expect(review.context.result).toMatchObject({
         state: "approved",
@@ -1424,9 +1537,7 @@ describe.skipIf(!url)(
     });
     it("refuses automatic approval when individual winners differ despite a matching 2–1 series", async () => {
       await recordRefereeSeries();
-      const [first, second] = source.games;
-      [first.scores, second.scores] = [second.scores, first.scores];
-      vi.mocked(fetchMatchSource).mockResolvedValue(fingerprint(source));
+      swapGameWinners();
       await expect(
         resultCommand(admin, "test-cup", fixtureId, {
           ...base(await matchReview(admin, "test-cup", fixtureId)),
