@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, type CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
 import { useCopyFeedback } from "./use-copy-feedback";
@@ -9,8 +9,11 @@ import { formatStat } from "@/lib/stat-format";
 import { TeamAvatar } from "./team-avatar";
 import { Avatar } from "./avatar";
 import { observeViewportMotion } from "./observe-viewport";
-import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
-import { LeaderboardViewControl, useLeaderboardView } from "./leaderboard-view";
+import {
+  LeaderboardSortHeader,
+  LeaderboardSortToolbar,
+} from "./leaderboard-sort-toolbar";
+import { useLeaderboardView } from "./leaderboard-view";
 import {
   useLeaderboardList,
   type LeaderboardSort,
@@ -77,6 +80,10 @@ export type LeaderboardColumn = {
   /** Render the type column as the shared player class badge. */
   classBadge?: boolean;
 };
+
+function columnTrophy(column: LeaderboardColumn) {
+  return column.trophy && <PlacementTrophy tier={column.trophy} />;
+}
 
 type AnyRankCardData =
   PlayerRankCardData | PlayerCareerRankCardData | TeamRankCardData;
@@ -318,7 +325,7 @@ export function PlayerLeaderboardCards({
   centerStatsFromType?: boolean;
 }) {
   const tr = useAppTranslations();
-  const { boardRef, hasHeadingControls, view, setView } = useLeaderboardView();
+  const { boardRef, ...display } = useLeaderboardView();
   const {
     activeSort,
     visibleCount,
@@ -328,7 +335,7 @@ export function PlayerLeaderboardCards({
     toggleSort,
   } = useLeaderboardList(defaultSort, players.length);
   const classLabels = playerClassLabels(tr);
-  const sortDescriptionId = useId();
+  const label = ariaLabel ?? tr("Player leaderboard");
 
   const columns: LeaderboardColumn[] = providedColumns ?? [
     { key: "uid", label: "#", tableHidden: true },
@@ -383,78 +390,29 @@ export function PlayerLeaderboardCards({
 
   return (
     <div ref={boardRef} className={styles.board}>
-      <span id={sortDescriptionId} className="sr-only" role="status">
-        {activeSort.dir === "asc"
-          ? tr("Sorted ascending")
-          : tr("Sorted descending")}
-      </span>
-      {!hasHeadingControls && (
-        <div className={styles.viewToolbar}>
-          <LeaderboardViewControl
-            view={view}
-            setView={setView}
-            className={styles.viewControl}
-          />
+      <LeaderboardSortToolbar
+        columns={columns}
+        label={label}
+        display={display}
+        activeSort={activeSort}
+        toggleSort={toggleSort}
+        renderIcon={columnTrophy}
+      />
+      {display.view === "cards" ? (
+        <div className={styles.list}>
+          {shown.map(({ player }) => (
+            <PlayerRankCard key={rowKey(player)} player={player} />
+          ))}
         </div>
-      )}
-      {view === "cards" ? (
-        <>
-          <LeaderboardSortToolbar
-            columns={columns}
-            label={ariaLabel ?? tr("Player leaderboard")}
-          >
-            {(column) => {
-              const active = activeSort.key === column.key;
-              const ascending = active && activeSort.dir === "asc";
-              const descending = active && activeSort.dir === "desc";
-              return (
-                <button
-                  type="button"
-                  className={styles.sortButton}
-                  data-active={active || undefined}
-                  aria-pressed={active}
-                  aria-describedby={active ? sortDescriptionId : undefined}
-                  onClick={() => toggleSort(column.key)}
-                >
-                  <span
-                    className={styles.arrow}
-                    data-active={ascending || undefined}
-                    aria-hidden="true"
-                  >
-                    ▲
-                  </span>
-                  <span className={styles.label}>
-                    {column.trophy && <PlacementTrophy tier={column.trophy} />}
-                    {column.label}
-                  </span>
-                  <span
-                    className={styles.arrow}
-                    data-active={descending || undefined}
-                    aria-hidden="true"
-                  >
-                    ▼
-                  </span>
-                </button>
-              );
-            }}
-          </LeaderboardSortToolbar>
-          <div className={styles.list}>
-            {shown.map(({ player }) => (
-              <PlayerRankCard key={rowKey(player)} player={player} />
-            ))}
-          </div>
-        </>
       ) : (
         <div
           className={`table-scroll ${styles.tableScroll}`}
           role="region"
-          aria-label={ariaLabel ?? tr("Player leaderboard")}
+          aria-label={label}
           tabIndex={0}
         >
           <table className={styles.table} data-team={teamBoard || undefined}>
-            <caption className="sr-only">
-              {ariaLabel ?? tr("Player leaderboard")}
-            </caption>
+            <caption className="sr-only">{label}</caption>
             <colgroup>
               <col className={styles.rankColumn} />
               {tableColumns.map((column) => (
@@ -467,40 +425,16 @@ export function PlayerLeaderboardCards({
                   #
                 </th>
                 {tableColumns.map((column, index) => (
-                  <th
+                  <LeaderboardSortHeader
                     key={column.key}
-                    scope="col"
-                    data-column={column.key}
-                    data-align={statsAlign(index)}
-                    className={
-                      column.key === "player" ? styles.playerCell : undefined
-                    }
-                    aria-sort={
-                      activeSort.key === column.key
-                        ? activeSort.dir === "asc"
-                          ? "ascending"
-                          : "descending"
-                        : undefined
-                    }
-                  >
-                    <button
-                      type="button"
-                      className={styles.tableSort}
-                      onClick={() => toggleSort(column.key)}
-                    >
-                      {column.trophy && (
-                        <PlacementTrophy tier={column.trophy} />
-                      )}
-                      <span>{column.key === "uid" ? "UID" : column.label}</span>
-                      <span className={styles.tableArrow} aria-hidden="true">
-                        {activeSort.key === column.key
-                          ? activeSort.dir === "asc"
-                            ? "▲"
-                            : "▼"
-                          : "↕"}
-                      </span>
-                    </button>
-                  </th>
+                    column={column}
+                    activeSort={activeSort}
+                    toggleSort={toggleSort}
+                    align={statsAlign(index)}
+                    nameColumn={column.key === "player"}
+                    icon={columnTrophy(column)}
+                    showInactiveArrow
+                  />
                 ))}
               </tr>
             </thead>

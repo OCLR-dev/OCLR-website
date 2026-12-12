@@ -19,8 +19,9 @@ import {
 } from "./discord-result-secret";
 import {
   deliverDiscordWebhook,
+  discordDeliveryUpdate,
+  type DiscordDeliveryOutcome,
   type WebhookFetch,
-  type WebhookOutcome,
 } from "./discord-webhook-delivery";
 import { publicCompetition } from "./public-competition";
 
@@ -174,7 +175,7 @@ export async function drainDiscordNextMatches(
       failure: "unavailable" as const,
       delay: 30_000,
     }));
-    let outcome: WebhookOutcome | { status: "cancelled"; failure: null };
+    let outcome: DiscordDeliveryOutcome;
     if (!plan) outcome = { status: "cancelled", failure: null };
     else if (plan.status === "retry") outcome = plan;
     else if (!plan.url)
@@ -182,23 +183,9 @@ export async function drainDiscordNextMatches(
     else
       outcome = await deliverDiscordWebhook(plan.url, plan.message, null, send);
     const now = new Date();
-    const status =
-      outcome.status === "retry"
-        ? job.attempts < 8
-          ? "pending"
-          : "attention"
-        : outcome.status;
     await db()
       .update(deliveries)
-      .set({
-        status,
-        failure: outcome.status === "sent" ? null : outcome.failure,
-        updatedAt: now,
-        nextAttemptAt:
-          outcome.status === "retry"
-            ? new Date(now.getTime() + outcome.delay)
-            : now,
-      })
+      .set(discordDeliveryUpdate(outcome, job.attempts, now))
       .where(claimKey(job));
   }
 }

@@ -1,4 +1,6 @@
 "use client";
+import { FixtureFilterChip, FixtureRoundToggle } from "./fixture-controls";
+import controls from "./fixture-controls.module.css";
 import styles from "./streaming-manager.module.css";
 import Link from "next/link";
 import { useState } from "react";
@@ -723,7 +725,7 @@ export function StreamingManager({
           {tr("My broadcast tasks")}
         </Link>
       ) : (
-        <div className={styles.filterCard}>
+        <div className={controls.filterCard}>
           <form className={styles.filters} method="get">
             <div className={styles.filterFields}>
               <label className="field">
@@ -768,8 +770,8 @@ export function StreamingManager({
           </form>
 
           {showQuickBar && (
-            <div className={styles.quickBar}>
-              <label className={styles.searchBox}>
+            <div className={`${styles.quickBar} ${controls.quickBar}`}>
+              <label className={`${styles.searchBox} ${controls.searchBox}`}>
                 <span className="sr-only">{tr("Search streaming tasks")}</span>
                 <input
                   type="search"
@@ -780,69 +782,50 @@ export function StreamingManager({
                 />
               </label>
               <div
-                className={styles.quickChips}
+                className={controls.quickChips}
                 role="group"
                 aria-label={tr("Tasks")}
               >
-                <button
-                  type="button"
-                  className={`secondary ${styles.quickChip}`}
-                  aria-pressed={quickFilter === "all"}
+                <FixtureFilterChip
+                  label={tr("All matches")}
+                  count={data.fixtures.length}
+                  pressed={quickFilter === "all"}
                   onClick={() => setQuickFilter("all")}
-                >
-                  <span>{tr("All matches")}</span>
-                  <span className={styles.chipCount}>
-                    {data.fixtures.length}
-                  </span>
-                </button>
+                />
                 {missingStreamerCount > 0 && (
-                  <button
-                    type="button"
-                    className={`secondary ${styles.quickChip}`}
-                    data-tone="warn"
-                    aria-pressed={quickFilter === "no_streamer"}
+                  <FixtureFilterChip
+                    label={tr("Needs streamer")}
+                    count={missingStreamerCount}
+                    tone="warn"
+                    pressed={quickFilter === "no_streamer"}
                     onClick={() => setQuickFilter("no_streamer")}
-                  >
-                    <span>{tr("Needs streamer")}</span>
-                    <span className={styles.chipCount}>
-                      {missingStreamerCount}
-                    </span>
-                  </button>
+                  />
                 )}
                 {reconfirmCount > 0 && (
-                  <button
-                    type="button"
-                    className={`secondary ${styles.quickChip}`}
-                    data-tone="danger"
-                    aria-pressed={quickFilter === "reconfirm"}
+                  <FixtureFilterChip
+                    label={tr("Needs reconfirmation")}
+                    count={reconfirmCount}
+                    tone="danger"
+                    pressed={quickFilter === "reconfirm"}
                     onClick={() => setQuickFilter("reconfirm")}
-                  >
-                    <span>{tr("Needs reconfirmation")}</span>
-                    <span className={styles.chipCount}>{reconfirmCount}</span>
-                  </button>
+                  />
                 )}
                 {conflictCount > 0 && (
-                  <button
-                    type="button"
-                    className={`secondary ${styles.quickChip}`}
-                    data-tone="warn"
-                    aria-pressed={quickFilter === "conflict"}
+                  <FixtureFilterChip
+                    label={tr("Time conflict")}
+                    count={conflictCount}
+                    tone="warn"
+                    pressed={quickFilter === "conflict"}
                     onClick={() => setQuickFilter("conflict")}
-                  >
-                    <span>{tr("Time conflict")}</span>
-                    <span className={styles.chipCount}>{conflictCount}</span>
-                  </button>
+                  />
                 )}
                 {endedCount > 0 && (
-                  <button
-                    type="button"
-                    className={`secondary ${styles.quickChip}`}
-                    aria-pressed={quickFilter === "ended"}
+                  <FixtureFilterChip
+                    label={tr("Ended")}
+                    count={endedCount}
+                    pressed={quickFilter === "ended"}
                     onClick={() => setQuickFilter("ended")}
-                  >
-                    <span>{tr("Ended")}</span>
-                    <span className={styles.chipCount}>{endedCount}</span>
-                  </button>
+                  />
                 )}
               </div>
             </div>
@@ -855,7 +838,7 @@ export function StreamingManager({
       )}
 
       {useRoundGroups ? (
-        <div className={styles.roundGroups}>
+        <div className={controls.roundGroups}>
           {roundGroups.map((group) => {
             const collapsed = Boolean(collapsedRounds[group.name]);
             const missing = group.fixtures.filter(
@@ -870,26 +853,19 @@ export function StreamingManager({
               Boolean(f.assignment),
             ).length;
             return (
-              <section key={group.name} className={styles.roundSection}>
-                <div className={styles.roundHead}>
-                  <button
-                    type="button"
-                    className={styles.roundToggle}
-                    aria-expanded={!collapsed}
-                    onClick={() =>
+              <section key={group.name} className={controls.roundSection}>
+                <div className={`${styles.roundHead} ${controls.roundHead}`}>
+                  <FixtureRoundToggle
+                    name={group.name}
+                    count={group.fixtures.length}
+                    collapsed={collapsed}
+                    onToggle={() =>
                       setCollapsedRounds((current) => ({
                         ...current,
                         [group.name]: !current[group.name],
                       }))
                     }
                   >
-                    <span className={styles.roundChevron} aria-hidden="true">
-                      {collapsed ? "▸" : "▾"}
-                    </span>
-                    <span>{group.name}</span>
-                    <span className={styles.roundCount}>
-                      {group.fixtures.length}
-                    </span>
                     {missing > 0 && (
                       <span className={styles.slotPill} data-tone="warn">
                         {tr("Needs streamer")} · {missing}
@@ -900,8 +876,8 @@ export function StreamingManager({
                         {tr("Needs reconfirmation")} · {reconfirm}
                       </span>
                     )}
-                  </button>
-                  <span className={`muted small ${styles.roundProgress}`}>
+                  </FixtureRoundToggle>
+                  <span className={`muted small ${controls.roundProgress}`}>
                     {booked} / {group.fixtures.length} {tr("Streamer")}
                   </span>
                 </div>

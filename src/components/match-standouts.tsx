@@ -1,39 +1,17 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import Image from "next/image";
 import { useAppTranslations } from "@/i18n/shared";
-import { RATING_COLORS, ratingColors } from "@/lib/rating-colors";
-import { gradeGradient, gradeInk } from "@/lib/grade-colors";
-import { getModInfo } from "@/lib/mod-colors";
 import type { MatchDetails } from "@/lib/match-details-model";
-import {
-  standoutMetrics,
-  type MatchStandout,
-  type StandoutBand,
-  type StandoutComparison,
+import type {
+  MatchStandout,
+  StandoutComparison,
 } from "@/lib/match-standouts-model";
-import { fixedDecimal } from "@/lib/decimal-format";
-import {
-  formatStandoutMetric,
-  standoutMetricLabels,
-} from "@/lib/match-standouts-presentation";
 import { Avatar } from "./avatar";
 import Link from "./pending-link";
-import { GaugeRing } from "./player-performance-summary";
 import { PlayerClassBadge } from "./player-class-badge";
 import styles from "./match-standouts.module.css";
-import { BandLabel, CardNumber, StandoutTally } from "./standout-card-parts";
-
-const colors = {
-  excellent: RATING_COLORS.blue,
-  good: RATING_COLORS.green,
-  okay: RATING_COLORS.yellow,
-  poor: RATING_COLORS.red,
-} as const;
-
-// Low to high: bottom third, middle third, next sixth, top sixth.
-const barBands = ["poor", "okay", "good", "excellent"] as const;
+import { StandoutPerformance } from "./standout-card-parts";
 
 export type StandoutProfile = {
   coverUrl: string | null;
@@ -60,21 +38,12 @@ export function MatchStandouts({
 }) {
   const tr = useAppTranslations();
   if (!players.some(Boolean)) return null;
-  const mraLabel = tr("standout_mra");
   const mraMax = Math.max(
     2,
     ...players.flatMap((player) =>
       player && Number.isFinite(player.mra) ? [player.mra] : [],
     ),
   );
-  const mraScale = fixedDecimal(mraMax);
-  const labels = standoutMetricLabels(tr);
-  const bands: Record<StandoutBand, string> = {
-    excellent: tr("EXCELLENT"),
-    good: tr("GOOD"),
-    okay: tr("OKAY"),
-    poor: tr("POOR"),
-  };
   return (
     <section className={styles.section} aria-label={tr("Match standouts")}>
       <div className={styles.cards}>
@@ -139,147 +108,16 @@ export function MatchStandouts({
                   </div>
                 </div>
               </div>
-              <div className={styles.performance}>
-                <div className={styles.rating}>
-                  <StandoutTally
-                    label={tr("Grade")}
-                    entries={player.grades.map(({ grade, count }) => ({
-                      label: grade,
-                      count,
-                      bg: gradeGradient(grade),
-                      color: gradeInk(grade),
-                      flow: true,
-                    }))}
-                  />
-                  <div className={styles.gauge}>
-                    <div className={styles.ringScale}>
-                      <GaugeRing
-                        value={player.mra}
-                        min={0}
-                        max={mraMax}
-                        colors={ratingColors}
-                        label={mraLabel}
-                        ariaScale={`/ ${mraScale}`}
-                        hideValue
-                      />
-                    </div>
-                    <div className={styles.gaugeNumber} aria-hidden="true">
-                      <span>
-                        <CardNumber
-                          value={
-                            Number.isFinite(player.mra)
-                              ? fixedDecimal(player.mra)
-                              : "—"
-                          }
-                        />
-                      </span>
-                    </div>
-                    <span className={styles.gaugeLabel}>{mraLabel}</span>
-                  </div>
-                  <StandoutTally
-                    label={tr("standout_mods")}
-                    entries={player.mods
-                      .filter(({ count }) => count > 0)
-                      .slice(0, 5)
-                      .map(({ mod, count }) => ({
-                        label: mod,
-                        count,
-                        ...getModInfo(mod),
-                      }))}
-                  />
-                </div>
-                <dl className={styles.metrics}>
-                  {standoutMetrics.map((metric) => {
-                    const placement = comparison?.[metric];
-                    const band = placement?.band;
-                    const palette = band ? colors[band] : null;
-                    const percentile = placement
-                      ? Number((placement.position * 100).toFixed(1))
-                      : null;
-                    const positionLabel = placement
-                      ? `${tr("Mappool percentile")}: ${percentile}% · ${bands[placement.band]}`
-                      : undefined;
-                    return (
-                      <div
-                        key={metric}
-                        className={styles.metric}
-                        data-band={band}
-                        style={
-                          palette && placement
-                            ? ({
-                                "--stat-from": palette[0],
-                                "--stat-to": palette[1],
-                                "--stat-position": `${placement.position * 100}%`,
-                              } as CSSProperties)
-                            : undefined
-                        }
-                      >
-                        <dt>{labels[metric]}</dt>
-                        <dd
-                          className={styles.value}
-                          title={
-                            metric === "score" && player.metrics.score !== null
-                              ? Math.round(player.metrics.score).toLocaleString(
-                                  tr.locale,
-                                )
-                              : undefined
-                          }
-                        >
-                          <CardNumber
-                            value={formatStandoutMetric(
-                              player.metrics[metric],
-                              metric,
-                              tr.locale,
-                            )}
-                            smallThousands={metric === "combo"}
-                          />
-                        </dd>
-                        <dd className={styles.distribution}>
-                          <div
-                            className={styles.track}
-                            role={placement ? "meter" : undefined}
-                            aria-label={
-                              placement
-                                ? `${labels[metric]} · ${tr("Mappool percentile")}`
-                                : undefined
-                            }
-                            aria-valuemin={placement ? 0 : undefined}
-                            aria-valuemax={placement ? 100 : undefined}
-                            aria-valuenow={percentile ?? undefined}
-                            aria-valuetext={positionLabel}
-                            aria-hidden={placement ? undefined : true}
-                            title={positionLabel}
-                          >
-                            {barBands.map((segment) => (
-                              <span
-                                key={segment}
-                                className={styles.segment}
-                                data-active={
-                                  segment === band ? "true" : undefined
-                                }
-                                aria-hidden="true"
-                              />
-                            ))}
-                            {placement && (
-                              <span
-                                className={styles.marker}
-                                aria-hidden="true"
-                              />
-                            )}
-                          </div>
-                        </dd>
-                        <BandLabel band={band}>
-                          {band
-                            ? bands[band]
-                            : comparing
-                              ? tr("Comparing season data…")
-                              : tr("Unranked / unavailable")}
-                        </BandLabel>
-                      </div>
-                    );
-                  })}
-                </dl>
-              </div>
+              <StandoutPerformance
+                mra={player.mra}
+                mraMax={mraMax}
+                tallies={player}
+                metrics={player.metrics}
+                placementFor={(metric) => comparison?.[metric]}
+                fallbackLabel={
+                  comparing ? tr("Comparing season data…") : undefined
+                }
+              />
             </article>
           );
         })}

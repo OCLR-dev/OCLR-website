@@ -17,8 +17,9 @@ import {
 } from "./discord-result-secret";
 import {
   deliverDiscordWebhook,
+  discordDeliveryUpdate,
+  type DiscordDeliveryOutcome,
   type WebhookFetch,
-  type WebhookOutcome,
 } from "./discord-webhook-delivery";
 import { publicCompetition } from "./public-competition";
 
@@ -155,16 +156,11 @@ async function claimNext(now: Date) {
   });
 }
 
-type Outcome =
-  | WebhookOutcome
-  | { status: "refresh" }
-  | { status: "cancelled"; failure: Delivery["failure"] };
-
 async function sendChange(
   job: Delivery,
   runtime: NonNullable<ReturnType<typeof discordResultRuntime>>,
   send: WebhookFetch,
-): Promise<Outcome> {
+): Promise<DiscordDeliveryOutcome | { status: "refresh" }> {
   const [target] = await db()
     .select({ slug: fixtures.editionSlug, version: fixtures.version })
     .from(fixtures)
@@ -300,23 +296,9 @@ export async function drainDiscordFixtureChanges(
         .where(claimKey(job));
       continue;
     }
-    const status =
-      outcome.status === "retry"
-        ? job.attempts < 8
-          ? "pending"
-          : "attention"
-        : outcome.status;
     await db()
       .update(deliveries)
-      .set({
-        status,
-        failure: outcome.status === "sent" ? null : outcome.failure,
-        updatedAt: now,
-        nextAttemptAt:
-          outcome.status === "retry"
-            ? new Date(now.getTime() + outcome.delay)
-            : now,
-      })
+      .set(discordDeliveryUpdate(outcome, job.attempts, now))
       .where(claimKey(job));
   }
 }
