@@ -1648,6 +1648,8 @@ export function resolveMatchReviewTabFromHash(
   if (
     id === "release" ||
     id === "release-heading" ||
+    id === "saved-games" ||
+    id === "saved-game" ||
     id === "bans" ||
     id === "bans-heading"
   ) {
@@ -1713,8 +1715,18 @@ function ResultActions({
       aria-labelledby="release-heading"
     >
       <h2 id="release-heading">
+        <SheetIcon kind="shield" />{" "}
         {publishable ? tr("Approval and publication") : tr("Result management")}
       </h2>
+      {!publishable && published && state?.publishedAt && (
+        <div className={styles.publishedTime}>
+          <span className={styles.statusPill} data-tone="ok">
+            <SheetIcon kind="check" />
+            {tr("Published · Updated")}
+          </span>
+          {formatDate(state.publishedAt, context.fixture.timeZone, tr.locale)}
+        </div>
+      )}
       {dependents.length > 0 && (
         <div className={styles.related}>
           <h3>
@@ -1736,25 +1748,38 @@ function ResultActions({
           </ul>
         </div>
       )}
-      <div className={styles.quickActions}>
-        {context.canRecord && (
-          <button type="button" className="secondary" onClick={onReview}>
-            <SheetIcon kind="reload" />
-            {data.source ? tr("Re-review MP") : tr("Game review")}
-          </button>
-        )}
-        <MatchScoreSupplement data={data} url={url} />
-      </div>
       {publishable && (
         <>
-          {current?.proposal && (
-            <div className={styles.cardHeaderRow}>
-              <span>{badge}</span>
-              <strong>
-                {current.proposal.series.homeWins} :{" "}
-                {current.proposal.series.awayWins}
-              </strong>
+          {published?.proposal && current?.proposal ? (
+            <div className={`${styles.comparison} ${styles.versions}`}>
+              <span>
+                {tr("Published · Rev #{value0}", {
+                  value0: published.revision,
+                })}{" "}
+                <strong>
+                  {published.proposal.series.homeWins} :{" "}
+                  {published.proposal.series.awayWins}
+                </strong>
+              </span>
+              <span>
+                {badge}{" "}
+                <strong>
+                  {current.proposal.series.homeWins} :{" "}
+                  {current.proposal.series.awayWins}
+                </strong>
+              </span>
+              {published.proposal.series.winnerTeamId !==
+                current.proposal.series.winnerTeamId && (
+                <strong>{tr("Winner changed")}</strong>
+              )}
             </div>
+          ) : (
+            <span
+              className={styles.statusPill}
+              data-tone={pending ? "warn" : "ok"}
+            >
+              {badge}
+            </span>
           )}
           {!current?.proposal ? (
             <p className="muted">{tr("Result details are unavailable.")}</p>
@@ -1787,6 +1812,7 @@ function ResultActions({
                     ? tr("Approve & publish result")
                     : tr("Publish approved result")
                 }
+                className="button"
                 action={pending ? "approve_publish" : "publish"}
                 disabled={!readyToPublish || !progression}
                 extra={{
@@ -1807,6 +1833,15 @@ function ResultActions({
           )}
         </>
       )}
+      <div className={styles.quickActions}>
+        {context.canRecord && (
+          <button type="button" className="secondary" onClick={onReview}>
+            <SheetIcon kind="reload" />
+            {data.source ? tr("Re-review MP") : tr("Game review")}
+          </button>
+        )}
+        <MatchScoreSupplement data={data} url={url} />
+      </div>
       {approve &&
         state &&
         (state.publishedRevision || state.currentRevision > 0) && (
@@ -1918,14 +1953,21 @@ function ResultBans({
     <section id="bans" className={`panel ${styles.reviewCard}`}>
       <div className={styles.cardHeaderRow}>
         <h2 id="bans-heading">
-          {tr("Banned beatmaps")}{" "}
+          <SheetIcon kind="ban" /> {tr("Banned beatmaps")}{" "}
           <span className="small muted">{bans.length}</span>
         </h2>
         {canEdit && !editing && (
           <button
             type="button"
             className={`secondary ${styles.editBans}`}
-            onClick={() => setEditing(true)}
+            onClick={() => {
+              setEditing(true);
+              requestAnimationFrame(() =>
+                document
+                  .getElementById("bans")
+                  ?.scrollIntoView({ block: "start" }),
+              );
+            }}
           >
             <SheetIcon kind="note" />
             {tr("Edit bans")}
@@ -2009,6 +2051,19 @@ export function MatchReviewPanel({
   const revision = reviewing ? current : published;
   const proposal = revision?.proposal;
   const banRevision = published ?? current;
+  // Link the import behind the displayed revision, even after a newer MP fetch.
+  const mp =
+    !proposal || proposal.referee
+      ? undefined
+      : data.source?.fingerprint === proposal.sourceFingerprint
+        ? data.source.apiVersion !== "offline"
+          ? data.source.match.id
+          : undefined
+        : data.imports.find(
+            (row) =>
+              row.id === revision?.importId &&
+              row.fingerprint === proposal.sourceFingerprint,
+          )?.externalMatchId;
   const status = matchStatus ?? context.fixture.status;
   const scheduled =
     status === "scheduled" && !data.source && !data.refereeReview?.games.length;
@@ -2017,10 +2072,6 @@ export function MatchReviewPanel({
     null,
   );
   const activeTab = selectedTab ?? defaultTab;
-  const [inspection, setInspection] = useState<{
-    game: number | string;
-    key: number;
-  }>();
   const [editingBans, setEditingBans] = useState(false);
   const tabsRef = useRef<HTMLElement | null>(null);
   const workspaceId = useId();
@@ -2030,7 +2081,10 @@ export function MatchReviewPanel({
     `${workspaceId}-panel-${tab}`;
   const items: { value: MatchReviewWorkspaceTab; label: string }[] = [
     { value: "release", label: tr("Result overview") },
-    { value: "review", label: tr("Game review") },
+    {
+      value: "review",
+      label: proposal ? tr("MP import & game review") : tr("Game review"),
+    },
   ];
   if (hasStreaming)
     items.push({ value: "streaming", label: tr("Streaming & VOD") });
@@ -2133,6 +2187,36 @@ export function MatchReviewPanel({
       banRevision.proposal.bans?.length ||
       proposal?.bans?.length),
   );
+  const wideEditor = editingBans && showBans && !readOnly && context.canApprove;
+  const controls = (showBans || showManagement) && (
+    <div
+      className={styles.workbench}
+      data-reviewing={reviewing}
+      data-editing={wideEditor}
+    >
+      {showBans && banRevision && (
+        <ResultBans
+          key={`${banRevision.revision}-${state?.version}`}
+          revision={banRevision}
+          data={data}
+          slug={slug}
+          editing={editingBans}
+          setEditing={setEditingBans}
+          onError={setNotice}
+        />
+      )}
+      {showManagement && (
+        <ResultActions
+          key={`${state?.version}-${context.fixture.version}`}
+          data={data}
+          slug={slug}
+          onError={setNotice}
+          badge={publicationBadge}
+          onReview={goToReview}
+        />
+      )}
+    </div>
+  );
   return (
     <StaffReadOnlyContext value={readOnly}>
       <div className={styles.workspace}>
@@ -2143,6 +2227,7 @@ export function MatchReviewPanel({
           badge={publicationBadge}
           teams={context.teams}
           series={proposal?.series}
+          mp={mp}
           tone={
             state?.state === "submitted"
               ? "warn"
@@ -2151,29 +2236,6 @@ export function MatchReviewPanel({
                 : "neutral"
           }
         />
-        {reviewing && published?.proposal && proposal && (
-          <div className={styles.comparison}>
-            <span>
-              {tr("Published · Rev #{value0}", { value0: published.revision })}
-              　
-              <strong>
-                {published.proposal.series.homeWins} :{" "}
-                {published.proposal.series.awayWins}
-              </strong>
-            </span>
-            <span aria-hidden="true">→</span>
-            <span>
-              {publicationBadge}　
-              <strong>
-                {proposal.series.homeWins} : {proposal.series.awayWins}
-              </strong>
-            </span>
-            {published.proposal.series.winnerTeamId !==
-              proposal.series.winnerTeamId && (
-              <strong>{tr("Winner changed")}</strong>
-            )}
-          </div>
-        )}
         {notice && (
           <p className="notice error-text" role="alert">
             {tr(notice)}
@@ -2242,17 +2304,10 @@ export function MatchReviewPanel({
                   data={data}
                   revision={revision}
                   previous={reviewing ? published : null}
-                  view={{
-                    kind: "overview",
-                    inspect: (game) => {
-                      setInspection((old) => ({
-                        game,
-                        key: (old?.key ?? 0) + 1,
-                      }));
-                      selectTab("review", { targetId: "saved-game" });
-                    },
-                  }}
-                />
+                  editingBans={wideEditor}
+                >
+                  {controls}
+                </MatchReviewProgress>
                 {proposal.publicNote && (
                   <p className={styles.publicNote}>
                     <strong>{tr("Public note")}</strong>　{proposal.publicNote}
@@ -2282,36 +2337,7 @@ export function MatchReviewPanel({
                 </p>
               </section>
             )}
-            {(showBans || showManagement) && (
-              <div
-                className={styles.workbench2col}
-                data-editing={
-                  editingBans && showBans && !readOnly && context.canApprove
-                }
-              >
-                {showBans && banRevision && (
-                  <ResultBans
-                    key={`${banRevision.revision}-${state?.version}`}
-                    revision={banRevision}
-                    data={data}
-                    slug={slug}
-                    editing={editingBans}
-                    setEditing={setEditingBans}
-                    onError={setNotice}
-                  />
-                )}
-                {showManagement && (
-                  <ResultActions
-                    key={`${state?.version}-${context.fixture.version}`}
-                    data={data}
-                    slug={slug}
-                    onError={setNotice}
-                    badge={publicationBadge}
-                    onReview={goToReview}
-                  />
-                )}
-              </div>
-            )}
+            {!proposal && controls}
             <div className={styles.footer}>
               <span>
                 {context.round.name} ·{" "}
@@ -2335,16 +2361,18 @@ export function MatchReviewPanel({
                   {streamingSummary.hasVod && ` · ${tr("VOD")}`} →
                 </button>
               )}
-              {published && state?.publishedAt && (
-                <span>
-                  {tr("Published · Updated")}{" "}
-                  {formatDate(
-                    state.publishedAt,
-                    context.fixture.timeZone,
-                    tr.locale,
-                  )}
-                </span>
-              )}
+              {published &&
+                state?.publishedAt &&
+                (reviewing || !showManagement) && (
+                  <span>
+                    {tr("Published · Updated")}{" "}
+                    {formatDate(
+                      state.publishedAt,
+                      context.fixture.timeZone,
+                      tr.locale,
+                    )}
+                  </span>
+                )}
             </div>
           </div>
         </div>
@@ -2359,20 +2387,17 @@ export function MatchReviewPanel({
           hidden={activeTab !== "review"}
         >
           <div className={styles.tabStack}>
-            {proposal && revision && (
-              <div id="saved-games">
-                <MatchReviewProgress
-                  key={`${revision.revision}-${inspection?.key ?? 0}`}
-                  data={data}
-                  revision={revision}
-                  previous={reviewing ? published : null}
-                  view={{
-                    kind: "games",
-                    initialGame: inspection?.game,
-                    badge: publicationBadge,
-                    back: () => selectTab("release", { scroll: true }),
-                  }}
-                />
+            {proposal && (
+              <div>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    selectTab("release", { targetId: "saved-games" })
+                  }
+                >
+                  ← {tr("Back to overview")}
+                </button>
               </div>
             )}
             <section className={`panel ${styles.reviewCard}`}>

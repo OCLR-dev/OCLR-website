@@ -56,8 +56,12 @@ export function MatchBansSummary({
       {teams.map((team, index) => {
         const teamBans = bans.filter((ban) => ban.teamId === team.id);
         return (
-          <div key={team.id} className={styles.banTeamRow}>
-            <dt data-side={index === 0 ? "home" : "away"} title={team.name}>
+          <div
+            key={team.id}
+            className={styles.banTeamRow}
+            data-side={index === 0 ? "home" : "away"}
+          >
+            <dt title={team.name}>
               {index === 0 ? tr("Red team") : tr("Blue team")}
               <span className="sr-only"> {team.name}</span>
             </dt>
@@ -71,13 +75,20 @@ export function MatchBansSummary({
                   (entry?.category === ban.category
                     ? slotLabel(entry.category, entry.position)
                     : ban.category);
+                const title =
+                  entry?.title ||
+                  tr("Beatmap {value0}", { value0: ban.beatmapId });
                 return (
                   <dd key={ban.beatmapId}>
-                    <span className={styles.banSlot}>{slot}</span>
-                    <span>
-                      {entry?.title ||
-                        tr("Beatmap {value0}", { value0: ban.beatmapId })}
-                    </span>
+                    <a
+                      href={`https://osu.ppy.sh/beatmaps/${ban.beatmapId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={title}
+                    >
+                      <span className={styles.banSlot}>{slot}</span>
+                      <span className="sr-only"> {title}</span>
+                    </a>
                   </dd>
                 );
               })

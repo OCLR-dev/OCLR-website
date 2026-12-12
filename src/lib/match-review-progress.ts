@@ -18,6 +18,7 @@ type Pool = FixtureReviewContext["pool"];
 export type ProgressGame = {
   id: number | string;
   beatmapId: number | null;
+  setId?: number | null;
   title?: string | null;
   artist?: string | null;
   startTime?: string | null;
@@ -49,6 +50,7 @@ function savedGames(result: Result, source: Source | null) {
     games.set(game.gameId, {
       id: game.gameId,
       beatmapId: game.beatmapId,
+      setId: game.beatmap?.setId,
       title: game.beatmap?.title,
       artist: game.beatmap?.artist,
       scores: [game.homeScore, game.awayScore],
@@ -80,9 +82,13 @@ function savedGames(result: Result, source: Source | null) {
       const game = games.get(row.id);
       if (!game || seen.has(row.id)) continue;
       seen.add(row.id);
+      const sameMap =
+        game.excluded ||
+        (row.beatmapId != null && row.beatmapId === game.beatmapId);
       ordered.push({
         ...game,
         startTime: row.startTime,
+        setId: game.setId ?? (sameMap ? row.beatmap?.setId : null),
         ...(game.excluded && {
           beatmapId: row.beatmapId,
           title: row.beatmap?.title,
@@ -118,7 +124,18 @@ export function matchReviewProgress(
   );
   let homeWins = 0;
   let awayWins = 0;
-  const steps = ordered.map((game) => {
+  // Pair only the next counted play with the latest excluded attempt on
+  // this map. Indices refer to the complete timeline, even when filtered.
+  const excludedAttempts = new Map<number, number>();
+  const steps = ordered.map((game, index) => {
+    let replayOf: number | undefined;
+    if (game.beatmapId != null) {
+      if (game.excluded) excludedAttempts.set(game.beatmapId, index);
+      else {
+        replayOf = excludedAttempts.get(game.beatmapId);
+        excludedAttempts.delete(game.beatmapId);
+      }
+    }
     const side = game.excluded
       ? "excluded"
       : game.winnerTeamId === result.teamIds[0]
@@ -141,6 +158,8 @@ export function matchReviewProgress(
           JSON.stringify(game.substitutions));
     return {
       ...game,
+      index,
+      replayOf,
       title: game.title || (game.beatmapId ? titles.get(game.beatmapId) : null),
       slot: (game.beatmapId && slots.get(game.beatmapId)) || game.slot,
       homeWins,

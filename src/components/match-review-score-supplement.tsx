@@ -175,6 +175,7 @@ export function MatchScoreSupplement({
       )}
       {canPropose && (
         <ConfirmMutation
+          className="button"
           label={tr("Supplement player score")}
           title={tr("Supplement player score")}
           description={tr(
