@@ -170,16 +170,17 @@ describe("dominance teammate placement hints", () => {
     missing.relationships.get(1)!.teammates.push(row(2, 100, 0));
 
     const result = buildPlayerDominanceGraph(selected);
-    expect(result.nodes.find((node) => node.id === 1)?.teammateId).toBe(3);
+    expect(result.nodes).toEqual(
+      baseline.nodes.map((node) =>
+        node.id === 1 ? { ...node, teammateId: 3 } : node,
+      ),
+    );
     expect(buildPlayerDominanceGraph([one]).nodes[0].teammateId).toBe(2);
     expect(buildPlayerDominanceGraph([two]).nodes[0].teammateId).toBe(3);
     expect(buildPlayerDominanceGraph([missing, two, one, one])).toEqual(result);
     expect(result.unavailableEditions).toEqual(["missing"]);
     expect(result.links).toEqual(baseline.links);
     expect(result.factions).toEqual(baseline.factions);
-    expect(
-      result.nodes.map(({ teammateId: _teammateId, ...node }) => node),
-    ).toEqual(baseline.nodes);
   });
 
   it("keeps the existing pp then UID ordering when teammate frequencies tie", () => {
