@@ -6,6 +6,7 @@ import { useAppTranslations } from "@/i18n/shared";
 import { useCopyFeedback } from "./use-copy-feedback";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import { formatStat } from "@/lib/stat-format";
+import { SeasonBadge } from "./season-badge";
 import { TeamAvatar } from "./team-avatar";
 import { Avatar } from "./avatar";
 import { observeViewportMotion } from "./observe-viewport";
@@ -19,12 +20,15 @@ import {
   type LeaderboardSort,
 } from "./use-leaderboard-list";
 import { PlayerClassBadge } from "./player-class-badge";
-import { classRules, type PlayerClass } from "@/lib/player-class";
+import {
+  classRules,
+  type BaseClass,
+  type PlayerClass,
+} from "@/lib/player-class";
 import { TROPHY_STOPS } from "@/lib/rank-colors";
 import {
   PlayerRankCard,
   TeamRoster,
-  teamMraStyle,
   type TeamRankCardData,
   type PlayerCareerRankCardData,
   type PlayerRankCardData,
@@ -37,6 +41,7 @@ export type SortKey =
   | "player"
   | "pp"
   | "mra"
+  | "placement"
   | "rws"
   | "type"
   | "wins"
@@ -144,6 +149,13 @@ function classKey(classification: PlayerClass | null) {
 }
 
 function numericValue(player: AnyRankCardData, key: SortKey) {
+  if (key === "placement") {
+    if (!("team" in player)) return null;
+    const label = player.team.placement;
+    if (!label || label === "0") return null;
+    const start = Number.parseInt(label, 10);
+    return Number.isFinite(start) ? start : null;
+  }
   if ("team" in player) {
     if (key in player.team) {
       const value = player.team[key as keyof typeof player.team];
@@ -248,11 +260,22 @@ function compareRows(a: Ranked, b: Ranked, sort: Sort) {
   if (left === null && right === null) return 0;
   if (left === null) return 1;
   if (right === null) return -1;
-  return (left - right) * direction;
+  // A smaller placement is better: descending must put 1st above 10th.
+  const factor =
+    sort.key === "placement"
+      ? sort.dir === "desc"
+        ? 1
+        : -1
+      : direction;
+  return (left - right) * factor;
 }
 
 /** Match the card's precision and no-appearance presentation in the table. */
 function compactValue(player: AnyRankCardData, key: SortKey) {
+  if (key === "placement")
+    return "team" in player ? (player.team.placement ?? "0") : "0";
+  if (key === "mra" && "team" in player && player.team.mra === null)
+    return formatStat(0, 2).text;
   let value = numericValue(player, key);
   const percentage = [
     "rws",
@@ -289,6 +312,17 @@ function compactValue(player: AnyRankCardData, key: SortKey) {
   return formatStat(value, digits, percentage && key !== "rws" ? "%" : "").text;
 }
 
+/** Podium placements reuse the career leaderboard's trophy ink. */
+function placementTrophy(value: string | null | undefined) {
+  return value === "1"
+    ? "champion"
+    : value === "2"
+      ? "runnerUp"
+      : value === "3"
+        ? "third"
+        : undefined;
+}
+
 /** Match the muted ink used for zero values in match details. */
 function isZeroValue(player: AnyRankCardData, key: SortKey) {
   const text = compactValue(player, key);
@@ -297,10 +331,10 @@ function isZeroValue(player: AnyRankCardData, key: SortKey) {
 
 /** Class gradient stops used by the compact MRA cell. */
 function mraClassVars(
-  classification: PlayerClass | null,
+  category: BaseClass | null,
 ): CSSProperties | undefined {
-  if (!classification) return undefined;
-  const [start, end] = classRules[classification.category].colors;
+  if (!category) return undefined;
+  const [start, end] = classRules[category].colors;
   return {
     "--mra-class-start": start,
     "--mra-class-end": end,
@@ -451,30 +485,42 @@ export function PlayerLeaderboardCards({
                           className={styles.playerCell}
                           key={column.key}
                         >
-                          <Link
-                            prefetch={false}
-                            href={`/tournaments/${team.slug}/teams/${team.id}`}
-                            className={styles.playerLink}
-                          >
-                            <TeamAvatar team={team} />
-                            <span
-                              className={styles.playerName}
-                              title={team.name}
+                          <div className={styles.teamCell}>
+                            <Link
+                              prefetch={false}
+                              href={`/tournaments/${team.slug}/teams/${team.id}`}
+                              className={styles.playerLink}
                             >
-                              <span className={styles.teamSeason}>
-                                {team.season}
-                              </span>{" "}
-                              {team.name}
-                            </span>
+                              <TeamAvatar team={team} />
+                              <span
+                                className={styles.teamNameLine}
+                                title={team.name}
+                              >
+                                <span className={styles.teamName}>
+                                  {team.name}
+                                </span>
+                                <SeasonBadge season={team.season} />
+                              </span>
+                            </Link>
                             <TeamRoster team={team} compact />
-                          </Link>
+                          </div>
                         </th>
                       );
                     }
                     const classification = player.classification ?? null;
+                    const mraCategory =
+                      "team" in player
+                        ? player.team.mra === null
+                          ? "UN"
+                          : player.mraClass
+                        : classification?.category ?? null;
                     const zero = isZeroValue(player, column.key);
                     const trophy =
-                      column.trophy && !zero ? column.trophy : undefined;
+                      column.key === "placement" && "team" in player
+                        ? placementTrophy(player.team.placement)
+                        : column.trophy && !zero
+                          ? column.trophy
+                          : undefined;
                     const inlinePp =
                       column.key === "player" && inlinePpKey
                         ? compactValue(player, inlinePpKey)
@@ -512,7 +558,7 @@ export function PlayerLeaderboardCards({
                       <td
                         key={column.key}
                         ref={
-                          column.key === "mra" && classification
+                          column.key === "mra" && mraCategory
                             ? observeViewportMotion
                             : undefined
                         }
@@ -520,25 +566,19 @@ export function PlayerLeaderboardCards({
                         data-align={statsAlign(index)}
                         data-active={activeSort.key === column.key || undefined}
                         data-category={
-                          column.key === "mra"
-                            ? classification?.category
-                            : undefined
+                          column.key === "mra" ? mraCategory : undefined
                         }
                         data-zero={zero ? "true" : undefined}
                         data-trophy={trophy}
                         data-special-value={
-                          column.key === "mra" || column.trophy
-                            ? "true"
-                            : undefined
+                          column.key === "mra" || trophy ? "true" : undefined
                         }
                         className={
                           column.key === "mra" ? styles.mraCell : undefined
                         }
                         style={
                           column.key === "mra"
-                            ? "team" in player
-                              ? teamMraStyle(player)
-                              : mraClassVars(classification)
+                            ? mraClassVars(mraCategory)
                             : trophy
                               ? ({
                                   "--trophy-ink": TROPHY_STOPS[trophy].max,

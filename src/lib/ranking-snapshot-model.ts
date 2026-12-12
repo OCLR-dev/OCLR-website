@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { appearances } from "./preferences";
-import { playerClassificationReadContract } from "./player-leaderboard-model";
+import {
+  playerClassCategoryReadContract,
+  playerClassificationReadContract,
+} from "./player-leaderboard-model";
 
 const nullableNumber = z.number().nullable();
 const nullableString = z.string().nullable();
@@ -90,6 +93,8 @@ const teamMember = z.strictObject({
   osuId: z.int().positive(),
   username: z.string(),
   tier: count.nullable(),
+  /** Historical roster marker; unrelated to the captain and draft tier. */
+  vice: z.boolean().optional(),
 });
 const teamRow = z.strictObject({
   slug: z.string(),
@@ -98,7 +103,10 @@ const teamRow = z.strictObject({
   name: z.string(),
   avatarKey: z.uuid().nullable(),
   captainId: z.int().positive(),
+  /** Final season placement, or null when unfinished/unavailable. */
+  placement: z.string().nullable().optional(),
   members: z.array(teamMember),
+  classCategory: playerClassCategoryReadContract.nullable().optional(),
   mra: nullableNumber,
   wins: count,
   losses: count,

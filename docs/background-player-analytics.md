@@ -8,18 +8,21 @@ only a saved graph for all seasons or the selected season.
 
 ## MRA v4 guidance by scoring mode
 
-For scored games, the career leaderboard compares each score with a guidance
-score built from the map's average combo and accuracy and its verified maximum
-combo. EZ scores use the edition EZ multiplier, defaulting to 1.5 when the
-edition has no setting. No other mod bonus is applied.
+For scored games, the career leaderboard converts each counted ScoreV1 score
+to `700000 * min(combo, maxCombo) / maxCombo + 300000 * accuracy^8`. The
+guidance is the mean of those per-score values, and each score is compared with
+that mean. Stored ScoreV1 totals are not used, because their scale differs from
+the projection. EZ scores use the edition EZ multiplier, defaulting to 1.5 when
+the edition has no setting. No other mod bonus is applied.
 
 Score v2 games (S5 and S11 results are recorded this way) use the stored
-Score v2 totals instead. The guidance is the map's average counted total. A
-stored total normally already includes the edition multiplier; when the
-effective multiplier differs from the stored one, it is rescaled once so the
-multiplier is not applied twice. Scores whose raw MP total is below the
-counted-score floor are excluded, so lobby occupants and quits cannot lower the
-guidance. A Score v2 map can be rated without the static maximum-combo asset.
+Score v2 totals instead. The guidance is the map's average counted total,
+and each stored total is compared with that mean. A stored total normally
+already includes the edition multiplier; when the effective multiplier differs
+from the stored one, it is rescaled once so the multiplier is not applied
+twice. Scores whose raw MP total is below the counted-score floor are excluded,
+so lobby occupants and quits cannot lower the guidance. A Score v2 map can be
+rated without the static maximum-combo asset.
 
 ## Team leaderboard
 
@@ -31,12 +34,25 @@ when a map lacks rating inputs. Draws count as appearances. Both win rates
 divide wins by decided outcomes. Accuracy and combo each average the available
 counted scores in a fixture first, then weight each fixture with data equally.
 
-For each map, divide each side's mean counted score by the shared v4 guidance.
-The resulting single sample per side feeds the usual [MRA v4](yumu-rating.md)
-calculation across teams. Missing guidance contributes no rating sample.
-The worker stores the public roster with the captain first, followed by players
-with unknown tiers and then descending draft tier numbers. The page reads
+For each map, divide each side's mean counted score value by the shared v4
+guidance. ScoreV1 values are the per-score combo/accuracy projections; ScoreV2
+values are the stored totals. The resulting single sample per side feeds the
+usual [MRA v4](yumu-rating.md) calculation across teams. Missing guidance
+contributes no rating sample.
+The worker stores the public roster with the captain first, then the
+historically marked vice captain, then ascending draft tiers T1..Tn. An
+unmarked member without a tier follows the drafted players. The page reads
 current cached member avatars and the captain's cover when serving the snapshot.
+Roster avatars preview the player's card on hover or tap and link to the
+edition-free `/players/{osuId}` profile route.
+Teams are also classified as single players using the v1 ERA/DRA category
+(midranked among teams, without RWS); the page uses that category's colour for
+the MRA box in both views. A separate Rank column shows the final season
+placement (champion/runner-up/third as 1/2/3, otherwise an exact or banded
+placement). Teams whose season is unfinished or whose placement cannot be
+derived show 0 and sort below teams with a placement. A team without a
+computable MRA displays `0` on the unrated (UN) class background, matching the
+player leaderboard's zero-value presentation.
 
 ## Consistency and retained data
 

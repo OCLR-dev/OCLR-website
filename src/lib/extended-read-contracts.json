@@ -11334,6 +11334,13 @@
                 "exclusiveMinimum": 0,
                 "maximum": 9007199254740991
               },
+              "placement": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "type": "string" },
+                  { "type": "null" }
+                ]
+              },
               "members": {
                 "type": "array",
                 "items": {
@@ -11355,6 +11362,12 @@
                         { "type": "null" }
                       ]
                     },
+                    "vice": {
+                      "anyOf": [
+                        { "type": "null", "x-oclr-undefined": true },
+                        { "type": "boolean" }
+                      ]
+                    },
                     "avatarUrl": {
                       "anyOf": [{ "type": "string" }, { "type": "null" }]
                     }
@@ -11362,6 +11375,13 @@
                   "required": ["osuId", "username", "tier", "avatarUrl"],
                   "additionalProperties": false
                 }
+              },
+              "classCategory": {
+                "anyOf": [
+                  { "type": "null", "x-oclr-undefined": true },
+                  { "$ref": "#/$defs/Readcec316418d5e" },
+                  { "type": "null" }
+                ]
               },
               "mra": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
               "wins": {

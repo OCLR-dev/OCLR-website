@@ -164,7 +164,7 @@ async function LeaderboardContent() {
               <InfoHint label={tr("Explanation")}>
                 <p className="muted small">
                   {tr(
-                    "MRA v4 compares each score with a guidance score built from the map's average combo and accuracy plus its verified maximum combo. Score v2 maps use their average counted score instead. EZ scores use the edition EZ multiplier, defaulting to 1.5 when unset; no other mod bonus is applied. Maps without a maximum combo are excluded unless they are Score v2.",
+                    "MRA v4 converts each ScoreV1 score into a guidance score from its combo and accuracy, then compares it with the map's average guidance score; raw v1 totals are never compared directly. Score v2 maps compare stored totals with their average counted total instead. EZ scores use the edition EZ multiplier, defaulting to 1.5 when unset; no other mod bonus is applied. Maps without a maximum combo are excluded unless they are Score v2.",
                   )}
                 </p>
                 <p className="muted small">

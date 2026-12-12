@@ -38,6 +38,7 @@ const season = {
   teams,
   matches: [match],
   games: [game],
+  placements: new Map(),
 };
 
 describe("team leaderboard", () => {
@@ -47,13 +48,41 @@ describe("team leaderboard", () => {
     expect(raw.get("alpha")).toBeCloseTo(750000 / 600000);
     expect(raw.get("beta")).toBeCloseTo(300000 / 600000);
     const classic = { ...input, scoringType: "Score", maxCombo: 1000 };
-    const guidance = 700000 * 0.4 + 300000 * 0.8 ** 8;
-    expect(teamRawRatings(classic).get("alpha")).toBeCloseTo(750000 / guidance);
+    // ScoreV1 cannot compare stored totals against the projection guidance;
+    // both sides use their counted scores' combo/accuracy projections.
+    expect(teamRawRatings(classic).get("alpha")).toBeCloseTo(1);
+    expect(teamRawRatings(classic).has("beta")).toBe(false);
     expect(teamRawRatings({ ...classic, maxCombo: 0 }).size).toBe(0);
-    const [alpha] = rankTeams([season]);
+    const [alpha, beta] = rankTeams([season]);
+    expect(alpha.classCategory).toBe("BC");
+    expect(beta.classCategory).toBe("EB");
     const era = (1.25 * 2) / 1.75;
     const dra = (2 * Math.sqrt(1.25)) / (Math.sqrt(1.25) + Math.sqrt(0.5));
     expect(alpha.mra).toBeCloseTo(0.61803398875 * era + 0.38196601125 * dra);
+  });
+
+  it("orders the marked vice captain before T1 and unmarked untiered members", () => {
+    const withVice = [
+      {
+        ...teams[0],
+        members: [
+          { osuId: 1, username: "Captain", tier: 0 },
+          { osuId: 21, username: "Last pick", tier: 6 },
+          { osuId: 11, username: "First pick", tier: 1 },
+          { osuId: 31, username: "Vice", tier: null, vice: true },
+          { osuId: 41, username: "Unknown", tier: null },
+        ],
+      },
+      teams[1],
+    ];
+    const [alpha] = rankTeams([{ ...season, teams: withVice }]);
+    expect(alpha.members.map((member) => member.username)).toEqual([
+      "Captain",
+      "Vice",
+      "First pick",
+      "Last pick",
+      "Unknown",
+    ]);
   });
 
   it("counts fixture and map winners separately and weights each fixture equally", () => {
@@ -90,7 +119,7 @@ describe("team leaderboard", () => {
     });
     expect(alpha.averageAccuracy).toBeCloseTo(0.9);
     expect(beta.averageAccuracy).toBeNull();
-    expect(alpha.members.map((p) => p.tier)).toEqual([0, 6, 1]);
+    expect(alpha.members.map((p) => p.tier)).toEqual([0, 1, 6]);
   });
 
   it("separates repeated team IDs by edition and keeps missing guidance out of MRA", () => {

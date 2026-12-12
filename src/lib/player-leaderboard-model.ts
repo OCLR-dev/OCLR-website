@@ -8,10 +8,11 @@ import type { DirectoryArt } from "./osu-profiles";
 
 const nullableString = z.union([z.null(), z.string()]);
 const nullableNumber = z.union([z.null(), z.number()]);
+export const playerClassCategoryReadContract = z.union(
+  (Object.keys(classRules) as BaseClass[]).map((key) => z.literal(key)),
+);
 export const playerClassificationReadContract = z.strictObject({
-  category: z.union(
-    (Object.keys(classRules) as BaseClass[]).map((key) => z.literal(key)),
-  ),
+  category: playerClassCategoryReadContract,
   code: z.union(
     Object.values(classRules).flatMap(({ codes }) =>
       codes.map((code) => z.literal(code)),

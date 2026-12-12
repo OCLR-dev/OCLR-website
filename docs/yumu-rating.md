@@ -11,10 +11,12 @@ details aggregate their own approved game set and run the same v4 formula once
 over that scope. No scope averages per-fixture ratings or mixes populations,
 and no career or season aggregate leaks into a single fixture.
 
-For each game, ScoreV2 uses the stored total as its guidance, while other modes
-use `700000 * min(combo, maxCombo) / maxCombo + 300000 * accuracy^8`. Scores
-below the counted-score floor or without usable accuracy/combo are omitted.
-`RRA = guidance_i / map_guidance`; `TRA_i` is the sum of the player's RRA,
+For each game, ScoreV2 scores use the stored total as their compared value,
+while other modes use `700000 * min(combo, maxCombo) / maxCombo + 300000 *
+accuracy^8`. The map guidance is the mean of those counted values; stored
+ScoreV1 totals are never compared directly. Scores below the counted-score
+floor or without usable accuracy/combo are omitted.
+`RRA = score_value_i / map_guidance`; `TRA_i` is the sum of the player's RRA,
 `ARA_i` its mean, and `SRA_i = ARA_i * N / sum(ARA)`. The final score is
 `ERA = (SRA - min(SRA) * s) / (1 - min(SRA) * s)`, with upstream's `s`, and
 `DRA = sqrt(TRA_i) * N / sum(sqrt(TRA))`, then

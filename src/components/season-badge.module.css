@@ -1,0 +1,22 @@
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.2rem;
+  padding: 0.05rem 0.48rem;
+  border-radius: 999px;
+  background: var(--season-badge-bg-light, var(--site-accent));
+  color: var(--season-badge-ink-light, #fff);
+  font-size: var(--text-label);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+:global(html[data-theme="dark"]) .badge {
+  background: var(--season-badge-bg-dark, var(--site-accent));
+  color: var(--season-badge-ink-dark, #fff);
+}

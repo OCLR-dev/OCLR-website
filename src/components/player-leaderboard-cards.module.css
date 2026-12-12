@@ -518,7 +518,23 @@
 }
 
 .table[data-team] col[data-column="player"] {
-  width: 13rem;
+  width: 18rem;
+}
+
+.table[data-team] col[data-column="placement"] {
+  width: 4.75rem;
+}
+
+.table[data-team] .teamCell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.5rem;
+  min-width: 0;
+}
+
+.table[data-team] .teamCell .playerLink {
+  display: contents;
 }
 
 .table[data-team] .playerLink :global(.team-monogram) {
@@ -527,12 +543,43 @@
   height: 2.5rem;
 }
 
-.teamSeason {
-  font-size: var(--text-label);
-  color: var(--site-muted);
-  font-weight: 700;
+.playerLink .teamNameLine {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.playerLink .teamName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .table[data-team] .mraValue {
   font-size: 1.05rem;
+}
+
+/* On narrow screens keep only rank, team and MRA visible, and let the table fit
+   the viewport so the team column takes the remaining width. */
+@media (max-width: 760px) {
+  .table[data-team] {
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  .table[data-team]
+    :is(th, td)[data-column]:not([data-column="player"]):not(
+      [data-column="mra"]
+    ),
+  .table[data-team]
+    col[data-column]:not([data-column="player"]):not([data-column="mra"]) {
+    display: none;
+  }
+
+  .table[data-team] col[data-column="player"] {
+    width: auto;
+  }
 }

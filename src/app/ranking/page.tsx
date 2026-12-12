@@ -6,6 +6,7 @@ import { getAppTranslations } from "@/i18n/server";
 import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
 import { playerLeaderboard } from "@/lib/player-leaderboard";
+import { seasonNumber } from "@/lib/player-timeline";
 import type {
   BeatmapLeaderboardRow,
   CareerLeaderboardRow,
@@ -26,6 +27,11 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const tr = await getAppTranslations();
   return { title: tr("Ranking") };
+}
+
+function teamSeasonLabel(season: string) {
+  const number = seasonNumber(season);
+  return number === null ? season : `S${number}`;
 }
 
 function compareCareerRows(
@@ -337,7 +343,9 @@ async function RankingHubPage() {
                       >
                         {team.name}
                       </Link>
-                      <span className={styles.rankSubtitle}>{team.season}</span>
+                      <span className={styles.rankSubtitle}>
+                        {teamSeasonLabel(team.season)}
+                      </span>
                     </div>
                   </div>
                   <div className={styles.rankMetrics}>
