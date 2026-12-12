@@ -146,7 +146,7 @@ export function planMpResults(
         game.scores.some((s) => s.passed !== true)
       )
         reason = "rules";
-      else {
+      else if (selection.category !== "TB") {
         const mods = refereeCommands({
           settings: w.defaultSettings,
           policy: w.policy?.commands ?? null,

@@ -194,6 +194,26 @@ describe("FixtureManager redesigned admin matches UI", () => {
     expect(html).toContain('aria-label="Manage fixture"');
   });
 
+  it("offers automatic review to approvers before the first proposal and points approved results to publication", () => {
+    const fixture = baseData.fixtures[1];
+    function render(result: typeof fixture.result, canApproveResults = true) {
+      return renderToStaticMarkup(
+        <FixtureManager
+          slug="s11"
+          canApproveResults={canApproveResults}
+          data={{ ...baseData, fixtures: [{ ...fixture, result }] }}
+        />,
+      );
+    }
+    expect(render(null)).toContain("Auto-review");
+    expect(render(null, false)).not.toContain("Auto-review");
+    expect(render(fixture.result)).not.toContain("Auto-review");
+    const approved = render({ ...fixture.result!, state: "approved" });
+    expect(approved).not.toContain("Auto-review");
+    expect(approved).toContain("Publish approved result");
+    expect(approved).toContain("/matches/fx-a1#release-heading");
+  });
+
   it("renders redesigned Create / Edit fixture dialog form sections, matchup swap, progression, and sticky footer", () => {
     const knockoutData: FixtureWorkspace = {
       ...baseData,

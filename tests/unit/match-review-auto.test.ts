@@ -61,6 +61,7 @@ const context: AutoReviewContext = {
       { beatmapId: 1002, category: "HD", position: 1 },
       { beatmapId: 1003, category: "FM", position: 1 },
       { beatmapId: 1004, category: "FM", position: 2 },
+      { beatmapId: 1005, category: "TB", position: 1 },
     ],
   },
 };
@@ -248,6 +249,30 @@ describe("match-review-auto mod picker and auto-check engine", () => {
 
     const note = formatManualModSummary(corrected.players, (id) => `P${id}`);
     expect(note).toContain("P201 [HR+NF]");
+  });
+
+  it("accepts optional TB mods while retaining checks for incomplete or edited evidence", () => {
+    const tb = makeGame(3, 1005, ["NF"], [["HD"], ["EZ"], [], []]);
+    const source = makeSource([
+      makeGame(1, 1001, [], [[], [], [], []]),
+      makeGame(2, 1002, ["HD"], [[], [], [], []], false),
+      tb,
+    ]);
+    const decisions = computeInitialAutoReview(source, context, false);
+    expect(decisions[3]).toMatchObject({
+      included: true,
+      complianceConfirmed: true,
+      reason: "",
+    });
+    expect(decisions[2].complianceConfirmed).toBe(false);
+
+    const preview = previewNewMpReview(source, context);
+    const edited = buildAutoReviewPlan(preview, context, {
+      3: { 101: ["HR"] },
+    });
+    expect(edited.byGame[3].action).toBe("manual");
+    tb.scores[0].problems.push("Player mod data is unavailable.");
+    expect(computeInitialAutoReview(source, context, false)).toEqual({});
   });
 
   it("checks EX player counts, undeclared EX games, and EX captain restriction", () => {

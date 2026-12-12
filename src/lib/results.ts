@@ -8,11 +8,12 @@ import {
   matchImports,
   matchResults,
   pickemWindows,
+  refereeMpScores,
   resultAuditEvents,
   resultGameClaims,
   resultRevisions,
 } from "@/db/schema";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { isDeepStrictEqual } from "node:util";
 import type { User } from "./auth/sessions";
 import { assertCapability } from "./auth/staff";
@@ -43,7 +44,17 @@ import {
   hasResultCommandReceipt,
   resultRequestHash,
 } from "./result-command-receipts";
-import { matchReview, type MatchReview } from "./result-review";
+import {
+  matchReview,
+  readRefereeEvidence,
+  type MatchReview,
+} from "./result-review";
+import { computeInitialAutoReview } from "./match-review-auto";
+import { fetchMatchSource, parseMatchId } from "./osu-matches";
+import { lockRefereeIrc } from "./referee-irc-transaction";
+import { gameHash } from "./referee-mp-model";
+import { savedRefereeLinks } from "./referee-reconciliation";
+import { storeMatchImport } from "./result-import";
 import { approvedResultMpSource } from "./result-mp-evidence";
 import { previewRefereeResult } from "./referee-result";
 import { readRefereeWorkspace } from "./referee-workspace";
@@ -326,6 +337,196 @@ async function supplementalScoreProposal(
   };
 }
 
+type ResultRequest = ReturnType<typeof changeMatchResultWrite.request.parse>;
+
+// Resolve a saved room server-side. Never hold the fixture or IRC lock during
+// a provider lookup. The transaction checks both snapshots again afterwards.
+async function fetchAutoReview(
+  review: MatchReview,
+  command: Extract<ResultRequest, { action: "auto_approve" }>,
+) {
+  const { fixture, result, round } = review.context;
+  if (
+    fixture.version !== command.expectedFixtureVersion ||
+    (result?.version ?? 0) !== command.expectedVersion ||
+    result?.currentRevision ||
+    result?.publishedRevision ||
+    fixture.status === "cancelled" ||
+    round.stage === "exhibition"
+  )
+    throw new HttpError(
+      409,
+      "Automatic review requires a current fixture with no previous result proposal.",
+    );
+  const record = review.refereeReview;
+  if (!record || record.blocker)
+    throw new HttpError(
+      409,
+      "Complete the referee record before automatic review.",
+    );
+  const matchId = command.match
+    ? parseMatchId(command.match)
+    : (review.refereeMpId ?? review.source?.match.id);
+  if (!matchId)
+    throw new HttpError(409, "Enter a match ID or use a saved referee room.");
+  if (review.refereeMpId && review.refereeMpId !== matchId)
+    throw new HttpError(
+      409,
+      "The match ID differs from the saved referee room.",
+    );
+  const source = await fetchMatchSource(matchId);
+  if (
+    source.match.id !== matchId ||
+    review.diff ||
+    review.sourceError ||
+    (review.source && review.source.fingerprint !== source.fingerprint)
+  )
+    throw new HttpError(
+      409,
+      "The upstream source changed. Review the latest import explicitly.",
+    );
+  return { source, room: review.refereeMpId ?? null, record };
+}
+
+async function submitAutoReview(
+  tx: Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0],
+  actor: User,
+  slug: string,
+  context: FixtureReviewContext,
+  evidence: Awaited<ReturnType<typeof fetchAutoReview>>,
+) {
+  const fixtureId = context.fixture.id;
+  const { source, record, room } = evidence;
+  const { refereeMpId, refereeReview, workspace } = await readRefereeEvidence(
+    tx,
+    actor,
+    slug,
+    fixtureId,
+  );
+  if (
+    refereeMpId !== room ||
+    !isDeepStrictEqual(refereeReview, record) ||
+    !workspace?.projection.complete ||
+    workspace.readiness.length ||
+    workspace.projection.activeSelections.some(
+      (pick) => pick.attempts.length > 1,
+    )
+  )
+    throw new HttpError(
+      409,
+      "Check the referee room, configuration and completed attempts before automatic review.",
+    );
+
+  const decisions = computeInitialAutoReview(source, context, false);
+  if (
+    !source.games.length ||
+    Object.keys(decisions).length !== source.games.length
+  )
+    throw new HttpError(
+      409,
+      "The MP history is incomplete or a game needs manual review. Open the match to check the games.",
+    );
+  const proposal = proposalFrom(
+    context,
+    source,
+    source.games.map(({ id }) => ({
+      ...decisions[id],
+      complianceConfirmed: true,
+    })),
+    "",
+    false,
+    record.bans,
+    true,
+  );
+  if (
+    !isDeepStrictEqual(proposal.series, record.series) ||
+    proposal.games.length !== record.games.length ||
+    proposal.games.some((game, index) => {
+      const pick = record.games[index];
+      return (
+        game.beatmapId !== pick.beatmapId ||
+        game.winnerTeamId !== pick.winnerTeamId ||
+        !context.pool?.entries.some(
+          (entry) =>
+            entry.beatmapId === pick.beatmapId &&
+            entry.category === pick.category,
+        )
+      );
+    })
+  )
+    throw new HttpError(
+      409,
+      "The MP maps, game winners or series score differ from the referee record. Review the match manually.",
+    );
+
+  // An existing attempt link or live MP score identifies a specific game.
+  // The same map and winner in a different game cannot replace that evidence.
+  const { links } = await savedRefereeLinks(tx, fixtureId);
+  const receipts = await tx
+    .select()
+    .from(refereeMpScores)
+    .where(
+      or(
+        inArray(
+          refereeMpScores.attemptId,
+          record.games.map((pick) => pick.attemptId),
+        ),
+        inArray(
+          refereeMpScores.gameId,
+          source.games.map((game) => game.id),
+        ),
+      ),
+    );
+  const gamesByAttempt = new Map(
+    record.games.map((pick, index) => [pick.attemptId, source.games[index]]),
+  );
+  for (const receipt of receipts) {
+    const game = gamesByAttempt.get(receipt.attemptId);
+    if (
+      !game ||
+      receipt.fixtureId !== fixtureId ||
+      receipt.review ||
+      receipt.matchId !== source.match.id ||
+      receipt.gameId !== game.id ||
+      receipt.gameHash !== gameHash(game)
+    )
+      throw new HttpError(
+        409,
+        "Check the referee room, configuration and completed attempts before automatic review.",
+      );
+  }
+  for (const [index, pick] of record.games.entries()) {
+    const game = source.games[index];
+    const link = links.find((row) => row.attemptId === pick.attemptId);
+    if (
+      link?.importId &&
+      (link.sessionRevision !== record.revision ||
+        link.dependencyFingerprint !== record.dependencyFingerprint ||
+        link.gameId !== game.id ||
+        link.sourceFingerprint !== source.fingerprint)
+    )
+      throw new HttpError(
+        409,
+        "The upstream source changed. Review the latest import explicitly.",
+      );
+  }
+
+  const importId = await storeMatchImport(tx, fixtureId, actor, source);
+  await tx.insert(resultRevisions).values({
+    fixtureId,
+    revision: 1,
+    importId,
+    proposal,
+    createdBy: actor.osuId,
+  });
+  const [submitted] = await tx
+    .update(matchResults)
+    .set({ latestImportId: importId, currentRevision: 1, state: "submitted" })
+    .where(eq(matchResults.fixtureId, fixtureId))
+    .returning();
+  return submitted;
+}
+
 export async function resultCommand(
   actor: User,
   slug: string,
@@ -339,30 +540,50 @@ export async function resultCommand(
       400,
       "Confirm a valid result operation, complete review and current versions.",
     );
-  const c = parsed.data;
+  const command = parsed.data;
   const capability =
-    c.action === "submit" ||
-    c.action === "submit_referee" ||
-    c.action === "submit_score_supplement"
+    command.action === "submit" ||
+    command.action === "submit_referee" ||
+    command.action === "submit_score_supplement"
       ? "record_results"
-      : c.action === "publish" ||
-          c.action === "unpublish" ||
-          c.action === "repost_discord"
+      : command.action === "publish" ||
+          command.action === "unpublish" ||
+          command.action === "repost_discord"
         ? "publish_results"
         : "approve_results";
   await assertCapability(actor, capability, slug);
-  if (c.action === "approve_publish")
+  if (command.action === "approve_publish")
     await assertCapability(actor, "publish_results", slug);
-  const hash = resultRequestHash(c);
+  const hash = resultRequestHash(command);
   const discordChanged = [
     "approve_publish",
     "publish",
     "unpublish",
     "void",
-  ].includes(c.action);
+  ].includes(command.action);
+  let autoReview: Awaited<ReturnType<typeof fetchAutoReview>> | undefined;
+  if (command.action === "auto_approve") {
+    const review = await matchReview(actor, slug, fixtureId);
+    if (
+      await hasResultCommandReceipt(
+        db(),
+        actor,
+        fixtureId,
+        command.requestKey,
+        hash,
+      )
+    )
+      return {
+        review: await matchReview(actor, slug, fixtureId),
+        publicChanged: false,
+      };
+    autoReview = await fetchAutoReview(review, command);
+  }
   let publicChanged = discordChanged;
   try {
     await db().transaction(async (tx) => {
+      let c = command;
+      if (c.action === "auto_approve") await lockRefereeIrc(tx);
       await tx
         .select()
         .from(editionState)
@@ -384,7 +605,7 @@ export async function resultCommand(
       let state = context.result;
       if (
         !state &&
-        c.action === "submit_referee" &&
+        (c.action === "submit_referee" || c.action === "auto_approve") &&
         c.expectedVersion === 0 &&
         context.fixture.version === c.expectedFixtureVersion
       ) {
@@ -409,6 +630,29 @@ export async function resultCommand(
           : undefined;
       const before = { ...state };
       let detail: Record<string, unknown> = {};
+      if (c.action === "auto_approve") {
+        if (
+          !autoReview ||
+          state.state !== "draft" ||
+          state.currentRevision ||
+          state.publishedRevision
+        )
+          throw new HttpError(
+            409,
+            "Automatic review requires a current fixture with no previous result proposal.",
+          );
+        state = await submitAutoReview(tx, actor, slug, context, autoReview);
+        detail = {
+          automatic: true,
+          importId: state.latestImportId,
+          externalMatchId: autoReview.source.match.id,
+          refereeRevision: autoReview.record.revision,
+          dependencyFingerprint: autoReview.record.dependencyFingerprint,
+          refereeGames: autoReview.record.games,
+        };
+        // Reuse the normal verification, game claims, pool lock and approval audit.
+        c = { ...c, action: "approve", revision: state.currentRevision };
+      }
       if (
         c.action === "submit" ||
         c.action === "submit_referee" ||
@@ -773,6 +1017,7 @@ export async function resultCommand(
             );
         }
         detail = {
+          ...detail,
           revision: c.revision,
           sourceFingerprint: p.sourceFingerprint,
           series: p.series,

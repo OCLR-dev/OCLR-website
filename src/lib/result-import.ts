@@ -20,7 +20,7 @@ import {
   staffFixtures,
 } from "./fixture-reads";
 import { HttpError } from "./http-error";
-import { matchSourceSchema } from "./match-model";
+import { matchSourceSchema, type MatchSource } from "./match-model";
 import {
   importMatchResultWrite,
   previewMatchImportWrite,
@@ -33,6 +33,51 @@ import {
   resultRequestHash,
 } from "./result-command-receipts";
 import { matchReview, type MatchReview } from "./result-review";
+
+/** The caller holds the fixture lock and has checked access and versions. */
+export async function storeMatchImport(
+  tx: Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0],
+  fixtureId: string,
+  actor: User,
+  source: MatchSource,
+) {
+  const [existing] = await tx
+    .select()
+    .from(matchImports)
+    .where(
+      and(
+        eq(matchImports.fixtureId, fixtureId),
+        eq(matchImports.externalMatchId, source.match.id),
+        eq(matchImports.fingerprint, source.fingerprint),
+      ),
+    );
+
+  if (existing) {
+    checkedStoredMatchSource(existing.source, existing.fingerprint);
+    return existing.id;
+  }
+  const [created] = await tx
+    .insert(matchImports)
+    .values({
+      fixtureId,
+      externalMatchId: source.match.id,
+      fingerprint: source.fingerprint,
+      source,
+      createdBy: actor.osuId,
+    })
+    .returning();
+
+  if (source.games.length)
+    await tx.insert(matchGames).values(
+      source.games.map((game) => ({
+        importId: created.id,
+        externalGameId: game.id,
+        beatmapId: game.beatmapId,
+        data: game,
+      })),
+    );
+  return created.id;
+}
 
 export async function importFixtureMatch(
   actor: User,
@@ -193,52 +238,18 @@ export async function importFixtureMatch(
           .from(matchImports)
           .where(eq(matchImports.id, context.result.latestImportId))
       : [];
-    const [existing] = await tx
-      .select()
-      .from(matchImports)
-      .where(
-        and(
-          eq(matchImports.fixtureId, fixtureId),
-          eq(matchImports.externalMatchId, source.match.id),
-          eq(matchImports.fingerprint, source.fingerprint),
-        ),
-      );
-    let importId = existing?.id;
-    if (existing)
-      checkedStoredMatchSource(existing.source, existing.fingerprint);
-    else {
-      const [created] = await tx
-        .insert(matchImports)
-        .values({
-          fixtureId,
-          externalMatchId: source.match.id,
-          fingerprint: source.fingerprint,
-          source,
-          createdBy: actor.osuId,
-        })
-        .returning();
-      importId = created.id;
-      if (source.games.length)
-        await tx.insert(matchGames).values(
-          source.games.map((game) => ({
-            importId: created.id,
-            externalGameId: game.id,
-            beatmapId: game.beatmapId,
-            data: game,
-          })),
-        );
-    }
+    const importId = await storeMatchImport(tx, fixtureId, actor, source);
     const didChange = context.result?.latestImportId !== importId;
     const version = (context.result?.version ?? 0) + (didChange ? 1 : 0);
     if (context.result)
       await tx
         .update(matchResults)
-        .set({ latestImportId: importId!, version })
+        .set({ latestImportId: importId, version })
         .where(eq(matchResults.fixtureId, fixtureId));
     else
       await tx
         .insert(matchResults)
-        .values({ fixtureId, latestImportId: importId!, version });
+        .values({ fixtureId, latestImportId: importId, version });
     const priorParsed = prior
       ? matchSourceSchema.safeParse(prior.source)
       : null;

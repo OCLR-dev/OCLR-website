@@ -34157,7 +34157,7 @@
       "post": {
         "operationId": "changeMatchResult",
         "summary": "Review, supplement, approve, publish, update bans, withdraw or void a result",
-        "description": "Submitting and proposing a supplemental score require record_results. A supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
+        "description": "Submitting and proposing a supplemental score require record_results. A supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results and approve_results. It fetches the supplied or saved match, verifies the first result against the current referee record and approves it privately. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
         "security": [
           {
             "browserSession": []
@@ -34202,6 +34202,47 @@
             "application/json": {
               "schema": {
                 "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestKey": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "expectedFixtureVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "auto_approve"
+                      },
+                      "match": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 250
+                      }
+                    },
+                    "required": [
+                      "requestKey",
+                      "expectedVersion",
+                      "expectedFixtureVersion",
+                      "confirmed",
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  },
                   {
                     "type": "object",
                     "properties": {
@@ -35104,7 +35145,7 @@
             }
           },
           "413": {
-            "description": "The JSON body exceeds the byte limit.",
+            "description": "The JSON body or upstream match history exceeds its size limit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -35123,6 +35164,16 @@
               }
             }
           },
+          "429": {
+            "description": "The osu! lookup is rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unexpected failure.",
             "content": {
@@ -35133,8 +35184,28 @@
               }
             }
           },
+          "502": {
+            "description": "osu! returned unavailable or invalid match data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "The Discord notification service is unavailable.",
+            "description": "Site, osu! or Discord configuration or service is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The osu! lookup timed out.",
             "content": {
               "application/json": {
                 "schema": {

@@ -283,11 +283,13 @@ export function analyzeGameMods(
   }
 
   let status: GameModCheck["status"] = "info";
+  // TB permits any recorded Mods, without FM lineup requirements.
   if (
     category === "NM" ||
     category === "HD" ||
     category === "HR" ||
-    category === "DT"
+    category === "DT" ||
+    category === "TB"
   ) {
     const mismatched = players.filter((p) => !p.compliant);
     if (mismatched.length > 0) {
@@ -358,9 +360,6 @@ export function analyzeGameMods(
       );
     }
     status = issues.length > 0 ? "needs_review" : "ok";
-  } else if (category === "TB") {
-    issues.push("Verify the tiebreaker's mod rules manually.");
-    status = "needs_review";
   } else {
     issues.push("Verify the played slot and its mod rules manually.");
     status = "needs_review";
@@ -551,6 +550,14 @@ export function buildAutoReviewPlan(
   };
 }
 
+export function isAutoConfirmedTb(suggestion: AutoGameSuggestion) {
+  return (
+    suggestion.action === "include" &&
+    suggestion.modCheck.category === "TB" &&
+    suggestion.modCheck.status === "ok"
+  );
+}
+
 export function decisionsFromAutoPlan(
   plan: AutoReviewPlan,
   existing: Record<number, GameDecision>,
@@ -562,7 +569,7 @@ export function decisionsFromAutoPlan(
       gameId: suggestion.gameId,
       included: suggestion.action === "include",
       reason: suggestion.reason,
-      complianceConfirmed: false,
+      complianceConfirmed: isAutoConfirmedTb(suggestion),
       substitutions: [],
     };
   }
@@ -603,8 +610,7 @@ export function computeInitialAutoReview(
   )
     return {};
   const decisions = decisionsFromAutoPlan(plan, {});
-  // Check if the suggested games form a valid series without marking any of
-  // the actual review checkboxes as confirmed.
+  // Check series completion without changing outstanding confirmations.
   const proposed = Object.values(decisions).map((decision) => ({
     ...decision,
     complianceConfirmed: true,

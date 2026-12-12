@@ -73,7 +73,7 @@ async function sourcesFor(
     ];
   });
 }
-async function savedLinks(tx: Reader, fixtureId: string) {
+export async function savedRefereeLinks(tx: Reader, fixtureId: string) {
   const history = await tx
     .select()
     .from(refereeReconciliations)
@@ -112,7 +112,9 @@ async function databaseRefereeReconciliation(
 ): Promise<RefereeReconciliation> {
   return readOnlyData(async () => {
     const workspace = await refereeWorkspace(actor, slug, fixtureId);
-    const saved = await db().transaction((tx) => savedLinks(tx, fixtureId));
+    const saved = await db().transaction((tx) =>
+      savedRefereeLinks(tx, fixtureId),
+    );
     let sources: ReconciliationSource[] = [];
     let review: Awaited<ReturnType<typeof matchReview>> | null = null;
     try {
@@ -210,7 +212,7 @@ export async function reconcileRefereeAttempt(
       .where(and(eq(fixtures.id, fixtureId), eq(fixtures.editionSlug, slug)))
       .for("update");
     await assertRefereeAccess(tx, actor, slug, fixtureId, true);
-    const saved = await savedLinks(tx, fixtureId);
+    const saved = await savedRefereeLinks(tx, fixtureId);
     const previous = saved.history.find(
       (h) => h.actorId === actor.osuId && h.requestKey === command.requestKey,
     );
