@@ -728,7 +728,6 @@ html[data-appearance="frutiger-aero"]
     .directory-details,
     .about-aside,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents,
@@ -753,7 +752,6 @@ html[data-appearance="frutiger-aero"][data-theme="dark"]
     .directory-details,
     .about-aside,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents,
@@ -770,14 +768,8 @@ html[data-appearance="frutiger-aero"][data-theme="dark"]
 }
 html[data-appearance="frutiger-aero"]
   .themed-site
-  :is(.panel, .settings-card, .registration-card, .identity-panel)
-  :is(
-    .panel,
-    .edition-card,
-    .settings-card,
-    .identity-panel,
-    .registration-card
-  ) {
+  :is(.panel, .settings-card, .registration-card)
+  :is(.panel, .edition-card, .settings-card, .registration-card) {
   border-color: var(--site-border);
   background: var(--site-raised);
   box-shadow: none;
@@ -785,7 +777,7 @@ html[data-appearance="frutiger-aero"]
 /* Repeated data cards stay flat: border, radius and no gloss. */
 html[data-appearance="frutiger-aero"]
   .themed-site
-  :is(.match-card, .public-match-card, .map-browse-card, .player-card) {
+  :is(.match-card, .map-browse-card, .player-card) {
   border: 1px solid var(--site-border);
   border-radius: 18px;
   background: var(--site-surface);
@@ -1010,13 +1002,11 @@ html[data-appearance="frutiger-aero"] .themed-site .notice {
       .edition-card,
       .settings-card,
       .registration-card,
-      .identity-panel,
       .information-heading,
       .information-banner,
       .information-active,
       .information-contents,
       .map-browse-card,
-      .public-match-card,
       .match-card,
       .player-card,
       .badge,

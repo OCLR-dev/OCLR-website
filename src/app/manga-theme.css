@@ -211,7 +211,7 @@ html[data-appearance="manga-halftone"]
 /* Page eyebrows become a speech-bubble caption above the title. */
 html[data-appearance="manga-halftone"]
   .themed-site
-  :is(.page-heading, .information-heading, .event-intro)
+  :is(.page-heading, .information-heading)
   > .eyebrow {
   position: relative;
   width: fit-content;
@@ -230,7 +230,7 @@ html[data-appearance="manga-halftone"]
 }
 html[data-appearance="manga-halftone"]
   .themed-site
-  :is(.page-heading, .information-heading, .event-intro)
+  :is(.page-heading, .information-heading)
   > .eyebrow::after {
   content: "";
   position: absolute;
@@ -277,13 +277,10 @@ html[data-appearance="manga-halftone"]
 /* Hero: a 3px ink panel. Outside the overview it keeps a pink print offset. */
 html[data-appearance="manga-halftone"]
   .themed-site
-  :is(.season-overview-hero, .hero, .information-banner) {
+  :is(.hero, .information-banner) {
   border: 3px solid var(--manga-ink);
   border-radius: var(--radius-panel);
   box-shadow: 7px 7px 0 var(--manga-offset);
-}
-html[data-appearance="manga-halftone"] .themed-site .season-overview-hero {
-  background: var(--site-surface);
 }
 
 /* Koma: the edition overview reads as a manga page. Title, artwork and stage
@@ -833,9 +830,6 @@ html[data-appearance="manga-halftone"]
   button {
   border-radius: var(--button-radius);
 }
-html[data-appearance="manga-halftone"] .themed-site .event-intro {
-  border-radius: var(--radius-panel);
-}
 
 /* Large sections: 3px ink panels. Repeated cards 2px; table rows 1px. */
 html[data-appearance="manga-halftone"]
@@ -846,7 +840,6 @@ html[data-appearance="manga-halftone"]
     .directory-details,
     .about-aside,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents,
@@ -870,7 +863,6 @@ html[data-appearance="manga-halftone"]
   .themed-site
   :is(
     .match-card,
-    .public-match-card,
     .map-browse-card,
     .mappool-public-round,
     .player-card,
@@ -878,7 +870,6 @@ html[data-appearance="manga-halftone"]
     .captain-order > li,
     .table-scroll,
     .event-table-scroll,
-    .event-bracket-scroll,
     table
   ) {
   border-color: var(--manga-ink);
@@ -887,7 +878,7 @@ html[data-appearance="manga-halftone"]
 }
 html[data-appearance="manga-halftone"]
   .themed-site
-  :is(.match-card, .public-match-card, .map-browse-card, .player-card) {
+  :is(.match-card, .map-browse-card, .player-card) {
   border-width: 2px;
 }
 html[data-appearance="manga-halftone"] .themed-site :is(th, td) {

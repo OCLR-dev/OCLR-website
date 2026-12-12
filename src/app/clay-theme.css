@@ -467,15 +467,10 @@ html[data-appearance="claymorphism"] .themed-site .tournament-menu {
 }
 
 /* Hero: the one big raised slab per page. Artwork stays literal. */
-html[data-appearance="claymorphism"]
-  .themed-site
-  :is(.season-overview-hero, .hero) {
+html[data-appearance="claymorphism"] .themed-site .hero {
   border: 1px solid var(--site-border);
   border-radius: 32px;
   box-shadow: var(--clay-raised);
-}
-html[data-appearance="claymorphism"] .themed-site .season-overview-hero {
-  background: var(--site-surface);
 }
 /* Information banner: a rounded slab with soft clay edges over literal artwork. */
 html[data-appearance="claymorphism"] .themed-site .information-banner {
@@ -505,9 +500,6 @@ html[data-appearance="claymorphism"] .themed-site .stage-scroll-drum::before {
   background: var(--site-tint);
   box-shadow: var(--clay-well);
 }
-html[data-appearance="claymorphism"] .themed-site .event-intro {
-  border-radius: 24px;
-}
 
 /* Panels sit lightly on the page; repeated data stays flat. */
 html[data-appearance="claymorphism"]
@@ -518,7 +510,6 @@ html[data-appearance="claymorphism"]
     .directory-details,
     .about-aside,
     .settings-card,
-    .identity-panel,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents,
@@ -534,7 +525,6 @@ html[data-appearance="claymorphism"]
   .themed-site
   :is(
     .match-card,
-    .public-match-card,
     .map-browse-card,
     .mappool-public-round,
     .player-card,
@@ -548,7 +538,7 @@ html[data-appearance="claymorphism"]
 }
 html[data-appearance="claymorphism"]
   .themed-site
-  :is(.match-card, .public-match-card, .map-browse-card, .player-card) {
+  :is(.match-card, .map-browse-card, .player-card) {
   border-radius: 20px;
 }
 html[data-appearance="claymorphism"] .themed-site :is(th, td) {

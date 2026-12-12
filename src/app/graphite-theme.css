@@ -255,7 +255,6 @@ html[data-appearance="graphite-arena"]
     .rules-mobile-contents,
     .map-browse-card,
     .panel,
-    .public-match-card,
     .table-scroll,
     .empty-state,
     .tournament-navigation nav,
@@ -268,7 +267,6 @@ html[data-appearance="graphite-arena"]
   :is(
     .settings-card,
     .map-browse-card,
-    .public-match-card,
     .rules-article,
     .rules-desktop-contents,
     .rules-mobile-contents
@@ -452,8 +450,7 @@ html[data-appearance="graphite-arena"]
     .score,
     .event-score,
     .archive-score-team > strong,
-    .match-slot > strong,
-    .event-match-side > b
+    .match-slot > strong
   ) {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-variant-numeric: tabular-nums;
