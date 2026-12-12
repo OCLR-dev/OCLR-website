@@ -98,7 +98,7 @@
   font-size: 0.82rem;
   font-weight: 750;
   background: color-mix(in srgb, var(--team) 14%, var(--site-raised));
-  color: var(--team);
+  color: color-mix(in srgb, var(--team) 55%, var(--site-foreground));
 }
 
 .avatar :global(.team-monogram img) {

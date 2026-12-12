@@ -47,12 +47,19 @@ test.describe("anonymous published player directory", () => {
     await expect(
       page.getByRole("status").filter({ hasText: /^3 \/ \d+ Players$/ }),
     ).toBeVisible();
+    const captain = page.getByRole("button", {
+      name: `Synthetic Directory ${base} Captain`,
+      exact: true,
+    });
+    await captain.click();
     await expect(
-      page.getByRole("link", {
+      page.getByRole("dialog").getByRole("link", {
         name: `Synthetic Directory ${base} Captain`,
         exact: true,
       }),
     ).toHaveAttribute("href", `https://osu.ppy.sh/users/${base}`);
+    await page.keyboard.press("Escape");
+    await expect(captain).toBeFocused();
     await expect(
       page.getByText("Private Applicant", { exact: false }),
     ).toHaveCount(0);

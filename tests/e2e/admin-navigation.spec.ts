@@ -147,8 +147,10 @@ test.describe("tournament-centered administration", () => {
     await page.goto("/admin?edition=test-cup&status=pending");
     await expect(page).toHaveURL(/\/admin\/registrations\?.*edition=test-cup/);
     await expect(
-      page.getByRole("combobox", { name: "Status", exact: true }),
-    ).toHaveValue("pending");
+      page
+        .getByRole("navigation", { name: "Filter by status" })
+        .getByRole("link", { name: /^pending\b/ }),
+    ).toHaveAttribute("aria-current", "page");
     await page.goto("/admin/tournaments/test-cup/mappools");
     await menu(page);
     navigation = page.getByRole("navigation", {
@@ -273,8 +275,14 @@ test.describe("tournament-centered administration", () => {
           exact: true,
         });
         await expect(nav.getByRole("link")).toHaveCount(
-          session === mapper ? 3 : 2,
+          session === mapper ? 4 : 2,
         );
+        await expect(
+          nav.getByRole("link", {
+            name: "Map selection workbench",
+            exact: true,
+          }),
+        ).toHaveCount(session === mapper ? 1 : 0);
         await expect(
           nav.getByRole("link", { name: "Rounds", exact: true }),
         ).toHaveCount(session === mapper ? 1 : 0);

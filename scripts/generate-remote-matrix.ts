@@ -175,7 +175,8 @@ const rows = files.map((file) => {
       authorization: "Opt-in runtime allowlist of bootstrap Admins over HTTPS",
       adapter: "Disabled in remote development",
       media: "None",
-      requiredVerification: "Original session binding, expiry, revocation and write denial",
+      requiredVerification:
+        "Original session binding, expiry, revocation and write denial",
     };
   }
   if (file === localRolePreviewPage) {
@@ -320,7 +321,8 @@ const rows = files.map((file) => {
       authority: "denied",
       operations: [],
       commands: "Browser-session discussion and slot backup changes only",
-      metadata: "Private mappool beatmap discussion, slot discussion and slot backups",
+      metadata:
+        "Private mappool beatmap discussion, slot discussion and slot backups",
       services: [
         "src/lib/mappool-discussion.ts",
         "src/lib/mappool-slot-backups.ts",
@@ -599,23 +601,12 @@ const rows = files.map((file) => {
             : "Desktop/mobile direct load, reload/navigation; authorized denial where applicable",
   };
 });
-const pages = files
-  .filter(
-    (p) =>
-      p.endsWith("/page.tsx") &&
-      p !== accountPreviewPage &&
-      p !== localRolePreviewPage &&
-      !p.includes("/streaming/[edition]/") &&
-      p !== "src/app/streaming/page.tsx" &&
-      !p.includes("/admin/backups/") &&
-      !p.includes("/pickem/") &&
-      !p.includes("/[edition]/team/strategy/") &&
-      p !== "src/app/tournaments/[edition]/chat/page.tsx" &&
-      !p.includes("/schedule/requests/") &&
-      !p.includes("/matches/schedule-requests/") &&
-      !/\/tournaments\/\[edition\]\/player\//.test(p),
-  )
-  .map((p) => p.replace(/^src\/app/, "").replace(/\/page\.tsx$/, "") || "/");
+const pages = rows
+  .filter((row) => row.kind === "page" && row.authority !== "denied")
+  .map(
+    ({ file }) =>
+      file.replace(/^src\/app/, "").replace(/\/page\.tsx$/, "") || "/",
+  );
 const reads = rows
   .filter(
     (r) =>

@@ -90,7 +90,9 @@ test.describe("dense Admin mappool workspace", () => {
       "Synthetic Group Round / Synthetic Eighteen Map Pool",
     );
     await page.getByRole("tab", { name: "Pool settings", exact: true }).click();
-    await expect(page.getByLabel("Selected mappool")).toContainText("Free Mod");
+    await expect(
+      page.getByRole("heading", { name: "Plan mod slot counts" }),
+    ).toBeVisible();
     await page.getByRole("tab", { name: "Maps", exact: true }).click();
     await expect(
       page.getByRole("tab", { name: "All mods (18)", exact: true }),

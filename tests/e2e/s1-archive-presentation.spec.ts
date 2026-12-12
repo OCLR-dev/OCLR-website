@@ -46,7 +46,7 @@ test.describe("S1 group and final standings presentation", () => {
             ? `/admin/tournaments/${slug}/archive/preview?section=schedule`
             : `/tournaments/${slug}/schedule`,
         );
-        const phases = page.locator(".archive-competition > .event-tabs");
+        const phases = page.locator('.archive-competition > [role="group"]');
         const groupTabs = page.locator(".bracket-tabs");
         await expect(groupTabs.getByRole("button")).toHaveText([
           "小组赛 A组",

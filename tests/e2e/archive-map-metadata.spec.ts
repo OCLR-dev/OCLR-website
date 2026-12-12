@@ -7,7 +7,7 @@ import { historicalArchive } from "../fixtures/historical-archive";
 test.describe("archive map missing metadata", () => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires isolated PostgreSQL");
   test.afterAll(closeDb);
-  test("supplements a known BID in cards, compact rows and details without losing historical values", async ({
+  test("supplements a known BID in cards and compact rows with direct map links without losing historical values", async ({
     page,
     context,
   }) => {
@@ -52,18 +52,28 @@ test.describe("archive map missing metadata", () => {
     await expect(row).toContainText("4.25 ★");
     await expect(row).toContainText("current osu! base metadata (no mods)");
     await row.getByRole("button", { name: "Explanation", exact: true }).focus();
-    await expect(
-      row.getByRole("link", { name: "Open on osu! · NM1", exact: true }),
-    ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/2076750");
-    const opener = row.getByRole("button", { name: /View / });
+    await expect(row).toContainText("192 BPM");
+    const mapUrl = "https://osu.ppy.sh/beatmaps/2076750";
+    const title = "Open on osu! · NM1: Android Girl feat. Hatsune Miku";
+    const opener = row.getByRole("link", { name: title, exact: true });
+    await expect(opener).toHaveAttribute("href", mapUrl);
+    await context.route(mapUrl, (route) => route.fulfill({ body: "osu!" }));
+    const popup = page.waitForEvent("popup");
     await opener.focus();
     await opener.press("Enter");
-    await expect(page.getByRole("dialog")).toContainText("192");
-    await page.getByRole("button", { name: "Close map details" }).click();
+    const beatmap = await popup;
+    await expect(beatmap).toHaveURL(mapUrl);
+    await beatmap.close();
     await page
       .getByRole("button", { name: "Compact table", exact: true })
       .click();
-    await expect(row).toContainText("[Extra]");
+    const compact = page.locator(".mappool-sheet tbody tr");
+    await expect(compact).toContainText("[Extra]");
+    await expect(compact).toContainText("4.25");
+    await expect(compact).toContainText("192");
+    await expect(
+      compact.getByRole("link", { name: title, exact: true }),
+    ).toHaveAttribute("href", mapUrl);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

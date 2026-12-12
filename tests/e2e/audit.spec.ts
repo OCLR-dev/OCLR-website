@@ -75,7 +75,16 @@ test.describe("central Admin audit browser", () => {
     await expect(
       tabs.getByRole("tab", { name: "Tournament", exact: true }),
     ).toHaveAttribute("aria-selected", "true");
-    await page.getByText("More filters", { exact: true }).click();
+    const moreFilters = page
+      .locator("summary")
+      .filter({ hasText: "More filters" });
+    expect(
+      await tabs.evaluate((strip) => strip.getBoundingClientRect().right),
+    ).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await moreFilters.click();
+    await expect(
+      page.getByLabel("Actor osu! ID", { exact: true }),
+    ).toBeVisible();
     await page
       .getByRole("combobox", { name: "Tournament", exact: true })
       .selectOption("test-cup");
@@ -110,7 +119,10 @@ test.describe("central Admin audit browser", () => {
     await page.getByRole("link", { name: "Next →", exact: true }).click();
     await expect(events).toHaveCount(3);
     await expect(page).toHaveURL(/module=tournament.*page=2/);
-    await page.getByText("More filters", { exact: true }).click();
+    await moreFilters.click();
+    await expect(
+      page.getByLabel("Actor osu! ID", { exact: true }),
+    ).not.toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await tabs.getByRole("tab", { name: "Captains", exact: true }).click();
     await expect(

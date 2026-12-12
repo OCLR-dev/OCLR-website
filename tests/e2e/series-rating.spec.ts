@@ -58,6 +58,16 @@ test.describe("round ratings and MRA awards", () => {
     ).toBeVisible();
     await page.goto("/tournaments/test-cup/awards");
     await expect(page.getByRole("table")).toBeVisible();
-    await expect(page.getByRole("table")).not.toContainText("%");
+    const awards = page.getByRole("table");
+    await expect(
+      awards.getByRole("columnheader", { name: "Weekly performance" }),
+    ).toBeVisible();
+    // The player evaluation tooltips also contain percentages.
+    await expect(awards.locator("tbody tr > :nth-child(4)")).toHaveText([
+      "1.0000",
+      "1.0000",
+      "1.0000",
+      "1.0000",
+    ]);
   });
 });

@@ -22,15 +22,13 @@ const matchTableMetrics = standoutMetrics.filter(
   (metric) => metric !== "wins" && metric !== "rws",
 );
 
-type SeriesMetric =
-  | (typeof standoutMetrics)[number]
-  | "losses"
-  | "appearances";
+type SeriesMetric = (typeof standoutMetrics)[number] | "losses" | "appearances";
 
 export function PlayerRatingsTable({
   players,
   slug,
   maxMra,
+  teamLabel,
   compact = false,
   inRound = false,
   performances,
@@ -42,6 +40,7 @@ export function PlayerRatingsTable({
   players: DisplayRatingSnapshot["players"];
   slug: string;
   maxMra: number;
+  teamLabel?: string;
   compact?: boolean;
   inRound?: boolean;
   performances?: ReadonlyMap<number, MatchStandout>;
@@ -90,7 +89,9 @@ export function PlayerRatingsTable({
       }`}
       role="region"
       tabIndex={0}
-      aria-label={tr("Player ratings; scroll horizontally")}
+      aria-label={[teamLabel, tr("Player ratings; scroll horizontally")]
+        .filter(Boolean)
+        .join(" · ")}
     >
       <table
         className={
@@ -421,9 +422,7 @@ export function PlayerRatingsTable({
                   )
                 ) : (
                   <td data-numeric="true" className={styles.rwsNum}>
-                    {compact
-                      ? fixedDecimal(p.rws * 100)
-                      : p.rws.toFixed(4)}
+                    {compact ? fixedDecimal(p.rws * 100) : p.rws.toFixed(4)}
                   </td>
                 )}
                 {performances && mraCell}

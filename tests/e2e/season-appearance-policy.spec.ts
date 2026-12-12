@@ -169,10 +169,13 @@ test.describe("Admin-only season theme policy", () => {
       expect(result.status()).toBe(400);
     }
     expect(await db().select().from(siteSettingEvents)).toHaveLength(0);
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText(
-      "Website appearance saved.",
-    );
+    await page
+      .locator("#section-appearance")
+      .getByRole("button", { name: "Save", exact: true })
+      .click();
+    await expect(
+      page.locator("#section-appearance").getByRole("status"),
+    ).toHaveText("Website appearance saved.");
     expect((await db().select().from(siteSettingEvents))[0]).toMatchObject({
       before: "prism-overture",
       after: "default",

@@ -20,6 +20,7 @@ import { profileResponse } from "../fixtures/osu-profile";
 import { mappoolCommand } from "../../src/lib/mappools";
 import { fixtureCommand } from "../../src/lib/fixtures";
 import { openTournamentTool } from "./navigation";
+import { openHeaderPreferences } from "./header-preferences";
 import { toggleTheme } from "./theme";
 const origin = { origin: "http://127.0.0.1:3100" };
 const locales = ["en", "zh-Hans", "zh-Hant"];
@@ -57,8 +58,10 @@ test.describe("public and operational follow-ups", () => {
     await db().execute(
       sql`TRUNCATE edition_state, users, user_profile_cache CASCADE`,
     );
-    await context.route("**/api/osu-images/{cover,list}/*", (r) =>
-      r.fulfill({ contentType: "image/svg+xml", body: landscapeFixture }),
+    await context.route(
+      /\/api\/osu-images\/(cover|list)\/|\/_next\/image\?.*beatmaps/i,
+      (r) =>
+        r.fulfill({ contentType: "image/svg+xml", body: landscapeFixture }),
     );
     await context.route("**/api/osu-images/avatar/*", (r) =>
       r.fulfill({ contentType: "image/svg+xml", body: landscapeFixture }),
@@ -142,7 +145,7 @@ test.describe("public and operational follow-ups", () => {
         );
         await expect(page.locator(".public-site")).toHaveCSS(
           "background-color",
-          "rgb(244, 241, 247)",
+          "rgb(255, 255, 255)",
         );
         const current = (await page.locator(".site-header").boundingBox())!
           .height;
@@ -193,6 +196,7 @@ test.describe("public and operational follow-ups", () => {
     await context.addCookies([cookie]);
     await page.goto("/admin");
     await expect(page.locator(".private-site")).toBeVisible();
+    await openHeaderPreferences(page);
     await expect(page.locator(".theme-control")).toBeVisible();
     await expect(page.locator(".themed-site")).toHaveCSS(
       "color-scheme",
@@ -221,6 +225,17 @@ test.describe("public and operational follow-ups", () => {
     );
     expect(redirect.status()).toBe(308);
     expect(redirect.headers().location).toBe("/tournaments/test-cup/players");
+    async function publicCaptains() {
+      const response = await context.request.get(
+        "/api/players?edition=test-cup",
+      );
+      expect(response.ok()).toBe(true);
+      const { rows } = await response.json();
+      return rows
+        .filter((player: { captain: boolean }) => player.captain)
+        .map((player: { osuId: number }) => player.osuId);
+    }
+    expect(await publicCaptains()).toEqual([seed.captainId]);
     for (const locale of locales) {
       const theme = "light";
 
@@ -234,11 +249,10 @@ test.describe("public and operational follow-ups", () => {
       await expect(
         page.locator(".edition-players .event-player-row"),
       ).toHaveCount(3);
-      const captain = "Captain";
       await expect(
-        page
-          .locator(".edition-players .event-player-identity .muted")
-          .filter({ hasText: new RegExp(`^${captain}`) }),
+        page.locator(
+          `.edition-players .event-player-identity a[href="/players/${seed.captainId}?edition=test-cup"]`,
+        ),
       ).toHaveCount(1);
       expect(await page.locator("main").innerText()).not.toMatch(
         /PRIVATE_CONTACT|INTERNAL_REASON|Private Applicant/,
@@ -259,15 +273,8 @@ test.describe("public and operational follow-ups", () => {
       await page.goto(`/tournaments/test-cup/teams/${seed.teamId}`);
       await expect(page.locator(".public-roster-grid > li")).toHaveCount(2);
       await expect(
-        page.locator(".public-roster-grid .badge").filter({
-          hasText:
-            locale === "en"
-              ? "Captain"
-              : locale === "zh-Hans"
-                ? "队长"
-                : "隊長",
-        }),
-      ).toHaveCount(1);
+        page.locator('.public-roster-grid [data-draft-tier="0"]'),
+      ).toHaveText(["Captain"]);
       await page.goto("/tournaments/empty-followup-test/teams");
       await expect(page.locator(".page-heading")).toBeVisible();
       expect(
@@ -290,11 +297,12 @@ test.describe("public and operational follow-ups", () => {
       .where(eq(captains.userId, seed.captainId));
     await preferences(context, "en");
     await page.goto("/tournaments/test-cup/players");
+    expect(await publicCaptains()).toEqual([]);
     await expect(
-      page
-        .locator(".edition-players .event-player-identity .muted")
-        .filter({ hasText: /^Captain$/ }),
-    ).toHaveCount(0);
+      page.locator(
+        `.edition-players a[href="/players/${seed.captainId}?edition=test-cup"]`,
+      ),
+    ).toHaveCount(1);
     expect(
       (
         await context.request.get("/tournaments/private-test-cup/participants")
@@ -403,7 +411,7 @@ test.describe("public and operational follow-ups", () => {
       await page.goto(
         `/admin/tournaments/test-cup/registrations/${registration.id}`,
       );
-      await section.locator(".actions button").click();
+      await section.locator("button[aria-busy]").click();
       await expect(section.locator(".bws-value").first()).toBeVisible();
       await page.setViewportSize({
         width: isMobile ? 320 : 1440,
@@ -509,9 +517,11 @@ test.describe("public and operational follow-ups", () => {
       const fixture = data.fixtures[0];
       await preferences(context, locale);
       await page.goto("/admin/tournaments/test-cup/matches");
-      await page.locator(".fixture-card .actions button").last().click();
+      await page.locator(".fixture-card .fixture-btn-manage").click();
       const manage = page.locator(".fixture-editor-dialog");
-      await manage.locator(".fixture-delete-section > button").click();
+      await manage
+        .locator(".fixture-delete-section button.destructive-action[aria-busy]")
+        .click();
       const confirmation = manage.locator(
         ".fixture-delete-section dialog[open]",
       );
@@ -519,10 +529,12 @@ test.describe("public and operational follow-ups", () => {
       await expect(confirmation).toContainText("Synthetic deletion round");
       await page.setViewportSize({ width: isMobile ? 320 : 1440, height: 900 });
       await noOverflow(page);
-      await confirmation.locator(".actions button").last().click();
+      await confirmation.locator(".actions .secondary").click();
       await expect(manage).toBeVisible();
-      await manage.locator(".fixture-delete-section > button").click();
-      await confirmation.locator(".actions button").first().click();
+      await manage
+        .locator(".fixture-delete-section button.destructive-action[aria-busy]")
+        .click();
+      await confirmation.locator(".actions button:not(.secondary)").click();
       await expect(manage).not.toBeVisible();
       await expect(page.locator(".fixture-card")).toHaveCount(0);
       expect(
@@ -533,7 +545,7 @@ test.describe("public and operational follow-ups", () => {
         ).status(),
       ).toBe(404);
       await expect(
-        page.locator(".fixture-toolbar > button").first(),
+        page.locator(".fixture-toolbar .fixture-create-btn"),
       ).toBeFocused();
     }
   });
@@ -598,24 +610,31 @@ test.describe("public and operational follow-ups", () => {
         await page.setViewportSize({ width, height: 900 });
         await noOverflow(page);
         await page.evaluate(() => window.scrollTo(0, 0));
-        const actions = page.locator(".mappool-entry-action-row").first();
+        const actions = page.locator(".mappool-entry-actions").first();
         for (const button of await actions.locator(":scope > button").all())
-          expect((await button.boundingBox())!.height).toBeCloseTo(44, 1);
+          expect((await button.boundingBox())!.height).toBeCloseTo(
+            isMobile ? 44 : 26,
+            1,
+          );
         await actions.locator("button").first().focus();
       }
       await page
-        .locator(".mappool-entry-action-row")
+        .locator(".mappool-entry-actions")
         .first()
         .locator("button")
         .first()
         .press("Enter");
       await expect(
-        page.locator(".mappool-inline-editor").getByRole("textbox"),
+        page.locator(
+          ".mappool-inline-editor input.mappool-mono-input:not([type])",
+        ),
       ).toBeFocused();
       await expect(page.locator(".mappool-inline-editor")).toHaveCount(1);
-      await expect(page.locator(".mappool-attributes")).toBeVisible();
+      await expect(
+        page.locator(".mappool-inline-editor .mappool-attr-field select"),
+      ).toBeVisible();
       await page
-        .locator(".mappool-entry-action-row")
+        .locator(".mappool-entry-actions")
         .nth(1)
         .locator("button")
         .first()
@@ -627,11 +646,10 @@ test.describe("public and operational follow-ups", () => {
     }
     await preferences(context, "en");
     await page.goto("/admin/tournaments/test-cup/mappools");
-    await page.locator(".mappool-pool-actions > button").click();
     await page
-      .locator(".mappool-pool-actions dialog[open] .actions button")
-      .first()
+      .getByRole("switch", { name: "Publish pool", exact: true })
       .click();
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.locator(".mappool-pool-heading .badge")).toHaveText(
       "Draft",
     );
@@ -659,7 +677,7 @@ test.describe("public and operational follow-ups", () => {
     await first
       .getByRole("button", { name: "Remove NM1", exact: true })
       .click();
-    await first.locator("dialog[open] .actions button").first().click();
+    await first.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.locator(".mappool-entry-controls")).toHaveCount(18);
     await page.getByRole("tab", { name: /^DT \(0\)$/ }).click();
     await page

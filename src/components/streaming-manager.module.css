@@ -422,6 +422,7 @@
   padding: 0;
   margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
 }
 
@@ -473,7 +474,7 @@
 }
 
 .personActions {
-  flex: none;
+  max-width: 100%;
 }
 
 .inlineAlert {
@@ -546,6 +547,10 @@
 
 .workspace .task .controls .compactBtn {
   height: 2.1rem;
+}
+
+.workspace .task .personActions .compactBtn {
+  white-space: normal;
 }
 
 .workspace .task .tintedBtn {

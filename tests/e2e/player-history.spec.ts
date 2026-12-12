@@ -75,9 +75,14 @@ test.describe("Dashboard UID participation history", () => {
     expect(
       (await page.goto(`/players/${historyUid}?edition=history-ten`))?.status(),
     ).toBe(200);
+    const record = page.locator(
+      'section[aria-labelledby="team-record"] > ul > li',
+    );
+    await expect(record).toHaveCount(1);
     await expect(
-      page.locator('section[aria-labelledby="team-record"] > ul > li'),
-    ).toHaveCount(2);
+      record.getByRole("link", { name: "Synthetic Alpha" }),
+    ).toHaveAttribute("href", "/tournaments/history-ten/teams/alpha");
+    await expect(record).not.toContainText("PRIVATE_");
     await seedEditions([
       {
         ...historyEdition("history-ten", "10", "Later historical name"),

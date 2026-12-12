@@ -57,6 +57,8 @@ const config: NextConfig = {
     : {}),
   distDir: process.env.OCLR_DATA_SOURCE === "remote" ? ".next-remote" : ".next",
   experimental: {
+    // Keep workspace styles out of the public homepage's critical CSS.
+    cssChunking: { type: "graph", requestCost: 4096 },
     // Each release builds in a fresh directory alongside the running server.
     ...(process.env.OCLR_RELEASE_BUILD === "1"
       ? { cpus: 1, turbopackFileSystemCacheForBuild: false }

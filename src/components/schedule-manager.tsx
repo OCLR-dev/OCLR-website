@@ -157,7 +157,10 @@ function FixtureEditor({
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
-    }).format(new Date(value));
+    })
+      .format(new Date(value))
+      // Server and browser ICU versions use different date/time spaces in zh-Hant.
+      .replace(/\s/g, " ");
   const canCaptain = data.captain && f.participant;
   const canPropose =
     f.eligible && canCaptain && (!request || request.status === "waiting");

@@ -135,7 +135,7 @@ test.describe("staff fixtures and referee assignments over HTTP", () => {
       ).toBeVisible();
       await expectWorkflowFits(page);
       await expect(
-        page.getByText("Match options", { exact: true }),
+        page.getByRole("group", { name: "Match options", exact: true }),
       ).toBeVisible();
       await expect(
         page.getByLabel("Fixture order within round", { exact: true }),
@@ -167,9 +167,9 @@ test.describe("staff fixtures and referee assignments over HTTP", () => {
         .click();
       await expect(assignmentDialog).not.toBeVisible();
       await expect(
-        page.getByText(`Assigned referees: Synthetic Player ${refId}`, {
-          exact: false,
-        }),
+        page
+          .getByRole("button", { name: "Assign Referee", exact: true })
+          .getByText(`Synthetic Player ${refId}`, { exact: true }),
       ).toBeVisible();
       const tabs = page
         .getByRole("tab", { name: "Groups", exact: true })
@@ -178,7 +178,7 @@ test.describe("staff fixtures and referee assignments over HTTP", () => {
       await expect(tabs).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await page.getByRole("tab", { name: "Groups", exact: true }).click();
       await expect(
-        page.getByRole("heading", { name: "Unassigned group", exact: true }),
+        page.getByRole("heading", { name: "Unassigned group 1", exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole("heading", {
@@ -210,7 +210,9 @@ test.describe("staff fixtures and referee assignments over HTTP", () => {
       await next
         .getByRole("combobox", { name: /^Competition round/ })
         .selectOption(round.id);
-      await next.getByText("Match options", { exact: true }).click();
+      await expect(
+        next.getByRole("group", { name: "Match options", exact: true }),
+      ).toBeVisible();
       await expect(
         next.getByLabel("Fixture order within round", { exact: true }),
       ).toHaveValue("2");
@@ -627,7 +629,9 @@ test.describe("staff fixtures and referee assignments over HTTP", () => {
       await create
         .getByLabel("Fixture label", { exact: true })
         .fill("Planned final");
-      await create.getByText("Match options", { exact: true }).click();
+      await expect(
+        create.getByRole("group", { name: "Match options", exact: true }),
+      ).toBeVisible();
       await selectTimeZone(create, "UTC");
       await create
         .getByLabel("Scheduled date and time: date", { exact: true })
@@ -759,13 +763,22 @@ test.describe("staff fixtures and referee assignments over HTTP", () => {
         away: { team: null },
         scheduledAt: "2026-11-02T12:00:00.000Z",
       });
-      expect(JSON.stringify(published)).not.toContain("referee");
+      const { referees, ...publicMatch } = published;
+      expect(referees).toEqual([
+        `Synthetic Player ${refId}`,
+        `Synthetic Player ${refId + 1}`,
+      ]);
+      expect(JSON.stringify(publicMatch)).not.toContain("referee");
+      expect(publicMatch).not.toHaveProperty("assignmentRevision");
       await db()
         .update(staffRoles)
         .set({ revokedAt: new Date() })
         .where(eq(staffRoles.userId, refId + 1));
       expect((await second.request.get(endpoint)).status()).toBe(403);
       expect((await second.request.get(matchUrl)).status()).toBe(403);
+      expect(
+        (await (await guest.request.get(publicUrl)).json()).referees,
+      ).toEqual([`Synthetic Player ${refId}`]);
       await page.reload();
       await page
         .getByRole("button", { name: "Assign Referee", exact: true })

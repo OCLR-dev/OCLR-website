@@ -69,29 +69,36 @@ test.describe("focused workflow improvements", () => {
     await db().execute(
       sql`UPDATE edition_state SET configuration = configuration || '{"published":false}'::jsonb WHERE slug <> 'test-cup'`,
     );
+    await context.route(
+      /\/api\/osu-images\/(cover|list)\/|\/_next\/image\?.*beatmaps/i,
+      (route) =>
+        route.fulfill({
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"/>',
+        }),
+    );
     for (const locale of ["en", "zh-Hans", "zh-Hant"])
       for (const theme of ["light", "dark"]) {
         await preferences(context, locale, theme);
         await page.goto("/tournaments/test-cup/mappools");
         await expect(page.locator(".mappool-public-round")).toHaveCount(0);
-        await expect(
-          page.getByRole("heading", { name: "GS", exact: true }),
-        ).toContainText("GS");
-        expect(
-          (
-            await page
-              .getByRole("heading", { name: "GS", exact: true })
-              .innerText()
-          ).match(/GS/g),
-        ).toHaveLength(1);
+        const round = page.getByRole("tab", { name: "GS", exact: true });
+        await expect(round).toHaveAttribute("aria-selected", "true");
+        await expect(round).toHaveText("GS");
         await page.setViewportSize({
           width: isMobile ? 320 : 1440,
           height: 900,
         });
         if (isMobile) await page.locator(".menu-toggle").click();
-        await page
-          .locator('.main-nav > a[href="/tournaments/test-cup"]')
-          .click();
+        await page.locator('.main-nav a[href="/tournaments"]').click();
+        await expect(page).toHaveURL(/\/tournaments$/);
+        await expect(page.locator("main")).not.toContainText("PRIVATE_EDITION");
+        const editionLink = page.locator(
+          'main a[href="/tournaments/test-cup"]',
+        );
+        await expect(editionLink).toBeVisible();
+        if (isMobile) await editionLink.click();
+        else await editionLink.press("Enter");
         await expect(page).toHaveURL(/\/tournaments\/test-cup$/);
         await expect(page.locator(".header-tournaments")).toHaveCount(0);
         await expect(page.locator("main")).not.toContainText("PRIVATE_EDITION");
@@ -261,11 +268,9 @@ test.describe("focused workflow improvements", () => {
       for (const theme of ["light", "dark"]) {
         await preferences(context, locale, theme);
         await page.reload();
-        const card = page
-          .getByRole("row")
-          .filter({
-            has: page.getByText("Synthetic uploaded team", { exact: true }),
-          });
+        const card = page.getByRole("row").filter({
+          has: page.getByText("Synthetic uploaded team", { exact: true }),
+        });
         await card.locator("button").first().click();
         expect(
           (

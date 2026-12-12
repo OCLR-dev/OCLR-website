@@ -122,7 +122,10 @@ test.describe("public draft results navigation", () => {
             await expect(
               page.getByText("Draft completed", { exact: true }),
             ).toBeVisible();
-            const picks = page.getByRole("region", {
+            await page
+              .getByRole("tab", { name: "Pick order 2", exact: true })
+              .click();
+            const picks = page.getByRole("tabpanel", {
               name: "Published pick history",
               exact: true,
             });

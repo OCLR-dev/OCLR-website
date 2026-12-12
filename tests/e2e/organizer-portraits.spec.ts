@@ -65,7 +65,9 @@ test.describe("complete organizer portraits", () => {
           for (let i = 0; i < 3; i++) {
             const image = cards
               .filter({
-                has: page.locator(`img[src="/api/osu-images/avatar/${base + i}"]`),
+                has: page.locator(
+                  `img[src$="/api/osu-images/avatar/${base + i}"]`,
+                ),
               })
               .locator("img");
             await expect(image).toHaveCSS("object-fit", "contain");

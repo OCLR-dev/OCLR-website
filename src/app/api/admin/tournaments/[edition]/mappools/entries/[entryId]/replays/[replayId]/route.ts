@@ -21,7 +21,7 @@ async function readGET(_request: Request, context: Context) {
     const user = await requireUser(),
       { edition, entryId, replayId } = await context.params;
     if (remoteMode())
-      return frontendMedia(
+      return await frontendMedia(
         `/staff/tournaments/${edition}/mappool-entries/${entryId}/replays/${replayId}/file`,
       );
     const { bytes, filename } = await downloadMappoolReplay(

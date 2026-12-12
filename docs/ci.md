@@ -26,6 +26,11 @@ Verify the exact head SHA, suite, and check conclusion in the run. Release and d
 
 Verify starts immediately and build waits for the suite plan. Browser jobs reuse the build artifact, which is packaged only when selected. Each browser runner uses its own isolated PostgreSQL with one Playwright worker. The pinned Playwright image matches the npm lockfile. CI preflights Chromium, plus Firefox for the header suite.
 
+The full remote matrix runs desktop and mobile on separate runners. Each
+project checks all pages and read routes and uploads its own
+`remote-matrix-results-<project>` artifact. Locally the same command runs
+both projects in sequence unless you select one with `--project`.
+
 Vitest runs the unit project with up to three workers. The integration
 project uses one worker for the shared isolated database.
 

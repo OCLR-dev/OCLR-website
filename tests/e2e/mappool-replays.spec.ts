@@ -327,8 +327,10 @@ test.describe("private replay workflow", () => {
       mimeType: "text/plain",
       buffer: Buffer.from("fake file"),
     });
-    await page.locator('.replay-content button[type="submit"]').click();
-    await expect(page.locator('.replay-content [role="alert"]')).toBeVisible();
+    await page.locator('.replay-dialog button[type="submit"]').click();
+    await expect(
+      page.locator(".replay-dialog").getByRole("alert"),
+    ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(isMobile ? 390 : 1440);
@@ -340,7 +342,9 @@ test.describe("private replay workflow", () => {
           .analyze()
       ).violations,
     ).toEqual([]);
-    await page.locator(".replay-item .actions button").last().click();
+    await page
+      .getByRole("button", { name: "Delete replay", exact: true })
+      .click();
     await expect(page.locator(".replay-delete-dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator(".replay-toolbar button").first()).toBeFocused();

@@ -28,6 +28,13 @@ test("S10 corrected names are stored literally and preserve pool navigation", as
   );
   expect(stored.rows[0].pools).toEqual(archive.pools);
 
+  expect(archive.pools.map((pool) => pool.name)).toEqual([
+    "Group Stage 1",
+    "Group Stage 2",
+    "Semifinals",
+    "Finals",
+    "Grand Finals",
+  ]);
   const theme = "light";
 
   await context.addCookies([
@@ -35,31 +42,38 @@ test("S10 corrected names are stored literally and preserve pool navigation", as
   ]);
   await page.goto(`/tournaments/${slug}/mappools`);
   const stages = page.getByRole("navigation", { name: "Mappool stages" });
-  await expect(stages.getByRole("button")).toHaveText([
+  const labels = [
     "Group Stage 1",
     "Group Stage 2",
-    "Semifinals",
+    "Semi-Finals",
     "Finals",
     "Grand Finals",
-  ]);
-  for (const pool of archive.pools) {
-    const stage = stages.getByRole("button", { name: pool.name, exact: true });
+  ];
+  const references = [
+    "group-stage-1",
+    "group-stage-2",
+    "semifinals",
+    "finals",
+    "grand-finals",
+  ];
+  await expect(stages.getByRole("button")).toHaveText(labels);
+  for (const [index, pool] of archive.pools.entries()) {
+    const stage = stages.getByRole("button", {
+      name: labels[index],
+      exact: true,
+    });
     await stage.click();
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === `/tournaments/${slug}/mappools` &&
-        url.searchParams.get("pool") === pool.id,
+        url.searchParams.get("pool") === references[index],
     );
     await expect(stage).toHaveAttribute("aria-pressed", "true");
+    const panel = page.getByRole("tabpanel");
     await expect(
-      page.getByRole("group", {
-        name: `${pool.name}: map view`,
-        exact: true,
-      }),
-    ).toBeVisible();
-    await expect(page.locator(".pool-summary")).toContainText(
-      `${pool.maps.length} / ${pool.maps.length} maps`,
-    );
+      panel.getByRole("heading", { name: labels[index], exact: true }),
+    ).toHaveCount(1);
+    await expect(panel.locator('[id^="map-"]')).toHaveCount(pool.maps.length);
   }
   expect(
     await page.evaluate(

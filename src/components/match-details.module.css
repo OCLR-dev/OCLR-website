@@ -200,6 +200,7 @@
 }
 
 .timelineTop .modBadge {
+  text-shadow: none;
   padding: 0.1rem 0.45rem;
   font-size: 0.75rem;
   line-height: 1.2;
@@ -878,6 +879,22 @@
   color: var(--hit-muted);
 }
 
+.scores thead .hitCount {
+  color: var(--hit-color);
+}
+
+:global(
+    html:is(
+      [data-appearance="manga-halftone"],
+      [data-appearance="esports-broadcast"]
+    )
+  )
+  .scores
+  thead
+  .hitCount {
+  color: inherit;
+}
+
 .hitCount:not([data-zero="true"]):not([data-missing="true"]) {
   font-weight: 800;
 }
@@ -910,7 +927,10 @@
   background: color-mix(in srgb, var(--lobby-row) 93%, var(--lobby-marker));
 }
 
-.scores tr[data-lobby-team] > th {
+.details .scores tr[data-lobby-team] > th {
+  /* Row headings sit on the lobby tint rather than the broadcast header. */
+  --site-foreground: inherit;
+  --site-accent: inherit;
   box-shadow: inset var(--lobby-stripe-width) 0 var(--lobby-marker);
 }
 

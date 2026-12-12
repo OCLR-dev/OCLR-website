@@ -57,6 +57,10 @@ function matchesRoute(path: string, template: string, api = false) {
         } catch {
           return false;
         }
+        if (api && template === "/api/osu-images/[variant]/[id]")
+          return part === "[variant]"
+            ? ["avatar", "cover", "list"].includes(value)
+            : /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2147483647;
         if (
           api &&
           [

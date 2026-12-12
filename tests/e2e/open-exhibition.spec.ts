@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { assertTestDatabase } from "../database";
 import { db, closeDb } from "../../src/db";
 import { tournamentRounds } from "../../src/db/schema";
 import { setEditionAppearance } from "../fixtures/editions";
@@ -21,6 +22,10 @@ test.describe("open exhibition editing and reviewed publication", () => {
   }, testInfo) => {
     const adminId = isMobile ? 70001 : 60001;
     const refereeId = isMobile ? 890302 : 890301;
+    // A previous publication can still reference this synthetic referee.
+    assertTestDatabase(process.env.TEST_DATABASE_URL);
+    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+    await db().execute(sql`TRUNCATE tournament_stages CASCADE`);
     const adminCookie = await seedSession(adminId);
     await seedSession(refereeId);
     const seeded = await seedResultReview(
@@ -157,9 +162,10 @@ test.describe("open exhibition editing and reviewed publication", () => {
       summary.getByRole("columnheader", { name: "Match result" }),
     ).toBeVisible();
     const row = summary.getByRole("row").filter({ hasText: fixtureName });
-    await expect(
-      row.getByRole("cell", { name: "1 : 2", exact: true }),
-    ).toBeVisible();
+    const score = row.locator(".schedule-score-value");
+    await expect(score).toBeVisible();
+    await expect(score).toHaveText(/^1\s*:\s*2$/);
+    await expect(score.locator('[data-winner="true"]')).toHaveText("2");
     const result = row.getByRole("link", { name: fixtureName, exact: true });
     await expect(result).toHaveAttribute("href", resultPath);
     await expect(row).not.toContainText(seeded.fixtureId);

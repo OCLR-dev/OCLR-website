@@ -80,11 +80,13 @@ test.describe("anonymous inline mappool browser", () => {
         });
       return id;
     }
-    await context.route("**/api/osu-images/{cover,list}/*", (route) =>
-      route.fulfill({
-        contentType: "image/svg+xml",
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"><rect width="72" height="48" fill="#593776"/></svg>',
-      }),
+    await context.route(
+      /\/api\/osu-images\/(cover|list)\/|\/_next\/image\?.*beatmaps/i,
+      (route) =>
+        route.fulfill({
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"><rect width="72" height="48" fill="#593776"/></svg>',
+        }),
     );
     const index = "/tournaments/test-cup/mappools";
     await page.goto(index);
@@ -111,29 +113,36 @@ test.describe("anonymous inline mappool browser", () => {
       .click();
     for (let i = 1; i <= 6; i++)
       await expect(
-        page.getByRole("rowheader", { name: `NM${i}`, exact: true }),
+        page.getByRole("rowheader").getByText(`NM${i}`, { exact: true }),
       ).toBeVisible();
     await expect(page.locator(".mappool-base-sr").first()).toContainText(
       "6.01",
     );
-    const opener = page.getByRole("button", {
-      name: "View NM1: Opening pool map 1",
-      exact: true,
-    });
-    await opener.click();
-    const dialog = page.getByRole("dialog");
-    await expect(
-      dialog.getByRole("link", { name: "Open on osu!", exact: true }),
-    ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/830001");
-    await expect(
-      dialog.getByRole("link", { name: "osu!direct", exact: true }),
-    ).toHaveAttribute("href", "osu://b/830001");
-    await dialog.getByRole("button", { name: "Next map", exact: true }).click();
-    await expect(
-      dialog.getByRole("link", { name: "osu!direct", exact: true }),
-    ).toHaveAttribute("href", "osu://b/830002");
-    await page.keyboard.press("Escape");
-    await expect(opener).toBeFocused();
+    for (const position of [1, 2]) {
+      const title = page.getByRole("link", {
+        name: `Open on osu! · NM${position}: Opening pool map ${position}`,
+        exact: true,
+      });
+      await expect(title).toHaveAttribute(
+        "href",
+        `https://osu.ppy.sh/beatmaps/83000${position}`,
+      );
+      await expect(title).toHaveAttribute("target", "_blank");
+      const opener = page.getByRole("button", {
+        name: `Download mirror · NM${position}`,
+        exact: true,
+      });
+      await opener.press("Enter");
+      const direct = page.getByRole("link", {
+        name: "osu!direct",
+        exact: true,
+      });
+      await expect(direct).toHaveAttribute("href", `osu://b/83000${position}`);
+      await direct.focus();
+      await page.keyboard.press("Escape");
+      await expect(direct).toBeHidden();
+      await expect(opener).toBeFocused();
+    }
     const thirdRound = await round("group", "Group Round 3", 3);
     await pool(thirdRound, "Later pool", 1);
     const secondRound = await round("group", "Group Round 2", 2);
@@ -172,6 +181,7 @@ test.describe("anonymous inline mappool browser", () => {
     page.on("request", (request) => {
       if (request.isNavigationRequest()) navigations++;
     });
+    await page.getByRole("button", { name: "Rich Card", exact: true }).click();
     const opening = tabs.getByRole("tab").first();
     await opening.focus();
     await page.keyboard.press("End");
@@ -202,21 +212,23 @@ test.describe("anonymous inline mappool browser", () => {
     });
     await expect(toggle).toBeChecked();
     const hd = page.locator(`#pool-${supplement}-maps-HD`);
-    await expect(hd).toContainText("Not calculated");
-    await hd
-      .getByRole("button", {
-        name: "View HD1: Supplement pool map 2",
-        exact: true,
-      })
-      .click();
-    await expect(page.getByRole("dialog")).toContainText("180");
-    await expect(page.getByRole("dialog")).toContainText("9 / 8 / 4 / 6");
-    await page.keyboard.press("Escape");
+    const sr = hd.locator(".mappool-base-sr").first();
+    await expect(sr).toHaveText("6.01");
+    await expect(sr).not.toHaveAttribute("data-star-change");
+    await expect(hd.locator("td.mappool-extra")).toHaveText([
+      "6.01 ★",
+      "180",
+      "2:03",
+      "4",
+      "9",
+      "8",
+    ]);
     await toggle.uncheck();
+    await expect(sr).toHaveText("6.01");
     await filters.getByRole("tab", { name: "All mods", exact: true }).click();
     await expect(page.locator(`#pool-${supplement}-maps-NM`)).toBeVisible();
     expect(navigations).toBe(0);
-    await expect(page).toHaveURL(index);
+    await expect(page).toHaveURL(`${index}?pool=supplement-pool&compact=true`);
     const mobileDetails = page.locator(".mappool-mobile-details").first();
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -237,17 +249,19 @@ test.describe("anonymous inline mappool browser", () => {
     await page
       .getByRole("link", { name: "Mappool: Opening pool ↗", exact: true })
       .click();
-    await expect(page).toHaveURL(`${index}/${first}`);
+    await expect(page).toHaveURL(`${index}?pool=opening-pool&compact=true`);
+    await page.goto(`${index}/${first}`);
     await page
       .getByRole("button", { name: "Compact table", exact: true })
       .click();
     await expect(
-      page.getByRole("rowheader", { name: "NM6", exact: true }),
+      page.getByRole("rowheader").getByText("NM6", { exact: true }),
     ).toBeVisible();
     await page.goto(`${index}/${hidden}`);
     await expect(page.getByText("PRIVATE_POOL")).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { name: "Off the beat.", exact: true }),
-    ).toBeVisible();
+      page.getByRole("tab", { name: "Opening pool", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(`${index}?pool=opening-pool`);
   });
 });

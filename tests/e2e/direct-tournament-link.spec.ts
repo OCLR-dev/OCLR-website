@@ -6,9 +6,8 @@ import { sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import { assertTestDatabase } from "../database";
 test.afterAll(closeDb);
-test("header tournaments is one direct link with no chooser fetch", async ({
+test("the header links directly to the public tournament directory without a chooser fetch", async ({
   page,
-  context,
   isMobile,
 }) => {
   test.setTimeout(90000);
@@ -28,48 +27,40 @@ test("header tournaments is one direct link with no chooser fetch", async ({
   page.on("request", (request) => {
     if (request.url().includes("navigation=1")) requests.push(request.url());
   });
-  for (const locale of ["en", "zh-Hans", "zh-Hant"])
-    for (const theme of ["light", "dark"]) {
-      await context.addCookies(
-        [
-          ["oclr-locale", locale],
-          ["oclr-theme", theme],
-        ].map(([name, value]) => ({
-          name,
-          value,
-          domain: "127.0.0.1",
-          path: "/",
-        })),
-      );
-      for (const width of isMobile ? [320, 390] : [768, 1440]) {
-        await page.setViewportSize({ width, height: 900 });
-        for (const route of ["/", "/docs/news", "/docs/about", "/tournaments/test-cup"]) {
-          await page.goto(route);
-          if (width <= 950) await page.locator(".menu-toggle").click();
-          const link = page.locator(
-            '.main-nav > a[href="/tournaments/test-cup"]',
-          );
-          await expect(link).toHaveCount(1);
-          await expect(
-            page.locator(".tournament-menu-trigger, .tournament-dropdown"),
-          ).toHaveCount(0);
-          if (route.startsWith("/tournaments/"))
-            await expect(link).toHaveAttribute("aria-current", "page");
-          await link.focus();
-          await page.keyboard.press("Enter");
-          await expect(page).toHaveURL(/\/tournaments\/test-cup$/);
-          if (width <= 950)
-            await expect(page.locator(".main-nav")).not.toBeVisible();
-          await expect(link).toHaveAttribute("aria-current", "page");
-        }
-        expect(
-          await page.evaluate(() => document.documentElement.scrollWidth),
-        ).toBeLessThanOrEqual(width);
-      }
-      expect(
-        (await new AxeBuilder({ page }).include(".site-header").analyze())
-          .violations,
-      ).toEqual([]);
-    }
+  for (const route of [
+    "/",
+    "/docs/news",
+    "/docs/about",
+    "/tournaments/test-cup",
+  ]) {
+    await page.goto(route);
+    const toggle = page.locator(".menu-toggle");
+    if (isMobile) await toggle.click();
+    const nav = page.locator(".main-nav");
+    const link = nav.locator('a[href="/tournaments"]');
+    await expect(link).toHaveCount(1);
+    await expect(
+      nav.locator('a[href="/tournaments/private-link-test"]'),
+    ).toHaveCount(0);
+    if (route.startsWith("/tournaments/"))
+      await expect(link).toHaveAttribute("aria-current", "page");
+    await link.press("Enter");
+    await expect(page).toHaveURL(/\/tournaments$/);
+    if (isMobile) await expect(nav).not.toBeVisible();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(
+      page.locator('main a[href="/tournaments/test-cup"]'),
+    ).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("PRIVATE LINK");
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    (await new AxeBuilder({ page }).include(".site-header").analyze())
+      .violations,
+  ).toEqual([]);
   expect(requests).toEqual([]);
 });

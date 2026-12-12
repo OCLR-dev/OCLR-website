@@ -8,10 +8,7 @@ import {
   daySlots,
   type CellState,
 } from "@/lib/player-timetable-model";
-import {
-  buildQuickDates,
-  collectReportedDates,
-} from "@/lib/schedule-overlap";
+import { buildQuickDates, collectReportedDates } from "@/lib/schedule-overlap";
 import type { ScheduleWorkspace } from "@/lib/schedule-reads";
 import { AvailabilityDayGrid } from "./availability-day-grid";
 import styles from "./player-timetable.module.css";
@@ -212,18 +209,21 @@ export function ScheduleAvailabilityTable({
                 {quickDates.map((isoDate) => {
                   const isOfficial = isoDate === officialDate;
                   const hasReport = reportedDateSet.has(isoDate);
+                  const weekday = formatShortWeekday(isoDate);
+                  const monthDay = formatMonthDay(isoDate);
+                  const fullDate = formatFullDate(isoDate);
                   return (
                     <button
                       key={isoDate}
                       type="button"
                       className="secondary"
-                      aria-label={formatFullDate(isoDate)}
-                      title={formatFullDate(isoDate)}
+                      aria-label={`${weekday} ${monthDay}, ${fullDate}`}
+                      title={fullDate}
                       aria-pressed={date === isoDate}
                       onClick={() => setChosenDate(isoDate)}
                     >
-                      <span>{formatShortWeekday(isoDate)}</span>
-                      <strong>{formatMonthDay(isoDate)}</strong>
+                      <span>{weekday}</span>
+                      <strong>{monthDay}</strong>
                       {isOfficial && (
                         <i
                           className="schedule-day-dot is-official"

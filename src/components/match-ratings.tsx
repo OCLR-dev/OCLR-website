@@ -41,6 +41,7 @@ function TeamRatings({
       aria-label={`${sideLabel} · ${name}`}
     >
       <PlayerRatingsTable
+        teamLabel={sideLabel}
         players={players}
         slug={slug}
         maxMra={maxMra}

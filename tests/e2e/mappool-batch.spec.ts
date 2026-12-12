@@ -40,7 +40,9 @@ test.describe("bulk mappool operations", () => {
     const pool = data.pools[0].id;
     await page.goto("/admin/tournaments/test-cup/mappools");
     await page.getByRole("tab", { name: "Bulk import", exact: true }).click();
-    await page.getByLabel("Import category", { exact: true }).selectOption("");
+    await page
+      .getByRole("combobox", { name: "Import category", exact: true })
+      .selectOption("");
     const rows = page.getByLabel("Map rows", { exact: true });
     const importBeatmaps = page.getByRole("button", {
       name: "Import beatmaps",
@@ -48,7 +50,9 @@ test.describe("bulk mappool operations", () => {
     });
     await rows.fill("NM1 123\nNM1 456\nHD1 https://osu.ppy.sh/beatmapsets/42");
     await importBeatmaps.click();
-    await expect(page.getByRole("alert")).toContainText("Duplicate slot");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Duplicate slot",
+    );
     await expect(rows).toHaveValue(
       "NM1 123\nNM1 456\nHD1 https://osu.ppy.sh/beatmapsets/42",
     );
@@ -116,9 +120,15 @@ test.describe("bulk mappool operations", () => {
     await editor
       .getByRole("button", { name: "Save map slot", exact: true })
       .click();
+    await expect(editor).toHaveCount(0);
     await expect(
-      page.getByText("DT · 6.75 ★ official adjusted", { exact: false }).first(),
-    ).toBeVisible();
+      page
+        .getByRole("listitem")
+        .filter({
+          has: page.getByRole("button", { name: "Move DT1", exact: true }),
+        })
+        .getByRole("group", { name: "Beatmap stats", exact: true }),
+    ).toContainText(/SR\s*6\.75/);
     await page.evaluate(() => window.scrollTo(0, 0));
     data = await (await page.request.get(api)).json();
     data = await change({

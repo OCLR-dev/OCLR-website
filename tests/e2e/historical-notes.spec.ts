@@ -13,19 +13,23 @@ import {
 } from "../fixtures/archive-statistics";
 import { historicalArchive } from "../fixtures/historical-archive";
 
-async function afterContent(page: Page, selector: string) {
-  const notes = page.locator(".page-notes");
+async function checkNotesPosition(page: Page, section: "statistics" | "draft") {
+  const notes = page.getByRole("region", { name: "Notes", exact: true });
   await expect(notes).toHaveCount(1);
   expect(
-    await notes.evaluate((node, content) => {
-      const main = document.querySelector(content)!;
+    await notes.evaluate((node, section) => {
+      const content = document.querySelector(
+        section === "statistics" ? ".event-table-scroll" : ".archive-draft",
+      )!;
+      const [first, last] =
+        section === "statistics" ? [node, content] : [content, node];
       return (
         !!(
-          main.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
+          first.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING
         ) &&
-        node.getBoundingClientRect().top >= main.getBoundingClientRect().bottom
+        last.getBoundingClientRect().top >= first.getBoundingClientRect().bottom
       );
-    }, selector),
+    }, section),
   ).toBe(true);
   expect(
     await notes.evaluate((node) => {
@@ -51,7 +55,7 @@ test.describe("historical page notes", () => {
   test.setTimeout(240000);
   test.afterAll(closeDb);
 
-  test("representative early and late seasons retain filtered statistics, coverage links and keyboard details after tables", async ({
+  test("representative early and late seasons retain filtered statistics, coverage links and keyboard details above tables", async ({
     page,
   }) => {
     for (const slug of ["s1", "s10"]) {
@@ -98,7 +102,7 @@ test.describe("historical page notes", () => {
         });
       await page.goto(`/tournaments/${slug}/statistics#scores`);
       await expect(page.locator(".event-table tbody tr")).toHaveCount(4);
-      await afterContent(page, ".event-table-scroll");
+      await checkNotesPosition(page, "statistics");
       const notes = page.getByRole("region", { name: "Notes", exact: true });
       await expect(notes).toContainText("Known accuracy 8 / 8");
       await expect(page.locator(".statistics-summary")).not.toContainText(
@@ -140,7 +144,7 @@ test.describe("historical page notes", () => {
       await mapSelect.selectOption(value!);
       await expect(notes).toContainText("Known accuracy 2 / 2");
       await expect(notes.locator(".statistics-coverage li")).toHaveCount(1);
-      await afterContent(page, ".event-table-scroll");
+      await checkNotesPosition(page, "statistics");
     }
   });
 
@@ -174,7 +178,7 @@ test.describe("historical page notes", () => {
       },
     ]);
     await page.goto(`/tournaments/${slug}/draft`);
-    await afterContent(page, ".archive-draft");
+    await checkNotesPosition(page, "draft");
     await expect(page.locator(".page-notes")).toContainText(
       "Final Tier allocations; selection order was not recorded.",
     );

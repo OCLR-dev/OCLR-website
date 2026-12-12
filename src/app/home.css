@@ -850,11 +850,13 @@ html[data-theme="dark"] .home-liru-bubble {
 }
 @supports (position-anchor: --home-liru) {
   .home-liru-ask {
-    /* just below the entry buttons (over her waist and the fan, under her
-     * face), right edge on the tap area's right edge, at least 12px from the
-     * screen edge */
+    /* The tap area spans 62% of the artwork. Halfway down it clears
+     * Liru's face even when the entry buttons take up fewer lines. */
     position-anchor: --home-liru;
-    inset: calc(anchor(--home-entries bottom) + 8px)
+    inset: max(
+        calc(anchor(--home-entries bottom) + 8px),
+        anchor(--home-liru 50%)
+      )
       max(12px, anchor(--home-liru right)) auto auto;
     translate: none;
   }

@@ -46,8 +46,9 @@ test.describe("private Pooler/Tester selection workbench", () => {
         },
       ]);
     await context.addCookies([cookie]);
-    await context.route("**/api/osu-images/{cover,list}/*", (route) =>
-      route.abort(),
+    await context.route(
+      /\/api\/osu-images\/(cover|list)\/|\/_next\/image\?.*beatmaps/i,
+      (route) => route.abort(),
     );
     await seedEditions([
       {
@@ -377,8 +378,16 @@ test.describe("private Pooler/Tester selection workbench", () => {
       expect(
         (await guest.request.get(`${endpoint}/${id}/comments`)).status(),
       ).toBe(401);
-      const drawer = page.locator("aside[aria-label^='Comments']");
-      await candidate.getByRole("button", { name: /^Comments \(/ }).click();
+      const drawer = page.getByRole("complementary", { name: /^Comments \(/ });
+      const openComments = () =>
+        candidate.getByRole("button", { name: /^Comments \(/ }).click();
+      async function closeComments() {
+        await drawer
+          .getByRole("button", { name: "Hide comments", exact: true })
+          .click();
+        await expect(drawer).toBeHidden();
+      }
+      await openComments();
       await expect(drawer.getByLabel("Your comment")).toBeVisible();
       await drawer.getByRole("button", { name: "Refresh comments" }).click();
       await expect(drawer.getByText("Synthetic Pooler feedback")).toBeVisible();
@@ -405,7 +414,7 @@ test.describe("private Pooler/Tester selection workbench", () => {
         .click();
       await expect(drawer.getByText(feedback, { exact: true })).toBeVisible();
       await expect(
-        drawer.getByRole("heading", { name: "Comments (2)", exact: true }),
+        drawer.getByRole("list", { name: "Comments (2)", exact: true }),
       ).toBeVisible();
       await expect(
         candidate.getByRole("button", { name: "Comments (2)", exact: true }),
@@ -540,27 +549,42 @@ test.describe("private Pooler/Tester selection workbench", () => {
         }),
       ).toBeFocused();
       await expect(
-        drawer.getByRole("heading", { name: "Comments (2)", exact: true }),
+        drawer.getByRole("list", { name: "Comments (2)", exact: true }),
       ).toBeVisible();
       await expect(
         otherComment.getByText("Synthetic Pooler feedback", { exact: true }),
       ).toBeVisible();
       // Drafts persist per candidate while switching Mod tabs.
       await drawer.getByLabel("Your comment").fill("Unsaved draft");
+      await closeComments();
       await page.getByRole("tab", { name: "HD (0)", exact: true }).click();
       await expect(candidate).not.toBeVisible();
       await page
         .getByRole("tab", { name: "Unassigned (2)", exact: true })
         .click();
+      await openComments();
       await expect(drawer.getByLabel("Your comment")).toHaveValue(
         "Unsaved draft",
       );
       await drawer.getByLabel("Your comment").fill("");
+      await closeComments();
       await candidate
         .getByRole("combobox", { name: "Mod category" })
         .selectOption("HD");
       await page.getByRole("tab", { name: "HD (1)", exact: true }).click();
+      await openComments();
       await expect(drawer.getByText(feedback, { exact: true })).toBeVisible();
+      const viewportWidth = page.viewportSize()!.width;
+      await expect
+        .poll(async () => {
+          const box = await drawer.boundingBox();
+          return box && box.x + box.width;
+        })
+        .toBeCloseTo(viewportWidth, 0);
+      expect((await drawer.boundingBox())!.width).toBe(
+        Math.min(viewportWidth, 444),
+      );
+      await closeComments();
       await candidate
         .getByRole("combobox", { name: "Mod category" })
         .selectOption("unassigned");
@@ -588,14 +612,6 @@ test.describe("private Pooler/Tester selection workbench", () => {
       await expect(card.locator("time")).toBeVisible();
       await expect(card.getByText("Added by", { exact: false })).toBeVisible();
       const mapBox = await card.boundingBox();
-      const drawerBox = await drawer.boundingBox();
-      const viewportWidth = page.viewportSize()!.width;
-      if (viewportWidth > 1220) {
-        expect(drawerBox!.x).toBeGreaterThan(mapBox!.x + mapBox!.width - 1);
-      } else {
-        expect(drawerBox!.y).toBeGreaterThan(mapBox!.y + mapBox!.height - 1);
-      }
-
       for (const control of [cardRounds, cardCategory]) {
         await control.evaluate((node) =>
           node.scrollIntoView({ block: "nearest", inline: "nearest" }),
@@ -610,7 +626,15 @@ test.describe("private Pooler/Tester selection workbench", () => {
         );
       }
       // Adjacent controls must not intercept the map action links.
-      for (const action of await card.locator(".beatmap-actions a").all()) {
+      const direct = card.getByRole("link", {
+        name: "osu!direct",
+        exact: true,
+      });
+      await expect(direct).toHaveAttribute("href", "osu://b/123");
+      for (const action of [
+        direct,
+        card.getByRole("button", { name: "Download mirror", exact: true }),
+      ]) {
         expect(
           await action.evaluate((link) => {
             link.scrollIntoView({ block: "center", behavior: "instant" });
@@ -836,8 +860,8 @@ test.describe("private Pooler/Tester selection workbench", () => {
           const touch = await poolerPage.evaluate(
             () => matchMedia("(pointer: coarse)").matches,
           );
-          expect(iconBox!.width).toBe(touch ? 44 : 28);
-          expect(iconBox!.height).toBe(touch ? 44 : 28);
+          expect(iconBox!.width).toBe(touch ? 44 : 26);
+          expect(iconBox!.height).toBe(touch ? 44 : 26);
         }
 
         await expect(previewCard.locator("time")).toBeVisible();

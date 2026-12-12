@@ -188,6 +188,10 @@ dialog.dialog[data-tone="danger"] .iconBadge {
 }
 
 @media (pointer: coarse) {
+  .dialog .footer > button {
+    min-height: 44px;
+  }
+
   .dialog button.closeBtn {
     width: 44px;
     min-width: 44px;

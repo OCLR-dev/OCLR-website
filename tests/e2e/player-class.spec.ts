@@ -28,7 +28,11 @@ test.describe("scoped player evaluation", () => {
     await seedSession(admin);
     await seedSession(194002);
     const s = await seedAwardReview(admin, 194002, 194100);
-    for (const locale of ["en", "zh-Hans", "zh-Hant"]) {
+    for (const [locale, mra] of Object.entries({
+      en: "MRA",
+      "zh-Hans": "木斗力",
+      "zh-Hant": "木鬥力",
+    })) {
       for (const theme of ["light", "dark"]) {
         for (const appearance of ["default", "cute-pastel", "swiss-minimal"]) {
           await context.addCookies([
@@ -45,19 +49,32 @@ test.describe("scoped player evaluation", () => {
             },
           ]);
           await page.goto(`/tournaments/test-cup/matches/${s.fixtureId}`);
-          const table = page
-            .getByRole("table")
-            .filter({
-              has: page.getByRole("columnheader", { name: "MRA", exact: true }),
-            })
-            .first();
-          await expect(table.getByRole("row")).toHaveCount(5);
+          const tables = page
+            .locator("#section-match-rating")
+            .getByRole("table");
+          await expect(tables).toHaveCount(2);
+          await expect(
+            tables.getByRole("columnheader", { name: mra, exact: true }),
+          ).toHaveCount(2);
+          await expect(tables.locator("tbody tr")).toHaveText([
+            /194100 Member/,
+            /194110 Member/,
+          ]);
+          const table = tables.first();
           const badge = table.locator("button[popovertarget]").first();
           await expect(badge).toBeVisible();
-          await badge.click();
+          if (isMobile) await badge.tap();
+          else await badge.hover();
           await expect(
             table.locator('[popover="auto"]:popover-open'),
           ).toContainText("yumu-player-class-v2-oclr-v1");
+          await expect(badge).toHaveAttribute("aria-expanded", "true");
+          await page.keyboard.press("Escape");
+          await expect(badge).toHaveAttribute("aria-expanded", "false");
+          await badge.press("Enter");
+          await expect(table.getByRole("note")).toContainText(
+            "yumu-player-class-v2-oclr-v1",
+          );
           expect(
             await page.evaluate(
               () =>

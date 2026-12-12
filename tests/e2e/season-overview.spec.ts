@@ -74,7 +74,7 @@ test.describe("season overview composition", () => {
         );
         await expect(page.locator(".information-banner img")).toHaveAttribute(
           "src",
-          season.branding.background,
+          "/branding/oclr-s11-winter-banner.svg",
         );
         await expect(page.locator("#rules")).toContainText(season.eligibility);
         await expect(page.locator(".stage-scroll")).toContainText(
@@ -97,7 +97,9 @@ test.describe("season overview composition", () => {
       ).violations,
     ).toEqual([]);
   });
-  test("the separate teams page displays published rosters", async ({ page }) => {
+  test("the separate teams page displays published rosters", async ({
+    page,
+  }) => {
     await seedPublicDirectory(970000);
     const teamName = "Synthetic Directory Team 970000";
     await page.goto("/tournaments/test-cup");

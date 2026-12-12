@@ -51,21 +51,28 @@ test.describe("Admin default and visitor appearance overrides", () => {
         .getByRole("button", { name: "Close administration menu" })
         .click();
     await expect(
-      page.getByRole("button", { name: "Save", exact: true }),
+      page
+        .locator("#section-appearance")
+        .getByRole("button", { name: "Save", exact: true }),
     ).toBeDisabled();
     await page
       .getByLabel("Design", { exact: true })
       .selectOption("cute-pastel");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText(
-      "Website appearance saved.",
-    );
+    await page
+      .locator("#section-appearance")
+      .getByRole("button", { name: "Save", exact: true })
+      .click();
+    await expect(
+      page.locator("#section-appearance").getByRole("status"),
+    ).toHaveText("Website appearance saved.");
     await expect(page.locator("html")).toHaveAttribute(
       "data-appearance",
       "cute-pastel",
     );
     await expect(
-      page.getByRole("button", { name: "Save", exact: true }),
+      page
+        .locator("#section-appearance")
+        .getByRole("button", { name: "Save", exact: true }),
     ).toBeDisabled();
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
@@ -130,9 +137,14 @@ test.describe("Admin default and visitor appearance overrides", () => {
       // Repeated saves exercise the form's refreshed revision, without a redeploy.
       for (const value of ["swiss-minimal", "cute-pastel"]) {
         await page.getByLabel("Design", { exact: true }).selectOption(value);
-        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await page
+          .locator("#section-appearance")
+          .getByRole("button", { name: "Save", exact: true })
+          .click();
         await expect(
-          page.getByRole("button", { name: "Save", exact: true }),
+          page
+            .locator("#section-appearance")
+            .getByRole("button", { name: "Save", exact: true }),
         ).toBeDisabled();
         await expect(page.locator("html")).toHaveAttribute(
           "data-appearance",
@@ -164,7 +176,10 @@ test.describe("Admin default and visitor appearance overrides", () => {
         "cute-pastel",
       );
       await page.getByLabel("Design", { exact: true }).selectOption("default");
-      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page
+        .locator("#section-appearance")
+        .getByRole("button", { name: "Save", exact: true })
+        .click();
       await expect(page.locator("html")).toHaveAttribute(
         "data-appearance",
         "default",

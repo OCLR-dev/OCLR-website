@@ -134,16 +134,32 @@ test.describe("legacy historical evidence", () => {
             page.locator(".event-matches tr[data-forfeit] .event-score"),
           ).not.toContainText("-1");
         } else if (section === "draft") {
-          await expect(page.locator(".archive-draft")).toContainText(
+          await expect(
+            page.getByRole("region", { name: "Notes" }),
+          ).toContainText(
             "Final Tier allocations; selection order was not recorded.",
           );
-          await expect(page.locator(".archive-player-card")).toHaveCount(48);
+          await expect(page.locator(".archive-draft-round h2")).toHaveText([
+            "Tier 1",
+            "Tier 2",
+            "Tier 3",
+            "Tier 4",
+            "Tier 5",
+            "Tier 6",
+          ]);
+          await expect(
+            page.locator('.archive-draft-round li a[href^="/players/"]'),
+          ).toHaveCount(48);
           await expect(page.locator(".archive-pick-number")).toHaveCount(0);
         } else if (section === "staff") {
           await expect(page.locator(".archive-staff")).toContainText(
             "Muziyami",
           );
-          await expect(page.locator(".public-staff-list a")).toHaveCount(18);
+          await expect(
+            page.locator(
+              '.public-staff-list a[href^="https://osu.ppy.sh/users/"]',
+            ),
+          ).toHaveCount(18);
           await expect(page.locator(".public-staff-list li")).toHaveCount(18);
           await expect(
             page.getByRole("link", { name: "Truth you left", exact: true }),
@@ -161,8 +177,7 @@ test.describe("legacy historical evidence", () => {
             .click();
           await expect(page.locator(".match-card")).toHaveCount(10);
           await page
-            .locator(".archive-competition > .event-tabs button")
-            .first()
+            .getByRole("button", { name: "GROUP STAGE", exact: true })
             .click();
           await page.getByRole("button", { name: "A", exact: true }).click();
           await expect(page.locator(".match-card")).toHaveCount(6);
