@@ -518,6 +518,19 @@ cannot reproduce v4 ratings; older remote frontends remain readable but their
 Series table should be upgraded alongside the backend. See
 [YumuRating](yumu-rating.md).
 
+Contract 1.70.0 adds the optional team `placement` to public team rankings.
+It is the final season placement label (exact or a range such as `4-6`);
+unfinished or underivable placements are omitted and displayed as `0`.
+
+Contract 1.69.0 adds the optional `vice` marker to public team roster members.
+Historical rosters can mark a vice captain independently of the captain and
+draft tier; the team page orders that member directly after the captain.
+
+Contract 1.68.0 adds the optional team `classCategory` to public team
+rankings. It is the v1 player-class category derived from each team's ERA/DRA
+ranking among teams, and the page uses its colour for the MRA box. Older
+backends omit it and fall back to the performance colour.
+
 Contract 1.67.0 adds public `GET /api/v1/rankings/teams` with one row per
 team and edition, a public roster, artwork and match and map statistics.
 The [team leaderboard](background-player-analytics.md#team-leaderboard)

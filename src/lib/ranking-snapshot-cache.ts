@@ -10,7 +10,7 @@ export type RankingKind = typeof rankingSnapshots.$inferSelect.kind;
 type RankingSources = Record<RankingKind, string>;
 
 // Bump the corresponding version when a projection or its stored shape changes.
-const teamPolicy = 1;
+const teamPolicy = 7;
 const careerPolicy = 1;
 const beatmapPolicy = {
   version: 2,

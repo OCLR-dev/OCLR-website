@@ -3,12 +3,12 @@ import { minimumCountedScore } from "./player-map-performance-model";
 /**
  * YumuRating MRA v4.
  *
- * Unlike the score-only v1 policy, v4 compares each score with a guidance
- * score built from the map's average combo/accuracy and its maximum combo.
- * ScoreV2 maps are the exception: their stored total already includes combo
- * and accuracy, so the guidance is the map's average counted total. EZ scores
- * use the edition EZ multiplier in both modes, defaulting to 1.5 when the
- * edition has none; no other mod bonus is applied.
+ * Unlike the score-only v1 policy, v4 converts a ScoreV1 score into the same
+ * combo/accuracy projection used for guidance, then compares it with the
+ * map's average projection. ScoreV2 maps are the exception: their stored total
+ * already includes combo and accuracy, so both the score and the guidance use
+ * the stored totals. EZ scores use the edition EZ multiplier in both modes,
+ * defaulting to 1.5 when the edition has none; no other mod bonus is applied.
  *
  * Every included score contributes one raw rating (RRA); the final MRA uses
  * the upstream golden-ratio weights: (sqrt(5) - 1) / 2 for scaled rating and
@@ -123,8 +123,6 @@ function hasMod(mods: Set<string>, power: MraV4ModPower) {
 type PreparedScore = {
   score: MraV4Score;
   expected: number;
-  accuracy: number;
-  combo: number;
   mods: Set<string>;
 };
 
@@ -193,7 +191,7 @@ function prepare(game: MraV4Game, power?: MraV4ModPower): PreparedGame | null {
         ? score.total * (ezMultiplier / storedEzMultiplier)
         : score.total;
       if (!Number.isFinite(total) || total < 0) return [];
-      return [{ score, expected: total, accuracy: 0, combo: 0, mods }];
+      return [{ score, expected: total, mods }];
     }
     const acc = normalizedAccuracy(score.accuracy)!;
     const value = combo(score.combo)!;
@@ -205,8 +203,6 @@ function prepare(game: MraV4Game, power?: MraV4ModPower): PreparedGame | null {
       {
         score,
         expected: mods.has("EZ") ? base * ezMultiplier : base,
-        accuracy: acc,
-        combo: normalizedCombo,
         mods,
       },
     ];
@@ -215,26 +211,11 @@ function prepare(game: MraV4Game, power?: MraV4ModPower): PreparedGame | null {
     ? scores.filter((row) => hasMod(row.mods, power))
     : scores;
   if (!eligible.length) return null;
-  let guidance: number;
-  if (scoreV2) {
-    guidance =
-      eligible.reduce((sum, row) => sum + row.expected, 0) /
-      eligible.length;
-  } else {
-    const averageCombo =
-      eligible.reduce((sum, row) => sum + row.combo, 0) / eligible.length;
-    const averageAccuracy =
-      eligible.reduce((sum, row) => sum + row.accuracy, 0) / eligible.length;
-    const averageEzMultiplier =
-      eligible.reduce(
-        (sum, row) => sum + (row.mods.has("EZ") ? ezMultiplier : 1),
-        0,
-      ) / eligible.length;
-    guidance =
-      (700_000 * (averageCombo / game.maxCombo) +
-        300_000 * Math.pow(averageAccuracy, 8)) *
-      averageEzMultiplier;
-  }
+  // Guidance is the map's average counted score, including the per-score EZ
+  // adjustment. ScoreV1 uses each score's combo/accuracy projection so the
+  // stored totals, which follow a different scale, never enter the comparison.
+  const guidance =
+    eligible.reduce((sum, row) => sum + row.expected, 0) / eligible.length;
   if (!Number.isFinite(guidance) || guidance <= 0) return null;
   return { scores: eligible, guidance };
 }
@@ -258,8 +239,10 @@ function rate(
 }
 
 /** Each side contributes one sample, regardless of how many players scored.
- * Use the actual mean score, never a mean of player ratings or a second
- * combo/accuracy projection of the team's averages. */
+ * Use the actual mean of each side's counted score values, never a mean of
+ * player ratings or a second combo/accuracy projection of the team's averages.
+ * ScoreV1 values are the per-score combo/accuracy projections; ScoreV2 values
+ * are the stored totals. */
 export function teamRawRatings(game: MraV4Game) {
   const prepared = prepare(game);
   const ratings = new Map<string, number>();
@@ -267,13 +250,7 @@ export function teamRawRatings(game: MraV4Game) {
   for (const id of game.teamIds) {
     const side = prepared.scores.filter(({ score }) => score.teamId === id);
     if (!side.length) continue;
-    const sum = side.reduce((total, { score, mods }) => {
-      const scale = mods.has("EZ")
-        ? (positiveMultiplier(game.ezScoreMultiplier) ?? 1.5) /
-          (positiveMultiplier(game.storedEzMultiplier) ?? 1)
-        : 1;
-      return total + score.total * scale;
-    }, 0);
+    const sum = side.reduce((total, { expected }) => total + expected, 0);
     ratings.set(id, sum / side.length / prepared.guidance);
   }
   return ratings;

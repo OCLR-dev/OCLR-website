@@ -26,8 +26,9 @@ async function TeamRanking() {
   const tr = await getAppTranslations();
   const data = await teamLeaderboard();
   if (data.state === "pending") scheduleCommittedRankingRefresh();
-  const columns: { key: TeamStatKey | "mra"; label: string }[] = [
+  const columns: { key: TeamStatKey | "mra" | "placement"; label: string }[] = [
     { key: "mra", label: tr("standout_mra") },
+    { key: "placement", label: tr("Rank") },
     { key: "wins", label: tr("Wins") },
     { key: "losses", label: tr("Losses") },
     { key: "appearances", label: tr("Appearances") },
@@ -41,6 +42,7 @@ async function TeamRanking() {
   const cards: TeamRankCardData[] = data.teams.map((team, index) => ({
     team,
     rank: index + 1,
+    mraClass: team.mra === null ? "UN" : (team.classCategory ?? null),
     statPositions: {} as TeamRankCardData["statPositions"],
   }));
   for (const { key } of columns) {

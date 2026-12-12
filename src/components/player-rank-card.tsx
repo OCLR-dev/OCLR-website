@@ -7,7 +7,9 @@ import { useAppTranslations } from "@/i18n/shared";
 import { contrastInk } from "@/lib/color-contrast";
 import { modColors } from "@/lib/mod-colors";
 import {
+  classColor,
   classColorVars,
+  type BaseClass,
   type PlayerClass,
   type PlayerClassIndices,
 } from "@/lib/player-class";
@@ -25,6 +27,8 @@ import {
 } from "@/lib/rank-colors";
 import { formatStat } from "@/lib/stat-format";
 import type { TeamLeaderboardRow } from "@/lib/ranking-snapshot-model";
+import { PlayerHoverCard } from "./player-hover-card";
+import { SeasonBadge } from "./season-badge";
 import { TeamAvatar } from "./team-avatar";
 import { Avatar } from "./avatar";
 import { observeViewportMotion } from "./observe-viewport";
@@ -150,10 +154,20 @@ export type TeamRankCardData = {
   rank: number;
   team: TeamLeaderboardRow;
   statPositions: Record<TeamStatKey | "mra", number | null>;
+  /** The team's own v1 class category, derived from its ERA/DRA ranking. */
+  mraClass: BaseClass | null;
   classification?: never;
 };
 
 export function teamMraStyle(player: TeamRankCardData) {
+  if (player.team.mra === null) {
+    const color = classColor("UN");
+    return { backgroundColor: color, color: contrastInk(color) };
+  }
+  if (player.mraClass) {
+    const color = classColor(player.mraClass);
+    return { backgroundColor: color, color: contrastInk(color) };
+  }
   const position = player.statPositions.mra;
   const color =
     position === null ? "#aaaaaa" : bandColor(MRA_COLOR_STOPS, position);
@@ -177,27 +191,22 @@ export function TeamRoster({
         } as CSSProperties
       }
     >
-      {team.members.map(({ osuId, username, tier, avatarUrl }, index) => {
-        const label =
-          osuId === team.captainId ? "Captain" : tier ? `T${tier}` : "";
-        return (
-          <span
-            key={osuId}
-            className={styles.member}
-            style={{ zIndex: team.members.length - index }}
-            title={label ? `${username} · ${label}` : username}
-          >
-            <Avatar
-              osuId={osuId}
-              username={username}
-              avatarUrl={avatarUrl ?? undefined}
-            />
-            <span className="sr-only">
-              {username} {label}
-            </span>
-          </span>
-        );
-      })}
+      {team.members.map(({ osuId, username, tier, vice, avatarUrl }, index) => (
+        <span
+          key={osuId}
+          className={styles.member}
+          style={{ zIndex: team.members.length - index }}
+        >
+          <PlayerHoverCard
+            osuId={osuId}
+            username={username}
+            avatarUrl={avatarUrl ?? undefined}
+            captain={osuId === team.captainId}
+            vice={vice}
+            tier={tier}
+          />
+        </span>
+      ))}
     </span>
   );
 }
@@ -310,7 +319,11 @@ export function PlayerRankCard({
     "career" in player
       ? null
       : formatStat(
-          "team" in player ? player.team.mra : noAppearances ? 0 : player.mra,
+          "team" in player
+            ? (player.team.mra ?? 0)
+            : noAppearances
+              ? 0
+              : player.mra,
           2,
         );
   const mraColor =
@@ -582,11 +595,6 @@ export function PlayerRankCard({
           className={styles.identity}
           ref={marquee ? observeViewportMotion : undefined}
         >
-          {team && (
-            <span className={styles.season} title={team.season}>
-              {team.season}
-            </span>
-          )}
           <span className={styles.nameViewport} ref={nameViewportRef}>
             <span
               className={styles.nameTrack}
@@ -610,6 +618,7 @@ export function PlayerRankCard({
               </Link>
             </span>
           </span>
+          {team && <SeasonBadge season={team.season} />}
         </span>
         {"team" in player ? (
           <TeamRoster team={player.team} />

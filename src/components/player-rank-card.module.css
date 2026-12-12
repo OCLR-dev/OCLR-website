@@ -409,7 +409,7 @@
 
 .roster .member :global(.avatar) {
   width: var(--size);
-  height: 100%;
+  height: var(--size);
   margin: 0;
   border: 2px solid var(--site-surface);
   border-radius: 50%;
@@ -428,15 +428,13 @@
   border-color: rgb(255 255 255 / 90%);
 }
 
-.season {
-  max-width: 35%;
-  flex: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-label);
-  font-weight: 700;
-  text-shadow: 0 1px 5px #000;
+/* The preview is nested in the tiny avatar stack; give its portrait the
+   separate square, rounded-rectangle treatment. */
+.roster [role="dialog"] :global(.avatar) {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0.6rem;
 }
 
 .avatarFrame :global(.team-monogram),
@@ -450,10 +448,26 @@
   background: var(--site-accent);
 }
 
+/* Keep the season pill next to the team name instead of at the row's end. */
+.card[data-variant="team"] .nameViewport {
+  flex: 0 1 auto;
+}
+
 .card[data-variant="team"] .stats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 26px 8px;
+}
+
+/* Team names get a wider identity column once the stat row has room. */
+@media (min-width: 900px) {
+  .card[data-variant="team"] .info {
+    inset-inline-end: calc(100% - 407px);
+  }
+
+  .card[data-variant="team"] .stats {
+    margin-inline-start: 419px;
+  }
 }
 
 .card[data-variant="team"] .statLabel {
@@ -491,7 +505,7 @@
   }
 
   .card[data-variant="team"] .info {
-    inset-inline: 100px 78px;
+    inset-inline: 96px 72px;
   }
 
   .card[data-variant="team"] :is(.avatarFrame, .typeBand) {

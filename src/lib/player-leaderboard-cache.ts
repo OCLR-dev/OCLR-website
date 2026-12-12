@@ -21,7 +21,7 @@ import { MRA_V4_POLICY } from "./mra-v4";
 import type { PlayerLeaderboardRow } from "./player-leaderboard-model";
 
 // Bump when the ranking projection changes; assets/policies are also in the key.
-export const PLAYER_LEADERBOARD_PROJECTOR = 5;
+export const PLAYER_LEADERBOARD_PROJECTOR = 6;
 type Reader = Pick<ReturnType<typeof db>, "select">;
 const hash = archiveContentHash;
 const policy = {

@@ -5,13 +5,16 @@ import type { Edition } from "./editions";
 import { archiveWinner, recordedArchiveMatch } from "./historical-archive";
 import { HttpError } from "./http-error";
 import { normalizedAccuracy, rateRawScores, teamRawRatings } from "./mra-v4";
+import { basePlayerClass } from "./player-class";
 import { minimumCountedScore } from "./player-map-performance-model";
 import { publicCompetition } from "./public-competition";
 import type { TeamRankingSnapshot } from "./ranking-snapshot-model";
 import { publicSeasonSeries } from "./ratings";
 import { seriesRatingGame, type SeriesGame } from "./season-series-model";
 import { archiveSeasonSeries } from "./season-series-source";
+import { archiveTeamPlacements, liveTeamPlacements } from "./team-placement";
 import { publishedTeams } from "./team-reads";
+import { midrankIndices } from "./yumu-rating";
 
 type Row = TeamRankingSnapshot["teams"][number];
 type Member = Row["members"][number];
@@ -23,6 +26,7 @@ type Season = {
   teams: Side[];
   matches: Match[];
   games: SeriesGame[];
+  placements: Map<string, string>;
 };
 
 function archiveTeams(archive: NonNullable<Edition["archive"]>): Side[] {
@@ -34,7 +38,12 @@ function archiveTeams(archive: NonNullable<Edition["archive"]>): Side[] {
         continue;
       const { osuId, username, tier } = player;
       if (player.role === "captain") captainId = osuId;
-      members.set(osuId, { osuId, username, tier });
+      members.set(osuId, {
+        osuId,
+        username,
+        tier,
+        ...(player.sourceRole === "VICE" ? { vice: true } : {}),
+      });
     }
     for (const replacement of archive.rosterReplacements ?? []) {
       if (replacement.teamId !== id) continue;
@@ -101,7 +110,7 @@ function rate(won: number, lost: number) {
 export function rankTeams(seasons: Season[]): Row[] {
   const rows: Row[] = [];
   const samples = new Map<Row, { rras: number[] }>();
-  for (const { slug, season, teams, matches, games } of seasons) {
+  for (const { slug, season, teams, matches, games, placements } of seasons) {
     const byMatch = Map.groupBy(games, (game) => game.fixtureId);
     const byTeam = new Map(
       teams.map((team) => [
@@ -176,11 +185,14 @@ export function rankTeams(seasons: Season[]): Row[] {
       rras,
     } of byTeam.values()) {
       if (!appearances) continue;
+      // Captain first, then the marked vice captain, then T1..Tn; an
+      // unmarked member without a tier stays after the drafted players.
       const members = [...team.members].sort(
         (a, b) =>
           Number(b.osuId === team.captainId) -
             Number(a.osuId === team.captainId) ||
-          (b.tier ?? Infinity) - (a.tier ?? Infinity) ||
+          Number(!!b.vice) - Number(!!a.vice) ||
+          (a.tier ?? Infinity) - (b.tier ?? Infinity) ||
           a.osuId - b.osuId,
       );
       const row: Row = {
@@ -188,6 +200,8 @@ export function rankTeams(seasons: Season[]): Row[] {
         members,
         slug,
         season,
+        placement: placements.get(team.id) ?? null,
+        classCategory: null,
         mra: null,
         wins,
         losses,
@@ -203,7 +217,37 @@ export function rankTeams(seasons: Season[]): Row[] {
       if (rras.length) samples.set(row, { rras });
     }
   }
-  for (const [row, rating] of rateRawScores(samples)) row.mra = rating.mra;
+  const rated = [...rateRawScores(samples)];
+  for (const [row, rating] of rated) row.mra = rating.mra;
+  // Treat each team as one classified player. Teams have no RWS, so only the
+  // v1 ERA/DRA category applies; its colour is reused by the leaderboard.
+  const classified = rated.map(([row, rating]) => ({
+    row,
+    rating,
+    eraIndex: null as number | null,
+    draIndex: null as number | null,
+  }));
+  midrankIndices(
+    classified,
+    (a, b) => b.rating.era - a.rating.era,
+    (entry, index) => {
+      entry.eraIndex = index;
+    },
+  );
+  midrankIndices(
+    classified,
+    (a, b) => b.rating.dra - a.rating.dra,
+    (entry, index) => {
+      entry.draIndex = index;
+    },
+  );
+  for (const entry of classified)
+    entry.row.classCategory =
+      entry.eraIndex === null || entry.draIndex === null
+        ? null
+        : basePlayerClass(entry.eraIndex, entry.draIndex);
+  for (const row of rows)
+    if (row.mra === null) row.classCategory = "UN";
   return rows.sort(
     (a, b) =>
       (b.mra ?? -1) - (a.mra ?? -1) ||
@@ -249,6 +293,7 @@ export async function projectTeamLeaderboard(
         teams: archiveTeams(archive),
         matches,
         games,
+        placements: archiveTeamPlacements(archive),
       });
     } else {
       const teams = await liveTeams(slug);
@@ -272,7 +317,16 @@ export async function projectTeamLeaderboard(
       );
       if (!matches.length) continue;
       const series = await publicSeasonSeries(slug);
-      seasons.push({ ...identity, teams, matches, games: series?.games ?? [] });
+      seasons.push({
+        ...identity,
+        teams,
+        matches,
+        games: series?.games ?? [],
+        placements: liveTeamPlacements(
+          competition?.fixtures ?? [],
+          teams.map((team) => team.id),
+        ),
+      });
     }
   }
   const teams = rankTeams(seasons);
