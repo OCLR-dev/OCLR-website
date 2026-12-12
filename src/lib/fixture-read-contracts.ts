@@ -69,8 +69,16 @@ type Result = {
   publishedRevision: number | null;
   publishedAt: Date | null;
 };
-type OfficialTeam = LabelledId & { captainId: number; members: Identity[] };
-type ExhibitionTeam = { captainId: null; members: Identity[] } & LabelledId;
+type OfficialTeam = LabelledId & {
+  captainId: number;
+  avatarKey?: string | null;
+  members: Identity[];
+};
+type ExhibitionTeam = {
+  captainId: null;
+  avatarKey?: null;
+  members: Identity[];
+} & LabelledId;
 type ReviewTeam = OfficialTeam | ExhibitionTeam;
 type ReviewFixture = {
   exhibitionSides?: ExhibitionSides;

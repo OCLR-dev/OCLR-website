@@ -554,4 +554,21 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
       /<button(?![^>]*disabled)[^>]*>Reject proposed result<\/button>/,
     );
   });
+
+  it("renders team avatars (custom avatarKey and captain fallback) and winner/loser score contrast in the review header", () => {
+    const data = publishedReview();
+    const avatarId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    data.context.teams = [
+      { ...data.context.teams[0], captainId: 101, avatarKey: avatarId },
+      { ...data.context.teams[1], captainId: 201, avatarKey: null },
+    ];
+    const html = renderOverview(data);
+    expect(html).toContain(`/api/teams/${homeId}/avatar?v=${avatarId}`);
+    expect(html).toContain(
+      `/api/osu-images/avatar/${data.context.teams[1].captainId}`,
+    );
+    expect(html).toContain('data-side="home" data-winner="true"');
+    expect(html).toContain('data-side="away" data-loser="true"');
+    expect(html).toContain('id="fixture-heading"');
+  });
 });
