@@ -616,7 +616,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   border-top: 1px solid var(--site-border);
 }
 
-.themed-site.private-site .fixture-workspace .fixture-actions > a.button {
+.themed-site.private-site .fixture-workspace .fixture-actions > .button {
   min-height: 2rem;
   padding: 0.25rem 0.7rem;
   border-radius: 0.5rem;
@@ -781,7 +781,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     padding-top: 0;
     border-top: 0;
     justify-content: flex-end;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 }
 

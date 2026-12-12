@@ -1,0 +1,72 @@
+"use client";
+
+import { useState } from "react";
+import { useAppTranslations } from "@/i18n/shared";
+import { ConfirmMutation } from "./confirm-mutation";
+
+export function MatchAutoApproval({
+  slug,
+  fixture,
+  resultVersion,
+  match,
+  onSuccess,
+}: {
+  slug: string;
+  fixture: { id: string; label: string; version: number };
+  resultVersion: number;
+  match?: string;
+  onSuccess?: () => void;
+}) {
+  const tr = useAppTranslations();
+  const [input, setInput] = useState("");
+  const [requestKey, setKey] = useState(() => crypto.randomUUID());
+  const target = (match ?? input).trim();
+  return (
+    <ConfirmMutation
+      className="button secondary"
+      label={tr("Auto-review")}
+      title={tr("Auto-review · {fixture}", { fixture: fixture.label })}
+      description={tr(
+        "Check the official MP scores against the referee record. If every game matches and passes the rules, approve the result and lock the mappool. Publication is separate.",
+      )}
+      confirmLabel={tr("Check and approve")}
+      loadingFeedback="button"
+      url={`/api/admin/tournaments/${slug}/matches/${fixture.id}/results`}
+      payload={{
+        action: "auto_approve",
+        requestKey,
+        expectedVersion: resultVersion,
+        expectedFixtureVersion: fixture.version,
+        confirmed: true,
+        ...(target && { match: target }),
+      }}
+      onSuccess={() => {
+        setKey(crypto.randomUUID());
+        onSuccess?.();
+      }}
+    >
+      {match === undefined ? (
+        <label className="field">
+          <span>{tr("osu! MP link or match ID")}</span>
+          <input
+            type="text"
+            inputMode="url"
+            maxLength={250}
+            value={input}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setKey(crypto.randomUUID());
+            }}
+          />
+          <span className="small muted">
+            {tr(
+              "Leave blank to use the saved referee room or the latest MP import.",
+            )}
+          </span>
+        </label>
+      ) : (
+        <p>{target}</p>
+      )}
+    </ConfirmMutation>
+  );
+}

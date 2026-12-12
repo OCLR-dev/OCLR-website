@@ -29,9 +29,11 @@ import {
   canApplyReviewSuggestions,
   computeInitialAutoReview,
   decisionsFromAutoPlan,
+  isAutoConfirmedTb,
   formatManualModSummary,
   type ManualPlayerModsMap,
 } from "@/lib/match-review-auto";
+import { MatchAutoApproval } from "./match-auto-approval";
 import { ConfirmMutation } from "./confirm-mutation";
 import { DiscordResultRepost } from "./discord-result-repost";
 import { MatchBansEditor, MatchBansSummary } from "./match-bans-editor";
@@ -214,26 +216,35 @@ function SourceReview({
       value0: osuId ?? "unavailable",
     });
 
+  function setGameManualMods(
+    gameId: number,
+    overrides: Record<number, string[]>,
+  ) {
+    clearReviewConfirmation();
+    const reset = Object.keys(overrides).length === 0;
+    const next = { ...manualMods };
+    if (reset) delete next[gameId];
+    else next[gameId] = overrides;
+    setManualMods(next);
+    if (decisions[gameId]?.included)
+      update(gameId, {
+        complianceConfirmed:
+          reset &&
+          isAutoConfirmedTb(
+            buildAutoReviewPlan(preview, data.context).byGame[gameId],
+          ),
+      });
+  }
+
   function setPlayerManualMods(
     gameId: number,
     osuId: number,
     nextMods: string[] | undefined,
   ) {
-    clearReviewConfirmation();
-    setDecisions((old) => {
-      const existing = old[gameId];
-      if (!existing?.included) return old;
-      return { ...old, [gameId]: { ...existing, complianceConfirmed: false } };
-    });
-    setManualMods((old) => {
-      const gameMap = { ...(old[gameId] ?? {}) };
-      if (nextMods === undefined) delete gameMap[osuId];
-      else gameMap[osuId] = nextMods;
-      const next = { ...old };
-      if (Object.keys(gameMap).length === 0) delete next[gameId];
-      else next[gameId] = gameMap;
-      return next;
-    });
+    const overrides = { ...manualMods[gameId] };
+    if (nextMods === undefined) delete overrides[osuId];
+    else overrides[osuId] = nextMods;
+    setGameManualMods(gameId, overrides);
   }
 
   function applyAutoSuggestions() {
@@ -251,7 +262,7 @@ function SourceReview({
         gameId,
         included: true,
         reason: "",
-        complianceConfirmed: false,
+        complianceConfirmed: isAutoConfirmedTb(autoPlan.byGame[gameId]),
         substitutions: old[gameId]?.substitutions ?? [],
       },
     }));
@@ -530,6 +541,8 @@ function SourceReview({
             const decision = decisions[g.game.id];
             const suggestion = autoPlan.byGame[g.game.id];
             const modCheck = suggestion.modCheck;
+            const tbConfirmed =
+              decision?.complianceConfirmed && isAutoConfirmedTb(suggestion);
             const poolMatches =
               g.game.beatmapId !== null
                 ? poolEntries.filter((e) => e.beatmapId === g.game.beatmapId)
@@ -823,18 +836,7 @@ function SourceReview({
                                 <button
                                   type="button"
                                   className={`secondary ${styles.compactActionBtn}`}
-                                  onClick={() => {
-                                    clearReviewConfirmation();
-                                    if (decision?.included)
-                                      update(g.game.id, {
-                                        complianceConfirmed: false,
-                                      });
-                                    setManualMods((old) => {
-                                      const next = { ...old };
-                                      delete next[g.game.id];
-                                      return next;
-                                    });
-                                  }}
+                                  onClick={() => setGameManualMods(g.game.id, {})}
                                 >
                                   {tr("Reset all to MP auto-detected")}
                                 </button>
@@ -972,7 +974,9 @@ function SourceReview({
                             update(g.game.id, {
                               included: e.target.value === "true",
                               reason: "",
-                              complianceConfirmed: false,
+                              complianceConfirmed:
+                                e.target.value === "true" &&
+                                isAutoConfirmedTb(suggestion),
                             });
                           }
                         }}
@@ -1031,7 +1035,7 @@ function SourceReview({
                           </label>
                         </div>
                       )}
-                    {!exhibition && (
+                    {!exhibition && !tbConfirmed && (
                       <label className="check-label">
                         <input
                           type="checkbox"
@@ -1590,12 +1594,13 @@ export function MatchReviewPanel({
 
   const { context } = data;
   const state = context.result;
-  const defaultTab: MatchReviewWorkspaceTab =
+  const hasProposal =
     data.published ||
     state?.state === "submitted" ||
-    state?.state === "approved"
-      ? "release"
-      : "review";
+    state?.state === "approved";
+  const defaultTab: MatchReviewWorkspaceTab = hasProposal
+    ? "release"
+    : "review";
 
   const [activeTab, setActiveTab] =
     useState<MatchReviewWorkspaceTab>(defaultTab);
@@ -1904,7 +1909,9 @@ export function MatchReviewPanel({
                     ? tr("Pending approval")
                     : data.published
                       ? tr("Published")
-                      : tr("Draft")}
+                      : state?.state === "approved"
+                        ? tr("Approved result")
+                        : tr("Draft")}
             </span>
           </button>
           <button
@@ -2403,7 +2410,7 @@ export function MatchReviewPanel({
             <li
               className={styles.workflowStep}
               data-state={
-                state?.state === "submitted" || data.published
+                hasProposal
                   ? "done"
                   : data.source
                     ? "active"
@@ -2416,7 +2423,7 @@ export function MatchReviewPanel({
             <li
               className={styles.workflowStep}
               data-state={
-                state?.state === "submitted" || data.published
+                hasProposal
                   ? "done"
                   : "pending"
               }
@@ -2504,6 +2511,25 @@ export function MatchReviewPanel({
                   setNotice("");
                 }}
               />
+              {!readOnly &&
+                context.canApprove &&
+                !state?.currentRevision &&
+                context.fixture.status !== "cancelled" &&
+                context.round.stage !== "exhibition" &&
+                referee &&
+                match.trim() && (
+                  <MatchAutoApproval
+                    key={match}
+                    slug={slug}
+                    fixture={context.fixture}
+                    resultVersion={state?.version ?? 0}
+                    match={match}
+                    onSuccess={() => {
+                      setNotice("");
+                      selectTab("release", { scroll: true });
+                    }}
+                  />
+                )}
             </div>
             {data.sourceError && (
               <p className="notice">

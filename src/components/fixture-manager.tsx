@@ -38,6 +38,7 @@ import { DiscordResultRepost } from "./discord-result-repost";
 import { RefereeAssignment } from "./referee-assignment";
 import { TimeZonePicker } from "./time-zone-picker";
 import { ZonedDateInput } from "./zoned-date-input";
+import { MatchAutoApproval } from "./match-auto-approval";
 import { ConfirmMutation } from "./confirm-mutation";
 import { RefreshAt } from "./refresh-at";
 import "./fixture-manager.css";
@@ -706,7 +707,21 @@ export function FixtureManager({
     const submitted =
       f.id === submittedId &&
       (awaitingApproval || f.result?.state === "approved");
-    const canApprove = !readOnly && canApproveResults && awaitingApproval;
+    const canRelease =
+      !readOnly &&
+      canApproveResults &&
+      (awaitingApproval ||
+        (f.result?.state === "approved" &&
+          f.result.currentRevision !== f.result.publishedRevision));
+    const canAutoReview =
+      !readOnly &&
+      canApproveResults &&
+      !f.result?.currentRevision &&
+      f.status !== "cancelled" &&
+      round?.stage !== "exhibition" &&
+      f.homeTeamId &&
+      f.awayTeamId &&
+      f.mappoolId;
     const isMissingRef =
       f.referees.length === 0 &&
       f.status !== "ended" &&
@@ -912,16 +927,18 @@ export function FixtureManager({
         <div className="actions fixture-actions">
           {(() => {
             const primaryIsOpen =
-              canApprove || f.status === "ended" || f.status === "cancelled";
+              canRelease || f.status === "ended" || f.status === "cancelled";
             return (
               <>
                 {primaryIsOpen ? (
                   <Link
-                    className={`button ${canApprove ? "fixture-btn-open is-approve" : "secondary fixture-btn-open"}`}
-                    href={`/admin/tournaments/${slug}/matches/${f.id}${canApprove ? "#release-heading" : ""}`}
+                    className={`button ${canRelease ? "fixture-btn-open is-approve" : "secondary fixture-btn-open"}`}
+                    href={`/admin/tournaments/${slug}/matches/${f.id}${canRelease ? "#release-heading" : ""}`}
                   >
-                    {canApprove
-                      ? tr("Approve & publish result")
+                    {canRelease
+                      ? awaitingApproval
+                        ? tr("Approve & publish result")
+                        : tr("Publish approved result")
                       : tr("Open match")}
                   </Link>
                 ) : (
@@ -931,6 +948,13 @@ export function FixtureManager({
                   >
                     {tr("Referee panel")}
                   </Link>
+                )}
+                {canAutoReview && (
+                  <MatchAutoApproval
+                    slug={slug}
+                    fixture={f}
+                    resultVersion={f.result?.version ?? 0}
+                  />
                 )}
                 <div className="fixture-icon-group">
                   {primaryIsOpen ? (

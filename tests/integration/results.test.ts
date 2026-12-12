@@ -31,6 +31,7 @@ import {
   matchResults,
   refereeIrcConnections,
   refereeMpBindings,
+  refereeMpScores,
   resultAuditEvents,
   resultGameClaims,
   resultRevisions,
@@ -84,6 +85,8 @@ import type { MatchSource } from "../../src/lib/match-model";
 import { edition } from "../fixtures/edition";
 import { bracketFixture } from "../fixtures/bracket";
 import { seedPublicDirectory } from "../fixtures/players";
+import { syntheticRefereePolicy } from "../fixtures/referee";
+import { fingerprint } from "../fixtures/referee-mp";
 import {
   syntheticApiGame,
   syntheticEvent,
@@ -1243,6 +1246,201 @@ describe.skipIf(!url)(
         .where(eq(refereeMpBindings.fixtureId, fixtureId));
       expect((await review()).refereeMpId).toBeUndefined();
       expect(fetchMatchSource).not.toHaveBeenCalled();
+    });
+    async function recordRefereeSeries() {
+      const [tb] = await db()
+        .update(mappoolEntries)
+        .set({ category: "TB", position: 1 })
+        .where(
+          and(
+            eq(mappoolEntries.poolId, poolId),
+            eq(mappoolEntries.beatmapId, 10003),
+          ),
+        )
+        .returning();
+      await db()
+        .insert(mappoolEntries)
+        .values(
+          [4, 5].map((position) => ({
+            poolId,
+            category: "NM" as const,
+            position,
+            beatmapId: 10000 + position,
+            metadata: tb.metadata,
+          })),
+        );
+      let workspace = await refereeWorkspace(referee, "test-cup", fixtureId);
+      async function live(action: Record<string, unknown>, actor = referee) {
+        workspace = (
+          await refereeCommand(actor, "test-cup", fixtureId, {
+            ...action,
+            requestKey: randomUUID(),
+            expectedRevision: workspace.session?.revision ?? 0,
+            dependencyFingerprint: workspace.dependencyFingerprint,
+          })
+        ).workspace;
+      }
+      await live(
+        {
+          action: "configure_policy",
+          expectedPolicyRevision: 0,
+          policy: syntheticRefereePolicy,
+        },
+        admin,
+      );
+      const [home, away] = workspace.teams;
+      await live({
+        action: "set_order",
+        firstBanTeamId: home.id,
+        firstPickTeamId: home.id,
+      });
+      for (const [beatmapId, winnerTeamId] of [
+        [10004, null],
+        [10001, home.id],
+        [10005, null],
+        [10002, away.id],
+        [10003, home.id],
+      ] as const) {
+        await live({
+          action: "record_selection",
+          entryId: workspace.maps.find((m) => m.beatmapId === beatmapId)!.id,
+        });
+        if (winnerTeamId)
+          await live({
+            action: "resolve_attempt",
+            pickId: workspace.projection.lastSelectionId,
+            status: "completed",
+            winnerTeamId,
+          });
+      }
+      source.games[2].mods = ["HD"];
+      vi.mocked(fetchMatchSource).mockResolvedValue(fingerprint(source));
+      return workspace;
+    }
+    it("auto-approves matching referee and MP evidence once, including a modded TB, without publishing", async () => {
+      const workspace = await recordRefereeSeries();
+      await db().insert(refereeMpBindings).values({
+        fixtureId,
+        matchId: syntheticMatchId,
+        revision: 1,
+        enabled: true,
+        dependencyFingerprint: workspace.dependencyFingerprint,
+        actorId: referee.osuId,
+      });
+      const command = {
+        ...base(await matchReview(admin, "test-cup", fixtureId)),
+        action: "auto_approve",
+      };
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, command),
+      ).rejects.toMatchObject({ status: 403 });
+      expect(fetchMatchSource).not.toHaveBeenCalled();
+      await expect(
+        resultCommand(admin, "test-cup", fixtureId, {
+          ...command,
+          requestKey: randomUUID(),
+          match: String(syntheticMatchId + 1),
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      const run = () => resultCommand(admin, "test-cup", fixtureId, command);
+      const { review, publicChanged } = await run();
+      expect(publicChanged).toBe(false);
+      expect(review.context.result).toMatchObject({
+        state: "approved",
+        currentRevision: 1,
+        publishedRevision: null,
+      });
+      expect(review.importId).toBeTruthy();
+      expect(review.current).toMatchObject({
+        approvedBy: admin.osuId,
+        importId: review.importId,
+        proposal: {
+          bans: [{ beatmapId: 10004 }, { beatmapId: 10005 }],
+          series: { homeWins: 2, awayWins: 1, complete: true },
+          sourceFingerprint: source.fingerprint,
+        },
+      });
+      expect(review.current?.proposal?.games[2].mods).toEqual(["HD"]);
+      expect(await run()).toEqual({ review, publicChanged });
+      expect(fetchMatchSource).toHaveBeenCalledExactlyOnceWith(
+        syntheticMatchId,
+      );
+      expect(await db().select().from(resultGameClaims)).toHaveLength(3);
+      expect(
+        (await db().select().from(mappools).where(eq(mappools.id, poolId)))[0]
+          .lockedAt,
+      ).not.toBeNull();
+      expect(
+        await db()
+          .select()
+          .from(resultAuditEvents)
+          .where(eq(resultAuditEvents.action, "result_approve")),
+      ).toHaveLength(1);
+      expect((await published(review)).context.result?.publishedRevision).toBe(
+        1,
+      );
+    });
+    it("rejects a changed room during lookup and conflicting saved MP game evidence", async () => {
+      const workspace = await recordRefereeSeries();
+      const view = await imported();
+      const command = { ...base(view), action: "auto_approve" };
+      const run = () => resultCommand(admin, "test-cup", fixtureId, command);
+      vi.mocked(fetchMatchSource).mockImplementationOnce(async () => {
+        await db()
+          .insert(refereeMpBindings)
+          .values({
+            fixtureId,
+            matchId: syntheticMatchId + 1,
+            revision: 1,
+            enabled: true,
+            dependencyFingerprint: workspace.dependencyFingerprint,
+            actorId: referee.osuId,
+          });
+        return source;
+      });
+      await expect(run()).rejects.toMatchObject({ status: 409 });
+      await db()
+        .update(refereeMpBindings)
+        .set({ matchId: syntheticMatchId })
+        .where(eq(refereeMpBindings.fixtureId, fixtureId));
+      const pick = workspace.projection.activeSelections.find(
+        (p) => p.kind === "pick",
+      )!;
+      await db()
+        .insert(refereeMpScores)
+        .values({
+          fixtureId,
+          pickId: pick.id,
+          attemptId: pick.attempts[0].id,
+          matchId: syntheticMatchId,
+          gameId: source.games[0].id,
+          gameHash: "a".repeat(64),
+        });
+      await expect(run()).rejects.toMatchObject({ status: 409 });
+      expect(
+        (await matchReview(admin, "test-cup", fixtureId)).context.result,
+      ).toEqual(view.context.result);
+      expect(await db().select().from(resultRevisions)).toHaveLength(0);
+    });
+    it("refuses automatic approval when individual winners differ despite a matching 2–1 series", async () => {
+      await recordRefereeSeries();
+      const [first, second] = source.games;
+      [first.scores, second.scores] = [second.scores, first.scores];
+      vi.mocked(fetchMatchSource).mockResolvedValue(fingerprint(source));
+      await expect(
+        resultCommand(admin, "test-cup", fixtureId, {
+          ...base(await matchReview(admin, "test-cup", fixtureId)),
+          action: "auto_approve",
+          match: String(syntheticMatchId),
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(fetchMatchSource).toHaveBeenCalledWith(syntheticMatchId);
+      expect(await db().select().from(resultRevisions)).toHaveLength(0);
+      expect(await db().select().from(resultGameClaims)).toHaveLength(0);
+      expect(
+        (await db().select().from(mappools).where(eq(mappools.id, poolId)))[0]
+          .lockedAt,
+      ).toBeNull();
     });
     it("scores saved referee EX declarations and blocks approval after the declaration changes", async () => {
       const ctx = await fixtureForReview(admin, "test-cup", fixtureId);

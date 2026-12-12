@@ -45,6 +45,25 @@ describe("automatic MP result plan", () => {
     expect(plan.score[0].winnerTeamId).toBe(w.teams[0].id);
     expect(plan.issues).toEqual([]);
   });
+  it("scores a TB with optional player mods while still requiring verified rosters", () => {
+    const w = prepared();
+    const tb = w.maps.find((map) => map.category === "TB")!;
+    w.projection.activeSelections[1] = {
+      ...w.projection.activeSelections[1],
+      kind: "tb",
+      teamId: null,
+      entryId: tb.id,
+      beatmapId: tb.beatmapId,
+      category: tb.category,
+    };
+    const source = mpSource(w);
+    const player = source.games[0].scores[0];
+    expect(planMpResults(w, source, [], new Set()).score).toHaveLength(1);
+    player.mods = ["HR"];
+    expect(planMpResults(w, source, [], new Set()).score).toHaveLength(1);
+    player.osuId = 9999;
+    expect(planMpResults(w, source, [], new Set()).score).toEqual([]);
+  });
   it("counts an ended game in an open lobby but rejects genuine source warnings or an active game", () => {
     const w = prepared(),
       source = mpSource(w);
