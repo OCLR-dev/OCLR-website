@@ -308,7 +308,7 @@ describe.skipIf(!url)("MP binding and atomic provisional scores", () => {
     ).toHaveLength(1);
     expect(await db().select().from(refereeReconciliations)).toHaveLength(0);
   });
-  it("reviews the deciding MP sync after its live score and referee event commit", async () => {
+  it("publishes the deciding MP sync only after its live score and referee event commit", async () => {
     // This fixture normally includes a previous, unrelated manual import.
     await db().delete(matchResults).where(eq(matchResults.fixtureId, w.fixture.id));
     await bind();
@@ -336,9 +336,10 @@ describe.skipIf(!url)("MP binding and atomic provisional scores", () => {
     expect(await db().select().from(refereeAutoReviews)).toMatchObject([
       { eventId: w.events.at(-1)!.id, matchId: final.match.id },
     ]);
+    expect(await db().select().from(matchResults)).toHaveLength(0);
     await drainRefereeAutoReviews();
     expect(await db().select().from(matchResults)).toMatchObject([
-      { state: "approved", publishedRevision: null },
+      { state: "approved", currentRevision: 1, publishedRevision: 1 },
     ]);
   });
   it("moves changed or replayed automatic results to human review and never automatically restores them", async () => {

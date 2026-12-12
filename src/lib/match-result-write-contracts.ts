@@ -35,6 +35,7 @@ const resultRequest = z.discriminatedUnion("action", [
   z.strictObject({
     ...common,
     action: z.literal("auto_approve"),
+    progressionAcknowledged: z.literal(true),
     match: z.string().trim().min(1).max(250).optional(),
   }),
   z.strictObject({
@@ -255,7 +256,7 @@ export const changeMatchResultWrite = {
   summary:
     "Review, supplement, approve, publish, update bans, withdraw or void a result",
   description:
-    "Submitting and proposing a supplemental score require record_results. A supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results and approve_results. It fetches the supplied or saved match, verifies the first result against the current referee record and approves it privately. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Publication and void require explicit acknowledgement of progression effects.",
+    "Submitting and proposing a supplemental score require record_results. A supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results, approve_results and publish_results. It verifies the first result against the official MP and current referee record, then approves it and immediately publishes it if the fixture is public. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Automatic review, publication and void require explicit acknowledgement of progression effects.",
   successDescription: "The current private match review workspace.",
   response: { readResource: "matchReview" },
   errors: {

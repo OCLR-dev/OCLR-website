@@ -30,6 +30,7 @@ import {
   matchGames,
   matchImports,
   matchResults,
+  pickemWindows,
   refereeAutoReviews,
   refereeIrcConnections,
   refereeMpBindings,
@@ -61,6 +62,7 @@ import { playerMapPerformance } from "../../src/lib/player-map-performance";
 import { readTournament } from "../../src/lib/tournament-reads";
 import { tournamentCommand } from "../../src/lib/tournaments";
 import { publicBracket } from "../../src/lib/brackets";
+import { commandPickemFixture } from "../../src/lib/pickem";
 import { fixtureCommand } from "../../src/lib/fixtures";
 import { fixtureForReview } from "../../src/lib/fixture-reads";
 import { mappoolCommand } from "../../src/lib/mappools";
@@ -334,15 +336,18 @@ describe.skipIf(!url)(
         })
       ).review;
     }
+    async function publishFixture(expectedVersion = 0) {
+      await fixtureCommand(admin, "test-cup", {
+        ...confirm,
+        action: "publish",
+        fixtureId,
+        expectedVersion,
+        published: true,
+      });
+    }
     async function published(view: MatchReview) {
       if (!view.context.fixture.publishedAt) {
-        await fixtureCommand(admin, "test-cup", {
-          ...confirm,
-          action: "publish",
-          fixtureId,
-          expectedVersion: view.context.fixture.version,
-          published: true,
-        });
+        await publishFixture(view.context.fixture.version);
         view = await matchReview(admin, "test-cup", fixtureId);
       }
       return (
@@ -1342,8 +1347,21 @@ describe.skipIf(!url)(
       expect(queued).toMatchObject([{ fixtureId, matchId: syntheticMatchId }]);
       await drainRefereeAutoReviews();
     }
-    it("retries a completed referee series until MP closes and approves once before Admin publication", async () => {
+    it("retries until MP closes, then approves and publishes the referee result exactly once", async () => {
+      const deadline = new Date(Date.now() + 3_600_000);
+      await db()
+        .update(fixtures)
+        .set({ scheduledAt: deadline })
+        .where(eq(fixtures.id, fixtureId));
+      await publishFixture();
+      await saveDiscordResultSettings(admin, "test-cup", enable);
       const workspace = await recordRefereeSeries({ bindRoom: true });
+      await commandPickemFixture("test-cup", admin, fixtureId, {
+        action: "open",
+        closesAt: deadline.toISOString(),
+        fixtureVersion: workspace.fixture.version,
+        scoreEnabled: true,
+      });
       vi.mocked(fetchMatchSource).mockResolvedValueOnce({
         ...source,
         match: { ...source.match, endTime: null },
@@ -1356,6 +1374,8 @@ describe.skipIf(!url)(
       });
       expect(pending.nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
       expect(await db().select().from(resultRevisions)).toHaveLength(0);
+      expect((await publicFixture("test-cup", fixtureId))?.result).toBeNull();
+      expect(await db().select().from(discordResultDeliveries)).toHaveLength(0);
 
       await drainDueReview();
       await drainRefereeAutoReviews();
@@ -1365,20 +1385,39 @@ describe.skipIf(!url)(
       expect(review.context.result).toMatchObject({
         state: "approved",
         currentRevision: 1,
-        publishedRevision: null,
+        publishedRevision: 1,
       });
       expect(review.current?.approvedBy).toBe(-1);
+      expect((await publicFixture("test-cup", fixtureId))?.result).toMatchObject({
+        homeWins: 2,
+        awayWins: 1,
+        mpId: syntheticMatchId,
+      });
+      expect(await approvedRatingGames("test-cup", db())).toHaveLength(3);
+      expect(await db().select().from(pickemWindows)).toMatchObject([
+        { closesAt: review.context.result?.publishedAt, version: 1 },
+      ]);
+      expect(await db().select().from(discordResultDeliveries)).toMatchObject([
+        { fixtureId, status: "pending", publishedRevision: 1 },
+      ]);
       expect(
         await db()
           .select()
           .from(resultAuditEvents)
-          .where(eq(resultAuditEvents.action, "result_approve")),
-      ).toMatchObject([{ detail: { automatic: true } }]);
-      expect((await published(review)).context.result?.publishedRevision).toBe(
-        1,
-      );
+          .where(eq(resultAuditEvents.action, "result_approve_publish")),
+      ).toMatchObject([
+        {
+          actorId: -1,
+          detail: {
+            automatic: true,
+            triggeredBy: referee.osuId,
+            refereeEventId: pending.eventId,
+          },
+        },
+      ]);
     });
-    it("uses an earlier MP import when the referee has no bound room", async () => {
+    it("uses an earlier MP import without a bound room and keeps a hidden fixture private", async () => {
+      await saveDiscordResultSettings(admin, "test-cup", enable);
       const opening = structuredClone(source);
       opening.match.endTime = null;
       opening.games = opening.games.slice(0, 1);
@@ -1391,8 +1430,14 @@ describe.skipIf(!url)(
       expect(await db().select().from(resultRevisions)).toMatchObject([
         { approvedBy: -1, proposal: { sourceFingerprint: source.fingerprint } },
       ]);
+      expect(await db().select().from(matchResults)).toMatchObject([
+        { state: "approved", publishedRevision: null, publishedAt: null },
+      ]);
+      expect(await publicFixture("test-cup", fixtureId)).toBeNull();
+      expect(await db().select().from(discordResultDeliveries)).toHaveLength(0);
     });
     it("discards a late MP response after withdrawal and processes the restored result once", async () => {
+      await publishFixture();
       let current = await recordRefereeSeries({ bindRoom: true });
       async function correct(action: "void_last" | "restore_last") {
         current = (
@@ -1419,14 +1464,30 @@ describe.skipIf(!url)(
       ]);
       expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
     });
-    it.each(["conflicting winners", "revoked assignment"])(
+    it.each([
+      "conflicting winners",
+      "revoked assignment",
+      "fixture hidden during MP lookup",
+    ])(
       "leaves a completed referee series for manual review after %s",
       async (reason) => {
-        await recordRefereeSeries({ bindRoom: true });
+        await publishFixture();
+        const workspace = await recordRefereeSeries({ bindRoom: true });
         if (reason === "revoked assignment") {
           await db()
             .delete(fixtureReferees)
             .where(eq(fixtureReferees.fixtureId, fixtureId));
+        } else if (reason === "fixture hidden during MP lookup") {
+          vi.mocked(fetchMatchSource).mockImplementationOnce(async () => {
+            await fixtureCommand(admin, "test-cup", {
+              ...confirm,
+              action: "publish",
+              fixtureId,
+              expectedVersion: workspace.fixture.version,
+              published: false,
+            });
+            return source;
+          });
         } else swapGameWinners();
         await drainDueReview();
         if (reason === "revoked assignment")
@@ -1435,14 +1496,21 @@ describe.skipIf(!url)(
         expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
         expect(await db().select().from(resultRevisions)).toHaveLength(0);
         expect(await db().select().from(resultGameClaims)).toHaveLength(0);
+        if (reason === "fixture hidden during MP lookup")
+          expect(await publicFixture("test-cup", fixtureId)).toBeNull();
       },
     );
-    it("auto-approves matching referee and MP evidence once, including a modded TB, without publishing", async () => {
+    it("publishes a matching modded TB once on an Admin auto-review with progression confirmation", async () => {
+      await publishFixture();
       await recordRefereeSeries({ bindRoom: true });
-      const command = {
+      const oldCommand = {
         ...base(await matchReview(admin, "test-cup", fixtureId)),
         action: "auto_approve",
       };
+      await expect(
+        resultCommand(admin, "test-cup", fixtureId, oldCommand),
+      ).rejects.toMatchObject({ status: 400 });
+      const command = { ...oldCommand, progressionAcknowledged: true };
       await expect(
         resultCommand(referee, "test-cup", fixtureId, command),
       ).rejects.toMatchObject({ status: 403 });
@@ -1457,11 +1525,11 @@ describe.skipIf(!url)(
       const run = () => resultCommand(admin, "test-cup", fixtureId, command);
       const { review, publicChanged } = await run();
       expect(await db().select().from(refereeAutoReviews)).toHaveLength(0);
-      expect(publicChanged).toBe(false);
+      expect(publicChanged).toBe(true);
       expect(review.context.result).toMatchObject({
         state: "approved",
         currentRevision: 1,
-        publishedRevision: null,
+        publishedRevision: 1,
       });
       expect(review.importId).toBeTruthy();
       expect(review.current).toMatchObject({
@@ -1474,7 +1542,7 @@ describe.skipIf(!url)(
         },
       });
       expect(review.current?.proposal?.games[2].mods).toEqual(["HD"]);
-      expect(await run()).toEqual({ review, publicChanged });
+      expect(await run()).toEqual({ review, publicChanged: false });
       expect(fetchMatchSource).toHaveBeenCalledExactlyOnceWith(
         syntheticMatchId,
       );
@@ -1487,16 +1555,23 @@ describe.skipIf(!url)(
         await db()
           .select()
           .from(resultAuditEvents)
-          .where(eq(resultAuditEvents.action, "result_approve")),
+          .where(eq(resultAuditEvents.action, "result_approve_publish")),
       ).toHaveLength(1);
-      expect((await published(review)).context.result?.publishedRevision).toBe(
-        1,
-      );
+      expect((await publicFixture("test-cup", fixtureId))?.result).toMatchObject({
+        revision: 1,
+        homeWins: 2,
+        awayWins: 1,
+      });
     });
     it("rejects a changed room during lookup and conflicting saved MP game evidence", async () => {
+      await publishFixture();
       const workspace = await recordRefereeSeries();
       const view = await imported();
-      const command = { ...base(view), action: "auto_approve" };
+      const command = {
+        ...base(view),
+        action: "auto_approve",
+        progressionAcknowledged: true,
+      };
       const run = () => resultCommand(admin, "test-cup", fixtureId, command);
       vi.mocked(fetchMatchSource).mockImplementationOnce(async () => {
         await db()
@@ -1536,12 +1611,14 @@ describe.skipIf(!url)(
       expect(await db().select().from(resultRevisions)).toHaveLength(0);
     });
     it("refuses automatic approval when individual winners differ despite a matching 2–1 series", async () => {
+      await publishFixture();
       await recordRefereeSeries();
       swapGameWinners();
       await expect(
         resultCommand(admin, "test-cup", fixtureId, {
           ...base(await matchReview(admin, "test-cup", fixtureId)),
           action: "auto_approve",
+          progressionAcknowledged: true,
           match: String(syntheticMatchId),
         }),
       ).rejects.toMatchObject({ status: 409 });

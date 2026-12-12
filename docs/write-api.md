@@ -86,6 +86,14 @@ result commands return the existing private review workspace and check retries
 by request key and payload. Exhibition submissions can omit `rulesConfirmed`
 and use recorded MP scores. Formal submissions require that confirmation.
 
+The Admin `auto_approve` command verifies a first result against the closed MP
+room and the referee record. It now requires `progressionAcknowledged: true`
+and both approval and publication permissions. A successful check publishes
+the result immediately for a published fixture. Results on private fixtures
+stay approved and private. The server also runs this review after a referee
+records the deciding game. That job uses a saved completion event and grants
+no additional browser permissions.
+
 Referee events, MP bindings and saved evidence reconciliation return their
 private workspace together with a receipt or binding. MP status reads through
 the same POST without provider work. Sync stores provisional scores, and

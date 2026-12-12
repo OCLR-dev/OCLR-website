@@ -20,6 +20,8 @@ import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { isDeepStrictEqual } from "node:util";
 import type { User } from "./auth/sessions";
 import { assertCapability } from "./auth/staff";
+import { notifyLiveSnapshot, scheduleLiveChannel } from "./live-snapshot";
+import { scheduleRankingRefresh } from "./ranking-refresh";
 import { scoringRulesSchema } from "./competition-model";
 import { fixtureForReview, type FixtureReviewContext } from "./fixture-reads";
 import { HttpError } from "./http-error";
@@ -603,13 +605,14 @@ export async function approveQueuedRefereeResult(
   if (!saved) return;
   const { job, actor, slug, revision } = saved;
   await fixtureForReview(actor, slug, job.fixtureId);
-  await executeResultCommand(
+  const publicChanged = await executeResultCommand(
     actor,
     slug,
     job.fixtureId,
     {
       action: "auto_approve",
       confirmed: true,
+      progressionAcknowledged: true,
       requestKey: eventId,
       match: String(job.matchId),
       expectedVersion: job.resultVersion,
@@ -617,6 +620,12 @@ export async function approveQueuedRefereeResult(
     },
     { eventId, attempts, revision, room: job.fromBinding ? job.matchId : null },
   );
+  // This worker runs outside a Next.js request. Notify readers only after
+  // the transaction has committed, without calling request-scoped APIs.
+  if (publicChanged) {
+    await notifyLiveSnapshot(scheduleLiveChannel(slug));
+    scheduleRankingRefresh(queueMicrotask);
+  }
 }
 
 export async function resultCommand(
@@ -662,10 +671,13 @@ async function executeResultCommand(
         ? "publish_results"
         : "approve_results";
   await assertCapability(actor, capability, slug);
-  if (command.action === "approve_publish")
+  const requiresPublishGrant =
+    command.action === "approve_publish" ||
+    (command.action === "auto_approve" && !trigger);
+  if (requiresPublishGrant)
     await assertCapability(actor, "publish_results", slug);
   const hash = resultRequestHash(command);
-  const discordChanged = [
+  let publicationChanged = [
     "approve_publish",
     "publish",
     "unpublish",
@@ -687,7 +699,7 @@ async function executeResultCommand(
       return false;
     autoReview = await fetchAutoReview(review, command, trigger);
   }
-  let publicChanged = discordChanged;
+  let publishedBansChanged = false;
   try {
     await db().transaction(async (tx) => {
       let c = command;
@@ -704,7 +716,7 @@ async function executeResultCommand(
         .for("update");
       const context = await fixtureForReview(actor, slug, fixtureId, tx);
       await assertCapability(actor, capability, slug, tx);
-      if (c.action === "approve_publish")
+      if (requiresPublishGrant)
         await assertCapability(actor, "publish_results", slug, tx);
       if (trigger) {
         // Consume the exact lease in the approval transaction. A correction,
@@ -745,11 +757,6 @@ async function executeResultCommand(
           409,
           "Fixture or result changed. Refresh and review the authoritative state.",
         );
-      const queueNextMatches =
-        (c.action === "publish" || c.action === "approve_publish") &&
-        context.round?.stage === "knockout"
-          ? await prepareNextMatchNotices(tx, slug)
-          : undefined;
       const before = { ...state };
       let detail: Record<string, unknown> = {};
       if (c.action === "auto_approve") {
@@ -776,9 +783,19 @@ async function executeResultCommand(
           dependencyFingerprint: autoReview.record.dependencyFingerprint,
           refereeGames: autoReview.record.games,
         };
-        // Reuse the normal verification, game claims, pool lock and approval audit.
-        c = { ...c, action: "approve", revision: state.currentRevision };
+        // Decide under the fixture lock. A private fixture stays private.
+        publicationChanged = Boolean(context.fixture.publishedAt);
+        c = {
+          ...c,
+          action: publicationChanged ? "approve_publish" : "approve",
+          revision: state.currentRevision,
+        };
       }
+      const queueNextMatches =
+        (c.action === "publish" || c.action === "approve_publish") &&
+        context.round?.stage === "knockout"
+          ? await prepareNextMatchNotices(tx, slug)
+          : undefined;
       if (
         c.action === "submit" ||
         c.action === "submit_referee" ||
@@ -1208,7 +1225,7 @@ async function executeResultCommand(
           .update(matchResults)
           .set({ version: state.version + 1 })
           .where(eq(matchResults.fixtureId, fixtureId));
-        if (state.publishedRevision === c.revision) publicChanged = true;
+        publishedBansChanged = state.publishedRevision === c.revision;
         detail = {
           revision: c.revision,
           beforeBans: previousBans ?? [],
@@ -1281,7 +1298,7 @@ async function executeResultCommand(
           .delete(refereeAutoReviews)
           .where(eq(refereeAutoReviews.fixtureId, fixtureId));
       await queueNextMatches?.();
-      if (discordChanged) {
+      if (publicationChanged) {
         await queueDiscordResult(
           tx,
           slug,
@@ -1316,5 +1333,5 @@ async function executeResultCommand(
       );
     throw error;
   }
-  return publicChanged;
+  return publicationChanged || publishedBansChanged;
 }

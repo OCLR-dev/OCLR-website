@@ -1037,7 +1037,7 @@ export function RefereePanel({
         !data.round.exhibition && (
           <p className="small muted">
             {tr(
-              "Close the MP room after play. The system checks the saved match against the referee record and approves matching results. Discrepancies need manual review.",
+              "Close the MP room after play. If the MP and referee records pass review, the system immediately publishes the result for public fixtures. Discrepancies need manual review.",
             )}
           </p>
         )}
