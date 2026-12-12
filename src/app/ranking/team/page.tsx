@@ -46,6 +46,7 @@ async function TeamRanking() {
     statPositions: {} as TeamRankCardData["statPositions"],
   }));
   for (const { key } of columns) {
+    if (key === "placement") continue;
     const positions = statRankPositions(
       cards,
       (card) => card.rank,

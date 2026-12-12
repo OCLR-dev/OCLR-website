@@ -38,6 +38,7 @@ const season = {
   teams,
   matches: [match],
   games: [game],
+  placements: new Map(),
 };
 
 describe("team leaderboard", () => {
