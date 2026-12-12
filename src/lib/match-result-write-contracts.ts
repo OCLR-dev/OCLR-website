@@ -125,6 +125,7 @@ const matchPreview = z.object({
       id: z.uuid(),
       name: z.string(),
       captainId: z.number(),
+      avatarKey: nullableId.optional(),
       members: z.array(identity),
       unpublished: z.boolean().optional(),
     }),

@@ -1,8 +1,26 @@
-import { useLayoutEffect, useRef } from "react";
-import type { StandoutBand } from "@/lib/match-standouts-model";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useAppTranslations } from "@/i18n/shared";
+import { RATING_COLORS, ratingColors } from "@/lib/rating-colors";
+import { gradeGradient, gradeInk } from "@/lib/grade-colors";
+import { getModInfo } from "@/lib/mod-colors";
+import { fixedDecimal } from "@/lib/decimal-format";
+import {
+  standoutMetrics,
+  type MatchStandout,
+  type StandoutBand,
+  type StandoutGrade,
+  type StandoutMetric,
+  type StandoutPlacement,
+} from "@/lib/match-standouts-model";
+import {
+  formatStandoutMetric,
+  standoutMetricLabels,
+} from "@/lib/match-standouts-presentation";
+import type { SeriesPerformance } from "@/lib/season-series-model";
+import { GaugeRing } from "./player-performance-summary";
 import styles from "./match-standouts.module.css";
 
-export function StandoutTally({
+function StandoutTally({
   label,
   entries,
 }: {
@@ -54,7 +72,7 @@ const bandCenters: Record<StandoutBand, number> = {
 };
 
 /** Center on the selected segment, then clamp the label to its metric's edges. */
-export function BandLabel({
+function BandLabel({
   band,
   children,
 }: {
@@ -92,7 +110,7 @@ export function BandLabel({
   );
 }
 
-export function CardNumber({
+function CardNumber({
   value,
   smallThousands = false,
 }: {
@@ -107,5 +125,171 @@ export function CardNumber({
       {integer}
       {suffix && <span className={styles.decimal}>{suffix}</span>}
     </>
+  );
+}
+
+const colors = {
+  excellent: RATING_COLORS.blue,
+  good: RATING_COLORS.green,
+  okay: RATING_COLORS.yellow,
+  poor: RATING_COLORS.red,
+} as const;
+
+// Low to high: bottom third, middle third, next sixth, top sixth.
+const barBands = ["poor", "okay", "good", "excellent"] as const;
+
+export function StandoutPerformance({
+  mra,
+  mraMax,
+  tallies,
+  metrics,
+  placementFor,
+  fallbackLabel,
+}: {
+  mra: number;
+  mraMax: number;
+  tallies: Pick<SeriesPerformance, "grades" | "mods">;
+  metrics: MatchStandout["metrics"];
+  placementFor: (
+    metric: StandoutMetric,
+  ) => StandoutPlacement | null | undefined;
+  fallbackLabel?: string;
+}) {
+  const tr = useAppTranslations();
+  const mraLabel = tr("standout_mra");
+  const mraScale = fixedDecimal(mraMax);
+  const labels = standoutMetricLabels(tr);
+  const bands: Record<StandoutBand, string> = {
+    excellent: tr("EXCELLENT"),
+    good: tr("GOOD"),
+    okay: tr("OKAY"),
+    poor: tr("POOR"),
+  };
+  return (
+    <div className={styles.performance}>
+      <div className={styles.rating}>
+        <StandoutTally
+          label={tr("Grade")}
+          entries={tallies.grades.map(({ grade, count }) => ({
+            label: grade,
+            count,
+            bg: gradeGradient(grade as StandoutGrade),
+            color: gradeInk(grade as StandoutGrade),
+            flow: true,
+          }))}
+        />
+        <div className={styles.gauge}>
+          <div className={styles.ringScale}>
+            <GaugeRing
+              value={mra}
+              min={0}
+              max={mraMax}
+              colors={ratingColors}
+              label={mraLabel}
+              ariaScale={`/ ${mraScale}`}
+              hideValue
+            />
+          </div>
+          <div className={styles.gaugeNumber} aria-hidden="true">
+            <span>
+              <CardNumber
+                value={Number.isFinite(mra) ? fixedDecimal(mra) : "—"}
+              />
+            </span>
+          </div>
+          <span className={styles.gaugeLabel}>{mraLabel}</span>
+        </div>
+        <StandoutTally
+          label={tr("standout_mods")}
+          entries={tallies.mods
+            .filter(({ count }) => count > 0)
+            .slice(0, 5)
+            .map(({ mod, count }) => ({
+              label: mod,
+              count,
+              ...getModInfo(mod),
+            }))}
+        />
+      </div>
+      <dl className={styles.metrics}>
+        {standoutMetrics.map((metric) => {
+          const value = metrics[metric];
+          const placement = placementFor(metric);
+          const band = placement?.band;
+          const palette = band ? colors[band] : null;
+          const percentile = placement
+            ? Number((placement.position * 100).toFixed(1))
+            : null;
+          const positionLabel = placement
+            ? `${tr("Mappool percentile")}: ${percentile}% · ${bands[placement.band]}`
+            : undefined;
+          return (
+            <div
+              key={metric}
+              className={styles.metric}
+              data-band={band}
+              style={
+                palette && placement
+                  ? ({
+                      "--stat-from": palette[0],
+                      "--stat-to": palette[1],
+                      "--stat-position": `${placement.position * 100}%`,
+                    } as CSSProperties)
+                  : undefined
+              }
+            >
+              <dt>{labels[metric]}</dt>
+              <dd
+                className={styles.value}
+                title={
+                  metric === "score" && value !== null
+                    ? Math.round(value).toLocaleString(tr.locale)
+                    : undefined
+                }
+              >
+                <CardNumber
+                  value={formatStandoutMetric(value, metric, tr.locale)}
+                  smallThousands={metric === "combo"}
+                />
+              </dd>
+              <dd className={styles.distribution}>
+                <div
+                  className={styles.track}
+                  role={placement ? "meter" : undefined}
+                  aria-label={
+                    placement
+                      ? `${labels[metric]} · ${tr("Mappool percentile")}`
+                      : undefined
+                  }
+                  aria-valuemin={placement ? 0 : undefined}
+                  aria-valuemax={placement ? 100 : undefined}
+                  aria-valuenow={percentile ?? undefined}
+                  aria-valuetext={positionLabel}
+                  aria-hidden={placement ? undefined : true}
+                  title={positionLabel}
+                >
+                  {barBands.map((segment) => (
+                    <span
+                      key={segment}
+                      className={styles.segment}
+                      data-active={segment === band ? "true" : undefined}
+                      aria-hidden="true"
+                    />
+                  ))}
+                  {placement && (
+                    <span className={styles.marker} aria-hidden="true" />
+                  )}
+                </div>
+              </dd>
+              <BandLabel band={band}>
+                {band
+                  ? bands[band]
+                  : (fallbackLabel ?? tr("Unranked / unavailable"))}
+              </BandLabel>
+            </div>
+          );
+        })}
+      </dl>
+    </div>
   );
 }

@@ -41,6 +41,8 @@ import { ZonedDateInput } from "./zoned-date-input";
 import { MatchAutoApproval } from "./match-auto-approval";
 import { ConfirmMutation } from "./confirm-mutation";
 import { RefreshAt } from "./refresh-at";
+import { FixtureFilterChip, FixtureRoundToggle } from "./fixture-controls";
+import controls from "./fixture-controls.module.css";
 import "./fixture-manager.css";
 type Fixture = FixtureWorkspace["fixtures"][number];
 type QuickFilter = "all" | "no_ref" | "review" | "scheduled" | "ended";
@@ -1067,7 +1069,7 @@ export function FixtureManager({
           {tr(notice)}
         </p>
       )}
-      <div className="fixture-toolbar-card">
+      <div className={`fixture-toolbar-card ${controls.filterCard}`}>
         <div className="fixture-toolbar" aria-busy={navigating}>
           <WorkspaceTabs
             appearance="line"
@@ -1108,8 +1110,8 @@ export function FixtureManager({
           )}
         </div>
         {view !== "bracket" && data.fixtures.length > 0 && (
-          <div className="fixture-filter-bar">
-            <label className="fixture-search">
+          <div className={`fixture-filter-bar ${controls.quickBar}`}>
+            <label className={`fixture-search ${controls.searchBox}`}>
               <span className="sr-only">{tr("Search fixtures")}</span>
               <input
                 type="search"
@@ -1121,85 +1123,64 @@ export function FixtureManager({
             </label>
             {view === "schedule" && populatedRounds.length > 1 && (
               <div
-                className="fixture-chip-group"
+                className={controls.quickChips}
                 role="group"
                 aria-label={tr("Round")}
               >
-                <button
-                  type="button"
-                  className="secondary fixture-chip"
-                  aria-pressed={scheduleRound === ""}
+                <FixtureFilterChip
+                  label={tr("All rounds")}
+                  pressed={scheduleRound === ""}
                   onClick={() => setScheduleRound("")}
-                >
-                  {tr("All rounds")}
-                </button>
+                />
                 {populatedRounds.map((r) => (
-                  <button
+                  <FixtureFilterChip
                     key={r.id}
-                    type="button"
-                    className="secondary fixture-chip"
-                    aria-pressed={scheduleRound === r.id}
+                    label={r.name}
+                    count={r.count}
+                    pressed={scheduleRound === r.id}
                     onClick={() => setScheduleRound(r.id)}
-                  >
-                    <span>{r.name}</span>
-                    <span className="fixture-chip-count">{r.count}</span>
-                  </button>
+                  />
                 ))}
               </div>
             )}
             <div
-              className="fixture-chip-group"
+              className={controls.quickChips}
               role="group"
               aria-label={tr("Fixture status")}
             >
-              <button
-                type="button"
-                className="secondary fixture-chip"
-                aria-pressed={quickFilter === "all"}
+              <FixtureFilterChip
+                label={tr("All statuses")}
+                pressed={quickFilter === "all"}
                 onClick={() => setQuickFilter("all")}
-              >
-                {tr("All statuses")}
-              </button>
+              />
               {viewManagement && unassignedCount > 0 && (
-                <button
-                  type="button"
-                  className="secondary fixture-chip is-warn"
-                  aria-pressed={quickFilter === "no_ref"}
+                <FixtureFilterChip
+                  label={tr("Needs referee")}
+                  count={unassignedCount}
+                  tone="warn"
+                  pressed={quickFilter === "no_ref"}
                   onClick={() => setQuickFilter("no_ref")}
-                >
-                  <span>{tr("Needs referee")}</span>
-                  <span className="fixture-chip-count">{unassignedCount}</span>
-                </button>
+                />
               )}
               {pendingReviewCount > 0 && (
-                <button
-                  type="button"
-                  className="secondary fixture-chip is-warn"
-                  aria-pressed={quickFilter === "review"}
+                <FixtureFilterChip
+                  label={tr("Pending review")}
+                  count={pendingReviewCount}
+                  tone="warn"
+                  pressed={quickFilter === "review"}
                   onClick={() => setQuickFilter("review")}
-                >
-                  <span>{tr("Pending review")}</span>
-                  <span className="fixture-chip-count">
-                    {pendingReviewCount}
-                  </span>
-                </button>
+                />
               )}
-              <button
-                type="button"
-                className="secondary fixture-chip"
-                aria-pressed={quickFilter === "scheduled"}
+              <FixtureFilterChip
+                label={tr("Scheduled")}
+                pressed={quickFilter === "scheduled"}
                 onClick={() => setQuickFilter("scheduled")}
-              >
-                {tr("Scheduled")}
-              </button>
-              <button
-                type="button"
-                className="secondary fixture-chip"
-                aria-pressed={quickFilter === "ended"}
+              />
+              <FixtureFilterChip
+                label={tr("Ended")}
+                pressed={quickFilter === "ended"}
                 onClick={() => setQuickFilter("ended")}
-              >
-                {tr("Ended")}
-              </button>
+              />
             </div>
           </div>
         )}
@@ -1233,7 +1214,7 @@ export function FixtureManager({
           ) : scheduleRoundGroups.length === 1 ? (
             cards(scheduleRoundGroups[0].fixtures)
           ) : (
-            <div className="fixture-round-groups">
+            <div className={controls.roundGroups}>
               {scheduleRoundGroups.map((group) => {
                 const collapsed = Boolean(collapsedRounds[group.id]);
                 const endedCount = group.fixtures.filter(
@@ -1246,36 +1227,29 @@ export function FixtureManager({
                     f.status !== "cancelled",
                 ).length;
                 return (
-                  <section key={group.id} className="fixture-round-section">
-                    <div className="fixture-round-head">
-                      <button
-                        type="button"
-                        className="fixture-round-toggle"
-                        aria-expanded={!collapsed}
-                        onClick={() =>
+                  <section
+                    key={group.id}
+                    className={`fixture-round-section ${controls.roundSection}`}
+                  >
+                    <div className={`fixture-round-head ${controls.roundHead}`}>
+                      <FixtureRoundToggle
+                        name={group.name}
+                        count={group.fixtures.length}
+                        collapsed={collapsed}
+                        onToggle={() =>
                           setCollapsedRounds((current) => ({
                             ...current,
                             [group.id]: !current[group.id],
                           }))
                         }
                       >
-                        <span
-                          className="fixture-round-chevron"
-                          aria-hidden="true"
-                        >
-                          {collapsed ? "▸" : "▾"}
-                        </span>
-                        <span>{group.name}</span>
-                        <span className="fixture-round-count">
-                          {group.fixtures.length}
-                        </span>
                         {viewManagement && missingRefs > 0 && (
                           <span className="fixture-meta-pill" data-tone="warn">
                             {tr("Needs referee")} · {missingRefs}
                           </span>
                         )}
-                      </button>
-                      <span className="muted small fixture-round-progress">
+                      </FixtureRoundToggle>
+                      <span className={`muted small ${controls.roundProgress}`}>
                         {endedCount} / {group.fixtures.length} {tr("Ended")}
                       </span>
                     </div>
@@ -1304,13 +1278,16 @@ export function FixtureManager({
               </select>
             </label>
             {filteredGroups.length ? (
-              <div className="fixture-round-groups">
+              <div className={controls.roundGroups}>
                 {filteredGroups.map((group) => (
-                  <section key={group.id} className="fixture-round-section">
-                    <div className="fixture-round-head">
+                  <section
+                    key={group.id}
+                    className={`fixture-round-section ${controls.roundSection}`}
+                  >
+                    <div className={`fixture-round-head ${controls.roundHead}`}>
                       <h2 className="fixture-group-heading">
                         <span>{group.name}</span>
-                        <span className="fixture-round-count">
+                        <span className={controls.roundCount}>
                           {group.fixtures.length}
                         </span>
                       </h2>

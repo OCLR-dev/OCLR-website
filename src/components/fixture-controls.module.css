@@ -1,0 +1,141 @@
+.filterCard {
+  border: 1px solid var(--site-border);
+  border-radius: 0.875rem;
+  background: var(--site-surface);
+  box-shadow: 0 4px 16px -12px var(--site-soft-shadow);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.quickBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  border-top: 1px solid var(--site-border);
+  background: var(--site-raised);
+  min-width: 0;
+}
+
+.searchBox {
+  flex: 1 1 11.5rem;
+  min-width: 0;
+}
+
+.searchBox input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0.65rem;
+  border-radius: 0.5rem;
+  font-size: var(--text-label);
+  background: var(--site-surface);
+}
+
+.quickChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.quickChips .quickChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.95rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: none;
+  box-shadow: none;
+}
+
+.quickChips .quickChip:hover {
+  border-color: var(--site-control-border);
+  color: var(--site-foreground);
+  background: var(--site-surface);
+}
+
+.quickChips .quickChip[aria-pressed="true"] {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent);
+  font-weight: 700;
+}
+
+.chipCount {
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.roundGroups {
+  display: grid;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+.roundSection {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.roundHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.roundHead .roundToggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--site-foreground);
+  font-size: var(--text-body);
+  font-weight: 750;
+  transform: none;
+  box-shadow: none;
+}
+
+.roundHead .roundToggle:hover {
+  background: var(--site-tint);
+  color: var(--site-accent);
+}
+
+.roundChevron {
+  font-size: 0.75rem;
+  color: var(--site-muted);
+}
+
+.roundCount {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.roundProgress {
+  font-variant-numeric: tabular-nums;
+}

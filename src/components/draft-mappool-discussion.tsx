@@ -32,6 +32,7 @@ import {
   type SlotBackupPopoverAction,
 } from "./comment-bid-preview";
 import { DiscussionDrawer, Stamp, request } from "./mappool-discussion-panel";
+import { useBeatmapIdClipboard } from "./use-copy-feedback";
 import styles from "./mappool-workbench.module.css";
 
 type Pool = MappoolWorkspace["pools"][number];
@@ -252,7 +253,7 @@ export function DraftMappoolDiscussion({
     kind: "ok" | "error";
     text: string;
   } | null>(null);
-  const [copiedBackupBid, setCopiedBackupBid] = useState<number | null>(null);
+  const { copiedId: copiedBackupBid, copyId } = useBeatmapIdClipboard();
 
   const closePreview = useCallback(() => {
     lookupGeneration.current++;
@@ -952,23 +953,7 @@ export function DraftMappoolDiscussion({
                           title={tr("Copy beatmap ID: {id}", {
                             id: item.beatmapId,
                           })}
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(
-                                String(item.beatmapId),
-                              );
-                              setCopiedBackupBid(item.beatmapId);
-                              window.setTimeout(
-                                () =>
-                                  setCopiedBackupBid((cur) =>
-                                    cur === item.beatmapId ? null : cur,
-                                  ),
-                                1100,
-                              );
-                            } catch {
-                              // Clipboard unavailable
-                            }
-                          }}
+                          onClick={() => void copyId(item.beatmapId)}
                         >
                           {copiedBackupBid === item.beatmapId
                             ? tr("Copied")

@@ -14,6 +14,7 @@ describe("shared mappool row column-width rules (#2161)", () => {
   const workbenchCss = readSource(
     "src/components/mappool-workbench.module.css",
   );
+  const trayCss = readSource("src/components/mappool-comment-tray.module.css");
   const editorTsx = readSource("src/components/mappool-editor.tsx");
   const orderTsx = readSource("src/components/mappool-order.tsx");
   const workbenchTsx = readSource("src/components/mappool-workbench.tsx");
@@ -52,8 +53,8 @@ describe("shared mappool row column-width rules (#2161)", () => {
     for (const css of [editorCss, workbenchCss]) {
       expect(css).toContain("container: mappool-row-main / inline-size;");
       expect(css).toContain("@container mappool-row-main (max-width: 460px)");
-      expect(css).toContain("-webkit-line-clamp: 2;");
-      expect(css).toContain("overflow-wrap: anywhere;");
     }
+    expect(trayCss).toContain("-webkit-line-clamp: 2;");
+    expect(trayCss).toContain("overflow-wrap: anywhere;");
   });
 });

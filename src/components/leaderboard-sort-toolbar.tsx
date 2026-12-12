@@ -1,16 +1,144 @@
 import {
   Fragment,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useAppTranslations } from "@/i18n/shared";
+import {
+  LeaderboardViewControl,
+  type useLeaderboardView,
+} from "./leaderboard-view";
+import type { LeaderboardSort } from "./use-leaderboard-list";
 import { fitSortRows } from "@/lib/leaderboard-sort";
 import styles from "./player-leaderboard-cards.module.css";
 
-export function LeaderboardSortToolbar<
-  T extends { key: string; label: string; trophy?: string },
->({
+type Column = { key: string; label: string; trophy?: string };
+
+export function LeaderboardSortToolbar<T extends Column>({
+  columns,
+  label,
+  display,
+  activeSort,
+  toggleSort,
+  renderIcon,
+}: {
+  columns: T[];
+  label: string;
+  display: Omit<ReturnType<typeof useLeaderboardView>, "boardRef">;
+  activeSort: LeaderboardSort<T["key"]>;
+  toggleSort: (key: T["key"]) => void;
+  renderIcon?: (column: T) => ReactNode;
+}) {
+  const tr = useAppTranslations();
+  const sortDescriptionId = useId();
+  return (
+    <>
+      <span id={sortDescriptionId} className="sr-only" role="status">
+        {activeSort.dir === "asc"
+          ? tr("Sorted ascending")
+          : tr("Sorted descending")}
+      </span>
+      {!display.hasHeadingControls && (
+        <div className={styles.viewToolbar}>
+          <LeaderboardViewControl
+            view={display.view}
+            setView={display.setView}
+            className={styles.viewControl}
+          />
+        </div>
+      )}
+      {display.view === "cards" && (
+        <SortRows columns={columns} label={label}>
+          {(column) => {
+            const active = activeSort.key === column.key;
+            return (
+              <button
+                type="button"
+                className={styles.sortButton}
+                data-active={active || undefined}
+                aria-pressed={active}
+                aria-describedby={active ? sortDescriptionId : undefined}
+                onClick={() => toggleSort(column.key)}
+              >
+                <span
+                  className={styles.arrow}
+                  data-active={
+                    (active && activeSort.dir === "asc") || undefined
+                  }
+                  aria-hidden="true"
+                >
+                  ▲
+                </span>
+                <span className={styles.label}>
+                  {renderIcon?.(column)}
+                  {column.label}
+                </span>
+                <span
+                  className={styles.arrow}
+                  data-active={
+                    (active && activeSort.dir === "desc") || undefined
+                  }
+                  aria-hidden="true"
+                >
+                  ▼
+                </span>
+              </button>
+            );
+          }}
+        </SortRows>
+      )}
+    </>
+  );
+}
+
+export function LeaderboardSortHeader<Key extends string>({
+  column,
+  activeSort,
+  toggleSort,
+  align,
+  nameColumn,
+  showInactiveArrow,
+  icon,
+}: {
+  column: { key: Key; label: string };
+  activeSort: LeaderboardSort<Key>;
+  toggleSort: (key: Key) => void;
+  align?: string;
+  nameColumn?: boolean;
+  showInactiveArrow?: boolean;
+  icon?: ReactNode;
+}) {
+  const active = activeSort.key === column.key;
+  const ascending = activeSort.dir === "asc";
+  return (
+    <th
+      scope="col"
+      data-column={column.key}
+      data-align={align}
+      className={nameColumn ? styles.playerCell : undefined}
+      aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}
+    >
+      <button
+        type="button"
+        className={styles.tableSort}
+        onClick={() => toggleSort(column.key)}
+      >
+        {icon}
+        <span>{column.key === "uid" ? "UID" : column.label}</span>
+        {(active || showInactiveArrow) && (
+          <span className={styles.tableArrow} aria-hidden="true">
+            {active ? (ascending ? "▲" : "▼") : "↕"}
+          </span>
+        )}
+      </button>
+    </th>
+  );
+}
+
+function SortRows<T extends Column>({
   columns,
   label,
   children,

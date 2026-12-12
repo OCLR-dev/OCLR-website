@@ -33,20 +33,17 @@ import {
 } from "./discord-result-secret";
 import {
   deliverDiscordWebhook,
+  discordDeliveryUpdate,
+  type DiscordDeliveryOutcome,
   type WebhookFetch,
-  type WebhookOutcome,
 } from "./discord-webhook-delivery";
 import { compareMappoolSlots, slotLabel } from "./mappool-model";
 import { publicCompetition } from "./public-competition";
 
 type Delivery = typeof deliveries.$inferSelect;
 type Reader = Pick<ReturnType<typeof db>, "select" | "selectDistinct">;
-type Outcome =
-  | Exclude<WebhookOutcome, { status: "sent" }>
-  | { status: "sent" }
-  | { status: "cancelled"; failure: Delivery["failure"] };
 type MessagePlan =
-  | Outcome
+  | DiscordDeliveryOutcome
   | {
       status: "post";
       url: string;
@@ -307,7 +304,7 @@ export async function drainDiscordMappools(send: WebhookFetch = discordFetch) {
       failure: "unavailable" as const,
       delay: 30_000,
     }));
-    const outcome: Outcome =
+    const outcome: DiscordDeliveryOutcome =
       plan.status === "post"
         ? await deliverDiscordWebhook(plan.url, plan.message, null, send)
         : plan;
@@ -332,23 +329,9 @@ export async function drainDiscordMappools(send: WebhookFetch = discordFetch) {
         .where(claimKey(job));
       continue;
     }
-    const status =
-      outcome.status === "retry"
-        ? job.attempts < 8
-          ? "pending"
-          : "attention"
-        : outcome.status;
     await db()
       .update(deliveries)
-      .set({
-        status,
-        failure: outcome.status === "sent" ? null : outcome.failure,
-        updatedAt: now,
-        nextAttemptAt:
-          outcome.status === "retry"
-            ? new Date(now.getTime() + outcome.delay)
-            : now,
-      })
+      .set(discordDeliveryUpdate(outcome, job.attempts, now))
       .where(claimKey(job));
   }
 }

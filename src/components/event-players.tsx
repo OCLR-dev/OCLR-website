@@ -1,4 +1,5 @@
 "use client";
+import { downloadBlob } from "@/lib/browser-download";
 import { useAppTranslations } from "@/i18n/shared";
 import { useSlideOverMotion } from "./use-slide-over-motion";
 import type { EventPlayer } from "@/lib/event-preview";
@@ -206,15 +207,7 @@ export function EventPlayers({
     const file = new Blob([directoryPlayersCsv(directoryPlayers)], {
       type: "text/csv;charset=utf-8",
     });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `oclr-${edition}-players.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    // Let the browser read the URL before releasing it.
-    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    downloadBlob(file, `oclr-${edition}-players.csv`);
   }
 
   function toggleSort(asc: string, desc: string, preferDesc = true) {

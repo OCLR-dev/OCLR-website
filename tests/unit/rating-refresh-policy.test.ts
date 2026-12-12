@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  nextTaipeiDay,
   planRatingRefresh,
   ratingRefreshDay,
 } from "../../src/lib/rating-refresh-policy";
@@ -125,6 +126,10 @@ it("checks archived ratings on the seventh day and confirmed misses on the thirt
 });
 
 it("uses the Taipei date at midnight", () => {
-  expect(ratingRefreshDay(new Date("2026-12-10T15:59:59Z"))).toBe("2026-12-10");
-  expect(ratingRefreshDay(new Date("2026-12-10T16:00:00Z"))).toBe("2026-12-11");
+  const before = new Date("2026-12-10T15:59:59.999Z");
+  const midnight = new Date("2026-12-10T16:00:00Z");
+  expect(ratingRefreshDay(before)).toBe("2026-12-10");
+  expect(ratingRefreshDay(midnight)).toBe("2026-12-11");
+  expect(nextTaipeiDay(before)).toEqual(midnight);
+  expect(nextTaipeiDay(midnight)).toEqual(new Date("2026-12-11T16:00:00Z"));
 });

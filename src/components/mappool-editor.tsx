@@ -60,7 +60,7 @@ import { MappoolReplays } from "./mappool-replays";
 import { MappoolReplayViewer } from "./mappool-replay-viewer";
 import { MappoolSuggester } from "./mappool-suggester";
 import { MappoolActionIcon } from "./mappool-action-icon";
-import { Avatar } from "./avatar";
+import { MappoolCommentTray } from "./mappool-comment-tray";
 import {
   DraftMappoolDiscussion,
   type DiscussionTab,
@@ -71,6 +71,7 @@ import {
   type SlotDiscussionAccess,
 } from "./draft-mappool-discussion";
 import showcaseStyles from "./mappool-showcase-access.module.css";
+import "./mappool-mod-palette.css";
 import "./mappool-row-layout.css";
 import "./mappool-editor.css";
 type Pool = MappoolWorkspace["pools"][number];
@@ -2346,106 +2347,23 @@ function MappoolEditorContent({
                             ? tr("No slot comments yet.")
                             : tr("No map comments yet.");
                       return (
-                        <div
-                          className="mappool-tray-section"
-                          data-comment-scope={scope}
-                        >
-                          <div className="mappool-tray-section-head">
-                            <button
-                              type="button"
-                              className={`secondary ${isSlot ? "mappool-slot-comment-button" : "mappool-draft-comment-button"} mappool-tray-more`}
-                              aria-expanded={expanded}
-                              aria-controls={
-                                expanded ? discussionId : undefined
-                              }
-                              onClick={(event) => {
-                                if (expanded) closeDiscussion();
-                                else
-                                  openDiscussion(
-                                    modCategory,
-                                    position,
-                                    scope,
-                                    event.currentTarget,
-                                  );
-                              }}
-                            >
-                              {label}
-                              <span aria-hidden="true">{" ›"}</span>
-                            </button>
-                            {writable && (
-                              <button
-                                type="button"
-                                className="secondary mappool-tray-plus"
-                                aria-label={addLabel}
-                                title={addLabel}
-                                onClick={(event) =>
-                                  openDiscussion(
-                                    modCategory,
-                                    position,
-                                    scope,
-                                    event.currentTarget,
-                                    { focusComposer: true },
-                                  )
-                                }
-                              >
-                                <span aria-hidden="true">{"＋"}</span>
-                              </button>
-                            )}
-                          </div>
-                          <div className="mappool-tray-comments">
-                            {recent.length > 0 ? (
-                              recent.map((comment) => (
-                                <button
-                                  key={comment.id}
-                                  type="button"
-                                  className="secondary mappool-tray-comment-card"
-                                  title={`${comment.authorName}: ${comment.body}`}
-                                  onClick={(event) =>
-                                    openDiscussion(
-                                      modCategory,
-                                      position,
-                                      scope,
-                                      event.currentTarget,
-                                    )
-                                  }
-                                >
-                                  <span className="mappool-tray-avatar">
-                                    <Avatar
-                                      osuId={comment.authorId}
-                                      username={comment.authorName}
-                                    />
-                                  </span>
-                                  <span className="mappool-tray-body">
-                                    <span className="mappool-tray-author">
-                                      {comment.authorName}
-                                    </span>
-                                    <span className="mappool-tray-text">
-                                      {comment.body}
-                                    </span>
-                                  </span>
-                                </button>
-                              ))
-                            ) : (
-                              <button
-                                type="button"
-                                className="secondary mappool-tray-empty"
-                                onClick={(event) =>
-                                  openDiscussion(
-                                    modCategory,
-                                    position,
-                                    scope,
-                                    event.currentTarget,
-                                    {
-                                      focusComposer: count === 0,
-                                    },
-                                  )
-                                }
-                              >
-                                {emptyLabel}
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                        <MappoolCommentTray
+                          scope={scope}
+                          discussionId={discussionId}
+                          selected={expanded}
+                          count={count}
+                          recent={recent}
+                          writable={writable}
+                          label={label}
+                          addLabel={addLabel}
+                          emptyLabel={emptyLabel}
+                          onClose={closeDiscussion}
+                          onOpen={(trigger, focusComposer) =>
+                            openDiscussion(modCategory, position, scope, trigger, {
+                              focusComposer,
+                            })
+                          }
+                        />
                       );
                     }
 

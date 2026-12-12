@@ -15,6 +15,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { downloadBlob } from "@/lib/browser-download";
 import { useAppTranslations } from "@/i18n/shared";
 import type { PracticeWorkspace } from "@/lib/player-workspace";
 import { practiceWrite } from "@/lib/player-workspace-contracts";
@@ -1565,12 +1566,7 @@ export function PlayerPractice({
       const file = new Blob([new Uint8Array(zipped)], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      const url = URL.createObjectURL(file);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `oclr-${slug}-${mode}-practice.xlsx`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(file, `oclr-${slug}-${mode}-practice.xlsx`, 1000);
     } catch {
       setExportFailed(true);
     }

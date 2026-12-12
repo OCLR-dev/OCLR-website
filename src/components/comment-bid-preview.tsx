@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { parseCommentBidRefs } from "@/lib/comment-bid-refs";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@/lib/mappool-model";
 import { beatmapCoverSources } from "@/lib/beatmap-artwork";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
+import { useBeatmapIdClipboard } from "./use-copy-feedback";
 import styles from "./mappool-workbench.module.css";
 
 export type BidPreviewContext =
@@ -114,11 +115,11 @@ export function BidPreviewPopover({
   const tr = useAppTranslations();
   const popoverRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [copiedBid, setCopiedBid] = useState<number | null>(null);
+  const { copiedId, copyId } = useBeatmapIdClipboard(1200);
 
   const beatmapId =
     state?.status === "ready" ? state.data.beatmapId : state?.beatmapId;
-  const copied = copiedBid !== null && copiedBid === beatmapId;
+  const copied = copiedId === beatmapId;
 
   useLayoutEffect(() => {
     if (!anchor || !state) return;
@@ -176,19 +177,6 @@ export function BidPreviewPopover({
   }, [anchor, onClose, state]);
 
   if (!anchor || !state || !beatmapId) return null;
-
-  async function copyBid(id: number) {
-    try {
-      await navigator.clipboard.writeText(String(id));
-      setCopiedBid(id);
-      window.setTimeout(
-        () => setCopiedBid((current) => (current === id ? null : current)),
-        1200,
-      );
-    } catch {
-      // Clipboard unavailable in restricted contexts
-    }
-  }
 
   const rawCover =
     state.status === "ready"
@@ -252,7 +240,7 @@ export function BidPreviewPopover({
             <button
               type="button"
               className="secondary"
-              onClick={() => void copyBid(beatmapId)}
+              onClick={() => void copyId(beatmapId)}
             >
               {copied ? tr("Copied") : tr("Copy BID")}
             </button>
@@ -520,7 +508,7 @@ export function BidPreviewPopover({
               <button
                 type="button"
                 className="secondary"
-                onClick={() => void copyBid(beatmapId)}
+                onClick={() => void copyId(beatmapId)}
               >
                 {copied ? tr("Copied") : tr("Copy BID")}
               </button>

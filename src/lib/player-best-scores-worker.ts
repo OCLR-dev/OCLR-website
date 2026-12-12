@@ -10,20 +10,13 @@ import {
   publicPlayerIds,
 } from "./public-player-ids";
 import { fetchPlayerBestScores } from "./player-best-scores-provider";
+import { nextTaipeiDay } from "./rating-refresh-policy";
 import { derivePlayerPp } from "./player-best-scores-model";
 
 type Reader = Pick<ReturnType<typeof db>, "select">;
 
 const REQUEST_INTERVAL_MS = 1000;
 const FAILURE_RETRY_MS = 5 * 60_000;
-
-function nextTaipeiDay(now: Date) {
-  const day = 24 * 60 * 60_000;
-  const taipeiOffset = 8 * 60 * 60_000;
-  return new Date(
-    (Math.floor((now.getTime() + taipeiOffset) / day) + 1) * day - taipeiOffset,
-  );
-}
 
 async function pendingPlayerIds(reader: Reader) {
   const ids = await publicPlayerIds();

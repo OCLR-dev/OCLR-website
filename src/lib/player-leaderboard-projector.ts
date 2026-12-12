@@ -8,6 +8,7 @@ import type {
 import { classifyPlayer } from "./player-class";
 import { minimumCountedScore } from "./player-map-performance-model";
 import { calculateMraV4, type MraV4Game, type MraV4Player } from "./mra-v4";
+import { midrankIndices } from "./yumu-rating";
 import { HttpError } from "./http-error";
 
 type Accumulator = {
@@ -33,26 +34,6 @@ const COMPETITOR_ROLES: ReadonlySet<string> = new Set(["player", "captain"]);
 function seasonNumber(slug: string) {
   const match = /(\d+)$/.exec(slug);
   return match ? Number(match[1]) : 0;
-}
-
-function indices<T>(
-  rows: T[],
-  compare: (a: T, b: T) => number,
-  set: (row: T, index: number) => void,
-) {
-  if (rows.length < 2) return;
-  const sorted = [...rows].sort(compare);
-  for (let start = 0; start < sorted.length;) {
-    let end = start;
-    while (
-      end + 1 < sorted.length &&
-      compare(sorted[start], sorted[end + 1]) === 0
-    )
-      end++;
-    const index = (start + end) / 2 / (sorted.length - 1);
-    for (let i = start; i <= end; i++) set(sorted[i], index);
-    start = end + 1;
-  }
 }
 
 /**
@@ -295,18 +276,18 @@ export async function projectPlayerLeaderboard(
       });
     }
   }
-  indices(
+  midrankIndices(
     ranked,
     (a, b) => b.rating.era - a.rating.era,
     (entry, index) => (entry.eraIndex = index),
   );
-  indices(
+  midrankIndices(
     ranked,
     (a, b) => b.rating.dra - a.rating.dra,
     (entry, index) => (entry.draIndex = index),
   );
   const rwsRanked = ranked.filter((entry) => entry.row.rws !== null);
-  indices(
+  midrankIndices(
     rwsRanked,
     (a, b) =>
       (b.row.rws ?? 0) - (a.row.rws ?? 0) || b.rating.dra - a.rating.dra,

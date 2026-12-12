@@ -35,7 +35,7 @@ import { MappoolActionIcon } from "./mappool-action-icon";
 import { CandidateHistory } from "./candidate-history";
 import { ConfirmMutation } from "./confirm-mutation";
 import { CandidateSkillsets } from "./candidate-skillsets";
-import { Avatar } from "./avatar";
+import { MappoolCommentTray } from "./mappool-comment-tray";
 import { BeatmapCover } from "./beatmap-cover";
 import { useBeatmapIdCopyFeedback } from "./use-copy-feedback";
 import { BeatmapActions } from "./beatmap-actions";
@@ -45,6 +45,7 @@ import {
   type BidPreviewState,
 } from "./comment-bid-preview";
 import { DiscussionDrawer, request, Stamp } from "./mappool-discussion-panel";
+import "./mappool-mod-palette.css";
 import "./mappool-row-layout.css";
 import styles from "./mappool-workbench.module.css";
 
@@ -1493,78 +1494,25 @@ export function SelectionWorkbench({
                           </footer>
                         </div>
 
-                        <div className={styles.cardTray}>
-                          <div className={styles.trayComments}>
-                            {recent.length > 0 ? (
-                              recent.map((comment) => (
-                                <button
-                                  key={comment.id}
-                                  type="button"
-                                  className={`secondary ${styles.trayCommentCard}`}
-                                  title={`${comment.authorName}: ${comment.body}`}
-                                  onClick={() => openCandidateDiscussion(c.id)}
-                                >
-                                  <span className={styles.trayCommentAvatar}>
-                                    <Avatar
-                                      osuId={comment.authorId}
-                                      username={comment.authorName}
-                                    />
-                                  </span>
-                                  <span className={styles.trayCommentBody}>
-                                    <span className={styles.trayCommentAuthor}>
-                                      {comment.authorName}
-                                    </span>
-                                    <span className={styles.trayCommentText}>
-                                      {comment.body}
-                                    </span>
-                                  </span>
-                                </button>
-                              ))
-                            ) : (
-                              <button
-                                type="button"
-                                className={`secondary ${styles.trayEmptyBtn}`}
-                                onClick={() =>
-                                  openCandidateDiscussion(c.id, {
-                                    focusComposer: c.commentCount === 0,
-                                  })
-                                }
-                              >
-                                {c.commentCount > 0
-                                  ? tr("Show comments")
-                                  : tr("No comments yet.")}
-                              </button>
-                            )}
-                          </div>
-                          <div className={styles.trayFoot}>
-                            <button
-                              type="button"
-                              className={`secondary ${styles.trayMoreBtn}`}
-                              aria-pressed={isSelected}
-                              onClick={() => openCandidateDiscussion(c.id)}
-                            >
-                              {tr("Comments ({count})", {
-                                count: c.commentCount,
-                              })}
-                              <span aria-hidden="true">{" ›"}</span>
-                            </button>
-                            {writable && (
-                              <button
-                                type="button"
-                                className={`secondary ${styles.trayPlusBtn}`}
-                                aria-label={tr("Add comment")}
-                                title={tr("Add comment")}
-                                onClick={() =>
-                                  openCandidateDiscussion(c.id, {
-                                    focusComposer: true,
-                                  })
-                                }
-                              >
-                                <span aria-hidden="true">{"＋"}</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                        <MappoolCommentTray
+                          scope="candidate"
+                          selected={isSelected}
+                          count={c.commentCount}
+                          recent={recent}
+                          writable={writable}
+                          label={tr("Comments ({count})", {
+                            count: c.commentCount,
+                          })}
+                          addLabel={tr("Add comment")}
+                          emptyLabel={
+                            c.commentCount > 0
+                              ? tr("Show comments")
+                              : tr("No comments yet.")
+                          }
+                          onOpen={(_, focusComposer) =>
+                            openCandidateDiscussion(c.id, { focusComposer })
+                          }
+                        />
                       </article>
                     </li>
                   );

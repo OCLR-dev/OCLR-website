@@ -1,10 +1,16 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { LeaderboardSortToolbar } from "./leaderboard-sort-toolbar";
-import { LeaderboardViewControl, useLeaderboardView } from "./leaderboard-view";
-import { useLeaderboardList, type LeaderboardSort } from "./use-leaderboard-list";
+import {
+  LeaderboardSortHeader,
+  LeaderboardSortToolbar,
+} from "./leaderboard-sort-toolbar";
+import { useLeaderboardView } from "./leaderboard-view";
+import {
+  useLeaderboardList,
+  type LeaderboardSort,
+} from "./use-leaderboard-list";
 import {
   BeatmapRankCard,
   beatmapRankPoolLabel,
@@ -158,10 +164,16 @@ export function BeatmapLeaderboardCards({
   ariaLabel?: string;
 }) {
   const tr = useAppTranslations();
-  const { boardRef, hasHeadingControls, view, setView } = useLeaderboardView();
-  const { activeSort, visibleCount, hasMore, sentinelRef, loadMore, toggleSort } =
-    useLeaderboardList(defaultSort, maps.length, view);
-  const sortDescriptionId = useId();
+  const { boardRef, ...display } = useLeaderboardView();
+  const {
+    activeSort,
+    visibleCount,
+    hasMore,
+    sentinelRef,
+    loadMore,
+    toggleSort,
+  } = useLeaderboardList(defaultSort, maps.length, display.view);
+  const label = ariaLabel ?? tr("Beatmap leaderboard");
 
   const columns: BeatmapLeaderboardColumn[] = providedColumns ?? [
     { key: "title", label: tr("Beatmap") },
@@ -193,69 +205,24 @@ export function BeatmapLeaderboardCards({
 
   return (
     <div ref={boardRef} className={styles.board}>
-      <span id={sortDescriptionId} className="sr-only" role="status">
-        {activeSort.dir === "asc"
-          ? tr("Sorted ascending")
-          : tr("Sorted descending")}
-      </span>
-      {!hasHeadingControls && (
-        <div className={styles.viewToolbar}>
-          <LeaderboardViewControl
-            view={view}
-            setView={setView}
-            className={styles.viewControl}
-          />
+      <LeaderboardSortToolbar
+        columns={columns}
+        label={label}
+        display={display}
+        activeSort={activeSort}
+        toggleSort={toggleSort}
+      />
+      {display.view === "cards" ? (
+        <div className={styles.list}>
+          {shown.map(({ map }) => (
+            <BeatmapRankCard key={map.beatmapId} map={map} />
+          ))}
         </div>
-      )}
-      {view === "cards" ? (
-        <>
-          <LeaderboardSortToolbar
-            columns={columns}
-            label={ariaLabel ?? tr("Beatmap leaderboard")}
-          >
-            {(column) => {
-              const active = activeSort.key === column.key;
-              const ascending = active && activeSort.dir === "asc";
-              const descending = active && activeSort.dir === "desc";
-              return (
-                <button
-                  type="button"
-                  className={styles.sortButton}
-                  data-active={active || undefined}
-                  aria-pressed={active}
-                  aria-describedby={active ? sortDescriptionId : undefined}
-                  onClick={() => toggleSort(column.key)}
-                >
-                  <span
-                    className={styles.arrow}
-                    data-active={ascending || undefined}
-                    aria-hidden="true"
-                  >
-                    ▲
-                  </span>
-                  <span className={styles.label}>{column.label}</span>
-                  <span
-                    className={styles.arrow}
-                    data-active={descending || undefined}
-                    aria-hidden="true"
-                  >
-                    ▼
-                  </span>
-                </button>
-              );
-            }}
-          </LeaderboardSortToolbar>
-          <div className={styles.list}>
-            {shown.map(({ map }) => (
-              <BeatmapRankCard key={map.beatmapId} map={map} />
-            ))}
-          </div>
-        </>
       ) : (
         <div className={`table-scroll ${styles.tableScroll}`}>
           <table
             className={`${styles.table} ${compactStyles.table}`}
-            aria-label={ariaLabel ?? tr("Beatmap leaderboard")}
+            aria-label={label}
           >
             <colgroup>
               <col className={styles.rankColumn} />
@@ -265,52 +232,19 @@ export function BeatmapLeaderboardCards({
             </colgroup>
             <thead>
               <tr>
-                <th
-                  scope="col"
-                  className={styles.rankCell}
-                  data-align="center"
-                >
+                <th scope="col" className={styles.rankCell} data-align="center">
                   #
                 </th>
-                {tableColumns.map((column) => {
-                  const active = activeSort.key === column.key;
-                  return (
-                    <th
-                      key={column.key}
-                      scope="col"
-                      data-column={column.key}
-                      data-align={
-                        column.key === "title" ? undefined : "center"
-                      }
-                      className={
-                        column.key === "title" ? styles.playerCell : undefined
-                      }
-                      aria-sort={
-                        active
-                          ? activeSort.dir === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : undefined
-                      }
-                    >
-                      <button
-                        type="button"
-                        className={styles.tableSort}
-                        onClick={() => toggleSort(column.key)}
-                      >
-                        <span>{column.label}</span>
-                        {active && (
-                          <span
-                            className={styles.tableArrow}
-                            aria-hidden="true"
-                          >
-                            {activeSort.dir === "asc" ? "▲" : "▼"}
-                          </span>
-                        )}
-                      </button>
-                    </th>
-                  );
-                })}
+                {tableColumns.map((column) => (
+                  <LeaderboardSortHeader
+                    key={column.key}
+                    column={column}
+                    activeSort={activeSort}
+                    toggleSort={toggleSort}
+                    align={column.key === "title" ? undefined : "center"}
+                    nameColumn={column.key === "title"}
+                  />
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -409,11 +343,7 @@ export function BeatmapLeaderboardCards({
       )}
       {hasMore ? (
         <div ref={sentinelRef} className={styles.loadMore}>
-          <button
-            type="button"
-            className="secondary"
-            onClick={loadMore}
-          >
+          <button type="button" className="secondary" onClick={loadMore}>
             {tr("Load more")}
           </button>
         </div>

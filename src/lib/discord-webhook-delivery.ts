@@ -7,6 +7,31 @@ export type WebhookOutcome =
   | { status: "sent"; messageId: string }
   | { status: "attention"; failure: Failure }
   | { status: "retry"; failure: Failure; delay: number };
+
+export type DiscordDeliveryOutcome =
+  | Exclude<WebhookOutcome, { status: "sent" }>
+  | { status: "sent" }
+  | { status: "cancelled"; failure: Failure | null };
+
+export function discordDeliveryUpdate(
+  outcome: DiscordDeliveryOutcome,
+  attempts: number,
+  now: Date,
+) {
+  return {
+    status:
+      outcome.status === "retry"
+        ? attempts < 8
+          ? "pending"
+          : "attention"
+        : outcome.status,
+    failure: outcome.status === "sent" ? null : outcome.failure,
+    updatedAt: now,
+    nextAttemptAt:
+      outcome.status === "retry" ? new Date(now.getTime() + outcome.delay) : now,
+  } as const;
+}
+
 type WebhookResponse = {
   ok: boolean;
   status: number;

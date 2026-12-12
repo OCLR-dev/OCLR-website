@@ -1,0 +1,162 @@
+/* Category colors for admin pool slots, selection candidates and the draft drawer. */
+.mappool-workbench,
+.mappool-selection-workbench,
+.mappool-draft-discussion {
+  --mp-un-bg: rgba(100, 116, 139, 0.11);
+  --mp-un-bd: rgba(100, 116, 139, 0.36);
+  --mp-un-fg: #475569;
+  --mp-un-pill: #5b6676;
+  --mp-tile-un-bg: #eef0f4;
+  --mp-tile-un-bd: #d5d9e2;
+
+  --mp-nm-bg: rgba(94, 100, 112, 0.11);
+  --mp-nm-bd: rgba(94, 100, 112, 0.42);
+  --mp-nm-fg: #454b57;
+  --mp-nm-pill: #5e6470;
+  --mp-tile-nm-bg: #eef0f4;
+  --mp-tile-nm-bd: #d5d9e2;
+
+  --mp-hd-bg: rgba(196, 143, 0, 0.12);
+  --mp-hd-bd: rgba(168, 120, 0, 0.45);
+  --mp-hd-fg: #7a5500;
+  --mp-hd-pill: #936900;
+  --mp-tile-hd-bg: #fbf2d4;
+  --mp-tile-hd-bd: #e5ce83;
+
+  --mp-hr-bg: rgba(200, 30, 34, 0.1);
+  --mp-hr-bd: rgba(176, 23, 26, 0.4);
+  --mp-hr-fg: #991114;
+  --mp-hr-pill: #b0171a;
+  --mp-tile-hr-bg: #fae4e5;
+  --mp-tile-hr-bd: #e7b5b7;
+
+  --mp-dt-bg: rgba(99, 59, 184, 0.1);
+  --mp-dt-bd: rgba(89, 53, 168, 0.4);
+  --mp-dt-fg: #47258f;
+  --mp-dt-pill: #5935a8;
+  --mp-tile-dt-bg: #ede7f8;
+  --mp-tile-dt-bd: #cbbbe9;
+
+  --mp-fm-bg: rgba(22, 104, 176, 0.1);
+  --mp-fm-bd: rgba(19, 93, 158, 0.4);
+  --mp-fm-fg: #0e4c85;
+  --mp-fm-pill: #135d9e;
+  --mp-tile-fm-bg: #e6eff8;
+  --mp-tile-fm-bd: #bad2ea;
+
+  --mp-tb-bg: rgba(52, 115, 31, 0.11);
+  --mp-tb-bd: rgba(46, 102, 27, 0.4);
+  --mp-tb-fg: #245214;
+  --mp-tb-pill: #2e661b;
+  --mp-tile-tb-bg: #e6f2e3;
+  --mp-tile-tb-bd: #b7d7b0;
+}
+
+html:is([data-theme="dark"], [data-appearance="retro-arcade"])
+  :is(
+    .mappool-workbench,
+    .mappool-selection-workbench,
+    .mappool-draft-discussion
+  ) {
+  --mp-un-bg: rgba(148, 163, 184, 0.18);
+  --mp-un-bd: rgba(148, 163, 184, 0.42);
+  --mp-un-fg: #cbd5e1;
+  --mp-un-pill: #5b6676;
+  --mp-tile-un-bg: #23283d;
+  --mp-tile-un-bd: #39405c;
+
+  --mp-nm-bg: rgba(148, 163, 184, 0.2);
+  --mp-nm-bd: rgba(148, 163, 184, 0.48);
+  --mp-nm-fg: #d3d8e2;
+  --mp-nm-pill: #5e6470;
+  --mp-tile-nm-bg: #23283d;
+  --mp-tile-nm-bd: #39405c;
+
+  --mp-hd-bg: rgba(229, 180, 41, 0.2);
+  --mp-hd-bd: rgba(242, 200, 75, 0.48);
+  --mp-hd-fg: #f9d976;
+  --mp-hd-pill: #936900;
+  --mp-tile-hd-bg: #38301e;
+  --mp-tile-hd-bd: #6b5626;
+
+  --mp-hr-bg: rgba(240, 86, 90, 0.2);
+  --mp-hr-bd: rgba(255, 138, 141, 0.46);
+  --mp-hr-fg: #ffb0b2;
+  --mp-hr-pill: #b0171a;
+  --mp-tile-hr-bg: #3b2029;
+  --mp-tile-hr-bd: #73313f;
+
+  --mp-dt-bg: rgba(148, 116, 232, 0.22);
+  --mp-dt-bd: rgba(180, 155, 248, 0.48);
+  --mp-dt-fg: #d4c2ff;
+  --mp-dt-pill: #5935a8;
+  --mp-tile-dt-bg: #2b2248;
+  --mp-tile-dt-bd: #503e85;
+
+  --mp-fm-bg: rgba(77, 163, 240, 0.2);
+  --mp-fm-bd: rgba(115, 184, 248, 0.46);
+  --mp-fm-fg: #9ed0ff;
+  --mp-fm-pill: #135d9e;
+  --mp-tile-fm-bg: #1c2d45;
+  --mp-tile-fm-bd: #2e527e;
+
+  --mp-tb-bg: rgba(93, 184, 68, 0.2);
+  --mp-tb-bd: rgba(128, 212, 104, 0.46);
+  --mp-tb-fg: #a8e695;
+  --mp-tb-pill: #2e661b;
+  --mp-tile-tb-bg: #1e3326;
+  --mp-tile-tb-bd: #376444;
+}
+
+@media (forced-colors: active) {
+  .mappool-workbench,
+  .mappool-selection-workbench,
+  .mappool-draft-discussion {
+    --mp-nm-bg: Canvas;
+    --mp-nm-bd: Highlight;
+    --mp-nm-fg: CanvasText;
+    --mp-nm-pill: Highlight;
+    --mp-tile-nm-bg: Canvas;
+    --mp-tile-nm-bd: CanvasText;
+    --mp-hd-bg: Canvas;
+    --mp-hd-bd: Highlight;
+    --mp-hd-fg: CanvasText;
+    --mp-hd-pill: Highlight;
+    --mp-tile-hd-bg: Canvas;
+    --mp-tile-hd-bd: CanvasText;
+    --mp-hr-bg: Canvas;
+    --mp-hr-bd: Highlight;
+    --mp-hr-fg: CanvasText;
+    --mp-hr-pill: Highlight;
+    --mp-tile-hr-bg: Canvas;
+    --mp-tile-hr-bd: CanvasText;
+    --mp-dt-bg: Canvas;
+    --mp-dt-bd: Highlight;
+    --mp-dt-fg: CanvasText;
+    --mp-dt-pill: Highlight;
+    --mp-tile-dt-bg: Canvas;
+    --mp-tile-dt-bd: CanvasText;
+    --mp-fm-bg: Canvas;
+    --mp-fm-bd: Highlight;
+    --mp-fm-fg: CanvasText;
+    --mp-fm-pill: Highlight;
+    --mp-tile-fm-bg: Canvas;
+    --mp-tile-fm-bd: CanvasText;
+    --mp-tb-bg: Canvas;
+    --mp-tb-bd: Highlight;
+    --mp-tb-fg: CanvasText;
+    --mp-tb-pill: Highlight;
+    --mp-tile-tb-bg: Canvas;
+    --mp-tile-tb-bd: CanvasText;
+  }
+
+  .mappool-selection-workbench,
+  .mappool-draft-discussion {
+    --mp-un-bg: Canvas;
+    --mp-un-bd: Highlight;
+    --mp-un-fg: CanvasText;
+    --mp-un-pill: Highlight;
+    --mp-tile-un-bg: Canvas;
+    --mp-tile-un-bd: CanvasText;
+  }
+}
