@@ -78,7 +78,7 @@ const DIFFICULTY_MODS = new Set(["HD", "HR", "DT", "NC", "EZ", "FL"]);
 export const MRA_V4_MIN_ACCURACY = 0.001;
 export const MRA_V4_MIN_COMBO = 10;
 
-function accuracy(value: number | null) {
+export function normalizedAccuracy(value: number | null) {
   if (value === null || !Number.isFinite(value) || value < 0) return null;
   // Older imported rows occasionally store percentages instead of fractions.
   const normalized = value > 1 && value <= 100 ? value / 100 : value;
@@ -151,7 +151,7 @@ export function countsForMraV4(
     const raw = score.rawTotal ?? score.total;
     return Number.isFinite(raw) && raw >= minimumCountedScore;
   }
-  const acc = accuracy(score.accuracy);
+  const acc = normalizedAccuracy(score.accuracy);
   const value = combo(score.combo);
   return (
     acc !== null &&
@@ -195,7 +195,7 @@ function prepare(game: MraV4Game, power?: MraV4ModPower): PreparedGame | null {
       if (!Number.isFinite(total) || total < 0) return [];
       return [{ score, expected: total, accuracy: 0, combo: 0, mods }];
     }
-    const acc = accuracy(score.accuracy)!;
+    const acc = normalizedAccuracy(score.accuracy)!;
     const value = combo(score.combo)!;
     const normalizedCombo = Math.min(value, game.maxCombo);
     const base =
@@ -254,7 +254,34 @@ function rate(
       rows.set(row.score.userId, value);
     }
   }
-  if (!rows.size) return new Map();
+  return rateRawScores(rows);
+}
+
+/** Each side contributes one sample, regardless of how many players scored.
+ * Use the actual mean score, never a mean of player ratings or a second
+ * combo/accuracy projection of the team's averages. */
+export function teamRawRatings(game: MraV4Game) {
+  const prepared = prepare(game);
+  const ratings = new Map<string, number>();
+  if (!prepared) return ratings;
+  for (const id of game.teamIds) {
+    const side = prepared.scores.filter(({ score }) => score.teamId === id);
+    if (!side.length) continue;
+    const sum = side.reduce((total, { score, mods }) => {
+      const scale = mods.has("EZ")
+        ? (positiveMultiplier(game.ezScoreMultiplier) ?? 1.5) /
+          (positiveMultiplier(game.storedEzMultiplier) ?? 1)
+        : 1;
+      return total + score.total * scale;
+    }, 0);
+    ratings.set(id, sum / side.length / prepared.guidance);
+  }
+  return ratings;
+}
+
+export function rateRawScores<Id>(rows: ReadonlyMap<Id, { rras: number[] }>) {
+  const rated = new Map<Id, Omit<MraV4Player, "powers" | "userId"> & { userId: Id }>();
+  if (!rows.size) return rated;
   const count = rows.size;
   const entries = [...rows].map(([userId, value]) => {
     const tra = value.rras.reduce((sum, rra) => sum + rra, 0);
@@ -278,7 +305,6 @@ function rate(
   const minSra = Math.min(...scaled.map((row) => row.sra));
   const miu = 2 / (1 + Math.exp(0.5 - 0.25 * count)) - 1;
   const denominator = 1 - minSra * miu;
-  const rated = new Map<number, Omit<MraV4Player, "powers">>();
   for (const row of scaled) {
     const era =
       denominator > 0

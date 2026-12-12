@@ -282,6 +282,7 @@ export function Header({
       label: tr("Ranking"),
       children: [
         { href: "/ranking/performance", label: tr("Performance") },
+        { href: "/ranking/team", label: tr("Teams") },
         { href: "/ranking/beatmap", label: tr("Beatmap") },
         { href: "/ranking/career", label: tr("Career") },
         { href: "/ranking/dominance", label: tr("Dominance graph") },

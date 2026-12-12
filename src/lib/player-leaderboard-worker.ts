@@ -19,6 +19,7 @@ import {
   leaderboardRow,
   PLAYER_LEADERBOARD_PROJECTOR,
 } from "./player-leaderboard-cache";
+import { projectTeamLeaderboard } from "./team-leaderboard";
 import { projectCareerLeaderboard } from "./player-career";
 import { projectBeatmapLeaderboard } from "./beatmap-leaderboard";
 import {
@@ -28,6 +29,7 @@ import {
 import {
   beatmapRankingSnapshot,
   careerRankingSnapshot,
+  teamRankingSnapshot,
 } from "./ranking-snapshot-model";
 
 type RankingReader = Parameters<typeof rankingSnapshotSources>[0];
@@ -40,6 +42,7 @@ async function rankingWork(
   const hashes = await rankingSnapshotSources(reader, sourceHash);
   return {
     hashes,
+    team: rebuild || !(await hasRankingSnapshot(reader, "team", hashes.team)),
     career:
       rebuild || !(await hasRankingSnapshot(reader, "career", hashes.career)),
     beatmap:
@@ -66,9 +69,10 @@ export async function refreshPlayerLeaderboard(apply = false, rebuild = false) {
         (await rankingWork(db(), source.sourceHash, false));
       return {
         status:
-          ready && work && !work.career && !work.beatmap
+          ready && work && !work.career && !work.beatmap && !work.team
             ? "current"
             : "pending",
+        team: work && !work.team ? "current" : "pending",
         career: work && !work.career ? "current" : "pending",
         beatmap: work && !work.beatmap ? "current" : "pending",
         created: false,
@@ -92,12 +96,13 @@ export async function refreshPlayerLeaderboard(apply = false, rebuild = false) {
     const existing = await matchingLeaderboard(tx, sourceHash);
     const work = await rankingWork(tx, sourceHash, rebuild);
     const refreshPerformance = !existing || rebuild;
-    if (!refreshPerformance && !work.career && !work.beatmap)
+    if (!refreshPerformance && !work.career && !work.beatmap && !work.team)
       return {
         status: "current",
         created: false,
         editions: source.editions,
         players: existing.players,
+        team: "current",
         career: "current",
         beatmap: "current",
       };
@@ -107,7 +112,7 @@ export async function refreshPlayerLeaderboard(apply = false, rebuild = false) {
       const hashes = await rankingSnapshotSources(db(), sourceHash);
       if (!isDeepStrictEqual(hashes, work.hashes)) return null;
       const editions = (await readTournaments(true)).map((row) => row.edition);
-      // Reuse each public statistics read across the three projections. Read serially
+      // Reuse each public statistics read across the projections. Read serially
       // because these services use nested transactions on the same connection.
       const statistics = new Map<
         string,
@@ -139,7 +144,10 @@ export async function refreshPlayerLeaderboard(apply = false, rebuild = false) {
       const beatmap = work.beatmap
         ? await projectBeatmapLeaderboard(editions, readStatistics)
         : null;
-      return { performance, career, beatmap };
+      const team = work.team
+        ? await projectTeamLeaderboard(editions, readStatistics)
+        : null;
+      return { performance, career, beatmap, team };
     });
     // Cover art is optional. Only the worker may request missing official metadata,
     // and the read-only database snapshot has already been released.
@@ -165,8 +173,14 @@ export async function refreshPlayerLeaderboard(apply = false, rebuild = false) {
     )
       return { status: "superseded", created: false };
 
-    const { performance, career, beatmap } = calculated;
+    const { performance, career, beatmap, team } = calculated;
     if (performance) await savePerformance(tx, current.sourceHash, performance);
+    if (team)
+      await tx.insert(rankingSnapshots).values({
+        kind: "team",
+        sourceHash: work.hashes.team,
+        result: teamRankingSnapshot.parse(team),
+      });
     if (career)
       await tx.insert(rankingSnapshots).values({
         kind: "career",
@@ -184,6 +198,7 @@ export async function refreshPlayerLeaderboard(apply = false, rebuild = false) {
       created: true,
       editions: current.editions,
       players: performance?.players.length ?? existing!.players,
+      team: team ? "updated" : "current",
       career: career ? "updated" : "current",
       beatmap: beatmap ? "updated" : "current",
     };

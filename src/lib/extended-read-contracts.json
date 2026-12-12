@@ -355,6 +355,11 @@
       ],
       "additionalProperties": false
     },
+    "Read118b3f027283": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
     "Read120e18be4ad4": {
       "type": "object",
       "properties": {
@@ -6277,11 +6282,7 @@
           "parentId": {
             "anyOf": [
               { "type": "null", "x-oclr-undefined": true },
-              {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              }
+              { "$ref": "#/$defs/Read118b3f027283" }
             ]
           }
         },
@@ -11278,6 +11279,144 @@
         "skippedMaps",
         "calculatedAt",
         "art"
+      ],
+      "additionalProperties": false
+    },
+    "teamLeaderboard": {
+      "type": "object",
+      "properties": {
+        "editions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "unavailableEditions": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "slug": { "type": "string" },
+              "season": { "type": "string" },
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "avatarKey": {
+                "anyOf": [
+                  { "$ref": "#/$defs/Read118b3f027283" },
+                  { "type": "null" }
+                ]
+              },
+              "captainId": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "osuId": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "username": { "type": "string" },
+                    "tier": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "avatarUrl": {
+                      "anyOf": [{ "type": "string" }, { "type": "null" }]
+                    }
+                  },
+                  "required": ["osuId", "username", "tier", "avatarUrl"],
+                  "additionalProperties": false
+                }
+              },
+              "mra": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+              "wins": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "losses": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "appearances": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "winRate": {
+                "anyOf": [{ "type": "number" }, { "type": "null" }]
+              },
+              "mapsWon": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "mapsLost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "mapWinRate": {
+                "anyOf": [{ "type": "number" }, { "type": "null" }]
+              },
+              "averageAccuracy": {
+                "anyOf": [{ "type": "number" }, { "type": "null" }]
+              },
+              "averageCombo": {
+                "anyOf": [{ "type": "number" }, { "type": "null" }]
+              },
+              "coverUrl": {
+                "anyOf": [{ "type": "string" }, { "type": "null" }]
+              }
+            },
+            "required": [
+              "slug",
+              "season",
+              "id",
+              "name",
+              "avatarKey",
+              "captainId",
+              "members",
+              "mra",
+              "wins",
+              "losses",
+              "appearances",
+              "winRate",
+              "mapsWon",
+              "mapsLost",
+              "mapWinRate",
+              "averageAccuracy",
+              "averageCombo",
+              "coverUrl"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "state": { "type": "string", "enum": ["pending", "ready"] },
+        "calculatedAt": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+      },
+      "required": [
+        "editions",
+        "unavailableEditions",
+        "teams",
+        "state",
+        "calculatedAt"
       ],
       "additionalProperties": false
     },

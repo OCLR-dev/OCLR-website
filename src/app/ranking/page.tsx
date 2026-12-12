@@ -1,3 +1,4 @@
+import { TeamAvatar } from "@/components/team-avatar";
 import { Avatar } from "@/components/avatar";
 import styles from "@/components/section-hub.module.css";
 import { PageHeading } from "@/components/ui";
@@ -11,7 +12,11 @@ import type {
 } from "@/lib/ranking-snapshot-model";
 import { remotePage } from "@/lib/remote-page";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
-import { beatmapLeaderboard, careerLeaderboard } from "@/lib/saved-rankings";
+import {
+  beatmapLeaderboard,
+  careerLeaderboard,
+  teamLeaderboard,
+} from "@/lib/saved-rankings";
 import { formatStat } from "@/lib/stat-format";
 import Image from "next/image";
 import Link from "next/link";
@@ -96,13 +101,7 @@ function DominancePreviewSvg() {
         <g>
           <circle cx="94" cy="24" r="6" fill="#38bdf8" fillOpacity="0.88" />
           <circle cx="56" cy="68" r="10" fill="#00d3dd" fillOpacity="0.9" />
-          <circle
-            cx="136"
-            cy="38"
-            r="17"
-            fill="#a855f7"
-            fillOpacity="0.18"
-          />
+          <circle cx="136" cy="38" r="17" fill="#a855f7" fillOpacity="0.18" />
           <circle cx="136" cy="38" r="13" fill="#a855f7" fillOpacity="0.92" />
           <circle cx="134" cy="94" r="10.5" fill="#3b82f6" fillOpacity="0.88" />
           <circle cx="218" cy="44" r="12" fill="#ec4899" fillOpacity="0.9" />
@@ -116,14 +115,16 @@ function DominancePreviewSvg() {
 
 async function RankingHubPage() {
   const tr = await getAppTranslations();
-  const [performance, career, beatmaps] = await Promise.all([
+  const [performance, career, beatmaps, teams] = await Promise.all([
     playerLeaderboard(),
     careerLeaderboard(),
     beatmapLeaderboard(),
+    teamLeaderboard(),
   ]);
   if (
     performance.state === "pending" ||
     career.state === "pending" ||
+    teams.state === "pending" ||
     beatmaps.state === "pending"
   )
     scheduleCommittedRankingRefresh();
@@ -143,6 +144,7 @@ async function RankingHubPage() {
     performance.editions,
     career.editions,
     beatmaps.editions,
+    teams.editions,
   );
   const playersCount =
     performance.state === "ready"
@@ -166,6 +168,11 @@ async function RankingHubPage() {
             {playersCount > 0 && (
               <span className={styles.metaPill}>
                 {tr("{count} players", { count: playersCount })}
+              </span>
+            )}
+            {teams.teams.length > 0 && (
+              <span className={styles.metaPill}>
+                {tr("{count} teams", { count: teams.teams.length })}
               </span>
             )}
             {mapsCount > 0 && (
@@ -274,6 +281,86 @@ async function RankingHubPage() {
             </ol>
           ) : (
             <p className={styles.emptyNote}>{tr("No player statistics yet")}</p>
+          )}
+        </section>
+
+        <section
+          className={styles.bentoPanel}
+          aria-labelledby="ranking-team-heading"
+        >
+          <Link className={styles.cardHeader} href="/ranking/team">
+            <div className={styles.cardTitleGroup}>
+              <span className={styles.iconBadge} aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v2" />
+                </svg>
+              </span>
+              <h2 className={styles.cardHeading} id="ranking-team-heading">
+                {tr("Teams")}
+              </h2>
+            </div>
+            <div className={styles.cardHeaderEnd}>
+              <span className={styles.specBadge}>{tr("MRA v4")}</span>
+              <ArrowIcon />
+            </div>
+          </Link>
+          {teams.state === "pending" ? (
+            <p className={styles.emptyNote}>
+              {tr("Leaderboard calculation pending")}
+            </p>
+          ) : teams.teams.length ? (
+            <ol className={styles.rankList}>
+              {teams.teams.slice(0, 3).map((team, index) => (
+                <li key={`${team.slug}/${team.id}`} className={styles.rankItem}>
+                  <div className={styles.rankIdentity}>
+                    <span className={styles.rankBadge} data-rank={index + 1}>
+                      {index + 1}
+                    </span>
+                    <span className={styles.rankAvatar}>
+                      <TeamAvatar team={team} />
+                    </span>
+                    <div className={styles.rankTextGroup}>
+                      <Link
+                        className={styles.rankTitleLink}
+                        prefetch={false}
+                        href={`/tournaments/${team.slug}/teams/${team.id}`}
+                        title={team.name}
+                      >
+                        {team.name}
+                      </Link>
+                      <span className={styles.rankSubtitle}>{team.season}</span>
+                    </div>
+                  </div>
+                  <div className={styles.rankMetrics}>
+                    {team.winRate !== null && (
+                      <span
+                        className={styles.rankSubMetric}
+                        title={tr("Win rate")}
+                      >
+                        {Math.round(team.winRate * 100)}%
+                      </span>
+                    )}
+                    <span
+                      className={styles.rankPrimaryMetric}
+                      title={tr("MRA v4")}
+                    >
+                      {formatStat(team.mra, 2).text}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className={styles.emptyNote}>{tr("No team statistics yet")}</p>
           )}
         </section>
 

@@ -559,7 +559,7 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   background: var(--site-raised);
 }
 
-/* Ranking: 2x2 Real-Time Bento Hub */
+/* Ranking previews */
 .rankingBento {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -660,6 +660,7 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   justify-content: center;
 }
 
+.rankAvatar :global(.team-monogram),
 .rankAvatar :global(.avatar) {
   width: 100%;
   height: 100%;
@@ -805,6 +806,7 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
 }
 
 .dominanceCard {
+  grid-column: 1 / -1;
   background:
     radial-gradient(
       ellipse at 86% 18%,

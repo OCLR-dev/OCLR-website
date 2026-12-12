@@ -568,7 +568,7 @@ const rows = files.map((file) => {
         : file.includes("/admin/")
           ? "Live Developer + private scope; write controls disabled"
           : file.includes("/dashboard/") ||
-              file.includes("/team/") ||
+              file.includes("/[edition]/team/") ||
               file.includes("/draft/captain/")
             ? "Actual token subject; existing appointment checks"
             : "Existing publication/subject boundaries",

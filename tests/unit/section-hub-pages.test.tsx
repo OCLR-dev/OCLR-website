@@ -17,6 +17,7 @@ const mockAnnouncements = [
 ];
 
 const mockPlayerLeaderboard = vi.fn();
+const mockTeamLeaderboard = vi.fn();
 const mockCareerLeaderboard = vi.fn();
 const mockBeatmapLeaderboard = vi.fn();
 
@@ -33,6 +34,7 @@ vi.mock("../../src/lib/player-leaderboard", () => ({
 }));
 
 vi.mock("../../src/lib/saved-rankings", () => ({
+  teamLeaderboard: () => mockTeamLeaderboard(),
   careerLeaderboard: () => mockCareerLeaderboard(),
   beatmapLeaderboard: () => mockBeatmapLeaderboard(),
 }));
@@ -81,7 +83,7 @@ describe("section hub pages (/docs and /amusement)", () => {
     expect(html.match(/<a /g)).toHaveLength(3);
   });
 
-  it("renders /ranking 2x2 Bento hub with Top 3 previews and dominance card", async () => {
+  it("renders /ranking hub with Top 3 previews and dominance card", async () => {
     mockPlayerLeaderboard.mockResolvedValueOnce({
       state: "ready",
       calculatedAt: "2026-12-09T00:00:00.000Z",
@@ -96,6 +98,11 @@ describe("section hub pages (/docs and /amusement)", () => {
         { osuId: 103, username: "Gamma", mra: 1.29, winRate: 0.65, appearances: 15 },
         { osuId: 104, username: "Delta", mra: 1.21, winRate: 0.6, appearances: 12 },
       ],
+    });
+    mockTeamLeaderboard.mockResolvedValueOnce({
+      state: "ready",
+      editions: 1,
+      teams: [{ slug: "s9", season: "S9", id: "one", name: "Team One", mra: 1.08, winRate: 0.67, captainId: 101 }],
     });
     mockCareerLeaderboard.mockResolvedValueOnce({
       state: "ready",
@@ -220,6 +227,7 @@ describe("section hub pages (/docs and /amusement)", () => {
     expect(html).toContain("4 players");
     expect(html).toContain("4 maps");
     expect(html).toContain('href="/ranking/performance"');
+    expect(html).toContain('href="/ranking/team"');
     expect(html).toContain('href="/ranking/career"');
     expect(html).toContain('href="/ranking/beatmap"');
     expect(html).toContain('href="/ranking/dominance"');
@@ -235,7 +243,8 @@ describe("section hub pages (/docs and /amusement)", () => {
     expect(html.indexOf("VIBRA")).toBeLessThan(html.indexOf("Kinetic Club"));
     expect(html.indexOf("Kinetic Club")).toBeLessThan(html.indexOf("BAKENOHANA"));
     expect(html).not.toContain("Unpicked Map");
-    expect(html.match(/<a /g)).toHaveLength(13);
+    expect(html).toContain('href="/tournaments/s9/teams/one"');
+    expect(html.match(/<a /g)).toHaveLength(15);
   });
 
   it("renders /ranking cleanly while leaderboard snapshots are pending", async () => {
@@ -249,6 +258,7 @@ describe("section hub pages (/docs and /amusement)", () => {
       art: new Map(),
       players: [],
     });
+    mockTeamLeaderboard.mockResolvedValueOnce({ state: "pending", editions: 0, teams: [] });
     mockCareerLeaderboard.mockResolvedValueOnce({
       state: "pending",
       calculatedAt: null,
@@ -266,10 +276,11 @@ describe("section hub pages (/docs and /amusement)", () => {
 
     const html = renderToStaticMarkup(await RankingPage());
     expect(html).toContain('href="/ranking/performance"');
+    expect(html).toContain('href="/ranking/team"');
     expect(html).toContain('href="/ranking/career"');
     expect(html).toContain('href="/ranking/beatmap"');
     expect(html).toContain('href="/ranking/dominance"');
-    expect(html.match(/Leaderboard calculation pending/g)).toHaveLength(3);
-    expect(html.match(/<a /g)).toHaveLength(4);
+    expect(html.match(/Leaderboard calculation pending/g)).toHaveLength(4);
+    expect(html.match(/<a /g)).toHaveLength(5);
   });
 });

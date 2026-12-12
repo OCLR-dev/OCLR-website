@@ -23,6 +23,7 @@ import {
 import {
   beatmapLeaderboard,
   careerLeaderboard,
+  teamLeaderboard,
 } from "../../src/lib/saved-rankings";
 import { publicSeasonSeries } from "../../src/lib/ratings";
 import { supportsProfileRatings } from "../../src/lib/read-api-version";
@@ -83,9 +84,14 @@ describe("background ranking remote adapter", () => {
       state: "ready",
       maps: [],
     });
+    expect(await teamLeaderboard()).toMatchObject({ state: "pending", teams: [] });
+    state.version = "1.67.0";
+    state.resource.mockResolvedValueOnce({ state: "ready", teams: [] });
+    expect(await teamLeaderboard()).toMatchObject({ state: "ready", teams: [] });
     expect(state.resource.mock.calls).toEqual([
       ["careerLeaderboard"],
       ["beatmapLeaderboard"],
+      ["teamLeaderboard"],
     ]);
     expect(state.database).not.toHaveBeenCalled();
   });

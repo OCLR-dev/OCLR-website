@@ -384,3 +384,131 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.roster {
+  --size: 1.875rem;
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  isolation: isolate;
+  width: min(100%, calc(var(--members) * var(--size) * 0.68 + var(--size) * 0.32));
+  min-width: 0;
+  margin-block-start: 0.2rem;
+}
+
+.member {
+  position: relative;
+  width: var(--size);
+  min-width: 0;
+  height: var(--size);
+}
+
+.member:last-child {
+  flex: none;
+}
+
+.roster .member :global(.avatar) {
+  width: var(--size);
+  height: 100%;
+  margin: 0;
+  border: 2px solid var(--site-surface);
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 0.6rem;
+}
+
+.roster .member :global(.avatar img) {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.card[data-variant="team"] .member :global(.avatar) {
+  border-color: rgb(255 255 255 / 90%);
+}
+
+.season {
+  max-width: 35%;
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-label);
+  font-weight: 700;
+  text-shadow: 0 1px 5px #000;
+}
+
+.avatarFrame :global(.team-monogram),
+.avatarFrame :global(.team-monogram img) {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.card[data-variant="team"] .typeBand {
+  background: var(--site-accent);
+}
+
+.card[data-variant="team"] .stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 26px 8px;
+}
+
+.card[data-variant="team"] .statLabel {
+  white-space: normal;
+  line-height: 1.1;
+}
+
+.card[data-variant="team"] .mraBox {
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 75%), 0 2px 6px #0004;
+  border-radius: 0.625rem;
+}
+
+.card[data-variant="team"] .mraInteger {
+  font-size: 1.35rem;
+}
+
+@media (min-width: 1120px) {
+  .card[data-variant="team"] .stats {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .card[data-variant="team"] .stats {
+    position: static;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 92px 12px 15px;
+  }
+
+  .card[data-variant="team"] .stats > .statItem:first-child {
+    position: absolute;
+    inset-block-start: 30px;
+    inset-inline-end: 12px;
+    width: 3.5rem;
+  }
+
+  .card[data-variant="team"] .info {
+    inset-inline: 100px 78px;
+  }
+
+  .card[data-variant="team"] :is(.avatarFrame, .typeBand) {
+    height: 80px;
+    width: 92px;
+  }
+
+  .card[data-variant="team"] .avatarFrame {
+    inset-inline-start: 10px;
+    width: 82px;
+  }
+
+  .card[data-variant="team"] .rank {
+    inset-inline-start: 15px;
+  }
+
+  .card[data-variant="team"] .name {
+    font-size: 1.125rem;
+  }
+}

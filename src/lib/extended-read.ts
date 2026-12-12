@@ -28,6 +28,8 @@ export async function extendedRead(
   switch (id) {
     case "playerLeaderboard":
       return (await import("./player-leaderboard")).databasePlayerLeaderboard();
+    case "teamLeaderboard":
+      return (await import("./saved-rankings")).databaseTeamLeaderboard();
     case "careerLeaderboard":
       return (await import("./saved-rankings")).databaseCareerLeaderboard();
     case "beatmapLeaderboard":

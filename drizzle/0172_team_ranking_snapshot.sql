@@ -1,0 +1,2 @@
+ALTER TABLE "ranking_snapshots" DROP CONSTRAINT "ranking_snapshots_kind";--> statement-breakpoint
+ALTER TABLE "ranking_snapshots" ADD CONSTRAINT "ranking_snapshots_kind" CHECK ("ranking_snapshots"."kind" IN ('career', 'beatmap', 'team'));
