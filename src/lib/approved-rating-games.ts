@@ -18,6 +18,7 @@ import { statisticsScore } from "./statistics-score";
 import { slotLabel } from "./mappool-model";
 import { applyScoreSupplements } from "./match-score-supplement";
 import { playGradeFor } from "./match-standouts-model";
+import { matchHitCounts } from "./match-hit-counts";
 export type RatingReader = Pick<ReturnType<typeof db>, "select">;
 /** One authoritative adapter shared by ratings and awards. No imports/latest-pointer reads. */
 export async function approvedRatingGames(
@@ -199,7 +200,7 @@ export async function approvedRatingGames(
             grade: playGradeFor(
               { mode: game.mode, mods: game.mods, modsKnown: true },
               {
-                hits: score.hitCounts ?? null,
+                hits: matchHitCounts(score, game.mode),
                 passed: score.passed,
                 mods: score.mods,
                 modsKnown: true,

@@ -78,6 +78,12 @@ The **YumuRating Series** tab on `/tournaments/[edition]/statistics` runs the sa
 
 For live competition the saved-read resource `publicSeasonSeries` (`/tournaments/{edition}/statistics/series`) intersects the public fixture's game list and published revision with `approvedRatingGames` in one read-only repeatable-read transaction. A private scorer withholds that fixture. The public response carries the counted score, raw score, accuracy, combo, mods, judgement-derived play grade, scoring mode and edition EZ multiplier needed for guidance; it still omits review evidence, hit counts and private labels. For archives the tab consumes the same edition-wide `publicArchiveStatistics` release as the other tables, without fixture detail requests. Its score is already adjusted; its recorded winner (absent for a tie) is not recomputed from adjusted or surviving player scores. Older summaries without fixture sides require exactly two identifiable public teams across that fixture's released plays. Neither reader needs an import, provider lookup or persisted season ranking. The remote development snapshot cache does not retain either statistics input.
 
+Series and match details calculate grades from the same reviewed MP judgements
+and mods. For osu!standard `legacy_match_score` rows with recorded hits, osu!
+omits zero counts, including zero misses. Both views restore those zeroes on
+read. Approved supplemental scores use their reviewed hit counts. Missing
+judgements on other sources stay unknown.
+
 The general live statistics tables request `statistics=1` on this resource.
 They use the same public game and identity checks before applying any
 Series-specific rating requirements. They display the statistics score computed from reviewed results,
