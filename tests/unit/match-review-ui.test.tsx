@@ -296,6 +296,10 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     expect(resolveMatchReviewTabFromHash("#broadcast", false)).toBeNull();
     expect(resolveMatchReviewTabFromHash("#streaming", true)).toBe("streaming");
     expect(resolveMatchReviewTabFromHash("#bans", false)).toBe("release");
+    expect(resolveMatchReviewTabFromHash("#saved-games", false)).toBe(
+      "release",
+    );
+    expect(resolveMatchReviewTabFromHash("#saved-game", false)).toBe("release");
     expect(resolveMatchReviewTabFromHash("#release-heading", false)).toBe(
       "release",
     );
@@ -459,6 +463,10 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
       `href="/tournaments/s11/matches/${data.context.fixture.id}"`,
     );
     expect(html).toContain("Score progression");
+    expect(html).toContain(
+      `https://osu.ppy.sh/community/matches/${data.source!.match.id}`,
+    );
+    expect(html.match(/id="saved-game"/g)).toHaveLength(1);
     expect(html).toContain("Re-review MP");
     expect(html).not.toContain("Edit bans");
     expect(html).not.toContain("Unpublish result");
@@ -494,6 +502,7 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     expect(text).toContain("Published · Rev #1 1 : 0");
     expect(text).toContain("Pending approval · Rev #2 0 : 1");
     expect(text).toContain("Winner changed");
+    expect(text).toContain("Blue team · Published score 740,000 → 840,000");
     expect(html).toMatch(
       /aria-label="Game 1 [^"]*Blue Team · 0 : 1 · Changes"/,
     );

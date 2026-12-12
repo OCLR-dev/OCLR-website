@@ -51,6 +51,26 @@ it("uses snapshot order for replays and preserves recorded zeroes and counted ti
   ]);
   expect(steps[0].scores).toBeUndefined();
   expect(steps[3].scores).toEqual([10, 0]);
+  expect(steps[0].setId).toBe(42);
+  expect(steps.map((step) => step.replayOf)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    0,
+  ]);
+});
+
+it("pairs a replay once and uses the matching import only for missing artwork", () => {
+  const source = statisticsSource();
+  const saved = result();
+  source.games[1].beatmapId = 10001;
+  saved.games[0].beatmapId = 10001;
+  saved.games[0].beatmap = null;
+  saved.games[2].beatmap = { ...saved.games[2].beatmap!, setId: 51 };
+  const { steps } = matchReviewProgress(saved, source, null);
+  expect(steps[1]).toMatchObject({ replayOf: 0, setId: 42 });
+  expect(steps[3].replayOf).toBeUndefined();
+  expect(steps[3].setId).toBe(51);
 });
 
 it("flags reassigned substitutes even when the scores agree", () => {
@@ -71,8 +91,10 @@ it("keeps a different import out of a saved revision and compares scores by game
   published.games[2].awayScore = 12;
   published.games[2].winnerTeamId = "away";
   const newer = { ...history, fingerprint: "b".repeat(64) };
+  const saved = result();
+  saved.games[0].beatmap = null;
   const { steps, missingHistory, removed } = matchReviewProgress(
-    result(),
+    saved,
     newer,
     null,
     published,
@@ -80,6 +102,8 @@ it("keeps a different import out of a saved revision and compares scores by game
   expect(missingHistory).toBe(true);
   expect(steps.map((step) => step.id)).toEqual([2, 3, 4]);
   expect(steps[0].startTime).toBeUndefined();
+  expect(steps[0].setId).toBeUndefined();
+  expect(steps[2].replayOf).toBeUndefined();
   expect(
     steps.filter((step) => step.changed).map((step) => step.prior?.scores),
   ).toEqual([
@@ -129,5 +153,6 @@ it("keeps referee attempts independent of MP scores and does not guess ambiguous
   });
   expect(steps[1]).toMatchObject({ id: "two", homeWins: 0, awayWins: 1 });
   expect(steps[1].scores).toBeUndefined();
+  expect(steps[1].setId).toBeUndefined();
   expect(removed.map((row) => row.id)).toEqual([2, 3, 4]);
 });
