@@ -159,11 +159,15 @@ test.describe("historical season import handoff", () => {
             `/branding/responsive-artwork${sample.thumbnail}/`,
           ),
         );
-        const bounds = await thumbnail.boundingBox();
-        expect(bounds!.width / bounds!.height).toBeCloseTo(
-          sample.thumbnailRatio,
-          2,
-        );
+        await thumbnail.scrollIntoViewIfNeeded();
+        await expect(thumbnail).toBeVisible();
+        await thumbnail.evaluate((image: HTMLImageElement) => image.decode());
+        await expect
+          .poll(async () => {
+            const bounds = await thumbnail.boundingBox();
+            return bounds && bounds.width / bounds.height;
+          })
+          .toBeCloseTo(sample.thumbnailRatio, 2);
         for (const theme of ["light", "dark"]) {
           await context.addCookies([
             {
@@ -263,6 +267,14 @@ test.describe("historical season import handoff", () => {
         );
       }
       await page.goto(`/tournaments/${slug}/players`);
+      const morePlayers = page.getByRole("button", {
+        name: "Show more players",
+      });
+      for (let visible = 40; visible < sample.players; visible += 40) {
+        await expect(page.locator(".archive-player-card")).toHaveCount(visible);
+        await morePlayers.click();
+      }
+      await expect(morePlayers).toHaveCount(0);
       await expect(page.locator(".archive-player-card")).toHaveCount(
         sample.players,
       );

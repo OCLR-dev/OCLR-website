@@ -4,6 +4,10 @@ import { closeDb } from "../../src/db";
 import { seedEditions } from "../fixtures/editions";
 import { edition } from "../fixtures/edition";
 import { chooseTheme } from "./theme";
+import {
+  openHeaderPreferences,
+  expectPreferenceMenuFits,
+} from "./header-preferences";
 
 test.describe("custom language menu", () => {
   // Start without cookies in an explicit browser language, rather than relying
@@ -36,6 +40,7 @@ test.describe("custom language menu", () => {
     ]);
     await context.clearCookies();
     await page.goto("/tournaments/language-menu-fixture?view=locale#details");
+    await openHeaderPreferences(page);
     const root = page.locator(".language-control");
     const trigger = root.getByRole("button");
     const menu = root.getByRole("menu");
@@ -58,6 +63,7 @@ test.describe("custom language menu", () => {
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press(" ");
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant");
+    await openHeaderPreferences(page);
     await expect(trigger).toHaveAccessibleName(/繁體中文$/);
     await expect(menu).toHaveCount(0);
     await expect(page).toHaveURL(
@@ -65,6 +71,7 @@ test.describe("custom language menu", () => {
     );
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant");
+    await openHeaderPreferences(page);
     expect(
       (await context.cookies()).find((cookie) => cookie.name === "oclr-locale")
         ?.value,
@@ -78,24 +85,33 @@ test.describe("custom language menu", () => {
     await page.keyboard.press("Tab");
     await expect(menu).toHaveCount(0);
     await trigger.click();
-    await page
-      .getByText("Synthetic outside-click target.", { exact: true })
-      .click();
+    if (isMobile) {
+      const panel = (await page.locator(".header-menu-panel").boundingBox())!;
+      const bottom = panel.y + panel.height;
+      const height = page.viewportSize()!.height;
+      expect(bottom).toBeLessThan(height);
+      await page.touchscreen.tap(8, (bottom + height) / 2);
+    } else
+      await page
+        .getByText("Synthetic outside-click target.", { exact: true })
+        .click();
     await expect(menu).toHaveCount(0);
     for (const width of isMobile ? [320, 390] : [1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const theme of ["light", "dark"]) {
         await chooseTheme(page, theme);
+        await openHeaderPreferences(page);
         if (isMobile) await trigger.tap();
         else await trigger.click();
         await expect(menu).toBeVisible();
         await expect(options.locator('[aria-hidden="true"]')).toHaveCount(3);
         const box = (await menu.boundingBox())!;
         const anchor = (await trigger.boundingBox())!;
-        expect(box.width).toBeLessThan(200);
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(width);
-        expect(box.y - anchor.y - anchor.height).toBeGreaterThanOrEqual(6);
+        await expectPreferenceMenuFits(page, menu);
+        if (!isMobile) {
+          expect(box.width).toBeLessThan(200);
+          expect(box.y - anchor.y - anchor.height).toBeGreaterThanOrEqual(6);
+        }
         for (const item of await options.all())
           expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         expect(
@@ -125,11 +141,14 @@ test.describe("custom language menu", () => {
         await route.continue();
       },
     );
+    await openHeaderPreferences(page);
     await trigger.click();
     await options.nth(0).click();
     try {
-      await expect(trigger).toHaveAttribute("aria-busy", "true");
-      await expect(trigger).toBeDisabled();
+      // The loading dialog makes the header inert during the refresh.
+      const pendingTrigger = root.getByRole("button", { includeHidden: true });
+      await expect(pendingTrigger).toHaveAttribute("aria-busy", "true");
+      await expect(pendingTrigger).toBeDisabled();
       await expect(menu).toHaveCount(0);
       expect(
         (await context.cookies()).find(
@@ -140,6 +159,7 @@ test.describe("custom language menu", () => {
       release();
     }
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
+    await openHeaderPreferences(page);
     await expect(trigger).toBeEnabled();
   });
 });

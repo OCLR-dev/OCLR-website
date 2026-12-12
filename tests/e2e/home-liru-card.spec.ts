@@ -258,7 +258,8 @@ test.describe("on a touch screen", () => {
     await page.locator(".home-liru-tap").tap();
     await expect.poll(() => open(page)).toBe(true);
     const logo = await box(page, ".home-hero-logo");
-    await page.touchscreen.tap(logo.x + 10, logo.y + logo.height + 30);
+    // Below the logo are live entry links. Tap the logo itself to dismiss.
+    await page.touchscreen.tap(logo.x + 10, logo.y + 10);
     await expect.poll(() => open(page)).toBe(false);
     await expect(page).toHaveURL(/\/$/);
   });

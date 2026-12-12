@@ -69,11 +69,16 @@ test("renders the complete saved-read page and GET matrix without a frontend dat
   });
   expect(news.status()).toBe(200);
   const newsSlug = (await news.json()).data.items[0].slug;
-  let navigationCount = 0,
-    issuedCount = 1;
+  let navigationCount = 0;
+  const issuedAt = [Date.now()];
   async function rotateForWorkload() {
     if (navigationCount++ % 9 !== 8) return;
-    if (issuedCount % 4 === 0) await page.waitForTimeout(61000);
+    // Respect the backend's issuance window. Page loading and compilation
+    // already consume part of it, especially on the first desktop run.
+    if (issuedAt.length === 4) {
+      const remaining = issuedAt.shift()! + 61_000 - Date.now();
+      if (remaining > 0) await page.waitForTimeout(remaining);
+    }
     await signed.request.delete(
       "/api/developer/tokens/" + credential.access.id,
       { headers: { Origin: backend } },
@@ -92,7 +97,7 @@ test("renders the complete saved-read page and GET matrix without a frontend dat
     });
     expect(next.status()).toBe(201);
     credential = await next.json();
-    issuedCount++;
+    issuedAt.push(Date.now());
     expect(
       (
         await context.request.post("/api/remote/connection", {
@@ -146,11 +151,19 @@ test("renders the complete saved-read page and GET matrix without a frontend dat
     await expect(page.locator("body")).not.toContainText(
       "The remote backend is unavailable or returned invalid data.",
     );
-    if (path !== "/remote/unsupported")
-      await expect(page.locator("body")).not.toContainText(
-        "This page or feature is not supported in remote development yet.",
-      );
+    const unsupported =
+      "This page or feature is not supported in remote development yet.";
+    if (row.authority === "denied") {
+      await expect(page, path).toHaveURL(local + "/remote/unsupported");
+      await expect(
+        page.getByRole("status").filter({ hasText: unsupported }),
+        path,
+      ).toBeVisible();
+    } else if (path !== "/remote/unsupported") {
+      await expect(page.locator("body"), path).not.toContainText(unsupported);
+    }
     if (
+      row.authority !== "denied" &&
       !["/remote", "/remote/unsupported", "/login", "/developer"].includes(path)
     )
       await expect(
@@ -192,8 +205,13 @@ test("renders the complete saved-read page and GET matrix without a frontend dat
       !r.file.includes("/api/v1/") &&
       !r.file.includes("/api/remote/read/"),
   )) {
-    await rotateForWorkload();
-    let path = row.file.replace(/^src\/app/, "").replace(/\/route\.ts$/, "");
+    // Denied and backend-only API requests stop at the frontend proxy.
+    if (row.authority !== "denied" && row.authority !== "backend-only")
+      await rotateForWorkload();
+    let path = row.file
+      .replace(/^src\/(?:app|pages)/, "")
+      .replace(/(?:\/route)?\.ts$/, "");
+    const image = path === "/api/osu-images/[variant]/[id]";
     const edition = path.includes("/statistics")
       ? "s9"
       : path.endsWith("/draft/captain")
@@ -208,13 +226,33 @@ test("renders the complete saved-read page and GET matrix without a frontend dat
       .replace("[candidateId]", fixture.candidateId)
       .replace("[replayId]", fixture.replayId)
       .replace("[osuId]", String(fixture.owner))
-      .replace("[id]", fixture.registrationId);
+      .replace("[variant]", "avatar")
+      .replace("[id]", image ? String(fixture.owner) : fixture.registrationId)
+      .replace("[beatmapId]", "123")
+      .replace("[asset]", "audio")
+      .replace("[category]", "NM")
+      .replace("[position]", "1");
+    expect(path).not.toContain("[");
     if (path === "/api/players" || path.startsWith("/api/players/"))
       path += "?edition=test-cup";
     if (path.includes("/admin/tournaments/s9/statistics"))
       path += "?fixture=one";
-    const result = await context.request.get(path);
-    expect(result.status(), path).toBe(row.authority === "denied" ? 403 : 200);
+    const result = await context.request.get(
+      path,
+      image ? { maxRedirects: 0 } : {},
+    );
+    if (image) {
+      expect(result.status(), path).toBe(307);
+      expect(result.headers().location).toBe(
+        `https://a.ppy.sh/${fixture.owner}`,
+      );
+    } else if (row.authority === "backend-only") {
+      expect(result.status(), path).toBe(404);
+    } else {
+      expect(result.status(), path).toBe(
+        row.authority === "denied" ? 403 : 200,
+      );
+    }
     evidence.push({ file: row.file, path, status: result.status() });
   }
   expect(await remoteBusinessState()).toEqual(before);

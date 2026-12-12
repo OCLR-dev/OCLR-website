@@ -53,11 +53,11 @@
   container: games / inline-size;
 }
 .layout [data-side="home"] {
-  --ink: var(--mr-red-solid);
+  --ink: var(--mr-red-ink);
   --mark: light-dark(#f95883, #ff7097);
 }
 .layout [data-side="away"] {
-  --ink: var(--mr-blue-solid);
+  --ink: var(--mr-blue-ink);
   --mark: light-dark(#5396fa, #659fff);
 }
 .header,

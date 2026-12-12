@@ -449,7 +449,6 @@
   overflow: visible;
   font-size: 0.78rem;
   color: var(--site-muted, var(--color-muted));
-  opacity: 0.78;
 }
 
 .root.root.root button.bioToggle {

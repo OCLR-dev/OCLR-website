@@ -24,7 +24,7 @@ import styles from "./match-details.module.css";
 import playerStatsStyles from "./player-match-stats.module.css";
 
 const hitColor = ([from, to]: readonly [string, string]) =>
-  `light-dark(color-mix(in srgb, ${from} 70%, #000), ${to})`;
+  `light-dark(color-mix(in srgb, ${from} 54%, #000), ${to})`;
 
 // Rank players inside their own lobby side: the table groups rows by red/blue
 // (then other sides), and each group shows its highest score first.

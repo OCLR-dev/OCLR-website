@@ -29,8 +29,12 @@ test("the authenticated header routes players directly and lets staff switch wor
   const account = page.locator("button.account-control");
   await account.click();
   const menu = page.getByRole("menu", { name: "Dashboards", exact: true });
-  await expect(menu.getByRole("menuitem")).toHaveCount(2);
-  await expect(menu.getByRole("menuitem").first()).toBeFocused();
+  const items = menu.getByRole("menuitem");
+  await expect(items).toHaveCount(5);
+  await expect(menu.locator('[href="/dashboard"]')).toBeFocused();
+  for (const tool of ["mappools", "matches", "streaming"]) {
+    await expect(menu.locator(`[href$="/${tool}"]`)).toBeVisible();
+  }
   await page.keyboard.press("End");
   const admin = menu.locator('[href="/admin"]');
   await expect(admin).toBeFocused();

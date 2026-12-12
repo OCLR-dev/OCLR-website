@@ -75,7 +75,7 @@ test.describe("compact public player statistics", () => {
       );
     await context.route("**/api/osu-images/avatar/*", (route) => route.abort());
   });
-  test.afterEach(async () => {
+  test.afterAll(async () => {
     await db().execute(
       sql`TRUNCATE edition_state, users, user_profile_cache CASCADE`,
     );
@@ -102,9 +102,12 @@ test.describe("compact public player statistics", () => {
         const rows = page.locator(".event-player-row");
         await expect(rows).toHaveCount(8);
         const captain = rows.filter({
-          has: page.locator(`a[href="https://osu.ppy.sh/users/${base}"]`),
+          has: page.locator(`a[href="/players/${base}?edition=test-cup"]`),
         });
-        await expect(captain.locator("dd")).toHaveText(["#12,345", "7,890.45"]);
+        await expect(captain.locator("dl").first().locator("dd")).toHaveText([
+          "#12,345",
+          "7,890.45",
+        ]);
         await expect(captain.locator("time")).toHaveAttribute(
           "datetime",
           "2026-10-23T00:00:00Z",
@@ -114,7 +117,7 @@ test.describe("compact public player statistics", () => {
         ).toBeVisible();
         await expect(captain).not.toContainText("Sample Team");
         const hidden = rows.filter({
-          has: page.locator(`a[href="https://osu.ppy.sh/users/${base + 3}"]`),
+          has: page.locator(`a[href="/players/${base + 3}?edition=test-cup"]`),
         });
         await expect(hidden.locator('a[href*="/teams/"]')).toHaveCount(0);
         expect(
@@ -146,14 +149,16 @@ test.describe("compact public player statistics", () => {
       await expect(
         rows
           .filter({
-            has: page.locator(`a[href="https://osu.ppy.sh/users/${id}"]`),
+            has: page.locator(`a[href="/players/${id}?edition=test-cup"]`),
           })
+          .locator("dl")
+          .first()
           .locator("dd"),
       ).toHaveText([...values]);
     for (const id of [base + 11, base + 12])
       await expect(
         rows.filter({
-          has: page.locator(`a[href="https://osu.ppy.sh/users/${id}"]`),
+          has: page.locator(`a[href="/players/${id}?edition=test-cup"]`),
         }),
       ).toContainText("#12,345");
     expect(await page.content()).not.toMatch(
@@ -183,15 +188,29 @@ test.describe("compact public player statistics", () => {
       sql`UPDATE users SET username = ${search} WHERE osu_id = ${base}`,
     );
     await page.goto(path);
-    await page.getByRole("textbox", { name: "Search players" }).fill(search);
+    await page.getByRole("searchbox", { name: "Search players" }).fill(search);
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.locator(".event-player-row")).toHaveCount(1);
     expect(new URL(page.url()).searchParams.get("q")).toBe(search);
     await page
-      .getByRole("textbox", { name: "Search players" })
+      .getByRole("searchbox", { name: "Search players" })
       .fill("not-a-visible-player");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.locator(".event-player-row")).toHaveCount(0);
+    for (const invalid of [
+      "sort=other",
+      "rankMin=0",
+      "rankMax=zero",
+      "ppMin=100&ppMax=50",
+    ]) {
+      await page.goto(`${path}?${invalid}`);
+      await expect(
+        page
+          .locator(".notice")
+          .getByRole("button", { name: "Clear filters", exact: true }),
+      ).toBeVisible();
+      await expect(page.locator(".event-player-row")).toHaveCount(0);
+    }
     for (const invalid of [
       "view=other",
       "view=list&view=cards",
@@ -201,9 +220,12 @@ test.describe("compact public player statistics", () => {
       await page.goto(`${path}?${invalid}`);
       await expect(
         page.getByRole("link", { name: "Clear filters", exact: true }),
-      ).toBeVisible();
+      ).toHaveAttribute("href", path);
       await expect(page.locator(".event-player-row")).toHaveCount(0);
     }
+    expect(await page.content()).not.toMatch(
+      /PRIVATE_DIRECTORY_ANSWER|SYNTHETIC_PRIVATE_CONTACT|SYNTHETIC_INTERNAL_REASON/,
+    );
   });
   test("server-rendered identities and search work without JavaScript", async ({
     browser,
@@ -213,12 +235,14 @@ test.describe("compact public player statistics", () => {
       await context.addCookies([
         { name: "oclr-locale", value: "en", url: "http://127.0.0.1:3100" },
       ]);
-      await context.route("**/api/osu-images/avatar/*", (route) => route.abort());
+      await context.route("**/api/osu-images/avatar/*", (route) =>
+        route.abort(),
+      );
       const page = await context.newPage();
       await page.goto("http://127.0.0.1:3100" + path);
       await expect(page.locator(".event-player-row")).toHaveCount(8);
       await page
-        .getByRole("textbox", { name: "Search players" })
+        .getByRole("searchbox", { name: "Search players" })
         .fill(String(base));
       await page.getByRole("button", { name: "Search", exact: true }).click();
       await expect(page.locator(".event-player-row")).toHaveCount(1);

@@ -2491,8 +2491,8 @@
 
 /* History Dialog */
 dialog.historyDialog:global(.map-dialog) {
-  --history-warn: #d97706;
-  --history-ok: #059669;
+  --history-warn: var(--site-warning);
+  --history-ok: var(--site-success);
   width: min(600px, calc(100% - 1.5rem));
   max-height: calc(100dvh - 2.25rem);
   padding: 0;

@@ -236,13 +236,12 @@ test.describe("editable tournament and explicit draft recovery", () => {
       .fill("Corrected synthetic team");
     await page
       .getByRole("dialog")
-      .getByLabel("Roster capacity (optional)", { exact: true })
-      .fill("4");
-    await page
-      .getByRole("dialog")
       .getByRole("button", { name: "Save team", exact: true })
       .click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(
+      page.getByText("Corrected synthetic team", { exact: true }),
+    ).toBeVisible();
     await page.goto(`/admin/tournaments/${slug}/draft`);
     await page
       .getByRole("combobox", { name: "Order mode", exact: true })

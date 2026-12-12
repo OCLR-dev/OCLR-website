@@ -106,11 +106,14 @@ test.describe("published mappools and restricted editing", () => {
         ).status(),
       ).toBe(404);
       const guestPage = await guest.newPage();
-      expect(
-        (
-          await guestPage.goto(`/tournaments/test-cup/mappools/${pool.id}`)
-        )?.status(),
-      ).toBe(404);
+      await guestPage.goto(`/tournaments/test-cup/mappools/${pool.id}`);
+      await expect(
+        guestPage.getByRole("heading", {
+          name: "No mappools published",
+          exact: true,
+        }),
+      ).toBeVisible();
+      expect(await guestPage.content()).not.toContain(pool.name);
       const previewUrl = `${url}/preview`;
       expect(
         (
@@ -211,7 +214,7 @@ test.describe("published mappools and restricted editing", () => {
       });
       await page.getByRole("tab", { name: "FM (1)", exact: true }).click();
       await expect(
-        page.getByRole("heading", { name: /Synthetic Browser Song/ }),
+        page.getByRole("link", { name: /Synthetic Browser Song/ }),
       ).toBeVisible();
       await page
         .getByRole("switch", { name: "Publish pool", exact: true })
@@ -251,15 +254,21 @@ test.describe("published mappools and restricted editing", () => {
       await guestPage
         .getByRole("button", { name: "Compact table", exact: true })
         .click();
+      expect(publicData).toMatchObject({
+        fmMode: "force_mod",
+        fmRestrictions: "Synthetic test restrictions — not tournament rules",
+      });
       await expect(
-        guestPage.getByText(/Force Mod: Synthetic test restrictions/),
-      ).toBeVisible();
-      await expect(
-        guestPage.getByRole("link", { name: "BID 123", exact: true }),
+        guestPage.getByRole("link", {
+          name: "Open on osu! · FM1: Synthetic Browser Song",
+          exact: true,
+        }),
       ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/123");
+      const summary = guestPage.locator(".mappool-mobile-details summary");
+      if (await summary.isVisible()) await summary.click();
       await expect(
         guestPage.getByRole("button", {
-          name: "View FM1: Synthetic Browser Song",
+          name: "Copy beatmap ID: 123",
           exact: true,
         }),
       ).toBeVisible();
@@ -381,7 +390,7 @@ test.describe("published mappools and restricted editing", () => {
       page.getByRole("heading", { name: /Primary Pool/ }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /Synthetic Browser Song/ }),
+      page.getByRole("link", { name: /Synthetic Browser Song/ }),
     ).toBeVisible();
     await expect(
       page
@@ -391,7 +400,7 @@ test.describe("published mappools and restricted editing", () => {
     await expect(
       page
         .getByRole("region", { name: "Selected mappool", exact: true })
-        .locator(".mappool-slot-badge")
+        .locator("[data-map-entry] strong.mappool-slot-badge")
         .filter({ hasText: /^NM1$/ }),
     ).toBeVisible();
     const maps = page.getByRole("tab", { name: "Maps", exact: true });
@@ -433,7 +442,7 @@ test.describe("published mappools and restricted editing", () => {
     ).toBeVisible();
     await expect(maps).toHaveAttribute("aria-selected", "true");
     await expect(
-      page.getByRole("heading", { name: /Synthetic Browser Song/ }),
+      page.getByRole("link", { name: /Synthetic Browser Song/ }),
     ).toHaveCount(0);
     await page
       .getByRole("button", { name: "Group Round Two", exact: true })
@@ -491,7 +500,7 @@ test.describe("published mappools and restricted editing", () => {
         .getByText("Published", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /Synthetic Browser Song/ }),
+      page.getByRole("link", { name: /Synthetic Browser Song/ }),
     ).toBeVisible();
     await db()
       .update(mappools)
@@ -502,7 +511,7 @@ test.describe("published mappools and restricted editing", () => {
       .getByRole("group", { name: "Mappools", exact: true })
       .getByRole("button", { name: /Primary Pool/ })
       .click();
-    await expect(page.getByText(/Map changes are locked/)).toBeVisible();
+    await expect(page.getByText(/Map editing locked/)).toBeVisible();
     await expect(
       page.getByRole("tab", { name: /Bulk import|Batch edit|Pool settings/ }),
     ).toHaveCount(0);

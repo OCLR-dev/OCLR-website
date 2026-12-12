@@ -69,8 +69,10 @@ function collect(file: string) {
 }
 collect(resolve("src/app/layout.tsx"));
 collect(resolve("src/app/page.tsx"));
+// Edition cards use literal class names collected above. Keep the rest of
+// the tournament and registration screens in the non-homepage stylesheet.
 const sharedClass =
-  /^(?:site-|nav-|menu-|header-|mobile-|account-|language-|theme-|appearance-|home-|season-|countdown-|registration-|edition-|news-|footer-|spinner|pending-|loading-)/;
+  /^(?:site-|nav-|menu-|header-|mobile-|account-|language-|theme-|appearance-|home-|season-|countdown-|news-|footer-|spinner|pending-|loading-)/;
 let shell = "",
   pages = "";
 for (const name of [

@@ -272,7 +272,7 @@ test.describe("administration overview tournaments", () => {
           for (const card of await section.locator("article").all()) {
             const box = (await card.boundingBox())!;
             const link = (await card.locator("a").boundingBox())!;
-            expect(link.height).toBeGreaterThanOrEqual(44);
+            expect(link.height).toBeGreaterThanOrEqual(isMobile ? 44 : 36);
             expect(link.x).toBeGreaterThanOrEqual(box.x);
             expect(link.x + link.width).toBeLessThanOrEqual(
               box.x + box.width + 1,

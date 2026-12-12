@@ -40,6 +40,11 @@ test.describe("compact Captain live state", () => {
     const initial = (await captainDraft(fixture.a, slug))!;
     let board: CaptainBoard = structuredClone(initial);
     let fail = false;
+    // Exercise snapshot polling and reconnection without a live stream
+    // replacing the controlled board with the seeded database state.
+    await page.route(`**/api/tournaments/${slug}/draft/captain?live=1`, (r) =>
+      r.fulfill({ status: 204 }),
+    );
     await page.route(`**/api/tournaments/${slug}/draft/captain`, (r) =>
       fail ? r.abort() : r.fulfill({ json: board }),
     );

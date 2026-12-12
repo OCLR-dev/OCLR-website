@@ -77,6 +77,12 @@ describe("explicit remote frontend boundaries", () => {
     expect(remotePageSupported("/tournaments/s9/players/123")).toBe(false);
     expect(remotePageSupported("/players/123")).toBe(true);
     expect(remotePageSupported("/tournaments/s9/mappools")).toBe(true);
+    expect(remotePageSupported("/desktop/authorize")).toBe(false);
+    expect(remotePageSupported("/desktop/sessions")).toBe(false);
+    expect(remoteApiSupported("/api/osu-images/avatar/123")).toBe(true);
+    expect(remoteApiSupported("/api/osu-images/avatar/0")).toBe(false);
+    expect(remoteApiSupported("/api/osu-images/unknown/123")).toBe(false);
+    expect(remoteApiSupported("/api/osu-images/list/2147483648")).toBe(false);
     expect(remoteApiSupported("/api/teams/id/avatar")).toBe(false);
     expect(remoteApiSupported("/api/admin/tournaments/s11")).toBe(true);
   });

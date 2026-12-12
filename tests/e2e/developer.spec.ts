@@ -83,11 +83,12 @@ test.describe("Developer private read workspace", () => {
       await adminPage
         .getByRole("button", { name: "Confirm", exact: true })
         .click();
+      const assignment = adminPage
+        .locator("article")
+        .filter({ hasText: String(developerId) });
+      await assignment.getByText(/About visibility and revocation/).click();
       await expect(
-        adminPage
-          .locator("article")
-          .filter({ hasText: String(developerId) })
-          .getByRole("button", { name: "Revoke role" }),
+        assignment.getByRole("button", { name: "Revoke role" }),
       ).toBeVisible();
       const listing = await (
         await admin.request.get("/api/admin/staff")

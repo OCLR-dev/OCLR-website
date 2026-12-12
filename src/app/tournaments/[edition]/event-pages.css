@@ -93,6 +93,8 @@
   color: var(--site-muted);
 }
 .event-table-scroll {
+  /* Keep absolutely positioned screen-reader labels inside the scrollport. */
+  position: relative;
   max-width: 100%;
   overflow: auto;
   border: 1px solid var(--site-border);

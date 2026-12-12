@@ -64,6 +64,7 @@ test.describe("automatic staff auditing", () => {
             {
               ...profileResponse,
               id: base + i,
+              avatar_url: `https://a.ppy.sh/${base + i}`,
               username: `Synthetic Setup ${i}`,
             },
             base + i,
@@ -83,11 +84,15 @@ test.describe("automatic staff auditing", () => {
       .click();
     await expect(page).toHaveURL(/\/test-cup\/captains$/);
     await expect(
-      page.getByRole("img", { name: "Taiwan flag", exact: true }),
+      page.locator('.captain-player-country[title="Taiwan"] .country-flag'),
     ).toHaveCount(3);
-    await expect(
-      page.locator('.captain-player-identity img[src^="/api/osu-images/avatar/"]'),
-    ).toHaveCount(3);
+    for (const id of [base, base + 1, base + 2])
+      await expect(
+        page.locator(`[data-player-id="${id}"] .avatar img`),
+      ).toHaveJSProperty(
+        "src",
+        new URL(`/api/osu-images/avatar/${id}`, page.url()).href,
+      );
     for (const id of [base, base + 1]) {
       const response = page.waitForResponse(
         (r) =>
@@ -360,15 +365,15 @@ test.describe("automatic staff auditing", () => {
     const available = page.locator(`[data-player-id="${base}"]`);
     await available.scrollIntoViewIfNeeded();
     await expect(
-      available.getByRole("img", { name: "Taiwan flag", exact: true }),
+      available.locator(
+        '.captain-player-country[title="Taiwan"] .country-flag',
+      ),
     ).toBeVisible();
     const unavailable = page.locator(`[data-player-id="${base + 1}"]`);
     await unavailable.scrollIntoViewIfNeeded();
     expect((await unavailableResponse).status()).toBe(503);
-    await expect(
-      unavailable.getByText("Country unavailable", { exact: true }),
-    ).toBeVisible();
-    await expect(unavailable.getByRole("img")).toHaveCount(0);
+    await expect(unavailable.locator(".captain-player-country")).toHaveCount(0);
+    await expect(unavailable.locator(".country-flag")).toHaveCount(0);
     expect(calls.get(base)).toBe(1);
     expect(calls.get(base + 1)).toBe(1);
   });

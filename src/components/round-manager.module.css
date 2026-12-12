@@ -1,6 +1,6 @@
 .manager {
-  --round-ok: #059669;
-  --round-warn: #d97706;
+  --round-ok: var(--site-success);
+  --round-warn: var(--site-warning);
   display: grid;
   gap: 1rem;
   min-width: 0;

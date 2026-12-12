@@ -25,6 +25,8 @@ test.describe("published osu! profiles", () => {
   }) => {
     const uid = isMobile ? 262801 : 262701;
     const { privateId } = await seedPublicDirectory(uid);
+    await db().delete(sipRatingCache).where(eq(sipRatingCache.osuId, uid));
+    await db().delete(etxRatingCache).where(eq(etxRatingCache.osuId, uid));
     await db().delete(userProfileCache).where(eq(userProfileCache.osuId, uid));
     await db()
       .insert(userProfileCache)
@@ -90,10 +92,7 @@ test.describe("published osu! profiles", () => {
     await expect(
       page.getByText("osu! statistics are temporarily unavailable."),
     ).toBeVisible();
-    for (const name of [
-      "ETX · Mod ratings",
-      "SIP · Skillset ratings",
-    ]) {
+    for (const name of ["ETX · Mod ratings", "SIP · Skillset ratings"]) {
       await expect(
         page.getByRole("heading", { name, exact: true }),
       ).toBeVisible();
@@ -107,6 +106,14 @@ test.describe("published osu! profiles", () => {
     await expect(note).toContainText("Elitebotix API · OCLR fetch time");
     await page.keyboard.press("Escape");
 
+    await page.getByRole("button", { name: "About the SIP rating" }).click();
+    await expect(note.getByText("Hard Rock: 0", { exact: true })).toBeVisible();
+    await expect(note.getByText("High AR: -12", { exact: true })).toBeVisible();
+    await expect(note.locator("time")).toHaveAttribute(
+      "datetime",
+      fetchedAt.toISOString(),
+    );
+    await page.keyboard.press("Escape");
     const profile = normalizeOsuProfile(
       { ...profileResponse, id: uid, username: `Synthetic Profile ${uid}` },
       uid,
@@ -117,16 +124,15 @@ test.describe("published osu! profiles", () => {
       .set({ profile })
       .where(eq(userProfileCache.osuId, uid));
     await page.reload();
-    await page
-      .locator(".bws-card")
-      .getByRole("button", { name: "About the SIP rating" })
-      .click();
-    await expect(note.getByText("Hard Rock: 0", { exact: true })).toBeVisible();
-    await expect(note.getByText("High AR: -12", { exact: true })).toBeVisible();
-    await expect(note.locator("time")).toHaveAttribute(
-      "datetime",
-      fetchedAt.toISOString(),
-    );
+    await expect(
+      page.getByRole("heading", {
+        name: "SIP · Skillset ratings",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "ETX · Mod ratings", exact: true }),
+    ).toBeVisible();
   });
   test("returns from a season to the same player's full profile", async ({
     page,

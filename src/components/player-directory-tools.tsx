@@ -252,6 +252,7 @@ export function PlayerDirectoryTools({
               <span className="sr-only">{tr("Search players")}</span>
               <input
                 type="search"
+                name="q"
                 maxLength={200}
                 value={state.q}
                 onChange={(e) =>

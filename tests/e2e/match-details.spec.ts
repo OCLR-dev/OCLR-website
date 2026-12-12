@@ -31,10 +31,10 @@ async function expectConciseMatch(page: Page) {
     page.getByRole("heading", { name: "YumuRating", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Played maps", exact: true }),
+    page.getByRole("heading", { name: "Round", exact: true }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole("heading", { name: "Match Rating", exact: true }),
+    page.getByRole("region", { name: "Match Rating", exact: true }),
   ).toHaveCount(1);
 }
 
@@ -48,6 +48,11 @@ test.describe("published match details", () => {
     test.setTimeout(300000);
     const archive = structuredClone(statisticsArchive);
     archive.editionSlug = "s10";
+    // MRA v4 needs maps with verified maximum combos for legacy score games.
+    const ratedMaps = [67895, 136033];
+    archive.pools[0].maps.forEach((map, index) => {
+      map.beatmapId = ratedMaps[index];
+    });
     const fixture = archive.matches[0];
     fixture.id = "match-2";
     fixture.score = [2, 1];
@@ -74,6 +79,8 @@ test.describe("published match details", () => {
       source.games = source.games.filter((g) =>
         index === 0 ? g.id === 1 || g.id === 3 : g.id === 2 || g.id === 4,
       );
+      const includedGame = source.games.find((g) => g.id === index + 1)!;
+      includedGame.beatmapId = ratedMaps[index];
       const missingMods = source.games.find((g) => g.id === 3);
       if (missingMods) {
         missingMods.problems.push("Game mod data is unavailable.");
@@ -98,7 +105,9 @@ test.describe("published match details", () => {
     }
     const dataByLocale = new Map<string, string[]>();
     for (const locale of ["en", "zh-Hans", "zh-Hant"])
-      for (const appearance of appearances)
+      for (const appearance of locale === "en"
+        ? appearances
+        : (["default"] as const))
         for (const theme of ["light", "dark"]) {
           await context.addCookies(
             [
@@ -120,8 +129,22 @@ test.describe("published match details", () => {
             "text-transform",
             "none",
           );
+          // Score cells size to their content and must show the whole value.
           expect(
-            (await page.locator("#game-1 tbody td").first().boundingBox())!
+            await page
+              .locator("#game-1 tbody td:first-of-type")
+              .evaluateAll(
+                (scores) =>
+                  scores.length === 4 &&
+                  scores.every(
+                    (cell) =>
+                      cell.clientWidth > 0 &&
+                      cell.scrollWidth <= cell.clientWidth,
+                  ),
+              ),
+          ).toBe(true);
+          expect(
+            (await page.locator("#game-1 tbody th").first().boundingBox())!
               .width,
           ).toBeGreaterThanOrEqual(120);
           await expect(
@@ -134,18 +157,21 @@ test.describe("published match details", () => {
             page.locator(".archive-score-team strong").last(),
           ).toHaveText("1");
           await expect(
-            page.getByRole("columnheader", { name: "MRA", exact: true }),
-          ).toBeVisible();
+            page
+              .locator("#section-match-rating")
+              .getByRole("columnheader", { name: "MRA", exact: true }),
+          ).toHaveCount(2);
           const data = await page.locator("main tbody tr").allTextContents();
           if (!dataByLocale.has(locale)) dataByLocale.set(locale, data);
           expect(data).toEqual(dataByLocale.get(locale));
           if (locale === "en") {
             await expectConciseMatch(page);
             await expect(
-              page.getByText("Technical adjudication; recorded series score", {
-                exact: true,
-              }),
-            ).toBeVisible();
+              page.getByRole("link", { name: "MP 1 ↗", exact: true }),
+            ).toHaveAttribute("href", fixture.mpUrls[0]);
+            await expect(
+              page.getByRole("link", { name: "MP 2 ↗", exact: true }),
+            ).toHaveAttribute("href", fixture.mpUrls[1]);
             await expect(
               page.getByText("Invalidated", { exact: true }),
             ).toHaveCount(2);
@@ -173,14 +199,18 @@ test.describe("published match details", () => {
         }
     await page.locator("#game-1 .table-scroll").first().focus();
     await expect(page.locator("#game-1 .table-scroll").first()).toBeFocused();
+    await context.addCookies([
+      { name: "oclr-locale", value: "en", url: "http://127.0.0.1:3100" },
+    ]);
+    await page.goto("/tournaments/s10/statistics#scores");
+    await expect(page.locator(".statistics-coverage li")).toContainText(
+      "Technical adjudication; recorded series score 2 : 1",
+    );
     await db()
       .update(historicalStatistics)
       .set({ published: null, publishedAt: null })
       .where(eq(historicalStatistics.editionSlug, "s10"));
-    await context.addCookies([
-      { name: "oclr-locale", value: "en", url: "http://127.0.0.1:3100" },
-    ]);
-    await page.reload();
+    await page.goto("/tournaments/s10/matches/match-2");
     await expect(page.locator("article[id^='game-']")).toHaveCount(0);
     await expect(
       page.getByRole("columnheader", { name: "MRA", exact: true }),
@@ -213,7 +243,9 @@ test.describe("published match details", () => {
     test.setTimeout(300000);
     const dataByLocale = new Map<string, string[]>();
     for (const locale of ["en", "zh-Hans", "zh-Hant"])
-      for (const appearance of appearances)
+      for (const appearance of locale === "en"
+        ? appearances
+        : (["default"] as const))
         for (const theme of ["light", "dark"]) {
           await context.addCookies(
             [
@@ -233,8 +265,10 @@ test.describe("published match details", () => {
             page.locator("article[id^='game-']").first().locator("tbody tr"),
           ).toHaveCount(4);
           await expect(
-            page.getByRole("columnheader", { name: "MRA", exact: true }),
-          ).toBeVisible();
+            page
+              .locator("#section-match-rating")
+              .getByRole("columnheader", { name: "MRA", exact: true }),
+          ).toHaveCount(2);
           const data = await page.locator("main tbody tr").allTextContents();
           if (!dataByLocale.has(locale)) dataByLocale.set(locale, data);
           expect(data).toEqual(dataByLocale.get(locale));

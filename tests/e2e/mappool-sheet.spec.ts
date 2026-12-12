@@ -110,16 +110,18 @@ test.describe("published mappool mainsheet", () => {
     await command({
       action: "pool_publish",
       poolId,
-      expectedVersion: 1,
+      expectedVersion: data.pools.find((p) => p.id === poolId)!.version,
       published: true,
     });
-    await context.route("**/api/osu-images/{cover,list}/*", (route) =>
-      route.request().url().endsWith("/43")
-        ? route.abort()
-        : route.fulfill({
-            contentType: "image/svg+xml",
-            body: '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="32"><rect width="56" height="32" fill="#593776"/></svg>',
-          }),
+    await context.route(
+      /\/api\/osu-images\/(cover|list)\/|\/_next\/image\?.*beatmaps/i,
+      (route) =>
+        /\/43(\/|$)/.test(decodeURIComponent(route.request().url()))
+          ? route.abort()
+          : route.fulfill({
+              contentType: "image/svg+xml",
+              body: '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="32"><rect width="56" height="32" fill="#593776"/></svg>',
+            }),
     );
     expect(
       (await context.cookies()).filter(
@@ -154,8 +156,8 @@ test.describe("published mappool mainsheet", () => {
     await expect(
       nmRow.locator(".mappool-mobile-details summary"),
     ).toContainText(/6\.01\s+★/);
-    await expect(nmRow.locator(".map-difficulty-status").first()).toHaveText(
-      "Base values",
+    await expect(nmRow.locator(".mappool-base-sr").first()).not.toHaveAttribute(
+      "data-star-change",
     );
     const hdRow = sheet.locator(`#pool-${poolId}-maps-HD tr`).first();
     const toggle = page.getByRole("switch", {
@@ -167,8 +169,12 @@ test.describe("published mappool mainsheet", () => {
     );
     await expect(hdRow.getByText(/Official Mod SR/)).toHaveCount(0);
     await expect(
-      sheet.locator(`#pool-${poolId}-maps-HD tr`).nth(1),
-    ).toContainText("Not calculated");
+      sheet
+        .locator(`#pool-${poolId}-maps-HD tr`)
+        .nth(1)
+        .locator(".mappool-base-sr")
+        .first(),
+    ).toHaveText("4.13");
     await toggle.uncheck();
     await expect(hdRow.locator(".mappool-base-sr").first()).toContainText(
       "4.13",
@@ -190,7 +196,9 @@ test.describe("published mappool mainsheet", () => {
       ).toBeVisible();
     for (const c of categories)
       expect(
-        await sheet.locator(`#pool-${poolId}-maps-${c} th`).allTextContents(),
+        await sheet
+          .locator(`#pool-${poolId}-maps-${c} th .mappool-slot`)
+          .allTextContents(),
       ).toEqual([1, 2, 3, 4, 5].map((p) => slotLabel(c, p)));
     await expect(
       sheet.getByText("Free Mod: Synthetic published mod restrictions."),
@@ -199,25 +207,18 @@ test.describe("published mappool mainsheet", () => {
     const tb = sheet.locator(`#pool-${poolId}-maps-TB`);
     await expect(fm.getByText("FM", { exact: true })).toHaveCount(0);
     await expect(fm.getByText("Variable", { exact: false })).toHaveCount(0);
+    await expect(tb.locator(".mappool-extra .mappool-base-sr")).toHaveText(
+      Array(5).fill("4.13 ★"),
+    );
     await expect(
-      tb.locator(".mappool-extra").filter({ hasText: "Variable" }),
-    ).toHaveCount(5);
+      nmRow.locator('.beatmap-cover [aria-label="Cover unavailable"]:visible'),
+    ).toHaveCount(1);
     await expect(
-      sheet.locator('.beatmap-cover [aria-label="Cover unavailable"]').first(),
-    ).toBeVisible();
-    const opener = sheet.getByRole("button", {
-      name: "View NM1: Synthetic NM1",
-      exact: true,
-    });
-    await opener.click();
-    await expect(
-      page.getByRole("dialog").getByRole("link", {
-        name: "Open on osu!",
+      nmRow.getByRole("link", {
+        name: "Open on osu! · NM1: Synthetic NM1",
         exact: true,
       }),
     ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/820001");
-    await page.keyboard.press("Escape");
-    await expect(opener).toBeFocused();
     if (isMobile) {
       const details = sheet
         .locator(`#pool-${poolId}-maps-DT .mappool-mobile-details`)
@@ -228,7 +229,7 @@ test.describe("published mappool mainsheet", () => {
       await expect(details).toContainText("6.75");
       await expect(details).toContainText("270.38");
       await expect(details).toContainText("1:22");
-      await expect(details).toContainText("Official Mod SR · DT · 1.5×");
+      await expect(details).toContainText("4 / 10.47 / 10.08");
       await details.locator("summary").first().click();
     } else {
       await expect(
@@ -239,20 +240,27 @@ test.describe("published mappool mainsheet", () => {
       ).toBeVisible();
       await expect(
         sheet
-          .locator(`#pool-${poolId}-maps-NM tbody tr`)
+          .locator(`#pool-${poolId}-maps-NM tr`)
           .nth(1)
-          .locator(".mappool-extra .mappool-parameters dd")
-          .first(),
+          .locator("td.mappool-extra")
+          .nth(4),
       ).toHaveText("—");
     }
-    await sheet
-      .getByRole("button", { name: "View DT1: Synthetic DT1", exact: true })
-      .click();
-    await expect(page.getByRole("dialog")).toContainText("6.75 ★");
     await expect(
-      page.getByRole("dialog").getByText("1000", { exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
+      sheet
+        .locator(`#pool-${poolId}-maps-DT tr`)
+        .first()
+        .locator(".mappool-base-sr")
+        .first(),
+    ).toHaveAttribute("data-star-change", "increased");
+    expect(beforeRead.entries).toContainEqual(
+      expect.objectContaining({
+        beatmapId: 820021,
+        metadata: expect.objectContaining({
+          attributes: expect.objectContaining({ stars: 6.75, maxCombo: 1000 }),
+        }),
+      }),
+    );
     for (const width of [320, 390, 760, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       expect(
@@ -262,7 +270,7 @@ test.describe("published mappool mainsheet", () => {
     await page.setViewportSize({ width: isMobile ? 390 : 1440, height: 900 });
     if (!isMobile) {
       const region = page.getByRole("region", {
-        name: "Synthetic Released 30-Map Pool: NM beatmaps",
+        name: "Synthetic Released 30-Map Pool: beatmaps",
         exact: true,
       });
       await region.focus();
@@ -288,7 +296,10 @@ test.describe("published mappool mainsheet", () => {
     ).toEqual(poolBefore);
     await page.goto(`/tournaments/test-cup/mappools/${privatePool}`);
     await expect(
-      page.getByRole("heading", { name: "Off the beat.", exact: true }),
+      page.getByRole("tab", {
+        name: "Synthetic Released 30-Map Pool",
+        exact: true,
+      }),
     ).toBeVisible();
     await expect(page.getByText("PRIVATE_MAINSHEET_POOL")).toHaveCount(0);
   });

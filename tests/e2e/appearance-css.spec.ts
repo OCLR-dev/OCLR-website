@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 import { appearances } from "../../src/lib/preferences";
 import { setEditionAppearance } from "../fixtures/editions";
 import { closeDb } from "../../src/db";
+import { seedBrowserEditions } from "./setup";
 test.afterAll(closeDb);
 test("the default homepage ships less than 25KB of gzip CSS and no optional appearance", async ({
   page,
@@ -28,6 +29,7 @@ test("SSR emits only the authorized current appearance across all registered the
   page,
 }) => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires isolated PostgreSQL");
+  await seedBrowserEditions();
   for (const appearance of appearances) {
     await setEditionAppearance("test-cup", appearance);
     const response = await page.goto("/tournaments/test-cup");

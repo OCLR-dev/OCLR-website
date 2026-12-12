@@ -235,6 +235,16 @@ test.describe("streaming workspace through real HTTP sessions", () => {
         .click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await expect(
+        page
+          .getByRole("dialog")
+          .getByRole("button", { name: "Close", exact: true }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name: "Cancel", exact: true }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
         page.getByRole("button", { name: "Confirm", exact: true }),
       ).toBeFocused();
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
@@ -281,9 +291,13 @@ test.describe("streaming workspace through real HTTP sessions", () => {
       await card
         .getByRole("link", { name: fixture.label, exact: true })
         .click();
-      await expect(
-        page.getByRole("heading", { name: "Streaming task history" }),
-      ).toBeVisible();
+      const history = page.locator("details").filter({
+        hasText: "Streaming task history",
+      });
+      await history.locator("summary").click();
+      await expect(history.getByRole("listitem")).toContainText([
+        `Self-selected · ${streamerId}`,
+      ]);
       await expect(page.getByRole("button", { name: "Import" })).toHaveCount(0);
       await card.getByRole("button", { name: "Cancel streaming task" }).click();
       await page.getByRole("button", { name: "Confirm", exact: true }).click();

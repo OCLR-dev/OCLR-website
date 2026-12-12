@@ -83,7 +83,7 @@ test.describe("player identity, introduction and signed messages", () => {
     );
     await expect(page.locator(".event-player-identity img")).toHaveAttribute(
       "src",
-      `/api/osu-images/avatar/${base + 1}`,
+      new URL(`/api/osu-images/avatar/${base + 1}`, page.url()).href,
     );
     const openBoard = page.getByRole("button", {
       name: "Message board · Synthetic Introduction Player",

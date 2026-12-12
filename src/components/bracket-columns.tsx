@@ -307,12 +307,21 @@ export function BracketColumns({
 
   function renderRound(round: Round, lane?: string, column?: number) {
     const headingId = `round-${group.id}-${lane ? `${lane}-` : ""}${round.id}`;
+    // An archived stage can span several columns with the same heading.
+    // Include their match codes so each region has a distinct name.
+    const labelledBy = group.rounds.some(
+      (other) => other.id !== round.id && other.label === round.label,
+    )
+      ? [headingId, ...round.matches.map((match) => `match-${match.id}`)].join(
+          " ",
+        )
+      : headingId;
     return (
       <section
         className="bracket-round"
         key={round.id}
         style={column ? { gridColumn: column } : undefined}
-        aria-labelledby={lane === "final" ? undefined : headingId}
+        aria-labelledby={lane === "final" ? undefined : labelledBy}
       >
         {lane === undefined ? (
           <h2 id={headingId}>{round.label}</h2>

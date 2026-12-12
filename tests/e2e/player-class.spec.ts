@@ -45,19 +45,32 @@ test.describe("scoped player evaluation", () => {
             },
           ]);
           await page.goto(`/tournaments/test-cup/matches/${s.fixtureId}`);
-          const table = page
-            .getByRole("table")
-            .filter({
-              has: page.getByRole("columnheader", { name: "MRA", exact: true }),
-            })
-            .first();
-          await expect(table.getByRole("row")).toHaveCount(5);
+          const tables = page
+            .locator("#section-match-rating")
+            .getByRole("table");
+          await expect(tables).toHaveCount(2);
+          await expect(
+            tables.getByRole("columnheader", { name: "MRA", exact: true }),
+          ).toHaveCount(2);
+          await expect(tables.locator("tbody tr")).toHaveText([
+            /194100 Member/,
+            /194110 Member/,
+          ]);
+          const table = tables.first();
           const badge = table.locator("button[popovertarget]").first();
           await expect(badge).toBeVisible();
-          await badge.click();
+          if (isMobile) await badge.tap();
+          else await badge.hover();
           await expect(
             table.locator('[popover="auto"]:popover-open'),
           ).toContainText("yumu-player-class-v2-oclr-v1");
+          await expect(badge).toHaveAttribute("aria-expanded", "true");
+          await page.keyboard.press("Escape");
+          await expect(badge).toHaveAttribute("aria-expanded", "false");
+          await badge.press("Enter");
+          await expect(table.getByRole("note")).toContainText(
+            "yumu-player-class-v2-oclr-v1",
+          );
           expect(
             await page.evaluate(
               () =>

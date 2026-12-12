@@ -181,10 +181,12 @@ test.describe("browser-managed authoritative tournament editions", () => {
         .click();
       await expect(page).toHaveURL(new RegExp(`/admin/tournaments/${slug}$`));
       await expect(
-        page.getByRole("heading", {
-          name: "Synthetic managed edition",
-          exact: true,
-        }),
+        page.getByRole("heading", { name: "Tournament dashboard", level: 1 }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("paragraph")
+          .filter({ hasText: /^Synthetic managed edition$/ }),
       ).toBeVisible();
       await expect(
         page.getByRole("textbox", { name: /reason|Permanent slug/i }),
@@ -221,7 +223,7 @@ test.describe("browser-managed authoritative tournament editions", () => {
         .getByLabel("Tournament name", { exact: true })
         .fill("Synthetic approved edition");
       await page
-        .getByLabel("Summary", { exact: true })
+        .getByRole("textbox", { name: /^Summary \d+ \/ 2000$/ })
         .fill(
           "Synthetic browser-managed configuration, never production content.",
         );
@@ -445,10 +447,11 @@ test.describe("browser-managed authoritative tournament editions", () => {
         page.getByRole("status").filter({ hasText: "saved" }),
       ).toContainText("saved");
       await tab("Rules & eligibility");
-      await page.getByText("Rules release", { exact: true }).click();
-      await page
-        .getByLabel("Rules version", { exact: true })
-        .fill("synthetic-v2");
+      const version = page
+        .getByRole("group", { name: "Rules release", exact: true })
+        .getByLabel("Rules version", { exact: true });
+      await expect(version).toHaveValue("synthetic-v1");
+      await version.fill("synthetic-v2");
       await page
         .getByLabel("Section 1 heading", { exact: true })
         .fill("Revised synthetic rules");
@@ -526,9 +529,21 @@ test.describe("browser-managed authoritative tournament editions", () => {
       ).toBe(403);
       const limitedPage = await limited.newPage();
       await limitedPage.goto(`/admin/tournaments/${slug}`);
+      const openPools = limitedPage.getByRole("link", {
+        name: "Open Mappools",
+        exact: true,
+      });
+      await expect(openPools).toBeVisible();
+      await expect(openPools).toHaveAttribute(
+        "href",
+        `/admin/tournaments/${slug}/mappools`,
+      );
       await expect(
-        limitedPage.getByRole("link", { name: /^Open mappools/ }),
-      ).toBeVisible();
+        limitedPage.getByRole("link", {
+          name: "Configure tournament",
+          exact: true,
+        }),
+      ).toHaveCount(0);
       await expect(
         limitedPage.getByRole("tablist", {
           name: "Tournament settings",

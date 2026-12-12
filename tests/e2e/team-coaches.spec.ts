@@ -70,9 +70,16 @@ test.describe("current edition coaches", () => {
       coachName = `Synthetic Assisted ${coachId}`;
     const adminPath = "/admin/tournaments/test-cup/teams",
       publicPath = `/tournaments/test-cup/teams/${team.id}`;
-    try {
+    async function openTeamDetails() {
       await page.goto(adminPath);
-      await page.getByRole("button", { name: "Details" }).click();
+      const toggle = page.locator(
+        `button[aria-controls="team-details-${team.id}"]`,
+      );
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    }
+    try {
+      await openTeamDetails();
       await page
         .getByLabel("Coach osu! ID", { exact: true })
         .fill(String(coachId));
@@ -113,7 +120,7 @@ test.describe("current edition coaches", () => {
       ).toBeVisible();
       await expect(
         publicPage.getByRole("region", {
-          name: "Career",
+          name: "Team record",
           exact: true,
         }),
       ).toContainText("Coach");
@@ -125,7 +132,7 @@ test.describe("current edition coaches", () => {
         await context.addCookies([
           { name: "oclr-locale", value: locale, url: "http://127.0.0.1:3100" },
         ]);
-        await page.goto(adminPath);
+        await openTeamDetails();
         await expect(page.getByLabel(label, { exact: true })).toBeVisible();
       }
       await context.addCookies([
@@ -156,7 +163,7 @@ test.describe("current edition coaches", () => {
             ).toEqual([]);
           }
         }
-      await page.goto(adminPath);
+      await openTeamDetails();
       await page
         .getByRole("button", { name: `Remove coach ${coachName}`, exact: true })
         .click();

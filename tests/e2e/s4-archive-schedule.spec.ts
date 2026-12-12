@@ -94,7 +94,7 @@ test.describe("S4 recorded phase classification", () => {
           ),
         ).toBe(true);
         await competition
-          .locator(":scope > .event-tabs")
+          .locator(':scope > [role="group"]')
           .getByRole("button", { name: knockoutTitle, exact: true })
           .click();
         await expect(competition.locator(".bracket-group-grid")).toHaveCount(0);

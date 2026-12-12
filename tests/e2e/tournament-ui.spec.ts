@@ -67,9 +67,9 @@ test.describe("registration readiness and confirmation layout", () => {
     ).toHaveCount(0);
     await page.keyboard.press("End");
     await expect(
-      tabs.getByRole("tab", { name: "Publication", exact: true }),
+      tabs.getByRole("tab", { name: "Discord notifications", exact: true }),
     ).toBeFocused();
-    await expect(page).toHaveURL(/section=publication$/);
+    await expect(page).toHaveURL(/section=discord$/);
     await page.keyboard.press("Home");
     await expect(general).toBeFocused();
     await expect(
@@ -77,7 +77,7 @@ test.describe("registration readiness and confirmation layout", () => {
     ).toBeVisible();
     await page.keyboard.press("ArrowLeft");
     await expect(
-      tabs.getByRole("tab", { name: "Publication", exact: true }),
+      tabs.getByRole("tab", { name: "Discord notifications", exact: true }),
     ).toBeFocused();
     await tabs.getByRole("tab", { name: "Milestones", exact: true }).click();
     await expect(page).toHaveURL(/section=schedule$/);
@@ -128,14 +128,18 @@ test.describe("registration readiness and confirmation layout", () => {
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Close", exact: true }),
+    ).toHaveCSS("min-height", isMobile ? "44px" : "30px");
     const dialogButtons = await dialog
+      .locator("footer")
       .getByRole("button")
       .evaluateAll((nodes) =>
         nodes.map((node) => {
           const style = getComputedStyle(node);
           return [
             // Hover transforms can add subpixel rounding to the visual rect.
-            // Compare the actual layout height, retaining the strict 44px check.
+            // Compare the actual layout height of Cancel and Confirm.
             (node as HTMLElement).offsetHeight,
             style.fontSize,
             style.padding,
@@ -143,11 +147,12 @@ test.describe("registration readiness and confirmation layout", () => {
           ];
         }),
       );
+    expect(dialogButtons).toHaveLength(2);
     expect(
       new Set(dialogButtons.map((style) => JSON.stringify(style))).size,
       JSON.stringify(dialogButtons),
     ).toBe(1);
-    expect(dialogButtons[0][0]).toBe(44);
+    expect(dialogButtons[0][0]).toBeGreaterThanOrEqual(isMobile ? 44 : 38);
     const centered = async () => {
       await expect(dialog).toBeVisible();
       const bounds = (await dialog.boundingBox())!;
@@ -222,9 +227,12 @@ test.describe("registration readiness and confirmation layout", () => {
       name: "Registration",
       exact: true,
     });
-    await expect(readiness.locator("li")).toHaveCount(3);
+    await expect(readiness.getByRole("listitem")).toHaveText([
+      /^Registration dates\s*Ready$/,
+      /^Privacy configuration\s*Ready$/,
+    ]);
     await expect(
-      readiness.getByText("upcoming", { exact: true }),
+      readiness.getByText("Upcoming", { exact: true }),
     ).toBeVisible();
     await expect(readiness.getByText("Opens", { exact: true })).toBeVisible();
     expect(

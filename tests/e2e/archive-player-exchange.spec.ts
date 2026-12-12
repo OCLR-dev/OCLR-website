@@ -3,9 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { eq } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import { editionRevisions, historicalStatistics } from "../../src/db/schema";
-import {
-  publicArchiveStatistics,
-} from "../../src/lib/archive-statistics-reads";
+import { publicArchiveStatistics } from "../../src/lib/archive-statistics-reads";
 import { statisticsArchiveKey } from "../../src/lib/archive-statistics-key";
 import { seedEditions } from "../fixtures/editions";
 import { edition } from "../fixtures/edition";
@@ -172,6 +170,11 @@ test.describe("confirmed historical player exchange", () => {
     expect(saved.published).toEqual({
       ...snapshot,
       archiveKey: after.archiveKey,
+      adjudication: null,
+      excludedGames: [
+        { gameId: 3, reason: "unknown" },
+        { gameId: 4, reason: "unknown" },
+      ],
     });
     expect(saved.publishedAt).toEqual(publishedAt);
     expect(saved.version).toBe(4);

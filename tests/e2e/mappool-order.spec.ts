@@ -84,7 +84,9 @@ test.describe("quick paste and mappool ordering", () => {
     });
     expect(changed.status()).toBe(200);
     await importBeatmaps.click();
-    await expect(page.getByRole("alert")).toContainText("Refresh the pool.");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Refresh the pool.",
+    );
     await expect(rows).toHaveValue("101\n102\nHD1 123");
     await importBeatmaps.click();
     await expect(rows).toHaveValue("");
@@ -96,7 +98,7 @@ test.describe("quick paste and mappool ordering", () => {
     ).toEqual([123, 456, 789, 101, 102]);
 
     await page
-      .getByLabel("Import category", { exact: true })
+      .getByRole("combobox", { name: "Import category", exact: true })
       .selectOption("TB");
     await rows.fill("456");
     await importBeatmaps.click();
@@ -119,7 +121,9 @@ test.describe("quick paste and mappool ordering", () => {
     ]) {
       await rows.fill(text);
       await importBeatmaps.click();
-      await expect(page.getByRole("alert")).toContainText(error);
+      await expect(page.getByRole("main").getByRole("alert")).toContainText(
+        error,
+      );
       await expect(rows).toHaveValue(text);
     }
   });
@@ -258,7 +262,7 @@ test.describe("quick paste and mappool ordering", () => {
     await expect(page.locator(".mappool-feedback")).toHaveText(
       "NM order saved.",
     );
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
     expect(writes).toBe(1);
     const ordered = [ids[0], ids[4], ids[1], ids[2], ids[3]];
     await expect.poll(uiOrder).toEqual(ordered);
@@ -267,10 +271,12 @@ test.describe("quick paste and mappool ordering", () => {
     await handle.scrollIntoViewIfNeeded();
     if (isMobile) await handle.tap();
     else await handle.click();
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
     expect(writes).toBe(1);
     const first = page.locator(`[data-map-entry="${ordered[0]}"]`);
-    await expect(first.getByRole("combobox")).toHaveCount(0);
+    await expect(
+      first.getByRole("combobox", { name: /position/i }),
+    ).toHaveCount(0);
     await first.locator(".mappool-drag-handle").press("End");
     await expect.poll(uiOrder).toEqual([...ordered.slice(1), ordered[0]]);
     await expect(first.locator(".mappool-drag-handle")).toBeFocused();
@@ -280,7 +286,7 @@ test.describe("quick paste and mappool ordering", () => {
       .toEqual([ordered[1], ordered[2], ordered[3], ordered[0], ordered[4]]);
     await first.locator(".mappool-drag-handle").press("Home");
     await expect.poll(uiOrder).toEqual(ordered);
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
     await first.locator(".mappool-drag-handle").press("End");
     await expect(save).toBeEnabled();
     // Another operator commits first. The stale editor must restore the authoritative order.
@@ -304,13 +310,13 @@ test.describe("quick paste and mappool ordering", () => {
     const conflict = page
       .getByRole("alert")
       .filter({ hasText: "This pool changed" });
-    await expect(conflict).toHaveCSS("color", "rgb(164, 37, 74)");
+    await expect(conflict).toHaveCSS("color", "rgb(180, 30, 75)");
     await chooseTheme(page, "dark");
-    await expect(conflict).toHaveCSS("color", "rgb(255, 158, 175)");
+    await expect(conflict).toHaveCSS("color", "rgb(255, 158, 181)");
     await chooseTheme(page, "light");
-    await expect(conflict).toHaveCSS("color", "rgb(164, 37, 74)");
+    await expect(conflict).toHaveCSS("color", "rgb(180, 30, 75)");
     await expect.poll(uiOrder).toEqual(authoritative);
-    await expect(save).toBeDisabled();
+    await expect(save).toHaveCount(0);
     data = await (await page.request.get(api)).json();
     expect(
       data.entries.find((e: { category: string }) => e.category === "HD")
@@ -359,8 +365,7 @@ test.describe("quick paste and mappool ordering", () => {
       await page.reload();
       await expect(list.locator(".mappool-drag-handle")).toHaveCount(5);
       await expect(page.locator(".mappool-drag-handle")).toHaveCount(6);
-      await expect(save).toBeVisible();
-      await expect(save).toBeDisabled();
+      await expect(save).toHaveCount(0);
       const publicData = await (
         await guest.request.get(`/api/tournaments/test-cup/mappools/${pool.id}`)
       ).json();
@@ -374,11 +379,8 @@ test.describe("quick paste and mappool ordering", () => {
       await publicPage
         .getByRole("button", { name: "Compact table", exact: true })
         .click();
-      const nm = publicPage.getByRole("table", {
-        name: `${pool.name}: NM / No Mod beatmaps`,
-        exact: true,
-      });
-      await expect(nm.locator("tbody th")).toHaveText([
+      const nm = publicPage.locator(`#pool-${pool.id}-maps-NM`);
+      await expect(nm.locator("th .mappool-slot")).toHaveText([
         "NM1",
         "NM2",
         "NM3",

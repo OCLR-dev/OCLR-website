@@ -129,6 +129,7 @@ export function CaptainPlayerCard({
             {published !== undefined && (
               <span
                 className="captain-pub-dot"
+                role="img"
                 data-published={published}
                 title={published ? tr("Published") : tr("Internal only")}
                 aria-label={published ? tr("Published") : tr("Internal only")}

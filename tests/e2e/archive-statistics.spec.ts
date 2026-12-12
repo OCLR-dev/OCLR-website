@@ -84,6 +84,15 @@ test.describe("historical statistics review and public exploration", () => {
             new RegExp(`/tournaments/${slug}/statistics$`),
           );
           await expect(
+            page.locator('.event-statistics [data-status="partial"]'),
+          ).toBeVisible();
+          await page
+            .getByRole("button", {
+              name: /^(Player scores|玩家分数|玩家分數)$/,
+            })
+            .click();
+          await expect(page).toHaveURL(/\/statistics#scores$/);
+          await expect(
             page.locator(".statistics-summary strong").first(),
           ).toHaveText("0 / 1");
           await expect(page.locator(".event-table tbody tr")).toHaveCount(0);
@@ -412,9 +421,13 @@ test.describe("historical statistics review and public exploration", () => {
     await page
       .getByRole("combobox", { name: "Team", exact: true })
       .selectOption("");
-    const search = page.getByRole("textbox", { name: "Search", exact: true });
+    const search = page.locator(".event-tools").getByRole("textbox");
+    await expect(search).toHaveAccessibleName("Search");
     await search.fill("NO_MATCHING_PLAYER");
     await expect(page.locator(".event-table tbody tr")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Clear", exact: true }),
+    ).toBeVisible();
     await search.fill("Historical Player");
     await expect(page.locator(".event-table tbody tr")).toHaveCount(1);
     await page

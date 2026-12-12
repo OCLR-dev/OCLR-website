@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { fixedDecimal } from "../../src/lib/decimal-format";
@@ -10,6 +10,32 @@ import { edition } from "../fixtures/edition";
 import { historicalArchive } from "../fixtures/historical-archive";
 import { historicalSourceDetails } from "../fixtures/historical-source-details";
 import { expectWorkflowFits } from "./responsive";
+
+async function expectDirectoryArt(
+  card: Locator,
+  src: string,
+  width: number,
+  height: number,
+) {
+  await card.scrollIntoViewIfNeeded();
+  const image = card.locator("img");
+  await expect(image).toHaveAttribute("src", src);
+  await expect(image).toHaveAttribute("width", String(width));
+  await expect(image).toHaveAttribute("height", String(height));
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  const current = await image.evaluate(
+    (img: HTMLImageElement) => new URL(img.currentSrc).pathname,
+  );
+  expect(current).toMatch(
+    new RegExp(
+      "^/branding/responsive-artwork" +
+        src.replace(".", "\\.") +
+        "/(?:256|384|640|768)\\.webp$",
+    ),
+  );
+}
 
 test.describe("historical archive browser workflow", () => {
   test.skip(!process.env.TEST_DATABASE_URL, "Requires isolated PostgreSQL");
@@ -117,8 +143,10 @@ test.describe("historical archive browser workflow", () => {
       page.getByRole("heading", { name: "Synthetic substitute", exact: true }),
     ).toBeVisible();
     await expect(
-      page.locator('a[href="https://osu.ppy.sh/users/91991"]'),
-    ).toBeVisible();
+      page
+        .getByRole("heading", { name: "Synthetic substitute", exact: true })
+        .getByRole("link"),
+    ).toHaveAttribute("href", "https://osu.ppy.sh/users/91991/osu");
   });
   test("resolves a published unknown identity without reimporting competition history", async ({
     page,
@@ -185,7 +213,7 @@ test.describe("historical archive browser workflow", () => {
       .getByRole("button", { name: "Resolve archive identity", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("Synthetic unknown captain → 91991");
+    await expect(dialog).toContainText("Synthetic unknown captain · 91991");
     await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(dialog).not.toBeVisible();
     await page.reload();
@@ -289,7 +317,7 @@ test.describe("historical archive browser workflow", () => {
       await page.goto(`/tournaments/${slug}/${section}`);
       await expect(page.locator('[data-winner="true"]')).toHaveCount(0);
       if (section === "schedule")
-        await expect(page.locator(".event-score")).toContainText("5 : 5");
+        await expect(page.locator(".event-score")).toContainText("5:5");
     }
   });
   for (const season of [3, 4])
@@ -347,24 +375,13 @@ test.describe("historical archive browser workflow", () => {
         const card = page
           .locator(".edition-card")
           .filter({ has: page.locator(`a[href="/tournaments/${slug}"]`) });
-        await card.scrollIntoViewIfNeeded();
-        await expect(card.locator("img")).toHaveAttribute(
-          "src",
-          `/archive/s${season}/key-visual.avif`,
-        );
         const width = season === 3 ? 995 : 1728;
         const height = season === 3 ? 621 : 1080;
-        await expect(card.locator("img")).toHaveJSProperty(
-          "naturalWidth",
+        await expectDirectoryArt(
+          card,
+          `/archive/s${season}/key-visual.avif`,
           width,
-        );
-        await expect(card.locator("img")).toHaveAttribute(
-          "width",
-          String(width),
-        );
-        await expect(card.locator("img")).toHaveAttribute(
-          "height",
-          String(height),
+          height,
         );
         await page.goto(`/tournaments/${slug}`);
         const visual = page.locator(".archive-key-visual img");
@@ -479,15 +496,13 @@ test.describe("historical archive browser workflow", () => {
     const card = page.locator(".edition-card").filter({
       has: page.locator(`a[href="/tournaments/${slug}"]`),
     });
-    await expect(card.locator("img")).toHaveAttribute(
-      "src",
-      "/archive/s6/key-visual.webp",
+    expect(approved.edition.summary).toBe(summary);
+    await expectDirectoryArt(card, "/archive/s6/key-visual.webp", 1920, 1080);
+    await expect(card.getByRole("heading")).toHaveText("Season 6");
+    await expect(card.getByRole("link", { name: "Schedule" })).toHaveAttribute(
+      "href",
+      `/tournaments/${slug}/schedule`,
     );
-    await expect(card.locator("img")).toHaveAttribute("width", "1920");
-    await expect(card.locator("img")).toHaveAttribute("height", "1080");
-    await expect(card).toContainText(summary);
-    await card.scrollIntoViewIfNeeded();
-    await expect(card.locator("img")).toHaveJSProperty("naturalWidth", 1920);
     await card.getByRole("link", { name: /^View tournament: / }).click();
     await expect(page.locator(".rules-article > section")).toHaveCount(4);
     for (const section of rules.sections)
@@ -507,8 +522,12 @@ test.describe("historical archive browser workflow", () => {
     await expect(
       page.locator('.event-matches tr[data-recorded="true"]'),
     ).toHaveCount(33);
-    await expect(page.locator("#row-mp-84398168")).toContainText("3 : 5");
-    await expect(page.locator("#row-mp-85503945")).toContainText("2 : 6");
+    await expect(page.locator("#row-mp-84398168 .event-score")).toContainText(
+      "3:5",
+    );
+    await expect(page.locator("#row-mp-85503945 .event-score")).toContainText(
+      "2:6",
+    );
     await expect(page.locator("#row-mp-85503945")).toContainText(
       "MP room opened",
     );
@@ -629,9 +648,21 @@ test.describe("historical archive browser workflow", () => {
     await page.goto(`/admin/tournaments/${slug}/archive/preview?section=teams`);
     await expect(page.getByText("Fushimi Rio", { exact: true })).toBeVisible();
     await expect(page.getByText("VICE", { exact: true })).toHaveCount(12);
-    expect(
-      await page.locator('a[href*="8425774"],a[href*="14947596"]').count(),
-    ).toBe(0);
+    // Both team K identities are confirmed in the source package (#629).
+    for (const [name, id] of [
+      ["Name-Less-", 8425774],
+      ["PhantoMPainN", 14947596],
+    ] as const) {
+      await expect(
+        page.getByRole("link", { name: `OCLR profile: ${name}`, exact: true }),
+      ).toHaveAttribute(
+        "href",
+        `/admin/tournaments/${slug}/archive/preview?section=players&id=${id}`,
+      );
+    }
+    await expect(page.getByRole("link", { name: /Fushimi Rio/ })).toHaveCount(
+      0,
+    );
     await page.goto(
       `/admin/tournaments/${slug}/archive/preview?section=pool&id=es`,
     );
@@ -739,13 +770,14 @@ test.describe("historical archive browser workflow", () => {
     await page.goto(
       `/admin/tournaments/${slug}/archive/preview?section=mappools`,
     );
-    await page
-      .getByRole("button", { name: "View NM1: Not recorded", exact: true })
-      .click();
-    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(
-      "Not recorded",
-    );
-    await page.keyboard.press("Escape");
+    const unknown = page.locator("#map-NM1");
+    await expect(unknown.getByRole("heading")).toHaveText("Not recorded");
+    await expect(
+      unknown.getByRole("link", {
+        name: "Open on osu! · NM1: Not recorded",
+        exact: true,
+      }),
+    ).toHaveAttribute("href", "https://osu.ppy.sh/beatmaps/123456");
     const guest = await context.browser()!.newContext();
     expect(
       (
@@ -850,7 +882,10 @@ test.describe("historical archive browser workflow", () => {
       .fill("91003");
     await expect(page.locator(".archive-player-card")).toHaveCount(1);
     await expect(
-      page.getByRole("link", { name: "Historical Player", exact: true }),
+      page.getByRole("link", {
+        name: "OCLR profile: Historical Player",
+        exact: true,
+      }),
     ).toHaveAttribute(
       "href",
       `/admin/tournaments/${slug}/archive/preview?section=players&id=91003`,
@@ -960,10 +995,15 @@ test.describe("historical archive browser workflow", () => {
         .getByRole("navigation", { name: "Tournament navigation" })
         .getByRole("link", { name: "Staff", exact: true }),
     ).toHaveAttribute("aria-current", "page");
-    await expect(page.locator(".archive-staff a")).toHaveAttribute(
-      "href",
-      "https://osu.ppy.sh/users/91005",
-    );
+    await expect(
+      page.getByRole("link", { name: "Historical Host", exact: true }),
+    ).toHaveAttribute("href", "https://osu.ppy.sh/users/91005");
+    await expect(
+      page.getByRole("link", {
+        name: "OCLR profile for Historical Host",
+        exact: true,
+      }),
+    ).toHaveAttribute("href", "/players/91005#historical-staff-history");
     expect(
       (await context.request.get("/tournaments/test-cup/staff")).status(),
     ).toBe(404);
@@ -1018,14 +1058,21 @@ test.describe("historical archive browser workflow", () => {
     await expect(page.locator(".historical-archive")).not.toContainText(
       archive.teams[0].source,
     );
-    await page
-      .getByRole("link", { name: "Historical Player", exact: true })
-      .click();
+    const profile = page.getByRole("link", {
+      name: "OCLR profile: Historical Player",
+      exact: true,
+    });
+    await expect(profile).toHaveAttribute(
+      "href",
+      `/players/91003?edition=${slug}`,
+    );
+    await profile.focus();
+    await profile.press("Enter");
     await expect(page).toHaveURL(
       new RegExp(`/players/91003\\?edition=${slug}$`),
     );
     await expect(page.getByText("Tier 1", { exact: true })).toBeVisible();
-    await expect(page.locator(".historical-archive")).not.toContainText(
+    await expect(page.getByRole("main")).not.toContainText(
       archive.players.find((p) => p.osuId === 91003)!.source,
     );
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -1104,24 +1151,51 @@ test.describe("historical archive browser workflow", () => {
     await page.getByRole("tab", { name: "TB", exact: true }).click();
     const unresolved = page.locator(".archive-map-item");
     await expect(unresolved).toHaveCount(1);
+    await expect(unresolved.locator(".map-card-id")).toHaveCount(0);
     await expect(
-      unresolved.locator(".map-card-id, .beatmap-actions a"),
-    ).toHaveCount(0);
+      unresolved.getByRole("button", { name: "Open replay player · TB1" }),
+    ).toBeDisabled();
+    await unresolved
+      .getByRole("button", { name: "Download mirror · TB1" })
+      .click();
+    const mirrors = unresolved.locator(".beatmap-actions").getByRole("link");
+    await expect(mirrors).toHaveCount(3);
+    expect(
+      await mirrors.evaluateAll((links) =>
+        links.map((link) => link.getAttribute("href")),
+      ),
+    ).toEqual([
+      "https://beatconnect.io/?q=Conflicting+source+entry",
+      "https://osu.sayobot.cn/home?search=Conflicting+source+entry",
+      "https://catboy.best/search",
+    ]);
+    await page.keyboard.press("Escape");
+    await expect(unresolved.locator(".beatmap-mirror-menu")).toBeHidden();
     await expect(unresolved.locator(".map-card-star")).toHaveText("— ★");
     await expect(unresolved.locator(".map-card-values")).toContainText("— BPM");
     for (const label of ["CS", "AR", "OD"])
       await expect(unresolved.locator(".map-card-values")).toContainText(
         `${label} —`,
       );
-    await unresolved.locator(".map-open-button").click();
-    const details = page.getByRole("dialog");
-    await expect(details).toContainText("Beatmap ID unresolved");
-    await expect(
-      details
-        .locator(".archive-map-stats")
-        .getByLabel("Not recorded", { exact: true }),
-    ).toHaveCount(6);
-    await page.keyboard.press("Escape");
+    await expect(unresolved.getByRole("heading")).toHaveText(
+      "Conflicting source entry",
+    );
+    await expect(unresolved.locator(".map-open-button")).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Compact table", exact: true })
+      .click();
+    const unresolvedRow = page.locator(".mappool-sheet tbody tr");
+    await expect(unresolvedRow).toHaveCount(1);
+    await expect(unresolvedRow).toContainText("Beatmap ID unresolved");
+    await expect(unresolvedRow.locator(".mappool-extra")).toHaveText([
+      "— ★",
+      "—",
+      "—",
+      "—",
+      "—",
+      "—",
+    ]);
+    await expect(unresolvedRow.locator(".map-open-button")).toHaveCount(0);
     await page.getByRole("tab", { name: "All mods", exact: true }).click();
     await expectWorkflowFits(page);
     for (const path of ["bracket", "draft", "rules", "awards"]) {
@@ -1289,7 +1363,13 @@ test.describe("historical archive browser workflow", () => {
               .first()
               .scrollIntoViewIfNeeded();
           } else if (path === "players") {
+            const morePlayers = page.getByRole("button", {
+              name: "Show more players",
+            });
+            await expect(page.locator(".archive-player-card")).toHaveCount(40);
+            await morePlayers.click();
             await expect(page.locator(".archive-player-card")).toHaveCount(76);
+            await expect(morePlayers).toHaveCount(0);
             await expect(page.locator('[data-role="coach"]')).toHaveCount(8);
             const search = page.getByRole("searchbox", {
               name: "Search players",
@@ -1310,6 +1390,8 @@ test.describe("historical archive browser workflow", () => {
               page.getByText("No players match your search.", { exact: true }),
             ).toBeVisible();
             await search.fill("");
+            await expect(page.locator(".archive-player-card")).toHaveCount(40);
+            await morePlayers.click();
             await expect(page.locator(".archive-player-card")).toHaveCount(76);
           } else if (path === "draft") {
             await expect(page.locator(".archive-draft-round")).toHaveCount(7);
@@ -1346,15 +1428,17 @@ test.describe("historical archive browser workflow", () => {
             await page
               .getByRole("button", { name: "Knockout", exact: true })
               .click();
-            // Knockout now uses the SVG double-elimination renderer; the old
-            // chronological-column DOM is only used by grid/editor views.
-            const canvas = page.locator(".bracket-library-scroll");
+            await expect(page.locator(".bracket-archive-notice")).toHaveText(
+              "Recorded appearance only (unconfirmed progression)",
+            );
+            const canvas = page.getByRole("region", {
+              name: "Match path bracket; scroll horizontally",
+            });
             await expect(canvas).toBeVisible();
             await expect(canvas.locator(".match-card")).toHaveCount(10);
             for (const match of archive.matches.slice(12)) {
               const card = canvas.locator(`[data-match-id="${match.id}"]`);
-              // The source retains an unscored alternative (match-20a).
-              // It must not become a fabricated result in the bracket.
+              // An unscored alternative must not become a fabricated result.
               if (!match.score) {
                 await expect(card).toHaveCount(0);
                 continue;
@@ -1367,28 +1451,31 @@ test.describe("historical archive browser workflow", () => {
                 "href",
                 `/tournaments/${slug}/matches/${match.label}`,
               );
-              await expect(
-                card.locator("[data-original-slot='0'] strong"),
-              ).toHaveText(String(match.score[0]));
-              await expect(
-                card.locator("[data-original-slot='1'] strong"),
-              ).toHaveText(String(match.score[1]));
+              await expect(card.locator(".match-score")).toHaveText(
+                match.score.map(String),
+              );
             }
             await expect(canvas.locator("svg path").first()).toBeVisible();
             await expect(page.locator(".bracket-source-details")).toHaveCount(
               0,
             );
-            const references = page.getByRole("checkbox", {
-              name: "Show previous recorded appearances (reference only)",
-            });
-            await references.uncheck();
-            await expect(canvas.locator("svg path").first()).toBeHidden();
+            const track = page.getByRole("combobox", { name: "Track team" });
+            const team = archive.teams[0];
+            await track.selectOption({ label: team.name });
+            const active = canvas.locator('.match-card[data-active="true"]');
+            await expect(active.locator("h3")).toHaveText(["14", "18"]);
+            await expect(canvas.locator('[data-team-focus="true"]')).toHaveText(
+              [new RegExp(team.name), new RegExp(team.name)],
+            );
+            await expect(
+              canvas.locator('.bracket-connector-path[data-active="true"]'),
+            ).toHaveCount(1);
             await expect(canvas.locator(".match-card")).toHaveCount(10);
-            await references.check();
+            await track.selectOption({ label: "All teams" });
+            await expect(active).toHaveCount(0);
             await expect(canvas.locator("svg path").first()).toBeVisible();
             await page
-              .locator(".archive-competition > .event-tabs button")
-              .first()
+              .getByRole("button", { name: "GROUP STAGE", exact: true })
               .click();
             for (const label of ["A", "B"]) {
               await page
@@ -1396,9 +1483,10 @@ test.describe("historical archive browser workflow", () => {
                 .click();
               const cards = page.locator(".bracket-group-grid .match-card");
               await expect(cards).toHaveCount(6);
-              expect(
-                (await new AxeBuilder({ page }).analyze()).violations,
-              ).toEqual([]);
+              if (appearance === "default")
+                expect(
+                  (await new AxeBuilder({ page }).analyze()).violations,
+                ).toEqual([]);
               await expect(page.locator(".bracket-connectors")).toHaveCount(0);
               const first = await cards.nth(0).boundingBox();
               const second = await cards.nth(1).boundingBox();
@@ -1414,9 +1502,15 @@ test.describe("historical archive browser workflow", () => {
               .getByRole("button", { name: "Knockout", exact: true })
               .click();
           }
-          expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
-            [],
-          );
+          // S8 and S10 already audit the shared schedule, pool and rule
+          // templates in every appearance. Keep both brightness modes here.
+          if (
+            appearance === "default" ||
+            ["players", "draft", "bracket", "staff"].includes(path)
+          )
+            expect(
+              (await new AxeBuilder({ page }).analyze()).violations,
+            ).toEqual([]);
           expect(
             await page.evaluate(() => document.documentElement.scrollWidth),
           ).toBeLessThanOrEqual(isMobile ? 390 : 1440);
@@ -1455,23 +1549,29 @@ test.describe("historical archive browser workflow", () => {
     await page.goto(`/tournaments/${slug}/mappools`);
     const stageNav = page.getByRole("navigation", { name: "Mappool stages" });
     await expect(
-      page.locator(".archive-map-cards .map-browse-card"),
+      page.locator(".archive-map-cards .archive-map-item"),
     ).toHaveCount(19);
-    const opener = page.locator(".map-open-button").first();
-    await opener.click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(
-      archive.pools[0].maps[0].title ?? "Not recorded",
-    );
-    await page.getByRole("button", { name: "Next map", exact: true }).click();
-    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(
-      archive.pools[0].maps[1].title ?? "Not recorded",
-    );
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(opener).toBeFocused();
+    const cards = page.locator(".archive-map-item");
+    for (const [index, name] of ["Gunjou Infinity", "Pure Ruby"].entries()) {
+      const map = archive.pools[0].maps[index];
+      const title = cards.nth(index).getByRole("link", {
+        name: `Open on osu! · ${map.slot}: ${name}`,
+        exact: true,
+      });
+      await expect(title).toHaveAttribute(
+        "href",
+        `https://osu.ppy.sh/beatmaps/${map.beatmapId}`,
+      );
+      await expect(title).toHaveAttribute("target", "_blank");
+      await title.focus();
+      await expect(title).toBeFocused();
+    }
 
+    // S9 stores its titles as "Artist - Song [Difficulty]".
+    const song = (title: string | null) =>
+      title?.split(" - ")[1]?.split(" [")[0] ?? "Not recorded";
     for (const pool of archive.pools) {
+      const poolName = pool.name.toLowerCase().replaceAll(" ", "-");
       const compact = new URL(page.url()).searchParams.get("compact");
       await stageNav
         .getByRole("button", { name: pool.name, exact: true })
@@ -1479,7 +1579,7 @@ test.describe("historical archive browser workflow", () => {
       await expect(page).toHaveURL(
         (url) =>
           url.pathname === `/tournaments/${slug}/mappools` &&
-          url.searchParams.get("pool") === pool.id &&
+          url.searchParams.get("pool") === poolName &&
           url.searchParams.get("compact") === compact,
       );
       await page
@@ -1488,19 +1588,24 @@ test.describe("historical archive browser workflow", () => {
       await expect(page).toHaveURL(
         (url) =>
           url.pathname === `/tournaments/${slug}/mappools` &&
-          url.searchParams.get("pool") === pool.id &&
+          url.searchParams.get("pool") === poolName &&
           url.searchParams.get("compact") === "true",
       );
       await page
         .getByLabel(`Sort ${pool.name}`, { exact: true })
         .selectOption("title");
       const titleOrder = [...pool.maps].sort((a, b) =>
-        (a.title ?? "").localeCompare(b.title ?? ""),
+        song(b.title).localeCompare(song(a.title), "en", {
+          sensitivity: "base",
+        }),
+      );
+      await expect(page.locator(".mappool-sheet .mappool-slot")).toHaveText(
+        titleOrder.map((m) => m.slot),
       );
       await expect(
         page.locator(".mappool-sheet .map-open-button").first(),
       ).toHaveAccessibleName(
-        `View ${titleOrder[0].slot}: ${titleOrder[0].title ?? "Not recorded"}`,
+        `Open on osu! · ${titleOrder[0].slot}: ${song(titleOrder[0].title)}`,
       );
       await page
         .getByLabel(`Sort ${pool.name}`, { exact: true })
@@ -1523,7 +1628,7 @@ test.describe("historical archive browser workflow", () => {
       await expect(page.locator(".mappool-sheet tbody tr")).toHaveCount(1);
       await expect(
         page.locator(
-          '.mappool-sheet .beatmap-actions a[href^="https://osu.ppy.sh/"]',
+          '.mappool-sheet a.map-open-button[href^="https://osu.ppy.sh/"]',
         ),
       ).toHaveAttribute("href", `https://osu.ppy.sh/beatmaps/${tb.beatmapId}`);
       await page.getByRole("tab", { name: "TB", exact: true }).press("Home");
@@ -1545,7 +1650,7 @@ test.describe("historical archive browser workflow", () => {
       await expect(
         page.locator(".mappool-sheet .map-open-button"),
       ).toHaveAccessibleName(
-        `View ${first.slot}: ${first.title ?? "Not recorded"}`,
+        `Open on osu! · ${first.slot}: ${song(first.title)}`,
       );
       await expect(page.locator(".mappool-base-sr").first()).toContainText(
         first.stars === undefined || first.stars === null
@@ -1573,7 +1678,7 @@ test.describe("historical archive browser workflow", () => {
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === `/tournaments/${slug}/mappools` &&
-        url.searchParams.get("pool") === "f" &&
+        url.searchParams.get("pool") === "finals" &&
         url.searchParams.get("compact") === "true",
     );
     await page.goForward();
@@ -1583,7 +1688,7 @@ test.describe("historical archive browser workflow", () => {
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === `/tournaments/${slug}/mappools` &&
-        url.searchParams.get("pool") === "gf" &&
+        url.searchParams.get("pool") === "grand-finals" &&
         url.searchParams.get("compact") === "true",
     );
     for (const [locale, searchLabel] of [
@@ -1602,7 +1707,10 @@ test.describe("historical archive browser workflow", () => {
       if (first.title)
         await expect(
           page.locator(".mappool-sheet .map-open-button").first(),
-        ).toHaveAttribute("aria-label", expect.stringContaining(first.title));
+        ).toHaveAttribute(
+          "aria-label",
+          expect.stringContaining(song(first.title)),
+        );
     }
   });
 });

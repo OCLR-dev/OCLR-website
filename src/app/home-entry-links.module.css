@@ -136,17 +136,17 @@
     height: 12px;
   }
   .registrationText {
-    gap: 2px 6px;
-    line-height: 1.25;
+    display: grid;
+    gap: 0;
+    line-height: 1.1;
   }
-  .contact > span:nth-child(2) {
+  .contact > span:nth-child(2),
+  .registrationText .phase,
+  .registrationText .status {
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .phase {
-    overflow-wrap: anywhere;
-    word-break: normal;
   }
   .arrow,
   .deadline {
