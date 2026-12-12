@@ -1741,7 +1741,6 @@ export function PlayerPractice({
           key={data.pool.id}
           slug={slug}
           poolId={data.pool.id}
-          drawerOnly
           applyScore={async (candidate) => {
             const apply = importEditors.current.get(
               `${candidate.entryId}-${candidate.variant}`,

@@ -56,12 +56,6 @@
   color: var(--site-foreground);
 }
 
-.cardSubtitle {
-  margin: 0;
-  font-size: var(--text-label);
-  color: var(--site-muted);
-}
-
 .metaPill {
   display: inline-flex;
   align-items: center;

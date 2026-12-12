@@ -160,14 +160,6 @@ export function validStatisticsExclusions(
     })
   );
 }
-export type StatisticsSourceSummary = {
-  mpId: number;
-  fixtureId: string;
-  version: number;
-  importedAt: string | null;
-  publishedAt: string | null;
-  stale: boolean;
-};
 export function archiveMpId(url: string) {
   return Number(url.split("/").at(-1));
 }

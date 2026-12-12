@@ -21,7 +21,6 @@ export function TeamEditor({
 }: {
   slug: string;
   version: number;
-  locked?: boolean;
   captainDiscordUid?: string;
   team: Awaited<ReturnType<typeof staffTeams>>["teams"][number];
 }) {

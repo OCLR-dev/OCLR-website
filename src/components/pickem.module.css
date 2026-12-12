@@ -2204,11 +2204,6 @@
   font-weight: 700;
 }
 
-.pointsStrong {
-  font-weight: 750;
-  color: var(--site-foreground);
-}
-
 .rankCell {
   white-space: nowrap;
 }

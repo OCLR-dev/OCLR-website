@@ -1395,7 +1395,6 @@ export function SelectionWorkbench({
                                   version={c.skillsetVersion}
                                   url={base}
                                   writable={writable}
-                                  inline
                                   onChange={reload}
                                 />
                               </div>

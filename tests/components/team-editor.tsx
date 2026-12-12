@@ -42,7 +42,6 @@ function Harness() {
             slug="synthetic"
             version={data.version}
             team={data.team}
-            locked={false}
           />
         )}
       </NextIntlClientProvider>
