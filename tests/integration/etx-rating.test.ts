@@ -9,7 +9,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { closeDb, db } from "@/db";
+import { closeDb, db, getPool } from "@/db";
 import {
   editionState,
   etxRatingCache,
@@ -75,6 +75,11 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
       );
   });
   beforeEach(async () => {
+    // Stay clear of the Taipei day boundary while keeping request timers real.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-11T04:00:00Z"),
+    });
     await db()
       .delete(ratingRefreshCooldowns)
       .where(eq(ratingRefreshCooldowns.provider, "etx"));
@@ -91,12 +96,6 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
   });
 
   it("paces public lookups, caches confirmed results and preserves them on failure", async () => {
-    // Start at Taipei noon so the 20-minute cooldown stays on one refresh day.
-    // Keep performance.now() and the real request pacing timers running.
-    vi.useFakeTimers({
-      toFake: ["Date"],
-      now: new Date("2026-12-11T04:00:00Z"),
-    });
     vi.stubEnv("OCLR_ETX_PROXY_URL", "http://user:secret@proxy.example/path");
     await expect(refreshEtxRatings()).rejects.toThrow(
       /^Invalid OCLR_ETX_PROXY_URL$/,
@@ -198,13 +197,31 @@ describe.skipIf(!url)("S11 ETX refresh", () => {
     const fetchRating = vi.fn(async () => new Response(null, { status: 502 }));
     vi.stubGlobal("fetch", fetchRating);
 
-    expect(await refreshEtxRatings()).toMatchObject({
-      state: "provider-unavailable",
-      failed: 3,
-    });
-    expect(fetchRating).toHaveBeenCalledTimes(3);
-    expect(await refreshEtxRatings()).toMatchObject({ state: "cooldown" });
-    expect(fetchRating).toHaveBeenCalledTimes(3);
+    // Keep the first backend alive until the retry finishes, as can happen
+    // while the pool is still closing its socket.
+    const pool = getPool();
+    const session = await pool.connect();
+    const checkout = vi
+      .spyOn(pool, "connect")
+      .mockImplementationOnce(async () => session);
+    const release = vi
+      .spyOn(session, "release")
+      .mockImplementationOnce(() => {});
+    try {
+      const retryAt = new Date(Date.now() + 15 * 60_000);
+      expect(await refreshEtxRatings()).toMatchObject({
+        state: "provider-unavailable",
+        failed: 3,
+        retryAt,
+      });
+      expect(fetchRating).toHaveBeenCalledTimes(3);
+      expect(await refreshEtxRatings()).toEqual({ state: "cooldown", retryAt });
+      expect(fetchRating).toHaveBeenCalledTimes(3);
+    } finally {
+      checkout.mockRestore();
+      release.mockRestore();
+      session.release(true);
+    }
   });
 
   it("includes stale ratings in a published archive after S11 is unpublished", async () => {

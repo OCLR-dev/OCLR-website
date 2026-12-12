@@ -19,17 +19,21 @@ import {
 import { readTournament } from "./tournament-reads";
 
 const requestIntervalMs = 1000;
+const etxLockKey = [1329810514, 1176704];
 
 export async function refreshEtxRatings() {
   // Validate the operator's proxy before claiming any player attempts.
   const send = etxRatingTransport();
   const client = await getPool().connect();
+  let locked = false;
   try {
     // Hold one lock for the provider across manual and scheduled processes.
     const { rows } = await client.query<{ locked: boolean }>(
-      "SELECT pg_try_advisory_lock(1329810514, 1176704) AS locked",
+      "SELECT pg_try_advisory_lock($1, $2) AS locked",
+      etxLockKey,
     );
-    if (!rows[0].locked) return { state: "busy" } as const;
+    locked = rows[0].locked;
+    if (!locked) return { state: "busy" } as const;
 
     const database = drizzle(client);
     const cooldown = await ratingRefreshCooldown(database, "etx");
@@ -132,7 +136,13 @@ export async function refreshEtxRatings() {
     }
     return result;
   } finally {
-    // Closing the dedicated session releases the advisory lock on every exit.
-    client.release(true);
+    // Pool disposal starts closing the socket but can return before PostgreSQL
+    // releases the lock. An immediate retry must see the saved cooldown.
+    try {
+      if (locked)
+        await client.query("SELECT pg_advisory_unlock($1, $2)", etxLockKey);
+    } finally {
+      client.release(true);
+    }
   }
 }
