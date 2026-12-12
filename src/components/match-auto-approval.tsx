@@ -12,7 +12,12 @@ export function MatchAutoApproval({
   onSuccess,
 }: {
   slug: string;
-  fixture: { id: string; label: string; version: number };
+  fixture: {
+    id: string;
+    label: string;
+    version: number;
+    publishedAt: Date | null;
+  };
   resultVersion: number;
   match?: string;
   onSuccess?: () => void;
@@ -26,10 +31,18 @@ export function MatchAutoApproval({
       className="button secondary"
       label={tr("Auto-review")}
       title={tr("Auto-review · {fixture}", { fixture: fixture.label })}
-      description={tr(
-        "Check the official MP scores against the referee record. If every game matches and passes the rules, approve the result and lock the mappool. Publication is separate.",
-      )}
-      confirmLabel={tr("Check and approve")}
+      description={
+        fixture.publishedAt
+          ? tr(
+              "If the official MP scores match the referee record and every game passes the rules, the system locks the mappool and publishes the result immediately. This can update standings and later matchups.",
+            )
+          : tr(
+              "Check the official MP scores against the referee record. If every game matches and passes the rules, approve the result and lock the mappool. Publication is separate.",
+            )
+      }
+      confirmLabel={
+        fixture.publishedAt ? tr("Check and publish") : tr("Check and approve")
+      }
       loadingFeedback="button"
       url={`/api/admin/tournaments/${slug}/matches/${fixture.id}/results`}
       payload={{
@@ -38,6 +51,7 @@ export function MatchAutoApproval({
         expectedVersion: resultVersion,
         expectedFixtureVersion: fixture.version,
         confirmed: true,
+        progressionAcknowledged: true,
         ...(target && { match: target }),
       }}
       onSuccess={() => {
