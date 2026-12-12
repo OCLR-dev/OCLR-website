@@ -302,9 +302,11 @@ test.describe("Developer private read workspace", () => {
       await page.goto(
         `/admin/tournaments/test-cup/matches/${result.fixtureId}`,
       );
-      await expect(
-        page.getByRole("button", { name: "Retrieve match data", exact: true }),
-      ).toBeDisabled();
+      const refreshMp = page.getByRole("button", {
+        name: "Refresh MP data",
+        exact: true,
+      });
+      await expect(refreshMp).toBeDisabled();
       expect(
         (
           await context.request.post(
@@ -328,9 +330,7 @@ test.describe("Developer private read workspace", () => {
         ).status(),
       ).toBe(200);
       await page.reload();
-      await expect(
-        page.getByRole("button", { name: "Retrieve match data", exact: true }),
-      ).toBeEnabled();
+      await expect(refreshMp).toBeEnabled();
       await page.goto("/admin/tournaments/test-cup/draft");
       expect(
         (

@@ -1239,6 +1239,7 @@ describe.skipIf(!url)(
         })
         .returning();
       expect(await review()).toMatchObject({
+        assignedReferees: [referee.username],
         refereeMpId: roomId,
         source: null,
         importId: null,

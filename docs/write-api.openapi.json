@@ -8573,6 +8573,20 @@
               }
             ]
           },
+          "assignedReferees": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
           "refereeMpId": {
             "anyOf": [
               {

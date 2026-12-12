@@ -8,6 +8,7 @@ import {
   MatchReviewPanel,
   resolveMatchReviewTabFromHash,
 } from "../../src/components/match-review";
+import { RemoteReadOnlyContext } from "../../src/components/staff-read-only";
 import { previewMatch } from "../../src/lib/match-scoring";
 import type { MatchSource } from "../../src/lib/match-model";
 import type { MatchReview } from "../../src/lib/result-review";
@@ -202,6 +203,9 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
       </NextIntlClientProvider>,
     );
 
+    expect(html).toMatch(
+      /aria-controls="[^"]*-panel-review" aria-selected="true"/,
+    );
     expect(html).toContain("Auto-check summary");
     expect(html).toContain("Apply auto-check suggestions");
     expect(html).toContain("Saved referee room: MP #116543210.");
@@ -291,6 +295,7 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     expect(resolveMatchReviewTabFromHash("#broadcast", true)).toBe("streaming");
     expect(resolveMatchReviewTabFromHash("#broadcast", false)).toBeNull();
     expect(resolveMatchReviewTabFromHash("#streaming", true)).toBe("streaming");
+    expect(resolveMatchReviewTabFromHash("#bans", false)).toBe("release");
     expect(resolveMatchReviewTabFromHash("#release-heading", false)).toBe(
       "release",
     );
@@ -308,8 +313,13 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     expect(resolveMatchReviewTabFromHash("", true)).toBeNull();
   });
 
-  it("hides the MP review tabpanel when release is the default tab and wires ARIA tabpanel controls", () => {
+  function publishedReview(): MatchReview {
     const base = baseReview();
+    base.context.fixture.publishedAt = new Date("2026-12-08T09:00:00Z");
+    base.context.round.scoringRules = {
+      ...base.context.round.scoringRules!,
+      series: { type: "first_to", wins: 1 },
+    };
     const publishedRevision: NonNullable<MatchReview["published"]> = {
       fixtureId: base.context.fixture.id,
       revision: 1,
@@ -366,7 +376,7 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
         },
       },
     };
-    const publishedData: MatchReview = {
+    return {
       ...base,
       context: {
         ...base.context,
@@ -385,22 +395,53 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
       published: publishedRevision,
       revisions: [publishedRevision],
     };
+  }
 
-    const html = renderToStaticMarkup(
+  function renderOverview(data: MatchReview, readOnly = false) {
+    return renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-        <MatchReviewPanel
-          slug="s11"
-          data={publishedData}
-          streamingPanel={<section id="broadcast">Broadcast panel</section>}
-          streamingSummary={{
-            streamerName: "CasterOne",
-            commentatorCount: 1,
-            hasVod: false,
-          }}
-        />
+        <RemoteReadOnlyContext value={readOnly}>
+          <MatchReviewPanel
+            slug="s11"
+            data={data}
+            streamingPanel={<section id="broadcast">Broadcast panel</section>}
+            streamingSummary={{
+              streamerName: "CasterOne",
+              commentatorCount: 1,
+              hasVod: false,
+            }}
+          />
+        </RemoteReadOnlyContext>
       </NextIntlClientProvider>,
     );
+  }
 
+  it("opens the pre-match overview with staff assignments and a link to the referee panel", () => {
+    const data = baseReview();
+    data.source = null;
+    data.preview = null;
+    data.importId = null;
+    delete data.refereeMpId;
+    data.assignedReferees = ["RefOne", "RefTwo"];
+    data.context.canApprove = false;
+    const html = renderOverview(data);
+
+    expect(html).toMatch(
+      /aria-controls="[^"]*-panel-release" aria-selected="true"/,
+    );
+    expect(html).toContain("RefOne, RefTwo");
+    expect(html).toContain("CasterOne");
+    expect(html).toContain(
+      `href="/admin/tournaments/s11/matches/${data.context.fixture.id}/referee"`,
+    );
+    expect(html).not.toContain(
+      `href="/tournaments/s11/matches/${data.context.fixture.id}"`,
+    );
+  });
+
+  it("opens the published overview for a referee with re-review but no admin controls", () => {
+    const data = publishedReview();
+    const html = renderOverview(data);
     // Release tabpanel is active (not hidden); review/streaming/history panels are hidden
     expect(html).toMatch(
       /id="[^"]*-panel-release" role="tabpanel" aria-labelledby="[^"]*-tab-release">/,
@@ -414,8 +455,94 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     expect(html).toMatch(
       /id="[^"]*-panel-history" role="tabpanel" aria-labelledby="[^"]*-tab-history" hidden="">/,
     );
-    // Non-approver published match renders Recorded MP scores in Tab 1 instead of an empty left column
-    expect(html).toContain("Recorded MP scores");
-    expect(html).toContain("Edit scores / re-review MP →");
+    expect(html).toContain(
+      `href="/tournaments/s11/matches/${data.context.fixture.id}"`,
+    );
+    expect(html).toContain("Score progression");
+    expect(html).toContain("Re-review MP");
+    expect(html).not.toContain("Edit bans");
+    expect(html).not.toContain("Unpublish result");
+  });
+
+  it("reviews the proposed correction against the published score and keeps bans on the published revision", () => {
+    const data = publishedReview();
+    const published = data.published!;
+    const correction = structuredClone(published);
+    published.proposal!.bans = [
+      { teamId: homeId, beatmapId: 1001, category: "NM", slot: "NM1" },
+    ];
+    correction.revision = 2;
+    correction.approvedBy = null;
+    correction.approvedAt = null;
+    const proposal = correction.proposal!;
+    proposal.series.homeWins = 0;
+    proposal.series.awayWins = 1;
+    proposal.series.winnerTeamId = awayId;
+    proposal.games[0].awayScore = 840000;
+    proposal.games[0].winnerTeamId = awayId;
+    data.current = correction;
+    data.revisions = [correction, published];
+    data.context.canApprove = true;
+    data.context.result = {
+      ...data.context.result!,
+      state: "submitted",
+      currentRevision: 2,
+    };
+
+    const html = renderOverview(data);
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Published · Rev #1 1 : 0");
+    expect(text).toContain("Pending approval · Rev #2 0 : 1");
+    expect(text).toContain("Winner changed");
+    expect(html).toMatch(
+      /aria-label="Game 1 [^"]*Blue Team · 0 : 1 · Changes"/,
+    );
+    const bans = html.match(/<section id="bans"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    expect(bans).toContain("Published · Rev #1");
+    expect(bans?.replace(/<[^>]+>/g, "")).toContain(
+      "Current proposal · Banned beatmaps (0)",
+    );
+    expect(bans).toContain("NM1");
+    expect(bans).toContain("Edit bans");
+    expect(bans).not.toContain("Save match bans");
+    expect(html).toMatch(
+      /<button[^>]*disabled=""[^>]*>Approve &amp; publish result<\/button>/,
+    );
+    expect(html).toContain("Unpublish result");
+
+    const readOnly = renderOverview(data, true);
+    expect(readOnly).toContain("Winner changed");
+    expect(readOnly).not.toContain("Approve &amp; publish result");
+    expect(readOnly).not.toContain("Edit bans");
+    expect(readOnly).not.toContain("Unpublish result");
+  });
+
+  it("keeps rejection available when a private or unreadable proposal cannot be published", () => {
+    const data = publishedReview();
+    data.context.canApprove = true;
+    data.context.fixture.publishedAt = null;
+    data.published = null;
+    data.context.result = {
+      ...data.context.result!,
+      state: "submitted",
+      publishedRevision: null,
+      publishedAt: null,
+    };
+    data.current!.approvedAt = null;
+    data.current!.approvedBy = null;
+    const privateMatch = renderOverview(data);
+    expect(privateMatch).toContain("Publish the fixture and approve");
+    expect(privateMatch).not.toContain("I reviewed the effect on dependent");
+    expect(privateMatch).toContain("Reject proposed result");
+
+    data.context.fixture.publishedAt = new Date("2026-12-08T09:00:00Z");
+    data.current!.proposal = null;
+    const unreadable = renderOverview(data);
+    expect(unreadable).toMatch(
+      /<button[^>]*disabled=""[^>]*>Approve &amp; publish result<\/button>/,
+    );
+    expect(unreadable).toMatch(
+      /<button(?![^>]*disabled)[^>]*>Reject proposed result<\/button>/,
+    );
   });
 });

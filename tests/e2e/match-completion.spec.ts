@@ -108,7 +108,7 @@ test.describe("historical MP completion", () => {
       .click();
     await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Review every game", exact: true }),
+      page.getByRole("heading", { name: "Review MP games", exact: true }),
     ).toBeVisible();
     const [saved] = await db()
       .select()

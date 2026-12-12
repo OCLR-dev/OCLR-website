@@ -878,7 +878,7 @@ test.describe("requested referee acceptance", () => {
         .click();
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
       await expect(
-        page.getByText("Approved result · Published result"),
+        page.getByText("Published · Rev #1", { exact: true }),
       ).toBeVisible();
       const published = await json<{
         result: { homeWins: number; awayWins: number };

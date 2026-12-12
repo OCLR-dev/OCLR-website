@@ -128,6 +128,7 @@ export type MatchReview<
 > = {
   context: Context;
   source: MatchSource | null;
+  assignedReferees?: string[];
   refereeMpId?: number;
   refereeReview?: RefereeResultReview;
   importId: string | null;
