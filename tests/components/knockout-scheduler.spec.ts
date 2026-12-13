@@ -128,7 +128,19 @@ test("the playoff preview sends one existing pool per stage and no dates", async
     .getByText("Automatic knockout allocation", { exact: true })
     .click();
   await page.getByText("Suggested schedule", { exact: true }).click();
-  await expect(page.getByText("Week 4", { exact: true })).toBeVisible();
+  const three = page.getByRole("button", { name: "3 weeks" });
+  const four = page.getByRole("button", { name: "4 weeks" });
+  const week4 = page.getByText("Week 4", { exact: true });
+  await expect(three).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Sunday · W1 → W2 → L5 → L6")).toBeVisible();
+  await expect(page.getByText("Saturday · L10 (LF)")).toBeVisible();
+  await expect(week4).toHaveCount(0);
+  await four.click();
+  await expect(week4).toBeVisible();
+  await expect(page.getByText("Saturday · W3 → L7 → L8")).toBeVisible();
+  await three.click();
+  await expect(week4).toHaveCount(0);
+  await expect(page.getByText("Sunday · W3 → L9")).toBeVisible();
   await expect(page.getByRole("combobox", { name: /Mappool ·/ })).toHaveCount(
     3,
   );

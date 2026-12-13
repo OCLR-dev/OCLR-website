@@ -70,11 +70,24 @@ complete linked brackets.
 ### S11 playoffs
 
 The [S11 draw](../src/lib/s11-playoffs.ts) binds each match to its bracket,
-round, two entrants or sources, pool stage and suggested weekend. The four
+round, two entrants or sources, and pool stage. The four
 group winners enter the upper bracket. Second and third place enter the lower
 bracket. For a draw pairing A with B and C with D, the reference seeds within
 each rank follow A, C, D, B. This preserves the organizer's group pairings
 and the existing published-rank and tie checks. No team receives a bye.
+
+Open **Suggested schedule** in **Automatic knockout allocation**. The default
+**3 weeks** plan uses one shared pool per weekend. Arrows show the recommended
+order of play within each day. Switching plans only changes the guide and
+leaves match dates, pairings and selected pools intact.
+
+| Week | Shared pool | Saturday | Sunday | Matches |
+| --- | --- | --- | --- | --- |
+| 1 | Semi-finals | L1 → L2 → L3 → L4 | W1 → W2 → L5 → L6 | 8 |
+| 2 | Finals | L7 → L8 | W3 → L9 | 4 |
+| 3 | Grand Finals | L10 (LF) | GF | 2 |
+
+Choose **4 weeks** to spread the Semi-finals across two weekends.
 
 | Shared pool | Matches | Suggested Saturday | Suggested Sunday |
 | --- | --- | --- | --- |

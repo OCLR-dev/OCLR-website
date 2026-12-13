@@ -61,26 +61,50 @@ describe("S11 playoff draw", () => {
       ["L7", "L8", "L9", "W3"],
       ["GF", "L10"],
     ]);
-    expect(
-      [1, 2, 3, 4].map((week) =>
-        ["Saturday", "Sunday"].map((day) =>
-          format.games
-            .filter((g) => g.week === week && g.day === day)
-            .map((g) => g.label),
-        ),
-      ),
-    ).toEqual([
+  });
+  it("offers three weekends first and preserves the four-week option", () => {
+    expect(format.schedules).toEqual([
       [
-        ["L1", "L2"],
-        ["L3", "L4"],
+        [
+          ["L1", "L2", "L3", "L4"],
+          ["W1", "W2", "L5", "L6"],
+        ],
+        [
+          ["L7", "L8"],
+          ["W3", "L9"],
+        ],
+        [["L10"], ["GF"]],
       ],
       [
-        ["W1", "W2"],
-        ["L5", "L6"],
+        [
+          ["L1", "L2"],
+          ["L3", "L4"],
+        ],
+        [
+          ["W1", "W2"],
+          ["L5", "L6"],
+        ],
+        [["W3", "L7", "L8"], ["L9"]],
+        [["L10"], ["GF"]],
       ],
-      [["W3", "L7", "L8"], ["L9"]],
-      [["L10"], ["GF"]],
     ]);
+    const games = new Map(format.games.map((g) => [g.label, g]));
+    for (const weeks of format.schedules) {
+      const order = weeks.flat(2);
+      expect(order.toSorted()).toEqual([...games.keys()].sort());
+      for (const weekend of weeks) {
+        const pools = weekend.flat().map((id) => games.get(id)!.pool);
+        expect(new Set(pools).size).toBe(1);
+      }
+      for (const game of format.games) {
+        for (const slot of [game.home, game.away]) {
+          if (typeof slot !== "number")
+            expect(order.indexOf(slot.match)).toBeLessThan(
+              order.indexOf(game.label),
+            );
+        }
+      }
+    }
   });
   it("protects both directions of a schedule change across undated intermediate matches", () => {
     const rows = matches.map((m) => ({

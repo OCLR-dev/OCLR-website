@@ -8,16 +8,21 @@ type PlayoffGame = {
   lane: KnockoutMatch["lane"];
   round: string;
   pool: number;
-  week: number;
-  day: "Saturday" | "Sunday";
+  scheduleLabel?: string;
   home: Slot;
   away: Slot;
   elimination?: readonly [number, number];
 };
+type PlayoffWeekend = readonly [
+  saturday: readonly string[],
+  sunday: readonly string[],
+];
 export type PlayoffFormat = {
   summary: (tr: AppTranslator) => string;
   pools: readonly string[];
   games: readonly PlayoffGame[];
+  // Display-only suggestions in preference order. Each day lists match IDs in play order.
+  schedules: readonly (readonly PlayoffWeekend[])[];
   final: string;
   groups: number;
   seedGroupOrder: readonly number[];
