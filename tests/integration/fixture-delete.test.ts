@@ -112,6 +112,55 @@ describe.skipIf(!url)("safe unused fixture deletion", () => {
       ).fixtures,
     ).toHaveLength(1);
   });
+  it("rolls back downstream deletions and audit when a knockout source is protected or stale", async () => {
+    const workspace = await fixtureCommand(actor, edition.slug, {
+      ...base,
+      action: "create",
+      roundId,
+      position: 2,
+      label: "Final",
+      homeSourceId: fixtureId,
+      homeSourceOutcome: "winner",
+    });
+    const final = workspace.fixtures.find((f) => f.id !== fixtureId)!;
+    const source = {
+      fixtureId,
+      expectedVersion: 0,
+      expectedAssignmentRevision: 0,
+    };
+    const target = { ...source, fixtureId: final.id };
+    const command = {
+      action: "delete_knockout",
+      confirmed: true,
+      knockoutStageId: workspace.rounds[0].round.stageId,
+      targets: [source, target],
+    };
+    for (const targets of [
+      [source],
+      [{ ...source, expectedVersion: 1 }, target],
+      [{ ...source, expectedAssignmentRevision: 1 }, target],
+    ]) {
+      await expect(
+        fixtureCommand(actor, edition.slug, { ...command, targets }),
+      ).rejects.toMatchObject({ status: 409 });
+    }
+    await db().insert(matchResults).values({ fixtureId });
+    await expect(
+      fixtureCommand(actor, edition.slug, command),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await db().select().from(fixtures)).toHaveLength(2);
+    expect(
+      await db()
+        .select()
+        .from(editionEvents)
+        .where(eq(editionEvents.kind, "competition_fixture_delete")),
+    ).toHaveLength(0);
+    const remaining = await fixtureCommand(actor, edition.slug, {
+      ...command,
+      targets: [target],
+    });
+    expect(remaining.fixtures.map((f) => f.id)).toEqual([fixtureId]);
+  });
   it("retains filterable historical actors even when their account no longer exists", async () => {
     const historicalActor = 992099;
     const [event] = await db()
