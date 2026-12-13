@@ -114,6 +114,14 @@ export const ratingReadContracts = {
             scoreMultiplier: z.number().optional(),
             accuracy: nullableNumber,
             combo: nullableNumber,
+            hits: z
+              .strictObject({
+                great: nullableNumber,
+                ok: nullableNumber,
+                meh: nullableNumber,
+                miss: nullableNumber,
+              })
+              .optional(),
             mods: z.string(),
             grade: z.string().optional(),
             mp: nullableNumber,

@@ -119,6 +119,10 @@
   transform: none;
 }
 
+.tabsRow.tabsRowOnly {
+  border-bottom: none;
+}
+
 .filtersRow {
   display: flex;
   flex-wrap: wrap;

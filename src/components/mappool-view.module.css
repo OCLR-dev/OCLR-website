@@ -51,6 +51,13 @@
   background: var(--site-surface);
 }
 
+/* The Ban & Pick variant keeps its data columns readable on narrow screens. */
+@media (max-width: 768px) {
+  .sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) {
+    min-width: 60rem;
+  }
+}
+
 /* Identity/actions keep their footprint; data columns use intrinsic sizing. */
 .colSlot {
   width: 56px;
@@ -62,6 +69,60 @@
 
 .colMap {
   width: 100%;
+}
+
+.colBanPickCount {
+  width: 72px;
+}
+
+.sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  thead
+  th.banPickCountHeader {
+  text-align: center;
+}
+
+.sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  tbody
+  td.banPickCountCell {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Zero counts reuse the muted ink used by other ranking tables. */
+.sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  tbody
+  td.banPickCountCell[data-zero="true"] {
+  font-weight: 400;
+  color: light-dark(#6b7280, #7d8291);
+}
+
+/* Keep the per-team pick-order columns on one shared width. */
+.banPickOrderHeader,
+.banPickOrderValue {
+  display: inline-block;
+  inline-size: 2.12rem;
+  text-align: center;
+}
+
+/* Positive pick-order counts reuse the podium metals from the leaderboard. */
+.banPickOrderValue[data-medal="gold"] {
+  color: light-dark(color-mix(in srgb, #f3c33f 70%, #000), #f3c33f);
+  font-weight: 800;
+}
+
+.banPickOrderValue[data-medal="silver"] {
+  color: light-dark(color-mix(in srgb, #c8d2dc 70%, #000), #c8d2dc);
+  font-weight: 800;
+}
+
+.banPickOrderValue[data-medal="bronze"] {
+  color: light-dark(color-mix(in srgb, #c9834a 70%, #000), #c9834a);
+  font-weight: 800;
 }
 
 .colActions {

@@ -3007,7 +3007,9 @@
         "listPublicTournaments",
         "playerLeaderboard",
         "publicArchiveStatistics",
+        "publicCompetition",
         "publicEnrollment",
+        "publicMappools",
         "publicRoundRatings",
         "publicSeasonSeries"
       ],
@@ -3016,9 +3018,11 @@
       "services": [
         "src/lib/archive-statistics-reads.ts#publicArchiveStatistics",
         "src/lib/frontend-read-models.ts#publicEnrollment",
+        "src/lib/mappool-reads.ts#publicMappools",
         "src/lib/player-leaderboard.ts#playerLeaderboard",
         "src/lib/public-read-models.ts / frontend-data.ts (listPublicTournaments)",
         "src/lib/public-read-models.ts / frontend-data.ts (listPublicPlayers)",
+        "src/lib/public-competition.ts#publicCompetition",
         "src/lib/ratings.ts#publicRoundRatings",
         "src/lib/ratings.ts#publicSeasonSeries"
       ],

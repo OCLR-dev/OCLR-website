@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppTranslations } from "@/i18n/shared";
+import { useFormatter } from "next-intl";
 import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import type { publicMappools } from "@/lib/mappool-reads";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
@@ -47,6 +48,18 @@ export type CompactMappoolEntry = {
 type SortKey =
   "slot" | "title" | "mapper" | "bid" | keyof CompactMappoolEntry["values"];
 export type CompactMappoolSort = { key: SortKey; dir: "desc" | "asc" };
+export type BanPickMapCount = {
+  bans: number;
+  picks: number;
+  pickWins: number;
+  firstPicks: number;
+  secondPicks: number;
+  laterPicks: number;
+};
+export type BanPickPoolStats = {
+  matches: number;
+  maps: Readonly<Record<string, BanPickMapCount>>;
+};
 
 const alphabeticOrder = new Intl.Collator("en", { sensitivity: "base" });
 const slotOrder = new Intl.Collator("en", {
@@ -120,8 +133,17 @@ function BidCopyButton({ bid }: { bid: number }) {
   );
 }
 
-function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
+function MappoolRow({
+  entry,
+  minimal = false,
+  banPickStats,
+}: {
+  entry: CompactMappoolEntry;
+  minimal?: boolean;
+  banPickStats?: BanPickPoolStats;
+}) {
   const tr = useAppTranslations();
+  const format = useFormatter();
   const {
     actions,
     artist,
@@ -136,6 +158,26 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
   const bid = actions.beatmapId;
   const titleLinks = beatmapActionLinks(actions);
   const fullTitle = `${artist ? `${artist} - ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
+  const banPick = banPickStats?.maps[String(bid)] ?? {
+    bans: 0,
+    picks: 0,
+    pickWins: 0,
+    firstPicks: 0,
+    secondPicks: 0,
+    laterPicks: 0,
+  };
+  const matches = banPickStats?.matches ?? 0;
+  const rate = (value: number) => (matches ? value / matches : 0);
+  const isTiebreaker = entry.category === "TB";
+  const bans = isTiebreaker ? 0 : banPick.bans;
+  const banRate = isTiebreaker ? 0 : rate(banPick.bans);
+  const pickWinRate =
+    isTiebreaker || !banPick.picks ? 0 : banPick.pickWins / banPick.picks;
+  const firstPicks = isTiebreaker ? 0 : banPick.firstPicks;
+  const secondPicks = isTiebreaker ? 0 : banPick.secondPicks;
+  const laterPicks = isTiebreaker ? 0 : banPick.laterPicks;
+  const percentage = (value: number) =>
+    `${format.number(value * 100, { maximumFractionDigits: 2 })}%`;
   const titleNode = (
     <MarqueeText className={styles.mapTitleText} text={fullTitle} hoverOnly>
       {artist && (
@@ -178,130 +220,206 @@ function MappoolRow({ entry }: { entry: CompactMappoolEntry }) {
           ) : (
             <span className="mappool-map-title">{titleNode}</span>
           )}
-          {entry.note}
-          <span className={styles.mapper} title={mapper || undefined}>
-            {mapper || "—"}
-          </span>
+          {!minimal && entry.note}
+          {!minimal && (
+            <span className={styles.mapper} title={mapper || undefined}>
+              {mapper || "—"}
+            </span>
+          )}
         </div>
 
-        <details className="mappool-mobile-details">
-          <summary>
-            <span>
+        {!minimal && (
+          <details className="mappool-mobile-details">
+            <summary>
+              <span>
+                <span
+                  className="mappool-base-sr"
+                  data-star-change={display?.starChange}
+                >
+                  {formatBeatmapNumber(values.stars, 2)}
+                </span>
+                {display ? " ★ · " : tr(" ★ base ·")}{" "}
+                {formatBeatmapNumber(values.bpm)} {tr(" BPM ·")}{" "}
+                {formatBeatmapDuration(values.duration)}
+              </span>
+              <span className="text-link">{tr("Details")}</span>
+            </summary>
+            <dl>
+              <div>
+                <dt>{tr(display ? "SR" : "Base SR")}</dt>
+                <dd>
+                  <span
+                    className="mappool-base-sr"
+                    data-star-change={display?.starChange}
+                  >
+                    {formatBeatmapNumber(values.stars, 2)} ★
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>{tr("BPM")}</dt>
+                <dd>{formatBeatmapNumber(values.bpm)}</dd>
+              </div>
+              <div>
+                <dt>Time</dt>
+                <dd>{formatBeatmapDuration(values.duration)}</dd>
+              </div>
+              <div>
+                <dt>
+                  {tr("CS")} / {tr("AR")} / {tr("OD")}
+                </dt>
+                <dd>
+                  {formatBeatmapNumber(values.cs)} /{" "}
+                  {formatBeatmapNumber(values.ar)} /{" "}
+                  {formatBeatmapNumber(values.od)}
+                </dd>
+              </div>
+              <div>
+                <dt>Mapper</dt>
+                <dd>{mapper || "—"}</dd>
+              </div>
+              <div>
+                <dt>{tr("BID")}</dt>
+                <dd>
+                  {bid ? (
+                    <BidCopyButton bid={bid} />
+                  ) : (
+                    tr("Beatmap ID unresolved")
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </details>
+        )}
+      </td>
+
+      {banPickStats && (
+        <>
+          <td
+            className={styles.banPickCountCell}
+            data-zero={bans === 0 ? "true" : undefined}
+          >
+            {isTiebreaker ? "-" : bans}
+          </td>
+          <td
+            className={styles.banPickCountCell}
+            data-zero={banRate === 0 ? "true" : undefined}
+          >
+            {isTiebreaker ? "-" : percentage(banRate)}
+          </td>
+          <td
+            className={styles.banPickCountCell}
+            data-zero={banPick.picks === 0 ? "true" : undefined}
+          >
+            {banPick.picks}
+          </td>
+          <td
+            className={styles.banPickCountCell}
+            data-zero={rate(banPick.picks) === 0 ? "true" : undefined}
+          >
+            {percentage(rate(banPick.picks))}
+          </td>
+          <td
+            className={styles.banPickCountCell}
+            data-zero={isTiebreaker || banPick.picks === 0 ? "true" : undefined}
+          >
+            {isTiebreaker ? "-" : percentage(pickWinRate)}
+          </td>
+          <td
+            className={styles.banPickCountCell}
+            data-zero={firstPicks === 0 ? "true" : undefined}
+          >
+            <span
+              className={styles.banPickOrderValue}
+              data-medal={firstPicks > 0 ? "gold" : undefined}
+            >
+              {isTiebreaker ? "-" : firstPicks}
+            </span>
+          </td>
+          <td
+            className={styles.banPickCountCell}
+            data-zero={secondPicks === 0 ? "true" : undefined}
+          >
+            <span
+              className={styles.banPickOrderValue}
+              data-medal={secondPicks > 0 ? "silver" : undefined}
+            >
+              {isTiebreaker ? "-" : secondPicks}
+            </span>
+          </td>
+          <td
+            className={styles.banPickCountCell}
+            data-zero={laterPicks === 0 ? "true" : undefined}
+          >
+            <span
+              className={styles.banPickOrderValue}
+              data-medal={laterPicks > 0 ? "bronze" : undefined}
+            >
+              {isTiebreaker ? "-" : laterPicks}
+            </span>
+          </td>
+        </>
+      )}
+
+      {!minimal && (
+        <>
+          <td className={`${styles.metadataColumn} ${styles.leftNum}`}>
+            {bid ? <BidCopyButton bid={bid} /> : "—"}
+          </td>
+
+          <td className={`mappool-extra ${styles.num}`}>
+            <div className={styles.srCell}>
               <span
                 className="mappool-base-sr"
                 data-star-change={display?.starChange}
               >
                 {formatBeatmapNumber(values.stars, 2)}
+                <span aria-hidden="true"> ★</span>
               </span>
-              {display ? " ★ · " : tr(" ★ base ·")}{" "}
-              {formatBeatmapNumber(values.bpm)} {tr(" BPM ·")}{" "}
+            </div>
+          </td>
+
+          <td className={`mappool-extra ${styles.leftNum}`}>
+            <span className={styles.metricValue}>
+              {formatBeatmapNumber(values.bpm)}
+            </span>
+          </td>
+
+          <td className={`mappool-extra ${styles.leftNum}`}>
+            <span className={styles.metricValue}>
               {formatBeatmapDuration(values.duration)}
             </span>
-            <span className="text-link">{tr("Details")}</span>
-          </summary>
-          <dl>
-            <div>
-              <dt>{tr(display ? "SR" : "Base SR")}</dt>
-              <dd>
-                <span
-                  className="mappool-base-sr"
-                  data-star-change={display?.starChange}
-                >
-                  {formatBeatmapNumber(values.stars, 2)} ★
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>{tr("BPM")}</dt>
-              <dd>{formatBeatmapNumber(values.bpm)}</dd>
-            </div>
-            <div>
-              <dt>Time</dt>
-              <dd>{formatBeatmapDuration(values.duration)}</dd>
-            </div>
-            <div>
-              <dt>
-                {tr("CS")} / {tr("AR")} / {tr("OD")}
-              </dt>
-              <dd>
-                {formatBeatmapNumber(values.cs)} /{" "}
-                {formatBeatmapNumber(values.ar)} /{" "}
-                {formatBeatmapNumber(values.od)}
-              </dd>
-            </div>
-            <div>
-              <dt>Mapper</dt>
-              <dd>{mapper || "—"}</dd>
-            </div>
-            <div>
-              <dt>{tr("BID")}</dt>
-              <dd>
-                {bid ? (
-                  <BidCopyButton bid={bid} />
-                ) : (
-                  tr("Beatmap ID unresolved")
-                )}
-              </dd>
-            </div>
-          </dl>
-        </details>
-      </td>
+          </td>
 
-      <td className={`${styles.metadataColumn} ${styles.leftNum}`}>
-        {bid ? <BidCopyButton bid={bid} /> : "—"}
-      </td>
+          <td className={`mappool-extra ${styles.leftNum}`}>
+            <span className={styles.statValue}>
+              {formatBeatmapNumber(values.cs)}
+            </span>
+          </td>
 
-      <td className={`mappool-extra ${styles.num}`}>
-        <div className={styles.srCell}>
-          <span
-            className="mappool-base-sr"
-            data-star-change={display?.starChange}
-          >
-            {formatBeatmapNumber(values.stars, 2)}
-            <span aria-hidden="true"> ★</span>
-          </span>
-        </div>
-      </td>
+          <td className={`mappool-extra ${styles.leftNum}`}>
+            <span className={styles.statValue}>
+              {formatBeatmapNumber(values.ar)}
+            </span>
+          </td>
 
-      <td className={`mappool-extra ${styles.leftNum}`}>
-        <span className={styles.metricValue}>
-          {formatBeatmapNumber(values.bpm)}
-        </span>
-      </td>
+          <td className={`mappool-extra ${styles.leftNum}`}>
+            <span className={styles.statValue}>
+              {formatBeatmapNumber(values.od)}
+            </span>
+          </td>
 
-      <td className={`mappool-extra ${styles.leftNum}`}>
-        <span className={styles.metricValue}>
-          {formatBeatmapDuration(values.duration)}
-        </span>
-      </td>
-
-      <td className={`mappool-extra ${styles.leftNum}`}>
-        <span className={styles.statValue}>
-          {formatBeatmapNumber(values.cs)}
-        </span>
-      </td>
-
-      <td className={`mappool-extra ${styles.leftNum}`}>
-        <span className={styles.statValue}>
-          {formatBeatmapNumber(values.ar)}
-        </span>
-      </td>
-
-      <td className={`mappool-extra ${styles.leftNum}`}>
-        <span className={styles.statValue}>
-          {formatBeatmapNumber(values.od)}
-        </span>
-      </td>
-
-      <td className="mappool-actions-cell">
-        <BeatmapActions
-          {...actions}
-          compact
-          directInDownload
-          name={slot}
-          showWeb={false}
-        />
-      </td>
+          <td className="mappool-actions-cell">
+            <BeatmapActions
+              {...actions}
+              compact
+              directInDownload
+              name={slot}
+              showWeb={false}
+            />
+          </td>
+        </>
+      )}
     </tr>
   );
 }
@@ -314,6 +432,8 @@ export function MappoolView({
   replayAction,
   sort,
   onSortChange,
+  minimal,
+  banPickStats,
 }: {
   pool: Pool;
   headingLevel?: 2 | 4 | 5;
@@ -322,6 +442,8 @@ export function MappoolView({
   replayAction?: (entry: Entry) => ReactNode;
   sort?: CompactMappoolSort;
   onSortChange?: (sort: CompactMappoolSort) => void;
+  minimal?: boolean;
+  banPickStats?: BanPickPoolStats;
 }) {
   const entries = preserveEntryOrder
     ? pool.entries
@@ -365,6 +487,8 @@ export function MappoolView({
       baseOnly={!getDifficulty}
       sort={sort}
       onSortChange={onSortChange}
+      minimal={minimal}
+      banPickStats={banPickStats}
     />
   );
 }
@@ -378,6 +502,8 @@ export function CompactMappoolTable({
   baseOnly = false,
   sort: controlledSort,
   onSortChange,
+  minimal = false,
+  banPickStats,
 }: {
   poolId: string;
   name: string;
@@ -387,6 +513,8 @@ export function CompactMappoolTable({
   baseOnly?: boolean;
   sort?: CompactMappoolSort;
   onSortChange?: (sort: CompactMappoolSort) => void;
+  minimal?: boolean;
+  banPickStats?: BanPickPoolStats;
 }) {
   const tr = useAppTranslations();
   const [localSort, setLocalSort] = useState<CompactMappoolSort>({
@@ -466,7 +594,9 @@ export function CompactMappoolTable({
     return translated ? `${category} / ${translated}` : category;
   };
   return (
-    <div className={`mappool-public ${styles.sheet}`}>
+    <div
+      className={`mappool-public ${styles.sheet}${banPickStats ? ` ${styles.banPickSheet}` : ""}`}
+    >
       {groups.map((group) => (
         <Heading key={group.id} id={`${group.id}-title`} className="sr-only">
           {group.category} {categoryName?.(group.category)}
@@ -491,14 +621,30 @@ export function CompactMappoolTable({
               <col className={styles.colSlot} />
               <col className={styles.colBanner} />
               <col className={styles.colMap} />
-              <col className={styles.colBid} />
-              <col className={`mappool-extra ${styles.colSr}`} />
-              <col className={`mappool-extra ${styles.colBpm}`} />
-              <col className={`mappool-extra ${styles.colLength}`} />
-              <col className={`mappool-extra ${styles.colStat}`} />
-              <col className={`mappool-extra ${styles.colStat}`} />
-              <col className={`mappool-extra ${styles.colStat}`} />
-              <col className={styles.colActions} />
+              {banPickStats && (
+                <>
+                  <col className={styles.colBanPickCount} />
+                  <col className={styles.colBanPickCount} />
+                  <col className={styles.colBanPickCount} />
+                  <col className={styles.colBanPickCount} />
+                  <col className={styles.colBanPickCount} />
+                  <col className={styles.colBanPickCount} />
+                  <col className={styles.colBanPickCount} />
+                  <col className={styles.colBanPickCount} />
+                </>
+              )}
+              {!minimal && (
+                <>
+                  <col className={styles.colBid} />
+                  <col className={`mappool-extra ${styles.colSr}`} />
+                  <col className={`mappool-extra ${styles.colBpm}`} />
+                  <col className={`mappool-extra ${styles.colLength}`} />
+                  <col className={`mappool-extra ${styles.colStat}`} />
+                  <col className={`mappool-extra ${styles.colStat}`} />
+                  <col className={`mappool-extra ${styles.colStat}`} />
+                  <col className={styles.colActions} />
+                </>
+              )}
             </colgroup>
             <thead>
               <tr>
@@ -518,63 +664,103 @@ export function CompactMappoolTable({
                 >
                   <div className={styles.mapHeader}>
                     {sortButton("title", tr("Beatmap / Difficulty"))}
-                    <span className={styles.mapperHeader}>
-                      {sortButton("mapper", "Mapper")}
-                    </span>
+                    {!minimal && (
+                      <span className={styles.mapperHeader}>
+                        {sortButton("mapper", "Mapper")}
+                      </span>
+                    )}
                   </div>
                 </th>
-                <th
-                  className={`${styles.metadataColumn} ${styles.leftNum}`}
-                  scope="col"
-                  aria-sort={ariaSort("bid")}
-                >
-                  {sortButton("bid", tr("BID"))}
-                </th>
-                <th
-                  className={`mappool-extra ${styles.num}`}
-                  scope="col"
-                  aria-sort={ariaSort("stars")}
-                >
-                  {sortButton("stars", tr(baseOnly ? "Base SR" : "SR"))}
-                </th>
-                <th
-                  className={`mappool-extra ${styles.leftNum}`}
-                  scope="col"
-                  aria-sort={ariaSort("bpm")}
-                >
-                  {sortButton("bpm", tr("BPM"))}
-                </th>
-                <th
-                  className={`mappool-extra ${styles.leftNum}`}
-                  scope="col"
-                  aria-sort={ariaSort("duration")}
-                >
-                  {sortButton("duration", "Time")}
-                </th>
-                <th
-                  className={`mappool-extra ${styles.leftNum}`}
-                  scope="col"
-                  aria-sort={ariaSort("cs")}
-                >
-                  {sortButton("cs", tr("CS"))}
-                </th>
-                <th
-                  className={`mappool-extra ${styles.leftNum}`}
-                  scope="col"
-                  aria-sort={ariaSort("ar")}
-                >
-                  {sortButton("ar", tr("AR"))}
-                </th>
-                <th
-                  className={`mappool-extra ${styles.leftNum}`}
-                  scope="col"
-                  aria-sort={ariaSort("od")}
-                >
-                  {sortButton("od", tr("OD"))}
-                </th>
-                <th scope="col" className="mappool-actions-cell">
-                  <span className="sr-only">{tr("Actions")}</span>
-                </th>
+                {banPickStats && (
+                  <>
+                    <th scope="col" className={styles.banPickCountHeader}>
+                      {tr("ban")}
+                    </th>
+                    <th scope="col" className={styles.banPickCountHeader}>
+                      {tr("ban%")}
+                    </th>
+                    <th scope="col" className={styles.banPickCountHeader}>
+                      {tr("pick")}
+                    </th>
+                    <th scope="col" className={styles.banPickCountHeader}>
+                      {tr("pick%")}
+                    </th>
+                    <th scope="col" className={styles.banPickCountHeader}>
+                      {tr("pw%")}
+                    </th>
+                    <th scope="col" className={styles.banPickCountHeader}>
+                      <span className={styles.banPickOrderHeader}>
+                        {tr("1p")}
+                      </span>
+                    </th>
+                    <th scope="col" className={styles.banPickCountHeader}>
+                      <span className={styles.banPickOrderHeader}>
+                        {tr("2p")}
+                      </span>
+                    </th>
+                    <th scope="col" className={styles.banPickCountHeader}>
+                      <span className={styles.banPickOrderHeader}>
+                        {tr("3+p")}
+                      </span>
+                    </th>
+                  </>
+                )}
+                {!minimal && (
+                  <>
+                    <th
+                      className={`${styles.metadataColumn} ${styles.leftNum}`}
+                      scope="col"
+                      aria-sort={ariaSort("bid")}
+                    >
+                      {sortButton("bid", tr("BID"))}
+                    </th>
+                    <th
+                      className={`mappool-extra ${styles.num}`}
+                      scope="col"
+                      aria-sort={ariaSort("stars")}
+                    >
+                      {sortButton("stars", tr(baseOnly ? "Base SR" : "SR"))}
+                    </th>
+                    <th
+                      className={`mappool-extra ${styles.leftNum}`}
+                      scope="col"
+                      aria-sort={ariaSort("bpm")}
+                    >
+                      {sortButton("bpm", tr("BPM"))}
+                    </th>
+                    <th
+                      className={`mappool-extra ${styles.leftNum}`}
+                      scope="col"
+                      aria-sort={ariaSort("duration")}
+                    >
+                      {sortButton("duration", "Time")}
+                    </th>
+                    <th
+                      className={`mappool-extra ${styles.leftNum}`}
+                      scope="col"
+                      aria-sort={ariaSort("cs")}
+                    >
+                      {sortButton("cs", tr("CS"))}
+                    </th>
+                    <th
+                      className={`mappool-extra ${styles.leftNum}`}
+                      scope="col"
+                      aria-sort={ariaSort("ar")}
+                    >
+                      {sortButton("ar", tr("AR"))}
+                    </th>
+                    <th
+                      className={`mappool-extra ${styles.leftNum}`}
+                      scope="col"
+                      aria-sort={ariaSort("od")}
+                    >
+                      {sortButton("od", tr("OD"))}
+                    </th>
+                    <th scope="col" className="mappool-actions-cell">
+                      <span className="sr-only">{tr("Actions")}</span>
+                    </th>
+                  </>
+                )}
               </tr>
             </thead>
             {groups.map(({ id, category, entries }) => (
@@ -585,7 +771,12 @@ export function CompactMappoolTable({
                 data-category={category}
               >
                 {entries.map((entry) => (
-                  <MappoolRow key={entry.id} entry={entry} />
+                  <MappoolRow
+                    key={entry.id}
+                    entry={entry}
+                    minimal={minimal}
+                    banPickStats={banPickStats}
+                  />
                 ))}
               </tbody>
             ))}

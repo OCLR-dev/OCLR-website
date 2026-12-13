@@ -3,20 +3,22 @@ import { historicalPage } from "@/components/historical-archive";
 import { RefreshAt } from "@/components/refresh-at";
 import { ScheduleLiveRefresh } from "@/components/schedule-live-refresh";
 import { getAppTranslations } from "@/i18n/server";
-import { beatmapListCoverUrl } from "@/lib/beatmap-artwork";
 import { getPublicEdition } from "@/lib/content";
 import { formatDate } from "@/lib/editions";
 import { eventPreview, type EventMatch } from "@/lib/event-preview";
 import { nextFixtureStart } from "@/lib/fixture-status";
 import { publicMappools } from "@/lib/mappool-reads";
-import { cachedImageUrl } from "@/lib/osu-image-urls";
 import {
   publicCompetition,
   type PublicFixture,
 } from "@/lib/public-competition";
-import { publicMatchHref, publicMatchReferences } from "@/lib/public-url-aliases";
+import {
+  publicMatchHref,
+  publicMatchReferences,
+} from "@/lib/public-url-aliases";
 import { remotePage } from "@/lib/remote-page";
 import { seasonPageTitle } from "@/lib/season-page-title";
+import { stageArtworkFromPools } from "@/lib/stage-artwork";
 import { notFound } from "next/navigation";
 
 export async function generateMetadata({
@@ -89,20 +91,12 @@ async function Issue271Page({
     getAppTranslations(),
     publicMappools(slug),
   ]);
-  const stageArtwork = { group: [], knockout: [], exhibition: [] } as Record<
-    "group" | "knockout" | "exhibition",
-    string[]
-  >;
-  for (const pool of pools) {
-    for (const { metadata } of pool.entries) {
-      const cover = beatmapListCoverUrl(metadata.setId);
-      if (cover) stageArtwork[pool.stage].push(cachedImageUrl(cover));
-    }
-  }
-  for (const stage of Object.keys(
-    stageArtwork,
-  ) as (keyof typeof stageArtwork)[])
-    stageArtwork[stage] = [...new Set(stageArtwork[stage])];
+  const stageArtwork = {
+    group: [],
+    knockout: [],
+    exhibition: [],
+    ...stageArtworkFromPools(pools),
+  } as Record<"group" | "knockout" | "exhibition", string[]>;
   const fixtures = competition?.fixtures ?? [];
   const references = publicMatchReferences(fixtures);
   const nextStart = nextFixtureStart(fixtures);

@@ -319,6 +319,8 @@ export const reviewedResultSchema = z
       })
       .optional(),
     bans: z.array(matchBanSchema).max(64).optional(),
+    /** Manual first-pick supplement for results imported without referee order. */
+    firstPickTeamId: z.uuid().optional(),
     decisions: z.array(gameDecisionSchema).max(3000),
     publicNote: z.string().trim().max(1000),
     games: z
