@@ -59,13 +59,30 @@ export const groupSchedulePreviewResponse = z.object({
   ),
 });
 export type GroupSchedulePreview = z.infer<typeof groupSchedulePreviewResponse>;
+const playoffTimeZone = z.string().trim().max(80).refine(validTimeZone);
+const playoffStart = z.iso.datetime({ offset: true });
 const knockoutFields = {
+  schedule: z
+    .strictObject({
+      timeZone: playoffTimeZone,
+      matches: z
+        .array(
+          z.strictObject({
+            label: z.string().min(1).max(100),
+            scheduledAt: playoffStart,
+          }),
+        )
+        .min(1)
+        .max(64),
+    })
+    .optional(),
   stageId: z.uuid(),
   pairs: z
     .array(z.tuple([z.string().min(1).max(60), z.string().min(1).max(60)]))
     .min(1)
     .max(2),
-  roundIds: z.array(z.uuid()).min(4).max(6),
+  roundIds: z.array(z.uuid()).min(3).max(6),
+  poolIds: z.array(z.uuid()).length(3).optional(),
 };
 const knockoutFingerprint = z.string().regex(/^[a-f0-9]{64}$/);
 export const knockoutPreviewInput = z.strictObject({
@@ -89,6 +106,8 @@ export const knockoutPreviewResponse = z.object({
       label: z.string(),
       lane: z.enum(["upper", "lower", "final"]),
       wave: z.number().int().nonnegative(),
+      mappoolId: z.uuid().optional(),
+      scheduledAt: playoffStart.optional(),
       roundId: z.uuid(),
       position: z.number().int().positive(),
       home: knockoutSlot,
@@ -128,6 +147,25 @@ export const fixtureCommandInput = z.discriminatedUnion("action", [
     ...confirmation,
     action: z.literal("create_knockout"),
     expectedFingerprint: knockoutFingerprint,
+  }),
+  z.strictObject({
+    ...confirmation,
+    action: z.literal("schedule_knockout"),
+    timeZone: playoffTimeZone,
+    targets: z
+      .array(
+        z.strictObject({
+          fixtureId: z.uuid(),
+          expectedVersion: z.number().int().nonnegative(),
+          scheduledAt: playoffStart,
+        }),
+      )
+      .min(1)
+      .max(64)
+      .refine(
+        (rows) =>
+          new Set(rows.map((row) => row.fixtureId)).size === rows.length,
+      ),
   }),
   z.strictObject({
     ...confirmation,
@@ -301,7 +339,7 @@ export const changeFixturesWrite = {
   ]),
   summary: "Manage fixtures, group assignments and round rules",
   description:
-    "Requires manage_fixtures. The group schedule preflight returns new match pairings, Saturday and Sunday times within the inclusive edition-local date range, and a fingerprint. Each team can receive at most one match per edition-local day, including existing non-cancelled fixtures. Confirmation creates unpublished fixtures atomically from the same saved group and schedule snapshot. delete_knockout atomically deletes selected unused, unpublished fixtures within one knockout stage, checking both revisions and preserving all unselected dependents. The force-delete preflight returns a versioned fingerprint, counts and any blocker. Force deletion requires that fingerprint, both fixture and assignment revisions, the exact label and explicit test-fixture confirmation. Approved result history, bracket dependents and published statistics are protected.",
+    "Requires manage_fixtures. The group schedule preflight returns new match pairings, Saturday and Sunday times within the inclusive edition-local date range, and a fingerprint. Each team can receive at most one match per edition-local day, including existing non-cancelled fixtures. Confirmation creates unpublished fixtures atomically from the same saved group and schedule snapshot. For a configured playoff draw supply one existing roundId and poolId per shared pool stage, in configuration order. An optional schedule binds the edition time zone and every match start to preview and creation. schedule_knockout updates the selected fixture times together after checking versions, availability and dependencies. Other draws take one roundId per wave. delete_knockout atomically deletes selected unused, unpublished fixtures within one knockout stage, checking both revisions and preserving all unselected dependents. The force-delete preflight returns a versioned fingerprint, counts and any blocker. Force deletion requires that fingerprint, both fixture and assignment revisions, the exact label and explicit test-fixture confirmation. Approved result history, bracket dependents and published statistics are protected.",
   successDescription:
     "The staff fixture workspace, group schedule preview or force-delete preflight.",
   response: {
@@ -323,6 +361,7 @@ export const changeFixturesWrite = {
     "src/components/force-fixture-delete.tsx",
     "src/components/group-scheduler.tsx",
     "src/components/knockout-scheduler.tsx",
+    "src/components/playoff-scheduler.tsx",
     "src/components/knockout-delete.tsx",
     "src/components/stage-groups.tsx",
   ],

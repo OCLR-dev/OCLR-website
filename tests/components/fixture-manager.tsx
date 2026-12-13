@@ -122,6 +122,38 @@ const data: FixtureWorkspace = {
   teams: [],
   pools: [],
 };
+const playoff = params.has("playoff");
+if (playoff) {
+  data.timeZone = "Asia/Taipei";
+  data.fixtures = params.has("allocated")
+    ? ["L1", "L2", "L3"].map((label, index) => ({
+        ...source,
+        editionSlug: "s11",
+        roundId: id(500),
+        mappoolId: id(600),
+        id: id(700 + index),
+        label,
+        position: index + 1,
+        scheduledAt: index === 0 ? new Date("2099-01-03T09:00:00Z") : null,
+        status: index === 2 ? ("cancelled" as const) : ("scheduled" as const),
+      }))
+    : [];
+  data.rounds = ["SF", "F", "GF"].map((name, i) => ({
+    stage: "knockout",
+    round: {
+      ...rounds[0].round,
+      editionSlug: "s11",
+      name,
+      id: id(500 + i),
+      position: i + 1,
+    },
+  }));
+  data.pools = data.rounds.map(({ round }, i) => ({
+    id: id(600 + i),
+    name: round.name + " pool",
+    roundId: round.id,
+  }));
+}
 function Workspace() {
   const [workspace, setWorkspace] = useState(data);
   const router = {
@@ -148,7 +180,10 @@ function Workspace() {
       <SearchParamsContext.Provider value={params}>
         <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
           <main className="container themed-site private-site">
-            <FixtureManager slug="synthetic" data={workspace} />
+            <FixtureManager
+              slug={playoff ? "s11" : "synthetic"}
+              data={workspace}
+            />
           </main>
         </NextIntlClientProvider>
       </SearchParamsContext.Provider>

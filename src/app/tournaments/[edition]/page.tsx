@@ -1,3 +1,5 @@
+import { PlayoffGuide } from "@/components/playoff-guide";
+import { playoffFormat } from "@/lib/playoff-format";
 import { frontendTournament } from "@/lib/frontend-data";
 import { remotePage } from "@/lib/remote-page";
 import { historicalPage } from "@/components/historical-archive";
@@ -76,6 +78,7 @@ async function OverviewContent({
     );
 
   if (edition.overview.kind !== "database") notFound();
+  const format = playoffFormat(slug);
   const ruleSections = tournamentRuleSections(edition, tr("Eligibility"));
   const {
     draft,
@@ -164,11 +167,14 @@ async function OverviewContent({
         document={document}
         ruleSections={ruleSections}
         rulesContent={
-          <TournamentRules
-            edition={edition}
-            sections={ruleSections}
-            showContents={false}
-          />
+          <>
+            {format && <PlayoffGuide slug={slug} />}
+            <TournamentRules
+              edition={edition}
+              sections={ruleSections}
+              showContents={false}
+            />
+          </>
         }
         active={active}
         {...stageView}

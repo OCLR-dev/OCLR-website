@@ -1,3 +1,5 @@
+import { PlayoffStandings } from "@/components/playoff-guide";
+import { playoffStandings, playoffFormat } from "@/lib/playoff-format";
 import { EventSchedule } from "@/components/event-schedule";
 import { historicalPage } from "@/components/historical-archive";
 import { RefreshAt } from "@/components/refresh-at";
@@ -119,7 +121,16 @@ async function Issue271Page({
     return {
       id: f.id,
       label: f.label,
-      round: f.roundName,
+      round:
+        f.stage === "knockout"
+          ? [
+              f.roundName,
+              playoffFormat(slug)?.games.find((game) => game.label === f.label)
+                ?.round,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : f.roundName,
       roundId: f.roundId,
       stage: f.stage,
       sides: [f.home, f.away],
@@ -160,6 +171,7 @@ async function Issue271Page({
     <>
       {nextStart !== null && <RefreshAt time={nextStart} />}
       <ScheduleLiveRefresh edition={slug} />
+      <PlayoffStandings places={playoffStandings(slug, fixtures)} />
       <EventSchedule
         key={statusFilter}
         edition={slug}

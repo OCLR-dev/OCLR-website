@@ -4,7 +4,12 @@ import { useId, useState, type FormEvent } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { FixtureWorkspace } from "@/lib/fixture-reads";
 import type { KnockoutPreview } from "@/lib/fixture-write-contracts";
+import { playoffFormat, type PlayoffFormat } from "@/lib/playoff-format";
+import { mappoolDisplayName } from "@/lib/mappool-label";
 import { knockoutWaveCount } from "@/lib/knockout-model";
+import { PlayoffScheduler, type Schedule } from "./playoff-scheduler";
+import { localDateTime } from "@/lib/edition-time";
+import { PlayoffGuide } from "./playoff-guide";
 import { KnockoutDelete } from "./knockout-delete";
 import { ConfirmMutation } from "./confirm-mutation";
 import { jsonMutationRequest } from "./json-mutation-request";
@@ -19,11 +24,14 @@ export function KnockoutScheduler({
   data: FixtureWorkspace;
 }) {
   const tr = useAppTranslations();
+  const format = playoffFormat(slug);
   const sourceStages = data.stages.filter(
     ({ groupsPublishedAt, groupConfiguration, kind }) =>
       kind === "group" &&
       groupsPublishedAt &&
-      [2, 4].includes(groupConfiguration?.groups.length ?? 0) &&
+      (format ? [format.groups] : [2, 4]).includes(
+        groupConfiguration?.groups.length ?? 0,
+      ) &&
       groupConfiguration!.groups.every((group) => group.teamIds.length >= 3),
   );
   const rounds = data.rounds
@@ -44,23 +52,63 @@ export function KnockoutScheduler({
     ),
   ];
   const url = `/api/admin/tournaments/${slug}/matches`;
+  const existing = new Map(
+    data.fixtures
+      .filter(
+        (f) =>
+          rounds.some((r) => r.id === f.roundId) &&
+          format?.games.some((g) => g.label === f.label),
+      )
+      .map((f) => [f.label, f]),
+  );
+  const allocate = (schedule?: Schedule, invalid?: boolean) =>
+    sourceStages.length && rounds.length ? (
+      <KnockoutForm
+        url={url}
+        schedule={schedule}
+        invalidSchedule={invalid}
+        format={format}
+        pools={data.pools}
+        sourceStages={sourceStages}
+        rounds={rounds}
+        teams={data.teams}
+      />
+    ) : (
+      <p className="muted small">
+        {format
+          ? tr(
+              "Choose four published groups and three distinct knockout rounds with their pools.",
+            )
+          : tr(
+              "Publish two or four groups of at least three teams and configure knockout rounds.",
+            )}
+      </p>
+    );
   return (
     <div className={styles.tools}>
       <details className={`panel ${styles.panel}`}>
-        <summary>{tr("Automatic knockout allocation")}</summary>
-        {sourceStages.length && rounds.length ? (
-          <KnockoutForm
-            url={url}
-            sourceStages={sourceStages}
-            rounds={rounds}
-            teams={data.teams}
-          />
+        <summary>
+          {existing.size
+            ? tr("Automatic playoff schedule")
+            : tr("Automatic knockout allocation")}
+        </summary>
+        {format ? (
+          <>
+            <PlayoffGuide slug={slug} />
+            <PlayoffScheduler
+              key={JSON.stringify([
+                data.timeZone,
+                ...Array.from(existing.values(), (f) => [f.id, f.version]),
+              ])}
+              data={data}
+              url={url}
+              format={format}
+              existing={existing}
+              allocate={allocate}
+            />
+          </>
         ) : (
-          <p className="muted small">
-            {tr(
-              "Publish two or four groups of at least three teams and configure knockout rounds.",
-            )}
-          </p>
+          allocate()
         )}
       </details>
       <KnockoutDelete data={data} url={url} />
@@ -92,11 +140,19 @@ export function KnockoutScheduler({
 
 function KnockoutForm({
   url,
+  schedule,
+  invalidSchedule,
   sourceStages,
+  format,
+  pools,
   rounds,
   teams,
 }: {
   url: string;
+  schedule?: Schedule;
+  invalidSchedule?: boolean;
+  format?: PlayoffFormat;
+  pools: FixtureWorkspace["pools"];
   sourceStages: FixtureWorkspace["stages"];
   rounds: FixtureWorkspace["rounds"][number]["round"][];
   teams: FixtureWorkspace["teams"];
@@ -108,8 +164,17 @@ function KnockoutForm({
   const [drawnPairing, setDrawnPairing] = useState("");
   const [targetId, setTarget] = useState(rounds[0].stageId);
   const [overrides, setOverrides] = useState<string[]>([]);
+  const [poolOverrides, setPoolOverrides] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
-  const [preview, setPreview] = useState<KnockoutPreview>();
+  const [snapshot, setPreview] = useState<{
+    result: KnockoutPreview;
+    scheduleKey: string | undefined;
+  }>();
+  const scheduleKey = JSON.stringify(schedule);
+  const preview =
+    !invalidSchedule && snapshot?.scheduleKey === scheduleKey
+      ? snapshot?.result
+      : undefined;
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const source =
@@ -141,17 +206,32 @@ function KnockoutForm({
     .filter((r) => r.stageId === targetId)
     .toSorted((a, b) => a.position - b.position);
   const destinations = Array.from(
-    { length: knockoutWaveCount(groups.length / 2) },
+    { length: format?.pools.length ?? knockoutWaveCount(groups.length / 2) },
     (_, index) =>
       overrides[index] ||
-      availableRounds[Math.min(index, availableRounds.length - 1)]?.id ||
+      availableRounds[
+        format ? index : Math.min(index, availableRounds.length - 1)
+      ]?.id ||
       "",
   );
   const pairs = groupPairs[pairing].map(([a, b]) => [
     groups[a].key,
     groups[b].key,
   ]);
-  const fields = { stageId: source.id, pairs, roundIds: destinations };
+  const poolIds = destinations.map((id, i) => {
+    const choices = pools.filter((p) => p.roundId === id);
+    return poolOverrides[i] === ""
+      ? ""
+      : (choices.find((p) => p.id === poolOverrides[i])?.id ??
+          (choices.length === 1 ? choices[0].id : ""));
+  });
+  const fields = {
+    stageId: source.id,
+    pairs,
+    roundIds: destinations,
+    ...(format ? { poolIds } : {}),
+    ...(schedule ? { schedule } : {}),
+  };
 
   function invalidate() {
     setPreview(undefined);
@@ -161,6 +241,7 @@ function KnockoutForm({
   }
   async function requestPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (invalidSchedule) return;
     invalidate();
     setPending(true);
     try {
@@ -170,7 +251,7 @@ function KnockoutForm({
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error);
-      setPreview(result);
+      setPreview({ result, scheduleKey });
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -279,33 +360,95 @@ function KnockoutForm({
             </label>
           )}
           {destinations.map((roundId, index) => (
-            <label className="field" key={index}>
-              <span>{tr("Knockout wave {value0}", { value0: index + 1 })}</span>
-              <select
-                value={roundId}
-                onChange={(e) => {
-                  setOverrides(
-                    destinations.map((value, i) =>
-                      i === index ? e.target.value : value,
-                    ),
-                  );
-                  invalidate();
-                }}
-              >
-                {availableRounds.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div key={index} className={styles.body}>
+              <label className="field">
+                <span>
+                  {format
+                    ? mappoolDisplayName(tr, format.pools[index])
+                    : tr("Knockout wave {value0}", { value0: index + 1 })}
+                </span>
+                <select
+                  value={roundId}
+                  onChange={(e) => {
+                    setPoolOverrides(
+                      poolOverrides.map((value, i) =>
+                        i === index ? "" : value,
+                      ),
+                    );
+                    setOverrides(
+                      destinations.map((value, i) =>
+                        i === index ? e.target.value : value,
+                      ),
+                    );
+                    invalidate();
+                  }}
+                >
+                  {!roundId && <option value="">{tr("Round")}</option>}
+                  {availableRounds.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {format && (
+                <label className="field">
+                  <span>
+                    {tr("Mappool")} ·{" "}
+                    {mappoolDisplayName(tr, format.pools[index])}
+                  </span>
+                  <select
+                    value={poolIds[index]}
+                    onChange={(e) => {
+                      setPoolOverrides(
+                        poolIds.map((id, i) =>
+                          i === index ? e.target.value : id,
+                        ),
+                      );
+                      invalidate();
+                    }}
+                  >
+                    <option value="">{tr("Choose a mappool")}</option>
+                    {pools
+                      .filter((p) => p.roundId === roundId)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                  </select>
+                  <small className="muted">
+                    {format.games
+                      .filter((game) => game.pool === index)
+                      .map((g) => g.label)
+                      .join(" · ")}
+                  </small>
+                </label>
+              )}
+            </div>
           ))}
         </fieldset>
+        {format &&
+          (poolIds.includes("") ||
+            new Set(destinations).size !== destinations.length) && (
+            <p className="muted small">
+              {tr(
+                "Choose four published groups and three distinct knockout rounds with their pools.",
+              )}
+            </p>
+          )}
         <div className="actions">
           <button
             type="submit"
             className="secondary"
-            disabled={pending || destinations.some((round) => !round)}
+            disabled={
+              pending ||
+              invalidSchedule ||
+              (!!format &&
+                (poolIds.includes("") ||
+                  new Set(destinations).size !== destinations.length)) ||
+              destinations.some((round) => !round)
+            }
           >
             <PendingButtonLabel pending={pending}>
               {tr("Preview knockout fixtures")}
@@ -327,10 +470,20 @@ function KnockoutForm({
               <li key={m.label}>
                 <span className="muted small">
                   {m.label} · {rounds.find((r) => r.id === m.roundId)?.name}
+                  {m.mappoolId &&
+                    " · " + pools.find((p) => p.id === m.mappoolId)?.name}
                 </span>
                 <strong>
                   {slotLabel(m.home)} {tr("vs")} {slotLabel(m.away)}
                 </strong>
+                {schedule && m.scheduledAt && (
+                  <time dateTime={m.scheduledAt}>
+                    {localDateTime(m.scheduledAt, schedule.timeZone).replace(
+                      "T",
+                      " ",
+                    )}
+                  </time>
+                )}
               </li>
             ))}
           </ol>

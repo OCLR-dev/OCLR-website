@@ -1,0 +1,167 @@
+import type { PlayoffFormat, Slot } from "./playoff-format";
+const win = (match: string): Slot => ({ match, outcome: "winner" });
+const loss = (match: string): Slot => ({ match, outcome: "loser" });
+
+// Seed numbers are local to the draw. The actual entrants still come from
+// the organizer's two group pairings and published ranks, never global rating.
+export const s11Playoffs: PlayoffFormat = {
+  pools: ["Semi-finals", "Finals", "Grand Finals"],
+  summary: (tr) =>
+    tr(
+      "Four group winners start in the upper bracket. The eight runners-up and third-place teams start in the lower bracket. An upper loss sends a team to the lower bracket. A lower loss eliminates it. The winner of the single Grand Final is champion.",
+    ),
+  groups: 4,
+  seedGroupOrder: [0, 2, 3, 1],
+  final: "GF",
+  schedules: [
+    [
+      [
+        ["L1", "L2", "L3", "L4"],
+        ["W1", "W2", "L5", "L6"],
+      ],
+      [
+        ["L7", "L8"],
+        ["W3", "L9"],
+      ],
+      [["L10"], ["GF"]],
+    ],
+    [
+      [
+        ["L1", "L2"],
+        ["L3", "L4"],
+      ],
+      [
+        ["W1", "W2"],
+        ["L5", "L6"],
+      ],
+      [["W3", "L7", "L8"], ["L9"]],
+      [["L10"], ["GF"]],
+    ],
+  ],
+  games: [
+    {
+      label: "L1",
+      lane: "lower",
+      round: "LR1",
+      pool: 0,
+      home: 5,
+      away: 12,
+      elimination: [9, 12],
+    },
+    {
+      label: "L2",
+      lane: "lower",
+      round: "LR1",
+      pool: 0,
+      home: 8,
+      away: 9,
+      elimination: [9, 12],
+    },
+    {
+      label: "L3",
+      lane: "lower",
+      round: "LR1",
+      pool: 0,
+      home: 6,
+      away: 11,
+      elimination: [9, 12],
+    },
+    {
+      label: "L4",
+      lane: "lower",
+      round: "LR1",
+      pool: 0,
+      home: 7,
+      away: 10,
+      elimination: [9, 12],
+    },
+    {
+      label: "W1",
+      lane: "upper",
+      round: "WR1",
+      pool: 0,
+      home: 1,
+      away: 4,
+    },
+    {
+      label: "W2",
+      lane: "upper",
+      round: "WR1",
+      pool: 0,
+      home: 2,
+      away: 3,
+    },
+    {
+      label: "L5",
+      lane: "lower",
+      round: "LR2",
+      pool: 0,
+      home: win("L1"),
+      away: win("L2"),
+      elimination: [7, 8],
+    },
+    {
+      label: "L6",
+      lane: "lower",
+      round: "LR2",
+      pool: 0,
+      home: win("L3"),
+      away: win("L4"),
+      elimination: [7, 8],
+    },
+    {
+      label: "W3",
+      lane: "upper",
+      round: "WF",
+      pool: 1,
+      home: win("W1"),
+      away: win("W2"),
+    },
+    {
+      label: "L7",
+      lane: "lower",
+      round: "LR3",
+      pool: 1,
+      home: win("L5"),
+      away: loss("W1"),
+      elimination: [5, 6],
+    },
+    {
+      label: "L8",
+      lane: "lower",
+      round: "LR3",
+      pool: 1,
+      home: win("L6"),
+      away: loss("W2"),
+      elimination: [5, 6],
+    },
+    {
+      label: "L9",
+      lane: "lower",
+      round: "LR4",
+      pool: 1,
+      home: win("L7"),
+      away: win("L8"),
+      elimination: [4, 4],
+    },
+    {
+      label: "L10",
+      scheduleLabel: "L10 (LF)",
+      lane: "lower",
+      round: "LF",
+      pool: 2,
+      home: win("L9"),
+      away: loss("W3"),
+      elimination: [3, 3],
+    },
+    {
+      label: "GF",
+      lane: "final",
+      round: "GF",
+      pool: 2,
+      home: win("W3"),
+      away: win("L10"),
+      elimination: [2, 2],
+    },
+  ],
+};

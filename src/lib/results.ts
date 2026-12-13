@@ -1,3 +1,8 @@
+import {
+  applyPlayoffResult,
+  requirePlayoffSources,
+} from "./playoff-operations";
+import { playoffFormat } from "./playoff-format";
 import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
@@ -736,6 +741,17 @@ async function executeResultCommand(
         await hasResultCommandReceipt(tx, actor, fixtureId, c.requestKey, hash)
       )
         return;
+      if (
+        [
+          "submit",
+          "submit_referee",
+          "auto_approve",
+          "approve",
+          "approve_publish",
+          "publish",
+        ].includes(c.action)
+      )
+        await requirePlayoffSources(tx, slug, context.fixture);
       let state = context.result;
       if (
         !state &&
@@ -1064,6 +1080,15 @@ async function executeResultCommand(
             409,
             "The reviewed proposal no longer matches the verified source.",
           );
+        if (
+          playoffFormat(slug) &&
+          context.round?.stage === "knockout" &&
+          (p.series.draw || !p.series.winnerTeamId)
+        )
+          throw new HttpError(
+            409,
+            "A playoff match needs a decisive published result.",
+          );
         if (c.action !== "publish") {
           const [oldPublished] = state.publishedRevision
             ? await tx
@@ -1312,6 +1337,11 @@ async function executeResultCommand(
         await tx
           .delete(refereeAutoReviews)
           .where(eq(refereeAutoReviews.fixtureId, fixtureId));
+      if (
+        (c.action === "approve_publish" || c.action === "publish") &&
+        context.round?.stage === "knockout"
+      )
+        await applyPlayoffResult(tx, slug, fixtureId, approver);
       await queueNextMatches?.();
       if (publicationChanged) {
         await queueDiscordResult(

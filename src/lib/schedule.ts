@@ -1,3 +1,5 @@
+import { validatePlayoffTime } from "./playoff-operations";
+import { playoffFormat } from "./playoff-format";
 import { createHash } from "node:crypto";
 import { and, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -503,6 +505,12 @@ export async function scheduleCommand(
           .where(eq(scheduleRequests.id, before.id))
           .returning();
         if (cmd.action === "approve") {
+          if (playoffFormat(slug))
+            validatePlayoffTime(
+              c.matches.map((m) => m.fixture),
+              f.id,
+              before.proposedAt,
+            );
           const [updated] = await tx
             .update(fixtures)
             .set({

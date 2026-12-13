@@ -128,16 +128,34 @@ export async function seedResultReview(
     expectedVersion: 0,
     published: true,
   });
-  const context = await fixtureForReview(actor, "test-cup", fixtureId);
+  const review = await seedStoredReview(
+    actor,
+    "test-cup",
+    fixtureId,
+    refereeId,
+    { openExhibition },
+  );
+  return { poolId, fixtureId, home, away, ...review };
+}
+
+export async function seedStoredReview(
+  actor: { osuId: number; username: string },
+  slug: string,
+  fixtureId: string,
+  refereeId: number,
+  { openExhibition = false, matchIndex = 0, awayWins = false } = {},
+) {
+  assertTestDatabase(process.env.TEST_DATABASE_URL);
+  const context = await fixtureForReview(actor, slug, fixtureId);
   const ids = openExhibition
     ? [9901001, 9901002, 9901003, 9901004]
     : context.teams.flatMap((t) => t.members.map((m) => m.osuId));
   const games = [
     syntheticApiGame(1),
     syntheticApiGame(2, 100, 200),
-    syntheticApiGame(3),
+    awayWins ? syntheticApiGame(3, 100, 200) : syntheticApiGame(3),
   ].map((g) => ({
-    id: g.id,
+    id: g.id + matchIndex * 10,
     beatmapId: g.beatmap_id,
     startTime: g.start_time,
     endTime: g.end_time,
@@ -186,7 +204,7 @@ export async function seedResultReview(
       .update(JSON.stringify(games))
       .digest("hex"),
     match: {
-      id: syntheticMatchId,
+      id: syntheticMatchId + matchIndex,
       title: "Synthetic browser rehearsal lobby",
       startTime: games[0].startTime,
       endTime: games[2].endTime,
@@ -210,7 +228,7 @@ export async function seedResultReview(
     .insert(matchImports)
     .values({
       fixtureId,
-      externalMatchId: syntheticMatchId,
+      externalMatchId: source.match.id,
       fingerprint: source.fingerprint,
       source,
       createdBy: refereeId,
@@ -230,10 +248,6 @@ export async function seedResultReview(
     .insert(matchResults)
     .values({ fixtureId, latestImportId: record.id, version: 1 });
   return {
-    poolId,
-    fixtureId,
-    home,
-    away,
     source,
     importId: record.id,
     context,

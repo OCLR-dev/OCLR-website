@@ -663,6 +663,7 @@
           "preview_group_schedule",
           "preview_knockout",
           "create_knockout",
+          "schedule_knockout",
           "delete_knockout",
           "resolve_knockout_seeds",
           "create_group_schedule",
@@ -680,6 +681,7 @@
           "src/components/force-fixture-delete.tsx",
           "src/components/group-scheduler.tsx",
           "src/components/knockout-scheduler.tsx",
+          "src/components/playoff-scheduler.tsx",
           "src/components/knockout-delete.tsx",
           "src/components/stage-groups.tsx"
         ]

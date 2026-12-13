@@ -1,3 +1,4 @@
+import { playoffFormat } from "./playoff-format";
 import { db, readOnlyData } from "@/db";
 import {
   captains,
@@ -63,12 +64,27 @@ export type { FixtureReviewContext } from "./fixture-read-contracts";
 function staffFixtureStatus(
   fixture: Pick<
     FixtureWorkspace["fixtures"][number],
-    "status" | "scheduledAt" | "configuredStatus"
+    | "status"
+    | "scheduledAt"
+    | "configuredStatus"
+    | "editionSlug"
+    | "homeSourceId"
+    | "awaySourceId"
+    | "homeTeamId"
+    | "awayTeamId"
   >,
   now: number,
   approved: boolean,
 ) {
-  const status = fixtureStatusAt(fixture, now, approved);
+  const pending =
+    playoffFormat(fixture.editionSlug) &&
+    ((fixture.homeSourceId && !fixture.homeTeamId) ||
+      (fixture.awaySourceId && !fixture.awayTeamId));
+  const status = fixtureStatusAt(
+    pending ? { ...fixture, scheduledAt: null } : fixture,
+    now,
+    approved,
+  );
   return {
     status,
     ...(status !== fixture.status && {

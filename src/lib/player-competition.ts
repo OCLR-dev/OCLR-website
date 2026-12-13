@@ -1,3 +1,4 @@
+import { playoffFormat, playoffStandings } from "./playoff-format";
 import { getPublicEdition } from "./content";
 import { seasonAppearanceFor, seasonNumber } from "./player-timeline";
 import { archiveWinner, recordedArchiveMatch } from "./historical-archive";
@@ -308,6 +309,26 @@ async function editionRecord(
         forfeit: false,
         at: fixture.scheduledAt,
       });
+    }
+    if (playoffFormat(slug)) {
+      const place = playoffStandings(slug, competition?.fixtures ?? []).find(
+        (p) => teams.has(p.teamId),
+      );
+      return {
+        ...base,
+        finish: place
+          ? {
+              label: place.start === place.end
+                ? String(place.start)
+                : `${place.start}–${place.end}`,
+              derived: true,
+            }
+          : null,
+        champion: place?.start === 1,
+        runnerUp: place?.start === 2,
+        thirdPlace: place?.start === 3,
+        matches,
+      };
     }
     // Live fixtures expose structural stages; labels only add the round name.
     const placements = tournamentPlacements(
