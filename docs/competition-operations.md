@@ -514,6 +514,13 @@ player scores. Select eligible games to include and confirm their rule checks
 together, or select games to exclude with a shared reason. Open individual rows
 for score evidence, warnings, substitutions and exceptions.
 
+The referee room's MP snapshots are reviewable even when the room sync did not
+move the result's latest-import pointer. When no explicit review import exists,
+the match review uses the newest saved snapshot for the active referee room;
+submitting that MP proposal adopts the same snapshot as the review source. This
+keeps the referee record and its available MP evidence side by side without
+requiring another provider fetch.
+
 **Referee record** uses the final attempt of each active pick or tiebreak from
 the saved referee session, including corrections and replays. Staff can submit
 the score shown in match review, including a series that ended before the
