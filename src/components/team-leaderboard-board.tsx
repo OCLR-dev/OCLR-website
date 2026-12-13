@@ -3,14 +3,20 @@
 import { useMemo, useState, type MouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
+import type { SeasonAppearance } from "@/lib/preferences";
 import type { TeamLeaderboardRow } from "@/lib/ranking-snapshot-model";
+import { seasonArtworkPair } from "@/lib/season-artwork";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 import {
   PlayerLeaderboardCards,
   type LeaderboardColumn,
 } from "./player-leaderboard-cards";
 import type { TeamRankCardData, TeamStatKey } from "./player-rank-card";
+import { SeasonArtworkBackdrop } from "./season-artwork-backdrop";
 import styles from "./team-leaderboard-board.module.css";
+
+// Include the backdrop's 8px overscan on each side of the 170px × 80px card.
+const cardArtworkBox = { width: 186, height: 96 };
 
 const STAT_KEYS = [
   "mra",
@@ -38,10 +44,12 @@ function seasonLabel(season: string) {
 
 function TeamSeasonFilter({
   teams,
+  appearances,
   selected,
   onSeasonLink,
 }: {
   teams: TeamLeaderboardRow[];
+  appearances: Record<string, SeasonAppearance | null>;
   selected: string | null;
   onSeasonLink: (
     event: MouseEvent<HTMLAnchorElement>,
@@ -98,6 +106,7 @@ function TeamSeasonFilter({
         </li>
         {seasons.map((season) => {
           const current = season.slug === selected;
+          const artwork = seasonArtworkPair(appearances[season.slug] ?? null);
           return (
             <li key={season.slug}>
               <a
@@ -106,6 +115,13 @@ function TeamSeasonFilter({
                 aria-current={current ? "page" : undefined}
                 onClick={(event) => onSeasonLink(event, season.slug)}
               >
+                {artwork && (
+                  <SeasonArtworkBackdrop
+                    artwork={artwork}
+                    className={styles.art}
+                    {...cardArtworkBox}
+                  />
+                )}
                 <span className={styles.label}>{season.label}</span>
                 <span className={styles.meta}>
                   {tr("{count} teams", { count: season.count })}
@@ -126,9 +142,11 @@ function TeamSeasonFilter({
  */
 export function TeamLeaderboardBoard({
   teams,
+  appearances,
   ariaLabel,
 }: {
   teams: TeamLeaderboardRow[];
+  appearances: Record<string, SeasonAppearance | null>;
   ariaLabel?: string;
 }) {
   const tr = useAppTranslations();
@@ -218,6 +236,7 @@ export function TeamLeaderboardBoard({
     <>
       <TeamSeasonFilter
         teams={teams}
+        appearances={appearances}
         selected={selected}
         onSeasonLink={choose}
       />

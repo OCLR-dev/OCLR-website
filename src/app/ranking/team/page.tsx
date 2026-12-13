@@ -8,6 +8,7 @@ import { RankingContext } from "@/components/ranking-context";
 import { EmptyState, PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
+import { seasonAppearanceFor } from "@/lib/player-timeline";
 import { remotePage } from "@/lib/remote-page";
 import { teamLeaderboard } from "@/lib/saved-rankings";
 import styles from "../ranking-page.module.css";
@@ -21,6 +22,12 @@ async function TeamRanking() {
   const tr = await getAppTranslations();
   const data = await teamLeaderboard();
   if (data.state === "pending") scheduleCommittedRankingRefresh();
+  const appearances: Record<
+    string,
+    ReturnType<typeof seasonAppearanceFor>
+  > = {};
+  for (const team of data.teams)
+    appearances[team.slug] ??= seasonAppearanceFor(team.season);
   return (
     <LeaderboardViewProvider>
       <div className={`container page ${styles.page} ${styles.performance}`}>
@@ -68,6 +75,7 @@ async function TeamRanking() {
         ) : data.teams.length ? (
           <TeamLeaderboardBoard
             teams={data.teams}
+            appearances={appearances}
             ariaLabel={tr("Team leaderboard")}
           />
         ) : (
