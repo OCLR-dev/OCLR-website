@@ -584,7 +584,11 @@ export function MatchDetailsView({
                   className={styles.scoresDisclosure}
                   open={scoresOpenFor(g)}
                 >
-                  <summary>{tr("Player scores")}</summary>
+                  <summary>
+                    {mpRecordOnly
+                      ? tr("Player scores (MP recorded)")
+                      : tr("Player scores")}
+                  </summary>
                   <div
                     className="table-scroll"
                     role="region"
@@ -592,9 +596,6 @@ export function MatchDetailsView({
                     aria-label={`${tr("Game {value0}", { value0: g.gameId })} · ${tr("Player scores; scroll horizontally")}`}
                   >
                     <table className={styles.scores}>
-                      {mpRecordOnly && (
-                        <caption>{tr("Recorded MP scores")}</caption>
-                      )}
                       <thead>
                         <tr>
                           <th scope="col">{tr("Player")}</th>

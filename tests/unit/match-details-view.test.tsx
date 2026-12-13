@@ -190,7 +190,8 @@ describe("match-page presentation", () => {
     );
     expect(html).toContain(`href="${mpUrl}"`);
     expect(html).toContain("Saved MP Title");
-    expect(html).toContain("<caption>Recorded MP scores</caption>");
+    expect(html).toContain("Player scores (MP recorded)");
+    expect(html).not.toContain("<caption>Recorded MP scores</caption>");
     expect(html).not.toContain("Referee-recorded map outcomes");
   });
 
@@ -599,7 +600,8 @@ describe("match-page presentation", () => {
         />,
       );
     const html = renderRecord();
-    expect(html).toContain("Recorded MP scores");
+    expect(html).toContain("Player scores (MP recorded)");
+    expect(html).not.toContain("Recorded MP scores");
     expect(html).toContain(data.games[0].scores[0].username);
     expect(html).not.toContain("Reviewed played-map wins");
     expect(html).not.toContain("Invalidated");
