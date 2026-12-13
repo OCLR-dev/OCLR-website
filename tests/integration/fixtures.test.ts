@@ -1091,10 +1091,39 @@ describe.skipIf(!url)(
         action: "create_knockout",
         expectedFingerprint: preview.fingerprint,
       };
-      const workspace = await fixtureCommand(admin, slug, create);
+      const initialBracket = await fixtureCommand(admin, slug, create);
       await expect(fixtureCommand(admin, slug, create)).rejects.toMatchObject({
         status: 409,
       });
+      const clear = {
+        ...confirm,
+        action: "delete_knockout",
+        knockoutStageId: knockout.id,
+        targets: initialBracket.fixtures.map((f) => ({
+          fixtureId: f.id,
+          expectedVersion: f.version,
+          expectedAssignmentRevision: f.assignmentRevision,
+        })),
+      };
+      await expect(fixtureCommand(referee, slug, clear)).rejects.toMatchObject({
+        status: 403,
+      });
+      await expect(
+        fixtureCommand(admin, slug, { ...clear, knockoutStageId: stage.id }),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        fixtureCommand(admin, slug, {
+          ...clear,
+          targets: [clear.targets[0], clear.targets[0]],
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+      const cleared = await fixtureCommand(admin, slug, clear);
+      expect(cleared.fixtures).toHaveLength(0);
+      expect(cleared.rounds).toEqual(initialBracket.rounds);
+      const workspace = await fixtureCommand(admin, slug, create);
+      expect((await fixtureCommand(admin, slug, clear)).fixtures).toEqual(
+        workspace.fixtures,
+      );
       expect(
         workspace.fixtures.every((f) => !f.publishedAt && !f.scheduledAt),
       ).toBe(true);

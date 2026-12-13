@@ -17,6 +17,9 @@ export const MANUAL_BATCH_TEXT_LIMIT = 8192;
 
 export const TEAM_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
+// Keep the selected UUIDs and both revisions within the 32 KiB fixture command budget.
+export const knockoutDeletionLimit = 200;
+
 export const reconciliationBatchLimit = 100;
 
 // Season transfers can contain many MP rooms and both draft and release evidence.

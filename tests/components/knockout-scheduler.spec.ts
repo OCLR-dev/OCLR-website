@@ -74,3 +74,45 @@ test("random group pairings replace the prior preview before fixtures can be cre
   ).toHaveValue("0");
   await expect(randomize).toHaveCount(0);
 });
+
+test("bracket deletion requires a closed selection and explicit confirmation", async ({
+  page,
+}) => {
+  const requests: unknown[] = [];
+  await page.route(
+    "**/api/admin/tournaments/synthetic/matches",
+    async (route) => {
+      requests.push(route.request().postDataJSON());
+      await route.fulfill({ json: {} });
+    },
+  );
+  await page.goto("/fixture-manager?view=bracket");
+  await page.getByText("Delete knockout fixtures", { exact: true }).click();
+  await page.getByRole("checkbox", { name: /Synthetic source/ }).check();
+  await expect(page.getByRole("alert")).toContainText("Synthetic target");
+  const remove = page.getByRole("button", { name: /Delete selected fixtures/ });
+  await expect(remove).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Select all unused fixtures" })
+    .click();
+  await remove.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(requests).toHaveLength(0);
+  await remove.click();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("Deleted 2 knockout fixtures.")).toBeVisible();
+  expect(requests).toEqual([
+    {
+      action: "delete_knockout",
+      confirmed: true,
+      knockoutStageId: "00000000-0000-4000-8000-000000000010",
+      targets: [100, 101].map((n) => ({
+        fixtureId: `00000000-0000-4000-8000-000000000${n}`,
+        expectedVersion: 0,
+        expectedAssignmentRevision: 0,
+      })),
+    },
+  ]);
+});

@@ -28,11 +28,12 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   prepareFixtureChange,
   queueFixtureChange,
 } from "./discord-fixture-changes";
+import { fixtureStatusAt } from "./fixture-status";
 import { forceDeleteFixtureRecords } from "./fixture-force-delete";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
@@ -193,6 +194,11 @@ function validateSources(
           "Bracket sources must be knockout fixtures in this edition.",
         );
     }
+  sourceOrder(rows);
+}
+
+function sourceOrder(rows: (typeof fixtures.$inferSelect)[]) {
+  const order: string[] = [];
   const pending = new Map(
     rows.map((f) => [
       f.id,
@@ -209,9 +215,281 @@ function validateSources(
     );
     if (!ready.length)
       throw new HttpError(400, "Bracket sources cannot contain a cycle.");
-    ready.forEach(([id]) => pending.delete(id));
+    for (const [id] of ready) {
+      order.push(id);
+      pending.delete(id);
+    }
+  }
+  return order;
+}
+type FixtureTx = Parameters<
+  Parameters<ReturnType<typeof db>["transaction"]>[0]
+>[0];
+type FixtureCommand = z.infer<typeof fixtureCommandInput>;
+
+async function deleteFixture(
+  tx: FixtureTx,
+  actor: User,
+  slug: string,
+  before: typeof fixtures.$inferSelect,
+  c: Extract<FixtureCommand, { action: "delete" | "force_delete" }>,
+  batch?: string,
+) {
+  if (c.action === "delete" && before.publishedAt)
+    throw new HttpError(
+      409,
+      "Unpublish this fixture before deleting it from the schedule.",
+    );
+  if (
+    c.action === "delete" &&
+    (batch ? fixtureStatusAt(before, Date.now()) : before.status) ===
+      "in_progress"
+  )
+    throw new HttpError(
+      409,
+      "An in-progress fixture cannot be deleted. Use the established match correction workflow.",
+    );
+  if (c.action === "delete" && before.status === "ended")
+    throw new HttpError(
+      409,
+      "An ended fixture cannot be deleted. Use the established match correction workflow.",
+    );
+  if (before.assignmentRevision !== c.expectedAssignmentRevision)
+    throw new HttpError(
+      409,
+      "Referee assignments changed. Refresh before deleting this fixture.",
+    );
+  const [dependent] = await tx
+    .select({ label: fixtures.label })
+    .from(fixtures)
+    .where(
+      or(
+        eq(fixtures.homeSourceId, before.id),
+        eq(fixtures.awaySourceId, before.id),
+      ),
+    )
+    .limit(1);
+  if (dependent)
+    throw new HttpError(
+      409,
+      "Another fixture uses this match for bracket progression. Clear that fixture's source selection first.",
+    );
+  if (c.action === "force_delete" && c.confirmationLabel !== before.label)
+    throw new HttpError(
+      400,
+      "Type the exact fixture label to confirm force deletion.",
+    );
+  const [predictions] = await tx
+    .select({ id: pickemWindows.id })
+    .from(pickemWindows)
+    .where(eq(pickemWindows.fixtureId, before.id))
+    .limit(1);
+  if (predictions)
+    throw new HttpError(
+      409,
+      "This match has prediction history. Cancel it instead of deleting it.",
+    );
+  const forced =
+    c.action === "force_delete"
+      ? await forceDeleteFixtureRecords(
+          tx,
+          before,
+          c.expectedDeletionFingerprint,
+        )
+      : null;
+  if (c.action === "delete") {
+    const [stream] = await tx
+      .select()
+      .from(fixtureStreams)
+      .where(eq(fixtureStreams.fixtureId, before.id));
+    if (stream)
+      throw new HttpError(
+        409,
+        "Cancel the streaming task before deleting this fixture.",
+      );
+    const [commentary] = await tx
+      .select({ id: fixtureCommentators.fixtureId })
+      .from(fixtureCommentators)
+      .where(eq(fixtureCommentators.fixtureId, before.id))
+      .limit(1);
+    if (commentary)
+      throw new HttpError(
+        409,
+        "Cancel commentary tasks before deleting this fixture.",
+      );
+    const [refereeRecord] = await tx
+      .select({ id: refereeSessions.fixtureId })
+      .from(refereeSessions)
+      .where(eq(refereeSessions.fixtureId, before.id));
+    if (refereeRecord)
+      throw new HttpError(
+        409,
+        "This fixture has saved referee records and cannot be deleted.",
+      );
+    const protectedRows = await tx.execute(
+      sql`SELECT 1 FROM match_imports WHERE fixture_id = ${before.id} UNION ALL SELECT 1 FROM match_results WHERE fixture_id = ${before.id} UNION ALL SELECT 1 FROM result_revisions WHERE fixture_id = ${before.id} UNION ALL SELECT 1 FROM result_game_claims WHERE fixture_id = ${before.id} LIMIT 1`,
+    );
+    if (protectedRows.rows.length)
+      throw new HttpError(
+        409,
+        "This fixture has match records or result history. Use result review or cancellation; these records cannot be deleted.",
+      );
+  }
+  const history = await tx
+    .select()
+    .from(resultAuditEvents)
+    .where(eq(resultAuditEvents.fixtureId, before.id));
+  const setupActions = [
+    "fixture_create",
+    "fixture_amend",
+    "fixture_publish",
+    "fixture_unpublish",
+    "fixture_referees",
+  ];
+  if (
+    c.action === "delete" &&
+    history.some((event) => !setupActions.includes(event.action))
+  )
+    throw new HttpError(
+      409,
+      "This fixture has protected competition history and cannot be deleted.",
+    );
+  const referees = await tx
+    .select()
+    .from(fixtureReferees)
+    .where(eq(fixtureReferees.fixtureId, before.id));
+  // Move harmless setup history to the existing edition stream before its
+  // fixture FK disappears. Preserve original actors, IDs and timestamps.
+  const knownActors = new Set(
+    (history.length
+      ? await tx
+          .select({ id: users.osuId })
+          .from(users)
+          .where(
+            inArray(
+              users.osuId,
+              history.map((e) => e.actorId),
+            ),
+          )
+      : []
+    ).map((u) => u.id),
+  );
+  if (history.length)
+    await tx.insert(editionEvents).values(
+      history.map((event) => ({
+        id: event.id,
+        editionSlug: slug,
+        actorId: knownActors.has(event.actorId) ? event.actorId : null,
+        kind: `competition_${event.action}`,
+        createdAt: event.createdAt,
+        reason: event.reason,
+        detail: {
+          ...event.detail,
+          historicalActorOsuId: event.actorId,
+          entity: { type: "fixture", id: before.id },
+        },
+      })),
+    );
+  await tx.insert(editionEvents).values({
+    editionSlug: slug,
+    actorId: actor.osuId,
+    kind: "competition_fixture_delete",
+    detail: {
+      entity: { type: "fixture", id: before.id },
+      before,
+      after: null,
+      referees,
+      ...(batch ? { knockoutDeletion: batch } : {}),
+      ...(forced
+        ? {
+            force: true,
+            deletionFingerprint: forced.preview.fingerprint,
+            counts: forced.preview.counts,
+            archivedRecords: forced.snapshot,
+          }
+        : {}),
+    },
+  });
+  await tx
+    .delete(fixtureReferees)
+    .where(eq(fixtureReferees.fixtureId, before.id));
+  await tx
+    .delete(resultAuditEvents)
+    .where(eq(resultAuditEvents.fixtureId, before.id));
+  await tx.delete(fixtures).where(eq(fixtures.id, before.id));
+}
+
+async function deleteKnockout(
+  tx: FixtureTx,
+  actor: User,
+  slug: string,
+  command: Extract<FixtureCommand, { action: "delete_knockout" }>,
+) {
+  const targets = new Map(command.targets.map((t) => [t.fixtureId, t]));
+  const rows = await tx
+    .select(getTableColumns(fixtures))
+    .from(fixtures)
+    .innerJoin(tournamentRounds, eq(tournamentRounds.id, fixtures.roundId))
+    .innerJoin(
+      tournamentStages,
+      eq(tournamentStages.id, tournamentRounds.stageId),
+    )
+    .where(
+      and(
+        eq(fixtures.editionSlug, slug),
+        eq(tournamentRounds.editionSlug, slug),
+        eq(tournamentStages.editionSlug, slug),
+        eq(tournamentStages.id, command.knockoutStageId),
+        eq(tournamentStages.kind, "knockout"),
+        inArray(fixtures.id, [...targets.keys()]),
+      ),
+    )
+    .orderBy(fixtures.id)
+    .for("update");
+  const batch = createHash("sha256")
+    .update(JSON.stringify(command))
+    .digest("hex");
+  if (!rows.length) {
+    // Only a retry of this exact, committed batch by the same actor is a no-op.
+    const [prior] = await tx
+      .select({ id: editionEvents.id })
+      .from(editionEvents)
+      .where(
+        and(
+          eq(editionEvents.editionSlug, slug),
+          eq(editionEvents.actorId, actor.osuId),
+          eq(editionEvents.kind, "competition_fixture_delete"),
+          sql`${editionEvents.detail}->>'knockoutDeletion' = ${batch}`,
+        ),
+      )
+      .limit(1);
+    if (prior) return;
+  }
+  if (
+    rows.length !== targets.size ||
+    rows.some((row) => row.version !== targets.get(row.id)?.expectedVersion)
+  )
+    throw new HttpError(409, "Fixture changed. Refresh before continuing.");
+
+  // Delete downstream matches first. The single-fixture dependency guard
+  // still rejects links from outside the selection and rolls the batch back.
+  const matches = new Map(rows.map((row) => [row.id, row]));
+  for (const id of sourceOrder(rows).reverse()) {
+    await deleteFixture(
+      tx,
+      actor,
+      slug,
+      matches.get(id)!,
+      {
+        action: "delete",
+        confirmed: true,
+        ...targets.get(id)!,
+      },
+      batch,
+    );
   }
 }
+
 export async function fixtureCommand(
   actor: User,
   slug: string,
@@ -225,7 +503,11 @@ export async function fixtureCommand(
   const c = parsed.data;
   try {
     await db().transaction(async (tx) => {
-      if (c.action === "force_delete" || c.action === "round_rules")
+      if (
+        c.action === "force_delete" ||
+        c.action === "round_rules" ||
+        c.action === "delete_knockout"
+      )
         await tx.execute(sql`SELECT pg_advisory_xact_lock(17301)`);
       await tx.insert(editionState).values({ slug }).onConflictDoNothing();
       await tx
@@ -237,6 +519,10 @@ export async function fixtureCommand(
       await assertOperationalEdition(slug, tx);
       if (c.action === "create_group_schedule") {
         await createGroupSchedule(tx, actor, slug, c);
+        return;
+      }
+      if (c.action === "delete_knockout") {
+        await deleteKnockout(tx, actor, slug, c);
         return;
       }
       if (c.action === "create_knockout") {
@@ -504,186 +790,7 @@ export async function fixtureCommand(
       if (c.action !== "create" && before!.version !== c.expectedVersion)
         throw new HttpError(409, "Fixture changed. Refresh before continuing.");
       if (c.action === "delete" || c.action === "force_delete") {
-        if (c.action === "delete" && before!.publishedAt)
-          throw new HttpError(
-            409,
-            "Unpublish this fixture before deleting it from the schedule.",
-          );
-        if (c.action === "delete" && before!.status === "in_progress")
-          throw new HttpError(
-            409,
-            "An in-progress fixture cannot be deleted. Use the established match correction workflow.",
-          );
-        if (c.action === "delete" && before!.status === "ended")
-          throw new HttpError(
-            409,
-            "An ended fixture cannot be deleted. Use the established match correction workflow.",
-          );
-        if (before!.assignmentRevision !== c.expectedAssignmentRevision)
-          throw new HttpError(
-            409,
-            "Referee assignments changed. Refresh before deleting this fixture.",
-          );
-        const [dependent] = await tx
-          .select({ label: fixtures.label })
-          .from(fixtures)
-          .where(
-            or(
-              eq(fixtures.homeSourceId, before!.id),
-              eq(fixtures.awaySourceId, before!.id),
-            ),
-          )
-          .limit(1);
-        if (dependent)
-          throw new HttpError(
-            409,
-            "Another fixture uses this match for bracket progression. Clear that fixture's source selection first.",
-          );
-        if (
-          c.action === "force_delete" &&
-          c.confirmationLabel !== before!.label
-        )
-          throw new HttpError(
-            400,
-            "Type the exact fixture label to confirm force deletion.",
-          );
-        const [predictions] = await tx
-          .select({ id: pickemWindows.id })
-          .from(pickemWindows)
-          .where(eq(pickemWindows.fixtureId, before!.id))
-          .limit(1);
-        if (predictions)
-          throw new HttpError(
-            409,
-            "This match has prediction history. Cancel it instead of deleting it.",
-          );
-        const forced =
-          c.action === "force_delete"
-            ? await forceDeleteFixtureRecords(
-                tx,
-                before!,
-                c.expectedDeletionFingerprint,
-              )
-            : null;
-        if (c.action === "delete") {
-          const [stream] = await tx
-            .select()
-            .from(fixtureStreams)
-            .where(eq(fixtureStreams.fixtureId, before!.id));
-          if (stream)
-            throw new HttpError(
-              409,
-              "Cancel the streaming task before deleting this fixture.",
-            );
-          const [commentary] = await tx
-            .select({ id: fixtureCommentators.fixtureId })
-            .from(fixtureCommentators)
-            .where(eq(fixtureCommentators.fixtureId, before!.id))
-            .limit(1);
-          if (commentary)
-            throw new HttpError(
-              409,
-              "Cancel commentary tasks before deleting this fixture.",
-            );
-          const [refereeRecord] = await tx
-            .select({ id: refereeSessions.fixtureId })
-            .from(refereeSessions)
-            .where(eq(refereeSessions.fixtureId, before!.id));
-          if (refereeRecord)
-            throw new HttpError(
-              409,
-              "This fixture has saved referee records and cannot be deleted.",
-            );
-          const protectedRows = await tx.execute(
-            sql`SELECT 1 FROM match_imports WHERE fixture_id = ${before!.id} UNION ALL SELECT 1 FROM match_results WHERE fixture_id = ${before!.id} UNION ALL SELECT 1 FROM result_revisions WHERE fixture_id = ${before!.id} UNION ALL SELECT 1 FROM result_game_claims WHERE fixture_id = ${before!.id} LIMIT 1`,
-          );
-          if (protectedRows.rows.length)
-            throw new HttpError(
-              409,
-              "This fixture has match records or result history. Use result review or cancellation; these records cannot be deleted.",
-            );
-        }
-        const history = await tx
-          .select()
-          .from(resultAuditEvents)
-          .where(eq(resultAuditEvents.fixtureId, before!.id));
-        const setupActions = [
-          "fixture_create",
-          "fixture_amend",
-          "fixture_publish",
-          "fixture_unpublish",
-          "fixture_referees",
-        ];
-        if (
-          c.action === "delete" &&
-          history.some((event) => !setupActions.includes(event.action))
-        )
-          throw new HttpError(
-            409,
-            "This fixture has protected competition history and cannot be deleted.",
-          );
-        const referees = await tx
-          .select()
-          .from(fixtureReferees)
-          .where(eq(fixtureReferees.fixtureId, before!.id));
-        // Move harmless setup history to the existing edition stream before its
-        // fixture FK disappears. Preserve original actors, IDs and timestamps.
-        const knownActors = new Set(
-          (history.length
-            ? await tx
-                .select({ id: users.osuId })
-                .from(users)
-                .where(
-                  inArray(
-                    users.osuId,
-                    history.map((e) => e.actorId),
-                  ),
-                )
-            : []
-          ).map((u) => u.id),
-        );
-        if (history.length)
-          await tx.insert(editionEvents).values(
-            history.map((event) => ({
-              id: event.id,
-              editionSlug: slug,
-              actorId: knownActors.has(event.actorId) ? event.actorId : null,
-              kind: `competition_${event.action}`,
-              createdAt: event.createdAt,
-              reason: event.reason,
-              detail: {
-                ...event.detail,
-                historicalActorOsuId: event.actorId,
-                entity: { type: "fixture", id: before!.id },
-              },
-            })),
-          );
-        await tx.insert(editionEvents).values({
-          editionSlug: slug,
-          actorId: actor.osuId,
-          kind: "competition_fixture_delete",
-          detail: {
-            entity: { type: "fixture", id: before!.id },
-            before,
-            after: null,
-            referees,
-            ...(forced
-              ? {
-                  force: true,
-                  deletionFingerprint: forced.preview.fingerprint,
-                  counts: forced.preview.counts,
-                  archivedRecords: forced.snapshot,
-                }
-              : {}),
-          },
-        });
-        await tx
-          .delete(fixtureReferees)
-          .where(eq(fixtureReferees.fixtureId, before!.id));
-        await tx
-          .delete(resultAuditEvents)
-          .where(eq(resultAuditEvents.fixtureId, before!.id));
-        await tx.delete(fixtures).where(eq(fixtures.id, before!.id));
+        await deleteFixture(tx, actor, slug, before!, c);
         return;
       }
       if (c.action === "publish") {

@@ -38,6 +38,15 @@ Configure stage-scoped groups at **Team management → Group assignments** befor
 
 After saving the groups, open **Automatic group schedule** and choose the competition round, start date, and end date. The preview pairs each team once with every team in its group. It uses Saturday and Sunday slots within the inclusive date range in the edition time zone. The default times are 20:00, 21:00 and 22:00. Each team gets at most one match per local day, counting existing non-cancelled fixtures. Teams can play on both days of a weekend. The preview skips existing group pairings and reserved start times. If the schedule does not fit, adjust the dates or match times. Confirmation creates the new fixtures together as unpublished records. Changes to the dates, groups or existing schedule require a fresh preview.
 
+To correct a mistaken draw, open **Fixtures & results → Bracket → Delete knockout fixtures**.
+Select the affected matches or select all unused fixtures in one stage.
+Include later matches that use their winners or losers. Check the round and
+match labels in the confirmation dialog before deleting. The entire selection
+must pass the normal unpublished fixture deletion checks. A stale revision,
+protected history or remaining dependent cancels the entire operation.
+The rounds, group matches and audit history are retained. Once the stage is
+empty, you can generate a new draw.
+
 In **Fixtures & results → Bracket**, open **Automatic knockout allocation**.
 Choose how to pair the published groups and map each wave to an existing
 knockout round. With four groups, **Randomize group pairings** draws one of

@@ -13,7 +13,10 @@ import {
 } from "./fixture-force-delete-model";
 import { refereePolicySchema } from "./referee-model";
 import { refereeKeyRuleItemsSchema } from "./referee-key-rules-model";
-import { defaultJsonBodyLimit } from "./request-body-limits";
+import {
+  defaultJsonBodyLimit,
+  knockoutDeletionLimit,
+} from "./request-body-limits";
 import type { WriteApiOperation } from "./write-api-contract";
 
 const confirmation = {
@@ -114,12 +117,30 @@ const refereeIdsSchema = z
   .array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
   .max(50)
   .refine((ids) => new Set(ids).size === ids.length);
+const deletionTarget = z.strictObject({
+  fixtureId: z.uuid(),
+  expectedVersion: z.number().int().nonnegative(),
+  expectedAssignmentRevision: z.number().int().nonnegative(),
+});
 export const fixtureCommandInput = z.discriminatedUnion("action", [
   z.strictObject({
     ...knockoutFields,
     ...confirmation,
     action: z.literal("create_knockout"),
     expectedFingerprint: knockoutFingerprint,
+  }),
+  z.strictObject({
+    ...confirmation,
+    action: z.literal("delete_knockout"),
+    knockoutStageId: z.uuid(),
+    targets: z
+      .array(deletionTarget)
+      .min(1)
+      .max(knockoutDeletionLimit)
+      .refine(
+        (rows) =>
+          new Set(rows.map((row) => row.fixtureId)).size === rows.length,
+      ),
   }),
   z.strictObject({
     ...confirmation,
@@ -136,9 +157,7 @@ export const fixtureCommandInput = z.discriminatedUnion("action", [
     .object({
       ...confirmation,
       action: z.literal("force_delete"),
-      fixtureId: z.uuid(),
-      expectedVersion: z.number().int().nonnegative(),
-      expectedAssignmentRevision: z.number().int().nonnegative(),
+      ...deletionTarget.shape,
       expectedDeletionFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
       confirmationLabel: z.string().min(1).max(100),
       testFixtureConfirmed: z.literal(true),
@@ -148,9 +167,7 @@ export const fixtureCommandInput = z.discriminatedUnion("action", [
     .object({
       ...confirmation,
       action: z.literal("delete"),
-      fixtureId: z.uuid(),
-      expectedVersion: z.number().int().nonnegative(),
-      expectedAssignmentRevision: z.number().int().nonnegative(),
+      ...deletionTarget.shape,
     })
     .strict(),
   z
@@ -284,7 +301,7 @@ export const changeFixturesWrite = {
   ]),
   summary: "Manage fixtures, group assignments and round rules",
   description:
-    "Requires manage_fixtures. The group schedule preflight returns new match pairings, Saturday and Sunday times within the inclusive edition-local date range, and a fingerprint. Each team can receive at most one match per edition-local day, including existing non-cancelled fixtures. Confirmation creates unpublished fixtures atomically from the same saved group and schedule snapshot. The force-delete preflight returns a versioned fingerprint, counts and any blocker. Force deletion requires that fingerprint, both fixture and assignment revisions, the exact label and explicit test-fixture confirmation. Approved result history, bracket dependents and published statistics are protected.",
+    "Requires manage_fixtures. The group schedule preflight returns new match pairings, Saturday and Sunday times within the inclusive edition-local date range, and a fingerprint. Each team can receive at most one match per edition-local day, including existing non-cancelled fixtures. Confirmation creates unpublished fixtures atomically from the same saved group and schedule snapshot. delete_knockout atomically deletes selected unused, unpublished fixtures within one knockout stage, checking both revisions and preserving all unselected dependents. The force-delete preflight returns a versioned fingerprint, counts and any blocker. Force deletion requires that fingerprint, both fixture and assignment revisions, the exact label and explicit test-fixture confirmation. Approved result history, bracket dependents and published statistics are protected.",
   successDescription:
     "The staff fixture workspace, group schedule preview or force-delete preflight.",
   response: {
@@ -306,6 +323,7 @@ export const changeFixturesWrite = {
     "src/components/force-fixture-delete.tsx",
     "src/components/group-scheduler.tsx",
     "src/components/knockout-scheduler.tsx",
+    "src/components/knockout-delete.tsx",
     "src/components/stage-groups.tsx",
   ],
 } as const satisfies WriteApiOperation;

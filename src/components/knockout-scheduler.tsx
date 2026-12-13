@@ -5,6 +5,7 @@ import { useAppTranslations } from "@/i18n/shared";
 import type { FixtureWorkspace } from "@/lib/fixture-reads";
 import type { KnockoutPreview } from "@/lib/fixture-write-contracts";
 import { knockoutWaveCount } from "@/lib/knockout-model";
+import { KnockoutDelete } from "./knockout-delete";
 import { ConfirmMutation } from "./confirm-mutation";
 import { jsonMutationRequest } from "./json-mutation-request";
 import { PendingButtonLabel } from "./pending-button-label";
@@ -62,6 +63,7 @@ export function KnockoutScheduler({
           </p>
         )}
       </details>
+      <KnockoutDelete data={data} url={url} />
       {planned.map((stageId, index) => (
         <ConfirmMutation
           key={stageId}
