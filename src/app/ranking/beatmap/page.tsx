@@ -206,35 +206,25 @@ async function BeatmapContent({
             )}
           </span>
         </PageHeading>
+        <SeasonFilter
+          options={seasonOptions}
+          totalCount={saved.maps.length}
+          selected={selected}
+          basePath="/ranking/beatmap"
+          countUnit="maps"
+        />
         {data.state === "pending" ? (
           <EmptyState title={tr("Leaderboard calculation pending")}>
             {tr(
               "The leaderboard is calculated in the background. Please check again shortly.",
             )}
           </EmptyState>
-        ) : data.maps.length ? (
-          <>
-            <SeasonFilter
-              options={seasonOptions}
-              totalCount={data.maps.length}
-              selected={selected}
-              basePath="/ranking/beatmap"
-              countUnit="maps"
-            />
-            {cards.length ? (
-              <BeatmapLeaderboardCards
-                maps={cards}
-                defaultSort={{ key: "picks", dir: "desc" }}
-                ariaLabel={tr("Beatmap leaderboard")}
-              />
-            ) : (
-              <EmptyState title={tr("No beatmap statistics yet")}>
-                {tr(
-                  "The beatmap ranking appears after a season publishes its mappools and match statistics.",
-                )}
-              </EmptyState>
-            )}
-          </>
+        ) : cards.length ? (
+          <BeatmapLeaderboardCards
+            maps={cards}
+            defaultSort={{ key: "picks", dir: "desc" }}
+            ariaLabel={tr("Beatmap leaderboard")}
+          />
         ) : (
           <EmptyState title={tr("No beatmap statistics yet")}>
             {tr(

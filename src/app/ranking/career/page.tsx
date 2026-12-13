@@ -122,7 +122,10 @@ async function CareerContent({
 }) {
   const tr = await getAppTranslations();
   const query = await searchParams;
-  const teamData = await teamLeaderboard();
+  const [teamData, allData] = await Promise.all([
+    teamLeaderboard(),
+    careerLeaderboard(),
+  ]);
   const seasons = playerSeasonMembership(teamData.teams);
   const seasonOptions = playerSeasonOptions(seasons);
   const requested = typeof query.season === "string" ? query.season : null;
@@ -130,9 +133,7 @@ async function CareerContent({
     requested && seasonOptions.some((option) => option.slug === requested)
       ? requested
       : null;
-  const data = selected
-    ? await seasonCareerLeaderboard(selected)
-    : await careerLeaderboard();
+  const data = selected ? await seasonCareerLeaderboard(selected) : allData;
   if (data.state === "pending") scheduleCommittedRankingRefresh();
   const cards = await rankCards(data.players);
   const columns: LeaderboardColumn[] = [
@@ -221,38 +222,28 @@ async function CareerContent({
             )}
           </span>
         </PageHeading>
+        <SeasonFilter
+          options={seasonOptions}
+          totalCount={allData.players.length}
+          selected={selected}
+          basePath="/ranking/career"
+          countUnit="players"
+        />
         {data.state === "pending" ? (
           <EmptyState title={tr("Leaderboard calculation pending")}>
             {tr(
               "The leaderboard is calculated in the background. Please check again shortly.",
             )}
           </EmptyState>
-        ) : data.players.length ? (
-          <>
-            <SeasonFilter
-              options={seasonOptions}
-              totalCount={data.players.length}
-              selected={selected}
-              basePath="/ranking/career"
-              countUnit="players"
-            />
-            {cards.length ? (
-              <PlayerLeaderboardCards
-                players={cards}
-                columns={columns}
-                defaultSort={{ key: "championships", dir: "desc" }}
-                tieBreakSorts={CAREER_TIE_BREAKS}
-                ariaLabel={tr("Career leaderboard")}
-                centerStatsFromType
-              />
-            ) : (
-              <EmptyState title={tr("No career statistics yet")}>
-                {tr(
-                  "The career ranking appears after a season publishes its rosters and match statistics.",
-                )}
-              </EmptyState>
-            )}
-          </>
+        ) : cards.length ? (
+          <PlayerLeaderboardCards
+            players={cards}
+            columns={columns}
+            defaultSort={{ key: "championships", dir: "desc" }}
+            tieBreakSorts={CAREER_TIE_BREAKS}
+            ariaLabel={tr("Career leaderboard")}
+            centerStatsFromType
+          />
         ) : (
           <EmptyState title={tr("No career statistics yet")}>
             {tr(

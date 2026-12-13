@@ -142,7 +142,10 @@ async function LeaderboardContent({
 }) {
   const tr = await getAppTranslations();
   const query = await searchParams;
-  const teamData = await teamLeaderboard();
+  const [teamData, allData] = await Promise.all([
+    teamLeaderboard(),
+    playerLeaderboard(),
+  ]);
   const seasons = playerSeasonMembership(teamData.teams);
   const seasonOptions = playerSeasonOptions(seasons);
   const requested = typeof query.season === "string" ? query.season : null;
@@ -150,9 +153,7 @@ async function LeaderboardContent({
     requested && seasonOptions.some((option) => option.slug === requested)
       ? requested
       : null;
-  const data = selected
-    ? await seasonPlayerLeaderboard(selected)
-    : await playerLeaderboard();
+  const data = selected ? await seasonPlayerLeaderboard(selected) : allData;
   if (data.state === "pending") scheduleCommittedRankingRefresh();
   const cards = await rankCards(data.players, data.art);
   const description = tr(
@@ -211,31 +212,21 @@ async function LeaderboardContent({
             {stats && <span className={styles.summaryStats}>{stats}</span>}
           </span>
         </PageHeading>
+        <SeasonFilter
+          options={seasonOptions}
+          totalCount={allData.players.length}
+          selected={selected}
+          basePath="/ranking/performance"
+          countUnit="players"
+        />
         {data.state === "pending" ? (
           <EmptyState title={tr("Leaderboard calculation pending")}>
             {tr(
               "The leaderboard is calculated in the background. Please check again shortly.",
             )}
           </EmptyState>
-        ) : data.players.length ? (
-          <>
-            <SeasonFilter
-              options={seasonOptions}
-              totalCount={data.players.length}
-              selected={selected}
-              basePath="/ranking/performance"
-              countUnit="players"
-            />
-            {cards.length ? (
-              <PlayerLeaderboardCards players={cards} centerStatsFromType />
-            ) : (
-              <EmptyState title={tr("No player statistics yet")}>
-                {tr(
-                  "The leaderboard appears after a season publishes its match statistics.",
-                )}
-              </EmptyState>
-            )}
-          </>
+        ) : cards.length ? (
+          <PlayerLeaderboardCards players={cards} centerStatsFromType />
         ) : (
           <EmptyState title={tr("No player statistics yet")}>
             {tr(
