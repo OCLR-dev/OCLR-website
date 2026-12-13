@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { playoffFormat, playoffMatches } from "../../src/lib/playoff-format";
+import { playoffCalendar } from "../../src/lib/playoff-calendar";
+import { zonedInstants } from "../../src/lib/edition-time";
 import { validatePlayoffTime } from "../../src/lib/playoff-operations";
 
 describe("S11 playoff draw", () => {
@@ -105,6 +107,27 @@ describe("S11 playoff draw", () => {
         }
       }
     }
+  });
+  it("starts on the next inclusive Saturday and keeps local times across a clock change", () => {
+    const [three, four] = format.schedules;
+    const slots = playoffCalendar(three, "2030-01-05", "18:30", 75);
+    expect(slots.get("L1")).toBe("2030-01-05T18:30");
+    expect(slots.get("L4")).toBe("2030-01-05T22:15");
+    expect(slots.get("W1")).toBe("2030-01-06T18:30");
+    expect(slots.get("GF")).toBe("2030-01-20T18:30");
+    expect(playoffCalendar(four, "2030-01-06", "19:00", 60).get("GF")).toBe(
+      "2030-02-03T19:00",
+    );
+    const dst = playoffCalendar(three, "2026-03-07", "19:00", 60);
+    expect(zonedInstants(dst.get("L1")!, "America/New_York")).toEqual([
+      "2026-03-08T00:00:00.000Z",
+    ]);
+    expect(zonedInstants(dst.get("W1")!, "America/New_York")).toEqual([
+      "2026-03-08T23:00:00.000Z",
+    ]);
+    expect(() => playoffCalendar(three, "2030-02-30", "19:00", 60)).toThrow();
+    expect(() => playoffCalendar(three, "2030-01-05", "21:00", 60)).toThrow();
+    expect(() => playoffCalendar(three, "2030-01-05", "19:00", 0)).toThrow();
   });
   it("protects both directions of a schedule change across undated intermediate matches", () => {
     const rows = matches.map((m) => ({

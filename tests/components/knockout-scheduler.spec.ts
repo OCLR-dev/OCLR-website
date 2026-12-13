@@ -117,7 +117,7 @@ test("bracket deletion requires a closed selection and explicit confirmation", a
   ]);
 });
 
-test("the playoff preview sends one existing pool per stage and no dates", async ({
+test("the playoff preview keeps dates optional and invalidates stale schedule edits", async ({
   page,
 }) => {
   await page.route("**/api/admin/tournaments/s11/matches", (route) =>
@@ -155,7 +155,36 @@ test("the playoff preview sends one existing pool per stage and no dates", async
   expect(fields.poolIds).toEqual(
     [600, 601, 602].map((n) => `00000000-0000-4000-8000-000000000${n}`),
   );
-  expect(fields).not.toHaveProperty("scheduledAt");
+  expect(fields).not.toHaveProperty("schedule");
+  const create = page.getByRole("button", { name: "Create knockout fixtures" });
+  await expect(create).toBeVisible();
+  await page.getByLabel("Start date", { exact: true }).fill("2099-01-01");
+  await expect(create).toHaveCount(0);
+  const gf = page.locator('input[aria-label="GF"]');
+  await expect(gf).toHaveValue("2099-01-18T19:00");
+  await four.click();
+  await expect(gf).toHaveValue("2099-01-25T19:00");
+  await gf.fill("2099-01-24T15:00");
+  const preview = page.getByRole("button", {
+    name: "Preview knockout fixtures",
+  });
+  await expect(preview).toBeDisabled();
+  await gf.fill("2099-01-25T20:30");
+  const timed = page.waitForRequest(
+    (req) => req.url().endsWith("/s11/matches") && req.method() === "POST",
+  );
+  await preview.click();
+  const { schedule } = (await timed).postDataJSON();
+  expect(schedule.timeZone).toBe("Asia/Taipei");
+  expect(schedule.matches).toHaveLength(14);
+  expect(schedule.matches.at(-1)).toEqual({
+    label: "GF",
+    scheduledAt: "2099-01-25T12:30:00.000Z",
+  });
+  await expect(create).toBeVisible();
+  await page.getByRole("button", { name: "Reset manual edits" }).click();
+  await expect(create).toHaveCount(0);
+  await expect(gf).toHaveValue("2099-01-25T19:00");
   await page
     .getByRole("combobox", { name: /Mappool ·/ })
     .first()
@@ -163,4 +192,53 @@ test("the playoff preview sends one existing pool per stage and no dates", async
   await expect(
     page.getByRole("button", { name: "Preview knockout fixtures" }),
   ).toBeDisabled();
+});
+
+test("the batch preview preserves saved times and only confirms edited or missing starts", async ({
+  page,
+}) => {
+  const requests: unknown[] = [];
+  await page.route("**/api/admin/tournaments/s11/matches", async (route) => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ json: {} });
+  });
+  await page.goto("/fixture-manager?view=bracket&playoff&allocated");
+  await page.getByText("Automatic playoff schedule", { exact: true }).click();
+  await page.getByLabel("Start date", { exact: true }).fill("2099-01-01");
+  await expect(page.locator('input[aria-label="L1"]')).toHaveValue(
+    "2099-01-03T17:00",
+  );
+  await expect(page.locator('input[aria-label="L3"]')).toBeDisabled();
+  const recalculate = page.getByRole("checkbox", {
+    name: "Recalculate saved start times for upcoming matches",
+  });
+  await recalculate.check();
+  await expect(page.locator('input[aria-label="L1"]')).toHaveValue(
+    "2099-01-03T19:00",
+  );
+  await recalculate.uncheck();
+  const second = page.locator('input[aria-label="L2"]');
+  await expect(second).toHaveValue("2099-01-03T20:00");
+  await second.fill("2099-01-03T21:30");
+  await page.getByRole("button", { name: "Save schedule" }).click();
+  expect(requests).toHaveLength(0);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm" })
+    .click();
+  await expect(second).toHaveCount(0);
+  expect(requests).toEqual([
+    {
+      action: "schedule_knockout",
+      timeZone: "Asia/Taipei",
+      confirmed: true,
+      targets: [
+        {
+          fixtureId: "00000000-0000-4000-8000-000000000701",
+          expectedVersion: 0,
+          scheduledAt: "2099-01-03T13:30:00.000Z",
+        },
+      ],
+    },
+  ]);
 });

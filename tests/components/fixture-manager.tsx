@@ -124,7 +124,20 @@ const data: FixtureWorkspace = {
 };
 const playoff = params.has("playoff");
 if (playoff) {
-  data.fixtures = [];
+  data.timeZone = "Asia/Taipei";
+  data.fixtures = params.has("allocated")
+    ? ["L1", "L2", "L3"].map((label, index) => ({
+        ...source,
+        editionSlug: "s11",
+        roundId: id(500),
+        mappoolId: id(600),
+        id: id(700 + index),
+        label,
+        position: index + 1,
+        scheduledAt: index === 0 ? new Date("2099-01-03T09:00:00Z") : null,
+        status: index === 2 ? ("cancelled" as const) : ("scheduled" as const),
+      }))
+    : [];
   data.rounds = ["SF", "F", "GF"].map((name, i) => ({
     stage: "knockout",
     round: {

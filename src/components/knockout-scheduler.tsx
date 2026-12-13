@@ -7,6 +7,8 @@ import type { KnockoutPreview } from "@/lib/fixture-write-contracts";
 import { playoffFormat, type PlayoffFormat } from "@/lib/playoff-format";
 import { mappoolDisplayName } from "@/lib/mappool-label";
 import { knockoutWaveCount } from "@/lib/knockout-model";
+import { PlayoffScheduler, type Schedule } from "./playoff-scheduler";
+import { localDateTime } from "@/lib/edition-time";
 import { PlayoffGuide } from "./playoff-guide";
 import { KnockoutDelete } from "./knockout-delete";
 import { ConfirmMutation } from "./confirm-mutation";
@@ -50,30 +52,63 @@ export function KnockoutScheduler({
     ),
   ];
   const url = `/api/admin/tournaments/${slug}/matches`;
+  const existing = new Map(
+    data.fixtures
+      .filter(
+        (f) =>
+          rounds.some((r) => r.id === f.roundId) &&
+          format?.games.some((g) => g.label === f.label),
+      )
+      .map((f) => [f.label, f]),
+  );
+  const allocate = (schedule?: Schedule, invalid?: boolean) =>
+    sourceStages.length && rounds.length ? (
+      <KnockoutForm
+        url={url}
+        schedule={schedule}
+        invalidSchedule={invalid}
+        format={format}
+        pools={data.pools}
+        sourceStages={sourceStages}
+        rounds={rounds}
+        teams={data.teams}
+      />
+    ) : (
+      <p className="muted small">
+        {format
+          ? tr(
+              "Choose four published groups and three distinct knockout rounds with their pools.",
+            )
+          : tr(
+              "Publish two or four groups of at least three teams and configure knockout rounds.",
+            )}
+      </p>
+    );
   return (
     <div className={styles.tools}>
       <details className={`panel ${styles.panel}`}>
-        <summary>{tr("Automatic knockout allocation")}</summary>
-        {format && <PlayoffGuide slug={slug} admin />}
-        {sourceStages.length && rounds.length ? (
-          <KnockoutForm
-            url={url}
-            format={format}
-            pools={data.pools}
-            sourceStages={sourceStages}
-            rounds={rounds}
-            teams={data.teams}
-          />
+        <summary>
+          {existing.size
+            ? tr("Automatic playoff schedule")
+            : tr("Automatic knockout allocation")}
+        </summary>
+        {format ? (
+          <>
+            <PlayoffGuide slug={slug} />
+            <PlayoffScheduler
+              key={JSON.stringify([
+                data.timeZone,
+                ...Array.from(existing.values(), (f) => [f.id, f.version]),
+              ])}
+              data={data}
+              url={url}
+              format={format}
+              existing={existing}
+              allocate={allocate}
+            />
+          </>
         ) : (
-          <p className="muted small">
-            {format
-              ? tr(
-                  "Choose four published groups and three distinct knockout rounds with their pools.",
-                )
-              : tr(
-                  "Publish two or four groups of at least three teams and configure knockout rounds.",
-                )}
-          </p>
+          allocate()
         )}
       </details>
       <KnockoutDelete data={data} url={url} />
@@ -105,6 +140,8 @@ export function KnockoutScheduler({
 
 function KnockoutForm({
   url,
+  schedule,
+  invalidSchedule,
   sourceStages,
   format,
   pools,
@@ -112,6 +149,8 @@ function KnockoutForm({
   teams,
 }: {
   url: string;
+  schedule?: Schedule;
+  invalidSchedule?: boolean;
   format?: PlayoffFormat;
   pools: FixtureWorkspace["pools"];
   sourceStages: FixtureWorkspace["stages"];
@@ -127,7 +166,15 @@ function KnockoutForm({
   const [overrides, setOverrides] = useState<string[]>([]);
   const [poolOverrides, setPoolOverrides] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
-  const [preview, setPreview] = useState<KnockoutPreview>();
+  const [snapshot, setPreview] = useState<{
+    result: KnockoutPreview;
+    scheduleKey: string | undefined;
+  }>();
+  const scheduleKey = JSON.stringify(schedule);
+  const preview =
+    !invalidSchedule && snapshot?.scheduleKey === scheduleKey
+      ? snapshot?.result
+      : undefined;
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const source =
@@ -183,6 +230,7 @@ function KnockoutForm({
     pairs,
     roundIds: destinations,
     ...(format ? { poolIds } : {}),
+    ...(schedule ? { schedule } : {}),
   };
 
   function invalidate() {
@@ -193,6 +241,7 @@ function KnockoutForm({
   }
   async function requestPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (invalidSchedule) return;
     invalidate();
     setPending(true);
     try {
@@ -202,7 +251,7 @@ function KnockoutForm({
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error);
-      setPreview(result);
+      setPreview({ result, scheduleKey });
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -394,6 +443,7 @@ function KnockoutForm({
             className="secondary"
             disabled={
               pending ||
+              invalidSchedule ||
               (!!format &&
                 (poolIds.includes("") ||
                   new Set(destinations).size !== destinations.length)) ||
@@ -426,6 +476,14 @@ function KnockoutForm({
                 <strong>
                   {slotLabel(m.home)} {tr("vs")} {slotLabel(m.away)}
                 </strong>
+                {schedule && m.scheduledAt && (
+                  <time dateTime={m.scheduledAt}>
+                    {localDateTime(m.scheduledAt, schedule.timeZone).replace(
+                      "T",
+                      " ",
+                    )}
+                  </time>
+                )}
               </li>
             ))}
           </ol>

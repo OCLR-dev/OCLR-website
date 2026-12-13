@@ -56,8 +56,8 @@ Each pair starts with first place versus first place in the
 winners bracket and second place versus the other group's third place in the
 losers bracket. Later fixtures refer to the corresponding match winner or loser
 and feed a single grand final. Preview and confirm to create unpublished
-fixtures with times to be announced. Use a target knockout stage with no saved
-fixtures.
+fixtures. Leave the start date blank for times to be announced. Use an empty
+target stage when allocating a new draw.
 
 The preview uses final published group standings when every pairing has a
 published result and ranks 1–3 are unique. Until then it shows group seeds.
@@ -78,8 +78,8 @@ and the existing published-rank and tie checks. No team receives a bye.
 
 Open **Suggested schedule** in **Automatic knockout allocation**. The default
 **3 weeks** plan uses one shared pool per weekend. Arrows show the recommended
-order of play within each day. Switching plans only changes the guide and
-leaves match dates, pairings and selected pools intact.
+order of play within each day. Switching plans recalculates suggested dates
+in the preview. Pairings and selected pools stay in place.
 
 | Week | Shared pool | Saturday | Sunday | Matches |
 | --- | --- | --- | --- | --- |
@@ -96,6 +96,40 @@ Choose **4 weeks** to spread the Semi-finals across two weekends.
 | Finals | WF, LR3, LR4 | Week 3 · W3, L7, L8 | Week 3 · L9 |
 | Grand Finals | LF, GF | Week 4 · L10 | Week 4 · GF |
 
+#### Preview and save a playoff schedule
+
+In **Fixtures & results → Bracket**, open **Automatic knockout allocation →
+Suggested schedule** for a new draw or **Automatic playoff schedule** for
+an existing draw.
+
+1. Select **3 weeks** or **4 weeks** and a start date. The first Saturday
+   on or after that date starts week 1. A Sunday start uses the following
+   weekend. All dates use the edition time zone, including across clock changes.
+2. Set the daily first start and minutes between starts. Defaults are 19:00
+   and 60 minutes. The first match of each day uses the same local time.
+   Shorten the interval or move the first start earlier if a day would overflow.
+3. Check each start in **Schedule preview**. Edit individual dates or times,
+   including weekdays. Manual edits survive plan changes until you reset them
+   or clear the start date. Existing times are preserved by default. To move
+   all eligible matches, opt into recalculating saved starts and compare
+   each proposal with its previous time. Started, cancelled and scored
+   matches cannot be moved by the batch operation.
+4. For new fixtures, preview the draw again after adjusting times and confirm
+   creation. For existing fixtures, select **Save schedule** and confirm.
+   Changes to published fixtures become public immediately. The usual
+   notification rules apply. No schedule is written during preview.
+
+The optional `schedule` in `preview_knockout` and `create_knockout` contains
+the edition `timeZone` and one `{label, scheduledAt}` per match. The preview
+fingerprint includes the proposed times. For saved fixtures, `schedule_knockout`
+accepts `timeZone` and changed targets with `fixtureId`, `expectedVersion`
+and `scheduledAt`. Send instants with a UTC offset. An invalid dependency
+order, occupied start, protected match or stale target rejects the entire
+batch. Successful changes advance the affected fixture versions and record
+their audit events in the same transaction.
+
+#### Setup and result publication
+
 1. Before rollout, review any saved S11 fixtures, published rules and pool
    assignments. The release requires no migration or regeneration. A nonempty
    target rejects allocation with HTTP 409. Review any incompatible records
@@ -108,7 +142,7 @@ Choose **4 weeks** to spread the Semi-finals across two weekends.
    `poolIds` in the order Semi-finals, Finals, Grand Finals. Check the preview
    and confirm. The transaction rechecks the fingerprint and creates 14
    unpublished fixtures with 8, 4 and 2 references to the three existing pools.
-3. Assign times and publish through the usual controls. Each match keeps its
+3. Review times and publish through the usual controls. Each match keeps its
    pool when moved. Both fixture edits and approved reschedules check the
    order of dated dependencies across undated intermediate matches.
    A match with source slots needs confirmed teams from published results

@@ -1,3 +1,5 @@
+import { playoffCalendar } from "../../src/lib/playoff-calendar";
+import { zonedInstants } from "../../src/lib/edition-time";
 import { seedStoredReview } from "../fixtures/results";
 import { resultCommand } from "../../src/lib/results";
 import { randomUUID } from "node:crypto";
@@ -149,18 +151,115 @@ describe.skipIf(!url)("configured playoffs", () => {
           poolIds: fields.poolIds.toReversed(),
         }),
       ).rejects.toMatchObject({ status: 400 });
-      const plan = await previewKnockout(admin, slug, preview);
+      const calendar = playoffCalendar(
+        format.schedules[side === "home" ? 1 : 0],
+        "2099-01-01",
+        "19:00",
+        60,
+      );
+      const timeZone = (await readTournament(slug))!.edition.timeZone;
+      const schedule = {
+        timeZone,
+        matches: [...calendar].map(([label, local]) => ({
+          label,
+          scheduledAt: zonedInstants(local, timeZone)[0],
+        })),
+      };
+      const timing = side === "home" ? { schedule } : {};
+      const plan = await previewKnockout(admin, slug, {
+        ...preview,
+        ...timing,
+      });
+      if (side === "home") {
+        expect(plan.matches.find((m) => m.label === "GF")?.scheduledAt).toBe(
+          "2099-01-25T11:00:00.000Z",
+        );
+        await expect(
+          fixtureCommand(admin, slug, {
+            ...fields,
+            action: "create_knockout",
+            confirmed: true,
+            expectedFingerprint: plan.fingerprint,
+          }),
+        ).rejects.toMatchObject({ status: 409 });
+        await expect(
+          previewKnockout(admin, slug, {
+            ...preview,
+            schedule: { timeZone, matches: schedule.matches.slice(1) },
+          }),
+        ).rejects.toMatchObject({ status: 400 });
+      }
       const create = {
         ...fields,
+        ...timing,
         action: "create_knockout",
         confirmed: true,
         expectedFingerprint: plan.fingerprint,
       };
       const made = await fixtureCommand(admin, slug, create);
       expect(made.fixtures).toHaveLength(14);
-      expect(made.fixtures.every((f) => !f.publishedAt && !f.scheduledAt)).toBe(
-        true,
-      );
+      expect(
+        made.fixtures.every(
+          (f) => !f.publishedAt && !!f.scheduledAt === (side === "home"),
+        ),
+      ).toBe(true);
+      if (side === "away") {
+        const targets = made.fixtures.map((f) => ({
+          fixtureId: f.id,
+          expectedVersion: f.version,
+          scheduledAt: schedule.matches.find((m) => m.label === f.label)!
+            .scheduledAt,
+        }));
+        const batch = {
+          action: "schedule_knockout",
+          confirmed: true,
+          timeZone,
+          targets,
+        };
+        const gf = made.fixtures.find((f) => f.label === "GF")!;
+        const invalid = targets.map((row) =>
+          row.fixtureId === gf.id
+            ? { ...row, scheduledAt: "2099-01-01T00:00:00Z" }
+            : row,
+        );
+        await expect(
+          fixtureCommand(admin, slug, { ...batch, targets: invalid }),
+        ).rejects.toMatchObject({ status: 409 });
+        await expect(
+          fixtureCommand(admin, slug, {
+            ...batch,
+            targets: targets.map((t, i) =>
+              i ? t : { ...t, scheduledAt: targets[1].scheduledAt },
+            ),
+          }),
+        ).rejects.toMatchObject({ status: 409 });
+        expect(
+          (await db().select().from(fixtures)).every((f) => !f.scheduledAt),
+        ).toBe(true);
+        const result = await fixtureCommand(admin, slug, batch);
+        expect(
+          result.fixtures
+            .find((f) => f.id === gf.id)
+            ?.scheduledAt?.toISOString(),
+        ).toBe("2099-01-18T11:00:00.000Z");
+        await expect(fixtureCommand(admin, slug, batch)).rejects.toMatchObject({
+          status: 409,
+        });
+      }
+      const stored = await db().select().from(fixtures);
+      for (const f of made.fixtures) {
+        const after = stored.find((r) => r.id === f.id)!;
+        expect(after.scheduledAt?.toISOString()).toBe(
+          schedule.matches.find((m) => m.label === f.label)!.scheduledAt,
+        );
+        expect(after).toMatchObject({
+          mappoolId: f.mappoolId,
+          roundId: f.roundId,
+          homeSourceId: f.homeSourceId,
+          awaySourceId: f.awaySourceId,
+          publishedAt: null,
+        });
+      }
       expect(
         pools.map(
           (p) => made.fixtures.filter((f) => f.mappoolId === p.id).length,
