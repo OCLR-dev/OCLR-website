@@ -20,7 +20,9 @@ import {
   cachedDirectoryStatistics,
   refreshDirectoryStatistics,
 } from "@/lib/osu-profiles";
+import { publicMappools } from "@/lib/mappool-reads";
 import { playerLeaderboard } from "@/lib/player-leaderboard";
+import { publicCompetition } from "@/lib/public-competition";
 import { remotePage } from "@/lib/remote-page";
 import { remoteMode } from "@/lib/data-source";
 import { publicRoundRatings, publicSeasonSeries } from "@/lib/ratings";
@@ -30,9 +32,138 @@ import {
 } from "@/lib/season-series-model";
 import { archiveSeasonSeries } from "@/lib/season-series-source";
 import { seasonPageTitle } from "@/lib/season-page-title";
+import { stageArtworkFromPools } from "@/lib/stage-artwork";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+type BanPickMapCount = {
+  bans: number;
+  picks: number;
+  pickWins: number;
+  firstPicks: number;
+  secondPicks: number;
+  laterPicks: number;
+};
+
+type BanPickStats = Record<
+  string,
+  {
+    matches: number;
+    maps: Record<string, BanPickMapCount>;
+  }
+>;
+
+/** Ban and pick counts per beatmap id and pool from published match results. */
+function collectBanPickStats(
+  competition: Awaited<ReturnType<typeof publicCompetition>>,
+  mappools: Awaited<ReturnType<typeof publicMappools>>,
+): BanPickStats {
+  if (!competition) return {};
+  const tiebreakers = new Map(
+    mappools.map((pool) => [
+      pool.id,
+      new Set(
+        pool.entries
+          .filter((entry) => entry.category === "TB")
+          .map((entry) => entry.beatmapId),
+      ),
+    ]),
+  );
+  const pools = new Map<
+    string,
+    {
+      matches: number;
+      maps: Map<number, BanPickMapCount>;
+    }
+  >();
+  const add = (
+    state: {
+      matches: number;
+      maps: Map<number, BanPickMapCount>;
+    },
+    beatmapId: number | null,
+    field: keyof BanPickMapCount,
+  ) => {
+    if (beatmapId === null) return;
+    const count = state.maps.get(beatmapId) ?? {
+      bans: 0,
+      picks: 0,
+      pickWins: 0,
+      firstPicks: 0,
+      secondPicks: 0,
+      laterPicks: 0,
+    };
+    count[field] += 1;
+    state.maps.set(beatmapId, count);
+  };
+  for (const fixture of competition.fixtures) {
+    const result = fixture.result;
+    if (!result || !fixture.pool) continue;
+    const state = pools.get(fixture.pool.id) ?? {
+      matches: 0,
+      maps: new Map<number, BanPickMapCount>(),
+    };
+    pools.set(fixture.pool.id, state);
+    state.matches += 1;
+    // Picks alternate between teams, so a team's own pick number is half of the
+    // overall game position rounded up.
+    const tiebreaker = tiebreakers.get(fixture.pool.id);
+    const homeId = fixture.home.team?.id;
+    const awayId = fixture.away.team?.id;
+    const firstPickTeamId =
+      result.firstPickTeamId &&
+      [homeId, awayId].includes(result.firstPickTeamId)
+        ? result.firstPickTeamId
+        : null;
+    const picked = new Set<number>();
+    let order = 0;
+    for (const game of result.games) {
+      if (game.beatmapId === null) continue;
+      if (picked.has(game.beatmapId)) continue;
+      picked.add(game.beatmapId);
+      // TB counts as picked but has no team pick order or pick win.
+      if (tiebreaker?.has(game.beatmapId)) continue;
+      order += 1;
+      const teamPick = Math.ceil(order / 2);
+      add(
+        state,
+        game.beatmapId,
+        teamPick === 1
+          ? "firstPicks"
+          : teamPick === 2
+            ? "secondPicks"
+            : "laterPicks",
+      );
+      if (firstPickTeamId) {
+        const picker =
+          order % 2 === 1
+            ? firstPickTeamId
+            : firstPickTeamId === homeId
+              ? awayId
+              : homeId;
+        if (picker && result.winnerTeamId === picker)
+          add(state, game.beatmapId, "pickWins");
+      }
+    }
+    for (const beatmapId of picked) add(state, beatmapId, "picks");
+    for (const ban of result.bans ?? []) {
+      if (tiebreaker?.has(ban.beatmapId)) continue;
+      add(state, ban.beatmapId, "bans");
+    }
+  }
+  return Object.fromEntries(
+    [...pools].map(([poolId, { matches, maps }]) => [
+      poolId,
+      {
+        matches,
+        maps: Object.fromEntries(
+          [...maps].map(([beatmapId, count]) => [String(beatmapId), count]),
+        ),
+      },
+    ]),
+  );
+}
 
 export async function generateMetadata({
   params,
@@ -104,6 +235,7 @@ async function Issue271Page({
         edition={slug}
         scores={preview ?? []}
         archive={Boolean(edition.archive)}
+        stages={["group", "knockout"]}
       />
     );
   let scores: EventScore[] = preview ?? [];
@@ -143,6 +275,7 @@ async function Issue271Page({
       scoreMultiplier: p.scoreMultiplier,
       accuracy: p.accuracy,
       combo: p.combo,
+      ...(p.hits ? { hits: p.hits } : {}),
       mods: p.mods.join(" "),
       mp: p.offline ? null : p.mpId,
       ...(p.offline ? { offline: true } : {}),
@@ -156,14 +289,22 @@ async function Issue271Page({
   // an empty or partial release is not supplemented with games from another authority.
   let series: Awaited<ReturnType<typeof publicSeasonSeries>> = null;
   let rounds: Awaited<ReturnType<typeof publicRoundRatings>> | null = null;
+  let stageArtwork: Record<string, string[]> = {};
+  let banPickPools: Awaited<ReturnType<typeof publicMappools>> = [];
+  let banPickStats: BanPickStats = {};
   if (coverage) {
     series = archiveSeasonSeries(coverage);
   } else {
-    const [live, roundReports] = await Promise.all([
+    const [live, roundReports, pools, competition] = await Promise.all([
       publicSeasonSeries(slug, true),
       remoteMode() ? publicRoundRatings(slug) : roundRatingsCache(slug),
+      publicMappools(slug).catch(() => []),
+      publicCompetition(slug).catch(() => null),
     ]);
     rounds = roundReports;
+    stageArtwork = stageArtworkFromPools(pools);
+    banPickPools = pools;
+    banPickStats = collectBanPickStats(competition, pools);
     if (live) {
       const { statisticsScores, ...seriesData } = live;
       series = seriesData;
@@ -172,7 +313,10 @@ async function Issue271Page({
   }
   // Each round's table reuses the series table columns, so aggregate the same
   // counted plays and team sides once per rating scope.
-  const roundPerformances: Record<string, Record<number, SeriesPerformance>> = {};
+  const roundPerformances: Record<
+    string,
+    Record<number, SeriesPerformance>
+  > = {};
   const roundTeams: Record<string, Record<number, string>> = {};
   if (series && rounds?.length) {
     const games = new Map(
@@ -237,6 +381,15 @@ async function Issue271Page({
   const references = publicMatchReferences(
     edition.archive?.matches.filter(recordedArchiveMatch) ?? [],
   );
+  const stagePriority = ["group", "knockout", "exhibition"];
+  const knownStages = new Set([
+    ...(coverage?.stages ?? []),
+    ...(rounds?.map((scope) => scope.stage) ?? []),
+    ...banPickPools.map((pool) => pool.stage),
+  ]);
+  const statisticsStages = stagePriority.filter(
+    (stage) => stage !== "exhibition" || knownStages.has(stage),
+  );
   return (
     <EventStatistics
       edition={slug}
@@ -256,6 +409,10 @@ async function Issue271Page({
         references.referenceFor(id),
       ])}
       series={series}
+      stages={statisticsStages}
+      stageArtwork={stageArtwork}
+      banPickPools={banPickPools}
+      banPickStats={banPickStats}
       profiles={profiles}
       roundRatings={
         rounds && (

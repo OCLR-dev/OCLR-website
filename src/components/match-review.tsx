@@ -2307,11 +2307,16 @@ export function MatchReviewPanel({
   );
   const [requestKey, setKey] = useState(() => crypto.randomUUID());
   const [notice, setNotice] = useState("");
-  const [reviewKind, setReviewKind] = useState<"mp" | "referee">(
-    data.refereeReview && (!data.source || current?.proposal?.referee)
-      ? "referee"
-      : "mp",
+  // Prefer an imported MP source even when the active revision is
+  // referee-sourced: only MP games can produce reviewed scores and ratings.
+  // Fall back to the referee record when no MP source exists, and let an
+  // explicit choice survive subsequent data refreshes.
+  const defaultReviewKind: "mp" | "referee" =
+    data.source || !data.refereeReview ? "mp" : "referee";
+  const [chosenReviewKind, setReviewKind] = useState<"mp" | "referee" | null>(
+    null,
   );
+  const reviewKind = chosenReviewKind ?? defaultReviewKind;
   const hasExistingReview = Boolean(proposal || current || published);
   const [reReviewStep, setReReviewStep] = useState<
     "locked" | "confirm" | "active"
@@ -2761,18 +2766,20 @@ export function MatchReviewPanel({
                       <span className="small muted">{tr("Result source")}</span>
                       <div className={styles.reReviewSourceVal}>
                         <span>
-                          {data.source
-                            ? tr("MP Link")
-                            : tr("Referee record")}
+                          {proposal.referee
+                            ? tr("Referee record")
+                            : tr("MP Link")}
                         </span>
-                        {data.source && (
-                          <span className="small muted">
-                            ·{" "}
-                            {data.source.complete
-                              ? tr("Completed source history")
-                              : tr("Incomplete / ongoing source")}
-                          </span>
-                        )}
+                        {!proposal.referee &&
+                          data.source?.fingerprint ===
+                            proposal.sourceFingerprint && (
+                            <span className="small muted">
+                              ·{" "}
+                              {data.source.complete
+                                ? tr("Completed source history")
+                                : tr("Incomplete / ongoing source")}
+                            </span>
+                          )}
                       </div>
                     </div>
                   </div>

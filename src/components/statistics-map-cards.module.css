@@ -1,0 +1,229 @@
+.pools {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.pool {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.poolTitle {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.cards {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.statisticsMapCard {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.5rem;
+  overflow: clip;
+  isolation: isolate;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel, 0.75rem);
+  background: var(--site-surface);
+}
+
+.statisticsMapCard :global(.map-browse-card) {
+  margin: 0;
+  padding: 0 0 0 var(--map-card-rail-width, 20px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tableContainer {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  border-radius: 0.6rem;
+  background: var(--site-surface);
+}
+
+.tableContainer :global(.table-scroll) {
+  border: 0;
+  border-radius: 0;
+}
+
+.tableContainer table {
+  min-width: 66rem;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableContainer :global(.event-table th),
+.tableContainer :global(.event-table td) {
+  padding: 0.68rem 0.72rem;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.tableContainer :global(.event-table thead th:first-child),
+.tableContainer :global(.event-table tbody th) {
+  text-align: left;
+}
+
+.tableContainer :global(.event-table tbody th) {
+  width: 13rem;
+  min-width: 11rem;
+  max-width: 15rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: inherit;
+  background: transparent;
+}
+
+.tableContainer :global(.event-table) tbody th.playerCell {
+  border-inline-start: 4px solid var(--player-accent, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--player-accent, transparent) 16%, transparent),
+    transparent 62%
+  );
+}
+
+.player {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.playerAvatar {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.rankBadge {
+  position: absolute;
+  inset-block-start: -0.3rem;
+  inset-inline-start: -0.3rem;
+  z-index: 1;
+  display: inline-block;
+  padding: 0.05rem 0.36rem;
+  border-radius: 999px;
+  background: var(--site-tint);
+  color: var(--site-accent);
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1.5px var(--site-surface);
+}
+
+.player :global(.avatar) {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  flex: 0 0 2.5rem;
+  font-size: 0.78rem;
+  border: 1px solid var(--site-border);
+}
+
+.tableContainer .player a {
+  color: var(--site-foreground);
+  font-weight: 700;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.tableContainer .player a:hover,
+.tableContainer .player a:focus-visible {
+  color: var(--site-accent);
+  text-decoration: underline;
+}
+
+.hitBreakdown {
+  --hit-muted: light-dark(#6b7280, #7d8291);
+  font-variant-numeric: tabular-nums;
+}
+
+.hitSeparator {
+  margin-inline: 0.2rem;
+}
+
+.hitSeparator,
+.hitCount[data-zero="true"],
+.hitCount[data-missing="true"] {
+  color: var(--hit-muted);
+}
+
+.tableContainer :global(.event-table) thead .hitCount {
+  color: var(--hit-color);
+}
+
+.hitCount:not([data-zero="true"]):not([data-missing="true"]) {
+  font-weight: 800;
+}
+
+.modChipGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.modChip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 1.25rem;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.playGrade {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 1.25rem;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  background-size: 400% 400%;
+  animation: grade-class-flow 10s linear infinite;
+}
+
+/* Move one full gradient period across the enlarged background for a seamless loop. */
+@keyframes grade-class-flow {
+  from {
+    background-position: 100% 100%;
+  }
+  to {
+    background-position: 33.3333333333% 33.3333333333%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playGrade {
+    animation: none;
+  }
+}
+
+.empty {
+  margin: 0;
+  max-width: none;
+  padding: 0.85rem 1.2rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.6rem;
+  background: var(--site-surface);
+  color: var(--site-muted);
+  font-size: var(--text-support);
+}

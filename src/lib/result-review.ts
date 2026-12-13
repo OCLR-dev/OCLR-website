@@ -99,6 +99,12 @@ async function databaseMatchReview(
   return db().transaction(
     async (tx) => {
       const context = await fixtureForReview(actor, slug, fixtureId, tx, true);
+      const { refereeMpId, refereeReview } = await readRefereeEvidence(
+        tx,
+        actor,
+        slug,
+        fixtureId,
+      );
       const assignedReferees =
         context.fixture.status === "scheduled" ||
         context.fixture.status === "in_progress"
@@ -109,7 +115,7 @@ async function databaseMatchReview(
               .where(eq(fixtureReferees.fixtureId, fixtureId))
               .orderBy(users.username)
           : undefined;
-      const [latest] = context.result?.latestImportId
+      const [latestImport] = context.result?.latestImportId
         ? await tx
             .select()
             .from(matchImports)
@@ -120,8 +126,27 @@ async function databaseMatchReview(
               ),
             )
         : [];
-      const parsedSource = latest
-        ? matchSourceSchema.safeParse(latest.source)
+      // Referee MP sync stores snapshots for the bound room without moving the
+      // review pointer. Use the newest saved room snapshot when no explicit
+      // review import exists so a valid MP source is not hidden behind the
+      // referee record.
+      const [savedRefereeImport] =
+        !latestImport && refereeMpId
+          ? await tx
+              .select()
+              .from(matchImports)
+              .where(
+                and(
+                  eq(matchImports.fixtureId, fixtureId),
+                  eq(matchImports.externalMatchId, refereeMpId),
+                ),
+              )
+              .orderBy(desc(matchImports.createdAt), desc(matchImports.id))
+              .limit(1)
+          : [];
+      const reviewImport = latestImport ?? savedRefereeImport;
+      const parsedSource = reviewImport
+        ? matchSourceSchema.safeParse(reviewImport.source)
         : null;
       const source = parsedSource?.success ? parsedSource.data : null;
       const history = await tx
@@ -183,7 +208,7 @@ async function databaseMatchReview(
             }))
           : [];
       const [baseline] =
-        current?.importId && current.importId !== latest?.id
+        current?.importId && current.importId !== reviewImport?.id
           ? await tx
               .select()
               .from(matchImports)
@@ -197,7 +222,7 @@ async function databaseMatchReview(
       const previous = baseline
         ? matchSourceSchema.safeParse(baseline.source)
         : null;
-      const [lastImportEvent] = latest
+      const [lastImportEvent] = reviewImport
         ? await tx
             .select({ detail: resultAuditEvents.detail })
             .from(resultAuditEvents)
@@ -205,7 +230,7 @@ async function databaseMatchReview(
               and(
                 eq(resultAuditEvents.fixtureId, fixtureId),
                 eq(resultAuditEvents.action, "source_imported"),
-                sql`${resultAuditEvents.detail}->>'importId' = ${latest.id}`,
+                sql`${resultAuditEvents.detail}->>'importId' = ${reviewImport.id}`,
               ),
             )
             .orderBy(desc(resultAuditEvents.createdAt))
@@ -258,12 +283,6 @@ async function databaseMatchReview(
             changed = true;
           }
       }
-      const { refereeMpId, refereeReview } = await readRefereeEvidence(
-        tx,
-        actor,
-        slug,
-        fixtureId,
-      );
       return {
         context,
         ...(assignedReferees && {
@@ -272,9 +291,11 @@ async function databaseMatchReview(
         ...(refereeMpId ? { refereeMpId } : {}),
         ...(refereeReview ? { refereeReview } : {}),
         source,
-        importId: latest?.id ?? null,
+        importId: reviewImport?.id ?? null,
         sourceError:
-          latest && !source ? "The stored source needs a fresh import." : null,
+          reviewImport && !source
+            ? "The stored source needs a fresh import."
+            : null,
         preview: source ? previewNewMpReview(source, context) : null,
         imports,
         revisions,

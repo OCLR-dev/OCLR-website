@@ -190,7 +190,9 @@ describe("match-page presentation", () => {
     );
     expect(html).toContain(`href="${mpUrl}"`);
     expect(html).toContain("Saved MP Title");
-    expect(html).toContain("<caption>Recorded MP scores</caption>");
+    expect(html).toContain("Inferred");
+    expect(html).toContain("Player scores (MP recorded)");
+    expect(html).not.toContain("<caption>Inferred</caption>");
     expect(html).not.toContain("Referee-recorded map outcomes");
   });
 
@@ -581,7 +583,7 @@ describe("match-page presentation", () => {
     expect(match(data)).not.toContain("Failed scores counted as 0");
   });
 
-  it("shows recorded MP scores alongside a referee result without assigning reviewed wins", () => {
+  it("shows inferred MP totals alongside a referee result without reviewed wins", () => {
     const data = details();
     const game = data.games[0];
     data.games = [game];
@@ -599,13 +601,15 @@ describe("match-page presentation", () => {
         />,
       );
     const html = renderRecord();
-    expect(html).toContain("Recorded MP scores");
+    expect(html).toContain("Player scores (MP recorded)");
     expect(html).toContain(data.games[0].scores[0].username);
     expect(html).not.toContain("Reviewed played-map wins");
     expect(html).not.toContain("Invalidated");
     expect(html).toContain('data-recorded="true"');
     expect(html).not.toContain("Reviewed score");
-    expect(html).not.toContain("<dd>17,654</dd>");
+    expect(html).toContain("Inferred");
+    expect(html).toContain("<dd>17,654</dd>");
+    expect(html).toContain("<dd>8,765</dd>");
     expect(html).not.toContain("A score restored after it was lost");
 
     game.scores[0].supplemented = true;
@@ -625,6 +629,39 @@ describe("match-page presentation", () => {
     expect(supplemented).toContain("<dd>8,765</dd>");
     expect(supplemented).not.toContain(">Winner</span>");
     expect(supplemented).not.toContain('data-loser="true"');
+  });
+
+  it("marks the referee map winner while showing inferred MP totals", () => {
+    const data = details();
+    const game = data.games[0];
+    data.games = [game];
+    game.included = false;
+    game.rawTotals = [17_654, 8_765];
+    game.effectiveTotals = [null, null];
+
+    const html = render(
+      <MatchDetailsView
+        details={data}
+        slug="s7"
+        teams={statisticsArchive.teams}
+        timeZone="UTC"
+        mpRecordOnly
+        refereeGames={[
+          {
+            beatmapId: game.beatmapId!,
+            category: "NM",
+            winnerTeamId: data.teamIds[0],
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toContain("Inferred");
+    expect(html).toContain("<dd>17,654</dd>");
+    expect(html).toContain("<dd>8,765</dd>");
+    expect(html).toContain(">Winner</span>");
+    expect(html).toContain('data-loser="true"');
+    expect(html).toContain("Margin");
   });
 
   it("marks the recorded lobby side regardless of reviewed team mapping", () => {

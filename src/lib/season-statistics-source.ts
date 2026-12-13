@@ -51,6 +51,7 @@ export function publicSeasonScores({
         scoreMultiplier: score.scoreMultiplier,
         accuracy: score.accuracy ?? null,
         combo: score.combo ?? null,
+        ...(score.hits ? { hits: score.hits } : {}),
         mods: score.mods?.join(" ") ?? "",
         grade: score.grade ?? undefined,
         mp: fixture.result?.mpId ?? null,

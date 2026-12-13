@@ -21,7 +21,7 @@ import {
   resultGameClaims,
   resultRevisions,
 } from "@/db/schema";
-import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { isDeepStrictEqual } from "node:util";
 import type { User } from "./auth/sessions";
 import { assertCapability } from "./auth/staff";
@@ -755,7 +755,9 @@ async function executeResultCommand(
       let state = context.result;
       if (
         !state &&
-        (c.action === "submit_referee" || c.action === "auto_approve") &&
+        (c.action === "submit" ||
+          c.action === "submit_referee" ||
+          c.action === "auto_approve") &&
         c.expectedVersion === 0 &&
         context.fixture.version === c.expectedFixtureVersion
       ) {
@@ -818,6 +820,7 @@ async function executeResultCommand(
         c.action === "submit_score_supplement"
       ) {
         let importId: string | null = null;
+        let adoptImportId: string | null = null;
         let proposal: ReviewedResult;
         if (c.action === "submit_score_supplement") {
           if (
@@ -854,11 +857,6 @@ async function executeResultCommand(
               400,
               "Confirm the approved scoring rules before submitting.",
             );
-          if (!state.latestImportId || c.importId !== state.latestImportId)
-            throw new HttpError(
-              409,
-              "The upstream source changed. Review the latest import explicitly.",
-            );
           const [record] = await tx
             .select()
             .from(matchImports)
@@ -870,6 +868,22 @@ async function executeResultCommand(
             );
           if (!record)
             throw new HttpError(404, "Import not found for this fixture.");
+          if (record.id !== state.latestImportId) {
+            // A saved referee-room snapshot is not on the review pointer yet.
+            // Adopt it only when it is still the newest import for this fixture.
+            const [newest] = await tx
+              .select({ id: matchImports.id })
+              .from(matchImports)
+              .where(eq(matchImports.fixtureId, fixtureId))
+              .orderBy(desc(matchImports.createdAt), desc(matchImports.id))
+              .limit(1);
+            if (newest?.id !== record.id)
+              throw new HttpError(
+                409,
+                "The upstream source changed. Review the latest import explicitly.",
+              );
+            adoptImportId = record.id;
+          }
           const source = checkedStoredMatchSource(
             record.source,
             record.fingerprint,
@@ -913,6 +927,7 @@ async function executeResultCommand(
             currentRevision: revision,
             state: "submitted",
             version: state.version + 1,
+            ...(adoptImportId ? { latestImportId: adoptImportId } : {}),
           })
           .where(eq(matchResults.fixtureId, fixtureId));
         detail = {

@@ -14,6 +14,12 @@ export type EventScore = {
   scoreMultiplier?: number;
   accuracy: number | null;
   combo: number | null;
+  hits?: {
+    great: number | null;
+    ok: number | null;
+    meh: number | null;
+    miss: number | null;
+  };
   mods: string;
   mp: number | null;
   offline?: boolean;

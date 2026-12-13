@@ -182,6 +182,7 @@ async function Issue271Page({
           mpRecordOnly={Boolean(result?.refereeGames)}
           excludedPlayerIds={standoutPlayerIds}
           bans={result?.bans}
+          refereeGames={result?.refereeGames}
           ratingContent={
             f.details && !result?.refereeGames && f.stage !== "exhibition" ? (
               <MatchRatingsSection

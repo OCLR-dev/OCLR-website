@@ -354,7 +354,8 @@ async function databasePublicCompetition(
         p.teamIds[0] === homeId &&
         p.teamIds[1] === awayId;
       const order = orders.get(id);
-      const firstPickTeamId = order?.firstPickTeamId;
+      const firstPickTeamId =
+        order?.firstPickTeamId ?? proposals.get(id)?.firstPickTeamId;
       const firstBanTeamId = order?.firstBanTeamId;
       const result: PublicMatchResult | null =
         confirmed &&

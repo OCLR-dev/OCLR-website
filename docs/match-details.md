@@ -87,6 +87,12 @@ key before rendering details. Withdrawal or archive changes withhold stale detai
 New drafts do not change the released snapshot. Historical rating evidence uses
 published snapshot fingerprints, not the mutable draft row version.
 
+Referee-recorded results keep the approved series and map winners as the official
+result. Their map cards also show team totals summed from the saved MP player
+scores, labelled as inferred, and the timeline uses the referee map winners with
+the same recorded margin. These totals are inferred display data; they do not
+mark games as reviewed, contribute to ratings or replace the referee outcome.
+
 Read API 1.2.0 adds the DTOs to `publicFixture` and `publicArchiveStatistics` and
 regenerates the shared contracts/OpenAPI. Historical detail reads use the optional
 `fixtureId` filter; unfiltered edition statistics omit match detail payloads to

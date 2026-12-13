@@ -185,6 +185,7 @@ export async function approvedRatingGames(
             mods,
             ezScoreMultiplier,
           );
+          const hits = matchHitCounts(score, game.mode);
           scores.push({
             userId: id,
             teamId: (attribution?.[0]?.teamId ??
@@ -197,10 +198,11 @@ export async function approvedRatingGames(
             mods,
             accuracy: score.accuracy,
             combo: score.combo,
+            ...(hits ? { hits } : {}),
             grade: playGradeFor(
               { mode: game.mode, mods: game.mods, modsKnown: true },
               {
-                hits: matchHitCounts(score, game.mode),
+                hits,
                 passed: score.passed,
                 mods: score.mods,
                 modsKnown: true,

@@ -1311,6 +1311,43 @@ describe.skipIf(!url)(
       expect((await review()).refereeMpId).toBeUndefined();
       expect(fetchMatchSource).not.toHaveBeenCalled();
     });
+    it("adopts a saved referee-room MP snapshot when no review import was selected", async () => {
+      const roomId = syntheticMatchId + 7;
+      await db().insert(refereeIrcConnections).values({
+        fixtureId,
+        editionSlug: "test-cup",
+        actorId: referee.osuId,
+        desktopSessionId: randomUUID(),
+        ircUsername: referee.username,
+        roomId,
+        status: "disconnected",
+      });
+      const [saved] = await db()
+        .insert(matchImports)
+        .values({
+          fixtureId,
+          externalMatchId: roomId,
+          fingerprint: source.fingerprint,
+          source: { ...source, match: { ...source.match, id: roomId } },
+          createdBy: referee.osuId,
+        })
+        .returning();
+
+      const view = await matchReview(referee, "test-cup", fixtureId);
+      expect(view).toMatchObject({
+        refereeMpId: roomId,
+        importId: saved.id,
+        source: { match: { id: roomId } },
+      });
+      const { review } = await resultCommand(
+        referee,
+        "test-cup",
+        fixtureId,
+        submission(view),
+      );
+      expect(review.current?.importId).toBe(saved.id);
+      expect(review.context.result?.latestImportId).toBe(saved.id);
+    });
     async function recordRefereeSeries({ bindRoom = false } = {}) {
       const [tb] = await db()
         .update(mappoolEntries)

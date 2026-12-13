@@ -453,6 +453,10 @@
   padding-block: 1.1rem;
 }
 
+.inferredTotalsLabel {
+  margin: 0;
+}
+
 .notApplicable {
   max-width: none;
   margin: 0;
@@ -932,6 +936,8 @@
   --site-foreground: inherit;
   --site-accent: inherit;
   box-shadow: inset var(--lobby-stripe-width) 0 var(--lobby-marker);
+  /* Keep the avatar clear of the coloured side stripe. */
+  padding-inline-start: calc(var(--lobby-stripe-width) + 1rem);
 }
 
 .details .scores tr[data-lobby-team] > :is(th[scope="row"], td) {
