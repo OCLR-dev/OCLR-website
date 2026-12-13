@@ -456,11 +456,74 @@ function SourceReview({
       },
     }));
   }
+  const [showUnconfirmedList, setShowUnconfirmedList] = useState(false);
+
+  const complianceBlockerPattern =
+    /^Game \d+: confirm mod and rule compliance\.$/;
+  const nonComplianceBlockers = preview.blockers.filter(
+    (blocker) => !complianceBlockerPattern.test(blocker),
+  );
+  const unconfirmedComplianceGames = exhibition
+    ? []
+    : preview.games
+        .map((g, index) => ({ game: g, index }))
+        .filter(
+          ({ game }) =>
+            decisions[game.game.id]?.included &&
+            !decisions[game.game.id]?.complianceConfirmed,
+        );
+  const confirmableComplianceGames = unconfirmedComplianceGames.filter(
+    ({ game }) =>
+      autoPlan.byGame[game.game.id]?.action === "include" &&
+      !game.problems.length,
+  );
+
+  function confirmAllCompliantGames() {
+    if (!confirmableComplianceGames.length) return;
+    clearReviewConfirmation();
+    setDecisions((old) => {
+      const next = { ...old };
+      for (const { game } of confirmableComplianceGames) {
+        const existing = next[game.game.id];
+        if (existing?.included) {
+          next[game.game.id] = { ...existing, complianceConfirmed: true };
+        }
+      }
+      return next;
+    });
+  }
+
   const [home, away] = data.context.teams;
   return (
     <ReadOnlyFields>
       <section className={styles.reviewSection} aria-labelledby="games-heading">
-        <h2 id="games-heading">{tr("Review MP games")}</h2>
+        <div className={styles.gamesSectionHead}>
+          <h2 id="games-heading">{tr("Review MP games")}</h2>
+          {source.games.length > 0 && (
+            <div className={styles.autoCheckTitleRow}>
+              <strong className="sr-only">{tr("Auto-check summary")}</strong>
+              <span className={styles.statusPill} data-tone="ok">
+                {tr("{value0} suggested include", {
+                  value0: autoPlan.suggestedIncludeCount,
+                })}
+              </span>
+              {autoPlan.suggestedExcludeCount > 0 && (
+                <span className={styles.statusPill} data-tone="neutral">
+                  {tr("{value0} suggested exclude", {
+                    value0: autoPlan.suggestedExcludeCount,
+                  })}
+                </span>
+              )}
+              {autoPlan.needsManualCount > 0 && (
+                <span className={styles.statusPill} data-tone="warn">
+                  {tr("{value0} need manual review", {
+                    value0: autoPlan.needsManualCount,
+                  })}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
         {!!warnings.length && (
           <ul className={`notice ${styles.messages}`}>
             {warnings.map((warning, index) => (
@@ -483,81 +546,63 @@ function SourceReview({
         )}
         {source.games.length > 0 && (
           <div className={styles.autoCheckBanner}>
-            <div className={styles.autoCheckInfo}>
-              <div className={styles.autoCheckTitleRow}>
-                <strong>{tr("Auto-check summary")}</strong>
-                <span className={styles.statusPill} data-tone="ok">
-                  {tr("{value0} suggested include", {
-                    value0: autoPlan.suggestedIncludeCount,
-                  })}
-                </span>
-                {autoPlan.suggestedExcludeCount > 0 && (
-                  <span className={styles.statusPill} data-tone="neutral">
-                    {tr("{value0} suggested exclude", {
-                      value0: autoPlan.suggestedExcludeCount,
-                    })}
-                  </span>
-                )}
-                {autoPlan.needsManualCount > 0 && (
-                  <span className={styles.statusPill} data-tone="warn">
-                    {tr("{value0} need manual review", {
-                      value0: autoPlan.needsManualCount,
-                    })}
-                  </span>
-                )}
-              </div>
-              <p className="small muted">
-                {tr(
-                  "Suggestions fill undecided games. Verify the evidence and confirm the review before submitting.",
-                )}
-              </p>
+            <div
+              className={styles.filterToggleGroup}
+              role="group"
+              aria-label={tr("Filter games")}
+            >
+              <button
+                type="button"
+                className={`secondary ${styles.filterPill}`}
+                aria-pressed={filterMode === "all"}
+                onClick={() => changeFilter("all")}
+              >
+                {tr("All ({value0})", { value0: preview.games.length })}
+              </button>
+              {(["included", "excluded"] as const).map((mode) => (
+                <button
+                  type="button"
+                  key={mode}
+                  className={`secondary ${styles.filterPill}`}
+                  aria-pressed={filterMode === mode}
+                  onClick={() => changeFilter(mode)}
+                >
+                  {mode === "included"
+                    ? tr("Included ({value0})", { value0: includedCount })
+                    : tr("Excluded ({value0})", {
+                        value0: list.length - includedCount,
+                      })}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`secondary ${styles.filterPill}`}
+                aria-pressed={filterMode === "attention"}
+                onClick={() => changeFilter("attention")}
+              >
+                {tr("Needs review ({value0})", { value0: attentionCount })}
+              </button>
             </div>
             <div className={styles.autoCheckActions}>
               <button
                 type="button"
-                className="button"
+                className={`secondary ${styles.compactActionBtn}`}
                 disabled={!suggestionsAvailable}
                 onClick={applyAutoSuggestions}
               >
                 {tr("Apply auto-check suggestions")}
               </button>
-              <div
-                className={styles.filterToggleGroup}
-                role="group"
-                aria-label={tr("Filter games")}
-              >
+              {confirmableComplianceGames.length > 0 && (
                 <button
                   type="button"
-                  className={`secondary ${styles.filterPill}`}
-                  aria-pressed={filterMode === "all"}
-                  onClick={() => changeFilter("all")}
+                  className={`button ${styles.compactActionBtn}`}
+                  onClick={confirmAllCompliantGames}
                 >
-                  {tr("All ({value0})", { value0: preview.games.length })}
+                  {tr("Confirm all compliant ({value0})", {
+                    value0: confirmableComplianceGames.length,
+                  })}
                 </button>
-                {(["included", "excluded"] as const).map((mode) => (
-                  <button
-                    type="button"
-                    key={mode}
-                    className={`secondary ${styles.filterPill}`}
-                    aria-pressed={filterMode === mode}
-                    onClick={() => changeFilter(mode)}
-                  >
-                    {mode === "included"
-                      ? tr("Included ({value0})", { value0: includedCount })
-                      : tr("Excluded ({value0})", {
-                          value0: list.length - includedCount,
-                        })}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className={`secondary ${styles.filterPill}`}
-                  aria-pressed={filterMode === "attention"}
-                  onClick={() => changeFilter("attention")}
-                >
-                  {tr("Needs review ({value0})", { value0: attentionCount })}
-                </button>
-              </div>
+              )}
             </div>
           </div>
         )}
@@ -567,7 +612,7 @@ function SourceReview({
           </p>
         )}
         {visibleIds.size > 0 && (
-          <div className={styles.batch}>
+          <div className={styles.batch} data-active={selected.length > 0 || undefined}>
             <div className={styles.batchSelection}>
               <label className="check-label">
                 <input
@@ -585,43 +630,52 @@ function SourceReview({
                   ? tr("Select all games")
                   : tr("Select visible games")}
               </label>
-              <span className="small muted" role="status">
-                {tr("Selected: {value0}", { value0: selected.length })}
-              </span>
-              <button
-                className="button secondary"
-                type="button"
-                disabled={!eligible.length}
-                onClick={() => applySelected(true)}
-              >
-                {exhibition
-                  ? tr("Include eligible games ({value0})", {
-                      value0: eligible.length,
-                    })
-                  : tr("Include eligible games and confirm rules ({value0})", {
-                      value0: eligible.length,
-                    })}
-              </button>
+              {selected.length > 0 && (
+                <>
+                  <span className="small muted" role="status">
+                    {tr("Selected: {value0}", { value0: selected.length })}
+                  </span>
+                  <button
+                    className="button secondary"
+                    type="button"
+                    disabled={!eligible.length}
+                    onClick={() => applySelected(true)}
+                  >
+                    {exhibition
+                      ? tr("Include eligible games ({value0})", {
+                          value0: eligible.length,
+                        })
+                      : tr(
+                          "Include eligible games and confirm rules ({value0})",
+                          {
+                            value0: eligible.length,
+                          },
+                        )}
+                  </button>
+                </>
+              )}
             </div>
-            <div className={styles.batchExclusion}>
-              <label className={styles.batchReasonField}>
-                <span className="sr-only">{tr("Shared exclusion reason")}</span>
-                <input
-                  value={exclusionReason}
-                  maxLength={1000}
-                  placeholder={tr("Shared exclusion reason")}
-                  onChange={(e) => setExclusionReason(e.target.value)}
-                />
-              </label>
-              <button
-                className="button secondary"
-                type="button"
-                disabled={!selected.length || !exclusionReason.trim()}
-                onClick={() => applySelected(false)}
-              >
-                {tr("Exclude selected games")}
-              </button>
-            </div>
+            {selected.length > 0 && (
+              <div className={styles.batchExclusion}>
+                <label className={styles.batchReasonField}>
+                  <span className="sr-only">{tr("Shared exclusion reason")}</span>
+                  <input
+                    value={exclusionReason}
+                    maxLength={1000}
+                    placeholder={tr("Shared exclusion reason")}
+                    onChange={(e) => setExclusionReason(e.target.value)}
+                  />
+                </label>
+                <button
+                  className="button secondary"
+                  type="button"
+                  disabled={!selected.length || !exclusionReason.trim()}
+                  onClick={() => applySelected(false)}
+                >
+                  {tr("Exclude selected games")}
+                </button>
+              </div>
+            )}
           </div>
         )}
         <div className={styles.games}>
@@ -733,41 +787,23 @@ function SourceReview({
                           {tr("EX mode")}
                         </span>
                       )}
-                      {suggestion.exLineupVerified && (
-                        <span className={styles.inlineTag} data-tone="ok">
-                          {tr("EX lineup verified")}
-                        </span>
-                      )}
-                      {!exhibition && modCheck.isFm && (
-                        <span
-                          className={styles.inlineTag}
-                          data-tone={modCheck.status === "ok" ? "ok" : "warn"}
-                        >
-                          {modCheck.status === "ok"
-                            ? tr(
-                                "FM OK · {value0}/{value1} vs {value2}/{value3}",
-                                {
-                                  value0: modCheck.homeFmLoadedCount,
-                                  value1: modCheck.homePlayerCount,
-                                  value2: modCheck.awayFmLoadedCount,
-                                  value3: modCheck.awayPlayerCount,
-                                },
-                              )
-                            : tr("FM review needed")}
-                        </span>
-                      )}
                       {!exhibition &&
-                        !modCheck.isFm &&
-                        modCheck.status === "ok" && (
-                          <span className={styles.inlineTag} data-tone="ok">
-                            {tr("Mods OK")}
+                        modCheck.isFm &&
+                        modCheck.status !== "ok" && (
+                          <span className={styles.inlineTag} data-tone="warn">
+                            {tr("FM review needed")}
                           </span>
                         )}
-                      {needsAttention && (
-                        <span className={styles.inlineTag} data-tone="warn">
-                          {tr("Needs attention")}
-                        </span>
-                      )}
+                      {needsAttention &&
+                        !(
+                          !exhibition &&
+                          modCheck.isFm &&
+                          modCheck.status !== "ok"
+                        ) && (
+                          <span className={styles.inlineTag} data-tone="warn">
+                            {tr("Needs attention")}
+                          </span>
+                        )}
                     </span>
                     <span className={styles.score}>
                       <span
@@ -793,14 +829,18 @@ function SourceReview({
                       data-state={
                         decision
                           ? decision.included
-                            ? "included"
+                            ? !exhibition && !decision.complianceConfirmed
+                              ? "pending"
+                              : "included"
                             : "excluded"
                           : "unreviewed"
                       }
                     >
                       {decision
                         ? decision.included
-                          ? tr("Included")
+                          ? !exhibition && !decision.complianceConfirmed
+                            ? tr("Pending check")
+                            : tr("Included")
                           : tr("Excluded")
                         : tr("Unreviewed")}
                     </span>
@@ -1242,6 +1282,28 @@ function SourceReview({
                   </div>
                 </details>
                 <div className={styles.quickRowActions}>
+                  {canQuickInclude &&
+                    decision?.included &&
+                    !exhibition &&
+                    !tbConfirmed &&
+                    !g.problems.length && (
+                      <button
+                        type="button"
+                        className={`secondary ${styles.quickRowBtn}`}
+                        data-kind={
+                          decision.complianceConfirmed ? "verified" : "include"
+                        }
+                        onClick={() =>
+                          update(g.game.id, {
+                            complianceConfirmed: !decision.complianceConfirmed,
+                          })
+                        }
+                      >
+                        {decision.complianceConfirmed
+                          ? tr("Confirmed")
+                          : tr("Confirm")}
+                      </button>
+                    )}
                   {canQuickInclude && !decision?.included && (
                     <button
                       type="button"
@@ -1275,36 +1337,145 @@ function SourceReview({
           aria-labelledby="review-preview-heading"
         >
           <div className={styles.previewHead}>
-            <h3 id="review-preview-heading">{tr("New review preview")}</h3>
-            {nextGame && (
-              <button
-                className="secondary"
-                type="button"
-                aria-controls={`${reviewGamesId}-${nextGame.game.id}`}
-                onClick={() => openReviewGame(nextGame.game.id)}
-              >
-                {tr("Review game {value0}", { value0: nextGameIndex + 1 })}
-              </button>
+            <div className={styles.previewSummaryRow}>
+              <h3 id="review-preview-heading">{tr("New review preview")}</h3>
+              <strong className={styles.score}>
+                <span
+                  data-side="home"
+                  className={
+                    preview.series.winnerTeamId === home.id
+                      ? styles.scoreWin
+                      : undefined
+                  }
+                >
+                  {preview.series.homeWins}
+                </span>
+                <span className={styles.scoreSep}> : </span>
+                <span
+                  data-side="away"
+                  className={
+                    preview.series.winnerTeamId === away.id
+                      ? styles.scoreWin
+                      : undefined
+                  }
+                >
+                  {preview.series.awayWins}
+                </span>
+              </strong>
+              <span className="small muted">
+                {preview.series.complete
+                  ? preview.series.draw
+                    ? tr("Configured draw")
+                    : tr("Proposed winner: {value0}", {
+                        value0: teamName(preview.series.winnerTeamId),
+                      })
+                  : tr("Series not resolved")}{" "}
+                · {preview.series.includedGames} {tr(" included games")}
+              </span>
+            </div>
+            {unconfirmedComplianceGames.length === 0 &&
+            nonComplianceBlockers.length === 0 &&
+            preview.series.includedGames > 0 ? (
+              <span className={styles.statusPill} data-tone="ok">
+                {tr("All games confirmed")}
+              </span>
+            ) : (
+              nextGame && (
+                <button
+                  className={`secondary ${styles.compactActionBtn}`}
+                  type="button"
+                  aria-controls={`${reviewGamesId}-${nextGame.game.id}`}
+                  onClick={() => openReviewGame(nextGame.game.id)}
+                >
+                  {tr("Review game {value0}", { value0: nextGameIndex + 1 })}
+                </button>
+              )
             )}
           </div>
-          <p className={styles.previewScore}>
-            <strong className={styles.score}>
-              {preview.series.homeWins} : {preview.series.awayWins}
-            </strong>
-            <span className="small muted">
-              {preview.series.complete
-                ? preview.series.draw
-                  ? tr("Configured draw")
-                  : tr("Proposed winner: {value0}", {
-                      value0: teamName(preview.series.winnerTeamId),
-                    })
-                : tr("Series not resolved")}{" "}
-              · {preview.series.includedGames} {tr(" included games")}
-            </span>
-          </p>
-          {!!preview.blockers.length && (
+          {unconfirmedComplianceGames.length > 0 && (
+            <div className={styles.complianceBanner} data-tone="warn">
+              <div className={styles.complianceBannerTop}>
+                <div className={styles.complianceBannerText}>
+                  <strong>
+                    {tr(
+                      "{value0} included games still need mod and rule confirmation",
+                      { value0: unconfirmedComplianceGames.length },
+                    )}
+                  </strong>
+                  <button
+                    type="button"
+                    className={styles.complianceToggle}
+                    aria-expanded={showUnconfirmedList}
+                    onClick={() => setShowUnconfirmedList((open) => !open)}
+                  >
+                    {showUnconfirmedList
+                      ? tr("Hide game list")
+                      : tr("Show games ({value0})", {
+                          value0: unconfirmedComplianceGames
+                            .map(
+                              ({ index }) =>
+                                `#${String(index + 1).padStart(2, "0")}`,
+                            )
+                            .join(", "),
+                        })}
+                  </button>
+                </div>
+                <div className={styles.complianceBannerActions}>
+                  <button
+                    type="button"
+                    className={`secondary ${styles.compactActionBtn}`}
+                    onClick={() =>
+                      openReviewGame(unconfirmedComplianceGames[0].game.game.id)
+                    }
+                  >
+                    {tr("Review game {value0}", {
+                      value0: unconfirmedComplianceGames[0].index + 1,
+                    })}
+                  </button>
+                  {confirmableComplianceGames.length > 0 && (
+                    <button
+                      type="button"
+                      className={`button ${styles.compactActionBtn}`}
+                      onClick={confirmAllCompliantGames}
+                    >
+                      {tr("Confirm all compliant ({value0})", {
+                        value0: confirmableComplianceGames.length,
+                      })}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {showUnconfirmedList && (
+                <div className={styles.complianceChips}>
+                  {unconfirmedComplianceGames.map(({ game, index }) => {
+                    const entry =
+                      game.game.beatmapId !== null
+                        ? poolEntries.find(
+                            (e) => e.beatmapId === game.game.beatmapId,
+                          )
+                        : undefined;
+                    const gameSlot = entry
+                      ? slotLabel(entry.category, entry.position)
+                      : null;
+                    return (
+                      <button
+                        key={game.game.id}
+                        type="button"
+                        className={`secondary ${styles.complianceChip}`}
+                        onClick={() => openReviewGame(game.game.id)}
+                      >
+                        <span>{`#${String(index + 1).padStart(2, "0")}`}</span>
+                        {gameSlot && <strong>{gameSlot}</strong>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+          {!!nonComplianceBlockers.length && (
             <ul className={`notice ${styles.messages}`}>
-              {preview.blockers.map((blocker, i) => (
+              {nonComplianceBlockers.map((blocker, i) => (
                 <li key={i}>{matchReviewMessage(tr, blocker)}</li>
               ))}
             </ul>
@@ -1315,17 +1486,38 @@ function SourceReview({
                 <span>
                   {tr("Match banned beatmaps")} ({activeBans.length})
                 </span>
-                <span className="small muted">
-                  {home.name}:{" "}
-                  {activeBans
-                    .filter((b) => b.teamId === home.id)
-                    .map((b) => b.slot || b.category)
-                    .join(", ") || tr("None")}{" "}
-                  · {away.name}:{" "}
-                  {activeBans
-                    .filter((b) => b.teamId === away.id)
-                    .map((b) => b.slot || b.category)
-                    .join(", ") || tr("None")}
+                <span className={styles.banSummaryInline}>
+                  {([home, away] as const).map((team, sideIdx) => {
+                    const teamBans = activeBans.filter(
+                      (b) => b.teamId === team.id,
+                    );
+                    return (
+                      <span
+                        key={team.id}
+                        className={styles.banSummaryTeam}
+                        data-side={sideIdx === 0 ? "home" : "away"}
+                      >
+                        <span className={styles.sideDot} aria-hidden="true" />
+                        <span className="small muted">{team.name}</span>
+                        {teamBans.length > 0 ? (
+                          teamBans.map((b, idx) => {
+                            const label = b.slot || b.category;
+                            return (
+                              <span
+                                key={`${team.id}-${idx}`}
+                                className={styles.banModBadge}
+                                data-mod={modCategoryFromLabel(label)}
+                              >
+                                {label}
+                              </span>
+                            );
+                          })
+                        ) : (
+                          <span className="small muted">{tr("None")}</span>
+                        )}
+                      </span>
+                    );
+                  })}
                 </span>
               </summary>
               <div className={styles.proposalBansBody}>
@@ -2120,6 +2312,14 @@ export function MatchReviewPanel({
       ? "referee"
       : "mp",
   );
+  const hasExistingReview = Boolean(proposal || current || published);
+  const [reReviewStep, setReReviewStep] = useState<
+    "locked" | "confirm" | "active"
+  >("locked");
+  const nextRevisionNumber =
+    (state?.currentRevision ??
+      Math.max(0, ...data.revisions.map((r) => r.revision))) + 1;
+  const showReReviewGate = hasExistingReview && reReviewStep !== "active";
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -2164,13 +2364,19 @@ export function MatchReviewPanel({
             : undefined;
   const goToReview = () => {
     if (data.source) setReviewKind("mp");
+    if (hasExistingReview && reReviewStep === "locked") {
+      setReReviewStep("confirm");
+    }
     selectTab("review", {
       scroll: true,
-      targetId: data.source
-        ? "games-heading"
-        : showReferee
-          ? "referee-review-heading"
-          : "import-heading",
+      targetId:
+        hasExistingReview && reReviewStep !== "active"
+          ? "rereview-gate-heading"
+          : data.source
+            ? "games-heading"
+            : showReferee
+              ? "referee-review-heading"
+              : "import-heading",
     });
   };
   const staffSummary = !proposal && (data.assignedReferees || streamingSummary);
@@ -2378,7 +2584,7 @@ export function MatchReviewPanel({
         </div>
 
         {/* ============================================================
-            TAB 2: MP IMPORT, COLLAPSIBLE ROSTERS & GAME REVIEW
+            TAB 2: MP IMPORT & GAME REVIEW (WITH RE-REVIEW GATE)
             ============================================================ */}
         <div
           id={panelId("review")}
@@ -2387,283 +2593,418 @@ export function MatchReviewPanel({
           hidden={activeTab !== "review"}
         >
           <div className={styles.tabStack}>
-            {proposal && (
-              <div>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    selectTab("release", { targetId: "saved-games" })
-                  }
-                >
-                  ← {tr("Back to overview")}
-                </button>
-              </div>
-            )}
-            <section className={`panel ${styles.reviewCard}`}>
-              <div className={styles.cardHeaderRow}>
-                <h2 id="import-heading">
-                  {tr("Import official multiplayer data")}
-                </h2>
-                {data.source && (
-                  <span
-                    className={styles.statusPill}
-                    data-tone={data.source.complete ? "ok" : "warn"}
-                  >
-                    {data.source.complete
-                      ? tr("Completed source history")
-                      : tr("Incomplete / ongoing source")}
-                  </span>
+            {showReReviewGate ? (
+              <section
+                className={`panel ${styles.reviewCard} ${styles.reReviewGate}`}
+                aria-labelledby="rereview-gate-heading"
+              >
+                <div className={styles.reReviewGateHead}>
+                  <div className={styles.reReviewGateTitle}>
+                    <div className={styles.cardHeaderRow}>
+                      <h2 id="rereview-gate-heading">
+                        {tr("Existing review record")}
+                      </h2>
+                      {publicationBadge && (
+                        <span
+                          className={styles.statusPill}
+                          data-tone={
+                            state?.state === "submitted"
+                              ? "warn"
+                              : published || reviewing
+                                ? "ok"
+                                : "neutral"
+                          }
+                        >
+                          {publicationBadge}
+                        </span>
+                      )}
+                      {mp && (
+                        <a
+                          className={styles.reReviewMpLink}
+                          href={`https://osu.ppy.sh/community/matches/${mp}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {tr("MP #")}
+                          {mp} ↗
+                        </a>
+                      )}
+                    </div>
+                    {revision && (
+                      <p className="small muted">
+                        {formatDate(
+                          revision.createdAt,
+                          context.fixture.timeZone,
+                          tr.locale,
+                        )}
+                        {proposal
+                          ? ` · ${proposal.series.includedGames} ${tr(" included games")}`
+                          : ""}
+                      </p>
+                    )}
+                  </div>
+                  {!readOnly &&
+                    context.canRecord &&
+                    reReviewStep === "locked" && (
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => setReReviewStep("confirm")}
+                      >
+                        {tr("Re-review")}
+                      </button>
+                    )}
+                </div>
+
+                {reReviewStep === "confirm" &&
+                  !readOnly &&
+                  context.canRecord && (
+                    <div
+                      className={styles.reReviewConfirm}
+                      role="region"
+                      aria-label={tr("Confirm re-review")}
+                    >
+                      <div className={styles.reReviewConfirmText}>
+                        <strong>{tr("Confirm starting a re-review?")}</strong>
+                        <p className="small muted">
+                          {tr(
+                            "Re-reviewing opens the game editor and submits Revision #{value0}. Any currently published result stays unchanged until approved.",
+                            { value0: nextRevisionNumber },
+                          )}
+                        </p>
+                      </div>
+                      <div className={styles.reReviewConfirmActions}>
+                        <button
+                          type="button"
+                          className={`secondary ${styles.compactActionBtn}`}
+                          onClick={() => setReReviewStep("locked")}
+                        >
+                          {tr("Cancel")}
+                        </button>
+                        <button
+                          type="button"
+                          className={`button ${styles.compactActionBtn}`}
+                          onClick={() => setReReviewStep("active")}
+                        >
+                          {tr("Start re-review")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                {proposal && (
+                  <div className={styles.reReviewSnapshot}>
+                    <div className={styles.reReviewMetric}>
+                      <span className="small muted">
+                        {tr("Reviewed score")}
+                      </span>
+                      <div className={styles.reReviewScore}>
+                        <span
+                          className={styles.scoreWin}
+                          data-side="home"
+                        >
+                          {home.name} {proposal.series.homeWins}
+                        </span>
+                        <span className={styles.scoreSep}>:</span>
+                        <span
+                          className={styles.scoreWin}
+                          data-side="away"
+                        >
+                          {proposal.series.awayWins} {away.name}
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles.reReviewMetric}>
+                      <span className="small muted">
+                        {tr("Match banned beatmaps")} (
+                        {proposal.bans?.length ?? 0})
+                      </span>
+                      <div className={styles.banSummaryInline}>
+                        {([home, away] as const).map((team, sideIdx) => {
+                          const teamBans = (proposal.bans ?? []).filter(
+                            (b) => b.teamId === team.id,
+                          );
+                          return (
+                            <span
+                              key={team.id}
+                              className={styles.banSummaryTeam}
+                              data-side={sideIdx === 0 ? "home" : "away"}
+                            >
+                              <span
+                                className={styles.sideDot}
+                                aria-hidden="true"
+                              />
+                              {teamBans.length > 0 ? (
+                                teamBans.map((b, idx) => {
+                                  const label = b.slot || b.category;
+                                  return (
+                                    <span
+                                      key={`${team.id}-${idx}`}
+                                      className={styles.banModBadge}
+                                      data-mod={modCategoryFromLabel(label)}
+                                    >
+                                      {label}
+                                    </span>
+                                  );
+                                })
+                              ) : (
+                                <span className="small muted">
+                                  {tr("None")}
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className={styles.reReviewMetric}>
+                      <span className="small muted">{tr("Result source")}</span>
+                      <div className={styles.reReviewSourceVal}>
+                        <span>
+                          {data.source
+                            ? tr("MP Link")
+                            : tr("Referee record")}
+                        </span>
+                        {data.source && (
+                          <span className="small muted">
+                            ·{" "}
+                            {data.source.complete
+                              ? tr("Completed source history")
+                              : tr("Incomplete / ongoing source")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 )}
-              </div>
-              {data.refereeMpId && (
-                <div className={styles.refereeMpHint}>
-                  <span className="small">
-                    {tr("Saved referee room: MP #{value0}.", {
-                      value0: data.refereeMpId,
-                    })}
-                  </span>
-                  {!readOnly && match.trim() !== String(data.refereeMpId) && (
+              </section>
+            ) : (
+              <>
+                {hasExistingReview && reReviewStep === "active" && (
+                  <div className={styles.reReviewActiveBanner} role="status">
+                    <div className={styles.reReviewActiveInfo}>
+                      <strong>{tr("Re-review mode")}</strong>
+                      <span className="small muted">
+                        {tr(
+                          "Submitting will create Revision #{value0}. Any published result stays unchanged until approved.",
+                          { value0: nextRevisionNumber },
+                        )}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       className={`secondary ${styles.compactActionBtn}`}
-                      onClick={() => {
-                        setMatch(String(data.refereeMpId));
-                        setKey(crypto.randomUUID());
-                      }}
+                      onClick={() => setReReviewStep("locked")}
                     >
-                      {tr("Use referee MP")}
+                      {tr("Exit re-review")}
                     </button>
-                  )}
-                </div>
-              )}
-              <div className={styles.importControls}>
-                <label className="field">
-                  <span>{tr("osu! MP link or match ID")}</span>
-                  <input
-                    type="text"
-                    disabled={readOnly}
-                    inputMode="url"
-                    maxLength={250}
-                    value={match}
-                    onChange={(e) => {
-                      setMatch(e.target.value);
-                      setKey(crypto.randomUUID());
-                    }}
-                    placeholder="https://osu.ppy.sh/community/matches/…"
-                  />
-                </label>
-                <ConfirmMutation
-                  requireConfirmation={false}
-                  canConfirm={Boolean(match.trim())}
-                  loadingFeedback="button"
-                  className={data.source ? "secondary" : "button"}
-                  label={
-                    data.source
-                      ? tr("Refresh MP data")
-                      : tr("Fetch MP & auto-check")
-                  }
-                  title={tr("Import an official osu! match snapshot")}
-                  description={tr(
-                    "The provider snapshot will be stored for staff review. Any existing published result stays unchanged.",
-                  )}
-                  url={`${base}/imports`}
-                  payload={{
-                    requestKey,
-                    expectedVersion: state?.version ?? 0,
-                    expectedFixtureVersion: context.fixture.version,
-                    match,
-                    confirmed: true,
-                  }}
-                  onSuccess={() => {
-                    setKey(crypto.randomUUID());
-                    setNotice("");
-                  }}
-                />
-                {!readOnly &&
-                  context.canApprove &&
-                  !state?.currentRevision &&
-                  context.fixture.status !== "cancelled" &&
-                  context.round.stage !== "exhibition" &&
-                  referee &&
-                  match.trim() && (
-                    <MatchAutoApproval
-                      key={match}
-                      slug={slug}
-                      fixture={context.fixture}
-                      resultVersion={state?.version ?? 0}
-                      match={match}
-                      onSuccess={() => {
-                        setNotice("");
-                        selectTab("release", { scroll: true });
-                      }}
-                    />
-                  )}
-              </div>
-              {data.sourceError && (
-                <p className="notice">
-                  {matchReviewMessage(tr, data.sourceError)}
-                </p>
-              )}
-              {data.source && (
-                <div className={styles.importSource}>
-                  <div className={styles.sourceMeta}>
-                    <a
-                      className="text-link"
-                      href={`https://osu.ppy.sh/community/matches/${data.source.match.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {tr("MP #")}
-                      {data.source.match.id} ↗
-                    </a>
-                    <span>{data.source.match.title}</span>
                   </div>
-                  <details>
-                    <summary>{tr("Advanced source details")}</summary>
-                    <p className="small muted">
-                      {tr("Retrieved at {value0}", {
-                        value0: formatDate(
-                          data.source.fetchedAt,
-                          context.fixture.timeZone,
-                          tr.locale,
-                        ),
-                      })}
-                    </p>
-                    <p className="break-anywhere">
-                      {tr("Fingerprint: ")}
-                      {data.source.fingerprint}
-                    </p>
-                    <p>
-                      {data.source.pages} {tr(" API pages · ")}
-                      {data.source.events.length} {tr("normalized events")}
-                    </p>
-                  </details>
-                </div>
-              )}
-            </section>
-
-            <details className={`panel ${styles.rosterDrawer}`}>
-              <summary>
-                <strong>
-                  {context.round.stage === "exhibition"
-                    ? tr("Exhibition sides")
-                    : tr("Official teams and scoring rules")}
-                </strong>
-                <span className="small muted">
-                  {home.name} ({home.members.length}) · {away.name} (
-                  {away.members.length})
-                </span>
-              </summary>
-              <div className={styles.rosterDrawerBody}>
-                <div className={styles.officialTeams}>
-                  {context.teams.map((team, index) => (
-                    <div
-                      key={team.id}
-                      className={styles.officialTeam}
-                      data-side={index === 0 ? "home" : "away"}
-                    >
-                      <h3>{team.name}</h3>
-                      {team.members.length ? (
-                        <ul className={styles.officialRoster}>
-                          {team.members.map((member) => (
-                            <li key={member.osuId}>
-                              <span>{member.username}</span>
-                              <span className={styles.rosterId}>
-                                #{member.osuId}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="muted small">
-                          {context.fixture.openExhibition
-                            ? tr(
-                                "Open participation; sides follow each game’s recorded red and blue colors.",
-                              )
-                            : tr("No published roster")}
-                        </p>
+                )}
+                <section className={`panel ${styles.reviewCard}`}>
+                  <div className={styles.cardHeaderRow}>
+                    <div className={styles.importHeadGroup}>
+                      <h2 id="import-heading">
+                        {tr("Import official multiplayer data")}
+                      </h2>
+                      {data.source && (
+                        <span
+                          className={styles.statusPill}
+                          data-tone={data.source.complete ? "ok" : "warn"}
+                        >
+                          {data.source.complete
+                            ? tr("Completed source history")
+                            : tr("Incomplete / ongoing source")}
+                        </span>
                       )}
                     </div>
-                  ))}
-                </div>
-                {context.round.stage === "exhibition" ? (
-                  <p className="muted">
-                    {tr(
-                      "Exhibition results sum each side’s recorded MP scores per game and count wins and ties across the games you include.",
+                    {data.source && (
+                      <a
+                        className="text-link small"
+                        href={`https://osu.ppy.sh/community/matches/${data.source.match.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {tr("MP #")}
+                        {data.source.match.id} ↗
+                      </a>
                     )}
-                  </p>
-                ) : (
-                  <details className={styles.officialRules}>
-                    <summary>{tr("Configured round scoring rules")}</summary>
-                    {context.round.scoringRules ? (
-                      <pre className="rules-json">
-                        {JSON.stringify(context.round.scoringRules, null, 2)}
-                      </pre>
-                    ) : (
-                      <p className="notice">
-                        {tr(
-                          "Awaiting approved scoring configuration. No winner will be assumed.",
+                  </div>
+                  {data.refereeMpId && (
+                    <div className={styles.refereeMpHint}>
+                      <span className="small">
+                        {tr("Saved referee room: MP #{value0}.", {
+                          value0: data.refereeMpId,
+                        })}
+                      </span>
+                      {!readOnly &&
+                        match.trim() !== String(data.refereeMpId) && (
+                          <button
+                            type="button"
+                            className={`secondary ${styles.compactActionBtn}`}
+                            onClick={() => {
+                              setMatch(String(data.refereeMpId));
+                              setKey(crypto.randomUUID());
+                            }}
+                          >
+                            {tr("Use referee MP")}
+                          </button>
                         )}
-                      </p>
-                    )}
-                  </details>
-                )}
-              </div>
-            </details>
-
-            {(referee || data.source) && (
-              <div className={`panel ${styles.reviewCard}`}>
-                <div className={styles.sourcePicker}>
-                  <h2 id="result-source-heading">{tr("Result source")}</h2>
-                  {referee && data.source ? (
-                    <select
-                      aria-labelledby="result-source-heading"
-                      value={reviewKind}
-                      onChange={(e) =>
-                        setReviewKind(
-                          e.target.value === "referee" ? "referee" : "mp",
-                        )
-                      }
-                    >
-                      <option value="mp">{tr("MP Link")}</option>
-                      <option value="referee">{tr("Referee record")}</option>
-                    </select>
-                  ) : (
-                    <span>
-                      {data.source ? tr("MP Link") : tr("Referee record")}
-                    </span>
+                    </div>
                   )}
-                </div>
-                {referee && (
-                  <div hidden={!showReferee}>
-                    <RefereeResultReview
-                      key={`${referee.revision}-${referee.dependencyFingerprint}`}
-                      data={data}
-                      slug={slug}
-                      onError={setNotice}
+                  <div className={styles.importControls}>
+                    <label className="field">
+                      <span>{tr("osu! MP link or match ID")}</span>
+                      <input
+                        type="text"
+                        disabled={readOnly}
+                        inputMode="url"
+                        maxLength={250}
+                        value={match}
+                        onChange={(e) => {
+                          setMatch(e.target.value);
+                          setKey(crypto.randomUUID());
+                        }}
+                        placeholder="https://osu.ppy.sh/community/matches/…"
+                      />
+                    </label>
+                    <ConfirmMutation
+                      requireConfirmation={false}
+                      canConfirm={Boolean(match.trim())}
+                      loadingFeedback="button"
+                      className={data.source ? "secondary" : "button"}
+                      label={
+                        data.source
+                          ? tr("Refresh MP data")
+                          : tr("Fetch MP & auto-check")
+                      }
+                      title={tr("Import an official osu! match snapshot")}
+                      description={tr(
+                        "The provider snapshot will be stored for staff review. Any existing published result stays unchanged.",
+                      )}
+                      url={`${base}/imports`}
+                      payload={{
+                        requestKey,
+                        expectedVersion: state?.version ?? 0,
+                        expectedFixtureVersion: context.fixture.version,
+                        match,
+                        confirmed: true,
+                      }}
+                      onSuccess={() => {
+                        setKey(crypto.randomUUID());
+                        setNotice("");
+                      }}
                     />
+                    {!readOnly &&
+                      context.canApprove &&
+                      !state?.currentRevision &&
+                      context.fixture.status !== "cancelled" &&
+                      context.round.stage !== "exhibition" &&
+                      referee &&
+                      match.trim() && (
+                        <MatchAutoApproval
+                          key={match}
+                          slug={slug}
+                          fixture={context.fixture}
+                          resultVersion={state?.version ?? 0}
+                          match={match}
+                          onSuccess={() => {
+                            setNotice("");
+                            selectTab("release", { scroll: true });
+                          }}
+                        />
+                      )}
+                  </div>
+                  {data.sourceError && (
+                    <p className="notice">
+                      {matchReviewMessage(tr, data.sourceError)}
+                    </p>
+                  )}
+                  {data.source && (
+                    <div className={styles.importSource}>
+                      <details>
+                        <summary className="small muted">
+                          {data.source.match.title} ·{" "}
+                          {tr("Advanced source details")}
+                        </summary>
+                        <p className="small muted">
+                          {tr("Retrieved at {value0}", {
+                            value0: formatDate(
+                              data.source.fetchedAt,
+                              context.fixture.timeZone,
+                              tr.locale,
+                            ),
+                          })}
+                        </p>
+                        <p className="break-anywhere">
+                          {tr("Fingerprint: ")}
+                          {data.source.fingerprint}
+                        </p>
+                        <p>
+                          {data.source.pages} {tr(" API pages · ")}
+                          {data.source.events.length}{" "}
+                          {tr("normalized events")}
+                        </p>
+                      </details>
+                    </div>
+                  )}
+                </section>
+
+                {(referee || data.source) && (
+                  <div className={`panel ${styles.reviewCard}`}>
+                    <div className={styles.sourcePicker}>
+                      <h2 id="result-source-heading">{tr("Result source")}</h2>
+                      {referee && data.source ? (
+                        <select
+                          aria-labelledby="result-source-heading"
+                          value={reviewKind}
+                          onChange={(e) =>
+                            setReviewKind(
+                              e.target.value === "referee" ? "referee" : "mp",
+                            )
+                          }
+                        >
+                          <option value="mp">{tr("MP Link")}</option>
+                          <option value="referee">
+                            {tr("Referee record")}
+                          </option>
+                        </select>
+                      ) : (
+                        <span className="small muted">
+                          {data.source ? tr("MP Link") : tr("Referee record")}
+                        </span>
+                      )}
+                    </div>
+                    {referee && (
+                      <div hidden={!showReferee}>
+                        <RefereeResultReview
+                          key={`${referee.revision}-${referee.dependencyFingerprint}`}
+                          data={data}
+                          slug={slug}
+                          onError={setNotice}
+                        />
+                      </div>
+                    )}
+                    {data.source && (
+                      <div hidden={showReferee}>
+                        <SourceReview
+                          key={JSON.stringify([
+                            data.importId,
+                            context.fixture.version,
+                            context.round.version,
+                            context.pool?.version,
+                            context.pool?.fmMode,
+                            context.pool?.fmRestrictions,
+                            context.exDeclarations,
+                          ])}
+                          data={data}
+                          slug={slug}
+                          onError={setNotice}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
-                {data.source && (
-                  <div hidden={showReferee}>
-                    <SourceReview
-                      key={JSON.stringify([
-                        data.importId,
-                        context.fixture.version,
-                        context.round.version,
-                        context.pool?.version,
-                        context.pool?.fmMode,
-                        context.pool?.fmRestrictions,
-                        context.exDeclarations,
-                      ])}
-                      data={data}
-                      slug={slug}
-                      onError={setNotice}
-                    />
-                  </div>
-                )}
-              </div>
+              </>
             )}
           </div>
         </div>

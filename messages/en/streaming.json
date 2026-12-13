@@ -32,6 +32,7 @@
   "m4c0faac90187": "You may change only your own streaming task.",
   "m4e1bea653f0c": "Commentator access was revoked. Attribution is retained; cancel or replace this task.",
   "m4ef4b6bd23c1": "No Streamer assigned",
+  "m5476f9b24d85": "No recording link added",
   "m56ae66bb9648": "This Showcase source is not available.",
   "m5b035b0fc9fd": "Authorize this streaming console to read your assigned matches. Your match records will not be changed.",
   "m633f2837e579": "Confirm commentary task change?",
@@ -96,6 +97,7 @@
   "mece75f197cd9": "This link appears on the public page. Clear the URL to remove it.",
   "mefd3b673efa0": "Self-selected",
   "mfa053e56b493": "OBS Browser Source / Overlay URL",
+  "mfad712a85642": "Match recording",
   "mfae3974a37ea": "Commentate this match",
   "mffbe1c32e6a9": "Cancelled fixtures cannot accept a recording."
 }
