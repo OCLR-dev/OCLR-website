@@ -26,6 +26,7 @@ import {
   playerSeasonMembership,
   playerSeasonOptions,
 } from "@/lib/season-filter-data";
+import { seasonCareerLeaderboard } from "@/lib/season-leaderboards";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
@@ -121,11 +122,7 @@ async function CareerContent({
 }) {
   const tr = await getAppTranslations();
   const query = await searchParams;
-  const [data, teamData] = await Promise.all([
-    careerLeaderboard(),
-    teamLeaderboard(),
-  ]);
-  if (data.state === "pending") scheduleCommittedRankingRefresh();
+  const teamData = await teamLeaderboard();
   const seasons = playerSeasonMembership(teamData.teams);
   const seasonOptions = playerSeasonOptions(seasons);
   const requested = typeof query.season === "string" ? query.season : null;
@@ -133,12 +130,11 @@ async function CareerContent({
     requested && seasonOptions.some((option) => option.slug === requested)
       ? requested
       : null;
-  const players = selected
-    ? data.players.filter((row) =>
-        seasons.get(selected)?.players.has(row.osuId),
-      )
-    : data.players;
-  const cards = await rankCards(players);
+  const data = selected
+    ? await seasonCareerLeaderboard(selected)
+    : await careerLeaderboard();
+  if (data.state === "pending") scheduleCommittedRankingRefresh();
+  const cards = await rankCards(data.players);
   const columns: LeaderboardColumn[] = [
     { key: "uid", label: "#", tableHidden: true },
     { key: "player", label: tr("Player") },

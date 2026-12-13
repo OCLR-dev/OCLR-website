@@ -25,6 +25,7 @@ import {
   playerSeasonMembership,
   playerSeasonOptions,
 } from "@/lib/season-filter-data";
+import { seasonPlayerLeaderboard } from "@/lib/season-leaderboards";
 import { teamLeaderboard } from "@/lib/saved-rankings";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 
@@ -141,11 +142,7 @@ async function LeaderboardContent({
 }) {
   const tr = await getAppTranslations();
   const query = await searchParams;
-  const [data, teamData] = await Promise.all([
-    playerLeaderboard(),
-    teamLeaderboard(),
-  ]);
-  if (data.state === "pending") scheduleCommittedRankingRefresh();
+  const teamData = await teamLeaderboard();
   const seasons = playerSeasonMembership(teamData.teams);
   const seasonOptions = playerSeasonOptions(seasons);
   const requested = typeof query.season === "string" ? query.season : null;
@@ -153,12 +150,11 @@ async function LeaderboardContent({
     requested && seasonOptions.some((option) => option.slug === requested)
       ? requested
       : null;
-  const players = selected
-    ? data.players.filter((row) =>
-        seasons.get(selected)?.players.has(row.osuId),
-      )
-    : data.players;
-  const cards = await rankCards(players, data.art);
+  const data = selected
+    ? await seasonPlayerLeaderboard(selected)
+    : await playerLeaderboard();
+  if (data.state === "pending") scheduleCommittedRankingRefresh();
+  const cards = await rankCards(data.players, data.art);
   const description = tr(
     "Career YumuRating MRA v4 ranking built from published match statistics.",
   );

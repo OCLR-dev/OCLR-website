@@ -17,8 +17,8 @@ import { beatmapLeaderboard } from "@/lib/saved-rankings";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import { mixColor } from "@/lib/rank-colors";
 import { remotePage } from "@/lib/remote-page";
-import { seasonSlug } from "@/lib/season-filter";
 import { beatmapSeasonOptions } from "@/lib/season-filter-data";
+import { seasonBeatmapLeaderboard } from "@/lib/season-leaderboards";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
@@ -145,18 +145,16 @@ async function BeatmapContent({
 }) {
   const tr = await getAppTranslations();
   const query = await searchParams;
-  const data = await beatmapLeaderboard();
-  if (data.state === "pending") scheduleCommittedRankingRefresh();
-  const seasonOptions = beatmapSeasonOptions(data.maps);
+  const saved = await beatmapLeaderboard();
+  const seasonOptions = beatmapSeasonOptions(saved.maps);
   const requested = typeof query.season === "string" ? query.season : null;
   const selected =
     requested && seasonOptions.some((option) => option.slug === requested)
       ? requested
       : null;
-  const maps = selected
-    ? data.maps.filter((row) => seasonSlug(row.season) === selected)
-    : data.maps;
-  const cards = rankCards(maps);
+  const data = selected ? await seasonBeatmapLeaderboard(selected) : saved;
+  if (data.state === "pending") scheduleCommittedRankingRefresh();
+  const cards = rankCards(data.maps);
   return (
     <LeaderboardViewProvider>
       <div className={`container page ${styles.page} ${styles.performance}`}>

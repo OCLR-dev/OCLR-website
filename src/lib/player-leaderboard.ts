@@ -52,6 +52,11 @@ async function decorate(core: PlayerLeaderboardCore) {
   return { ...core, art };
 }
 
+/** Reuse the saved leaderboard decoration for an on-demand season projection. */
+export async function decoratePlayerLeaderboard(core: PlayerLeaderboardCore) {
+  return decorate(core);
+}
+
 /** Saved public DTO: a cache miss never runs the projector or writes to the DB. */
 export async function databasePlayerLeaderboard(): Promise<PlayerLeaderboardWire> {
   if (!process.env.DATABASE_URL)
@@ -119,7 +124,8 @@ export async function playerLeaderboard(): Promise<PlayerLeaderboard> {
   if (remoteMode() && !(await supportsRankingReads(24))) {
     // Compatibility with older read-only backends; current backends use saved results.
     const { getPublicEditions } = await import("./content");
-    const { publicArchiveStatistics } = await import("./archive-statistics-reads");
+    const { publicArchiveStatistics } =
+      await import("./archive-statistics-reads");
     const { projectPlayerLeaderboard } =
       await import("./player-leaderboard-projector");
     const legacy = await decorate(
