@@ -10,6 +10,7 @@ import {
 } from "@/components/leaderboard-view";
 import { PlayerLeaderboardCards } from "@/components/player-leaderboard-cards";
 import { RankingContext } from "@/components/ranking-context";
+import { SeasonFilter } from "@/components/season-filter";
 import { getAppTranslations } from "@/i18n/server";
 import {
   playerLeaderboard,
@@ -20,6 +21,12 @@ import { remoteMode } from "@/lib/data-source";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import type { DirectoryArt } from "@/lib/osu-profiles";
 import { remotePage } from "@/lib/remote-page";
+import {
+  playerSeasonMembership,
+  playerSeasonOptions,
+} from "@/lib/season-filter-data";
+import { seasonPlayerLeaderboard } from "@/lib/season-leaderboards";
+import { teamLeaderboard } from "@/lib/saved-rankings";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
@@ -128,9 +135,25 @@ export async function generateMetadata() {
   };
 }
 
-async function LeaderboardContent() {
+async function LeaderboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const tr = await getAppTranslations();
-  const data = await playerLeaderboard();
+  const query = await searchParams;
+  const [teamData, allData] = await Promise.all([
+    teamLeaderboard(),
+    playerLeaderboard(),
+  ]);
+  const seasons = playerSeasonMembership(teamData.teams);
+  const seasonOptions = playerSeasonOptions(seasons);
+  const requested = typeof query.season === "string" ? query.season : null;
+  const selected =
+    requested && seasonOptions.some((option) => option.slug === requested)
+      ? requested
+      : null;
+  const data = selected ? await seasonPlayerLeaderboard(selected) : allData;
   if (data.state === "pending") scheduleCommittedRankingRefresh();
   const cards = await rankCards(data.players, data.art);
   const description = tr(
@@ -189,13 +212,20 @@ async function LeaderboardContent() {
             {stats && <span className={styles.summaryStats}>{stats}</span>}
           </span>
         </PageHeading>
+        <SeasonFilter
+          options={seasonOptions}
+          totalCount={allData.players.length}
+          selected={selected}
+          basePath="/ranking/performance"
+          countUnit="players"
+        />
         {data.state === "pending" ? (
           <EmptyState title={tr("Leaderboard calculation pending")}>
             {tr(
               "The leaderboard is calculated in the background. Please check again shortly.",
             )}
           </EmptyState>
-        ) : data.players.length ? (
+        ) : cards.length ? (
           <PlayerLeaderboardCards players={cards} centerStatsFromType />
         ) : (
           <EmptyState title={tr("No player statistics yet")}>
@@ -209,6 +239,8 @@ async function LeaderboardContent() {
   );
 }
 
-export default function PlayerLeaderboardPage() {
-  return remotePage(() => LeaderboardContent());
+export default function PlayerLeaderboardPage(
+  props: Parameters<typeof LeaderboardContent>[0],
+) {
+  return remotePage(() => LeaderboardContent(props));
 }

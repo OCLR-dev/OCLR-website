@@ -10,12 +10,15 @@ import {
   LeaderboardViewToggle,
 } from "@/components/leaderboard-view";
 import { RankingContext } from "@/components/ranking-context";
+import { SeasonFilter } from "@/components/season-filter";
 import { getAppTranslations } from "@/i18n/server";
 import type { BeatmapLeaderboardRow } from "@/lib/ranking-snapshot-model";
 import { beatmapLeaderboard } from "@/lib/saved-rankings";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import { mixColor } from "@/lib/rank-colors";
 import { remotePage } from "@/lib/remote-page";
+import { beatmapSeasonOptions } from "@/lib/season-filter-data";
+import { seasonBeatmapLeaderboard } from "@/lib/season-leaderboards";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
@@ -135,9 +138,21 @@ export async function generateMetadata() {
   };
 }
 
-async function BeatmapContent() {
+async function BeatmapContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const tr = await getAppTranslations();
-  const data = await beatmapLeaderboard();
+  const query = await searchParams;
+  const saved = await beatmapLeaderboard();
+  const seasonOptions = beatmapSeasonOptions(saved.maps);
+  const requested = typeof query.season === "string" ? query.season : null;
+  const selected =
+    requested && seasonOptions.some((option) => option.slug === requested)
+      ? requested
+      : null;
+  const data = selected ? await seasonBeatmapLeaderboard(selected) : saved;
   if (data.state === "pending") scheduleCommittedRankingRefresh();
   const cards = rankCards(data.maps);
   return (
@@ -191,13 +206,20 @@ async function BeatmapContent() {
             )}
           </span>
         </PageHeading>
+        <SeasonFilter
+          options={seasonOptions}
+          totalCount={saved.maps.length}
+          selected={selected}
+          basePath="/ranking/beatmap"
+          countUnit="maps"
+        />
         {data.state === "pending" ? (
           <EmptyState title={tr("Leaderboard calculation pending")}>
             {tr(
               "The leaderboard is calculated in the background. Please check again shortly.",
             )}
           </EmptyState>
-        ) : data.maps.length ? (
+        ) : cards.length ? (
           <BeatmapLeaderboardCards
             maps={cards}
             defaultSort={{ key: "picks", dir: "desc" }}
@@ -215,6 +237,8 @@ async function BeatmapContent() {
   );
 }
 
-export default function BeatmapLeaderboardPage() {
-  return remotePage(() => BeatmapContent());
+export default function BeatmapLeaderboardPage(
+  props: Parameters<typeof BeatmapContent>[0],
+) {
+  return remotePage(() => BeatmapContent(props));
 }

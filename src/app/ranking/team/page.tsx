@@ -3,18 +3,14 @@ import {
   LeaderboardViewProvider,
   LeaderboardViewToggle,
 } from "@/components/leaderboard-view";
-import { PlayerLeaderboardCards } from "@/components/player-leaderboard-cards";
-import type {
-  TeamRankCardData,
-  TeamStatKey,
-} from "@/components/player-rank-card";
+import { TeamLeaderboardBoard } from "@/components/team-leaderboard-board";
 import { RankingContext } from "@/components/ranking-context";
 import { EmptyState, PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
+import { seasonAppearanceFor } from "@/lib/player-timeline";
 import { remotePage } from "@/lib/remote-page";
 import { teamLeaderboard } from "@/lib/saved-rankings";
-import { statRankPositions } from "@/lib/stat-rank-positions";
 import styles from "../ranking-page.module.css";
 
 export async function generateMetadata() {
@@ -26,35 +22,12 @@ async function TeamRanking() {
   const tr = await getAppTranslations();
   const data = await teamLeaderboard();
   if (data.state === "pending") scheduleCommittedRankingRefresh();
-  const columns: { key: TeamStatKey | "mra" | "placement"; label: string }[] = [
-    { key: "mra", label: tr("standout_mra") },
-    { key: "placement", label: tr("Rank") },
-    { key: "wins", label: tr("Wins") },
-    { key: "losses", label: tr("Losses") },
-    { key: "appearances", label: tr("Appearances") },
-    { key: "winRate", label: tr("Win rate") },
-    { key: "mapsWon", label: tr("Maps won") },
-    { key: "mapsLost", label: tr("Maps lost") },
-    { key: "mapWinRate", label: tr("Map win rate") },
-    { key: "averageAccuracy", label: tr("Average accuracy") },
-    { key: "averageCombo", label: tr("Average combo") },
-  ];
-  const cards: TeamRankCardData[] = data.teams.map((team, index) => ({
-    team,
-    rank: index + 1,
-    mraClass: team.mra === null ? "UN" : (team.classCategory ?? null),
-    statPositions: {} as TeamRankCardData["statPositions"],
-  }));
-  for (const { key } of columns) {
-    if (key === "placement") continue;
-    const positions = statRankPositions(
-      cards,
-      (card) => card.rank,
-      (card) => card.team[key],
-    );
-    for (const card of cards)
-      card.statPositions[key] = positions.get(card.rank) ?? null;
-  }
+  const appearances: Record<
+    string,
+    ReturnType<typeof seasonAppearanceFor>
+  > = {};
+  for (const team of data.teams)
+    appearances[team.slug] ??= seasonAppearanceFor(team.season);
   return (
     <LeaderboardViewProvider>
       <div className={`container page ${styles.page} ${styles.performance}`}>
@@ -75,7 +48,7 @@ async function TeamRanking() {
                   )}
                 </p>
               </InfoHint>
-              {cards.length > 0 && (
+              {data.teams.length > 0 && (
                 <LeaderboardViewToggle className={styles.headingView} />
               )}
             </>
@@ -87,7 +60,7 @@ async function TeamRanking() {
             </span>
             {data.state === "ready" && (
               <span className={styles.summaryStats}>
-                {tr("{count} teams", { count: cards.length })} ·{" "}
+                {tr("{count} teams", { count: data.teams.length })} ·{" "}
                 {tr("{count} editions", { count: data.editions })}
               </span>
             )}
@@ -99,11 +72,10 @@ async function TeamRanking() {
               "The leaderboard is calculated in the background. Please check again shortly.",
             )}
           </EmptyState>
-        ) : cards.length ? (
-          <PlayerLeaderboardCards
-            players={cards}
-            columns={[{ key: "player", label: tr("Team") }, ...columns]}
-            centerStatsFromType
+        ) : data.teams.length ? (
+          <TeamLeaderboardBoard
+            teams={data.teams}
+            appearances={appearances}
             ariaLabel={tr("Team leaderboard")}
           />
         ) : (
