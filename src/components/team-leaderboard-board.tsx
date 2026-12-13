@@ -82,10 +82,7 @@ function TeamSeasonFilter({
   if (seasons.length < 2) return null;
   const filtered = selected !== null;
   return (
-    <section className={styles.filter} aria-labelledby="team-season-filter">
-      <div className={styles.titleRow}>
-        <h2 id="team-season-filter">{tr("Season")}</h2>
-      </div>
+    <section className={styles.filter} aria-label={tr("Season")}>
       <ul
         className={styles.row}
         data-filtered={filtered || undefined}
