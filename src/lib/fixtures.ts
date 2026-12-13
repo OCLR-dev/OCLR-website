@@ -1,3 +1,9 @@
+import {
+  assertPlayoffEntry,
+  requirePlayoffSources,
+  validatePlayoffFixture,
+} from "./playoff-operations";
+import { playoffFormat } from "./playoff-format";
 import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
@@ -794,6 +800,7 @@ export async function fixtureCommand(
         return;
       }
       if (c.action === "publish") {
+        if (c.published) await assertPlayoffEntry(tx, slug, before!);
         const official = await officialTeams(tx, slug);
         if (
           c.published &&
@@ -1018,21 +1025,43 @@ export async function fixtureCommand(
           eq(tournamentStages.id, tournamentRounds.stageId),
         )
         .where(eq(tournamentRounds.editionSlug, slug));
+      const candidate = {
+        ...values,
+        id: candidateId,
+        editionSlug: slug,
+        publishedAt: before?.publishedAt ?? null,
+        assignmentRevision: before?.assignmentRevision ?? 0,
+        streamRevision: before?.streamRevision ?? 0,
+        version: before?.version ?? 0,
+      };
+      const kinds = new Map(kindsBefore.map((r) => [r.id, r.kind]));
       validateSources(
-        [
-          ...allBefore.filter((f) => f.id !== candidateId),
-          {
-            ...values,
-            id: candidateId,
-            editionSlug: slug,
-            publishedAt: before?.publishedAt ?? null,
-            assignmentRevision: before?.assignmentRevision ?? 0,
-            streamRevision: before?.streamRevision ?? 0,
-            version: before?.version ?? 0,
-          },
-        ],
-        new Map(kindsBefore.map((r) => [r.id, r.kind])),
+        [...allBefore.filter((f) => f.id !== candidateId), candidate],
+        kinds,
       );
+      const format = playoffFormat(slug);
+      if (
+        format &&
+        (stage?.kind === "knockout" ||
+          (before && kinds.get(before.roundId) === "knockout"))
+      ) {
+        if (
+          stage?.kind !== "knockout" ||
+          (before && kinds.get(before.roundId) !== "knockout")
+        )
+          throw new HttpError(
+            409,
+            "Keep playoff fixtures in their knockout stage.",
+          );
+        validatePlayoffFixture(
+          format,
+          allBefore.filter((f) => kinds.get(f.roundId) === "knockout"),
+          candidate,
+          before,
+        );
+        if (candidate.status === "in_progress" || candidate.status === "ended")
+          await requirePlayoffSources(tx, slug, candidate);
+      }
       const pairingChanged =
         before?.publishedAt &&
         (before.homeTeamId !== c.homeTeamId ||

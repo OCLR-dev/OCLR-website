@@ -29608,7 +29608,7 @@
       "post": {
         "operationId": "changeFixtures",
         "summary": "Manage fixtures, group assignments and round rules",
-        "description": "Requires manage_fixtures. The group schedule preflight returns new match pairings, Saturday and Sunday times within the inclusive edition-local date range, and a fingerprint. Each team can receive at most one match per edition-local day, including existing non-cancelled fixtures. Confirmation creates unpublished fixtures atomically from the same saved group and schedule snapshot. delete_knockout atomically deletes selected unused, unpublished fixtures within one knockout stage, checking both revisions and preserving all unselected dependents. The force-delete preflight returns a versioned fingerprint, counts and any blocker. Force deletion requires that fingerprint, both fixture and assignment revisions, the exact label and explicit test-fixture confirmation. Approved result history, bracket dependents and published statistics are protected.",
+        "description": "Requires manage_fixtures. The group schedule preflight returns new match pairings, Saturday and Sunday times within the inclusive edition-local date range, and a fingerprint. Each team can receive at most one match per edition-local day, including existing non-cancelled fixtures. Confirmation creates unpublished fixtures atomically from the same saved group and schedule snapshot. For a configured playoff draw supply one existing roundId and poolId per shared pool stage, in configuration order. Other draws take one roundId per wave. delete_knockout atomically deletes selected unused, unpublished fixtures within one knockout stage, checking both revisions and preserving all unselected dependents. The force-delete preflight returns a versioned fingerprint, counts and any blocker. Force deletion requires that fingerprint, both fixture and assignment revisions, the exact label and explicit test-fixture confirmation. Approved result history, bracket dependents and published statistics are protected.",
         "security": [
           {
             "browserSession": []
@@ -29750,8 +29750,18 @@
                         }
                       },
                       "roundIds": {
-                        "minItems": 4,
+                        "minItems": 3,
                         "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "poolIds": {
+                        "minItems": 3,
+                        "maxItems": 3,
                         "type": "array",
                         "items": {
                           "type": "string",
@@ -29806,8 +29816,18 @@
                             }
                           },
                           "roundIds": {
-                            "minItems": 4,
+                            "minItems": 3,
                             "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "poolIds": {
+                            "minItems": 3,
+                            "maxItems": 3,
                             "type": "array",
                             "items": {
                               "type": "string",
@@ -31021,6 +31041,11 @@
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 9007199254740991
+                              },
+                              "mappoolId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
                               "roundId": {
                                 "type": "string",

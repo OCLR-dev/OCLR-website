@@ -122,6 +122,25 @@ const data: FixtureWorkspace = {
   teams: [],
   pools: [],
 };
+const playoff = params.has("playoff");
+if (playoff) {
+  data.fixtures = [];
+  data.rounds = ["SF", "F", "GF"].map((name, i) => ({
+    stage: "knockout",
+    round: {
+      ...rounds[0].round,
+      editionSlug: "s11",
+      name,
+      id: id(500 + i),
+      position: i + 1,
+    },
+  }));
+  data.pools = data.rounds.map(({ round }, i) => ({
+    id: id(600 + i),
+    name: round.name + " pool",
+    roundId: round.id,
+  }));
+}
 function Workspace() {
   const [workspace, setWorkspace] = useState(data);
   const router = {
@@ -148,7 +167,10 @@ function Workspace() {
       <SearchParamsContext.Provider value={params}>
         <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
           <main className="container themed-site private-site">
-            <FixtureManager slug="synthetic" data={workspace} />
+            <FixtureManager
+              slug={playoff ? "s11" : "synthetic"}
+              data={workspace}
+            />
           </main>
         </NextIntlClientProvider>
       </SearchParamsContext.Provider>

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   fixtures,
+  mappools,
   resultAuditEvents,
   tournamentRounds,
   tournamentStages,
@@ -27,6 +28,7 @@ import {
   type GroupSeed,
   type KnockoutMatch,
 } from "./knockout-model";
+import { playoffFormat, playoffMatches } from "./playoff-format";
 import { publicCompetition } from "./public-competition";
 import { readTournament } from "./tournament-reads";
 
@@ -137,7 +139,22 @@ async function plan(
       400,
       "Pair each group once. Each group needs at least three teams.",
     );
-  if (input.roundIds.length !== knockoutWaveCount(input.pairs.length))
+  const format = playoffFormat(slug);
+  if (format) {
+    if (
+      groups.size !== format.groups ||
+      input.roundIds.length !== format.pools.length ||
+      !input.poolIds ||
+      new Set(input.roundIds).size !== format.pools.length
+    )
+      throw new HttpError(
+        400,
+        "Choose four published groups and three distinct knockout rounds with their pools.",
+      );
+  } else if (
+    input.poolIds ||
+    input.roundIds.length !== knockoutWaveCount(input.pairs.length)
+  )
     throw new HttpError(400, "Choose a round for each knockout wave.");
 
   const rounds = await tx
@@ -170,6 +187,24 @@ async function plan(
       400,
       "Choose knockout rounds in order from the same stage.",
     );
+  if (format) {
+    const pools = await tx
+      .select({ id: mappools.id, roundId: mappools.roundId })
+      .from(mappools)
+      .where(eq(mappools.editionSlug, slug));
+    if (
+      chosen.some(
+        (r, i) =>
+          !pools.some(
+            (pool) => pool.id === input.poolIds![i] && pool.roundId === r!.id,
+          ),
+      )
+    )
+      throw new HttpError(
+        400,
+        "Choose a mappool from this fixture's edition and round.",
+      );
+  }
   const targets = new Set(
     rounds
       .filter(({ round }) => round.stageId === first.stageId)
@@ -194,14 +229,27 @@ async function plan(
               ? (ranks.get(value.groupKey)?.get(value.rank) ?? null)
               : null,
         };
-  const matches = knockoutMatches(
-    stage.id,
-    input.pairs.map(([a, b]) => [groups.get(a)!, groups.get(b)!]),
-  ).map((m) => {
-    const roundId = input.roundIds[m.wave];
+  const draw = input.pairs.map(
+    ([a, b]) => [groups.get(a)!, groups.get(b)!] as const,
+  );
+  const graph = format
+    ? playoffMatches(format, stage.id, draw)
+    : knockoutMatches(stage.id, draw);
+  const matches = graph.map((m) => {
+    const pool = format?.games.find((game) => game.label === m.label)?.pool;
+    const roundId = input.roundIds[pool ?? m.wave];
+    const assignment =
+      pool === undefined ? {} : { mappoolId: input.poolIds![pool] };
     const position = (positions.get(roundId) ?? 0) + 1;
     positions.set(roundId, position);
-    return { ...m, roundId, position, home: slot(m.home), away: slot(m.away) };
+    return {
+      ...m,
+      ...assignment,
+      roundId,
+      position,
+      home: slot(m.home),
+      away: slot(m.away),
+    };
   });
   const fingerprint = createHash("sha256")
     .update(JSON.stringify({ slug, stage: stage.version, chosen, matches }))
@@ -257,6 +305,7 @@ export async function createKnockout(
           editionSlug: slug,
           label: match.label,
           roundId: match.roundId,
+          mappoolId: match.mappoolId ?? null,
           position: match.position,
           timeZone: edition.edition.timeZone,
           homeTeamId: "teamId" in home ? home.teamId : null,

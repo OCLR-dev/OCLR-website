@@ -1,3 +1,4 @@
+import { playoffFormat } from "@/lib/playoff-format";
 import { exhibitionNotice } from "@/lib/competition-stage";
 import { historicalPage } from "@/components/historical-archive";
 import { MatchDetailsView } from "@/components/match-details";
@@ -40,6 +41,10 @@ async function Issue271Page({
         (await publicMappoolPageReferences(slug)).referenceFor(f.pool.id),
       )
     : null;
+  const playoff =
+    f.stage === "knockout"
+      ? playoffFormat(slug)?.games.find((game) => game.label === f.label)
+      : undefined;
   const result = f.result;
   const nextStart = nextFixtureStart([f]);
   const standoutDetails =
@@ -90,10 +95,7 @@ async function Issue271Page({
             </a>
           )}
           {f.pool && poolHref && (
-            <Link
-              className="button secondary"
-              href={poolHref}
-            >
+            <Link className="button secondary" href={poolHref}>
               {tr("Mappool: {name}", { name: f.pool.name })}
             </Link>
           )}
@@ -122,6 +124,12 @@ async function Issue271Page({
             </>
           )}
           <h1>{f.label}</h1>
+          {playoff && (
+            <span>
+              {" "}
+              · {f.roundName} · {playoff.round}
+            </span>
+          )}
           {" · "}
           <span>
             {f.status === "cancelled" ? (

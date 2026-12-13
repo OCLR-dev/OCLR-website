@@ -12,12 +12,15 @@ import {
   users,
 } from "../../src/db/schema";
 // Isolated test fixture only; never imported by application code.
-export async function seedPublicDirectory(base: number) {
+export async function seedPublicDirectory(base: number, slug = edition.slug) {
   const url = process.env.TEST_DATABASE_URL;
   assertTestDatabase(url);
   process.env.DATABASE_URL = url;
   await seedEditions(
-    [edition, { ...edition, slug: "private-test-cup", published: false }],
+    [
+      { ...edition, slug },
+      { ...edition, slug: "private-test-cup", published: false },
+    ],
     false,
   );
   const ids = [base, base + 1, base + 2, base + 3];
@@ -36,14 +39,14 @@ export async function seedPublicDirectory(base: number) {
     );
   await db()
     .insert(editionState)
-    .values([{ slug: "test-cup" }, { slug: "private-test-cup" }])
+    .values([{ slug }, { slug: "private-test-cup" }])
     .onConflictDoNothing();
   await db()
     .insert(registrations)
     .values(
       ids.map((userId) => ({
         userId,
-        editionSlug: "test-cup",
+        editionSlug: slug,
         status:
           userId === base + 2 ? ("pending" as const) : ("accepted" as const),
         rulesVersion: "test-v1",
@@ -55,13 +58,13 @@ export async function seedPublicDirectory(base: number) {
     .insert(captains)
     .values([
       {
-        editionSlug: "test-cup",
+        editionSlug: slug,
         userId: base,
         position: base,
         published: true,
       },
       {
-        editionSlug: "test-cup",
+        editionSlug: slug,
         userId: base + 3,
         position: base + 1,
         published: false,
@@ -70,7 +73,7 @@ export async function seedPublicDirectory(base: number) {
   const [team] = await db()
     .insert(teams)
     .values({
-      editionSlug: "test-cup",
+      editionSlug: slug,
       captainId: base,
       name: `Synthetic Directory Team ${base}`,
       identityPublished: true,
@@ -82,13 +85,13 @@ export async function seedPublicDirectory(base: number) {
     .insert(memberships)
     .values([
       {
-        editionSlug: "test-cup",
+        editionSlug: slug,
         teamId: team.id,
         userId: base,
         origin: "captain",
       },
       {
-        editionSlug: "test-cup",
+        editionSlug: slug,
         teamId: team.id,
         userId: base + 1,
         origin: "draft",
@@ -100,7 +103,7 @@ export async function seedPublicDirectory(base: number) {
     .where(
       and(
         eq(registrations.userId, base + 2),
-        eq(registrations.editionSlug, "test-cup"),
+        eq(registrations.editionSlug, slug),
       ),
     );
   return {

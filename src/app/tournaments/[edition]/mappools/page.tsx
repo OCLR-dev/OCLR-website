@@ -1,3 +1,5 @@
+import { playoffFormat } from "@/lib/playoff-format";
+import { publicCompetition } from "@/lib/public-competition";
 import { historicalPage } from "@/components/historical-archive";
 import { PublicMappools } from "@/components/public-mappools";
 import { EmptyState, PageHeading } from "@/components/ui";
@@ -48,15 +50,27 @@ async function Issue271Page({
   );
   if (archivePage) return archivePage;
   const localReviews = !remoteMode();
-  const [pools, replays, viewer, reviewSummaries] = await Promise.all([
-    publicMappools(edition),
-    publicMappoolReplays(edition),
-    localReviews ? currentUser() : null,
-    publicMappoolReviewSummaries(edition),
-  ]);
+  const format = playoffFormat(edition);
+  const [pools, replays, viewer, reviewSummaries, competition] =
+    await Promise.all([
+      publicMappools(edition),
+      publicMappoolReplays(edition),
+      localReviews ? currentUser() : null,
+      publicMappoolReviewSummaries(edition),
+      format ? publicCompetition(edition) : null,
+    ]);
+  const playoffPools: Record<string, string> = {};
+  if (format) {
+    for (const match of competition?.fixtures ?? []) {
+      if (match.stage !== "knockout" || !match.pool) continue;
+      const game = format.games.find((g) => g.label === match.label);
+      if (game) playoffPools[match.pool.id] = format.pools[game.pool];
+    }
+  }
   return pools.length ? (
     <PublicMappools
       pools={pools}
+      playoffPools={playoffPools}
       initialPoolId={poolId}
       initialBid={bid}
       initialSlot={slot}

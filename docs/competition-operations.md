@@ -48,8 +48,9 @@ The rounds, group matches and audit history are retained. Once the stage is
 empty, you can generate a new draw.
 
 In **Fixtures & results → Bracket**, open **Automatic knockout allocation**.
-Choose how to pair the published groups and map each wave to an existing
-knockout round. With four groups, **Randomize group pairings** draws one of
+Choose how to pair the published groups. For S11, use the three stages below.
+For other editions, map each wave to an existing knockout round.
+With four groups, **Randomize group pairings** draws one of
 the three possible pairings and fills the selector for the next preview.
 Each pair starts with first place versus first place in the
 winners bracket and second place versus the other group's third place in the
@@ -65,6 +66,60 @@ seeds in one audited operation. The usual review and publication flow applies
 to advancing teams from knockout match results. The current public schedule
 uses the same winners, losers and grand-final layout as historical seasons for
 complete linked brackets.
+
+### S11 playoffs
+
+The [S11 draw](../src/lib/s11-playoffs.ts) binds each match to its bracket,
+round, two entrants or sources, pool stage and suggested weekend. The four
+group winners enter the upper bracket. Second and third place enter the lower
+bracket. For a draw pairing A with B and C with D, the reference seeds within
+each rank follow A, C, D, B. This preserves the organizer's group pairings
+and the existing published-rank and tie checks. No team receives a bye.
+
+| Shared pool | Matches | Suggested Saturday | Suggested Sunday |
+| --- | --- | --- | --- |
+| Semi-finals | LR1 | Week 1 · L1, L2 | Week 1 · L3, L4 |
+| Semi-finals | WR1, LR2 | Week 2 · W1, W2 | Week 2 · L5, L6 |
+| Finals | WF, LR3, LR4 | Week 3 · W3, L7, L8 | Week 3 · L9 |
+| Grand Finals | LF, GF | Week 4 · L10 | Week 4 · GF |
+
+1. Before rollout, review any saved S11 fixtures, published rules and pool
+   assignments. The release requires no migration or regeneration. A nonempty
+   target rejects allocation with HTTP 409. Review any incompatible records
+   individually with the organizer. The public draw uses only the 14 configured
+   match identifiers. Staff can inspect older records in fixture management.
+2. Publish four groups of at least three teams. Under the knockout stage,
+   configure three ordered competition rounds with their existing scoring,
+   map count and pick/ban settings. Select one pool belonging to each round.
+   Both `preview_knockout` and `create_knockout` take aligned `roundIds` and
+   `poolIds` in the order Semi-finals, Finals, Grand Finals. Check the preview
+   and confirm. The transaction rechecks the fingerprint and creates 14
+   unpublished fixtures with 8, 4 and 2 references to the three existing pools.
+3. Assign times and publish through the usual controls. Each match keeps its
+   pool when moved. Both fixture edits and approved reschedules check the
+   order of dated dependencies across undated intermediate matches.
+   A match with source slots needs confirmed teams from published results
+   before play. The weekends above are suggestions.
+4. Review and publish results as usual. Publication fills empty downstream
+   slots and records the changes. Manually filled slots and matches with
+   results require staff review if the source changes. W1, W2 and W3 losers
+   enter L7, L8 and L10 respectively. L1–L4 losers share 9–12, L5–L6 losers
+   share 7–8 and L7–L8 losers share 5–6. L9 and L10 losers finish fourth
+   and third. W3 and L10 winners meet once in GF. Either winner is champion
+   and the loser is runner-up. Publishing the decisive result validates the
+   full draw, records completion in the edition revision and audit log, and
+   closes registration in the same transaction. Pick'em settles on that
+   published match. A draft submission cannot award a title.
+
+The public competition projection drives the bracket, schedule, results,
+statistics and final standings. The overview includes a localized format
+guide alongside organizer-authored rules. Check the saved rules for outdated
+wording before publication. The Developer read contract and access checks
+are unchanged. Referee and streaming reads use the fixture's stored pool ID.
+Existing OCLR Stream Overlay and OBS consumers can use that ID and the
+published pool snapshot. For osu!Tourney, check the assigned fixture and
+its selected pool when preparing the lobby. No external client update or
+additional match after GF is required.
 
 Schedule stage buttons use covers from published pools for that stage. Historical
 buttons prefer recorded match-to-pool links and use recognized pool names when

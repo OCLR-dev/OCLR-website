@@ -1,3 +1,4 @@
+import { inPlayoffDraw, playoffFormat } from "./playoff-format";
 import { db } from "@/db";
 import {
   captains,
@@ -268,7 +269,11 @@ async function databasePublicCompetition(
       if (cache.has(id)) return cache.get(id)!;
       if (visiting.has(id)) return null;
       const row = rows.find((r) => r.fixture.id === id);
-      if (!row) return null;
+      if (
+        !row ||
+        (row.stage === "knockout" && !inPlayoffDraw(slug, row.fixture.label))
+      )
+        return null;
       visiting.add(id);
       const f = row.fixture;
       const sides = openExhibitionSides(f, row.stage);
@@ -431,6 +436,8 @@ async function databasePublicCompetition(
       const streamerUrl = streamer
         ? publicStreamerChannel(slug, streamer.osuId)
         : undefined;
+      const pendingPlayoff =
+        !confirmed && row.stage === "knockout" && !!playoffFormat(slug);
       const projected: PublicFixture = {
         pool:
           row.publicPoolId && row.publicPoolName
@@ -451,7 +458,10 @@ async function databasePublicCompetition(
         scheduledAt,
         timeZone: f.timeZone,
         status: fixtureStatusAt(
-          { status: f.status, scheduledAt },
+          {
+            status: f.status,
+            scheduledAt: pendingPlayoff ? null : scheduledAt,
+          },
           now,
           row.hasApprovedResult,
         ),
@@ -538,10 +548,15 @@ export async function publicCompetition(
     const now = Date.now();
     return {
       ...data,
-      fixtures: data.fixtures.map((f) => ({
-        ...f,
-        status: fixtureStatusAt(f, now, Boolean(f.result)),
-      })),
+      fixtures: data.fixtures
+        .filter((f) => f.stage !== "knockout" || inPlayoffDraw(slug, f.label))
+        .map((f) => ({
+          ...f,
+          status:
+            playoffFormat(slug) && !f.confirmed && f.stage === "knockout"
+              ? f.status
+              : fixtureStatusAt(f, now, Boolean(f.result)),
+        })),
     };
   }
   return databasePublicCompetition(slug, reader);
@@ -740,8 +755,7 @@ export async function publicMappoolMatchDetails(
         if (game.beatmapId !== null) candidate.add(game.beatmapId);
     if (!candidate.size) return false;
     let shared = 0;
-    for (const beatmapId of candidate)
-      if (beatmapIds.has(beatmapId)) shared++;
+    for (const beatmapId of candidate) if (beatmapIds.has(beatmapId)) shared++;
     return shared * 2 >= Math.min(candidate.size, beatmapIds.size);
   };
   if (!remoteMode()) {

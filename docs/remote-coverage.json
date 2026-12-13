@@ -2599,10 +2599,11 @@
       "file": "src/app/tournaments/[edition]/bracket/page.tsx",
       "kind": "page",
       "authority": "saved-read",
-      "operations": ["publicBracket", "publicEnrollment"],
+      "operations": ["publicBracket", "publicCompetition", "publicEnrollment"],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
+        "src/lib/public-competition.ts#publicCompetition",
         "src/lib/frontend-read-models.ts#publicEnrollment",
         "src/lib/brackets.ts#publicBracket"
       ],
@@ -2737,10 +2738,16 @@
       "file": "src/app/tournaments/[edition]/mappools/page.tsx",
       "kind": "page",
       "authority": "saved-read",
-      "operations": ["getApiIdentity", "publicEnrollment", "publicMappools"],
+      "operations": [
+        "getApiIdentity",
+        "publicCompetition",
+        "publicEnrollment",
+        "publicMappools"
+      ],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
+        "src/lib/public-competition.ts#publicCompetition",
         "src/lib/frontend-read-models.ts#publicEnrollment",
         "src/lib/public-read-models.ts / frontend-data.ts (getApiIdentity)",
         "src/lib/mappool-reads.ts#publicMappools"

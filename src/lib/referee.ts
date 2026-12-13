@@ -1,3 +1,4 @@
+import { requirePlayoffSources } from "./playoff-operations";
 import { db } from "@/db";
 import {
   editionState,
@@ -101,7 +102,7 @@ export async function refereeCommand(
       .from(editionState)
       .where(eq(editionState.slug, slug))
       .for("update");
-    await tx
+    const [lockedFixture] = await tx
       .select()
       .from(fixtures)
       .where(and(eq(fixtures.id, fixtureId), eq(fixtures.editionSlug, slug)))
@@ -135,6 +136,12 @@ export async function refereeCommand(
         workspace,
       };
     }
+    if (
+      lockedFixture &&
+      command.action !== "void_last" &&
+      command.action !== "restore_last"
+    )
+      await requirePlayoffSources(tx, slug, lockedFixture);
     if (!workspace.canRecord)
       throw new HttpError(409, "This fixture cannot record referee activity.");
     const revision = workspace.session?.revision ?? 0;

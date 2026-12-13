@@ -325,6 +325,7 @@ export async function projectTeamLeaderboard(
         placements: liveTeamPlacements(
           competition?.fixtures ?? [],
           teams.map((team) => team.id),
+          slug,
         ),
       });
     }

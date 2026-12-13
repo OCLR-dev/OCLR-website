@@ -116,3 +116,39 @@ test("bracket deletion requires a closed selection and explicit confirmation", a
     },
   ]);
 });
+
+test("the playoff preview sends one existing pool per stage and no dates", async ({
+  page,
+}) => {
+  await page.route("**/api/admin/tournaments/s11/matches", (route) =>
+    route.fulfill({ json: { fingerprint: "b".repeat(64), matches: [] } }),
+  );
+  await page.goto("/fixture-manager?view=bracket&groups=4&playoff");
+  await page
+    .getByText("Automatic knockout allocation", { exact: true })
+    .click();
+  await page.getByText("Suggested schedule", { exact: true }).click();
+  await expect(page.getByText("Week 4", { exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /Mappool ·/ })).toHaveCount(
+    3,
+  );
+  const request = page.waitForRequest(
+    (req) => req.url().endsWith("/s11/matches") && req.method() === "POST",
+  );
+  await page.getByRole("button", { name: "Preview knockout fixtures" }).click();
+  const fields = (await request).postDataJSON();
+  expect(fields.roundIds).toEqual(
+    [500, 501, 502].map((n) => `00000000-0000-4000-8000-000000000${n}`),
+  );
+  expect(fields.poolIds).toEqual(
+    [600, 601, 602].map((n) => `00000000-0000-4000-8000-000000000${n}`),
+  );
+  expect(fields).not.toHaveProperty("scheduledAt");
+  await page
+    .getByRole("combobox", { name: /Mappool ·/ })
+    .first()
+    .selectOption("");
+  await expect(
+    page.getByRole("button", { name: "Preview knockout fixtures" }),
+  ).toBeDisabled();
+});

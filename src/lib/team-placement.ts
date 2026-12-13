@@ -1,3 +1,4 @@
+import { playoffFormat, playoffStandings } from "./playoff-format";
 import { archiveTeamPlacement } from "./archive-placement";
 import {
   archiveWinner,
@@ -69,6 +70,8 @@ export function archiveTeamPlacements(
 }
 
 type LiveFixture = {
+  id?: string;
+  label?: string;
   stage: string;
   roundName: string;
   roundId: string;
@@ -86,7 +89,19 @@ type LiveFixture = {
 export function liveTeamPlacements(
   fixtures: readonly LiveFixture[],
   teamIds: readonly string[],
+  slug?: string,
 ): Map<string, string> {
+  if (slug && playoffFormat(slug)) {
+    const matches = fixtures.filter(
+      (f): f is LiveFixture & { id: string; label: string } => !!f.id && !!f.label,
+    );
+    return new Map(
+      playoffStandings(slug, matches).map((p) => [
+        p.teamId,
+        placementLabel(p.start, p.end),
+      ]),
+    );
+  }
   const series: SeriesResult[] = fixtures.flatMap((fixture) => {
     const result = fixture.result;
     if (!result || fixture.stage === "exhibition" || fixture.status === "cancelled")

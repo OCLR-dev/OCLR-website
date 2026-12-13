@@ -24,6 +24,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LoadingRegion } from "./loading-region";
 import { WorkspaceTabs } from "./workspace-tabs";
 import { BracketView } from "./bracket-view";
+import { playoffFormat } from "@/lib/playoff-format";
 import { KnockoutScheduler } from "./knockout-scheduler";
 import {
   chronologicalFixtures,
@@ -117,6 +118,19 @@ export function FixtureForm({
   const round = data.rounds.find((r) => r.round.id === roundId);
   const exhibition = round?.stage === "exhibition";
   const knockout = round?.stage === "knockout";
+  const playoffGame =
+    fixture &&
+    knockout &&
+    playoffFormat(slug)?.games.find((game) => game.label === fixture.label);
+  const sharedPool =
+    !!playoffGame &&
+    !!fixture?.mappoolId &&
+    data.fixtures.some(
+      (f) =>
+        f.id !== fixture.id &&
+        f.roundId === roundId &&
+        f.mappoolId === fixture.mappoolId,
+    );
   // Keep legacy official-team result history intact when only editing its schedule.
   const legacyExhibition =
     exhibition &&
@@ -272,6 +286,7 @@ export function FixtureForm({
                     <span>{tr("Fixture label")}</span>
                     <input
                       value={label}
+                      readOnly={!!playoffGame}
                       maxLength={100}
                       onChange={(e) => setLabel(e.target.value)}
                     />
@@ -280,6 +295,7 @@ export function FixtureForm({
                     <span>{tr("Competition round")}</span>
                     <select
                       value={roundId}
+                      disabled={sharedPool}
                       onChange={(e) => {
                         setRound(e.target.value);
                         setPool("");
@@ -487,6 +503,7 @@ export function FixtureForm({
                     <span>{tr("Associated mappool")}</span>
                     <select
                       value={mappoolId}
+                      disabled={sharedPool}
                       onChange={(e) => setPool(e.target.value)}
                     >
                       <option value="">{tr("No pool associated")}</option>

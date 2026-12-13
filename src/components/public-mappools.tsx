@@ -1,4 +1,5 @@
 "use client";
+import { playoffFormat } from "@/lib/playoff-format";
 
 import Link from "next/link";
 import { useId, useMemo } from "react";
@@ -51,6 +52,7 @@ function poolStageArtwork(pool: Pool) {
 /** Only published snapshots cross this boundary; changing a tab is a local read. */
 export function PublicMappools({
   pools: published,
+  playoffPools = {},
   initialPoolId,
   initialBid,
   initialSlot,
@@ -61,6 +63,7 @@ export function PublicMappools({
   reviewSummaries,
 }: {
   pools: Pool[];
+  playoffPools?: Record<string, string>;
   initialPoolId?: string;
   initialBid?: string;
   initialSlot?: string;
@@ -72,8 +75,15 @@ export function PublicMappools({
 }) {
   const tr = useAppTranslations();
   const id = useId();
+  const mapped = new Set(Object.values(playoffPools));
+  const complete = playoffFormat(slug)?.pools.every((name) => mapped.has(name));
   const pools = (["group", "knockout", "exhibition"] as const).flatMap(
-    (stage) => published.filter((pool) => pool.stage === stage),
+    (stage) =>
+      published.filter(
+        (pool) =>
+          pool.stage === stage &&
+          (stage !== "knockout" || !complete || !!playoffPools[pool.id]),
+      ),
   );
   const references = publicMappoolReferences(pools);
   const requestedPoolId = initialPoolId
@@ -106,6 +116,8 @@ export function PublicMappools({
     deepLink?.poolId === active.id ? deepLink.entryId : undefined;
   const activeReference = references.referenceFor(active.id);
   const poolLabel = (pool: Pool) => {
+    if (playoffPools[pool.id])
+      return mappoolDisplayName(tr, playoffPools[pool.id]);
     const name = mappoolDisplayName(tr, pool.name, pool.id);
     return pools.filter((other) => other.name === pool.name).length > 1
       ? [

@@ -1,3 +1,4 @@
+import { inPlayoffDraw } from "./playoff-format";
 import type { FixtureWorkspace } from "./fixture-reads";
 import type { BracketDisplay, ResolvedSlot } from "./bracket-model";
 import { progressionColumns } from "./bracket-routing";
@@ -92,7 +93,7 @@ export function fixtureBracket(
       id: round.id,
       label: round.name,
       matches: data.fixtures
-        .filter((f) => f.roundId === round.id)
+        .filter((f) => f.roundId === round.id && inPlayoffDraw(slug, f.label))
         .sort((a, b) => a.position - b.position)
         .map((f) => ({
           id: f.id,
