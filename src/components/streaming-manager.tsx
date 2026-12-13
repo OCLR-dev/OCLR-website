@@ -423,83 +423,106 @@ function BroadcastBookings({
   );
 }
 
-function MatchRecording({ slug, fixture }: { slug: string; fixture: Fixture }) {
+function MatchRecording({
+  slug,
+  fixture,
+  detail = false,
+}: {
+  slug: string;
+  fixture: Fixture;
+  detail?: boolean;
+}) {
   const tr = useAppTranslations();
   const [url, setUrl] = useState(fixture.vodUrl ?? "");
   const normalized = matchVodUrl.safeParse(url);
   const canClear = Boolean(fixture.vodUrl && !url.trim());
   return (
-    <div className={styles.recording}>
-      {fixture.vodUrl && (
-        <a
-          className={styles.recordingLink}
-          href={fixture.vodUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <svg
-            className={styles.recordingIcon}
-            viewBox="0 0 16 16"
-            width="14"
-            height="14"
-            aria-hidden="true"
-          >
-            <path d="M4 3.2v9.6L12.5 8 4 3.2Z" fill="currentColor" />
-          </svg>
-          <span>{tr("Watch match recording")}</span>
-          <span className={styles.recordingExternal} aria-hidden="true">
-            ↗
+    <div className={detail ? styles.detailRecording : styles.recording}>
+      {detail && (
+        <div className={styles.detailRecordingMeta}>
+          <span className={styles.detailRecordingTitle}>
+            {tr("Match recording")}
           </span>
-        </a>
+          <span className="small muted">
+            {fixture.vodUrl ? fixture.vodUrl : tr("No recording link added")}
+          </span>
+        </div>
       )}
-      <StreamingMutation
-        className={`secondary ${styles.compactBtn} ${styles.ghostBtn}`}
-        label={
-          fixture.vodUrl
-            ? tr("Edit match recording")
-            : tr("Add match recording")
-        }
-        title={
-          fixture.vodUrl
-            ? tr("Edit match recording")
-            : tr("Add match recording")
-        }
-        confirmLabel={tr("Save")}
-        description={fixture.label}
-        onOpen={() => setUrl(fixture.vodUrl ?? "")}
-        url={`/api/admin/tournaments/${slug}/streaming/${fixture.id}`}
-        payload={{
-          action: "set_vod",
-          vodUrl: normalized.success ? normalized.data : null,
-          expectedRevision: fixture.streamRevision,
-          expectedFixtureVersion: fixture.version,
-          confirmed: true,
-        }}
-        canConfirm={
-          canClear || (normalized.success && normalized.data !== fixture.vodUrl)
-        }
-      >
-        <label className="field">
-          <span>{tr("Recording URL")}</span>
-          <input
-            type="url"
-            value={url}
-            maxLength={2048}
-            placeholder="https://"
-            onChange={(event) => setUrl(event.target.value)}
-          />
-        </label>
-        {url.trim() && !normalized.success && (
-          <p className="small muted">
-            {tr("Enter a valid HTTPS recording URL.")}
-          </p>
+      <div className={styles.recordingActions}>
+        {fixture.vodUrl && (
+          <a
+            className={styles.recordingLink}
+            href={fixture.vodUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <svg
+              className={styles.recordingIcon}
+              viewBox="0 0 16 16"
+              width="14"
+              height="14"
+              aria-hidden="true"
+            >
+              <path d="M4 3.2v9.6L12.5 8 4 3.2Z" fill="currentColor" />
+            </svg>
+            <span>{tr("Watch match recording")}</span>
+            <span className={styles.recordingExternal} aria-hidden="true">
+              ↗
+            </span>
+          </a>
         )}
-        {canClear && (
-          <p className="small muted">
-            {tr("Saving will remove the recording link.")}
-          </p>
+        {fixture.canEditVod && (
+          <StreamingMutation
+            className={`secondary ${styles.compactBtn} ${detail ? "" : styles.ghostBtn}`}
+            label={
+              fixture.vodUrl
+                ? tr("Edit match recording")
+                : tr("Add match recording")
+            }
+            title={
+              fixture.vodUrl
+                ? tr("Edit match recording")
+                : tr("Add match recording")
+            }
+            confirmLabel={tr("Save")}
+            description={fixture.label}
+            onOpen={() => setUrl(fixture.vodUrl ?? "")}
+            url={`/api/admin/tournaments/${slug}/streaming/${fixture.id}`}
+            payload={{
+              action: "set_vod",
+              vodUrl: normalized.success ? normalized.data : null,
+              expectedRevision: fixture.streamRevision,
+              expectedFixtureVersion: fixture.version,
+              confirmed: true,
+            }}
+            canConfirm={
+              canClear ||
+              (normalized.success && normalized.data !== fixture.vodUrl)
+            }
+          >
+            <label className="field">
+              <span>{tr("Recording URL")}</span>
+              <input
+                type="url"
+                value={url}
+                maxLength={2048}
+                placeholder="https://"
+                onChange={(event) => setUrl(event.target.value)}
+              />
+            </label>
+            {url.trim() && !normalized.success && (
+              <p className="small muted">
+                {tr("Enter a valid HTTPS recording URL.")}
+              </p>
+            )}
+            {canClear && (
+              <p className="small muted">
+                {tr("Saving will remove the recording link.")}
+              </p>
+            )}
+          </StreamingMutation>
         )}
-      </StreamingMutation>
+      </div>
     </div>
   );
 }
@@ -542,6 +565,35 @@ function StreamingTask({
       : !f.assignment && f.status === "scheduled"
         ? "missing"
         : "scheduled";
+
+  if (detail) {
+    return (
+      <article
+        className={`panel ${styles.task}`}
+        data-detail="true"
+        data-tone={cardTone}
+        aria-label={f.label}
+      >
+        <div className={styles.bookings}>
+          <BroadcastBookings
+            key={f.assignment?.userId ?? "unassigned"}
+            slug={slug}
+            fixture={f}
+            data={data}
+          />
+          <BroadcastBookings slug={slug} fixture={f} data={data} commentary />
+        </div>
+        {(f.canEditVod || f.vodUrl) && (
+          <MatchRecording
+            key={`${f.streamRevision}:${f.version}`}
+            slug={slug}
+            fixture={f}
+            detail
+          />
+        )}
+      </article>
+    );
+  }
 
   return (
     <article
@@ -720,11 +772,7 @@ export function StreamingManager({
       className={`form-stack ${styles.workspace}`}
       aria-label={tr("Streaming tasks")}
     >
-      {detail ? (
-        <Link href={`/admin/tournaments/${slug}/streaming?view=mine`}>
-          {tr("My broadcast tasks")}
-        </Link>
-      ) : (
+      {!detail && (
         <div className={controls.filterCard}>
           <form className={styles.filters} method="get">
             <div className={styles.filterFields}>

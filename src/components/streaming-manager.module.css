@@ -290,6 +290,50 @@
   color: var(--site-muted);
 }
 
+.workspace .task[data-detail="true"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.95rem 1rem;
+  border-inline-start-width: 1px;
+  border-inline-start-color: var(--site-border);
+}
+
+.detailRecording {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+}
+
+.detailRecordingMeta {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.detailRecordingMeta span {
+  overflow-wrap: anywhere;
+}
+
+.detailRecordingTitle {
+  font-size: var(--text-label);
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.recordingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+}
+
 /* Inline recording strip */
 .recording {
   display: flex;

@@ -8,6 +8,7 @@ import {
   MatchReviewPanel,
   resolveMatchReviewTabFromHash,
 } from "../../src/components/match-review";
+import { StreamingManager } from "../../src/components/streaming-manager";
 import { RemoteReadOnlyContext } from "../../src/components/staff-read-only";
 import { previewMatch } from "../../src/lib/match-scoring";
 import type { MatchSource } from "../../src/lib/match-model";
@@ -273,6 +274,13 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     );
 
     expect(html).toContain('data-decision="included"');
+    expect(html).toContain(
+      "1 included games still need mod and rule confirmation",
+    );
+    expect(html).toContain("Confirm all compliant (1)");
+    expect(html).not.toContain("confirm mod and rule compliance.");
+    expect(html).not.toContain("Official teams and scoring rules");
+    expect(html).not.toContain("Back to overview");
     expect(html).not.toMatch(/<input[^>]*type="checkbox"[^>]*checked/);
     expect(html).toMatch(
       /<button[^>]*disabled=""[^>]*>Submit proposed result<\/button>/,
@@ -570,5 +578,85 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     expect(html).toContain('data-side="home" data-winner="true"');
     expect(html).toContain('data-side="away" data-loser="true"');
     expect(html).toContain('id="fixture-heading"');
+  });
+
+  it("gates Tab 2 behind the Re-review summary card when a review record already exists and removes Back to overview and rosters drawer", () => {
+    const data = publishedReview();
+    const html = renderOverview(data);
+    expect(html).not.toContain("Back to overview");
+    expect(html).not.toContain("Official teams and scoring rules");
+    expect(html).toContain('id="rereview-gate-heading"');
+    expect(html).toContain("Existing review record");
+    expect(html).toMatch(/<button[^>]*>Re-review<\/button>/);
+    expect(html).not.toContain("Submit proposed result");
+
+    const readOnlyHtml = renderOverview(data, true);
+    expect(readOnlyHtml).toContain("Existing review record");
+    expect(readOnlyHtml).not.toMatch(/<button[^>]*>Re-review<\/button>/);
+  });
+
+  it("renders StreamingManager detail mode without My broadcast tasks or duplicated match pairing header", () => {
+    const fixture = {
+      id: "11111111-1111-4111-8111-111111111111",
+      roundId: "44444444-4444-4444-8444-444444444444",
+      roundName: "Group Stage",
+      roundPosition: 1,
+      label: "D · 8",
+      home: { id: homeId, name: "Red Team", source: null, outcome: null },
+      away: { id: awayId, name: "Blue Team", source: null, outcome: null },
+      scheduledAt: "2026-12-12T12:00:00Z",
+      timeZone: "Asia/Taipei",
+      status: "ended" as const,
+      completed: true,
+      version: 1,
+      streamRevision: 2,
+      assignment: {
+        userId: 11204891,
+        username: "Lapis",
+        source: "self" as const,
+        assignedBy: 11204891,
+        assignedByName: "Lapis",
+        assignedAt: "2026-12-11T10:40:00Z",
+        needsConfirmation: false,
+        eligible: true,
+        conflicts: [],
+      },
+      commentators: [],
+      conflicts: [],
+      sameStartBookings: [],
+      vodUrl: "https://example.com/vod/123",
+      canEditVod: true,
+    };
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <StreamingManager
+          slug="s11"
+          detail
+          data={{
+            actorId: 11204891,
+            canSelect: true,
+            canSelectCommentary: true,
+            canManage: true,
+            operational: true,
+            candidates: [],
+            commentaryCandidates: [],
+            filters: { date: "", round: "", view: "all" },
+            rounds: [],
+            fixtures: [fixture],
+            history: [],
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).not.toContain("My broadcast tasks");
+    expect(html).not.toContain("streaming-pairing");
+    expect(html).toContain('aria-label="D · 8"');
+    expect(html).toContain('data-detail="true"');
+    expect(html).toContain("Streamer");
+    expect(html).toContain("Commentators");
+    expect(html).toContain("Match recording");
+    expect(html).toContain("Watch match recording");
+    expect(html).toContain("Streaming task history");
   });
 });
