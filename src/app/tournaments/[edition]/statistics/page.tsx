@@ -235,7 +235,7 @@ async function Issue271Page({
         edition={slug}
         scores={preview ?? []}
         archive={Boolean(edition.archive)}
-        banPickStages={["group", "knockout"]}
+        stages={["group", "knockout"]}
       />
     );
   let scores: EventScore[] = preview ?? [];
@@ -275,6 +275,7 @@ async function Issue271Page({
       scoreMultiplier: p.scoreMultiplier,
       accuracy: p.accuracy,
       combo: p.combo,
+      ...(p.hits ? { hits: p.hits } : {}),
       mods: p.mods.join(" "),
       mp: p.offline ? null : p.mpId,
       ...(p.offline ? { offline: true } : {}),
@@ -386,7 +387,7 @@ async function Issue271Page({
     ...(rounds?.map((scope) => scope.stage) ?? []),
     ...banPickPools.map((pool) => pool.stage),
   ]);
-  const banPickStages = stagePriority.filter(
+  const statisticsStages = stagePriority.filter(
     (stage) => stage !== "exhibition" || knownStages.has(stage),
   );
   return (
@@ -408,8 +409,8 @@ async function Issue271Page({
         references.referenceFor(id),
       ])}
       series={series}
-      banPickStages={banPickStages}
-      banPickArtwork={stageArtwork}
+      stages={statisticsStages}
+      stageArtwork={stageArtwork}
       banPickPools={banPickPools}
       banPickStats={banPickStats}
       profiles={profiles}

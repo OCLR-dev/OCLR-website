@@ -21,6 +21,51 @@ const stageLabels: Record<string, string> = {
 };
 
 /**
+ * Round selector shared by the statistics views. It renders the same artwork
+ * cards as the schedule page so every statistics tab uses one round control.
+ */
+export function StatisticsStageSelect({
+  stages,
+  artwork: stageArtwork = {},
+  value,
+  onChange,
+}: {
+  stages: string[];
+  artwork?: Record<string, string[]>;
+  value: string;
+  onChange: (stage: string) => void;
+}) {
+  const tr = useAppTranslations();
+  const artwork = useMemo(
+    () => stages.map((id) => ({ id, artwork: stageArtwork[id] ?? [] })),
+    [stages, stageArtwork],
+  );
+  const frames = useArchivePoolStageFrames(artwork);
+
+  if (!stages.length) return null;
+  return (
+    <section className={competitionStyles.competition} aria-label={tr("Stage")}>
+      <div
+        className={`${stageCards.row} ${competitionStyles.stages}`}
+        role="group"
+        aria-label={tr("Stage")}
+        data-filtered
+      >
+        {stages.map((id) => (
+          <ArchivePoolStage
+            key={id}
+            name={tr(stageLabels[id] ?? id)}
+            frame={frames.get(id)}
+            current={value === id}
+            onSelect={() => onChange(id)}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
  * Stage selector for the Ban & Pick statistics view. It keeps the same
  * rectangular cards as the schedule page; the staged content below is filled
  * in from the page that owns the edition data.
@@ -37,11 +82,6 @@ export function StatisticsBanPick({
   statsByPool?: BanPickStatsByPool;
 }) {
   const tr = useAppTranslations();
-  const artwork = useMemo(
-    () => stages.map((id) => ({ id, artwork: stageArtwork[id] ?? [] })),
-    [stages, stageArtwork],
-  );
-  const frames = useArchivePoolStageFrames(artwork);
   const [phase, setPhase] = useState(stages[0] ?? "");
   const active = stages.includes(phase) ? phase : (stages[0] ?? "");
   const activePools = pools.filter((pool) => pool.stage === active);
@@ -52,22 +92,12 @@ export function StatisticsBanPick({
       className={competitionStyles.competition}
       aria-label={tr("Ban & Pick")}
     >
-      <div
-        className={`${stageCards.row} ${competitionStyles.stages}`}
-        role="group"
-        aria-label={tr("Stage")}
-        data-filtered
-      >
-        {stages.map((id) => (
-          <ArchivePoolStage
-            key={id}
-            name={tr(stageLabels[id] ?? id)}
-            frame={frames.get(id)}
-            current={active === id}
-            onSelect={() => setPhase(id)}
-          />
-        ))}
-      </div>
+      <StatisticsStageSelect
+        stages={stages}
+        artwork={stageArtwork}
+        value={active}
+        onChange={setPhase}
+      />
       {activePools.map((pool) => (
         <section key={pool.id} aria-label={pool.name}>
           <MappoolView

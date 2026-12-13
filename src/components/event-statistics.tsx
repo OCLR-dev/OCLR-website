@@ -11,7 +11,8 @@ import {
   visibleSeriesPlayers,
   type SeasonSeries,
 } from "@/lib/season-series-model";
-import { classifyPlayer } from "@/lib/player-class";
+import { classColor, classifyPlayer } from "@/lib/player-class";
+import { ratingColors } from "@/lib/rating-colors";
 import type { MatchStandout } from "@/lib/match-standouts-model";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
@@ -35,9 +36,11 @@ import {
 } from "./series-standouts";
 import {
   StatisticsBanPick,
+  StatisticsStageSelect,
   type BanPickStatsByPool,
   type BanPickPool,
 } from "./statistics-ban-pick";
+import { StatisticsMapCards } from "./statistics-map-cards";
 import { PlayerRatingsTable } from "./player-ratings-table";
 import cardStyles from "./match-ratings.module.css";
 import styles from "./event-statistics.module.css";
@@ -93,8 +96,8 @@ export function EventStatistics({
   series = null,
   profiles = {},
   roundRatings,
-  banPickStages = [],
-  banPickArtwork = {},
+  stages = [],
+  stageArtwork = {},
   banPickPools = [],
   banPickStats = {},
   edition,
@@ -106,8 +109,8 @@ export function EventStatistics({
   series?: SeasonSeries | null;
   profiles?: Record<number, SeriesProfile>;
   roundRatings?: ReactNode;
-  banPickStages?: string[];
-  banPickArtwork?: Record<string, string[]>;
+  stages?: string[];
+  stageArtwork?: Record<string, string[]>;
   banPickPools?: BanPickPool[];
   banPickStats?: BanPickStatsByPool;
   edition?: string;
@@ -122,8 +125,31 @@ export function EventStatistics({
     [team, setTeam] = useState(""),
     [slot, setSlot] = useState(""),
     [query, setQuery] = useState("");
+  const [scoreStage, setScoreStage] = useState("");
   const showSeries = view === SERIES_VIEW;
   const showBanPick = view === BAN_PICK_VIEW;
+  const showScores = view === 0;
+  const activeScoreStage = stages.includes(scoreStage)
+    ? scoreStage
+    : (stages[0] ?? "");
+  const scorePools = useMemo(
+    () => banPickPools.filter((pool) => pool.stage === activeScoreStage),
+    [banPickPools, activeScoreStage],
+  );
+  const playerAccents = useMemo(() => {
+    if (!showScores || !series) return {};
+    const rated = rateSeasonSeries(series);
+    const total = rated.players.length;
+    const accents: Record<number, string> = {};
+    for (const player of rated.players) {
+      const classification = classifyPlayer(player, total);
+      accents[player.userId] =
+        classification && classification.category !== "UN"
+          ? classColor(classification.category)
+          : ratingColors(player.mra)[0];
+    }
+    return accents;
+  }, [showScores, series]);
   const [selectedSort, setSort] = useState(views[view].sort),
     [selectedDescending, setDescending] = useState(true);
   const seriesOptions = useMemo(() => seasonSeriesOptions(series), [series]);
@@ -181,70 +207,9 @@ export function EventStatistics({
     "Pick coverage": tr("Pick coverage"),
     "Ban coverage": tr("Ban coverage"),
   };
-  if (showBanPick) {
+  if (showBanPick || showScores) {
     columns = [];
     rows = [];
-  } else if (view === 0) {
-    columns = [
-      "Player",
-      "Team",
-      "MC",
-      "Played",
-      "Participation rate",
-      "MVPs",
-      "Average score",
-      "Average accuracy",
-      "Highest score",
-      "Grade",
-      "Map",
-      "Mods",
-      "Match",
-    ];
-    const highestByGame = new Map<string, number>();
-    const gamesByTeam = new Map<string, Set<string>>();
-    // MVPs are compared with the entire game, including teams hidden by the filter.
-    for (const play of eligible) {
-      const game = eventGameKey(play);
-      highestByGame.set(
-        game,
-        Math.max(highestByGame.get(game) ?? -Infinity, play.score),
-      );
-      const games = gamesByTeam.get(play.teamId);
-      if (games) games.add(game);
-      else gamesByTeam.set(play.teamId, new Set([game]));
-    }
-    const playsByPlayer = new Map<number, EventScore[]>();
-    for (const play of plays) {
-      const player = playsByPlayer.get(play.osuId);
-      if (player) player.push(play);
-      else playsByPlayer.set(play.osuId, [play]);
-    }
-    rows = [...playsByPlayer.values()].map((p) => {
-      const best = [...p].sort(
-        (a, b) =>
-          b.score - a.score ||
-          a.osuId - b.osuId ||
-          eventGameKey(a).localeCompare(eventGameKey(b)),
-      )[0];
-      return {
-        _osuId: best.osuId,
-        Player: best.player,
-        Team: best.team,
-        MC: p[0].mc ?? null,
-        Played: p.length,
-        "Participation rate": p.length / gamesByTeam.get(best.teamId)!.size,
-        MVPs: p.filter(
-          (play) => play.score === highestByGame.get(eventGameKey(play)),
-        ).length,
-        "Average score": avg(p, "score"),
-        "Average accuracy": avg(p, "accuracy"),
-        "Highest score": best.score,
-        Grade: best.grade ?? null,
-        Map: best.slot,
-        Mods: best.mods,
-        Match: best.mp,
-      };
-    });
   } else if (view === 1) {
     columns = [
       "Map",
@@ -500,15 +465,16 @@ export function EventStatistics({
     setPreviousView(view);
     setSort(views[view].sort);
     if (showSeries) setDescending(true);
-    for (const { value, set, options } of filters(view)) {
-      if (value && !options.some((option) => option.value === value)) set("");
-    }
+    if (!showScores)
+      for (const { value, set, options } of filters(view)) {
+        if (value && !options.some((option) => option.value === value)) set("");
+      }
   }
   const maxSeriesMra = useMemo(
     () => (ranking ? Math.max(...ranking.players.map((p) => p.mra), 1) : 1),
     [ranking],
   );
-  const viewFilters = filters(view);
+  const viewFilters = showScores ? [] : filters(view);
   const scopeFilters = viewFilters.filter(
     (f) => f.label === "Rounds" || f.label === "Map",
   );
@@ -641,7 +607,7 @@ export function EventStatistics({
         eyebrow={archive ? tr("Historical archive") : undefined}
         title={tr("Statistics")}
       />
-      {coverage && !showSeries && !showBanPick && (
+      {coverage && !showSeries && !showBanPick && !showScores && (
         <StatisticsNotice>
           <p className="muted">
             {view === 1
@@ -699,7 +665,7 @@ export function EventStatistics({
           )}
         </StatisticsNotice>
       )}
-      {coverage && !showSeries && !showBanPick && (
+      {coverage && !showSeries && !showBanPick && !showScores && (
         <section aria-label={tr("Statistics coverage")}>
           <div className="statistics-summary">
             <div>
@@ -723,7 +689,7 @@ export function EventStatistics({
 
       <div className={styles.commandCard}>
         <div
-          className={`event-tabs ${styles.tabsRow}${showBanPick ? ` ${styles.tabsRowOnly}` : ""}`}
+          className={`event-tabs ${styles.tabsRow}${showBanPick || showScores ? ` ${styles.tabsRowOnly}` : ""}`}
         >
           {tabOrder.map((index) => {
             const { id, label } = views[index];
@@ -740,7 +706,7 @@ export function EventStatistics({
           })}
         </div>
 
-        {!showBanPick && (
+        {!showBanPick && !showScores && (
           <div className={`event-tools ${styles.filtersRow}`}>
             <div className={styles.filterGroups}>
               {showSeries ? (
@@ -855,10 +821,27 @@ export function EventStatistics({
         )}
       </div>
 
+      {showScores && (
+        <>
+          <StatisticsStageSelect
+            stages={stages}
+            artwork={stageArtwork}
+            value={activeScoreStage}
+            onChange={setScoreStage}
+          />
+          <StatisticsMapCards
+            pools={scorePools}
+            scores={scores}
+            playerAccents={playerAccents}
+            edition={coverage?.slug ?? edition}
+          />
+        </>
+      )}
+
       {showBanPick && (
         <StatisticsBanPick
-          stages={banPickStages}
-          artwork={banPickArtwork}
+          stages={stages}
+          artwork={stageArtwork}
           pools={banPickPools}
           statsByPool={banPickStats}
         />
@@ -943,7 +926,7 @@ export function EventStatistics({
         </>
       )}
 
-      {showBanPick ? null : showSeries ? (
+      {showBanPick || showScores ? null : showSeries ? (
         <section
           className={styles.seriesSection}
           aria-label={tr(views[view].label)}

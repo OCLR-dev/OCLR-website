@@ -33,6 +33,13 @@ export type RatingScore = {
   unadjustedTotal?: number;
   scoreMultiplier?: number;
   mods?: string[];
+  /** Per-judgement counts when the approved source recorded them. */
+  hits?: {
+    great: number | null;
+    ok: number | null;
+    meh: number | null;
+    miss: number | null;
+  } | null;
   /** Judgement-derived play grade for display; absent when the source has no hit detail. */
   grade?: RatingGrade | null;
 };
