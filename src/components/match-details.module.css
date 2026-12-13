@@ -453,6 +453,10 @@
   padding-block: 1.1rem;
 }
 
+.inferredTotalsLabel {
+  margin: 0;
+}
+
 .notApplicable {
   max-width: none;
   margin: 0;

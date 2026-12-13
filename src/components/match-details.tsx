@@ -60,6 +60,7 @@ function MapResultSummary({
   timeZone,
   exhibition,
   mpRecordOnly,
+  refereeWinnerIndex,
 }: {
   game: MatchDetailGame;
   index: number;
@@ -67,6 +68,7 @@ function MapResultSummary({
   timeZone: string;
   exhibition: boolean;
   mpRecordOnly: boolean;
+  refereeWinnerIndex: number;
 }) {
   const tr = useAppTranslations();
   const number = (value: number | null) =>
@@ -95,13 +97,18 @@ function MapResultSummary({
           });
   const supplementTotals =
     mpRecordOnly && game.scores.some((score) => score.supplemented);
-  const showTotals = game.included || supplementTotals;
-  const totals = supplementTotals ? game.rawTotals : game.effectiveTotals;
+  const showTotals = game.included || supplementTotals || mpRecordOnly;
+  const totals =
+    mpRecordOnly || supplementTotals ? game.rawTotals : game.effectiveTotals;
   const [first, second] = totals;
   const complete = first !== null && second !== null;
   const higherTotalSide =
     complete && first !== second ? (first > second ? 0 : 1) : -1;
-  const winner = !mpRecordOnly && game.included ? higherTotalSide : -1;
+  const winner = mpRecordOnly
+    ? refereeWinnerIndex
+    : game.included
+      ? higherTotalSide
+      : -1;
   const sum = complete ? first + second : 0;
   // Emphasise the gap: split the bar by score^1.5 while the totals stay literal.
   const weightedHome = complete ? Math.pow(first!, 1.5) : 0;
@@ -178,11 +185,20 @@ function MapResultSummary({
           showStats={false}
         />
       </header>
-      {(!mpRecordOnly || supplementTotals) && (
+      {(!mpRecordOnly ||
+        supplementTotals ||
+        refereeWinnerIndex !== -1 ||
+        game.rawTotals.some((value) => value !== null)) && (
         <section
           className={styles.reviewedTotals}
+          data-recorded={mpRecordOnly || undefined}
           data-excluded={showTotals ? undefined : "true"}
         >
+          {mpRecordOnly && (
+            <p className={`small muted ${styles.inferredTotalsLabel}`}>
+              {tr("Inferred")}
+            </p>
+          )}
           {showTotals ? (
             <>
               <dl className={styles.teamTotals}>
@@ -273,6 +289,7 @@ export function MatchDetailsView({
   excludedPlayerIds = [],
   ratingContent,
   bans = [],
+  refereeGames = [],
 }: {
   details: MatchDetails | null;
   slug: string;
@@ -288,6 +305,12 @@ export function MatchDetailsView({
     slot?: string;
     order?: number;
   }[];
+  refereeGames?: readonly {
+    beatmapId: number;
+    category: string;
+    winnerTeamId: string | null;
+    exMode?: boolean;
+  }[];
 }) {
   const tr = useAppTranslations();
   const hitJudgements = [
@@ -302,6 +325,13 @@ export function MatchDetailsView({
     value == null ? tr("Not recorded") : value.toLocaleString(tr.locale);
   const team = (id: string | null) =>
     teams.find((t) => t.id === id)?.name ?? tr("Unresolved");
+  const refereeOutcomeFor = (game: MatchDetailGame) => {
+    if (!mpRecordOnly || game.beatmapId === null) return undefined;
+    const outcomes = refereeGames.filter(
+      (outcome) => outcome.beatmapId === game.beatmapId,
+    );
+    return outcomes.length === 1 ? outcomes[0] : undefined;
+  };
   if (!details)
     return (
       <section className="section-space stack">
@@ -318,10 +348,17 @@ export function MatchDetailsView({
   const allScoresOpen =
     gamesWithScores.length > 0 && gamesWithScores.every(scoresOpenFor);
   const timelineGames = details.games.map((game) => {
-    const [first, second] = game.effectiveTotals;
+    const [first, second] = mpRecordOnly
+      ? game.rawTotals
+      : game.effectiveTotals;
     const complete = first !== null && second !== null;
-    const winnerIndex =
-      !mpRecordOnly && game.included && complete && first !== second
+    const refereeOutcome = refereeOutcomeFor(game);
+    const refereeWinnerIndex = refereeOutcome?.winnerTeamId
+      ? details.teamIds.indexOf(refereeOutcome.winnerTeamId)
+      : -1;
+    const winnerIndex = mpRecordOnly
+      ? refereeWinnerIndex
+      : game.included && complete && first !== second
         ? first > second
           ? 0
           : 1
@@ -333,6 +370,7 @@ export function MatchDetailsView({
       homeWins: wins[0],
       awayWins: wins[1],
       margin: complete ? Math.abs(first - second) : null,
+      refereeTied: refereeOutcome?.winnerTeamId === null,
     };
   });
   return (
@@ -412,7 +450,17 @@ export function MatchDetailsView({
             aria-label={tr("Played maps timeline")}
           >
             {timelineGames.map(
-              ({ game: g, winnerIndex, homeWins, awayWins, margin }, i) => {
+              (
+                {
+                  game: g,
+                  winnerIndex,
+                  homeWins,
+                  awayWins,
+                  margin,
+                  refereeTied,
+                },
+                i,
+              ) => {
                 const slotText = g.poolSlot?.slot ?? `#${i + 1}`;
                 const slotMod = modCategoryFromLabel(g.poolSlot?.slot);
                 const cover = beatmapListCoverUrl(g.beatmap?.setId);
@@ -422,15 +470,20 @@ export function MatchDetailsView({
                     : winnerIndex === 1
                       ? "away"
                       : undefined;
-                const showScore =
-                  !mpRecordOnly && g.included && margin !== null;
+                const showScore = mpRecordOnly
+                  ? margin !== null
+                  : g.included && margin !== null;
                 const marginText =
                   margin === null
                     ? ""
                     : margin.toLocaleString("en-US").replaceAll(",", "'");
                 const subText = mpRecordOnly
-                  ? (g.beatmap?.title ??
-                    tr("Game {value0}", { value0: g.gameId }))
+                  ? showScore
+                    ? refereeTied
+                      ? tr("Tied")
+                      : tr("Recorded")
+                    : (g.beatmap?.title ??
+                      tr("Game {value0}", { value0: g.gameId }))
                   : !g.included
                     ? tr("Excluded")
                     : margin === null
@@ -442,7 +495,11 @@ export function MatchDetailsView({
                     className={styles.timelineChip}
                     href={`#game-${g.gameId}`}
                     data-winner={winnerSide}
-                    data-tied={showScore && margin === 0 ? "true" : undefined}
+                    data-tied={
+                      showScore && (mpRecordOnly ? refereeTied : margin === 0)
+                        ? "true"
+                        : undefined
+                    }
                   >
                     <span
                       className={styles.timelineArt}
@@ -529,6 +586,10 @@ export function MatchDetailsView({
           </p>
         )}
         {details.games.map((g, i) => {
+          const refereeOutcome = refereeOutcomeFor(g);
+          const refereeWinnerIndex = refereeOutcome?.winnerTeamId
+            ? details.teamIds.indexOf(refereeOutcome.winnerTeamId)
+            : -1;
           const topEffective = g.scores.reduce(
             (max, s) =>
               s.included && s.effectiveTotal !== null && s.effectiveTotal > max
@@ -551,6 +612,7 @@ export function MatchDetailsView({
                 timeZone={timeZone}
                 exhibition={exhibition}
                 mpRecordOnly={mpRecordOnly}
+                refereeWinnerIndex={refereeWinnerIndex}
               />
               {g.rosterMapping && (
                 <p className={`notice ${styles.cardNotice}`}>
