@@ -2,12 +2,7 @@
 import { selectFragment, useUrlFragment } from "./url-fragment";
 import { StatisticsNotice } from "./statistics-notice";
 import { PageHeading } from "./ui";
-import {
-  useMemo,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useFormatter } from "next-intl";
 import {
   performanceStandout,
@@ -38,6 +33,11 @@ import {
   type SeriesProfile,
   type SeriesStandoutPlayer,
 } from "./series-standouts";
+import {
+  StatisticsBanPick,
+  type BanPickStatsByPool,
+  type BanPickPool,
+} from "./statistics-ban-pick";
 import { PlayerRatingsTable } from "./player-ratings-table";
 import cardStyles from "./match-ratings.module.css";
 import styles from "./event-statistics.module.css";
@@ -60,15 +60,24 @@ const views = [
     sort: "Team score",
   },
   { id: "team-placements", label: "Team placements", sort: "Average score" },
-  { id: "player-placements", label: "Player placements", sort: "Average score" },
+  {
+    id: "player-placements",
+    label: "Player placements",
+    sort: "Average score",
+  },
   { id: "rating", label: "MRA Series", sort: "MRA" },
+  { id: "ban-pick", label: "Ban & Pick", sort: "Round" },
 ];
-const SERIES_VIEW = views.length - 1;
+const SERIES_VIEW = views.findIndex(({ id }) => id === "rating");
+const BAN_PICK_VIEW = views.findIndex(({ id }) => id === "ban-pick");
 // The rating leaderboard is shown first; the view indices stay stable for the
 // table logic below.
 const tabOrder = [
   SERIES_VIEW,
-  ...views.map((_, index) => index).filter((index) => index !== SERIES_VIEW),
+  BAN_PICK_VIEW,
+  ...views
+    .map((_, index) => index)
+    .filter((index) => index !== SERIES_VIEW && index !== BAN_PICK_VIEW),
 ];
 const percentageColumns = new Set([
   "Accuracy",
@@ -84,6 +93,10 @@ export function EventStatistics({
   series = null,
   profiles = {},
   roundRatings,
+  banPickStages = [],
+  banPickArtwork = {},
+  banPickPools = [],
+  banPickStats = {},
   edition,
   archive = false,
 }: {
@@ -93,6 +106,10 @@ export function EventStatistics({
   series?: SeasonSeries | null;
   profiles?: Record<number, SeriesProfile>;
   roundRatings?: ReactNode;
+  banPickStages?: string[];
+  banPickArtwork?: Record<string, string[]>;
+  banPickPools?: BanPickPool[];
+  banPickStats?: BanPickStatsByPool;
   edition?: string;
   archive?: boolean;
 }) {
@@ -106,6 +123,7 @@ export function EventStatistics({
     [slot, setSlot] = useState(""),
     [query, setQuery] = useState("");
   const showSeries = view === SERIES_VIEW;
+  const showBanPick = view === BAN_PICK_VIEW;
   const [selectedSort, setSort] = useState(views[view].sort),
     [selectedDescending, setDescending] = useState(true);
   const seriesOptions = useMemo(() => seasonSeriesOptions(series), [series]);
@@ -163,7 +181,10 @@ export function EventStatistics({
     "Pick coverage": tr("Pick coverage"),
     "Ban coverage": tr("Ban coverage"),
   };
-  if (view === 0) {
+  if (showBanPick) {
+    columns = [];
+    rows = [];
+  } else if (view === 0) {
     columns = [
       "Player",
       "Team",
@@ -620,7 +641,7 @@ export function EventStatistics({
         eyebrow={archive ? tr("Historical archive") : undefined}
         title={tr("Statistics")}
       />
-      {coverage && !showSeries && (
+      {coverage && !showSeries && !showBanPick && (
         <StatisticsNotice>
           <p className="muted">
             {view === 1
@@ -643,7 +664,10 @@ export function EventStatistics({
               {coverageFixtures!.map((f) => (
                 <li key={f.id}>
                   <Link
-                    href={publicMatchHref(coverage.slug, referencesById.get(f.id) ?? f.id)}
+                    href={publicMatchHref(
+                      coverage.slug,
+                      referencesById.get(f.id) ?? f.id,
+                    )}
                   >
                     {f.stage} · {f.label}
                   </Link>
@@ -675,7 +699,7 @@ export function EventStatistics({
           )}
         </StatisticsNotice>
       )}
-      {coverage && !showSeries && (
+      {coverage && !showSeries && !showBanPick && (
         <section aria-label={tr("Statistics coverage")}>
           <div className="statistics-summary">
             <div>
@@ -698,7 +722,9 @@ export function EventStatistics({
       )}
 
       <div className={styles.commandCard}>
-        <div className={`event-tabs ${styles.tabsRow}`}>
+        <div
+          className={`event-tabs ${styles.tabsRow}${showBanPick ? ` ${styles.tabsRowOnly}` : ""}`}
+        >
           {tabOrder.map((index) => {
             const { id, label } = views[index];
             return (
@@ -714,118 +740,129 @@ export function EventStatistics({
           })}
         </div>
 
-        <div className={`event-tools ${styles.filtersRow}`}>
-          <div className={styles.filterGroups}>
-            {showSeries ? (
-              <>
-                <div className={styles.filterGroupBlock}>
-                  <span className={styles.groupCaption}>
-                    <span className={styles.groupDot} aria-hidden="true" />
-                    {tr("Rating scope (recalculates ratings)")}
-                  </span>
-                  <div className={styles.filterGroupFields}>
-                    {scopeFilters.map(renderFilterControl)}
+        {!showBanPick && (
+          <div className={`event-tools ${styles.filtersRow}`}>
+            <div className={styles.filterGroups}>
+              {showSeries ? (
+                <>
+                  <div className={styles.filterGroupBlock}>
+                    <span className={styles.groupCaption}>
+                      <span className={styles.groupDot} aria-hidden="true" />
+                      {tr("Rating scope (recalculates ratings)")}
+                    </span>
+                    <div className={styles.filterGroupFields}>
+                      {scopeFilters.map(renderFilterControl)}
+                    </div>
                   </div>
-                </div>
-                <span className={styles.filterDivider} aria-hidden="true" />
-                <div className={styles.filterGroupBlock}>
-                  <span className={styles.groupCaption}>
-                    <span
-                      className={`${styles.groupDot} ${styles.groupDotSoft}`}
-                      aria-hidden="true"
-                    />
-                    {tr("Display filters (keeps original ranks)")}
-                  </span>
-                  <div className={styles.filterGroupFields}>
-                    {displayFilters.map(renderFilterControl)}
-                    <label className={styles.filterField}>
-                      <span>{tr("Search")}</span>
-                      <span className={styles.searchWrap}>
-                        <svg
-                          className={styles.searchIcon}
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <circle cx="11" cy="11" r="7" />
-                          <path d="m20 20-3.5-3.5" />
-                        </svg>
-                        <input
-                          className={styles.searchInput}
-                          value={query}
-                          placeholder={tr("Search player or UID…")}
-                          onChange={(e) => setQuery(e.target.value)}
-                        />
-                        {query && (
-                          <button
-                            type="button"
-                            className={styles.clearSearchBtn}
-                            aria-label={tr("Clear")}
-                            onClick={() => setQuery("")}
+                  <span className={styles.filterDivider} aria-hidden="true" />
+                  <div className={styles.filterGroupBlock}>
+                    <span className={styles.groupCaption}>
+                      <span
+                        className={`${styles.groupDot} ${styles.groupDotSoft}`}
+                        aria-hidden="true"
+                      />
+                      {tr("Display filters (keeps original ranks)")}
+                    </span>
+                    <div className={styles.filterGroupFields}>
+                      {displayFilters.map(renderFilterControl)}
+                      <label className={styles.filterField}>
+                        <span>{tr("Search")}</span>
+                        <span className={styles.searchWrap}>
+                          <svg
+                            className={styles.searchIcon}
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
                           >
-                            ×
-                          </button>
-                        )}
-                      </span>
-                    </label>
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-3.5-3.5" />
+                          </svg>
+                          <input
+                            className={styles.searchInput}
+                            value={query}
+                            placeholder={tr("Search player or UID…")}
+                            onChange={(e) => setQuery(e.target.value)}
+                          />
+                          {query && (
+                            <button
+                              type="button"
+                              className={styles.clearSearchBtn}
+                              aria-label={tr("Clear")}
+                              onClick={() => setQuery("")}
+                            >
+                              ×
+                            </button>
+                          )}
+                        </span>
+                      </label>
+                    </div>
                   </div>
-                </div>
-              </>
-            ) : (
-              <>
-                {viewFilters.map(renderFilterControl)}
-                <label className={styles.filterField}>
-                  <span>{tr("Search")}</span>
-                  <span className={styles.searchWrap}>
-                    <svg
-                      className={styles.searchIcon}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <circle cx="11" cy="11" r="7" />
-                      <path d="m20 20-3.5-3.5" />
-                    </svg>
-                    <input
-                      className={styles.searchInput}
-                      value={query}
-                      placeholder={tr("Search…")}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                    {query && (
-                      <button
-                        type="button"
-                        className={styles.clearSearchBtn}
-                        aria-label={tr("Clear")}
-                        onClick={() => setQuery("")}
+                </>
+              ) : (
+                <>
+                  {viewFilters.map(renderFilterControl)}
+                  <label className={styles.filterField}>
+                    <span>{tr("Search")}</span>
+                    <span className={styles.searchWrap}>
+                      <svg
+                        className={styles.searchIcon}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
                       >
-                        ×
-                      </button>
-                    )}
-                  </span>
-                </label>
-              </>
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                      </svg>
+                      <input
+                        className={styles.searchInput}
+                        value={query}
+                        placeholder={tr("Search…")}
+                        onChange={(e) => setQuery(e.target.value)}
+                      />
+                      {query && (
+                        <button
+                          type="button"
+                          className={styles.clearSearchBtn}
+                          aria-label={tr("Clear")}
+                          onClick={() => setQuery("")}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </span>
+                  </label>
+                </>
+              )}
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className={`secondary ${styles.resetBtn}`}
+                onClick={clearAllFilters}
+              >
+                {tr("Reset filters")}
+              </button>
             )}
           </div>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              className={`secondary ${styles.resetBtn}`}
-              onClick={clearAllFilters}
-            >
-              {tr("Reset filters")}
-            </button>
-          )}
-        </div>
+        )}
       </div>
+
+      {showBanPick && (
+        <StatisticsBanPick
+          stages={banPickStages}
+          artwork={banPickArtwork}
+          pools={banPickPools}
+          statsByPool={banPickStats}
+        />
+      )}
 
       {ranking && (
         <>
@@ -906,7 +943,7 @@ export function EventStatistics({
         </>
       )}
 
-      {showSeries ? (
+      {showBanPick ? null : showSeries ? (
         <section
           className={styles.seriesSection}
           aria-label={tr(views[view].label)}
