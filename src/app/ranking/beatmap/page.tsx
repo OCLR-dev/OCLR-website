@@ -10,12 +10,15 @@ import {
   LeaderboardViewToggle,
 } from "@/components/leaderboard-view";
 import { RankingContext } from "@/components/ranking-context";
+import { SeasonFilter } from "@/components/season-filter";
 import { getAppTranslations } from "@/i18n/server";
 import type { BeatmapLeaderboardRow } from "@/lib/ranking-snapshot-model";
 import { beatmapLeaderboard } from "@/lib/saved-rankings";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import { mixColor } from "@/lib/rank-colors";
 import { remotePage } from "@/lib/remote-page";
+import { seasonSlug } from "@/lib/season-filter";
+import { beatmapSeasonOptions } from "@/lib/season-filter-data";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
@@ -135,11 +138,25 @@ export async function generateMetadata() {
   };
 }
 
-async function BeatmapContent() {
+async function BeatmapContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const tr = await getAppTranslations();
+  const query = await searchParams;
   const data = await beatmapLeaderboard();
   if (data.state === "pending") scheduleCommittedRankingRefresh();
-  const cards = rankCards(data.maps);
+  const seasonOptions = beatmapSeasonOptions(data.maps);
+  const requested = typeof query.season === "string" ? query.season : null;
+  const selected =
+    requested && seasonOptions.some((option) => option.slug === requested)
+      ? requested
+      : null;
+  const maps = selected
+    ? data.maps.filter((row) => seasonSlug(row.season) === selected)
+    : data.maps;
+  const cards = rankCards(maps);
   return (
     <LeaderboardViewProvider>
       <div className={`container page ${styles.page} ${styles.performance}`}>
@@ -198,11 +215,28 @@ async function BeatmapContent() {
             )}
           </EmptyState>
         ) : data.maps.length ? (
-          <BeatmapLeaderboardCards
-            maps={cards}
-            defaultSort={{ key: "picks", dir: "desc" }}
-            ariaLabel={tr("Beatmap leaderboard")}
-          />
+          <>
+            <SeasonFilter
+              options={seasonOptions}
+              totalCount={data.maps.length}
+              selected={selected}
+              basePath="/ranking/beatmap"
+              countUnit="maps"
+            />
+            {cards.length ? (
+              <BeatmapLeaderboardCards
+                maps={cards}
+                defaultSort={{ key: "picks", dir: "desc" }}
+                ariaLabel={tr("Beatmap leaderboard")}
+              />
+            ) : (
+              <EmptyState title={tr("No beatmap statistics yet")}>
+                {tr(
+                  "The beatmap ranking appears after a season publishes its mappools and match statistics.",
+                )}
+              </EmptyState>
+            )}
+          </>
         ) : (
           <EmptyState title={tr("No beatmap statistics yet")}>
             {tr(
@@ -215,6 +249,8 @@ async function BeatmapContent() {
   );
 }
 
-export default function BeatmapLeaderboardPage() {
-  return remotePage(() => BeatmapContent());
+export default function BeatmapLeaderboardPage(
+  props: Parameters<typeof BeatmapContent>[0],
+) {
+  return remotePage(() => BeatmapContent(props));
 }

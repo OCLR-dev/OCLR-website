@@ -14,13 +14,18 @@ import {
   type Sort,
 } from "@/components/player-leaderboard-cards";
 import { RankingContext } from "@/components/ranking-context";
+import { SeasonFilter } from "@/components/season-filter";
 import { getAppTranslations } from "@/i18n/server";
 import type { CareerLeaderboardRow } from "@/lib/ranking-snapshot-model";
-import { careerLeaderboard } from "@/lib/saved-rankings";
+import { careerLeaderboard, teamLeaderboard } from "@/lib/saved-rankings";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import { readDerivedPlayerPp } from "@/lib/player-best-scores";
 import { remoteMode } from "@/lib/data-source";
 import { remotePage } from "@/lib/remote-page";
+import {
+  playerSeasonMembership,
+  playerSeasonOptions,
+} from "@/lib/season-filter-data";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
@@ -109,11 +114,31 @@ export async function generateMetadata() {
   };
 }
 
-async function CareerContent() {
+async function CareerContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const tr = await getAppTranslations();
-  const data = await careerLeaderboard();
+  const query = await searchParams;
+  const [data, teamData] = await Promise.all([
+    careerLeaderboard(),
+    teamLeaderboard(),
+  ]);
   if (data.state === "pending") scheduleCommittedRankingRefresh();
-  const cards = await rankCards(data.players);
+  const seasons = playerSeasonMembership(teamData.teams);
+  const seasonOptions = playerSeasonOptions(seasons);
+  const requested = typeof query.season === "string" ? query.season : null;
+  const selected =
+    requested && seasonOptions.some((option) => option.slug === requested)
+      ? requested
+      : null;
+  const players = selected
+    ? data.players.filter((row) =>
+        seasons.get(selected)?.players.has(row.osuId),
+      )
+    : data.players;
+  const cards = await rankCards(players);
   const columns: LeaderboardColumn[] = [
     { key: "uid", label: "#", tableHidden: true },
     { key: "player", label: tr("Player") },
@@ -207,14 +232,31 @@ async function CareerContent() {
             )}
           </EmptyState>
         ) : data.players.length ? (
-          <PlayerLeaderboardCards
-            players={cards}
-            columns={columns}
-            defaultSort={{ key: "championships", dir: "desc" }}
-            tieBreakSorts={CAREER_TIE_BREAKS}
-            ariaLabel={tr("Career leaderboard")}
-            centerStatsFromType
-          />
+          <>
+            <SeasonFilter
+              options={seasonOptions}
+              totalCount={data.players.length}
+              selected={selected}
+              basePath="/ranking/career"
+              countUnit="players"
+            />
+            {cards.length ? (
+              <PlayerLeaderboardCards
+                players={cards}
+                columns={columns}
+                defaultSort={{ key: "championships", dir: "desc" }}
+                tieBreakSorts={CAREER_TIE_BREAKS}
+                ariaLabel={tr("Career leaderboard")}
+                centerStatsFromType
+              />
+            ) : (
+              <EmptyState title={tr("No career statistics yet")}>
+                {tr(
+                  "The career ranking appears after a season publishes its rosters and match statistics.",
+                )}
+              </EmptyState>
+            )}
+          </>
         ) : (
           <EmptyState title={tr("No career statistics yet")}>
             {tr(
@@ -227,6 +269,8 @@ async function CareerContent() {
   );
 }
 
-export default function CareerLeaderboardPage() {
-  return remotePage(() => CareerContent());
+export default function CareerLeaderboardPage(
+  props: Parameters<typeof CareerContent>[0],
+) {
+  return remotePage(() => CareerContent(props));
 }

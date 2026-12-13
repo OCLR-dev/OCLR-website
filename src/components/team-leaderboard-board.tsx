@@ -5,18 +5,18 @@ import { useSearchParams } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
 import type { SeasonAppearance } from "@/lib/preferences";
 import type { TeamLeaderboardRow } from "@/lib/ranking-snapshot-model";
-import { seasonArtworkPair } from "@/lib/season-artwork";
+import {
+  seasonLabel,
+  sortSeasonOptions,
+  type SeasonFilterOption,
+} from "@/lib/season-filter";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 import {
   PlayerLeaderboardCards,
   type LeaderboardColumn,
 } from "./player-leaderboard-cards";
 import type { TeamRankCardData, TeamStatKey } from "./player-rank-card";
-import { SeasonArtworkBackdrop } from "./season-artwork-backdrop";
-import styles from "./team-leaderboard-board.module.css";
-
-// Include the backdrop's 8px overscan on each side of the 170px × 80px card.
-const cardArtworkBox = { width: 186, height: 96 };
+import { SeasonFilter } from "./season-filter";
 
 const STAT_KEYS = [
   "mra",
@@ -30,107 +30,6 @@ const STAT_KEYS = [
   "averageAccuracy",
   "averageCombo",
 ] as const satisfies readonly (TeamStatKey | "mra")[];
-
-function seasonNumber(season: string) {
-  const match = /(\d+)/.exec(season);
-  return match ? Number(match[1]) : null;
-}
-
-/** Use the same short "S10" label the player profile gives its season cards. */
-function seasonLabel(season: string) {
-  const match = /^(?:S|Season\s*)?0*(\d+)$/i.exec(season.trim());
-  return match ? `S${Number(match[1])}` : season.trim() || "—";
-}
-
-function TeamSeasonFilter({
-  teams,
-  appearances,
-  selected,
-  onSeasonLink,
-}: {
-  teams: TeamLeaderboardRow[];
-  appearances: Record<string, SeasonAppearance | null>;
-  selected: string | null;
-  onSeasonLink: (
-    event: MouseEvent<HTMLAnchorElement>,
-    slug: string | null,
-  ) => void;
-}) {
-  const tr = useAppTranslations();
-  const seasons = useMemo(() => {
-    const grouped = new Map<
-      string,
-      { slug: string; label: string; count: number; order: number | null }
-    >();
-    for (const team of teams) {
-      const existing = grouped.get(team.slug);
-      if (existing) existing.count += 1;
-      else
-        grouped.set(team.slug, {
-          slug: team.slug,
-          label: seasonLabel(team.season),
-          count: 1,
-          order: seasonNumber(team.season),
-        });
-    }
-    return [...grouped.values()].sort(
-      (left, right) =>
-        (right.order ?? -1) - (left.order ?? -1) ||
-        left.slug.localeCompare(right.slug, "en"),
-    );
-  }, [teams]);
-  if (seasons.length < 2) return null;
-  const filtered = selected !== null;
-  return (
-    <section className={styles.filter} aria-label={tr("Season")}>
-      <ul
-        className={styles.row}
-        data-filtered={filtered || undefined}
-        aria-label={tr("Season")}
-      >
-        <li>
-          <a
-            className={styles.card}
-            href="/ranking/team"
-            aria-current={selected === null ? "page" : undefined}
-            onClick={(event) => onSeasonLink(event, null)}
-          >
-            <span className={styles.label}>{tr("All seasons")}</span>
-            <span className={styles.meta}>
-              {tr("{count} teams", { count: teams.length })}
-            </span>
-          </a>
-        </li>
-        {seasons.map((season) => {
-          const current = season.slug === selected;
-          const artwork = seasonArtworkPair(appearances[season.slug] ?? null);
-          return (
-            <li key={season.slug}>
-              <a
-                className={styles.card}
-                href={`/ranking/team?season=${encodeURIComponent(season.slug)}`}
-                aria-current={current ? "page" : undefined}
-                onClick={(event) => onSeasonLink(event, season.slug)}
-              >
-                {artwork && (
-                  <SeasonArtworkBackdrop
-                    artwork={artwork}
-                    className={styles.art}
-                    {...cardArtworkBox}
-                  />
-                )}
-                <span className={styles.label}>{season.label}</span>
-                <span className={styles.meta}>
-                  {tr("{count} teams", { count: season.count })}
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
 
 /**
  * The cross-season board keeps every team row on the client so a season card
@@ -155,6 +54,30 @@ export function TeamLeaderboardBoard({
     validSeason(urlSeason) ? urlSeason : null,
   );
   const [previousSeason, setPreviousSeason] = useState(urlSeason);
+  const options = useMemo(() => {
+    const grouped = new Map<
+      string,
+      { slug: string; season: string; count: number }
+    >();
+    for (const team of teams) {
+      const existing = grouped.get(team.slug);
+      if (existing) existing.count += 1;
+      else
+        grouped.set(team.slug, {
+          slug: team.slug,
+          season: team.season,
+          count: 1,
+        });
+    }
+    return sortSeasonOptions(
+      [...grouped.values()].map(({ slug, season, count }) => ({
+        slug,
+        label: seasonLabel(season),
+        count,
+        appearance: appearances[slug] ?? null,
+      })),
+    );
+  }, [appearances, teams]);
 
   if (previousSeason !== urlSeason) {
     setPreviousSeason(urlSeason);
@@ -231,11 +154,13 @@ export function TeamLeaderboardBoard({
 
   return (
     <>
-      <TeamSeasonFilter
-        teams={teams}
-        appearances={appearances}
+      <SeasonFilter
+        options={options}
+        totalCount={teams.length}
         selected={selected}
-        onSeasonLink={choose}
+        basePath="/ranking/team"
+        countUnit="teams"
+        onSelect={choose}
       />
       <PlayerLeaderboardCards
         players={cards}

@@ -10,6 +10,7 @@ import {
 } from "@/components/leaderboard-view";
 import { PlayerLeaderboardCards } from "@/components/player-leaderboard-cards";
 import { RankingContext } from "@/components/ranking-context";
+import { SeasonFilter } from "@/components/season-filter";
 import { getAppTranslations } from "@/i18n/server";
 import {
   playerLeaderboard,
@@ -20,6 +21,11 @@ import { remoteMode } from "@/lib/data-source";
 import { scheduleCommittedRankingRefresh } from "@/lib/next-revalidation";
 import type { DirectoryArt } from "@/lib/osu-profiles";
 import { remotePage } from "@/lib/remote-page";
+import {
+  playerSeasonMembership,
+  playerSeasonOptions,
+} from "@/lib/season-filter-data";
+import { teamLeaderboard } from "@/lib/saved-rankings";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 
 import styles from "../ranking-page.module.css";
@@ -128,11 +134,31 @@ export async function generateMetadata() {
   };
 }
 
-async function LeaderboardContent() {
+async function LeaderboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const tr = await getAppTranslations();
-  const data = await playerLeaderboard();
+  const query = await searchParams;
+  const [data, teamData] = await Promise.all([
+    playerLeaderboard(),
+    teamLeaderboard(),
+  ]);
   if (data.state === "pending") scheduleCommittedRankingRefresh();
-  const cards = await rankCards(data.players, data.art);
+  const seasons = playerSeasonMembership(teamData.teams);
+  const seasonOptions = playerSeasonOptions(seasons);
+  const requested = typeof query.season === "string" ? query.season : null;
+  const selected =
+    requested && seasonOptions.some((option) => option.slug === requested)
+      ? requested
+      : null;
+  const players = selected
+    ? data.players.filter((row) =>
+        seasons.get(selected)?.players.has(row.osuId),
+      )
+    : data.players;
+  const cards = await rankCards(players, data.art);
   const description = tr(
     "Career YumuRating MRA v4 ranking built from published match statistics.",
   );
@@ -196,7 +222,24 @@ async function LeaderboardContent() {
             )}
           </EmptyState>
         ) : data.players.length ? (
-          <PlayerLeaderboardCards players={cards} centerStatsFromType />
+          <>
+            <SeasonFilter
+              options={seasonOptions}
+              totalCount={data.players.length}
+              selected={selected}
+              basePath="/ranking/performance"
+              countUnit="players"
+            />
+            {cards.length ? (
+              <PlayerLeaderboardCards players={cards} centerStatsFromType />
+            ) : (
+              <EmptyState title={tr("No player statistics yet")}>
+                {tr(
+                  "The leaderboard appears after a season publishes its match statistics.",
+                )}
+              </EmptyState>
+            )}
+          </>
         ) : (
           <EmptyState title={tr("No player statistics yet")}>
             {tr(
@@ -209,6 +252,8 @@ async function LeaderboardContent() {
   );
 }
 
-export default function PlayerLeaderboardPage() {
-  return remotePage(() => LeaderboardContent());
+export default function PlayerLeaderboardPage(
+  props: Parameters<typeof LeaderboardContent>[0],
+) {
+  return remotePage(() => LeaderboardContent(props));
 }
