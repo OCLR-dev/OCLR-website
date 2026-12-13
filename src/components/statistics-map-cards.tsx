@@ -53,7 +53,6 @@ export function StatisticsMapCards({
   playerAccents: Readonly<Record<number, string>>;
   edition?: string;
 }) {
-  const tr = useAppTranslations();
   const scoresByBeatmap = useMemo(() => {
     const byBeatmap = new Map<number, EventScore[]>();
     for (const score of scores) {

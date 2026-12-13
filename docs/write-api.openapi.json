@@ -9112,14 +9112,14 @@
           "revisions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Read142eabcbec42"
+              "$ref": "#/components/schemas/Readb6fa30bfecb5"
             }
           },
           "current": {
-            "$ref": "#/components/schemas/Read28ab04e9f712"
+            "$ref": "#/components/schemas/Read1f3498cde7ee"
           },
           "published": {
-            "$ref": "#/components/schemas/Read28ab04e9f712"
+            "$ref": "#/components/schemas/Read1f3498cde7ee"
           },
           "scoreSupplementGames": {
             "anyOf": [
@@ -10025,11 +10025,11 @@
           "additionalProperties": false
         }
       },
-      "Read142eabcbec42": {
+      "Readb6fa30bfecb5": {
         "type": "object",
         "properties": {
           "proposal": {
-            "$ref": "#/components/schemas/Read8f3f8f0c9fb0"
+            "$ref": "#/components/schemas/Reade84ef05c83cc"
           },
           "fixtureId": {
             "type": "string"
@@ -10101,17 +10101,17 @@
         ],
         "additionalProperties": false
       },
-      "Read8f3f8f0c9fb0": {
+      "Reade84ef05c83cc": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Read12e1e23d291e"
+            "$ref": "#/components/schemas/Read563112ae3962"
           }
         ]
       },
-      "Read12e1e23d291e": {
+      "Read563112ae3962": {
         "type": "object",
         "properties": {
           "schemaVersion": {
@@ -10202,6 +10202,17 @@
           },
           "bans": {
             "$ref": "#/components/schemas/Read087c758ab870"
+          },
+          "firstPickTeamId": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string"
+              }
+            ]
           }
         },
         "required": [
@@ -10713,13 +10724,13 @@
         ],
         "additionalProperties": false
       },
-      "Read28ab04e9f712": {
+      "Read1f3498cde7ee": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Read142eabcbec42"
+            "$ref": "#/components/schemas/Readb6fa30bfecb5"
           }
         ]
       },
