@@ -15,6 +15,7 @@ import { refereePolicySchema } from "./referee-model";
 import { refereeKeyRuleItemsSchema } from "./referee-key-rules-model";
 import {
   defaultJsonBodyLimit,
+  fixtureBulkPublishLimit,
   knockoutDeletionLimit,
 } from "./request-body-limits";
 import type { WriteApiOperation } from "./write-api-contract";
@@ -244,6 +245,23 @@ export const fixtureCommandInput = z.discriminatedUnion("action", [
       published: z.boolean(),
     })
     .strict(),
+  z.strictObject({
+    ...confirmation,
+    action: z.literal("bulk_publish"),
+    targets: z
+      .array(
+        z.strictObject({
+          fixtureId: z.uuid(),
+          expectedVersion: z.number().int().nonnegative(),
+        }),
+      )
+      .min(1)
+      .max(fixtureBulkPublishLimit)
+      .refine(
+        (rows) =>
+          new Set(rows.map((row) => row.fixtureId)).size === rows.length,
+      ),
+  }),
   z
     .object({
       ...confirmation,
