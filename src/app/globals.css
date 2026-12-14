@@ -4715,11 +4715,13 @@ html[data-appearance]
 }
 .fixture-workspace .bracket-frame,
 .fixture-workspace .bracket-frame.bracket-double {
-  --bracket-column-width: 18.5rem;
+  --bracket-column-width: 19.5rem;
   --bracket-column-gap: 2.75rem;
 }
 .fixture-workspace .bracket-round {
-  width: var(--bracket-column-width, 18.5rem);
+  width: var(--bracket-column-width, 19.5rem);
+  max-width: var(--bracket-column-width, 19.5rem);
+  min-width: 0;
 }
 @media (max-width: 600px) {
   .fixture-toolbar {
@@ -4730,7 +4732,7 @@ html[data-appearance]
   }
   .fixture-workspace .bracket-frame,
   .fixture-workspace .bracket-frame.bracket-double {
-    --bracket-column-width: min(18.5rem, calc(100vw - 3.75rem));
+    --bracket-column-width: min(19.5rem, calc(100vw - 3.75rem));
   }
 }
 .fixture-workspace .match-meta h3 {

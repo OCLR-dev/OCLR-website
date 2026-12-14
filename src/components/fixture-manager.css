@@ -619,14 +619,52 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   border-color: color-mix(in srgb, var(--site-success) 36%, var(--site-border));
 }
 
-.fixture-workspace .bracket-round .match-card {
+/* Authoritative admin bracket grid & strict width containment
+   (high specificity guarantees immunity to cached legacy pages.css) */
+html .themed-site .fixture-workspace .bracket-frame,
+html .themed-site .fixture-workspace .bracket-frame.bracket-double {
+  --bracket-column-width: 19.5rem;
+  --bracket-column-gap: 2.75rem;
+}
+
+html .themed-site .fixture-workspace .bracket-lane-rounds {
+  grid-auto-columns: var(--bracket-column-width, 19.5rem);
+  column-gap: var(--bracket-column-gap, 2.75rem);
+}
+
+html .themed-site .fixture-workspace .bracket-round {
+  width: var(--bracket-column-width, 19.5rem);
+  max-width: var(--bracket-column-width, 19.5rem);
+  min-width: 0;
+}
+
+html .themed-site .fixture-workspace .bracket-round .round-matches {
+  width: 100%;
+  min-width: 0;
+}
+
+html .themed-site .fixture-workspace .bracket-round .match-card {
   display: block;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  html .themed-site .fixture-workspace .bracket-frame,
+  html .themed-site .fixture-workspace .bracket-frame.bracket-double {
+    --bracket-column-width: min(19.5rem, calc(100vw - 3.75rem));
+    --bracket-column-gap: 2.25rem;
+  }
 }
 
 /* Option B compact admin bracket card */
 .fixture-workspace .bcard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   min-width: 0;
   border-radius: inherit;
 }
@@ -813,7 +851,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 .fixture-workspace .bcard-ref {
   min-width: 0;
-  flex: 1 1 5.5rem;
+  flex: 1 1 4.25rem;
 }
 
 .fixture-workspace .bcard-ref-static,
@@ -855,18 +893,29 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 .fixture-workspace .bcard-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.25rem;
   margin: 0;
-  flex: none;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
 }
 
-.themed-site.private-site .fixture-workspace .bcard-actions .bcard-primary-btn {
+html
+  .themed-site.private-site
+  .fixture-workspace
+  .bcard-actions
+  :is(.bcard-primary-btn, button:not(.fixture-icon-btn), a.button:not(.fixture-icon-btn)) {
   min-height: 1.68rem;
-  padding: 0.14rem 0.52rem;
+  min-block-size: 1.68rem;
+  height: auto;
+  padding: 0.14rem 0.5rem;
   border-radius: 0.42rem;
   font-size: 0.7rem;
   font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
   box-shadow: none;
   transform: none;
