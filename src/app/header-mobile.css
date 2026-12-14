@@ -4,6 +4,7 @@
 }
 .site-header
   :is(
+    .mobile-preference-icon,
     .mobile-preference-label,
     .mobile-preference-value,
     .mobile-preference-heading,
@@ -242,8 +243,12 @@
     text-align: end;
     color: var(--site-accent, #d7a4ef);
   }
-  .site-header .site-preferences .language-short-name {
+  .site-header .site-preferences .language-short-name,
+  .site-header .site-preferences .language-chevron {
     display: none;
+  }
+  .site-header .site-preferences .mobile-preference-icon {
+    display: inline-block;
   }
   .site-header .site-preferences > div > button > svg {
     flex-shrink: 0;
