@@ -28,6 +28,12 @@
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 640px) {
+  .matchMeta {
+    text-align: left;
+  }
+}
+
 .matchMeta h1 {
   display: inline;
   margin: 0;

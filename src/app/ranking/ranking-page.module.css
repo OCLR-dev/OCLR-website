@@ -58,4 +58,9 @@
   .headingView button {
     flex: 1;
   }
+
+  .summaryStats {
+    margin-left: 0;
+    text-align: left;
+  }
 }

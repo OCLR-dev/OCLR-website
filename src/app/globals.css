@@ -382,10 +382,11 @@ button:hover {
 }
 .empty-state {
   text-align: center;
-  border: 1px dashed #34354e;
+  border: 1px dashed var(--site-border, #34354e);
   border-radius: 1rem;
   padding: 2rem 1.5rem;
-  background: #13162580;
+  background: var(--site-raised, #13162580);
+  color: var(--site-foreground, inherit);
 }
 .empty-state p {
   margin-inline: auto;
@@ -2193,6 +2194,27 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 @media (max-width: 760px) {
   .bracket-toolbar {
     padding: 0.65rem;
+    justify-content: flex-start;
+  }
+  .bracket-toolbar-group:empty {
+    display: none;
+  }
+  .bracket-toolbar-group {
+    width: 100%;
+  }
+  .bracket-team-tracker {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+  }
+  .bracket-team-tracker > span {
+    white-space: nowrap;
+  }
+  .bracket-team-tracker select {
+    width: 100%;
+    max-width: none;
   }
   .bracket-legend {
     padding-inline-start: 0;
@@ -4262,6 +4284,23 @@ html[data-appearance]
   max-width: 100%;
   overflow-x: auto;
   border-bottom: 1px solid var(--color-border);
+}
+@media (max-width: 640px) {
+  .workspace-tabs {
+    mask-image: linear-gradient(
+      90deg,
+      #000 0,
+      #000 calc(100% - 26px),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 0,
+      #000 calc(100% - 26px),
+      transparent 100%
+    );
+    padding-inline-end: 1.5rem;
+  }
 }
 .workspace-tabs button {
   flex-shrink: 0;

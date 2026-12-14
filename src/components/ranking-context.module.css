@@ -70,4 +70,10 @@
     gap: 0.5rem;
     transition: top 180ms ease-out;
   }
+
+  .context .tabs {
+    margin-inline-start: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
 }

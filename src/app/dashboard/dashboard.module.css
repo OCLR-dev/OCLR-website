@@ -204,6 +204,12 @@
   background: var(--site-control-border, var(--site-border));
 }
 
+@media (max-width: 640px) {
+  .metaDot {
+    display: none;
+  }
+}
+
 .profileLink {
   font-weight: 700;
   color: var(--site-accent-strong, var(--site-accent));
