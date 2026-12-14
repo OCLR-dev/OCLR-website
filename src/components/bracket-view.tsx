@@ -13,7 +13,10 @@ export function BracketView({
   hideGroupTabs = false,
 }: {
   bracket: BracketDisplay;
-  renderMatch?: (match: ResolvedMatch) => ReactNode;
+  renderMatch?: (
+    match: ResolvedMatch,
+    state?: { activeTeamKey: string },
+  ) => ReactNode;
   teamUrls?: Record<string, string>;
   captainIds?: ReadonlyMap<string, number>;
   hideGroupTabs?: boolean;

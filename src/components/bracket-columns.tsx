@@ -1,6 +1,5 @@
 "use client";
 
-import { InfoNote } from "./info-note";
 import { TeamAvatar } from "./team-avatar";
 import { useAppTranslations } from "@/i18n/shared";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -45,7 +44,10 @@ export function BracketColumns({
   hideGroupTabs?: boolean;
   teamUrls?: Record<string, string>;
   captainIds?: ReadonlyMap<string, number>;
-  renderMatch?: (match: ResolvedMatch) => ReactNode;
+  renderMatch?: (
+    match: ResolvedMatch,
+    state?: { activeTeamKey: string },
+  ) => ReactNode;
 }) {
   const tr = useAppTranslations();
 
@@ -391,7 +393,7 @@ export function BracketColumns({
                 }
               >
                 {renderMatch ? (
-                  renderMatch(match)
+                  renderMatch(match, { activeTeamKey })
                 ) : (
                   <>
                     <div className="match-meta">
@@ -587,18 +589,7 @@ export function BracketColumns({
           ))}
         </div>
       )}
-      {!flat && renderMatch && (
-        <InfoNote>
-          {" "}
-          <p className="muted small">
-            {tr(
-              "Scroll across rounds. Switch to Schedule for a chronological list.",
-            )}
-          </p>
-        </InfoNote>
-      )}
       {!flat &&
-        !renderMatch &&
         (separateLanes || trackableTeams.length >= 2) && (
           <div className="bracket-toolbar">
             <div className="bracket-toolbar-group">

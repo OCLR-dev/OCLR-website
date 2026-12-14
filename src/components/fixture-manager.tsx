@@ -24,6 +24,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LoadingRegion } from "./loading-region";
 import { WorkspaceTabs } from "./workspace-tabs";
 import { BracketView } from "./bracket-view";
+import type { ResolvedMatch } from "@/lib/bracket-model";
 import { playoffFormat } from "@/lib/playoff-format";
 import { KnockoutScheduler } from "./knockout-scheduler";
 import {
@@ -47,6 +48,29 @@ import controls from "./fixture-controls.module.css";
 import "./fixture-manager.css";
 type Fixture = FixtureWorkspace["fixtures"][number];
 type QuickFilter = "all" | "no_ref" | "review" | "scheduled" | "ended";
+type BracketScoreMap = Record<
+  string,
+  { scores: [number | null, number | null]; winnerSlot: 0 | 1 | null }
+>;
+
+function formatCompactMatchTime(
+  value: Date,
+  timeZone: string,
+  locale: string,
+): string {
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      timeZone,
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(value);
+  } catch {
+    return formatDate(value, timeZone, locale);
+  }
+}
 export function FixtureForm({
   slug,
   data,
@@ -575,10 +599,12 @@ export function FixtureManager({
   slug,
   data,
   canApproveResults = false,
+  bracketScores,
 }: {
   slug: string;
   data: FixtureWorkspace;
   canApproveResults?: boolean;
+  bracketScores?: BracketScoreMap;
 }) {
   const readOnly = useStaffReadOnly();
   const viewManagement = data.canManage || data.canViewAll;
@@ -1058,6 +1084,310 @@ export function FixtureManager({
       </>
     );
   }
+
+  function bracketCard(
+    f: Fixture,
+    match: ResolvedMatch,
+    activeTeamKey?: string,
+  ) {
+    const round = roundById.get(f.roundId);
+    const poolName = f.mappoolId ? poolNames.get(f.mappoolId) : undefined;
+    const awaitingApproval = f.result?.state === "submitted";
+    const submitted =
+      f.id === submittedId &&
+      (awaitingApproval || f.result?.state === "approved");
+    const canRelease =
+      !readOnly &&
+      canApproveResults &&
+      (awaitingApproval ||
+        (f.result?.state === "approved" &&
+          f.result.currentRevision !== f.result.publishedRevision));
+    const canAutoReview =
+      !readOnly &&
+      canApproveResults &&
+      !f.result?.currentRevision &&
+      f.status !== "cancelled" &&
+      round?.stage !== "exhibition" &&
+      f.homeTeamId &&
+      f.awayTeamId &&
+      f.mappoolId;
+    const isMissingRef =
+      f.referees.length === 0 &&
+      f.status !== "ended" &&
+      f.status !== "cancelled";
+    const isPublishedResult = Boolean(
+      f.result && f.result.publishedRevision !== null,
+    );
+    const scoreInfo = bracketScores?.[f.id];
+    const scores = scoreInfo?.scores ?? match.scores;
+    const winnerSlot = scoreInfo?.winnerSlot ?? match.winnerSlot;
+
+    const statusBadge = awaitingApproval
+      ? { label: tr("Awaiting approval"), tone: "warn" }
+      : f.status === "cancelled"
+        ? { label: tr("Cancelled"), tone: "muted" }
+        : !f.publishedAt
+          ? { label: tr("Draft"), tone: "draft" }
+          : isPublishedResult
+            ? { label: tr("Published"), tone: "ok" }
+            : isMissingRef
+              ? { label: tr("No referee"), tone: "warn" }
+              : f.status === "in_progress"
+                ? { label: tr("In progress"), tone: "live" }
+                : f.status === "ended"
+                  ? { label: tr("Ended"), tone: "muted" }
+                  : { label: tr("Scheduled"), tone: "muted" };
+
+    const refNames = f.referees.map((r) => r.username).join(", ");
+    const primaryIsOpen =
+      canRelease || f.status === "ended" || f.status === "cancelled";
+    const hasWarn = awaitingApproval || isMissingRef;
+
+    return (
+      <div
+        className="bcard"
+        data-alert={hasWarn ? "warn" : undefined}
+      >
+        <header className="bcard-head">
+          <div className="bcard-head-main">
+            <h3 id={`match-${f.id}`} tabIndex={submitted ? -1 : undefined}>
+              {f.label}
+            </h3>
+            <span
+              className="bcard-meta"
+              title={
+                f.scheduledAt
+                  ? formatDate(f.scheduledAt, f.timeZone, tr.locale)
+                  : undefined
+              }
+            >
+              {f.scheduledAt
+                ? formatCompactMatchTime(f.scheduledAt, f.timeZone, tr.locale)
+                : tr("Time TBA")}
+              {viewManagement && poolName ? ` · ${poolName}` : ""}
+            </span>
+          </div>
+          <span className="bcard-status" data-tone={statusBadge.tone}>
+            {statusBadge.label}
+          </span>
+        </header>
+        {submitted && (
+          <p role="status" className="notice small bcard-notice">
+            {tr("Result submitted successfully.")}
+          </p>
+        )}
+        <div className="bcard-slots">
+          {(["home", "away"] as const).map((side, index) => {
+            const slot = fixtureSlot(data, f, side);
+            const source = data.fixtures.find(
+              (s) => s.id === slot.sourceMatchId,
+            );
+            const score = scores[index];
+            const isWinner = winnerSlot === index;
+            const isLoser =
+              winnerSlot !== null && winnerSlot !== index && score !== null;
+            const trackingKey = slot.teamId
+              ? `id:${slot.teamId}`
+              : slot.kind === "team" && slot.label.trim()
+                ? `name:${slot.label.trim()}`
+                : null;
+            const isTracked = Boolean(
+              activeTeamKey && trackingKey && trackingKey === activeTeamKey,
+            );
+            const unresolvedLabel =
+              !slot.teamId && source
+                ? slot.kind === "loser"
+                  ? tr("Loser of match {value0}", { value0: source.label })
+                  : tr("Winner of match {value0}", { value0: source.label })
+                : slot.label;
+            const dropArrow =
+              !slot.teamId && source
+                ? slot.kind === "loser"
+                  ? "↘"
+                  : "↗"
+                : null;
+            return (
+              <div
+                key={side}
+                className="bcard-slot"
+                data-bracket-slot
+                data-side={side}
+                data-outcome={
+                  isWinner ? "winner" : isLoser ? "loser" : undefined
+                }
+                data-team-focus={isTracked ? "true" : undefined}
+              >
+                <span className="bcard-slot-team">
+                  <span
+                    className={`fixture-side-dot is-${side}`}
+                    aria-hidden="true"
+                  />
+                  {slot.teamId ? (
+                    <span className="bcard-team-name" title={slot.label}>
+                      {slot.label}
+                    </span>
+                  ) : (
+                    <span className="bcard-team-tbd" title={unresolvedLabel}>
+                      {dropArrow && (
+                        <span
+                          className={`bcard-source-arrow${slot.kind === "loser" ? " is-drop" : ""}`}
+                          aria-hidden="true"
+                        >
+                          {dropArrow}
+                        </span>
+                      )}
+                      <span>{unresolvedLabel}</span>
+                    </span>
+                  )}
+                </span>
+                <span className="bcard-score">
+                  {score !== null ? score : "—"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="bcard-footer">
+          <div className="bcard-ref">
+            {(() => {
+              const refText = f.referees.length
+                ? `${f.referees[0].username}${f.referees.length > 1 ? ` +${f.referees.length - 1}` : ""}`
+                : tr("None");
+              const triggerBody = (
+                <span
+                  className={`bcard-ref-text${isMissingRef ? " is-missing" : ""}`}
+                  title={refNames || tr("Assign Referee")}
+                >
+                  {tr("Referee")}: {refText}
+                </span>
+              );
+              return viewManagement ? (
+                <RefereeAssignment
+                  slug={slug}
+                  fixture={f}
+                  data={data}
+                  triggerContent={triggerBody}
+                  triggerClassName={`bcard-ref-trigger${isMissingRef ? " is-missing" : ""}`}
+                  triggerTitle={
+                    refNames
+                      ? `${tr("Assign Referee")} · ${refNames}`
+                      : tr("Assign Referee")
+                  }
+                  triggerAriaLabel={tr("Assign Referee")}
+                />
+              ) : (
+                <span className="bcard-ref-static">{triggerBody}</span>
+              );
+            })()}
+          </div>
+          <div className="actions bcard-actions">
+            {primaryIsOpen ? (
+              <Link
+                className={`button ${canRelease ? "fixture-btn-open is-approve" : "secondary fixture-btn-open"} bcard-primary-btn`}
+                href={`/admin/tournaments/${slug}/matches/${f.id}${canRelease ? "#release-heading" : ""}`}
+              >
+                {canRelease
+                  ? awaitingApproval
+                    ? tr("Approve & publish result")
+                    : tr("Publish approved result")
+                  : tr("Open match")}
+              </Link>
+            ) : (
+              <Link
+                className="button fixture-btn-referee bcard-primary-btn"
+                href={`/admin/tournaments/${slug}/matches/${f.id}/referee`}
+              >
+                {tr("Referee panel")}
+              </Link>
+            )}
+            {canAutoReview && (
+              <MatchAutoApproval
+                slug={slug}
+                fixture={f}
+                resultVersion={f.result?.version ?? 0}
+              />
+            )}
+            <div className="fixture-icon-group">
+              {primaryIsOpen ? (
+                <Link
+                  className="button secondary fixture-btn-referee fixture-icon-btn"
+                  href={`/admin/tournaments/${slug}/matches/${f.id}/referee`}
+                  aria-label={tr("Referee panel")}
+                  title={tr("Referee panel")}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="4" width="18" height="14" rx="2" />
+                    <path d="M8 21h8M12 18v3" />
+                  </svg>
+                </Link>
+              ) : (
+                <Link
+                  className="button secondary fixture-btn-open fixture-icon-btn"
+                  href={`/admin/tournaments/${slug}/matches/${f.id}`}
+                  aria-label={tr("Open match")}
+                  title={tr("Open match")}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3" />
+                  </svg>
+                </Link>
+              )}
+              {!readOnly &&
+                data.canManage &&
+                f.publishedAt &&
+                f.result?.publishedRevision && (
+                  <DiscordResultRepost
+                    iconOnly
+                    key={`${f.id}/${f.result.version}/${f.version}`}
+                    url={`/api/admin/tournaments/${slug}/matches/${f.id}/results`}
+                    fixtureVersion={f.version}
+                    resultVersion={f.result.version}
+                  />
+                )}
+              {viewManagement && (
+                <button
+                  className="secondary fixture-btn-manage fixture-icon-btn"
+                  type="button"
+                  aria-label={tr("Manage fixture")}
+                  title={tr("Manage fixture")}
+                  onClick={() => open(f)}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   function cards(matches: Fixture[]) {
     return (
       <div className="fixture-grid">
@@ -1330,8 +1660,12 @@ export function FixtureManager({
             {bracket ? (
               <BracketView
                 bracket={bracket}
-                renderMatch={(match) =>
-                  card(data.fixtures.find((f) => f.id === match.id)!)
+                renderMatch={(match, state) =>
+                  bracketCard(
+                    data.fixtures.find((f) => f.id === match.id)!,
+                    match,
+                    state?.activeTeamKey,
+                  )
                 }
               />
             ) : (
