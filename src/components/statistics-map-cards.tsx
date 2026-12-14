@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment, useMemo, type CSSProperties } from "react";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { fixedDecimal } from "@/lib/decimal-format";
 import type { EventScore } from "@/lib/event-statistics";
-import { gradeGradient, gradeInk } from "@/lib/grade-colors";
+import { gradeColors, gradeGradient, gradeInk } from "@/lib/grade-colors";
 import type { StandoutGrade } from "@/lib/match-standouts-model";
-import { getModInfo } from "@/lib/mod-colors";
+import { getModInfo, slotModInfo } from "@/lib/mod-colors";
 import { slotLabel } from "@/lib/mappool-model";
 import { RATING_COLORS } from "@/lib/rating-colors";
 import { Avatar } from "./avatar";
@@ -39,76 +39,126 @@ const gradeNames = new Set<string>([
 
 /**
  * One card per published pool beatmap. The card keeps the match-detail
- * beatmap header, then lists every counted public score on that beatmap in
- * descending score order without the lobby-side controls.
+ * beatmap header, then lists each player's best counted public score on that
+ * beatmap in descending score order without the lobby-side controls.
  */
 export function StatisticsMapCards({
   pools,
   scores,
-  playerAccents,
   edition,
 }: {
   pools: BanPickPool[];
   scores: EventScore[];
-  playerAccents: Readonly<Record<number, string>>;
   edition?: string;
 }) {
+  const tr = useAppTranslations();
+  const [selectedSlot, setSelectedSlot] = useState("");
+  const slots = useMemo(() => {
+    const seen = new Set<string>();
+    return pools.flatMap((pool) =>
+      pool.entries.flatMap((entry) => {
+        const slot = slotLabel(entry.category, entry.position);
+        if (seen.has(slot)) return [];
+        seen.add(slot);
+        return [slot];
+      }),
+    );
+  }, [pools]);
+  // A stage switch can remove the chosen slot; treat it as unfiltered instead
+  // of leaving every card hidden.
+  const activeSlot = slots.includes(selectedSlot) ? selectedSlot : "";
   const scoresByBeatmap = useMemo(() => {
     const byBeatmap = new Map<number, EventScore[]>();
+    const bestByPlayer = new Map<number, Map<number, EventScore>>();
     for (const score of scores) {
       if (score.mapId === null) continue;
-      const list = byBeatmap.get(score.mapId);
-      if (list) list.push(score);
-      else byBeatmap.set(score.mapId, [score]);
+      let players = bestByPlayer.get(score.mapId);
+      if (!players) {
+        players = new Map<number, EventScore>();
+        bestByPlayer.set(score.mapId, players);
+      }
+      const best = players.get(score.osuId);
+      if (!best || score.score > best.score) players.set(score.osuId, score);
     }
-    for (const list of byBeatmap.values())
-      list.sort(
-        (a, b) =>
-          b.score - a.score ||
-          a.player.localeCompare(b.player) ||
-          a.osuId - b.osuId,
+    for (const [mapId, players] of bestByPlayer) {
+      byBeatmap.set(
+        mapId,
+        [...players.values()].sort(
+          (a, b) =>
+            b.score - a.score ||
+            a.player.localeCompare(b.player) ||
+            a.osuId - b.osuId,
+        ),
       );
+    }
     return byBeatmap;
   }, [scores]);
 
   if (!pools.length) return null;
   return (
-    <div className={styles.pools}>
-      {pools.map((pool) => (
-        <section
-          className={styles.pool}
-          key={pool.id}
-          aria-labelledby={`statistics-pool-${pool.id}`}
-        >
-          <h3 className={styles.poolTitle} id={`statistics-pool-${pool.id}`}>
-            {pool.name}
-          </h3>
-          <div className={styles.cards}>
-            {pool.entries.map((entry) => (
-              <StatisticsMapCard
-                key={entry.id}
-                entry={entry}
-                scores={scoresByBeatmap.get(entry.beatmapId) ?? []}
-                playerAccents={playerAccents}
-                edition={edition}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+    <>
+      <div
+        className={styles.slotFilters}
+        role="group"
+        aria-label={tr("Slot")}
+      >
+        {slots.map((slot) => {
+          const color = slotModInfo(slot);
+          const active = activeSlot === slot;
+          return (
+            <button
+              key={slot}
+              type="button"
+              className={styles.slotFilter}
+              aria-pressed={active}
+              style={{ background: color.bg, color: color.color }}
+              onClick={() => setSelectedSlot(active ? "" : slot)}
+            >
+              {slot}
+            </button>
+          );
+        })}
+      </div>
+      <div className={styles.pools}>
+        {pools.map((pool) => {
+          const entries = activeSlot
+            ? pool.entries.filter(
+                (entry) =>
+                  slotLabel(entry.category, entry.position) === activeSlot,
+              )
+            : pool.entries;
+          if (!entries.length) return null;
+          return (
+            <section
+              className={styles.pool}
+              key={pool.id}
+              aria-label={pool.name}
+            >
+              <div className={styles.cards}>
+                {entries.map((entry) => (
+                  <StatisticsMapCard
+                    key={entry.id}
+                    entry={entry}
+                    scores={scoresByBeatmap.get(entry.beatmapId) ?? []}
+                    edition={edition}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
 function StatisticsMapCard({
   entry,
   scores,
-  playerAccents,
   edition,
 }: {
   entry: PoolEntry;
   scores: EventScore[];
-  playerAccents: Readonly<Record<number, string>>;
   edition?: string;
 }) {
   const tr = useAppTranslations();
@@ -142,7 +192,6 @@ function StatisticsMapCard({
       {scores.length ? (
         <ScoreTable
           scores={scores}
-          playerAccents={playerAccents}
           edition={edition}
           label={label}
         />
@@ -157,12 +206,10 @@ function StatisticsMapCard({
 
 function ScoreTable({
   scores,
-  playerAccents,
   edition,
   label,
 }: {
   scores: EventScore[];
-  playerAccents: Readonly<Record<number, string>>;
   edition?: string;
   label: string;
 }) {
@@ -224,11 +271,11 @@ function ScoreTable({
           </thead>
           <tbody>
             {scores.map((score, index) => {
-              const accent = playerAccents[score.osuId];
               const grade =
                 score.grade && gradeNames.has(score.grade)
                   ? (score.grade as StandoutGrade)
                   : null;
+              const accent = grade ? gradeColors[grade][0] : null;
               const mods = score.mods.trim()
                 ? score.mods.trim().split(/\s+/)
                 : ["NM"];
@@ -261,7 +308,9 @@ function ScoreTable({
                       )}
                     </span>
                   </th>
-                  <td>{score.score.toLocaleString(tr.locale)}</td>
+                  <td data-clean={score.hits?.miss === 0 ? "true" : undefined}>
+                    {score.score.toLocaleString(tr.locale)}
+                  </td>
                   {withMultiplier && (
                     <>
                       <td>

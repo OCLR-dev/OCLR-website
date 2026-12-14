@@ -11,8 +11,7 @@ import {
   visibleSeriesPlayers,
   type SeasonSeries,
 } from "@/lib/season-series-model";
-import { classColor, classifyPlayer } from "@/lib/player-class";
-import { ratingColors } from "@/lib/rating-colors";
+import { classifyPlayer } from "@/lib/player-class";
 import type { MatchStandout } from "@/lib/match-standouts-model";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
@@ -136,20 +135,6 @@ export function EventStatistics({
     () => banPickPools.filter((pool) => pool.stage === activeScoreStage),
     [banPickPools, activeScoreStage],
   );
-  const playerAccents = useMemo(() => {
-    if (!showScores || !series) return {};
-    const rated = rateSeasonSeries(series);
-    const total = rated.players.length;
-    const accents: Record<number, string> = {};
-    for (const player of rated.players) {
-      const classification = classifyPlayer(player, total);
-      accents[player.userId] =
-        classification && classification.category !== "UN"
-          ? classColor(classification.category)
-          : ratingColors(player.mra)[0];
-    }
-    return accents;
-  }, [showScores, series]);
   const [selectedSort, setSort] = useState(views[view].sort),
     [selectedDescending, setDescending] = useState(true);
   const seriesOptions = useMemo(() => seasonSeriesOptions(series), [series]);
@@ -832,7 +817,6 @@ export function EventStatistics({
           <StatisticsMapCards
             pools={scorePools}
             scores={scores}
-            playerAccents={playerAccents}
             edition={coverage?.slug ?? edition}
           />
         </>

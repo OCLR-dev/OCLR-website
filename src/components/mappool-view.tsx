@@ -184,6 +184,13 @@ function MappoolRow({
   const firstPicks = isTiebreaker ? 0 : banPick.firstPicks;
   const secondPicks = isTiebreaker ? 0 : banPick.secondPicks;
   const laterPicks = isTiebreaker ? 0 : banPick.laterPicks;
+  const pickRate = rate(banPick.picks);
+  // Only rates of at least half the matches stand out; positive but lower
+  // counts stay on the regular row weight. Pick-order columns keep their medal
+  // styling.
+  const banEmphasized = banRate >= 0.5;
+  const pickEmphasized = pickRate >= 0.5;
+  const pickWinEmphasized = pickWinRate >= 0.5;
   const percentage = (value: number) =>
     `${format.number(value * 100, { maximumFractionDigits: 2 })}%`;
   const actionButtons = (
@@ -320,30 +327,35 @@ function MappoolRow({
           <td
             className={styles.banPickCountCell}
             data-zero={bans === 0 ? "true" : undefined}
+            data-strong={banEmphasized ? "true" : undefined}
           >
             {isTiebreaker ? "-" : bans}
           </td>
           <td
             className={styles.banPickCountCell}
             data-zero={banRate === 0 ? "true" : undefined}
+            data-strong={banEmphasized ? "true" : undefined}
           >
             {isTiebreaker ? "-" : percentage(banRate)}
           </td>
           <td
             className={styles.banPickCountCell}
             data-zero={banPick.picks === 0 ? "true" : undefined}
+            data-strong={pickEmphasized ? "true" : undefined}
           >
             {banPick.picks}
           </td>
           <td
             className={styles.banPickCountCell}
-            data-zero={rate(banPick.picks) === 0 ? "true" : undefined}
+            data-zero={pickRate === 0 ? "true" : undefined}
+            data-strong={pickEmphasized ? "true" : undefined}
           >
-            {percentage(rate(banPick.picks))}
+            {percentage(pickRate)}
           </td>
           <td
             className={styles.banPickCountCell}
             data-zero={isTiebreaker || banPick.picks === 0 ? "true" : undefined}
+            data-strong={pickWinEmphasized ? "true" : undefined}
           >
             {isTiebreaker ? "-" : percentage(pickWinRate)}
           </td>
