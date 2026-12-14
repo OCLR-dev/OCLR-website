@@ -57,6 +57,8 @@ export function publicSeasonScores({
         mp: fixture.result?.mpId ?? null,
         game: String(gameId),
         fixture: fixture.id,
+        fixtureLabel: fixture.label,
+        fixturePosition: fixture.position,
       });
     }
   }

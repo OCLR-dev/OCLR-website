@@ -71,17 +71,27 @@ const views = [
   },
   { id: "rating", label: "Player performance", sort: "MRA" },
   { id: "ban-pick", label: "Ban & Pick", sort: "Round" },
+  { id: "teams", label: "Team scores", sort: "Team score" },
 ];
 const SERIES_VIEW = views.findIndex(({ id }) => id === "rating");
 const BAN_PICK_VIEW = views.findIndex(({ id }) => id === "ban-pick");
+const TEAM_SCORES_VIEW = views.findIndex(({ id }) => id === "teams");
 // The rating leaderboard is shown first; the view indices stay stable for the
 // table logic below.
 const tabOrder = [
   SERIES_VIEW,
   BAN_PICK_VIEW,
+  0,
+  TEAM_SCORES_VIEW,
   ...views
     .map((_, index) => index)
-    .filter((index) => index !== SERIES_VIEW && index !== BAN_PICK_VIEW),
+    .filter(
+      (index) =>
+        index !== SERIES_VIEW &&
+        index !== BAN_PICK_VIEW &&
+        index !== TEAM_SCORES_VIEW &&
+        index !== 0,
+    ),
 ];
 const percentageColumns = new Set([
   "Accuracy",
@@ -161,12 +171,17 @@ export function EventStatistics({
   const showSeries = view === SERIES_VIEW;
   const showBanPick = view === BAN_PICK_VIEW;
   const showScores = view === 0;
+  const showTeams = view === TEAM_SCORES_VIEW;
   const activeScoreStage = stages.includes(scoreStage)
     ? scoreStage
     : (stages[0] ?? "");
   const scorePools = useMemo(
     () => banPickPools.filter((pool) => pool.stage === activeScoreStage),
     [banPickPools, activeScoreStage],
+  );
+  const teamScorePools = useMemo(
+    () => banPickPools.filter((pool) => !round || pool.roundId === round),
+    [banPickPools, round],
   );
   const [selectedSort, setSort] = useState(views[view].sort),
     [selectedDescending, setDescending] = useState(true);
@@ -177,12 +192,14 @@ export function EventStatistics({
   );
   const baseRoundOptions = useMemo(() => {
     if (showSeries) return seriesOptions.rounds;
+    if (showTeams && seriesOptions.rounds.length) return seriesOptions.rounds;
     if (coverage)
       return coverage.stages.map((value) => ({ value, label: value }));
     return [...scoreRounds].map(([value, label]) => ({ value, label }));
-  }, [showSeries, seriesOptions, coverage, scoreRounds]);
+  }, [showSeries, showTeams, seriesOptions, coverage, scoreRounds]);
   const baseTeamOptions = useMemo(() => {
     if (showSeries) return seriesOptions.teams;
+    if (showTeams && seriesOptions.teams.length) return seriesOptions.teams;
     if (coverage)
       return coverage.teams.map((team) => ({
         value: team.id,
@@ -196,7 +213,7 @@ export function EventStatistics({
         ]),
       ).values(),
     ];
-  }, [showSeries, seriesOptions, coverage, scores]);
+  }, [showSeries, showTeams, seriesOptions, coverage, scores]);
   const roundCards = useMemo(
     () =>
       baseRoundOptions.map((option) => {
@@ -206,10 +223,9 @@ export function EventStatistics({
         return {
           ...option,
           ...(labelKey ? { labelKey } : {}),
-          artwork:
-            roundArtwork?.[option.value]?.length
-              ? roundArtwork[option.value]
-              : (stageArtwork[option.value] ?? []),
+          artwork: roundArtwork?.[option.value]?.length
+            ? roundArtwork[option.value]
+            : (stageArtwork[option.value] ?? []),
         };
       }),
     [baseRoundOptions, roundArtwork, stageArtwork],
@@ -248,7 +264,7 @@ export function EventStatistics({
     : scores.filter(
         (s) =>
           (!round || eventRoundKey(s) === round) &&
-          (!slot || eventMapKey(s) === slot),
+          (showTeams || !slot || eventMapKey(s) === slot),
       );
   const plays = eligible.filter((s) => !team || s.teamId === team);
   const coverageFixtures = coverage?.fixtures.filter(
@@ -502,6 +518,39 @@ export function EventStatistics({
     }));
   }
   function filters(index: number) {
+    if (index === TEAM_SCORES_VIEW)
+      return [
+        ...(baseRoundOptions.length
+          ? [
+              {
+                label: "Rounds",
+                value: round,
+                set: (next: string) => {
+                  setRound(next);
+                  if (
+                    next &&
+                    slot &&
+                    !mapOptions(index, next).some((m) => m.value === slot)
+                  )
+                    setSlot("");
+                },
+                options: baseRoundOptions,
+              },
+            ]
+          : []),
+        {
+          label: "Team",
+          value: team,
+          set: setTeam,
+          options: baseTeamOptions,
+        },
+        {
+          label: "Map",
+          value: slot,
+          set: setSlot,
+          options: mapOptions(index, round),
+        },
+      ];
     const isSeries = index === SERIES_VIEW;
     const scoreRounds = new Map(
       scores.map((score) => [eventRoundKey(score), score.round] as const),
@@ -653,7 +702,7 @@ export function EventStatistics({
       <PageHeading
         className={archive ? "archive-section-heading" : undefined}
         eyebrow={archive ? tr("Historical archive") : undefined}
-        title={tr("Player performance")}
+        title={tr("Statistics")}
         info={
           ranking ? (
             <div className={styles.kpiGrid}>
@@ -686,7 +735,7 @@ export function EventStatistics({
           ) : undefined
         }
       />
-      {coverage && !showSeries && !showBanPick && !showScores && (
+      {coverage && !showSeries && !showBanPick && !showScores && !showTeams && (
         <StatisticsNotice>
           <p className="muted">
             {view === 1
@@ -744,7 +793,7 @@ export function EventStatistics({
           )}
         </StatisticsNotice>
       )}
-      {coverage && !showSeries && !showBanPick && !showScores && (
+      {coverage && !showSeries && !showBanPick && !showScores && !showTeams && (
         <section aria-label={tr("Statistics coverage")}>
           <div className="statistics-summary">
             <div>
@@ -825,6 +874,17 @@ export function EventStatistics({
         </>
       )}
 
+      {showTeams && (
+        <StatisticsMapCards
+          pools={teamScorePools}
+          scores={eligible}
+          edition={coverage?.slug ?? edition}
+          mode="team"
+          teamFilter={team}
+          matchReferences={matchReferences}
+        />
+      )}
+
       {showBanPick && (
         <StatisticsBanPick
           stages={stages}
@@ -849,7 +909,7 @@ export function EventStatistics({
         </>
       )}
 
-      {showBanPick || showScores ? null : showSeries ? (
+      {showBanPick || showScores || showTeams ? null : showSeries ? (
         <section
           className={styles.seriesSection}
           aria-label={tr(views[view].label)}

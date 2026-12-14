@@ -173,7 +173,7 @@ export async function generateMetadata({
 }) {
   const tr = await getAppTranslations();
   const { edition } = await params;
-  return { title: seasonPageTitle(edition, tr("Player performance")) };
+  return { title: seasonPageTitle(edition, tr("Statistics")) };
 }
 
 // Archive and round reports retain the existing short data cache. Live scores
@@ -262,6 +262,9 @@ async function Issue271Page({
     const teamNames = new Map<string, string>();
     for (const { id, name } of data.teams)
       if (!teamNames.has(id)) teamNames.set(id, name);
+    const fixtureLabels = new Map(
+      data.fixtures.map((fixture) => [fixture.id, fixture.label]),
+    );
     scores = data.plays.map((p) => ({
       osuId: p.osuId,
       teamId: p.teamId,
@@ -282,6 +285,9 @@ async function Issue271Page({
       ...(p.offline ? { offline: true } : {}),
       game: String(p.gameId),
       fixture: p.fixtureId,
+      ...(fixtureLabels.has(p.fixtureId)
+        ? { fixtureLabel: fixtureLabels.get(p.fixtureId) }
+        : {}),
     }));
   } catch (error) {
     if (!(error instanceof HttpError && error.status === 404)) throw error;

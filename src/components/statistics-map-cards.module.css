@@ -99,6 +99,13 @@
 }
 
 .tableContainer {
+  /* Match the verified and recorded map status badges on match details. */
+  --ok-ink: light-dark(#047857, #6ee7b7);
+  --ok-bg: light-dark(#ecfdf3, rgba(16, 185, 129, 0.14));
+  --ok-border: light-dark(#abeac6, rgba(52, 211, 153, 0.34));
+  --fail-ink: light-dark(#b91c1c, #fca5a5);
+  --fail-bg: light-dark(#fef2f2, rgba(239, 68, 68, 0.14));
+  --fail-border: light-dark(#fecaca, rgba(248, 113, 113, 0.34));
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -286,4 +293,137 @@
   background: var(--site-surface);
   color: var(--site-muted);
   font-size: var(--text-support);
+}
+
+/* Team score groups stay inside one table: the group header is a row header
+   and each body is fenced by stronger top and bottom rules. */
+.tableContainer :global(.event-table) tbody tr.teamGroupRow:hover {
+  background: transparent;
+}
+
+.tableContainer :global(.event-table) tbody tr.teamGroupRow > * {
+  padding: 0.55rem 0.72rem;
+  border-block-start: 2px solid var(--site-control-border);
+  background: color-mix(in srgb, var(--site-accent) 10%, var(--site-tint));
+  color: var(--site-foreground);
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-align: center;
+}
+
+.tableContainer
+  :global(.event-table)
+  tbody
+  tr.teamGroupRow
+  > th.teamGroupHeader {
+  font-weight: 800;
+  text-align: left;
+}
+
+.teamGroup > :global(tr:last-child) > * {
+  border-block-end: 2px solid var(--site-control-border);
+}
+
+.teamGroupIdentity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.teamGroupName {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 800;
+}
+
+.teamGroupMatch {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0.08rem 0.4rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.35rem;
+  background: var(--site-surface);
+  color: var(--site-accent);
+  font-size: 0.68rem;
+  font-weight: 750;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.teamGroupMatch:hover,
+.teamGroupMatch:focus-visible {
+  border-color: var(--site-control-border);
+  background: var(--site-tint);
+  text-decoration: none;
+}
+
+.tableContainer
+  :global(.event-table)
+  tbody
+  tr.teamGroupRow
+  > td.teamGroupTotal {
+  color: var(--site-accent);
+  font-size: var(--text-body);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableContainer
+  :global(.event-table)
+  tbody
+  tr.teamGroupRow
+  > td.teamGroupOpponent {
+  color: var(--site-muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.teamGroupOpponentText {
+  display: block;
+  max-width: 10rem;
+  margin-inline: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teamGroupStatus {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.56rem;
+  border: 1px solid var(--site-border);
+  border-radius: 999px;
+  background: var(--site-surface);
+  color: var(--site-muted);
+  font-size: 0.74rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.teamGroupStatus[data-outcome="win"] {
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.teamGroupStatus[data-outcome="loss"] {
+  border-color: var(--fail-border);
+  background: var(--fail-bg);
+  color: var(--fail-ink);
+}
+
+.slotFilters button.slotFilter:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  filter: grayscale(0.4) brightness(0.75);
+  transform: none;
+}
+
+.slotFilters button.slotFilter:disabled:hover {
+  transform: none;
 }

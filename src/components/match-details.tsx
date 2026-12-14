@@ -12,7 +12,7 @@ import type {
   MatchDetails,
 } from "@/lib/match-details-model";
 import { modCategoryFromLabel } from "@/lib/mod-category";
-import { getModInfo } from "@/lib/mod-colors";
+import { displayMods, getModInfo } from "@/lib/mod-colors";
 import { playGradeFor } from "@/lib/match-standouts-model";
 import { gradeGradient, gradeInk } from "@/lib/grade-colors";
 import { RATING_COLORS } from "@/lib/rating-colors";
@@ -932,7 +932,9 @@ export function MatchDetailsView({
                                   tr("Not recorded")
                                 ) : (
                                   <span className={styles.modChipGroup}>
-                                    {(s.mods.length ? s.mods : ["NM"]).map(
+                                    {displayMods(
+                                      s.mods.length ? s.mods : ["NM"],
+                                    ).map(
                                       (mod, modIdx) => {
                                         const info = getModInfo(mod);
                                         return (
