@@ -380,6 +380,7 @@
       "authority": "saved-read",
       "operations": [
         "getApiIdentity",
+        "publicBracket",
         "staffAccess",
         "staffFixtures",
         "streamingWorkspace"
@@ -390,6 +391,7 @@
         "src/lib/streaming-workspace.ts#streamingWorkspace",
         "src/lib/auth/staff.ts#staffAccess",
         "src/lib/public-read-models.ts / frontend-data.ts (getApiIdentity)",
+        "src/lib/brackets.ts#publicBracket",
         "src/lib/fixture-reads.ts#staffFixtures"
       ],
       "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",

@@ -6,6 +6,7 @@ import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
 import { canRead, permits, staffAccess } from "@/lib/auth/staff";
 import { requireUser } from "@/lib/auth/user";
+import { publicBracket } from "@/lib/brackets";
 import { staffFixtures } from "@/lib/fixture-reads";
 import { remotePage } from "@/lib/remote-page";
 import { canViewStreaming } from "@/lib/streaming-staff";
@@ -44,12 +45,37 @@ async function Issue271Page({
         </>
       );
     }
-    const data = await staffFixtures(actor, edition);
+    const [data, bracketData] = await Promise.all([
+      staffFixtures(actor, edition),
+      publicBracket(edition).catch(() => null),
+    ]);
     if (
       (await searchParams)?.view === "configuration" &&
       (data.canManage || data.canViewAll)
     )
       redirect(`/admin/tournaments/${edition}/rounds#competition`);
+    const bracketScores: Record<
+      string,
+      { scores: [number | null, number | null]; winnerSlot: 0 | 1 | null }
+    > = {};
+    if (bracketData) {
+      for (const group of bracketData.groups) {
+        for (const round of group.rounds) {
+          for (const match of round.matches) {
+            if (
+              match.scores[0] !== null ||
+              match.scores[1] !== null ||
+              match.winnerSlot !== null
+            ) {
+              bracketScores[match.id] = {
+                scores: match.scores,
+                winnerSlot: match.winnerSlot,
+              };
+            }
+          }
+        }
+      }
+    }
     return (
       <>
         <PageHeading
@@ -64,6 +90,7 @@ async function Issue271Page({
           slug={edition}
           data={data}
           canApproveResults={permits(access, "approve_results", edition)}
+          bracketScores={bracketScores}
         />
       </>
     );
