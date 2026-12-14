@@ -2692,8 +2692,19 @@ function MappoolEditorContent({
                               return (
                                 <>
                                   {saved && (
-                                    <p className="mappool-suggester-tag small mb-0">
-                                      {tr("Suggester")} · {saved.username}
+                                    <p className="mappool-suggester-tag">
+                                      <span className="mappool-suggester-label">
+                                        {tr("Suggester")}
+                                      </span>
+                                      <span
+                                        className="mappool-suggester-sep"
+                                        aria-hidden="true"
+                                      >
+                                        {" · "}
+                                      </span>
+                                      <span className="mappool-suggester-name">
+                                        {saved.username}
+                                      </span>
                                     </p>
                                   )}
                                   {showSkillsets && (
