@@ -52,7 +52,7 @@
 }
 
 /* The Ban & Pick variant keeps its data columns readable on narrow screens. */
-@media (max-width: 768px) {
+@container (max-width: 52rem) {
   .sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) {
     min-width: 60rem;
   }
@@ -569,12 +569,12 @@
   height: 15px;
 }
 
-/* Mobile Details (hidden on desktop, visible <= 768px) */
+/* Use the available table width, including when embedded in a narrow panel. */
 .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) {
   display: none;
 }
 
-@media (max-width: 768px) {
+@container (max-width: 52rem) {
   .slotArtwork {
     display: block;
     position: relative;
@@ -588,6 +588,8 @@
     inset: 0;
   }
 
+  .colActions,
+  .sheet :is(th, td):global(.mappool-actions-cell),
   .colBanner,
   .bannerCell,
   .thBanner,
@@ -628,12 +630,13 @@
 
   .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) {
     display: block;
-    margin-top: 0.3rem;
+    margin-top: 0.15rem;
   }
 
   .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) summary {
     display: flex;
-    flex-wrap: wrap;
+    min-height: 44px;
+    padding-block: 0;
     align-items: center;
     justify-content: space-between;
     gap: 0.35rem;
@@ -648,6 +651,53 @@
     :global(.mappool-mobile-details)
     summary::-webkit-details-marker {
     display: none;
+  }
+
+  .tempo {
+    display: inline-block;
+    max-width: 100%;
+  }
+
+  .sheet :global(.mappool-mobile-details) summary:focus-visible {
+    outline: none;
+  }
+
+  .sheet summary:focus-visible .detailsToggle {
+    outline: 2px solid var(--site-accent);
+    outline-offset: 2px;
+  }
+
+  .sheet summary .detailsToggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem;
+    margin: 0;
+    border: 1px solid color-mix(in srgb, var(--site-accent) 30%, transparent);
+    border-radius: 999px;
+    background: var(--site-tint);
+    color: var(--site-accent);
+    font-weight: 700;
+  }
+
+  .detailsToggle::after {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-20%) rotate(45deg);
+  }
+
+  .sheet summary:is(:hover, :focus-visible) .detailsToggle,
+  .sheet details[open] .detailsToggle {
+    border-color: var(--site-accent);
+  }
+
+  .sheet details[open] .detailsToggle::after {
+    transform: translateY(20%) rotate(225deg);
   }
 
   .sheet.sheet.sheet.sheet :global(.mappool-mobile-details) dl {
@@ -671,12 +721,19 @@
     margin: 0;
     color: var(--site-foreground);
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .sheet.sheet.sheet.sheet details :global(.mappool-actions-cell) {
+    display: flex;
+    padding: 0;
+    justify-content: flex-end;
   }
 
   .sheet.sheet.sheet.sheet
     :global(.mappool-actions-cell)
     > :global(.beatmap-actions) {
-    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .sheet.sheet.sheet.sheet
