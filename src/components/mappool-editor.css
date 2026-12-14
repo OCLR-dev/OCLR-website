@@ -1280,6 +1280,17 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--mp-ok-ink);
 }
 
+.mappool-entry-checking {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--site-muted);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
 .mappool-entry-verified-dot {
   width: 7px;
   height: 7px;
@@ -1324,13 +1335,13 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: 0.72rem;
+  gap: 0.45rem;
+  padding: 0.48rem 0.72rem;
+  border-radius: 0.62rem;
   border: 1px dashed var(--site-border);
   background: var(--site-raised);
   color: var(--site-muted);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
 }
 

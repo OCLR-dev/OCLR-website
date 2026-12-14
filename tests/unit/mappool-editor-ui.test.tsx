@@ -460,6 +460,8 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
 
     expect(html).toContain("mappool-entry-advanced");
     expect(html).toContain('<details class="mappool-entry-advanced" open=""');
+    expect(html).toContain("mappool-entry-checking");
+    expect(html).not.toContain("mappool-preview-shell");
     expect(html).toContain("mappool-attr-field");
     expect(html).toContain("Official mod attributes");
     expect(html).toContain("Difficulty calculation mods");

@@ -758,6 +758,7 @@ export function EntryForm({
     Boolean(entry || initialDifficultyConfig),
   );
   const [preview, setPreview] = useState<BeatmapSnapshot | null>(null);
+  const [previewError, setPreviewError] = useState(false);
   const [mod, setMod] = useState(entry?.category ?? category);
   function nextPosition(category: string) {
     return String(
@@ -795,6 +796,7 @@ export function EntryForm({
                 const next = e.target.value;
                 if (parseBeatmapId(next) !== id) {
                   setPreview(null);
+                  setPreviewError(false);
                   setDownloadMirror("");
                 }
                 setBeatmap(next);
@@ -849,6 +851,7 @@ export function EntryForm({
             id={id}
             url={`${change.url}/preview`}
             onReady={setPreview}
+            onErrorChange={setPreviewError}
           />
         )}
         <details
@@ -905,6 +908,7 @@ export function EntryForm({
                   value={difficultyConfiguration ?? ""}
                   onChange={(e) => {
                     setPreview(null);
+                    setPreviewError(false);
                     setDifficultyConfiguration(
                       (e.target.value as DifficultyConfiguration) || null,
                     );
@@ -938,7 +942,7 @@ export function EntryForm({
         </details>
         <div className="mappool-form-footer">
           <div className="mappool-form-footer-status">
-            {isVerified && (
+            {isVerified ? (
               <span className="mappool-entry-verified">
                 <span
                   className="mappool-entry-verified-dot"
@@ -948,6 +952,19 @@ export function EntryForm({
                   {tr("Verified · target slot {slot}", { slot: targetSlot })}
                 </span>
               </span>
+            ) : (
+              id &&
+              !readOnly &&
+              !showPreviewDetails &&
+              !previewError && (
+                <span role="status" className="mappool-entry-checking">
+                  <span className="mappool-preview-spinner" aria-hidden="true" />
+                  <span>
+                    {tr("Looking up beatmap ")}
+                    {id}…
+                  </span>
+                </span>
+              )
             )}
           </div>
           <div className="mappool-form-footer-actions">

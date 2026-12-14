@@ -225,6 +225,7 @@ export function BeatmapPreview({
   id,
   url,
   onReady,
+  onErrorChange,
   difficultyConfiguration = null,
   showDetails = true,
 }: {
@@ -233,6 +234,7 @@ export function BeatmapPreview({
   showDetails?: boolean;
   url: string;
   onReady: (snapshot: BeatmapSnapshot | null) => void;
+  onErrorChange?: (hasError: boolean) => void;
 }) {
   const tr = useAppTranslations();
 
@@ -264,6 +266,7 @@ export function BeatmapPreview({
           );
         if (active) {
           setResult({ snapshot: data });
+          onErrorChange?.(false);
           onReady(data);
         }
       } catch (error) {
@@ -274,6 +277,7 @@ export function BeatmapPreview({
                 ? error.message
                 : "Beatmap lookup is unavailable. Please retry.",
           });
+          onErrorChange?.(true);
           onReady(null);
         }
       }
@@ -283,10 +287,11 @@ export function BeatmapPreview({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [id, url, attempt, onReady, difficultyConfiguration]);
-  if (result?.snapshot && !showDetails) return null;
+  }, [id, url, attempt, onReady, onErrorChange, difficultyConfiguration]);
+  if (!showDetails && !result?.error) return null;
 
   function triggerRefresh() {
+    onErrorChange?.(false);
     onReady(null);
     setResult(null);
     setAttempt((a) => a + 1);
