@@ -4,6 +4,7 @@ import {
   expectPreferenceMenuFits,
   openHeaderPreferences,
 } from "../e2e/header-preferences";
+import { expectNoHorizontalOverflow } from "./narrow-width";
 
 // Existing menu tests miss the homepage's direct token declarations. A browser
 // is needed to resolve inherited CSS variables with :has() across route changes.
@@ -333,4 +334,39 @@ test("anonymous English navigation fits across the collapse boundaries", async (
       await expect(page.locator(".menu-toggle")).toBeHidden();
     }
   }
+});
+
+test("mobile drawer aligns language icon with appearance and theme rows at 360px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Mobile drawer alignment check runs on mobile");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/header?locale=zh-Hans&theme=light");
+  await page.locator(".menu-toggle").click();
+  await expect(page.locator(".site-preferences")).toBeVisible();
+  await expectNoHorizontalOverflow(page, "header drawer 360x800");
+  const alignment = await page.evaluate(() => {
+    const appearanceIcon = document
+      .querySelector(".appearance-trigger svg")!
+      .getBoundingClientRect();
+    const themeIcon = document
+      .querySelector(".theme-control svg")!
+      .getBoundingClientRect();
+    const languageIcon = document
+      .querySelector(".language-control .mobile-preference-icon")!
+      .getBoundingClientRect();
+    const chevron = document.querySelector(".language-chevron")!;
+    return {
+      appearanceX: Math.round(appearanceIcon.x),
+      themeX: Math.round(themeIcon.x),
+      languageX: Math.round(languageIcon.x),
+      languageIconWidth: Math.round(languageIcon.width),
+      chevronDisplay: getComputedStyle(chevron).display,
+    };
+  });
+  expect(alignment.languageIconWidth).toBeGreaterThanOrEqual(16);
+  expect(Math.abs(alignment.languageX - alignment.appearanceX)).toBeLessThanOrEqual(2);
+  expect(Math.abs(alignment.languageX - alignment.themeX)).toBeLessThanOrEqual(2);
+  expect(alignment.chevronDisplay).toBe("none");
 });

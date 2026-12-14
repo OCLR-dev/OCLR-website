@@ -91,6 +91,7 @@ const componentEntries = new Map(
     "tests/components/player-profile-no-cover.tsx",
     "tests/components/backup-manager.tsx",
     "tests/components/archive-importer.tsx",
+    "tests/components/narrow-width-layout.tsx",
   ].map((entry) => [basename(entry, ".tsx"), entry]),
 );
 
@@ -116,6 +117,7 @@ const themedStyles = new Set([
   "round-referee-policy.css",
   "captain-manager.css",
   "tournament-settings.css",
+  "narrow-width-layout.css",
 ]);
 type FixtureBundle = Map<string, string | Uint8Array>;
 const fixtureBundles = new Map<string, Promise<FixtureBundle>>();
@@ -345,7 +347,8 @@ createServer(async (request, response) => {
       path === "/pickem-admin" ||
       path === "/captain-strategy" ||
       path === "/liru-chat" ||
-      path === "/player-dominance";
+      path === "/player-dominance" ||
+      path === "/narrow-width-layout";
     const fixtureName = directFixture
       ? path.slice(1)
       : request.url?.startsWith("/wiki-gallery")

@@ -1,4 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import {
+  NARROW_VIEWPORTS,
+  expectNoHorizontalOverflow,
+  expectNoOverlappingButtons,
+} from "./narrow-width";
 import { bpSyncSource } from "../../src/lib/referee-sync";
 import { workspace, id } from "./referee-panel-data";
 import { validateRefereeAction } from "../../src/lib/referee-model";
@@ -183,6 +188,12 @@ function savedIrcCommand(
     createdAt: new Date().toISOString(),
   };
 }
+async function expandMobileIrcIfCollapsed(page: Page) {
+  const expand = page
+    .getByRole("complementary", { name: "IRC console", exact: true })
+    .getByRole("button", { name: "Expand IRC console", exact: true });
+  if (await expand.isVisible()) await expand.click();
+}
 async function expectLatestCommand(page: Page) {
   const log = page.getByRole("log", {
     name: "IRC room projection",
@@ -208,12 +219,14 @@ async function expectLatestCommand(page: Page) {
 }
 test("new manual commands and automatic BP notices scroll command status to the newest entry", async ({
   page,
+  isMobile,
 }) => {
   const state = await setup(page, { connected: true });
   state.commands.push(
     ...Array.from({ length: 20 }, (_, i) => savedIrcCommand(i)),
   );
   await page.goto("/referee-panel?theme=light");
+  if (isMobile) await expandMobileIrcIfCollapsed(page);
   const log = await expectLatestCommand(page);
   expect(await log.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
     true,
@@ -239,12 +252,14 @@ test("new manual commands and automatic BP notices scroll command status to the 
 });
 test("new command IDs scroll even with a full 50-row history, while receipt updates preserve reading position", async ({
   page,
+  isMobile,
 }, info) => {
   const state = await setup(page, { connected: true });
   state.commands.push(
     ...Array.from({ length: 50 }, (_, i) => savedIrcCommand(i)),
   );
   await page.goto("/referee-panel");
+  if (isMobile) await expandMobileIrcIfCollapsed(page);
   const log = await expectLatestCommand(page);
   expect(await log.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
     true,
@@ -791,9 +806,11 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"] as const) {
 }
 test("IRC help keeps connection management available when connected and hidden in simulation", async ({
   page,
+  isMobile,
 }) => {
   await setup(page, { connected: true });
   await page.goto("/referee-panel");
+  if (isMobile) await expandMobileIrcIfCollapsed(page);
   const console = page.getByRole("complementary", {
     name: "IRC console",
     exact: true,
@@ -820,11 +837,13 @@ test("IRC help keeps connection management available when connected and hidden i
 });
 test("records Ban and Pick without an IRC connection or queue request", async ({
   page,
+  isMobile,
 }) => {
   const state = await setup(page);
   await page.goto("/referee-panel");
   await recordPoolMap(page, "NM1", "Red team BAN");
   await expect(records(page)).toContainText("BAN NM1");
+  if (isMobile) await expandMobileIrcIfCollapsed(page);
   await expect(page.getByLabel("IRC command", { exact: true })).toHaveValue("");
   await expect(
     page.getByRole("button", { name: "Send to local IRC", exact: true }),
@@ -912,9 +931,11 @@ test("blocks a second rapid click while the record is saving", async ({
 });
 test("simulation records on click and simulated sending does not record twice", async ({
   page,
+  isMobile,
 }) => {
   const state = await setup(page);
   await page.goto("/referee-panel?simulation&ex");
+  if (isMobile) await expandMobileIrcIfCollapsed(page);
   await poolTile(page, "NM1").click();
   await pool(page)
     .getByRole("button", { name: "Red team BAN", exact: true })
@@ -1606,4 +1627,56 @@ test("keeps Ban and Pick aligned when the exhibition skip switch changes", async
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
+});
+
+test("narrow mobile referee workspace keeps IRC dock collapsed and actions non-overlapping at 390px and 360px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Narrow-width referee workspace check runs on mobile");
+  await setup(page, { connected: true });
+  for (const viewport of NARROW_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto("/referee-panel?theme=dark");
+    const label = `${viewport.width}x${viewport.height}`;
+    await expectNoHorizontalOverflow(page, `referee-panel ${label}`);
+
+    const irc = page.getByRole("complementary", {
+      name: "IRC console",
+      exact: true,
+    });
+    const collapsedBox = (await irc.boundingBox())!;
+    expect(
+      collapsedBox.height,
+      `${label} collapsed IRC dock height`,
+    ).toBeLessThanOrEqual(72);
+
+    // Key rules widget sits inline inside the header actions, never floating fixed.
+    const rulesButton = page.getByRole("button", { name: /^Key rules/ });
+    await expect(rulesButton).toBeVisible();
+    expect(
+      await rulesButton.evaluate((el) => getComputedStyle(el).position),
+      `${label} inline Key rules button`,
+    ).not.toBe("fixed");
+    const actionsRow = rulesButton.locator("..");
+    await expectNoOverlappingButtons(actionsRow, `referee actions ${label}`);
+
+    // Toggle IRC dock open and closed cleanly.
+    const expand = irc.getByRole("button", {
+      name: "Expand IRC console",
+      exact: true,
+    });
+    await expand.click();
+    await expect(
+      irc.getByRole("button", { name: "Collapse IRC console", exact: true }),
+    ).toBeVisible();
+    const expandedBox = (await irc.boundingBox())!;
+    expect(expandedBox.height).toBeGreaterThan(collapsedBox.height * 2);
+    await expectNoHorizontalOverflow(page, `referee-panel expanded ${label}`);
+
+    await irc
+      .getByRole("button", { name: "Collapse IRC console", exact: true })
+      .click();
+    await expect(expand).toBeVisible();
+  }
 });
