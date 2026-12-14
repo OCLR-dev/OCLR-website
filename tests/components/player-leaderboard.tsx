@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
+import "../../src/app/globals.css";
 import type { BeatmapRankCardData } from "../../src/components/beatmap-rank-card";
 import { PlayerLeaderboardCards } from "../../src/components/player-leaderboard-cards";
 import { BeatmapLeaderboardCards } from "../../src/components/beatmap-leaderboard-cards";

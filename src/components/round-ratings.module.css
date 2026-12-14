@@ -848,10 +848,22 @@
 }
 
 @media (max-width: 640px) {
+  .toolbar {
+    padding-inline: 0.75rem;
+  }
+
+  .scopeRow,
   .scopeField,
-  .scopeSelect {
+  .scopeSelect,
+  :global(.themed-site) .section .scopeSelect {
     width: 100%;
+    min-width: 0;
     max-width: none;
+  }
+
+  .scopeField {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

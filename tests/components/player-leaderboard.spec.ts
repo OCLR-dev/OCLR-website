@@ -94,7 +94,9 @@ test("leaderboard motion pauses outside the viewport and respects reduced motion
 
 test("beatmap sort controls expose the direction of the displayed order", async ({
   page,
+  isMobile,
 }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/player-leaderboard?board=beatmap");
   const picks = page.getByRole("button", { name: "Picks", exact: true });
   const plays = page.getByRole("button", { name: "Plays", exact: true });
@@ -131,6 +133,25 @@ test("beatmap sort controls expose the direction of the displayed order", async 
   await expect(rows.first().locator('[data-column="fittedStars"]')).toHaveText(
     "—",
   );
+  if (isMobile) {
+    // The sticky map name must leave a full statistic visible at either end.
+    const space = await rows.first().evaluate((row) => {
+      const scroller = row.closest(".table-scroll")!;
+      const title = row.querySelector("th")!;
+      const first = title.nextElementSibling!.getBoundingClientRect();
+      const right = scroller.getBoundingClientRect().right;
+      scroller.scrollLeft = scroller.scrollWidth;
+      const last = row.lastElementChild!.getBoundingClientRect();
+      const left = title.getBoundingClientRect().right;
+      scroller.scrollLeft = 0;
+      return Math.min(
+        right - first.right,
+        last.left - left,
+        right - last.right,
+      );
+    });
+    expect(space).toBeGreaterThanOrEqual(-1);
+  }
   await expect(table.locator('th[data-column="plays"]')).toHaveAttribute(
     "aria-sort",
     "descending",

@@ -6259,6 +6259,23 @@ body:has([data-broadcast]) .site-shell {
   font-size: var(--text-support);
   color: var(--color-muted);
 }
+@media (max-width: 480px) {
+  .archive-player-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem 0.75rem;
+  }
+  .archive-player-avatar {
+    display: contents;
+  }
+  .archive-player-copy {
+    grid-area: 1 / 2;
+  }
+  .archive-player-id {
+    grid-area: 2 / 2;
+    justify-self: start;
+  }
+}
 .archive-player-card a:hover,
 .archive-draft-picks a:hover {
   text-decoration: underline;
