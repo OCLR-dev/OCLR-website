@@ -57,11 +57,12 @@ export function TournamentOverviewContents({
     if (header) observer.observe(header);
     if (context) observer.observe(context);
     const visibility = new MutationObserver(scheduleUpdate);
-    if (header)
-      visibility.observe(header, {
-        attributes: true,
-        attributeFilter: ["data-scroll-hidden"],
-      });
+    for (const bar of [header, context])
+      if (bar)
+        visibility.observe(bar, {
+          attributes: true,
+          attributeFilter: ["data-scroll-hidden"],
+        });
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
     scheduleUpdate();

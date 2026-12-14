@@ -90,9 +90,6 @@
     transform: none;
     opacity: 0;
   }
-  .public-tournament .event-context {
-    transition: top 180ms ease-out;
-  }
   .site-header .nav-wrap,
   html[data-appearance] .themed-site .site-header .nav-wrap {
     position: static;
@@ -300,8 +297,20 @@
 }
 
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
-  .site-header,
-  .public-tournament .event-context {
+  .site-header {
     transition: none;
+  }
+}
+
+/* Keep the bar in flow so hiding it never changes the page's scroll position. */
+.public-tournament > .event-context[data-scroll-hidden="true"] {
+  transform: translateY(calc(-100% - var(--tournament-header-height) - 1px));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .public-tournament > .event-context:not(:focus-within) {
+    transition:
+      top 180ms ease-out,
+      transform 180ms ease-out;
   }
 }

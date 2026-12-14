@@ -174,22 +174,47 @@ test("bottom overscroll does not look like reverse travel", async ({
   }
 });
 
-test("tournament context follows the visible header height", async ({
+test("current and archived tournament menus hide on downward travel and return on reverse", async ({
   page,
+  isMobile,
 }) => {
-  await page.setViewportSize({ width: 390, height: 568 });
-  await page.goto("/header?tournament=1");
+  await page.setViewportSize({ width: isMobile ? 390 : 768, height: 820 });
+  await page.goto(
+    isMobile ? "/header?tournament=1&archive" : "/header?tournament=1",
+  );
   const bar = page.locator(".event-context");
+  const menu = bar.locator(".tournament-menu");
+  await expect(menu).toBeVisible();
   const height = await header(page).evaluate(
     (n) => n.getBoundingClientRect().height,
   );
   await scroll(page, 220);
-  await expect(header(page)).toHaveAttribute("data-scroll-hidden", "true");
-  await expect(bar).toHaveCSS("top", "0px");
+  await expect(header(page)).toHaveAttribute(
+    "data-scroll-hidden",
+    String(isMobile),
+  );
+  await expect
+    .poll(() => bar.evaluate((n) => n.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(0);
+  await expect
+    .poll(() =>
+      bar.evaluate((n) =>
+        parseFloat(
+          getComputedStyle(n).getPropertyValue("--tournament-scroll-offset"),
+        ),
+      ),
+    )
+    .toBeCloseTo((isMobile ? 0 : height) + 16, 1);
+  await scroll(page, 200);
   await expect
     .poll(() => bar.evaluate((n) => n.getBoundingClientRect().top))
-    .toBe(0);
-  await scroll(page, 200);
-  await expect(header(page)).toHaveAttribute("data-scroll-hidden", "false");
-  await expect(bar).toHaveCSS("top", `${height}px`);
+    .toBeCloseTo(height, 1);
+  await menu.click();
+  await scroll(page, 350);
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(menu).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await scroll(page, 480);
+  await expect(menu).toBeFocused();
+  await expect(menu).toBeInViewport();
 });

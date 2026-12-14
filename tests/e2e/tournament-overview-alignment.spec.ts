@@ -300,7 +300,7 @@ test.describe("tournament overview alignment (#265, #323)", () => {
           return Boolean(
             bar &&
             heading &&
-            heading.y >= bar.y + bar.height - 1 &&
+            heading.y >= Math.max(0, bar.y + bar.height) - 1 &&
             heading.y + heading.height <= page.viewportSize()!.height,
           );
         })
@@ -382,9 +382,12 @@ test.describe("tournament overview alignment (#265, #323)", () => {
     }
     for (const top of [600, 1000]) {
       await page.evaluate((y) => window.scrollTo(0, y), top);
-      await expectPinnedNavigation();
+      if (isMobile) await expect(tournamentBar).not.toBeInViewport();
+      else await expectPinnedNavigation();
     }
     if (isMobile) {
+      await page.evaluate(() => window.scrollBy(0, -32));
+      await expect(tournamentBar).toBeInViewport();
       // A short mobile viewport must still expose the final menu item.
       await page.setViewportSize({ width: 320, height: 568 });
       await expectPinnedNavigation();
@@ -394,7 +397,7 @@ test.describe("tournament overview alignment (#265, #323)", () => {
     }
     await contents.locator('a[href="#rules-3"]').click();
     await expectReadableChapter();
-    await expectPinnedNavigation();
+    if (!isMobile) await expectPinnedNavigation();
     if (!isMobile) {
       const bar = (await tournamentBar.boundingBox())!;
       const index = (await contents.boundingBox())!;
@@ -411,6 +414,6 @@ test.describe("tournament overview alignment (#265, #323)", () => {
     // Reloading a shared chapter link must account for both sticky bars.
     await page.reload();
     await expectReadableChapter();
-    await expectPinnedNavigation();
+    if (!isMobile) await expectPinnedNavigation();
   });
 });
