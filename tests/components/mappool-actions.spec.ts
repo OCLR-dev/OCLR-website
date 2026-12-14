@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { NARROW_VIEWPORTS } from "./narrow-width";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/**/replays", (route) => route.fulfill({ json: [] }));
@@ -1002,4 +1003,27 @@ test("bulk selection keeps checked maps and caps selection at 50", async ({
   await expect(
     page.getByText("50 maps selected", { exact: true }),
   ).toBeVisible();
+});
+
+test("narrow admin mappool wraps slot identities to two lines instead of single-line clipping at 390px and 360px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Narrow-width mappool slot title clamp runs on mobile");
+  for (const viewport of NARROW_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto("/mappool-actions?locale=en&theme=light");
+    const label = `${viewport.width}x${viewport.height}`;
+    const identity = page.locator(".mappool-slot-identity").first();
+    await expect(identity).toBeVisible();
+    const styles = await identity.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        whiteSpace: style.whiteSpace,
+        lineClamp: style.webkitLineClamp || style.getPropertyValue("-webkit-line-clamp"),
+      };
+    });
+    expect(styles.whiteSpace, `${label} wrapped identity`).toBe("normal");
+    expect(styles.lineClamp, `${label} 2-line clamp`).toBe("2");
+  }
 });

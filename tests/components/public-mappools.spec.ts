@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync } from "fflate";
 import { test, expect, type Locator } from "@playwright/test";
+import { NARROW_VIEWPORTS, expectNoHorizontalOverflow } from "./narrow-width";
 
 async function expandActions(row: Locator) {
   const details = row.locator(".mappool-mobile-details");
@@ -699,6 +700,12 @@ test("browses pools and S10 cards with keyboard tabs", async ({
     ),
   ).toBe(20);
   await expect(card.locator(".map-card-mode")).toHaveCount(0);
+  const mobileDifficultyToggle = page
+    .locator('[data-mobile-open="false"] > button[aria-expanded]')
+    .first();
+  if (await mobileDifficultyToggle.isVisible()) {
+    await mobileDifficultyToggle.click();
+  }
   const toggle = page.getByRole("switch");
   await toggle.check();
   await page.getByRole("button", { name: "HR", exact: true }).click();
@@ -1094,4 +1101,36 @@ test("downloads the selected current pool beside Mappack and keeps archive brows
   await expect(
     page.getByRole("button", { name: "Download spreadsheet" }),
   ).toHaveCount(0);
+});
+
+test("public mappools collapse difficulty controls and show first map card above the fold at 390px and 360px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Narrow-width public mappools check runs on mobile");
+  for (const viewport of NARROW_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto("/public-mappools?difficulty&appearance=default&theme=light");
+    const label = `${viewport.width}x${viewport.height}`;
+    await expectNoHorizontalOverflow(page, `public-mappools ${label}`);
+    const disclosure = page
+      .locator("button[aria-expanded]")
+      .filter({ hasText: "Enable modded difficulty" });
+    await expect(disclosure).toBeVisible();
+    await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("switch")).toBeHidden();
+
+    const firstCard = page.locator("#map-entry-0-0");
+    await expect(firstCard).toBeVisible();
+    const cardBox = (await firstCard.boundingBox())!;
+    expect(
+      cardBox.y,
+      `${label} first map card visible above the fold`,
+    ).toBeLessThan(viewport.height);
+
+    await disclosure.click();
+    await expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("switch")).toBeVisible();
+    await expectNoHorizontalOverflow(page, `public-mappools expanded ${label}`);
+  }
 });

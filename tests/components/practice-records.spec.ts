@@ -1,4 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import {
+  NARROW_VIEWPORTS,
+  expectNoHorizontalOverflow,
+  expectReadableTableHeaders,
+} from "./narrow-width";
 
 async function openEditor(page: Page, slot: string) {
   const name = `Edit practice record for ${slot}`;
@@ -993,4 +998,27 @@ test("expands the same practice table and exits without losing its filter or edi
   await expect(hd).toHaveAttribute("aria-selected", "true");
   await openEditor(page, "HD1");
   await expect(score).toHaveValue("810000");
+});
+
+test("practice sheet keeps compact sticky map column and readable headers at 390px and 360px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Narrow-width practice sheet check runs on mobile");
+  for (const viewport of NARROW_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto("/practice-records?strict");
+    const label = `${viewport.width}x${viewport.height}`;
+    const table = page.locator("table").first();
+    await expect(table).toBeVisible();
+    await expectNoHorizontalOverflow(page, `practice-records ${label}`);
+    await expectReadableTableHeaders(table, 72, `practice-records ${label}`);
+    const stickyWidth = await table
+      .locator("thead th")
+      .first()
+      .evaluate((th) => th.getBoundingClientRect().width);
+    expect(stickyWidth, `${label} compact sticky map column`).toBeLessThanOrEqual(
+      125,
+    );
+  }
 });

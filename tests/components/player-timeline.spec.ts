@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import {
+  NARROW_VIEWPORTS,
+  expectNoHorizontalOverflow,
+  expectNoOverlappingButtons,
+} from "./narrow-width";
 
 test("the open season note follows its marker when the timeline resizes", async ({
   page,
@@ -159,4 +164,20 @@ test("Escape dismisses a hovered season without focusing it", async ({
   await page.mouse.move(0, 0);
   await s6.hover();
   await expect(tip).toContainText("S6");
+});
+
+test("all seasons stay non-overlapping inside the narrow horizontal rail at 390px and 360px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Narrow-width timeline rail check runs on mobile");
+  for (const viewport of NARROW_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto("/player-timeline?all");
+    const label = `${viewport.width}x${viewport.height}`;
+    const region = page.locator("section").first();
+    await expect(region.getByRole("button")).toHaveCount(11);
+    await expectNoHorizontalOverflow(page, `player-timeline ${label}`);
+    await expectNoOverlappingButtons(region, `player-timeline ${label}`);
+  }
 });

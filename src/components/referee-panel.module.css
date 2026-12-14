@@ -1091,6 +1091,9 @@
     grid-template-columns: minmax(0, 1fr);
     padding-block-end: calc(var(--referee-irc-dock-height) + 1.25rem);
   }
+  .workspace:has(.irc[data-mobile-open="true"]) {
+    --referee-irc-dock-height: min(58dvh, 25rem);
+  }
   .stageNav {
     grid-column: 1;
     display: grid;
@@ -1137,7 +1140,7 @@
     display: none;
   }
   .workspace .irc[data-mobile-open="true"] {
-    height: min(68dvh, 32rem);
+    height: var(--referee-irc-dock-height);
     padding-block-start: 0.65rem;
   }
   .workspace .irc[data-mobile-open="true"] .ircBody {
@@ -1146,7 +1149,11 @@
     gap: 0.45rem;
     flex: 1 1 auto;
     min-height: 0;
-    overflow: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .workspace .irc[data-mobile-open="true"] .ircLog {
+    min-height: 7.5rem;
   }
   :global(.themed-site) .workspace .irc button.ircMobileToggle,
   .workspace .irc button.ircMobileToggle {
@@ -1225,8 +1232,8 @@
   }
 }
 @media (max-width: 59.99rem) and (max-height: 37rem) {
-  .workspace .irc[data-mobile-open="true"] {
-    height: min(76dvh, 22rem);
+  .workspace:has(.irc[data-mobile-open="true"]) {
+    --referee-irc-dock-height: min(58dvh, 19rem);
   }
 }
 

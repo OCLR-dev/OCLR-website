@@ -29,10 +29,14 @@ const timeline = buildPlayerTimeline({
     : [],
   // Keep adjacent seasons far enough apart for a real touch target. All dates
   // and appearances still come from the same source as the profile page.
-  windows: readSeasonWindows(windows).filter(
-    (window) => window.season >= 5 && window.season <= 7,
-  ),
-  now: new Date("2022-04-01T00:00:00Z"),
+  windows: params.has("all")
+    ? readSeasonWindows(windows)
+    : readSeasonWindows(windows).filter(
+        (window) => window.season >= 5 && window.season <= 7,
+      ),
+  now: params.has("all")
+    ? new Date("2026-12-14T00:00:00Z")
+    : new Date("2022-04-01T00:00:00Z"),
 });
 
 createRoot(document.getElementById("root")!).render(

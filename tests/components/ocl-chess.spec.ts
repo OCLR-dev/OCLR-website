@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { NARROW_VIEWPORTS, expectNoHorizontalOverflow } from "./narrow-width";
 
 test("shows canvas and sign-in status only after the first successful read", async ({
   page,
@@ -298,4 +299,39 @@ test.describe("canvas touch gestures", () => {
     expect(writes).toEqual([]);
     await touch.detach();
   });
+});
+
+test("initial board fits narrow mobile viewports with a single-row HUD at 390px and 360px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Narrow-width OCL Chess fit check runs on mobile");
+  await page.route("**/api/games/ocl-chess", (route) =>
+    route.fulfill({
+      json: {
+        pixels: "0".repeat(16384),
+        revision: 0,
+        enabled: true,
+        nextAt: 0,
+        serverTime: Date.now(),
+        signedIn: false,
+        admin: false,
+      },
+    }),
+  );
+  for (const viewport of NARROW_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto("/ocl-chess");
+    const label = `${viewport.width}x${viewport.height}`;
+    await expect(page.getByText("Canvas open", { exact: true })).toBeVisible();
+    await expectNoHorizontalOverflow(page, `ocl-chess ${label}`);
+    const hudBox = (await page.locator(".chess-hud-bar").boundingBox())!;
+    expect(hudBox.height, `${label} single-row HUD`).toBeLessThanOrEqual(64);
+    const canvasBox = (await page
+      .getByLabel("Shared pixel canvas")
+      .boundingBox())!;
+    expect(canvasBox.width, `${label} board fits viewport width`).toBeLessThanOrEqual(
+      viewport.width,
+    );
+  }
 });

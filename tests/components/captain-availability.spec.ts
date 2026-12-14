@@ -1,4 +1,9 @@
 import { expect, test, type Locator } from "@playwright/test";
+import {
+  NARROW_VIEWPORTS,
+  expectNoHorizontalOverflow,
+  expectReadableTableHeaders,
+} from "./narrow-width";
 test.use({ timezoneId: "Asia/Taipei" });
 const slot = (hour: string) =>
   `button[data-start="2026-11-01T${hour}:00.000Z"]`;
@@ -267,8 +272,17 @@ for (const theme of ["light", "dark"]) {
   });
   test(`${theme}: read-only rows cannot edit; ordinary players retain only their own visibility`, async ({
     page,
+    isMobile,
   }) => {
     await page.goto(`/schedule-selection?captain&readonly&theme=${theme}`);
+    if (isMobile) {
+      await expect(
+        page
+          .getByRole("region", { name: "Team availability", exact: true })
+          .locator("tbody tr"),
+      ).toHaveCount(3);
+      await page.getByRole("button", { name: "Overview", exact: true }).click();
+    }
     await expect(
       page
         .getByRole("region", { name: "Team availability", exact: true })
@@ -293,6 +307,14 @@ for (const theme of ["light", "dark"]) {
     await expect(
       page.getByText("Synthetic teammate", { exact: true }),
     ).toHaveCount(0);
+    if (isMobile) {
+      await expect(
+        page
+          .getByRole("region", { name: "My availability", exact: true })
+          .locator("tbody tr"),
+      ).toHaveCount(1);
+      await page.getByRole("button", { name: "Overview", exact: true }).click();
+    }
     await expect(
       page
         .getByRole("region", { name: "My availability", exact: true })
@@ -603,6 +625,7 @@ test.describe("touch input on the timetable", () => {
 
 test("Friday–Monday shortcuts and overview retain every unsaved instant", async ({
   page,
+  isMobile,
 }) => {
   const writes: Record<string, unknown>[] = [];
   await page.route(
@@ -617,6 +640,10 @@ test("Friday–Monday shortcuts and overview retain every unsaved instant", asyn
     name: "Team availability",
     exact: true,
   });
+  if (isMobile) {
+    await expect(region.locator("section")).toHaveCount(1);
+    await page.getByRole("button", { name: "Overview", exact: true }).click();
+  }
   await expect(region.locator("section")).toHaveCount(4);
   await page.locator(slot("11:00")).click();
   await page
@@ -709,4 +736,23 @@ test("resizing keeps the selected day and its saved hour visible", async ({
     expect(cell.x).toBeGreaterThanOrEqual(region.x + 107);
     expect(cell.x + cell.width).toBeLessThanOrEqual(region.x + region.width);
   }).toPass();
+});
+
+test("narrow mobile timetable defaults to single-day view without overflow at 390px and 360px", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Narrow-width timetable default check runs on mobile");
+  for (const viewport of NARROW_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto("/schedule-selection?captain");
+    const label = `${viewport.width}x${viewport.height}`;
+    const region = page.getByRole("region", {
+      name: "Team availability",
+      exact: true,
+    });
+    await expect(region.locator("section")).toHaveCount(1);
+    await expectNoHorizontalOverflow(page, `timetable ${label}`);
+    await expectReadableTableHeaders(region, 72, `timetable ${label}`);
+  }
 });
