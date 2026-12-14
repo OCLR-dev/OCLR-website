@@ -1,15 +1,226 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { useAppTranslations } from "@/i18n/shared";
-
+import { baseDifficulty, effectiveDifficulty } from "@/lib/difficulty-display";
 import { useEffect, useState } from "react";
-import type {
-  BeatmapSnapshot,
-  DifficultyConfiguration,
+import {
+  formatBeatmapDuration,
+  formatBeatmapNumber,
+  type BeatmapSnapshot,
+  type DifficultyConfiguration,
 } from "@/lib/mappool-model";
-import { BeatmapDetails } from "./beatmap-details";
+import { BeatmapCover } from "./beatmap-cover";
+
+function modAccentKey(configuration: DifficultyConfiguration): string {
+  if (configuration.includes("DT")) return "DT";
+  if (configuration === "HR") return "HR";
+  if (configuration === "HD") return "HD";
+  if (configuration === "EZ") return "EZ";
+  if (configuration === "HT") return "HT";
+  return "NM";
+}
+
+export function CompactBeatmapPreviewCard({
+  snapshot,
+  onRefresh,
+}: {
+  snapshot: BeatmapSnapshot;
+  onRefresh?: () => void;
+}) {
+  const tr = useAppTranslations();
+  const { beatmapId, metadata: m, fetchedAt } = snapshot;
+  const attrs = m.attributes ?? null;
+  const base = baseDifficulty(m);
+  const values = attrs ? effectiveDifficulty(base, attrs) : base;
+  const showOsuAttrs =
+    (!attrs || attrs.ruleset === "osu") &&
+    (values.ar !== undefined ||
+      values.od !== undefined ||
+      values.cs !== undefined ||
+      values.hp !== undefined);
+  const hasStarShift = Boolean(attrs && attrs.stars !== m.stars);
+  const maxCombo =
+    attrs?.maxCombo != null && attrs.maxCombo > 0 ? attrs.maxCombo : null;
+
+  return (
+    <div className="mappool-preview-card">
+      <div className="mappool-preview-top">
+        <div className="mappool-preview-cover">
+          <BeatmapCover key={m.setId} setId={m.setId} variant="list" compact />
+        </div>
+        <div className="mappool-preview-info">
+          <h3 className="mappool-preview-title">
+            <a
+              className="text-link"
+              href={`https://osu.ppy.sh/beatmaps/${beatmapId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className="mappool-preview-artist">{m.artist} — </span>
+              {m.title} ↗
+            </a>
+          </h3>
+          <p className="mappool-preview-sub">
+            <span className="mappool-preview-diff">{m.difficulty}</span>
+            {tr(" · mapped by ")}
+            {m.mapper}
+          </p>
+        </div>
+        {onRefresh && (
+          <button
+            type="button"
+            className="secondary mappool-preview-refresh"
+            aria-label={tr("Refresh preview")}
+            title={tr("Refresh preview")}
+            onClick={onRefresh}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      <div className="mappool-preview-stats">
+        <div className="mappool-preview-stats-primary">
+          {attrs ? (
+            <>
+              <span
+                className="mappool-preview-mod-chip"
+                data-mod={modAccentKey(attrs.configuration)}
+              >
+                {attrs.configuration}
+              </span>
+              <span
+                className="mappool-preview-sr"
+                data-boosted={hasStarShift ? "true" : undefined}
+              >
+                <strong>{formatBeatmapNumber(attrs.stars, 2)}</strong>
+                {tr(" ★ official adjusted")}
+              </span>
+              {hasStarShift && (
+                <span className="mappool-preview-sr-base">
+                  ({formatBeatmapNumber(m.stars, 2)} ★)
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="mappool-preview-sr">
+              <strong>{formatBeatmapNumber(m.stars, 2)}</strong>
+              {tr(" ★ base")}
+            </span>
+          )}
+          <span
+            className="mappool-preview-stat-chip"
+            data-boosted={attrs && values.bpm !== base.bpm ? "true" : undefined}
+          >
+            {formatBeatmapNumber(values.bpm)}
+            {tr(" BPM")}
+          </span>{" "}
+          <span
+            className="mappool-preview-stat-chip"
+            data-boosted={
+              attrs && values.duration !== base.duration ? "true" : undefined
+            }
+          >
+            {formatBeatmapDuration(values.duration)}
+          </span>
+          {maxCombo !== null && (
+            <span className="mappool-preview-stat-chip">{maxCombo}x</span>
+          )}
+        </div>
+
+        {showOsuAttrs && (
+          <div className="mappool-preview-stats-attrs">
+            {values.ar !== undefined && (
+              <span
+                className="mappool-preview-attr-chip"
+                data-boosted={
+                  attrs && values.ar !== base.ar ? "true" : undefined
+                }
+              >
+                <span className="mappool-preview-attr-key">{tr("AR")}</span>
+                <span className="mappool-preview-attr-val">
+                  {formatBeatmapNumber(values.ar)}
+                </span>
+              </span>
+            )}
+            {values.od !== undefined && (
+              <span
+                className="mappool-preview-attr-chip"
+                data-boosted={
+                  attrs && values.od !== base.od ? "true" : undefined
+                }
+              >
+                <span className="mappool-preview-attr-key">{tr("OD")}</span>
+                <span className="mappool-preview-attr-val">
+                  {formatBeatmapNumber(values.od)}
+                </span>
+              </span>
+            )}
+            {values.cs !== undefined && (
+              <span
+                className="mappool-preview-attr-chip"
+                data-boosted={
+                  attrs && values.cs !== base.cs ? "true" : undefined
+                }
+              >
+                <span className="mappool-preview-attr-key">{tr("CS")}</span>
+                <span className="mappool-preview-attr-val">
+                  {formatBeatmapNumber(values.cs)}
+                </span>
+              </span>
+            )}
+            {values.hp !== undefined && (
+              <span
+                className="mappool-preview-attr-chip"
+                data-boosted={
+                  attrs && values.hp !== base.hp ? "true" : undefined
+                }
+              >
+                <span className="mappool-preview-attr-key">{tr("HP")}</span>
+                <span className="mappool-preview-attr-val">
+                  {formatBeatmapNumber(values.hp)}
+                </span>
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {fetchedAt && (
+        <div className="mappool-preview-meta">
+          <span>
+            {tr("Official osu! API · Beatmap ")}
+            {beatmapId}
+            {tr(" / Set ")}
+            {m.setId}
+            {tr(" · Fetched")}{" "}
+            <time dateTime={fetchedAt}>
+              {new Date(fetchedAt)
+                .toISOString()
+                .replace("T", " ")
+                .slice(0, 19)}{" "}
+              UTC
+            </time>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BeatmapPreview({
   id,
   url,
@@ -74,59 +285,48 @@ export function BeatmapPreview({
     };
   }, [id, url, attempt, onReady, difficultyConfiguration]);
   if (result?.snapshot && !showDetails) return null;
+
+  function triggerRefresh() {
+    onReady(null);
+    setResult(null);
+    setAttempt((a) => a + 1);
+  }
+
   return (
     <div
       aria-label={tr("Beatmap preview")}
       aria-busy={!result}
-      className="stack"
+      className="mappool-preview-shell"
       aria-live="polite"
     >
       {!result && (
-        <p role="status" className="muted small">
-          {tr("Looking up beatmap ")}
-          {id}…
+        <p role="status" className="mappool-preview-loading">
+          <span className="mappool-preview-spinner" aria-hidden="true" />
+          <span>
+            {tr("Looking up beatmap ")}
+            {id}…
+          </span>
         </p>
       )}
       {result?.error && (
-        <>
+        <div className="mappool-preview-error">
           <p role="alert" className="notice error-text">
             {tr(result.error)}
           </p>
           <button
             type="button"
-            className="secondary"
-            onClick={() => {
-              onReady(null);
-              setResult(null);
-              setAttempt((a) => a + 1);
-            }}
+            className="secondary mappool-form-btn"
+            onClick={triggerRefresh}
           >
             {tr("Retry beatmap lookup")}
           </button>
-        </>
+        </div>
       )}
       {result?.snapshot && (
-        <>
-          <BeatmapDetails {...result.snapshot} />
-          <InfoNote>
-            <p className="muted small">
-              {tr(
-                "Base ratings and any explicitly configured official attributes are labeled separately. BPM and duration describe the base map.",
-              )}
-            </p>
-          </InfoNote>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              onReady(null);
-              setResult(null);
-              setAttempt((a) => a + 1);
-            }}
-          >
-            {tr("Refresh preview")}
-          </button>
-        </>
+        <CompactBeatmapPreviewCard
+          snapshot={result.snapshot}
+          onRefresh={triggerRefresh}
+        />
       )}
     </div>
   );

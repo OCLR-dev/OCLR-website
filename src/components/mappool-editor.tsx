@@ -754,6 +754,9 @@ export function EntryForm({
       ? ""
       : (entry?.downloadMirror ?? ""),
   );
+  const [advancedOpen, setAdvancedOpen] = useState(
+    Boolean(entry || initialDifficultyConfig),
+  );
   const [preview, setPreview] = useState<BeatmapSnapshot | null>(null);
   const [mod, setMod] = useState(entry?.category ?? category);
   function nextPosition(category: string) {
@@ -838,54 +841,6 @@ export function EntryForm({
             )}
           </p>
         )}
-        <div className="mappool-entry-grid-meta">
-          <div
-            role="group"
-            aria-labelledby={attrGroupId}
-            className="mappool-attr-field"
-          >
-            <div className="mappool-field-label-row">
-              <label htmlFor={`${attrGroupId}-select`}>
-                {tr("Difficulty calculation mods")}
-              </label>
-              <span id={attrGroupId} className="mappool-field-tag">
-                {tr("Official mod attributes")}
-              </span>
-            </div>
-            <select
-              id={`${attrGroupId}-select`}
-              value={difficultyConfiguration ?? ""}
-              onChange={(e) => {
-                setPreview(null);
-                setDifficultyConfiguration(
-                  (e.target.value as DifficultyConfiguration) || null,
-                );
-              }}
-            >
-              <option value="">{tr("Variable / unconfigured")}</option>
-              {difficultyConfigurations.map((mods) => (
-                <option key={mods} value={mods}>
-                  {mods}
-                  {mods.includes("DT")
-                    ? tr(" · standard DT speed")
-                    : mods === "HT"
-                      ? tr(" · standard HT speed")
-                      : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-          <label className="field">
-            <span>{tr("Download mirror (optional)")}</span>
-            <input
-              type="url"
-              value={downloadMirror}
-              maxLength={2048}
-              placeholder="https://github.com/…"
-              onChange={(e) => setDownloadMirror(e.target.value)}
-            />
-          </label>
-        </div>
         {id && !readOnly && (
           <BeatmapPreview
             key={`${id}-${difficultyConfiguration}`}
@@ -896,6 +851,91 @@ export function EntryForm({
             onReady={setPreview}
           />
         )}
+        <details
+          className="mappool-entry-advanced"
+          open={advancedOpen}
+          onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
+        >
+          <summary className="mappool-entry-advanced-summary">
+            <span className="mappool-entry-advanced-title">
+              <svg
+                className="mappool-entry-advanced-chevron"
+                viewBox="0 0 16 16"
+                width="13"
+                height="13"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="6 4 10 8 6 12" />
+              </svg>
+              <span>{tr("Advanced options")}</span>
+            </span>
+            <span className="mappool-entry-advanced-hints">
+              <span className="mappool-entry-advanced-pill">
+                {tr("Calc mods")}: {difficultyConfiguration ?? tr("Auto")}
+              </span>
+              <span
+                className={`mappool-entry-advanced-pill${downloadMirror.trim() ? " is-set" : ""}`}
+              >
+                {downloadMirror.trim() ? tr("Mirror set") : tr("No mirror")}
+              </span>
+            </span>
+          </summary>
+          <div className="mappool-entry-advanced-body">
+            <div className="mappool-entry-grid-meta">
+              <div
+                role="group"
+                aria-labelledby={attrGroupId}
+                className="mappool-attr-field"
+              >
+                <div className="mappool-field-label-row">
+                  <label htmlFor={`${attrGroupId}-select`}>
+                    {tr("Difficulty calculation mods")}
+                  </label>
+                  <span id={attrGroupId} className="mappool-field-tag">
+                    {tr("Official mod attributes")}
+                  </span>
+                </div>
+                <select
+                  id={`${attrGroupId}-select`}
+                  value={difficultyConfiguration ?? ""}
+                  onChange={(e) => {
+                    setPreview(null);
+                    setDifficultyConfiguration(
+                      (e.target.value as DifficultyConfiguration) || null,
+                    );
+                  }}
+                >
+                  <option value="">{tr("Variable / unconfigured")}</option>
+                  {difficultyConfigurations.map((mods) => (
+                    <option key={mods} value={mods}>
+                      {mods}
+                      {mods.includes("DT")
+                        ? tr(" · standard DT speed")
+                        : mods === "HT"
+                          ? tr(" · standard HT speed")
+                          : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="field">
+                <span>{tr("Download mirror (optional)")}</span>
+                <input
+                  type="url"
+                  value={downloadMirror}
+                  maxLength={2048}
+                  placeholder="https://github.com/…"
+                  onChange={(e) => setDownloadMirror(e.target.value)}
+                />
+              </label>
+            </div>
+          </div>
+        </details>
         <div className="mappool-form-footer">
           <div className="mappool-form-footer-status">
             {isVerified && (
