@@ -500,6 +500,69 @@ async function deleteKnockout(
   }
 }
 
+async function bulkPublishFixtures(
+  tx: FixtureTx,
+  actor: User,
+  slug: string,
+  command: Extract<FixtureCommand, { action: "bulk_publish" }>,
+) {
+  const ids = command.targets.map((target) => target.fixtureId);
+  const rows = await tx
+    .select()
+    .from(fixtures)
+    .where(and(eq(fixtures.editionSlug, slug), inArray(fixtures.id, ids)))
+    .for("update");
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const ordered: (typeof fixtures.$inferSelect)[] = [];
+  for (const target of command.targets) {
+    const before = byId.get(target.fixtureId);
+    if (!before) throw new HttpError(404, "Fixture not found.");
+    if (before.version !== target.expectedVersion)
+      throw new HttpError(409, "Fixture changed. Refresh before continuing.");
+    if (!before.publishedAt) ordered.push(before);
+  }
+  if (!ordered.length) return;
+  const official = await officialTeams(tx, slug);
+  for (const before of ordered) {
+    await assertPlayoffEntry(tx, slug, before);
+    if (
+      (before.homeTeamId !== null &&
+        !official.some((t) => t.id === before.homeTeamId)) ||
+      (before.awayTeamId !== null &&
+        !official.some((t) => t.id === before.awayTeamId))
+    )
+      throw new HttpError(
+        409,
+        "Publish finalized teams and rosters before publishing a fixture.",
+      );
+  }
+  const queueNextMatches = await prepareNextMatchNotices(tx, slug);
+  const now = new Date();
+  for (const before of ordered) {
+    const [after] = await tx
+      .update(fixtures)
+      .set({
+        publishedAt: now,
+        version: before.version + 1,
+        updatedAt: now,
+      })
+      .where(eq(fixtures.id, before.id))
+      .returning();
+    await tx.insert(resultAuditEvents).values({
+      fixtureId: after.id,
+      actorId: actor.osuId,
+      action: "fixture_publish",
+      detail: {
+        entity: { type: "fixture", id: after.id },
+        before,
+        after,
+        batch: true,
+      },
+    });
+  }
+  await queueNextMatches?.();
+}
+
 export async function fixtureCommand(
   actor: User,
   slug: string,
@@ -533,6 +596,10 @@ export async function fixtureCommand(
       }
       if (c.action === "delete_knockout") {
         await deleteKnockout(tx, actor, slug, c);
+        return;
+      }
+      if (c.action === "bulk_publish") {
+        await bulkPublishFixtures(tx, actor, slug, c);
         return;
       }
       if (c.action === "schedule_knockout") {

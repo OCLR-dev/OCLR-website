@@ -35,6 +35,7 @@ import {
 } from "@/lib/fixture-views";
 import { formatDate } from "@/lib/editions";
 import { nextFixtureStart } from "@/lib/fixture-status";
+import { fixtureBulkPublishLimit } from "@/lib/request-body-limits";
 import type { FixtureWorkspace } from "@/lib/fixture-reads";
 import { DiscordResultRepost } from "./discord-result-repost";
 import { RefereeAssignment } from "./referee-assignment";
@@ -47,7 +48,13 @@ import { FixtureFilterChip, FixtureRoundToggle } from "./fixture-controls";
 import controls from "./fixture-controls.module.css";
 import "./fixture-manager.css";
 type Fixture = FixtureWorkspace["fixtures"][number];
-type QuickFilter = "all" | "no_ref" | "review" | "scheduled" | "ended";
+type QuickFilter =
+  | "all"
+  | "unpublished"
+  | "no_ref"
+  | "review"
+  | "scheduled"
+  | "ended";
 type BracketScoreMap = Record<
   string,
   { scores: [number | null, number | null]; winnerSlot: 0 | 1 | null }
@@ -626,6 +633,8 @@ export function FixtureManager({
     Record<string, boolean>
   >({});
   const [notice, setNotice] = useState("");
+  const [bulkPublishMode, setBulkPublishMode] = useState(false);
+  const [selectedPublishIds, setSelectedPublishIds] = useState<string[]>([]);
   const createButton = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<Fixture | "new" | null>(null);
   // Keep the opened snapshot (and its draft) until the operator explicitly reloads.
@@ -656,6 +665,7 @@ export function FixtureManager({
   function matchesFilter(f: Fixture, applyRoundFilter: boolean) {
     if (applyRoundFilter && scheduleRound && f.roundId !== scheduleRound)
       return false;
+    if (quickFilter === "unpublished" && f.publishedAt) return false;
     if (
       quickFilter === "no_ref" &&
       (f.referees.length > 0 ||
@@ -686,6 +696,19 @@ export function FixtureManager({
     }
     return true;
   }
+
+  const unpublishedTeamIds = new Set(
+    data.teams.filter((t) => t.unpublished).map((t) => t.id),
+  );
+  const canPublishFixture = (f: Fixture) =>
+    !f.publishedAt &&
+    !(f.homeTeamId && unpublishedTeamIds.has(f.homeTeamId)) &&
+    !(f.awayTeamId && unpublishedTeamIds.has(f.awayTeamId));
+  const unpublishedCount = data.fixtures.filter((f) => !f.publishedAt).length;
+  const canBulkPublish = Boolean(
+    data.canManage && !readOnly && view === "schedule" && unpublishedCount > 0,
+  );
+  const activeBulkPublish = canBulkPublish && bulkPublishMode;
 
   const unassignedCount = data.fixtures.filter(
     (f) =>
@@ -741,6 +764,44 @@ export function FixtureManager({
     }))
     .filter((group) => group.fixtures.length > 0);
 
+  const visiblePublishable = filteredSchedule.filter(canPublishFixture);
+  const visibleBlockedDrafts = filteredSchedule.filter(
+    (f) => !f.publishedAt && !canPublishFixture(f),
+  ).length;
+  const publishableById = new Map(
+    data.fixtures.filter(canPublishFixture).map((f) => [f.id, f]),
+  );
+  const selectedPublishSet = new Set(
+    selectedPublishIds.filter((fixtureId) => publishableById.has(fixtureId)),
+  );
+  const selectedPublishFixtures = [...selectedPublishSet].map(
+    (fixtureId) => publishableById.get(fixtureId)!,
+  );
+  const overBulkPublishLimit =
+    selectedPublishFixtures.length > fixtureBulkPublishLimit;
+
+  function togglePublishSelection(fixtureId: string) {
+    setSelectedPublishIds((current) =>
+      current.includes(fixtureId)
+        ? current.filter((item) => item !== fixtureId)
+        : [...current, fixtureId],
+    );
+  }
+
+  function enterBulkPublishMode() {
+    setBulkPublishMode(true);
+    setSelectedPublishIds(
+      visiblePublishable
+        .slice(0, fixtureBulkPublishLimit)
+        .map((fixture) => fixture.id),
+    );
+  }
+
+  function exitBulkPublishMode() {
+    setBulkPublishMode(false);
+    setSelectedPublishIds([]);
+  }
+
   function open(fixture: Fixture | "new") {
     setEditing(fixture);
     editor.current?.showModal();
@@ -779,10 +840,35 @@ export function FixtureManager({
           : f.result?.state === "approved"
             ? "ok"
             : "muted";
+    const bulkSelectable = activeBulkPublish && !f.publishedAt;
+    const bulkPublishable = bulkSelectable && canPublishFixture(f);
+    const bulkChecked = bulkPublishable && selectedPublishSet.has(f.id);
     return (
       <>
         <header className="fixture-match-heading">
           <div className="fixture-id-row">
+            {bulkSelectable && (
+              <label
+                className="fixture-bulk-check"
+                title={
+                  bulkPublishable
+                    ? tr("Select fixture {value0}", { value0: f.label })
+                    : tr(
+                        "Publish finalized teams and rosters before publishing a fixture.",
+                      )
+                }
+              >
+                <input
+                  type="checkbox"
+                  checked={bulkChecked}
+                  disabled={!bulkPublishable}
+                  aria-label={tr("Select fixture {value0}", {
+                    value0: f.label,
+                  })}
+                  onChange={() => togglePublishSelection(f.id)}
+                />
+              </label>
+            )}
             <h3 id={`match-${f.id}`} tabIndex={submitted ? -1 : undefined}>
               {f.label}
             </h3>
@@ -1391,19 +1477,25 @@ export function FixtureManager({
   function cards(matches: Fixture[]) {
     return (
       <div className="fixture-grid">
-        {chronologicalFixtures(matches).map((f) => (
-          <article
-            className="match-card fixture-card"
-            key={f.id}
-            data-status={f.status}
-            data-needs-review={
-              f.result?.state === "submitted" ? "true" : undefined
-            }
-            aria-labelledby={`match-${f.id}`}
-          >
-            {card(f)}
-          </article>
-        ))}
+        {chronologicalFixtures(matches).map((f) => {
+          const isSelected = activeBulkPublish && selectedPublishSet.has(f.id);
+          const isDimmed = activeBulkPublish && Boolean(f.publishedAt);
+          return (
+            <article
+              className="match-card fixture-card"
+              key={f.id}
+              data-status={f.status}
+              data-needs-review={
+                f.result?.state === "submitted" ? "true" : undefined
+              }
+              data-bulk-selected={isSelected ? "true" : undefined}
+              data-bulk-muted={isDimmed ? "true" : undefined}
+              aria-labelledby={`match-${f.id}`}
+            >
+              {card(f)}
+            </article>
+          );
+        })}
       </div>
     );
   }
@@ -1443,6 +1535,15 @@ export function FixtureManager({
             >
               {tr("Review schedule requests")}
             </Link>
+          )}
+          {canBulkPublish && !bulkPublishMode && (
+            <button
+              type="button"
+              className="secondary fixture-bulk-trigger"
+              onClick={enterBulkPublishMode}
+            >
+              {tr("Bulk publish ({value0})", { value0: unpublishedCount })}
+            </button>
           )}
           {viewManagement && (
             <button
@@ -1500,6 +1601,15 @@ export function FixtureManager({
                 pressed={quickFilter === "all"}
                 onClick={() => setQuickFilter("all")}
               />
+              {viewManagement && unpublishedCount > 0 && (
+                <FixtureFilterChip
+                  label={tr("Unpublished")}
+                  count={unpublishedCount}
+                  tone="warn"
+                  pressed={quickFilter === "unpublished"}
+                  onClick={() => setQuickFilter("unpublished")}
+                />
+              )}
               {viewManagement && unassignedCount > 0 && (
                 <FixtureFilterChip
                   label={tr("Needs referee")}
@@ -1549,6 +1659,119 @@ export function FixtureManager({
         aria-labelledby={`fixture-views-${view}`}
         tabIndex={0}
       >
+        {view === "schedule" && activeBulkPublish && (
+          <div
+            className="fixture-bulk-bar"
+            role="region"
+            aria-label={tr("Bulk publish fixtures")}
+          >
+            <div className="fixture-bulk-info">
+              <strong role="status">
+                {tr("Selected {value0} unpublished fixtures", {
+                  value0: selectedPublishFixtures.length,
+                })}
+              </strong>
+              <div className="fixture-bulk-select-actions">
+                {visiblePublishable.length > 0 && (
+                  <button
+                    type="button"
+                    className="secondary fixture-bulk-chip-btn"
+                    onClick={() =>
+                      setSelectedPublishIds(
+                        visiblePublishable
+                          .slice(0, fixtureBulkPublishLimit)
+                          .map((fixture) => fixture.id),
+                      )
+                    }
+                  >
+                    {tr("Select visible drafts ({value0})", {
+                      value0: visiblePublishable.length,
+                    })}
+                  </button>
+                )}
+                {selectedPublishFixtures.length > 0 && (
+                  <button
+                    type="button"
+                    className="secondary fixture-bulk-chip-btn"
+                    onClick={() => setSelectedPublishIds([])}
+                  >
+                    {tr("Clear selection")}
+                  </button>
+                )}
+              </div>
+              {visibleBlockedDrafts > 0 && (
+                <p className="small muted fixture-bulk-hint">
+                  {tr(
+                    "Fixtures with unpublished teams cannot be selected until their teams are published.",
+                  )}
+                </p>
+              )}
+              {overBulkPublishLimit && (
+                <p className="small error-text fixture-bulk-hint" role="alert">
+                  {tr("Select at most {value0} fixtures at a time.", {
+                    value0: fixtureBulkPublishLimit,
+                  })}
+                </p>
+              )}
+            </div>
+            <div className="actions fixture-bulk-actions">
+              <button
+                type="button"
+                className="secondary"
+                onClick={exitBulkPublishMode}
+              >
+                {tr("Cancel")}
+              </button>
+              <ConfirmMutation
+                className="primary"
+                label={tr("Publish selected ({value0})", {
+                  value0: selectedPublishFixtures.length,
+                })}
+                title={tr("Publish {value0} fixtures?", {
+                  value0: selectedPublishFixtures.length,
+                })}
+                description={tr(
+                  "Selected fixtures will become visible on the public schedule and bracket.",
+                )}
+                confirmLabel={tr("Publish")}
+                canConfirm={
+                  selectedPublishFixtures.length > 0 && !overBulkPublishLimit
+                }
+                url={`/api/admin/tournaments/${slug}/matches`}
+                payload={{
+                  action: "bulk_publish",
+                  confirmed: true,
+                  targets: selectedPublishFixtures.map((fixture) => ({
+                    fixtureId: fixture.id,
+                    expectedVersion: fixture.version,
+                  })),
+                }}
+                onSuccess={() => {
+                  const publishedCount = selectedPublishFixtures.length;
+                  exitBulkPublishMode();
+                  setNotice(
+                    tr("Published {value0} fixtures.", {
+                      value0: publishedCount,
+                    }),
+                  );
+                }}
+              >
+                <ul className="fixture-bulk-confirm-list">
+                  {selectedPublishFixtures.slice(0, 12).map((fixture) => (
+                    <li key={fixture.id}>{fixture.label}</li>
+                  ))}
+                  {selectedPublishFixtures.length > 12 && (
+                    <li className="muted">
+                      {tr("and {value0} more", {
+                        value0: selectedPublishFixtures.length - 12,
+                      })}
+                    </li>
+                  )}
+                </ul>
+              </ConfirmMutation>
+            </div>
+          </div>
+        )}
         {view === "schedule" &&
           (data.fixtures.length === 0 ? (
             <p className="muted">
@@ -1596,9 +1819,49 @@ export function FixtureManager({
                           </span>
                         )}
                       </FixtureRoundToggle>
-                      <span className={`muted small ${controls.roundProgress}`}>
-                        {endedCount} / {group.fixtures.length} {tr("Ended")}
-                      </span>
+                      <div className="fixture-round-right">
+                        {activeBulkPublish &&
+                          (() => {
+                            const roundPublishable =
+                              group.fixtures.filter(canPublishFixture);
+                            if (!roundPublishable.length) return null;
+                            const allRoundSelected = roundPublishable.every(
+                              (fixture) => selectedPublishSet.has(fixture.id),
+                            );
+                            return (
+                              <button
+                                type="button"
+                                className="secondary fixture-bulk-chip-btn"
+                                onClick={() => {
+                                  const ids = new Set(
+                                    roundPublishable.map((f) => f.id),
+                                  );
+                                  setSelectedPublishIds((current) =>
+                                    allRoundSelected
+                                      ? current.filter((id) => !ids.has(id))
+                                      : [
+                                          ...new Set([
+                                            ...current,
+                                            ...roundPublishable.map(
+                                              (f) => f.id,
+                                            ),
+                                          ]),
+                                        ],
+                                  );
+                                }}
+                              >
+                                {allRoundSelected
+                                  ? tr("Deselect round")
+                                  : tr("Select round ({value0})", {
+                                      value0: roundPublishable.length,
+                                    })}
+                              </button>
+                            );
+                          })()}
+                        <span className={`muted small ${controls.roundProgress}`}>
+                          {endedCount} / {group.fixtures.length} {tr("Ended")}
+                        </span>
+                      </div>
                     </div>
                     {!collapsed && cards(group.fixtures)}
                   </section>

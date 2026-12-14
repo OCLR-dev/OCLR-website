@@ -19,6 +19,7 @@ export const TEAM_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 // Keep the selected UUIDs and both revisions within the 32 KiB fixture command budget.
 export const knockoutDeletionLimit = 200;
+export const fixtureBulkPublishLimit = 200;
 
 export const reconciliationBatchLimit = 100;
 

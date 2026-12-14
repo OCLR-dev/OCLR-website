@@ -673,6 +673,7 @@
           "create",
           "edit",
           "publish",
+          "bulk_publish",
           "round_rules"
         ],
         "consumers": [
