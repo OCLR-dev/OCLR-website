@@ -312,13 +312,30 @@
 
 @media (max-width: 59.99rem) {
   .dock {
-    left: max(0.75rem, env(safe-area-inset-left, 0px));
-    bottom: calc(var(--referee-irc-dock-height, 14rem) + 0.65rem);
-    max-width: calc(100vw - 1.5rem);
+    position: relative;
+    left: auto;
+    bottom: auto;
+    z-index: auto;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    pointer-events: auto;
+    max-width: 100%;
+  }
+
+  .dock button.launcher.launcher {
+    min-height: 2.35rem;
+    min-block-size: 2.35rem;
+    box-shadow: none;
   }
 
   .panel {
-    width: min(20.5rem, calc(100vw - 1.5rem));
-    max-height: min(44dvh, 21rem);
+    position: fixed;
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--referee-irc-dock-height, 3.75rem) + 0.75rem);
+    z-index: 35;
+    width: auto;
+    max-height: min(55dvh, 24rem);
   }
 }

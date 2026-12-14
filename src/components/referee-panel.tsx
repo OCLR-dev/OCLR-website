@@ -1168,13 +1168,17 @@ export function RefereePanel({
           <button type="button" disabled={busy} onClick={refresh}>
             {tr("Reload saved state")}
           </button>
+          <RefereeKeyRulesWidget
+            roundName={data.round.name}
+            items={data.keyRules ?? []}
+          />
         </div>
       )}
     </header>
   );
   if (accessLost)
     return (
-      <div className={styles.workspace}>
+      <div className={styles.workspace} data-referee-workbench="">
         {matchHeader}
         <p className="notice" role="alert">
           {tr(
@@ -1184,7 +1188,7 @@ export function RefereePanel({
       </div>
     );
   return (
-    <div className={styles.workspace} ref={workspace}>
+    <div className={styles.workspace} data-referee-workbench="" ref={workspace}>
       {matchHeader}
       <nav
         ref={stageNav}
@@ -2053,10 +2057,6 @@ export function RefereePanel({
           setIrcSelection(null);
           return true;
         }}
-      />
-      <RefereeKeyRulesWidget
-        roundName={data.round.name}
-        items={data.keyRules ?? []}
       />
     </div>
   );

@@ -459,6 +459,7 @@
   --schedule-red: #c8345d;
   --schedule-blue: #2474c2;
   width: 100%;
+  min-width: 47.5rem;
   table-layout: fixed;
   border-collapse: collapse;
 }
@@ -884,6 +885,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .event-matches {
   .event-matches tbody {
     display: block;
     width: 100%;
+    min-width: 0;
     table-layout: auto;
   }
   .event-matches colgroup {

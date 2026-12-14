@@ -87,6 +87,13 @@ export function RefereeIrc({
 }) {
   const tr = useAppTranslations();
   const helpId = useId();
+  const bodyId = useId();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [seenDraft, setSeenDraft] = useState(draft);
+  if (draft !== seenDraft) {
+    setSeenDraft(draft);
+    if (draft.trim()) setMobileOpen(true);
+  }
   const connectionChanged = tr(
     "The IRC connection changed. Check the command in OCLR IRC before sending again.",
   );
@@ -125,7 +132,7 @@ export function RefereeIrc({
   useEffect(() => {
     const pane = log.current;
     if (pane && followingLog.current) pane.scrollTop = pane.scrollHeight;
-  }, [latestMessage, history.length]);
+  }, [latestMessage, history.length, mobileOpen]);
   const seenCommands = useRef(new Set<string>());
   useEffect(() => {
     const commands = relay?.commands ?? [];
@@ -542,6 +549,7 @@ export function RefereeIrc({
         failedSync.current = currentEvent;
         syncPaused.current = true;
         setSyncError(true);
+        setMobileOpen(true);
       } finally {
         syncBusy.current = false;
       }
@@ -833,6 +841,7 @@ export function RefereeIrc({
       id={id}
       tabIndex={-1}
       className={`panel ${styles.irc}`}
+      data-mobile-open={mobileOpen ? "true" : "false"}
       aria-label={tr("IRC console")}
     >
       <header>
@@ -950,18 +959,47 @@ export function RefereeIrc({
             </p>
           </InfoPopover>
         </div>
-        <span
-          className={`badge ${styles.ircStatusPill}`}
-          data-online={connected ? "true" : "false"}
-        >
-          <span className={styles.ircStatusDot} aria-hidden="true" />
-          {simulation
-            ? tr("Simulation only")
-            : connected
-              ? tr("IRC connected")
-              : tr("IRC not connected")}
-        </span>
+        <div className={styles.ircHeaderRight}>
+          <span
+            className={`badge ${styles.ircStatusPill}`}
+            data-online={connected ? "true" : "false"}
+          >
+            <span className={styles.ircStatusDot} aria-hidden="true" />
+            {simulation
+              ? tr("Simulation only")
+              : connected
+                ? tr("IRC connected")
+                : tr("IRC not connected")}
+          </span>
+          <button
+            type="button"
+            className={`secondary ${styles.ircMobileToggle}`}
+            aria-expanded={mobileOpen}
+            aria-controls={bodyId}
+            aria-label={
+              mobileOpen ? tr("Collapse IRC console") : tr("Expand IRC console")
+            }
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            <span>{mobileOpen ? tr("Collapse") : tr("Expand")}</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={styles.ircMobileChevron}
+            >
+              <path d="M4 10l4-4 4 4" />
+            </svg>
+          </button>
+        </div>
       </header>
+      <div id={bodyId} className={styles.ircBody}>
       <div className={styles.ircSessionControls}>
         {!simulation ? (
           <>
@@ -1493,6 +1531,7 @@ export function RefereeIrc({
           );
         })()}
       </footer>
+      </div>
     </aside>
   );
 }

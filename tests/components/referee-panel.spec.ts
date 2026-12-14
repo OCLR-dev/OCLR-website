@@ -681,6 +681,20 @@ for (const locale of ["en", "zh-Hans", "zh-Hant"] as const) {
       name: text("IRC console"),
       exact: true,
     });
+    if (isMobile) {
+      const toggle = console.getByRole("button", {
+        name: text("Expand IRC console"),
+        exact: true,
+      });
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await toggle.click();
+      await expect(
+        console.getByRole("button", {
+          name: text("Collapse IRC console"),
+          exact: true,
+        }),
+      ).toHaveAttribute("aria-expanded", "true");
+    }
     const launch = console.getByRole("link", {
       name: text("Open OCLR IRC"),
       exact: true,
@@ -1235,6 +1249,11 @@ test("BP columns keep the IRC log and composer visible while navigating", async 
   const stages = page.getByRole("navigation", { name: "Referee stages" });
   const preparation = page.locator("#referee-preparation");
   const irc = page.getByRole("complementary", { name: "IRC console" });
+  if (isMobile) {
+    await irc
+      .getByRole("button", { name: "Expand IRC console", exact: true })
+      .click();
+  }
   const send = irc.getByRole("button", { name: "Send to local IRC" });
   const log = irc.getByRole("log");
   await expect(
