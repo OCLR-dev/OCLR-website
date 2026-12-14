@@ -133,7 +133,56 @@
 }
 
 @media (max-width: 640px) {
+  /* Reserve space for rank and one full statistic before horizontal scroll. */
+  .table.table {
+    min-width: 100%;
+  }
+
   .table col[data-column="title"] {
-    width: 16rem;
+    width: clamp(8.75rem, 100vw - 11.25rem, 16rem);
+  }
+
+  .table col[data-column]:not([data-column="title"]) {
+    width: 6.25rem;
+  }
+
+  .table tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  .table tbody td:first-child {
+    background: inherit;
+  }
+
+  .table th[data-column="title"] {
+    left: 2.5rem;
+  }
+
+  .identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.125rem 0.35rem;
+  }
+
+  .identity :global(.beatmap-cover) {
+    width: 2.25rem;
+  }
+
+  .mapText {
+    display: contents;
+  }
+
+  .mapText > span {
+    grid-column: 1 / -1;
+  }
+
+  .mapText > a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

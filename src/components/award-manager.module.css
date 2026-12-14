@@ -1016,6 +1016,33 @@
 }
 
 @media (max-width: 600px) {
+  .workspace .configPanel:global(.panel),
+  .workspace .roundRatingsPanel:global(.panel) {
+    padding: 0;
+  }
+
+  .configSummary,
+  .configBody,
+  .roundRatingsBody {
+    padding-inline: 0.75rem;
+  }
+
+  .playerTable thead th,
+  :global(.themed-site) .playerTable tbody th,
+  .playerTable tbody td {
+    padding-inline: 0.45rem;
+  }
+
+  .playerTable thead th:last-child,
+  .playerTable tbody td:last-child {
+    width: 1%;
+  }
+
+  .osuIdLink {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .reviewTop,
   .policyBar,
   .playersToolbar,

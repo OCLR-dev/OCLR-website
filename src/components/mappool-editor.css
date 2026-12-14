@@ -250,6 +250,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 /* Main Pool Workspace Card */
 .themed-site.private-site .mappool-workbench .mappool-active {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   border: 1px solid var(--site-border);
   border-radius: 0.95rem;
@@ -328,6 +329,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 .mappool-workbench .mappool-pool-actions {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.65rem;
@@ -336,6 +338,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 
 .mappool-action-group {
   display: inline-flex;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;

@@ -473,10 +473,18 @@
   .filterGroupFields,
   .filterField,
   .filterSelect,
+  :global(.themed-site) .statistics .filterSelect,
   .searchWrap,
-  .searchInput {
+  .searchInput,
+  :global(.themed-site) .statistics .searchInput {
     width: 100%;
+    min-width: 0;
     max-width: none;
+  }
+
+  .filterGroupFields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   }
 }
 
