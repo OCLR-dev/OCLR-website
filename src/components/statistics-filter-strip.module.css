@@ -1,0 +1,36 @@
+/* Statistics filters wrap cards onto new rows instead of hiding them in a
+   horizontal scroller, so every round and team stays reachable on narrow
+   screens. */
+ul.row {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  overflow-y: visible;
+  scroll-snap-type: none;
+  overscroll-behavior-x: auto;
+}
+
+/* Match the normal card gap. The player season strip reserves an extra gap and
+   divider; the statistics strips do not need that wider slot. */
+.allSlot.allSlot[data-open] {
+  inline-size: 170px;
+  margin-inline-end: 0;
+}
+
+.allContents.allContents {
+  inline-size: 170px;
+  gap: 0;
+}
+
+.divider.divider {
+  display: none;
+}
+
+span.label {
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

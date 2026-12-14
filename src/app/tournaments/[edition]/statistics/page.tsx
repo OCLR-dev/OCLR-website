@@ -33,6 +33,7 @@ import {
 import { archiveSeasonSeries } from "@/lib/season-series-source";
 import { seasonPageTitle } from "@/lib/season-page-title";
 import { stageArtworkFromPools } from "@/lib/stage-artwork";
+import { statisticsTeamRosters } from "@/lib/team-leaderboard";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -172,7 +173,7 @@ export async function generateMetadata({
 }) {
   const tr = await getAppTranslations();
   const { edition } = await params;
-  return { title: seasonPageTitle(edition, tr("Statistics")) };
+  return { title: seasonPageTitle(edition, tr("Player performance")) };
 }
 
 // Archive and round reports retain the existing short data cache. Live scores
@@ -381,6 +382,17 @@ async function Issue271Page({
   const references = publicMatchReferences(
     edition.archive?.matches.filter(recordedArchiveMatch) ?? [],
   );
+  const roundArtwork: Record<string, string[]> = {};
+  for (const scope of rounds ?? [])
+    roundArtwork[scope.roundId] = stageArtwork[scope.stage] ?? [];
+  let teamRosters: Awaited<ReturnType<typeof statisticsTeamRosters>> = {};
+  if (series?.teams.length) {
+    try {
+      teamRosters = await statisticsTeamRosters(slug, edition.archive);
+    } catch {
+      // Team card artwork is optional; names still come from the series.
+    }
+  }
   const stagePriority = ["group", "knockout", "exhibition"];
   const knownStages = new Set([
     ...(coverage?.stages ?? []),
@@ -409,6 +421,8 @@ async function Issue271Page({
         references.referenceFor(id),
       ])}
       series={series}
+      roundArtwork={roundArtwork}
+      teamRosters={teamRosters}
       stages={statisticsStages}
       stageArtwork={stageArtwork}
       banPickPools={banPickPools}
