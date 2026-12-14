@@ -16,7 +16,12 @@ const FADE_MS = 1_000;
 const LOAD_TIMEOUT_MS = 8_000;
 const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
-type StageArtwork = { id: string; artwork: string[] };
+type StageArtwork = {
+  id: string;
+  artwork: string[];
+  /** Keep the first image that loads successfully instead of cycling. */
+  stickToFirst?: boolean;
+};
 type StageFrame = {
   current: string | null;
   incoming: string | null;
@@ -27,6 +32,7 @@ type LoadedImage = { src: string; source: string; index: number };
 type StagePlayback = {
   id: string;
   sources: string[];
+  stickToFirst: boolean;
   failed: Set<string>;
   current: LoadedImage | null;
   incoming: LoadedImage | null;
@@ -61,6 +67,7 @@ export function useArchivePoolStageFrames(stages: StageArtwork[]) {
     const playbacks: StagePlayback[] = stages.map((stage) => ({
       id: stage.id,
       sources: stage.artwork,
+      stickToFirst: Boolean(stage.stickToFirst),
       failed: new Set<string>(),
       current: null,
       incoming: null,
@@ -136,7 +143,8 @@ export function useArchivePoolStageFrames(stages: StageArtwork[]) {
         if (!stage.current) {
           stage.current = image;
           publish();
-          if (!reducedMotion) void prepare(stage);
+          if (!reducedMotion && !(stage.stickToFirst && index === 0))
+            void prepare(stage);
         } else {
           // Loading never starts a transition; wait for the strip's next tick.
           stage.ready = image;
@@ -189,10 +197,12 @@ export function ArchivePoolStage({
   current,
   onSelect,
   tab,
+  labelClassName,
 }: {
   name: string;
   frame?: StageFrame;
   current: boolean;
+  labelClassName?: string;
   /** Opt into tab semantics; archive cards keep their button semantics. */
   tab?: {
     id: string;
@@ -226,7 +236,11 @@ export function ArchivePoolStage({
             ) : null,
           )}
       </span>
-      <span className={cards.label}>{name}</span>
+      <span
+        className={`${cards.label}${labelClassName ? ` ${labelClassName}` : ""}`}
+      >
+        {name}
+      </span>
     </>
   );
   return href === undefined ? (

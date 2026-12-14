@@ -11,8 +11,7 @@ import {
   visibleSeriesPlayers,
   type SeasonSeries,
 } from "@/lib/season-series-model";
-import { classColor, classifyPlayer } from "@/lib/player-class";
-import { ratingColors } from "@/lib/rating-colors";
+import { classifyPlayer } from "@/lib/player-class";
 import type { MatchStandout } from "@/lib/match-standouts-model";
 import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
@@ -42,6 +41,8 @@ import {
 } from "./statistics-ban-pick";
 import { StatisticsMapCards } from "./statistics-map-cards";
 import { PlayerRatingsTable } from "./player-ratings-table";
+import { StatisticsFilterStrip } from "./statistics-filter-strip";
+import { cachedImageUrl } from "@/lib/osu-image-urls";
 import cardStyles from "./match-ratings.module.css";
 import styles from "./event-statistics.module.css";
 export type { SeriesProfile };
@@ -68,19 +69,29 @@ const views = [
     label: "Player placements",
     sort: "Average score",
   },
-  { id: "rating", label: "MRA Series", sort: "MRA" },
+  { id: "rating", label: "Player performance", sort: "MRA" },
   { id: "ban-pick", label: "Ban & Pick", sort: "Round" },
+  { id: "teams", label: "Team scores", sort: "Team score" },
 ];
 const SERIES_VIEW = views.findIndex(({ id }) => id === "rating");
 const BAN_PICK_VIEW = views.findIndex(({ id }) => id === "ban-pick");
+const TEAM_SCORES_VIEW = views.findIndex(({ id }) => id === "teams");
 // The rating leaderboard is shown first; the view indices stay stable for the
 // table logic below.
 const tabOrder = [
   SERIES_VIEW,
   BAN_PICK_VIEW,
+  0,
+  TEAM_SCORES_VIEW,
   ...views
     .map((_, index) => index)
-    .filter((index) => index !== SERIES_VIEW && index !== BAN_PICK_VIEW),
+    .filter(
+      (index) =>
+        index !== SERIES_VIEW &&
+        index !== BAN_PICK_VIEW &&
+        index !== TEAM_SCORES_VIEW &&
+        index !== 0,
+    ),
 ];
 const percentageColumns = new Set([
   "Accuracy",
@@ -89,6 +100,22 @@ const percentageColumns = new Set([
   "Pick rate",
   "Ban rate",
 ]);
+const stageNames: Record<string, string> = {
+  group: "GROUP STAGE",
+  knockout: "Knockout",
+  exhibition: "Exhibition",
+};
+const roundLabelKeys: Record<string, string> = {
+  "group stage": "Group Stage",
+  "semi final": "Semi-Finals",
+  "semi-final": "Semi-Finals",
+  "semi finals": "Semi-Finals",
+  "semi-finals": "Semi-Finals",
+  final: "Finals",
+  finals: "Finals",
+  "grand final": "Grand Finals",
+  "grand finals": "Grand Finals",
+};
 export function EventStatistics({
   scores,
   coverage,
@@ -96,6 +123,8 @@ export function EventStatistics({
   series = null,
   profiles = {},
   roundRatings,
+  roundArtwork,
+  teamRosters,
   stages = [],
   stageArtwork = {},
   banPickPools = [],
@@ -109,6 +138,19 @@ export function EventStatistics({
   series?: SeasonSeries | null;
   profiles?: Record<number, SeriesProfile>;
   roundRatings?: ReactNode;
+  roundArtwork?: Record<string, string[]>;
+  teamRosters?: Record<
+    string,
+    {
+      avatarKey?: string | null;
+      members: {
+        osuId: number;
+        username?: string;
+        tier?: number | null;
+        vice?: boolean;
+      }[];
+    }
+  >;
   stages?: string[];
   stageArtwork?: Record<string, string[]>;
   banPickPools?: BanPickPool[];
@@ -123,12 +165,13 @@ export function EventStatistics({
   const [previousView, setPreviousView] = useState(view);
   const [round, setRound] = useState(""),
     [team, setTeam] = useState(""),
-    [slot, setSlot] = useState(""),
-    [query, setQuery] = useState("");
+    [slot, setSlot] = useState("");
+  const query = "";
   const [scoreStage, setScoreStage] = useState("");
   const showSeries = view === SERIES_VIEW;
   const showBanPick = view === BAN_PICK_VIEW;
   const showScores = view === 0;
+  const showTeams = view === TEAM_SCORES_VIEW;
   const activeScoreStage = stages.includes(scoreStage)
     ? scoreStage
     : (stages[0] ?? "");
@@ -136,23 +179,82 @@ export function EventStatistics({
     () => banPickPools.filter((pool) => pool.stage === activeScoreStage),
     [banPickPools, activeScoreStage],
   );
-  const playerAccents = useMemo(() => {
-    if (!showScores || !series) return {};
-    const rated = rateSeasonSeries(series);
-    const total = rated.players.length;
-    const accents: Record<number, string> = {};
-    for (const player of rated.players) {
-      const classification = classifyPlayer(player, total);
-      accents[player.userId] =
-        classification && classification.category !== "UN"
-          ? classColor(classification.category)
-          : ratingColors(player.mra)[0];
-    }
-    return accents;
-  }, [showScores, series]);
+  const teamScorePools = useMemo(
+    () => banPickPools.filter((pool) => !round || pool.roundId === round),
+    [banPickPools, round],
+  );
   const [selectedSort, setSort] = useState(views[view].sort),
     [selectedDescending, setDescending] = useState(true);
   const seriesOptions = useMemo(() => seasonSeriesOptions(series), [series]);
+  const scoreRounds = useMemo(
+    () => new Map(scores.map((score) => [eventRoundKey(score), score.round])),
+    [scores],
+  );
+  const baseRoundOptions = useMemo(() => {
+    if (showSeries) return seriesOptions.rounds;
+    if (showTeams && seriesOptions.rounds.length) return seriesOptions.rounds;
+    if (coverage)
+      return coverage.stages.map((value) => ({ value, label: value }));
+    return [...scoreRounds].map(([value, label]) => ({ value, label }));
+  }, [showSeries, showTeams, seriesOptions, coverage, scoreRounds]);
+  const baseTeamOptions = useMemo(() => {
+    if (showSeries) return seriesOptions.teams;
+    if (showTeams && seriesOptions.teams.length) return seriesOptions.teams;
+    if (coverage)
+      return coverage.teams.map((team) => ({
+        value: team.id,
+        label: team.name,
+      }));
+    return [
+      ...new Map(
+        scores.map((score) => [
+          score.teamId,
+          { value: score.teamId, label: score.team },
+        ]),
+      ).values(),
+    ];
+  }, [showSeries, showTeams, seriesOptions, coverage, scores]);
+  const roundCards = useMemo(
+    () =>
+      baseRoundOptions.map((option) => {
+        const labelKey =
+          stageNames[option.value] ??
+          roundLabelKeys[option.label.trim().toLowerCase()];
+        return {
+          ...option,
+          ...(labelKey ? { labelKey } : {}),
+          artwork: roundArtwork?.[option.value]?.length
+            ? roundArtwork[option.value]
+            : (stageArtwork[option.value] ?? []),
+        };
+      }),
+    [baseRoundOptions, roundArtwork, stageArtwork],
+  );
+  const teamCards = useMemo(() => {
+    const fallback = new Map<string, number[]>();
+    for (const score of scores) {
+      const ids = fallback.get(score.teamId) ?? [];
+      if (!ids.includes(score.osuId)) ids.push(score.osuId);
+      fallback.set(score.teamId, ids);
+    }
+    return baseTeamOptions.map((option) => {
+      const roster = teamRosters?.[option.value];
+      const teamAvatar = roster?.avatarKey
+        ? `/api/teams/${option.value}/avatar?v=${roster.avatarKey}`
+        : null;
+      const ids =
+        roster && roster.members.length
+          ? roster.members.map((member) => member.osuId)
+          : (fallback.get(option.value) ?? []);
+      return {
+        ...option,
+        ...(teamAvatar ? { primaryArtwork: teamAvatar } : {}),
+        artwork: ids.map((osuId) =>
+          cachedImageUrl(`https://a.ppy.sh/${osuId}`),
+        ),
+      };
+    });
+  }, [baseTeamOptions, teamRosters, scores]);
   const ranking = useMemo(
     () => (showSeries ? rateSeasonSeries(series, round, slot) : null),
     [showSeries, series, round, slot],
@@ -162,7 +264,7 @@ export function EventStatistics({
     : scores.filter(
         (s) =>
           (!round || eventRoundKey(s) === round) &&
-          (!slot || eventMapKey(s) === slot),
+          (showTeams || !slot || eventMapKey(s) === slot),
       );
   const plays = eligible.filter((s) => !team || s.teamId === team);
   const coverageFixtures = coverage?.fixtures.filter(
@@ -416,6 +518,39 @@ export function EventStatistics({
     }));
   }
   function filters(index: number) {
+    if (index === TEAM_SCORES_VIEW)
+      return [
+        ...(baseRoundOptions.length
+          ? [
+              {
+                label: "Rounds",
+                value: round,
+                set: (next: string) => {
+                  setRound(next);
+                  if (
+                    next &&
+                    slot &&
+                    !mapOptions(index, next).some((m) => m.value === slot)
+                  )
+                    setSlot("");
+                },
+                options: baseRoundOptions,
+              },
+            ]
+          : []),
+        {
+          label: "Team",
+          value: team,
+          set: setTeam,
+          options: baseTeamOptions,
+        },
+        {
+          label: "Map",
+          value: slot,
+          set: setSlot,
+          options: mapOptions(index, round),
+        },
+      ];
     const isSeries = index === SERIES_VIEW;
     const scoreRounds = new Map(
       scores.map((score) => [eventRoundKey(score), score.round] as const),
@@ -475,16 +610,13 @@ export function EventStatistics({
     [ranking],
   );
   const viewFilters = showScores ? [] : filters(view);
-  const scopeFilters = viewFilters.filter(
-    (f) => f.label === "Rounds" || f.label === "Map",
-  );
-  const displayFilters = viewFilters.filter((f) => f.label === "Team");
-  const hasActiveFilters = Boolean(round || team || slot || query.trim());
+  const roundFilter = viewFilters.find((filter) => filter.label === "Rounds");
+  const teamFilter = viewFilters.find((filter) => filter.label === "Team");
+  const hasActiveFilters = Boolean(round || team || slot);
   const clearAllFilters = () => {
     setRound("");
     setTeam("");
     setSlot("");
-    setQuery("");
   };
   const playerEdition = coverage?.slug ?? (showSeries ? edition : undefined);
   const seriesPlayers = useMemo(() => {
@@ -562,41 +694,6 @@ export function EventStatistics({
       combo: players.map((player) => player.performance.combo),
     };
   }, [ranking]);
-  const coveragePct =
-    ranking && ranking.publicFixtures > 0
-      ? Math.round((ranking.fullyRated / ranking.publicFixtures) * 100)
-      : 0;
-  const coverageComplete =
-    ranking !== null &&
-    ranking.publicFixtures > 0 &&
-    ranking.fullyRated >= ranking.publicFixtures;
-
-  function renderFilterControl({
-    label,
-    value,
-    set,
-    options,
-  }: ReturnType<typeof filters>[number]) {
-    return (
-      <label key={label} className={styles.filterField}>
-        <span>{tr(label)}</span>
-        <select
-          className={styles.filterSelect}
-          data-select-compact=""
-          value={value}
-          onChange={(e) => set(e.target.value)}
-        >
-          <option value="">{tr("All")}</option>
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </label>
-    );
-  }
-
   return (
     <section
       className={`event-statistics ${styles.statistics}`}
@@ -606,8 +703,39 @@ export function EventStatistics({
         className={archive ? "archive-section-heading" : undefined}
         eyebrow={archive ? tr("Historical archive") : undefined}
         title={tr("Statistics")}
+        info={
+          ranking ? (
+            <div className={styles.kpiGrid}>
+              <div className={styles.kpiCard}>
+                <span className={styles.kpiLabel}>{tr("Matches")}</span>
+                <div className={styles.kpiValue}>
+                  {number(ranking.fullyRated)} /{" "}
+                  {number(ranking.publicFixtures)}
+                </div>
+              </div>
+              <div className={styles.kpiCard}>
+                <span className={styles.kpiLabel}>{tr("Games")}</span>
+                <div className={styles.kpiValue}>
+                  {number(ranking.gameCount)}
+                </div>
+              </div>
+              <div className={styles.kpiCard}>
+                <span className={styles.kpiLabel}>{tr("Scores")}</span>
+                <div className={styles.kpiValue}>
+                  {number(ranking.scoreCount)}
+                </div>
+              </div>
+              <div className={styles.kpiCard}>
+                <span className={styles.kpiLabel}>{tr("Players")}</span>
+                <div className={styles.kpiValue}>
+                  {number(ranking.players.length)}
+                </div>
+              </div>
+            </div>
+          ) : undefined
+        }
       />
-      {coverage && !showSeries && !showBanPick && !showScores && (
+      {coverage && !showSeries && !showBanPick && !showScores && !showTeams && (
         <StatisticsNotice>
           <p className="muted">
             {view === 1
@@ -665,7 +793,7 @@ export function EventStatistics({
           )}
         </StatisticsNotice>
       )}
-      {coverage && !showSeries && !showBanPick && !showScores && (
+      {coverage && !showSeries && !showBanPick && !showScores && !showTeams && (
         <section aria-label={tr("Statistics coverage")}>
           <div className="statistics-summary">
             <div>
@@ -688,9 +816,7 @@ export function EventStatistics({
       )}
 
       <div className={styles.commandCard}>
-        <div
-          className={`event-tabs ${styles.tabsRow}${showBanPick || showScores ? ` ${styles.tabsRowOnly}` : ""}`}
-        >
+        <div className={`event-tabs ${styles.tabsRow} ${styles.tabsRowOnly}`}>
           {tabOrder.map((index) => {
             const { id, label } = views[index];
             return (
@@ -705,121 +831,32 @@ export function EventStatistics({
             );
           })}
         </div>
-
-        {!showBanPick && !showScores && (
-          <div className={`event-tools ${styles.filtersRow}`}>
-            <div className={styles.filterGroups}>
-              {showSeries ? (
-                <>
-                  <div className={styles.filterGroupBlock}>
-                    <span className={styles.groupCaption}>
-                      <span className={styles.groupDot} aria-hidden="true" />
-                      {tr("Rating scope (recalculates ratings)")}
-                    </span>
-                    <div className={styles.filterGroupFields}>
-                      {scopeFilters.map(renderFilterControl)}
-                    </div>
-                  </div>
-                  <span className={styles.filterDivider} aria-hidden="true" />
-                  <div className={styles.filterGroupBlock}>
-                    <span className={styles.groupCaption}>
-                      <span
-                        className={`${styles.groupDot} ${styles.groupDotSoft}`}
-                        aria-hidden="true"
-                      />
-                      {tr("Display filters (keeps original ranks)")}
-                    </span>
-                    <div className={styles.filterGroupFields}>
-                      {displayFilters.map(renderFilterControl)}
-                      <label className={styles.filterField}>
-                        <span>{tr("Search")}</span>
-                        <span className={styles.searchWrap}>
-                          <svg
-                            className={styles.searchIcon}
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <circle cx="11" cy="11" r="7" />
-                            <path d="m20 20-3.5-3.5" />
-                          </svg>
-                          <input
-                            className={styles.searchInput}
-                            value={query}
-                            placeholder={tr("Search player or UID…")}
-                            onChange={(e) => setQuery(e.target.value)}
-                          />
-                          {query && (
-                            <button
-                              type="button"
-                              className={styles.clearSearchBtn}
-                              aria-label={tr("Clear")}
-                              onClick={() => setQuery("")}
-                            >
-                              ×
-                            </button>
-                          )}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {viewFilters.map(renderFilterControl)}
-                  <label className={styles.filterField}>
-                    <span>{tr("Search")}</span>
-                    <span className={styles.searchWrap}>
-                      <svg
-                        className={styles.searchIcon}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m20 20-3.5-3.5" />
-                      </svg>
-                      <input
-                        className={styles.searchInput}
-                        value={query}
-                        placeholder={tr("Search…")}
-                        onChange={(e) => setQuery(e.target.value)}
-                      />
-                      {query && (
-                        <button
-                          type="button"
-                          className={styles.clearSearchBtn}
-                          aria-label={tr("Clear")}
-                          onClick={() => setQuery("")}
-                        >
-                          ×
-                        </button>
-                      )}
-                    </span>
-                  </label>
-                </>
-              )}
-            </div>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                className={`secondary ${styles.resetBtn}`}
-                onClick={clearAllFilters}
-              >
-                {tr("Reset filters")}
-              </button>
-            )}
-          </div>
-        )}
       </div>
+
+      {!showBanPick && !showScores && (
+        <div className={styles.filterStrips}>
+          <StatisticsFilterStrip
+            label={tr("Rounds")}
+            allLabel={tr("All rounds")}
+            options={roundCards}
+            value={round}
+            onChange={(next) => {
+              if (roundFilter) roundFilter.set(next);
+              else setRound(next);
+            }}
+          />
+          <StatisticsFilterStrip
+            label={tr("Team")}
+            allLabel={tr("All teams")}
+            options={teamCards}
+            value={team}
+            onChange={(next) => {
+              if (teamFilter) teamFilter.set(next);
+              else setTeam(next);
+            }}
+          />
+        </div>
+      )}
 
       {showScores && (
         <>
@@ -832,10 +869,20 @@ export function EventStatistics({
           <StatisticsMapCards
             pools={scorePools}
             scores={scores}
-            playerAccents={playerAccents}
             edition={coverage?.slug ?? edition}
           />
         </>
+      )}
+
+      {showTeams && (
+        <StatisticsMapCards
+          pools={teamScorePools}
+          scores={eligible}
+          edition={coverage?.slug ?? edition}
+          mode="team"
+          teamFilter={team}
+          matchReferences={matchReferences}
+        />
       )}
 
       {showBanPick && (
@@ -849,70 +896,6 @@ export function EventStatistics({
 
       {ranking && (
         <>
-          <div className={styles.kpiGrid}>
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiTop}>
-                <span className={styles.kpiLabel}>
-                  {tr("Fully rated public matches (before map filter)")}
-                </span>
-                <span
-                  className={styles.statusPill}
-                  data-status={coverageComplete ? "complete" : "partial"}
-                >
-                  {coverageComplete ? tr("Complete") : tr("Partial coverage")}
-                </span>
-              </div>
-              <div className={styles.kpiValue}>
-                {number(ranking.fullyRated)} / {number(ranking.publicFixtures)}
-              </div>
-              <div className={styles.progressTrack} aria-hidden="true">
-                <span
-                  className={styles.progressFill}
-                  data-complete={coverageComplete}
-                  style={{ width: `${coveragePct}%` }}
-                />
-              </div>
-            </div>
-            <div className={styles.kpiCard}>
-              <span className={styles.kpiLabel}>{tr("Scoring games")}</span>
-              <div className={styles.kpiValue}>{number(ranking.gameCount)}</div>
-              <span className={styles.kpiSub}>
-                {slot
-                  ? (seriesOptions.maps.find((m) => m.value === slot)?.label ??
-                    slot)
-                  : round
-                    ? (seriesOptions.rounds.find((r) => r.value === round)
-                        ?.label ?? round)
-                    : tr("All")}
-              </span>
-            </div>
-            <div className={styles.kpiCard}>
-              <span className={styles.kpiLabel}>{tr("Appearances")}</span>
-              <div className={styles.kpiValue}>
-                {number(ranking.scoreCount)}
-              </div>
-              <span className={styles.kpiSub}>
-                {tr("Approved public MP scores")}
-              </span>
-            </div>
-            <div className={styles.kpiCard}>
-              <span className={styles.kpiLabel}>{tr("Players with data")}</span>
-              <div className={styles.kpiValue}>
-                {number(ranking.players.length)}
-              </div>
-              <span className={styles.kpiSub}>
-                {seriesPlayers.length === ranking.players.length
-                  ? tr("Showing all {count} players", {
-                      count: ranking.players.length,
-                    })
-                  : tr("Showing {shown} of {total}", {
-                      shown: seriesPlayers.length,
-                      total: ranking.players.length,
-                    })}
-              </span>
-            </div>
-          </div>
-
           {seriesHighlighted.length > 0 && (
             <SeriesStandouts
               players={seriesStandouts}
@@ -926,7 +909,7 @@ export function EventStatistics({
         </>
       )}
 
-      {showBanPick || showScores ? null : showSeries ? (
+      {showBanPick || showScores || showTeams ? null : showSeries ? (
         <section
           className={styles.seriesSection}
           aria-label={tr(views[view].label)}

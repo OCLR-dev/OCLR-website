@@ -119,3 +119,12 @@ export function getModInfo(modKey: string | null | undefined): ModColor {
 export function slotModInfo(slot: string | null | undefined): ModColor {
   return getModInfo(slot?.replace(/\d+$/, ""));
 }
+
+/**
+ * Mods shown in score tables. No Fail is applied automatically by the
+ * tournament rules, so it adds noise without distinguishing a play. Keep the
+ * remaining mods in their recorded order; an NF-only play produces no badges.
+ */
+export function displayMods(mods: readonly string[]): string[] {
+  return mods.filter((mod) => mod.trim().toUpperCase() !== "NF");
+}

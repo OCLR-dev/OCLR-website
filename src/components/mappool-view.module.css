@@ -88,8 +88,16 @@
   td.banPickCountCell {
   text-align: center;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 400;
   white-space: nowrap;
+}
+
+/* Ban, pick and pick-win rates stand out from 50% upwards. */
+.sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  tbody
+  td.banPickCountCell[data-strong="true"] {
+  font-weight: 700;
 }
 
 /* Zero counts reuse the muted ink used by other ranking tables. */

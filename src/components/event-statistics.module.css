@@ -29,8 +29,44 @@
   margin-block-end: calc(var(--tournament-page-title-gap, 1.25rem) - 1rem);
 }
 
+.statistics > :global(.page-heading) :global(.page-heading-title) {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-block-end: 0.65rem;
+}
+
+/* The themed heading rule also targets h1 inside the title row. Keep the
+   title-row and plain-heading variants at the same height when tabs switch. */
+.statistics > :global(.page-heading) :global(.page-heading-title) > h1,
+:global(.themed-site)
+  .statistics
+  > :global(.page-heading)
+  :global(.page-heading-title)
+  > h1 {
+  margin-block-end: 0;
+}
+
+.statistics > :global(.page-heading) > h1,
+:global(.themed-site) .statistics > :global(.page-heading) > h1 {
+  margin-block-end: 0.65rem;
+}
+
 .statistics > :global(.page-heading) + :global(.info-note-box) {
   margin-block-start: 0;
+}
+
+/* Filter card strips share one grid cell so the workspace gap is not applied
+   between the rounds and teams rows on top of their own list padding. */
+.filterStrips {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-width: 0;
+}
+
+.filterStrips > section {
+  min-width: 0;
 }
 
 /* Historical archives use the compact mappools title gap. */
@@ -38,7 +74,18 @@
   margin-block-end: calc(0.5rem - 1rem);
   padding-block-end: 0;
 }
-.statistics[data-archive] > :global(.page-heading) > h1 {
+.statistics[data-archive] > :global(.page-heading) > h1,
+.statistics[data-archive]
+  > :global(.page-heading)
+  :global(.page-heading-title),
+:global(.themed-site)
+  .statistics[data-archive]
+  > :global(.page-heading)
+  :global(.page-heading-title),
+:global(.themed-site)
+  .statistics[data-archive]
+  > :global(.page-heading)
+  > h1 {
   margin-block-end: 0;
 }
 
@@ -337,102 +384,40 @@
 
 /* KPI Summary Strip */
 .kpiGrid {
-  display: grid;
-  grid-template-columns: minmax(14rem, 1.55fr) repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 0.45rem;
+  margin-inline-start: auto;
   min-width: 0;
-}
-
-/* Wide layout only: the first KPI card shares the standout grid's column
-   width so their right edges line up. */
-@media (min-width: 1121px) {
-  .kpiGrid {
-    grid-template-columns: calc((100% - 2 * 0.75rem) / 3) repeat(
-        3,
-        minmax(0, 1fr)
-      );
-  }
 }
 
 .kpiCard {
   background: var(--site-surface);
   border: 1px solid var(--site-border);
-  border-radius: 0.65rem;
-  padding: 0.78rem 0.95rem;
+  border-radius: 0.5rem;
+  padding: 0.22rem 0.55rem;
   display: grid;
-  gap: 0.28rem;
+  gap: 0.04rem;
+  align-content: center;
   box-shadow: 0 2px 8px var(--site-soft-shadow, var(--site-shadow));
   min-width: 0;
 }
 
-.kpiTop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem 0.5rem;
-}
-
 .kpiLabel {
-  font-size: var(--text-label);
+  font-size: 0.64rem;
   font-weight: 650;
   color: var(--site-muted);
+  line-height: 1.2;
 }
 
 .kpiValue {
-  font-size: 1.32rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.12;
   color: var(--site-foreground);
-}
-
-.kpiSub {
-  font-size: 0.72rem;
-  color: var(--site-muted);
-}
-
-.statusPill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.08rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.67rem;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.statusPill[data-status="partial"] {
-  background: var(--stat-warn-bg);
-  border: 1px solid var(--stat-warn-border);
-  color: var(--stat-warn-ink);
-}
-
-.statusPill[data-status="complete"] {
-  background: var(--stat-ok-bg);
-  border: 1px solid var(--stat-ok-border);
-  color: var(--stat-ok-ink);
-}
-
-.progressTrack {
-  width: 100%;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--site-raised);
-  overflow: hidden;
-  margin-top: 0.12rem;
-}
-
-.progressFill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--site-accent);
-  transition: width 220ms ease;
-}
-
-.progressFill[data-complete="true"] {
-  background: var(--stat-ok-ink);
 }
 
 .seriesSection {
@@ -457,9 +442,6 @@
 }
 
 @media (max-width: 960px) {
-  .kpiGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .filterDivider {
     display: none;
   }
@@ -467,7 +449,8 @@
 
 @media (max-width: 600px) {
   .kpiGrid {
-    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .filterGroupBlock,
   .filterGroupFields,

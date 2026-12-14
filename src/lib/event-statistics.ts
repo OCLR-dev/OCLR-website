@@ -26,6 +26,8 @@ export type EventScore = {
   game: string;
   mc?: number;
   fixture: string;
+  fixtureLabel?: string;
+  fixturePosition?: number;
   grade?: string;
   bans?: number;
   poolMatches?: number;

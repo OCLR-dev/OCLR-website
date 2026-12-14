@@ -33,6 +33,7 @@ import {
 import { archiveSeasonSeries } from "@/lib/season-series-source";
 import { seasonPageTitle } from "@/lib/season-page-title";
 import { stageArtworkFromPools } from "@/lib/stage-artwork";
+import { statisticsTeamRosters } from "@/lib/team-leaderboard";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -261,6 +262,9 @@ async function Issue271Page({
     const teamNames = new Map<string, string>();
     for (const { id, name } of data.teams)
       if (!teamNames.has(id)) teamNames.set(id, name);
+    const fixtureLabels = new Map(
+      data.fixtures.map((fixture) => [fixture.id, fixture.label]),
+    );
     scores = data.plays.map((p) => ({
       osuId: p.osuId,
       teamId: p.teamId,
@@ -281,6 +285,9 @@ async function Issue271Page({
       ...(p.offline ? { offline: true } : {}),
       game: String(p.gameId),
       fixture: p.fixtureId,
+      ...(fixtureLabels.has(p.fixtureId)
+        ? { fixtureLabel: fixtureLabels.get(p.fixtureId) }
+        : {}),
     }));
   } catch (error) {
     if (!(error instanceof HttpError && error.status === 404)) throw error;
@@ -381,6 +388,17 @@ async function Issue271Page({
   const references = publicMatchReferences(
     edition.archive?.matches.filter(recordedArchiveMatch) ?? [],
   );
+  const roundArtwork: Record<string, string[]> = {};
+  for (const scope of rounds ?? [])
+    roundArtwork[scope.roundId] = stageArtwork[scope.stage] ?? [];
+  let teamRosters: Awaited<ReturnType<typeof statisticsTeamRosters>> = {};
+  if (series?.teams.length) {
+    try {
+      teamRosters = await statisticsTeamRosters(slug, edition.archive);
+    } catch {
+      // Team card artwork is optional; names still come from the series.
+    }
+  }
   const stagePriority = ["group", "knockout", "exhibition"];
   const knownStages = new Set([
     ...(coverage?.stages ?? []),
@@ -409,6 +427,8 @@ async function Issue271Page({
         references.referenceFor(id),
       ])}
       series={series}
+      roundArtwork={roundArtwork}
+      teamRosters={teamRosters}
       stages={statisticsStages}
       stageArtwork={stageArtwork}
       banPickPools={banPickPools}

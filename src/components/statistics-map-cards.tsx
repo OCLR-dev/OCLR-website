@@ -1,12 +1,14 @@
 "use client";
 
-import { Fragment, useMemo, type CSSProperties } from "react";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { fixedDecimal } from "@/lib/decimal-format";
 import type { EventScore } from "@/lib/event-statistics";
-import { gradeGradient, gradeInk } from "@/lib/grade-colors";
+import { gradeColors, gradeGradient, gradeInk } from "@/lib/grade-colors";
 import type { StandoutGrade } from "@/lib/match-standouts-model";
-import { getModInfo } from "@/lib/mod-colors";
+import { eventGameKey, eventTeamGameKey } from "@/lib/event-statistics-model";
+import { displayMods, getModInfo, slotModInfo } from "@/lib/mod-colors";
+import { publicMatchHref } from "@/lib/public-url-aliases";
 import { slotLabel } from "@/lib/mappool-model";
 import { RATING_COLORS } from "@/lib/rating-colors";
 import { Avatar } from "./avatar";
@@ -39,77 +41,177 @@ const gradeNames = new Set<string>([
 
 /**
  * One card per published pool beatmap. The card keeps the match-detail
- * beatmap header, then lists every counted public score on that beatmap in
- * descending score order without the lobby-side controls.
+ * beatmap header, then lists each player's best counted public score on that
+ * beatmap in descending score order without the lobby-side controls.
  */
 export function StatisticsMapCards({
   pools,
   scores,
-  playerAccents,
   edition,
+  mode = "player",
+  teamFilter = "",
+  matchReferences = [],
 }: {
   pools: BanPickPool[];
   scores: EventScore[];
-  playerAccents: Readonly<Record<number, string>>;
   edition?: string;
+  mode?: "player" | "team";
+  teamFilter?: string;
+  matchReferences?: [string, string][];
 }) {
+  const tr = useAppTranslations();
+  const [selectedSlot, setSelectedSlot] = useState("");
+  const slots = useMemo(() => {
+    const seen = new Set<string>();
+    return pools.flatMap((pool) =>
+      pool.entries.flatMap((entry) => {
+        const slot = slotLabel(entry.category, entry.position);
+        if (seen.has(slot)) return [];
+        seen.add(slot);
+        return [slot];
+      }),
+    );
+  }, [pools]);
   const scoresByBeatmap = useMemo(() => {
     const byBeatmap = new Map<number, EventScore[]>();
+    if (mode === "team") {
+      // Team totals need every play of the game, not one best row per player.
+      for (const score of scores) {
+        if (score.mapId === null) continue;
+        const plays = byBeatmap.get(score.mapId);
+        if (plays) plays.push(score);
+        else byBeatmap.set(score.mapId, [score]);
+      }
+      return byBeatmap;
+    }
+    const bestByPlayer = new Map<number, Map<number, EventScore>>();
     for (const score of scores) {
       if (score.mapId === null) continue;
-      const list = byBeatmap.get(score.mapId);
-      if (list) list.push(score);
-      else byBeatmap.set(score.mapId, [score]);
+      let players = bestByPlayer.get(score.mapId);
+      if (!players) {
+        players = new Map<number, EventScore>();
+        bestByPlayer.set(score.mapId, players);
+      }
+      const best = players.get(score.osuId);
+      if (!best || score.score > best.score) players.set(score.osuId, score);
     }
-    for (const list of byBeatmap.values())
-      list.sort(
-        (a, b) =>
-          b.score - a.score ||
-          a.player.localeCompare(b.player) ||
-          a.osuId - b.osuId,
+    for (const [mapId, players] of bestByPlayer) {
+      byBeatmap.set(
+        mapId,
+        [...players.values()].sort(
+          (a, b) =>
+            b.score - a.score ||
+            a.player.localeCompare(b.player) ||
+            a.osuId - b.osuId,
+        ),
       );
+    }
     return byBeatmap;
-  }, [scores]);
+  }, [scores, mode]);
+  const teamGroupsByBeatmap = useMemo(() => {
+    if (mode !== "team") return null;
+    const byBeatmap = new Map<number, TeamScoreGroup[]>();
+    for (const [mapId, plays] of scoresByBeatmap) {
+      const groups = groupTeamScores(plays, teamFilter);
+      if (groups.length) byBeatmap.set(mapId, groups);
+    }
+    return byBeatmap;
+  }, [mode, scoresByBeatmap, teamFilter]);
+  const hasScores = (beatmapId: number) =>
+    mode === "team"
+      ? Boolean(teamGroupsByBeatmap?.get(beatmapId)?.length)
+      : Boolean(scoresByBeatmap.get(beatmapId)?.length);
+  // A stage, round or team change can leave a slot without any public score.
+  const availableSlots = new Set<string>();
+  for (const pool of pools)
+    for (const entry of pool.entries)
+      if (hasScores(entry.beatmapId))
+        availableSlots.add(slotLabel(entry.category, entry.position));
+  // A stage switch can remove the chosen slot; treat it as unfiltered instead
+  // of leaving every card hidden.
+  const activeSlot =
+    slots.includes(selectedSlot) && availableSlots.has(selectedSlot)
+      ? selectedSlot
+      : "";
 
   if (!pools.length) return null;
   return (
-    <div className={styles.pools}>
-      {pools.map((pool) => (
-        <section
-          className={styles.pool}
-          key={pool.id}
-          aria-labelledby={`statistics-pool-${pool.id}`}
-        >
-          <h3 className={styles.poolTitle} id={`statistics-pool-${pool.id}`}>
-            {pool.name}
-          </h3>
-          <div className={styles.cards}>
-            {pool.entries.map((entry) => (
-              <StatisticsMapCard
-                key={entry.id}
-                entry={entry}
-                scores={scoresByBeatmap.get(entry.beatmapId) ?? []}
-                playerAccents={playerAccents}
-                edition={edition}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+    <>
+      <div className={styles.slotFilters} role="group" aria-label={tr("Slot")}>
+        {slots.map((slot) => {
+          const color = slotModInfo(slot);
+          const active = activeSlot === slot;
+          const unavailable = !availableSlots.has(slot);
+          return (
+            <button
+              key={slot}
+              type="button"
+              className={styles.slotFilter}
+              aria-pressed={active}
+              disabled={unavailable}
+              style={{ background: color.bg, color: color.color }}
+              onClick={() => setSelectedSlot(active ? "" : slot)}
+            >
+              {slot}
+            </button>
+          );
+        })}
+      </div>
+      <div className={styles.pools}>
+        {pools.map((pool) => {
+          const entries = pool.entries.filter((entry) => {
+            if (!hasScores(entry.beatmapId)) return false;
+            return (
+              !activeSlot ||
+              slotLabel(entry.category, entry.position) === activeSlot
+            );
+          });
+          if (!entries.length) return null;
+          return (
+            <section
+              className={styles.pool}
+              key={pool.id}
+              aria-label={pool.name}
+            >
+              <div className={styles.cards}>
+                {entries.map((entry) => (
+                  <StatisticsMapCard
+                    key={entry.id}
+                    entry={entry}
+                    scores={scoresByBeatmap.get(entry.beatmapId) ?? []}
+                    groups={
+                      mode === "team"
+                        ? (teamGroupsByBeatmap?.get(entry.beatmapId) ?? [])
+                        : undefined
+                    }
+                    edition={edition}
+                    mode={mode}
+                    matchReferences={matchReferences}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
 function StatisticsMapCard({
   entry,
   scores,
-  playerAccents,
+  groups,
   edition,
+  mode,
+  matchReferences,
 }: {
   entry: PoolEntry;
   scores: EventScore[];
-  playerAccents: Readonly<Record<number, string>>;
+  groups?: TeamScoreGroup[];
   edition?: string;
+  mode: "player" | "team";
+  matchReferences: [string, string][];
 }) {
   const tr = useAppTranslations();
   const { metadata } = entry;
@@ -139,13 +241,21 @@ function StatisticsMapCard({
         showMode={false}
         showStats={false}
       />
-      {scores.length ? (
-        <ScoreTable
-          scores={scores}
-          playerAccents={playerAccents}
-          edition={edition}
-          label={label}
-        />
+      {mode === "team" ? (
+        groups?.length ? (
+          <TeamScoreTable
+            groups={groups}
+            edition={edition}
+            label={label}
+            matchReferences={matchReferences}
+          />
+        ) : (
+          <p className={styles.empty}>
+            {tr("No public player scores available.")}
+          </p>
+        )
+      ) : scores.length ? (
+        <ScoreTable scores={scores} edition={edition} label={label} />
       ) : (
         <p className={styles.empty}>
           {tr("No public player scores available.")}
@@ -155,14 +265,337 @@ function StatisticsMapCard({
   );
 }
 
+type TeamScoreGroup = {
+  key: string;
+  gameKey: string;
+  fixture: string;
+  fixtureLabel?: string;
+  fixturePosition?: number;
+  roundId?: string;
+  teamId: string;
+  team: string;
+  total: number;
+  averageAccuracy: number | null;
+  averageCombo: number | null;
+  opponent: string | null;
+  outcome: "win" | "loss" | "draw" | null;
+  scores: EventScore[];
+};
+
+function average(values: (number | null)[]) {
+  const known = values.flatMap((value) => (value === null ? [] : [value]));
+  return known.length
+    ? known.reduce((sum, value) => sum + value, 0) / known.length
+    : null;
+}
+
+/** Team mods: drop NF (and no-mod), keep a shared mod, otherwise show FM. */
+function teamMods(scores: EventScore[]) {
+  const byPlayer = scores.map((score) => {
+    const tokens = score.mods.trim() ? score.mods.trim().split(/\s+/) : [];
+    return [
+      ...new Set(
+        displayMods(tokens)
+          .map((mod) => mod.toUpperCase())
+          .filter((mod) => mod !== "NM"),
+      ),
+    ].sort();
+  });
+  if (!byPlayer.length) return [];
+  const common = byPlayer[0].join("+");
+  if (byPlayer.every((mods) => mods.join("+") === common)) return byPlayer[0];
+  return ["FM"];
+}
+
+/**
+ * Keep one team group per team: the game where that team scored the most.
+ * A player's individually high score from another game never pulls that game
+ * into the table when the team total there is lower. The opponent and result
+ * still come from every score of that game, so a team filter cannot hide them.
+ */
+/** Keep the separator only when both match locator parts are present. */
+function matchLocator(round: string | undefined, position: number | undefined) {
+  const roundPart = round?.trim();
+  if (roundPart && position !== undefined) return `${roundPart} · ${position}`;
+  return roundPart || (position !== undefined ? String(position) : null);
+}
+
+/** Keep only present parts of a recorded label so no separator dangles. */
+function matchBadgeText(
+  label: string | undefined,
+  round: string | undefined,
+  position: number | undefined,
+) {
+  const parts =
+    label
+      ?.split(/\s*·\s*/)
+      .map((part) => part.trim())
+      .filter(Boolean) ?? [];
+  return parts.length ? parts.join(" · ") : matchLocator(round, position);
+}
+
+function groupTeamScores(
+  scores: EventScore[],
+  teamFilter = "",
+): TeamScoreGroup[] {
+  const games = new Map<string, EventScore[]>();
+  for (const score of scores) {
+    const key = eventTeamGameKey(score);
+    const plays = games.get(key);
+    if (plays) plays.push(score);
+    else games.set(key, [score]);
+  }
+  const played = [...games.entries()].map(([key, plays]) => {
+    const sorted = [...plays].sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.player.localeCompare(b.player) ||
+        a.osuId - b.osuId,
+    );
+    return {
+      key,
+      gameKey: eventGameKey(plays[0]),
+      fixture: plays[0].fixture,
+      fixtureLabel: plays[0].fixtureLabel,
+      fixturePosition: plays[0].fixturePosition,
+      roundId: plays[0].roundId,
+      teamId: plays[0].teamId,
+      team: plays.map((score) => score.team).sort()[0],
+      total: plays.reduce((sum, score) => sum + score.score, 0),
+      averageAccuracy: average(plays.map((score) => score.accuracy)),
+      averageCombo: average(plays.map((score) => score.combo)),
+      scores: sorted,
+    };
+  });
+  const bestByTeam = new Map<string, (typeof played)[number]>();
+  for (const group of played) {
+    const previous = bestByTeam.get(group.teamId);
+    if (
+      !previous ||
+      group.total > previous.total ||
+      (group.total === previous.total &&
+        group.key.localeCompare(previous.key) < 0)
+    )
+      bestByTeam.set(group.teamId, group);
+  }
+  return [...bestByTeam.values()]
+    .filter((group) => !teamFilter || group.teamId === teamFilter)
+    .map((group) => {
+      const opponent =
+        played
+          .filter(
+            (other) =>
+              other.gameKey === group.gameKey && other.teamId !== group.teamId,
+          )
+          .sort((a, b) => b.total - a.total)[0] ?? null;
+      return {
+        ...group,
+        opponent: opponent?.team ?? null,
+        outcome: opponent
+          ? group.total > opponent.total
+            ? ("win" as const)
+            : group.total < opponent.total
+              ? ("loss" as const)
+              : ("draw" as const)
+          : null,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.total - a.total ||
+        a.team.localeCompare(b.team) ||
+        a.key.localeCompare(b.key),
+    );
+}
+
+function ScoreTableHead({ withMultiplier }: { withMultiplier: boolean }) {
+  const tr = useAppTranslations();
+  return (
+    <thead>
+      <tr>
+        <th scope="col">{tr("Player")}</th>
+        <th scope="col">{tr("Score")}</th>
+        {withMultiplier && (
+          <>
+            <th scope="col">{tr("Raw MP score")}</th>
+            <th scope="col">{tr("Score multiplier")}</th>
+          </>
+        )}
+        <th scope="col">{tr("Accuracy")}</th>
+        <th scope="col">{tr("Combo")}</th>
+        <th scope="col">{tr("Team")}</th>
+        <th scope="col">
+          <span className={styles.hitBreakdown}>
+            {hitJudgements.map(({ key, label, colors }, index) => (
+              <Fragment key={key}>
+                {index > 0 && (
+                  <span className={styles.hitSeparator} aria-hidden="true">
+                    -
+                  </span>
+                )}
+                <span
+                  className={styles.hitCount}
+                  style={
+                    {
+                      "--hit-color": hitColor(colors),
+                    } as CSSProperties
+                  }
+                >
+                  {label}
+                </span>
+              </Fragment>
+            ))}
+          </span>
+        </th>
+        <th scope="col">{tr("standout_mods")}</th>
+        <th scope="col">{tr("Grade")}</th>
+      </tr>
+    </thead>
+  );
+}
+
+function ScoreRow({
+  score,
+  rank,
+  edition,
+  withMultiplier,
+}: {
+  score: EventScore;
+  rank: number;
+  edition?: string;
+  withMultiplier: boolean;
+}) {
+  const tr = useAppTranslations();
+  const grade =
+    score.grade && gradeNames.has(score.grade)
+      ? (score.grade as StandoutGrade)
+      : null;
+  const accent = grade ? gradeColors[grade][0] : null;
+  const mods = displayMods(
+    score.mods.trim() ? score.mods.trim().split(/\s+/) : ["NM"],
+  );
+  return (
+    <tr>
+      <th
+        scope="row"
+        className={styles.playerCell}
+        style={
+          accent
+            ? ({
+                "--player-accent": accent,
+              } as CSSProperties)
+            : undefined
+        }
+      >
+        <span className={styles.player}>
+          <span className={styles.playerAvatar}>
+            <Avatar osuId={score.osuId} username={score.player} />
+            <span className={styles.rankBadge}>{rank}</span>
+          </span>
+          {edition ? (
+            <Link href={`/players/${score.osuId}?edition=${edition}`}>
+              {score.player}
+            </Link>
+          ) : (
+            <span>{score.player}</span>
+          )}
+        </span>
+      </th>
+      <td data-clean={score.hits?.miss === 0 ? "true" : undefined}>
+        {score.score.toLocaleString(tr.locale)}
+      </td>
+      {withMultiplier && (
+        <>
+          <td>{(score.rawScore ?? score.score).toLocaleString(tr.locale)}</td>
+          <td>{fixedDecimal(score.scoreMultiplier ?? 1, 4)}</td>
+        </>
+      )}
+      <td>
+        {score.accuracy === null
+          ? tr("Not recorded")
+          : `${fixedDecimal(score.accuracy * 100)}%`}
+      </td>
+      <td>
+        {score.combo === null
+          ? tr("Not recorded")
+          : score.combo.toLocaleString(tr.locale)}
+      </td>
+      <td>{score.team}</td>
+      <td>
+        <span className={styles.hitBreakdown}>
+          {hitJudgements.map(({ key, colors }, hitIndex) => {
+            const value = score.hits?.[key] ?? null;
+            return (
+              <Fragment key={key}>
+                {hitIndex > 0 && (
+                  <span className={styles.hitSeparator} aria-hidden="true">
+                    -
+                  </span>
+                )}
+                <span
+                  className={styles.hitCount}
+                  data-zero={value === 0 ? "true" : undefined}
+                  data-missing={value === null ? "true" : undefined}
+                  title={value === null ? tr("Not recorded") : undefined}
+                  aria-label={value === null ? tr("Not recorded") : undefined}
+                  style={
+                    value === null || value === 0
+                      ? undefined
+                      : { color: hitColor(colors) }
+                  }
+                >
+                  {value === null ? "?" : value.toLocaleString(tr.locale)}
+                </span>
+              </Fragment>
+            );
+          })}
+        </span>
+      </td>
+      <td>
+        <span className={styles.modChipGroup}>
+          {mods.map((mod, modIndex) => {
+            const info = getModInfo(mod);
+            return (
+              <span
+                key={`${mod}:${modIndex}`}
+                className={styles.modChip}
+                style={{
+                  background: info.bg,
+                  color: info.color,
+                }}
+                title={info.name}
+              >
+                {mod}
+              </span>
+            );
+          })}
+        </span>
+      </td>
+      <td>
+        {grade ? (
+          <span
+            className={styles.playGrade}
+            style={{
+              backgroundImage: gradeGradient(grade),
+              color: gradeInk(grade),
+            }}
+          >
+            {grade}
+          </span>
+        ) : (
+          (score.grade ?? "—")
+        )}
+      </td>
+    </tr>
+  );
+}
+
 function ScoreTable({
   scores,
-  playerAccents,
   edition,
   label,
 }: {
   scores: EventScore[];
-  playerAccents: Readonly<Record<number, string>>;
   edition?: string;
   label: string;
 }) {
@@ -179,114 +612,130 @@ function ScoreTable({
         aria-label={`${label} · ${tr("Player scores; scroll horizontally")}`}
       >
         <table className="event-table">
-          <thead>
-            <tr>
-              <th scope="col">{tr("Player")}</th>
-              <th scope="col">{tr("Score")}</th>
-              {withMultiplier && (
-                <>
-                  <th scope="col">{tr("Raw MP score")}</th>
-                  <th scope="col">{tr("Score multiplier")}</th>
-                </>
-              )}
-              <th scope="col">{tr("Accuracy")}</th>
-              <th scope="col">{tr("Combo")}</th>
-              <th scope="col">{tr("Team")}</th>
-              <th scope="col">
-                <span className={styles.hitBreakdown}>
-                  {hitJudgements.map(({ key, label, colors }, index) => (
-                    <Fragment key={key}>
-                      {index > 0 && (
-                        <span
-                          className={styles.hitSeparator}
-                          aria-hidden="true"
-                        >
-                          -
-                        </span>
-                      )}
-                      <span
-                        className={styles.hitCount}
-                        style={
-                          {
-                            "--hit-color": hitColor(colors),
-                          } as CSSProperties
-                        }
-                      >
-                        {label}
-                      </span>
-                    </Fragment>
-                  ))}
-                </span>
-              </th>
-              <th scope="col">{tr("standout_mods")}</th>
-              <th scope="col">{tr("Grade")}</th>
-            </tr>
-          </thead>
+          <ScoreTableHead withMultiplier={withMultiplier} />
           <tbody>
-            {scores.map((score, index) => {
-              const accent = playerAccents[score.osuId];
-              const grade =
-                score.grade && gradeNames.has(score.grade)
-                  ? (score.grade as StandoutGrade)
-                  : null;
-              const mods = score.mods.trim()
-                ? score.mods.trim().split(/\s+/)
-                : ["NM"];
-              return (
-                <tr key={`${score.osuId}:${score.game}`}>
-                  <th
-                    scope="row"
-                    className={styles.playerCell}
-                    style={
-                      accent
-                        ? ({
-                            "--player-accent": accent,
-                          } as CSSProperties)
-                        : undefined
-                    }
-                  >
-                    <span className={styles.player}>
-                      <span className={styles.playerAvatar}>
-                        <Avatar osuId={score.osuId} username={score.player} />
-                        <span className={styles.rankBadge}>{index + 1}</span>
-                      </span>
-                      {edition ? (
+            {scores.map((score, index) => (
+              <ScoreRow
+                key={`${score.osuId}:${score.game}`}
+                score={score}
+                rank={index + 1}
+                edition={edition}
+                withMultiplier={withMultiplier}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function TeamScoreTable({
+  groups,
+  edition,
+  label,
+  matchReferences,
+}: {
+  groups: TeamScoreGroup[];
+  edition?: string;
+  label: string;
+  matchReferences: [string, string][];
+}) {
+  const tr = useAppTranslations();
+  const referencesById = new Map(matchReferences);
+  const withMultiplier = groups.some((group) =>
+    group.scores.some((score) => (score.scoreMultiplier ?? 1) !== 1),
+  );
+  const hitTotal = (
+    group: TeamScoreGroup,
+    key: (typeof hitJudgements)[number]["key"],
+  ) => {
+    const values = group.scores.map((score) => score.hits?.[key] ?? null);
+    return values.some((value) => value === null)
+      ? null
+      : values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  };
+  return (
+    <div className={styles.tableContainer}>
+      <div
+        className="table-scroll"
+        role="region"
+        tabIndex={0}
+        aria-label={`${label} · ${tr("Team scores; scroll horizontally")}`}
+      >
+        <table className="event-table">
+          <ScoreTableHead withMultiplier={withMultiplier} />
+          {groups.map((group) => {
+            const mods = teamMods(group.scores);
+            const matchBadge = matchBadgeText(
+              group.fixtureLabel,
+              group.roundId,
+              group.fixturePosition,
+            );
+            return (
+              <tbody key={group.key} className={styles.teamGroup}>
+                <tr className={styles.teamGroupRow}>
+                  <th scope="rowgroup" className={styles.teamGroupHeader}>
+                    <span className={styles.teamGroupIdentity}>
+                      <span className={styles.teamGroupName}>{group.team}</span>
+                      {edition && matchBadge && (
                         <Link
-                          href={`/players/${score.osuId}?edition=${edition}`}
+                          className={styles.teamGroupMatch}
+                          href={publicMatchHref(
+                            edition,
+                            referencesById.get(group.fixture) ?? group.fixture,
+                          )}
+                          title={
+                            matchLocator(
+                              group.roundId,
+                              group.fixturePosition,
+                            ) ?? undefined
+                          }
                         >
-                          {score.player}
+                          {matchBadge}
                         </Link>
-                      ) : (
-                        <span>{score.player}</span>
                       )}
                     </span>
                   </th>
-                  <td>{score.score.toLocaleString(tr.locale)}</td>
+                  <td className={styles.teamGroupTotal}>
+                    {group.total.toLocaleString(tr.locale)}
+                  </td>
                   {withMultiplier && (
                     <>
-                      <td>
-                        {(score.rawScore ?? score.score).toLocaleString(
-                          tr.locale,
-                        )}
-                      </td>
-                      <td>{fixedDecimal(score.scoreMultiplier ?? 1, 4)}</td>
+                      <td />
+                      <td />
                     </>
                   )}
                   <td>
-                    {score.accuracy === null
-                      ? tr("Not recorded")
-                      : `${fixedDecimal(score.accuracy * 100)}%`}
+                    <span className="sr-only">{tr("Average accuracy")}: </span>
+                    {group.averageAccuracy === null
+                      ? "—"
+                      : `${fixedDecimal(group.averageAccuracy * 100)}%`}
                   </td>
                   <td>
-                    {score.combo === null
-                      ? tr("Not recorded")
-                      : score.combo.toLocaleString(tr.locale)}
+                    <span className="sr-only">{tr("Average combo")}: </span>
+                    {group.averageCombo === null
+                      ? "—"
+                      : group.averageCombo.toLocaleString(tr.locale, {
+                          maximumFractionDigits: 1,
+                        })}
                   </td>
-                  <td>{score.team}</td>
+                  <td className={styles.teamGroupOpponent}>
+                    <span
+                      className={styles.teamGroupOpponentText}
+                      title={tr("Opponent: {team}", {
+                        team: group.opponent ?? "—",
+                      })}
+                    >
+                      {tr("Opponent: {team}", {
+                        team: group.opponent ?? "—",
+                      })}
+                    </span>
+                  </td>
                   <td>
                     <span className={styles.hitBreakdown}>
                       {hitJudgements.map(({ key, colors }, hitIndex) => {
-                        const value = score.hits?.[key] ?? null;
+                        const value = hitTotal(group, key);
                         return (
                           <Fragment key={key}>
                             {hitIndex > 0 && (
@@ -323,44 +772,54 @@ function ScoreTable({
                     </span>
                   </td>
                   <td>
-                    <span className={styles.modChipGroup}>
-                      {mods.map((mod, modIndex) => {
-                        const info = getModInfo(mod);
-                        return (
-                          <span
-                            key={`${mod}:${modIndex}`}
-                            className={styles.modChip}
-                            style={{
-                              background: info.bg,
-                              color: info.color,
-                            }}
-                            title={info.name}
-                          >
-                            {mod}
-                          </span>
-                        );
-                      })}
-                    </span>
+                    {mods.length > 0 && (
+                      <span className={styles.modChipGroup}>
+                        {mods.map((mod, modIndex) => {
+                          const info = getModInfo(mod === "FM" ? "NF" : mod);
+                          return (
+                            <span
+                              key={`${mod}:${modIndex}`}
+                              className={styles.modChip}
+                              style={{
+                                background: info.bg,
+                                color: info.color,
+                              }}
+                              title={getModInfo(mod).name}
+                            >
+                              {mod}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    )}
                   </td>
                   <td>
-                    {grade ? (
+                    {group.outcome && (
                       <span
-                        className={styles.playGrade}
-                        style={{
-                          backgroundImage: gradeGradient(grade),
-                          color: gradeInk(grade),
-                        }}
+                        className={styles.teamGroupStatus}
+                        data-outcome={group.outcome}
                       >
-                        {grade}
+                        {group.outcome === "win"
+                          ? tr("Victory")
+                          : group.outcome === "loss"
+                            ? tr("Defeat")
+                            : tr("Draw")}
                       </span>
-                    ) : (
-                      (score.grade ?? "—")
                     )}
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
+                {group.scores.map((score, index) => (
+                  <ScoreRow
+                    key={`${score.osuId}:${score.game}`}
+                    score={score}
+                    rank={index + 1}
+                    edition={edition}
+                    withMultiplier={withMultiplier}
+                  />
+                ))}
+              </tbody>
+            );
+          })}
         </table>
       </div>
     </div>

@@ -95,6 +95,49 @@ async function liveTeams(slug: string): Promise<Side[]> {
   );
 }
 
+export type StatisticsTeamMember = {
+  osuId: number;
+  username: string;
+  tier: number | null;
+  vice?: boolean;
+};
+
+export type StatisticsTeamRoster = {
+  avatarKey: string | null;
+  members: StatisticsTeamMember[];
+};
+
+/** Roster order used by the team cards: captain, vice captain, then T1..Tn. */
+export async function statisticsTeamRosters(
+  slug: string,
+  archive?: Edition["archive"],
+): Promise<Record<string, StatisticsTeamRoster>> {
+  const teams = archive ? archiveTeams(archive) : await liveTeams(slug);
+  return Object.fromEntries(
+    teams.map((team) => [
+      team.id,
+      {
+        avatarKey: team.avatarKey,
+        members: [...team.members]
+          .sort(
+            (a, b) =>
+              Number(b.osuId === team.captainId) -
+                Number(a.osuId === team.captainId) ||
+              Number(!!b.vice) - Number(!!a.vice) ||
+              (a.tier ?? Infinity) - (b.tier ?? Infinity) ||
+              a.osuId - b.osuId,
+          )
+          .map(({ osuId, username, tier, vice }) => ({
+            osuId,
+            username,
+            tier,
+            ...(vice ? { vice } : {}),
+          })),
+      },
+    ]),
+  );
+}
+
 function mean(values: number[]) {
   return values.length
     ? values.reduce((sum, value) => sum + value, 0) / values.length
