@@ -1264,9 +1264,12 @@ dialog::backdrop {
 }
 table {
   width: 100%;
-  min-width: 760px;
+  min-width: 0;
   border-collapse: collapse;
   font-size: var(--text-support);
+}
+:where(.table-scroll) > table {
+  min-width: 44rem;
 }
 th {
   font-size: var(--text-label);

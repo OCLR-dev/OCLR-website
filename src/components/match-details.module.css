@@ -1155,4 +1155,55 @@
   .mapStatus {
     margin-inline-start: auto;
   }
+
+  .scores {
+    min-width: 48rem;
+    font-size: var(--text-support);
+  }
+
+  .scores th,
+  .scores td {
+    padding: 0.5rem;
+  }
+
+  .scores thead th:last-child,
+  .scores tbody td:last-child {
+    position: static;
+    inset-inline-end: auto;
+    z-index: auto;
+  }
+
+  .scores thead th:first-child,
+  .scores tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+  }
+
+  .scores thead th:first-child {
+    background-color: var(--site-raised);
+  }
+
+  .scores tbody th {
+    width: 8.5rem;
+    min-width: 7.5rem;
+    max-width: 9.5rem;
+    background-color: var(--lobby-row, var(--site-surface));
+  }
+
+  .details .scores tr[data-lobby-team] > th[scope="row"] {
+    background-color: var(--lobby-row, var(--site-surface));
+    padding-inline-start: calc(var(--lobby-stripe-width) + 0.5rem);
+  }
+
+  .scorePlayer {
+    gap: 0.4rem;
+  }
+
+  .scorePlayer :global(.avatar) {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: 0 0 1.75rem;
+    font-size: 0.7rem;
+  }
 }

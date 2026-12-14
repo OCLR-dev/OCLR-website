@@ -146,9 +146,23 @@
 .information-document table {
   border-collapse: collapse;
   width: 100%;
+  min-width: 0;
   font-size: var(--text-support);
   line-height: 1.7;
   margin: 0;
+}
+.information-document table:has(tr > :nth-child(4)) {
+  min-width: 34rem;
+}
+@media (max-width: 640px) {
+  .public-tournament .information-document :is(th, td),
+  .information-document :is(th, td) {
+    padding: 0.55rem 0.65rem;
+  }
+  .information-document table:not(:has(tr > :nth-child(4))) td:first-child {
+    width: 34%;
+    min-width: 5.5rem;
+  }
 }
 .public-tournament .information-document :is(th, td) {
   padding: 0.7rem 1rem;

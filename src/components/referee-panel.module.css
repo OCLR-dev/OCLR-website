@@ -708,6 +708,21 @@
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+.ircHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.ircBody {
+  display: contents;
+}
+.ircMobileToggle {
+  display: none;
+}
+.ircMobileChevron {
+  transition: transform 160ms ease;
+}
 .irc h2,
 .irc p {
   margin: 0;
@@ -1072,9 +1087,9 @@
 }
 @media (max-width: 59.99rem) {
   .workspace {
-    --referee-irc-dock-height: min(21.5rem, 49dvh);
+    --referee-irc-dock-height: 3.75rem;
     grid-template-columns: minmax(0, 1fr);
-    padding-block-end: calc(var(--referee-irc-dock-height) + 1rem);
+    padding-block-end: calc(var(--referee-irc-dock-height) + 1.25rem);
   }
   .stageNav {
     grid-column: 1;
@@ -1096,22 +1111,74 @@
     grid-column: 1;
     grid-row: auto;
     position: fixed;
-    z-index: 20;
+    z-index: 25;
     inset: auto 0 0;
-    height: var(--referee-irc-dock-height);
-    max-height: none;
+    height: auto;
+    max-height: calc(100dvh - 4.5rem);
     margin: 0;
-    padding: 0.375rem 0.625rem max(0.375rem, env(safe-area-inset-bottom));
-    gap: 0.25rem;
+    padding: 0.5rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
+    gap: 0.45rem;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
-    box-shadow: 0 -4px 16px var(--site-soft-shadow);
+    box-shadow: 0 -6px 22px var(--site-soft-shadow);
+    overflow: hidden;
+  }
+  .workspace .irc > header {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+  .workspace .irc[data-mobile-open="false"] {
+    gap: 0;
+  }
+  .workspace .irc[data-mobile-open="false"] .ircTitle > :not(h2) {
+    display: none;
+  }
+  .workspace .irc[data-mobile-open="false"] .ircBody {
+    display: none;
+  }
+  .workspace .irc[data-mobile-open="true"] {
+    height: min(68dvh, 32rem);
+    padding-block-start: 0.65rem;
+  }
+  .workspace .irc[data-mobile-open="true"] .ircBody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  :global(.themed-site) .workspace .irc button.ircMobileToggle,
+  .workspace .irc button.ircMobileToggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-width: 0;
+    min-height: 2.25rem;
+    height: 2.25rem;
+    padding: 0 0.65rem;
+    border-radius: 999px;
+    font-size: var(--text-label);
+    font-weight: 700;
+    white-space: nowrap;
+    flex: none;
+    box-shadow: none;
+    transform: none;
+  }
+  .workspace .irc[data-mobile-open="true"] .ircMobileChevron {
+    transform: rotate(180deg);
+  }
+  .workspace .irc .ircSessionControls {
+    flex: none;
+    max-height: none;
+    overflow: visible;
   }
   .stageContent :is(a, button, input, select, textarea, summary, [tabindex]) {
-    scroll-margin-bottom: calc(var(--referee-irc-dock-height) + 0.5rem);
+    scroll-margin-bottom: calc(var(--referee-irc-dock-height) + 0.75rem);
   }
 }
-@media (max-width: 59.99rem), (max-height: 37rem) {
+@media (min-width: 60rem) and (max-height: 37rem) {
   .ircSessionControls {
     flex: 0 1 auto;
     min-height: 0;
@@ -1119,9 +1186,11 @@
     overflow: auto;
     overscroll-behavior: contain;
   }
+}
+@media (max-width: 59.99rem), (max-height: 37rem) {
   .ircLog {
-    min-height: 4rem;
-    padding-block: 0.25rem;
+    min-height: 4.5rem;
+    padding-block: 0.35rem;
   }
   .ircQuick {
     display: flex;
@@ -1156,8 +1225,8 @@
   }
 }
 @media (max-width: 59.99rem) and (max-height: 37rem) {
-  .workspace {
-    --referee-irc-dock-height: min(15rem, 56dvh);
+  .workspace .irc[data-mobile-open="true"] {
+    height: min(76dvh, 22rem);
   }
 }
 

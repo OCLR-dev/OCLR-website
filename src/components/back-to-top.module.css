@@ -126,6 +126,12 @@ button.backToTop.backToTop:is(:hover, :focus-visible) .icon {
   display: none;
 }
 
+@media (max-width: 59.99rem) {
+  :global(body:has([data-referee-workbench])) button.backToTop.backToTop {
+    display: none;
+  }
+}
+
 @media print {
   button.backToTop.backToTop {
     display: none;
