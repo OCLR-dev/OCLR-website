@@ -35,6 +35,16 @@ import { SheetIcon } from "./sheet-icon";
 
 const subscribe = () => () => {};
 const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const narrowQuery = "(max-width: 640px)";
+function subscribeNarrow(onStoreChange: () => void) {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mql = window.matchMedia(narrowQuery);
+  mql.addEventListener("change", onStoreChange);
+  return () => mql.removeEventListener("change", onStoreChange);
+}
+const isNarrowSnapshot = () =>
+  typeof window !== "undefined" &&
+  Boolean(window.matchMedia?.(narrowQuery).matches);
 type Drag = {
   pointer: number;
   date: string;
@@ -58,8 +68,17 @@ export function PlayerTimetable({
     localZone,
     () => data.timeZone,
   );
+  const narrowViewport = useSyncExternalStore(
+    subscribeNarrow,
+    isNarrowSnapshot,
+    () => false,
+  );
   const [utc, setUtc] = useState(false);
-  const [weekView, setWeekView] = useState(true);
+  const [weekViewOverride, setWeekViewOverride] = useState<boolean | null>(
+    null,
+  );
+  const weekView = weekViewOverride ?? !narrowViewport;
+  const setWeekView = (next: boolean) => setWeekViewOverride(next);
   const [brush, setBrush] = useState<PaintState | null>(null);
   const [hovered, setHovered] = useState<{
     date: string;

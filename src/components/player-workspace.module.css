@@ -2439,12 +2439,25 @@
 
 @media (max-width: 640px) {
   .workspace {
-    --practice-map-width: 9.5rem;
-    --practice-own-width: 13rem;
+    --practice-map-width: 7rem;
+    --practice-own-width: 12rem;
     --practice-record-row-height: 1.75rem;
   }
   .practiceSheet[data-mode="solo"] {
-    --practice-map-width: clamp(7.25rem, 42vw, 9.5rem);
+    --practice-map-width: clamp(6.75rem, 38vw, 8.75rem);
+  }
+  .practiceTabs {
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    padding-inline-end: 1.4rem;
+  }
+  .scorePair,
+  .scoreLine,
+  .scoreLabel {
+    white-space: nowrap;
+  }
+  .scoreLine {
+    grid-template-columns: max-content minmax(3.2rem, 1fr);
   }
   :global(.themed-site.private-site) .practiceSheet .comparisonTable thead th,
   .comparisonTable th,

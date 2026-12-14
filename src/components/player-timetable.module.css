@@ -1049,6 +1049,10 @@
 }
 
 @media (max-width: 640px) {
+  .workspace {
+    --timetable-slot-min: 2.25rem;
+    --timetable-name-width: 5.75rem;
+  }
   .topBar,
   .editBar {
     padding: 0.625rem;
@@ -1065,6 +1069,11 @@
   }
   .weekDays {
     width: 100%;
+  }
+  .weekDayScroll {
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%);
+    padding-inline-end: 1.25rem;
   }
   .tools {
     justify-content: flex-end;

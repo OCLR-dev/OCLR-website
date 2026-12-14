@@ -94,8 +94,17 @@ export function PlayerTimeline({ timeline }: { timeline: PlayerTimeline }) {
   // The tooltip is centred on the hovered span or milestone dot. Its text
   // width varies, so the centre is clamped to the viewport after measuring.
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const tipRef = useRef<HTMLDivElement | null>(null);
   const [tipLeft, setTipLeft] = useState<number | null>(null);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    if (scroller.scrollWidth > scroller.clientWidth) {
+      scroller.scrollLeft = scroller.scrollWidth - scroller.clientWidth;
+    }
+  }, []);
 
   const start = Date.parse(timeline.start);
   const end = Date.parse(timeline.end);
@@ -226,6 +235,28 @@ export function PlayerTimeline({ timeline }: { timeline: PlayerTimeline }) {
       `[data-tl-key="${CSS.escape(active)}"]`,
     );
     if (!anchor) return;
+    const scroller = scrollRef.current;
+    if (scroller && scroller.scrollWidth > scroller.clientWidth + 1) {
+      const scrollerRect = scroller.getBoundingClientRect();
+      const anchorRect = anchor.getBoundingClientRect();
+      if (
+        anchorRect.left < scrollerRect.left + 8 ||
+        anchorRect.right > scrollerRect.right - 8
+      ) {
+        const anchorCenterInScroll =
+          anchorRect.left -
+          scrollerRect.left +
+          scroller.scrollLeft +
+          anchorRect.width / 2;
+        scroller.scrollLeft = Math.max(
+          0,
+          Math.min(
+            scroller.scrollWidth - scroller.clientWidth,
+            anchorCenterInScroll - scroller.clientWidth / 2,
+          ),
+        );
+      }
+    }
     const frame = card.getBoundingClientRect();
     const origin = frame.left + card.clientLeft;
     const box = anchor.getBoundingClientRect();
@@ -245,9 +276,12 @@ export function PlayerTimeline({ timeline }: { timeline: PlayerTimeline }) {
     const observer = new ResizeObserver(placeTip);
     observer.observe(card);
     observer.observe(tip);
+    const scroller = scrollRef.current;
+    scroller?.addEventListener("scroll", placeTip, { passive: true });
     window.addEventListener("resize", placeTip);
     return () => {
       observer.disconnect();
+      scroller?.removeEventListener("scroll", placeTip);
       window.removeEventListener("resize", placeTip);
     };
   }, [active, activeText, placeTip]);
@@ -271,7 +305,8 @@ export function PlayerTimeline({ timeline }: { timeline: PlayerTimeline }) {
             {" · UTC"}
           </span>
         </div>
-        <div className={styles.plot}>
+        <div className={styles.plotScroll} ref={scrollRef}>
+          <div className={styles.plot}>
           <div className={styles.track}>
             {timeline.spans.map((span) => {
               const label = spanDetail(span);
@@ -364,6 +399,7 @@ export function PlayerTimeline({ timeline }: { timeline: PlayerTimeline }) {
                 {item.label}
               </span>
             ))}
+          </div>
           </div>
         </div>
         {activeText ? (

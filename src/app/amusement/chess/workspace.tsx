@@ -55,9 +55,11 @@ export function ChessCanvas() {
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (!width || !height) return;
-      setZoom(
-        Math.min(32, Math.max(2, Math.ceil(Math.max(width, height) / 128))),
-      );
+      const fitZoom =
+        width < 640
+          ? Math.min(32, Math.max(2, Math.floor((width - 24) / 128)))
+          : Math.min(32, Math.max(2, Math.ceil(Math.max(width, height) / 128)));
+      setZoom(fitZoom);
       observer.disconnect();
     });
     observer.observe(viewport);

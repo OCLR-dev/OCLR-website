@@ -3433,14 +3433,34 @@ html[data-appearance]
     margin-inline-start: 0;
     width: 100%;
   }
-  /* Stack the metrics and use horizontal dividers on narrow covers. */
+  /* Arrange hero metrics in a compact 2-column grid on narrow covers. */
   .bws-card {
-    flex-direction: column;
-    gap: 0.45rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.65rem;
+    padding: 0.7rem 0.75rem;
   }
   .bws-card-divider {
-    width: 100%;
-    height: 1px;
+    display: none;
+  }
+  .bws-card-metric {
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid
+      color-mix(
+        in srgb,
+        var(--site-border, var(--color-border)) 72%,
+        transparent
+      );
+    border-radius: 0.65rem;
+    background: color-mix(
+      in srgb,
+      var(--site-surface, var(--color-surface)) 55%,
+      transparent
+    );
+  }
+  .bws-card-state {
+    grid-column: 1 / -1;
   }
 }
 /* Rank chart on the left, key/value statistics on the right. */
