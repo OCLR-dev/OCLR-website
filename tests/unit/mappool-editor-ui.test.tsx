@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
 import zhHant from "../../messages/zh-Hant";
 import { EntryForm, MappoolEditor } from "../../src/components/mappool-editor";
+import { CompactBeatmapPreviewCard } from "../../src/components/beatmap-preview";
 import {
   DraftMappoolDiscussion,
   slotBackupDifficulty,
@@ -457,6 +458,8 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
       </NextIntlClientProvider>,
     );
 
+    expect(html).toContain("mappool-entry-advanced");
+    expect(html).toContain('<details class="mappool-entry-advanced" open=""');
     expect(html).toContain("mappool-attr-field");
     expect(html).toContain("Official mod attributes");
     expect(html).toContain("Difficulty calculation mods");
@@ -464,6 +467,117 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(html).toContain("mappool-form-footer-actions");
     expect(html).toContain(">Cancel</button>");
     expect(html).toContain(">Save map slot</button>");
+
+    const addHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <EntryForm
+          change={{ url: "/api/admin/tournaments/s11/mappools" }}
+          pool={baseData.pools[0]}
+          category="NM"
+          entries={baseData.entries}
+          onCancel={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(addHtml).toContain('<details class="mappool-entry-advanced">');
+    expect(addHtml).toContain("Advanced options");
+    expect(addHtml).toContain("Calc mods");
+    expect(addHtml).toContain("No mirror");
+    expect(addHtml).toContain(">Add beatmap</button>");
+  });
+
+  it("renders CompactBeatmapPreviewCard with unified stats, corner refresh button, and no duplicate NM blocks", () => {
+    const fetchedAt = "2026-12-14T04:51:38.000Z";
+    const nmHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <CompactBeatmapPreviewCard
+          snapshot={{
+            beatmapId: 6057477,
+            fetchedAt,
+            fingerprint: "f".repeat(64),
+            metadata: {
+              setId: 2670085,
+              title: "Chururira Chururira Daddadda!",
+              artist: "Kaga Sumire",
+              difficulty: "DADADADA",
+              mapper: "Uruha Migaki",
+              stars: 6.35,
+              bpm: 220,
+              duration: 191,
+              ar: 9.5,
+              od: 9,
+              cs: 4,
+              hp: 5,
+              attributes: {
+                configuration: "NM",
+                mods: [],
+                ruleset: "osu",
+                stars: 6.35,
+                maxCombo: 0,
+                values: {},
+                fetchedAt,
+              },
+            },
+          }}
+          onRefresh={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(nmHtml).toContain('aria-label="Refresh preview"');
+    expect(nmHtml).toContain("mappool-preview-refresh");
+    expect(nmHtml).toContain("6.35");
+    expect(nmHtml).toContain("official adjusted");
+    expect(nmHtml).not.toContain("★ base");
+    expect(nmHtml).not.toContain("max combo");
+    expect(nmHtml).not.toContain("0x");
+    expect(nmHtml).not.toContain("info-note");
+    expect(nmHtml).toContain("Official osu! API");
+    expect(nmHtml).toContain("2670085");
+    expect(nmHtml).toContain(`dateTime="${fetchedAt}"`);
+
+    const dtHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <CompactBeatmapPreviewCard
+          snapshot={{
+            beatmapId: 123,
+            fetchedAt,
+            fingerprint: "d".repeat(64),
+            metadata: {
+              setId: 42,
+              title: "Speed Test",
+              artist: "Composer",
+              difficulty: "Insane",
+              mapper: "Mapper",
+              stars: 5.1,
+              bpm: 180,
+              duration: 150,
+              ar: 9,
+              od: 8,
+              cs: 4,
+              hp: 5,
+              attributes: {
+                configuration: "DT",
+                mods: ["DT"],
+                ruleset: "osu",
+                stars: 6.75,
+                maxCombo: 1024,
+                values: {},
+                fetchedAt,
+              },
+            },
+          }}
+          onRefresh={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(dtHtml).toContain('data-mod="DT"');
+    expect(dtHtml).toContain('data-boosted="true"');
+    expect(dtHtml).toContain("6.75");
+    expect(dtHtml).toContain("(5.1 ★)");
+    expect(dtHtml).toContain("270");
+    expect(dtHtml).toContain("1024x");
   });
 
   it("filters workbench candidates by Mod and Stage and plans sequential slot imports", () => {
