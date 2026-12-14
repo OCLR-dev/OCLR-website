@@ -834,6 +834,23 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   }
 }
 
+@media (max-width: 760px), (hover: none) {
+  .mappool-slot-identity {
+    overflow: hidden;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+
+  .mappool-slot-identity-track {
+    display: inline;
+    width: auto;
+    animation: none;
+  }
+}
+
 .mappool-slot-identity strong {
   font-weight: 800;
 }

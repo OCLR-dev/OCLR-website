@@ -41,6 +41,10 @@
   white-space: nowrap;
 }
 
+.plotScroll {
+  overflow: visible;
+}
+
 .plot {
   position: relative;
   height: 34px;
@@ -205,33 +209,30 @@
   white-space: pre-line;
 }
 
-/* On narrow screens the whole axis switches to the log scale computed inline. */
+/* On narrow screens give the rail horizontal breathing room so adjacent season
+   capsules never stack on top of each other and stay individually tappable. */
 @media (max-width: 560px) {
-  .period {
-    left: var(--tl-left-log, var(--tl-left, 0));
-    width: max(16px, var(--tl-width-log, var(--tl-width, 0%)));
-  }
-
-  .markPoint {
-    left: var(--tl-left-log, var(--tl-left, 0));
-  }
-
   .card {
     padding-inline: 12px;
   }
 
+  .plotScroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding-inline: 10px;
+    padding-block-end: 4px;
+    margin-inline: -6px;
+  }
+
+  .plot {
+    min-width: 44rem;
+    height: 38px;
+  }
+
   .year {
-    left: var(--tl-year-log, var(--tl-year, 0%));
     font-size: var(--text-label);
-  }
-
-  /* Thin the crowded log-scale ticks to five-year marks; the end year stays. */
-  .year[data-sparse="true"] {
-    display: none;
-  }
-
-  .year[data-last="true"] {
-    display: inline;
   }
 }
 

@@ -424,10 +424,27 @@
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 560px) {
   .table .teamRow {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "team group" "captain roster" "actions actions";
+    gap: 0.55rem 0.75rem;
+  }
+  .person {
+    min-width: 0;
+  }
+  .person :is(a, span, strong) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .roster {
+    justify-self: end;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .rowActions .actions {
+    justify-content: flex-start;
   }
   .searchBar input {
     max-width: none;
