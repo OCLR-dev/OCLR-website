@@ -7,7 +7,10 @@ import type {
   ChessPixelInput,
 } from "@/lib/ocl-chess-write-contracts";
 import "./workspace.css";
+
 const endpoint = "/api/games/ocl-chess";
+const darkSwatchIndices = new Set([3, 5, 13, 15]);
+
 export function ChessCanvas() {
   const tr = useAppTranslations();
   const connectionError = tr(
@@ -20,6 +23,7 @@ export function ChessCanvas() {
   const [color, setColor] = useState(5),
     [point, setPoint] = useState({ x: 0, y: 0 }),
     [zoom, setZoom] = useState(4),
+    [showGrid, setShowGrid] = useState(false),
     [remaining, setRemaining] = useState(0);
   const [clear, setClear] = useState(false),
     [width, setWidth] = useState(1),
@@ -40,9 +44,11 @@ export function ChessCanvas() {
     moved: boolean;
     multipleTouches: boolean;
   } | null>(null);
+
   function cancelDrag(pointerId: number) {
     if (drag.current?.pointerId === pointerId) drag.current = null;
   }
+
   useEffect(() => {
     const viewport = view.current;
     if (!viewport) return;
@@ -57,6 +63,7 @@ export function ChessCanvas() {
     observer.observe(viewport);
     return () => observer.disconnect();
   }, []);
+
   function receive(data: ChessState) {
     setState((old) => (!old || data.revision >= old.revision ? data : old));
     deadline.current = Date.now() + Math.max(0, data.nextAt - data.serverTime);
@@ -64,6 +71,7 @@ export function ChessCanvas() {
       Math.max(0, Math.ceil((data.nextAt - data.serverTime) / 1000)),
     );
   }
+
   useEffect(() => {
     let stopped = false;
     let reading = false;
@@ -109,6 +117,7 @@ export function ChessCanvas() {
       clearInterval(clock);
     };
   }, [connectionError]);
+
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx || !state) return;
@@ -117,6 +126,7 @@ export function ChessCanvas() {
       ctx.fillRect(i % 128, Math.floor(i / 128), 1, 1);
     }
   }, [state]);
+
   async function submit(
     command: ChessPixelInput | ChessModerationInput,
     admin = false,
@@ -153,271 +163,399 @@ export function ChessCanvas() {
       setBusy(false);
     }
   }
+
+  const statusText = offline ? connectionError : state ? error : tr("Loading…");
+  const clearW = Math.max(1, Math.min(128 - point.x, width || 1));
+  const clearH = Math.max(1, Math.min(128 - point.y, height || 1));
+
   return (
     <section className="chess-workspace">
-      <header>
-        <h1>{tr("OCL Chess")}</h1>
-        <p>
-          {tr(
-            "Choose a cell and color, then confirm. Drag to explore the canvas.",
-          )}
-        </p>
-      </header>
-      <div className="chess-toolbar">
-        <button
-          onClick={() => setZoom((z) => Math.max(2, z / 2))}
-          aria-label={tr("Zoom out")}
-        >
-          −
-        </button>
-        <span>{zoom}×</span>
-        <button
-          onClick={() => setZoom((z) => Math.min(32, z * 2))}
-          aria-label={tr("Zoom in")}
-        >
-          +
-        </button>
-        {state && (
-          <span>{state.enabled ? tr("Canvas open") : tr("Canvas paused")}</span>
-        )}
-      </div>
-      <div
-        className="chess-viewport"
-        ref={view}
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          if (drag.current) {
-            if (
-              e.pointerType === "touch" &&
-              e.pointerId !== drag.current.pointerId
-            )
-              drag.current.multipleTouches = true;
-            return;
-          }
-          if (!e.isPrimary) return;
-          const v = view.current!;
-          drag.current = {
-            pointerId: e.pointerId,
-            x: e.clientX,
-            y: e.clientY,
-            left: v.scrollLeft,
-            top: v.scrollTop,
-            moved: false,
-            multipleTouches: false,
-          };
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          const d = drag.current,
-            v = view.current;
-          if (!d || d.pointerId !== e.pointerId || !v) return;
-          if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) d.moved = true;
-          if (d.moved) {
-            v.scrollLeft = d.left + d.x - e.clientX;
-            v.scrollTop = d.top + d.y - e.clientY;
-          }
-        }}
-        onPointerCancel={(e) => cancelDrag(e.pointerId)}
-        onLostPointerCapture={(e) => {
-          if (e.target === e.currentTarget) cancelDrag(e.pointerId);
-        }}
-        onPointerUp={(e) => {
-          const d = drag.current;
-          if (!d || d.pointerId !== e.pointerId) return;
-          drag.current = null;
-          if (d.moved || d.multipleTouches || busy || retry) return;
-          const rect = canvas.current!.getBoundingClientRect();
-          const x = Math.floor((e.clientX - rect.left) / zoom),
-            y = Math.floor((e.clientY - rect.top) / zoom);
-          if (x >= 0 && x < 128 && y >= 0 && y < 128) setPoint({ x, y });
-        }}
-      >
-        <div
-          style={{
-            width: 128 * zoom,
-            height: 128 * zoom,
-            position: "relative",
-            flexShrink: 0,
-          }}
-        >
-          <canvas
-            ref={canvas}
-            width={128}
-            height={128}
-            style={{
-              width: "100%",
-              height: "100%",
-              imageRendering: "pixelated",
-            }}
-            aria-label={tr("Shared pixel canvas")}
-          />
-          <div
-            className="chess-selection"
-            style={{
-              left: point.x * zoom,
-              top: point.y * zoom,
-              width: zoom,
-              height: zoom,
-            }}
-          />
-        </div>
-      </div>
-      <div className="chess-controls">
-        <div className="chess-palette" aria-label={tr("Pixel color")}>
-          {chessPalette.map((hex, i) => (
-            <button
-              key={hex}
-              aria-label={`${i + 1}: ${hex}`}
-              aria-pressed={color === i}
-              disabled={busy || retry}
-              onClick={() => setColor(i)}
-              style={{
-                background: hex,
-                color:
-                  i === 3 || i === 5 || i === 13 || i === 15
-                    ? "white"
-                    : "black",
-              }}
+      <div className="chess-hud-bar">
+        <header className="chess-hud-pill chess-hud-brand">
+          <h1>{tr("OCL Chess")}</h1>
+          {state && (
+            <span
+              className={`chess-status-badge${state.enabled ? " is-open" : " is-paused"}`}
             >
-              {color === i ? "✓" : i + 1}
+              <span className="chess-status-dot" aria-hidden="true" />
+              <span>
+                {state.enabled ? tr("Canvas open") : tr("Canvas paused")}
+              </span>
+            </span>
+          )}
+        </header>
+
+        <div className="chess-hud-pill chess-hud-tools">
+          <div className="chess-zoom-group" role="group" aria-label={tr("Zoom")}>
+            <button
+              type="button"
+              className="chess-hud-btn"
+              disabled={zoom <= 2}
+              onClick={() => setZoom((z) => Math.max(2, z / 2))}
+              aria-label={tr("Zoom out")}
+            >
+              −
             </button>
-          ))}
-        </div>
-        <div className="chess-toolbar">
-          <label>
-            X{" "}
-            <input
-              type="number"
-              disabled={busy || retry}
-              min={0}
-              max={127}
-              value={point.x}
-              onChange={(e) =>
-                setPoint((p) => ({
-                  ...p,
-                  x: Math.max(0, Math.min(127, Number(e.target.value))),
-                }))
-              }
-            />
-          </label>
-          <label>
-            Y{" "}
-            <input
-              type="number"
-              disabled={busy || retry}
-              min={0}
-              max={127}
-              value={point.y}
-              onChange={(e) =>
-                setPoint((p) => ({
-                  ...p,
-                  y: Math.max(0, Math.min(127, Number(e.target.value))),
-                }))
-              }
-            />
-          </label>
-          <span>{chessPalette[color]}</span>
+            <span className="chess-zoom-readout">{zoom}×</span>
+            <button
+              type="button"
+              className="chess-hud-btn"
+              disabled={zoom >= 32}
+              onClick={() => setZoom((z) => Math.min(32, z * 2))}
+              aria-label={tr("Zoom in")}
+            >
+              +
+            </button>
+          </div>
           <button
-            disabled={
-              busy ||
-              !state?.signedIn ||
-              (!retry && (!state.enabled || remaining > 0))
-            }
+            type="button"
+            className={`chess-hud-toggle${showGrid ? " is-active" : ""}`}
+            aria-pressed={showGrid}
             onClick={() => {
-              pending.current ??= {
-                ...point,
-                color,
-                requestId: crypto.randomUUID(),
-              };
-              void submit(pending.current);
+              setShowGrid((g) => {
+                const next = !g;
+                if (next && zoom < 4) setZoom(4);
+                return next;
+              });
             }}
           >
-            {busy
-              ? tr("Saving…")
-              : retry
-                ? tr("Retry pixel")
-                : tr("Confirm pixel")}
+            {tr("Grid")}
           </button>
-          {state && (
-            <output>{remaining > 0 ? `${remaining}s` : tr("Ready")}</output>
-          )}
-        </div>
-        {state && !state.signedIn && (
-          <a href="/login">{tr("Sign in with osu! to continue.")}</a>
-        )}
-        <p role="status">
-          {offline ? connectionError : state ? error : tr("Loading…")}
-        </p>
-        {state?.admin && (
-          <details className="chess-administration">
-            <summary>{tr("Canvas administration")}</summary>
-            <button
-              disabled={busy}
-              onClick={() =>
-                void submit(
-                  {
-                    action: "toggle",
-                    enabled: !state.enabled,
-                    expectedRevision: state.revision,
-                  },
-                  true,
-                )
-              }
-            >
-              {state.enabled ? tr("Pause canvas") : tr("Open canvas")}
-            </button>
-            <p>{tr("Clear a rectangle starting at the selected cell.")}</p>
-            <label>
-              {tr("Width")}{" "}
-              <input
-                type="number"
-                min={1}
-                max={128 - point.x}
-                value={width}
-                onChange={(e) => setWidth(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              {tr("Height")}{" "}
-              <input
-                type="number"
-                min={1}
-                max={128 - point.y}
-                value={height}
-                onChange={(e) => setHeight(Number(e.target.value))}
-              />
-            </label>
-            <button disabled={busy} onClick={() => setClear(true)}>
-              {tr("Clear region")}
-            </button>
-            {clear && (
-              <div role="alert">
-                <p>
-                  {tr("This removes saved pixels in the selected rectangle.")} (
-                  {point.x}, {point.y}) {width}×{height}
-                </p>
+          {state?.admin && (
+            <details className="chess-administration">
+              <summary className="chess-admin-trigger">
+                {tr("Canvas administration")}
+              </summary>
+              <div className="chess-admin-popover">
                 <button
+                  type="button"
+                  className="chess-admin-action"
                   disabled={busy}
                   onClick={() =>
                     void submit(
                       {
-                        action: "clear",
-                        ...point,
-                        width,
-                        height,
+                        action: "toggle",
+                        enabled: !state.enabled,
                         expectedRevision: state.revision,
                       },
                       true,
                     )
                   }
                 >
-                  {tr("Confirm clear")}
+                  {state.enabled ? tr("Pause canvas") : tr("Open canvas")}
                 </button>
-                <button onClick={() => setClear(false)}>{tr("Cancel")}</button>
+                <div className="chess-admin-clear-section">
+                  <p className="chess-admin-hint">
+                    {tr("Clear a rectangle starting at the selected cell.")}
+                  </p>
+                  <div className="chess-admin-dims">
+                    <label>
+                      <span>{tr("Width")}</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={128 - point.x}
+                        value={width}
+                        onChange={(e) => setWidth(Number(e.target.value))}
+                      />
+                    </label>
+                    <label>
+                      <span>{tr("Height")}</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={128 - point.y}
+                        value={height}
+                        onChange={(e) => setHeight(Number(e.target.value))}
+                      />
+                    </label>
+                  </div>
+                  <button
+                    type="button"
+                    className="chess-admin-danger"
+                    disabled={busy}
+                    onClick={() => setClear(true)}
+                  >
+                    {tr("Clear region")}
+                  </button>
+                  {clear && (
+                    <div role="alert" className="chess-admin-confirm">
+                      <p>
+                        {tr(
+                          "This removes saved pixels in the selected rectangle.",
+                        )}{" "}
+                        ({point.x}, {point.y}) {width}×{height}
+                      </p>
+                      <div className="chess-admin-confirm-actions">
+                        <button
+                          type="button"
+                          className="chess-admin-danger"
+                          disabled={busy}
+                          onClick={() =>
+                            void submit(
+                              {
+                                action: "clear",
+                                ...point,
+                                width,
+                                height,
+                                expectedRevision: state.revision,
+                              },
+                              true,
+                            )
+                          }
+                        >
+                          {tr("Confirm clear")}
+                        </button>
+                        <button
+                          type="button"
+                          className="chess-admin-action"
+                          onClick={() => setClear(false)}
+                        >
+                          {tr("Cancel")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
+            </details>
+          )}
+        </div>
+      </div>
+
+      <div className="chess-stage">
+        <div
+          className="chess-viewport"
+          ref={view}
+          onWheel={(e) => {
+            if (!e.ctrlKey && !e.metaKey) return;
+            e.preventDefault();
+            setZoom((z) =>
+              e.deltaY < 0 ? Math.min(32, z * 2) : Math.max(2, z / 2),
+            );
+          }}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            if (drag.current) {
+              if (
+                e.pointerType === "touch" &&
+                e.pointerId !== drag.current.pointerId
+              )
+                drag.current.multipleTouches = true;
+              return;
+            }
+            if (!e.isPrimary) return;
+            const v = view.current!;
+            drag.current = {
+              pointerId: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              left: v.scrollLeft,
+              top: v.scrollTop,
+              moved: false,
+              multipleTouches: false,
+            };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current,
+              v = view.current;
+            if (!d || d.pointerId !== e.pointerId || !v) return;
+            if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) d.moved = true;
+            if (d.moved) {
+              v.scrollLeft = d.left + d.x - e.clientX;
+              v.scrollTop = d.top + d.y - e.clientY;
+            }
+          }}
+          onPointerCancel={(e) => cancelDrag(e.pointerId)}
+          onLostPointerCapture={(e) => {
+            if (e.target === e.currentTarget) cancelDrag(e.pointerId);
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current;
+            if (!d || d.pointerId !== e.pointerId) return;
+            drag.current = null;
+            if (d.moved || d.multipleTouches || busy || retry) return;
+            const rect = canvas.current!.getBoundingClientRect();
+            const x = Math.floor((e.clientX - rect.left) / zoom),
+              y = Math.floor((e.clientY - rect.top) / zoom);
+            if (x >= 0 && x < 128 && y >= 0 && y < 128) setPoint({ x, y });
+          }}
+        >
+          <div
+            className="chess-board-frame"
+            style={{
+              width: 128 * zoom,
+              height: 128 * zoom,
+            }}
+          >
+            <canvas
+              ref={canvas}
+              width={128}
+              height={128}
+              className="chess-canvas"
+              aria-label={tr("Shared pixel canvas")}
+            />
+            {showGrid && zoom >= 4 && (
+              <div
+                className="chess-grid-overlay"
+                aria-hidden="true"
+                style={{
+                  backgroundSize: `${zoom}px ${zoom}px`,
+                }}
+              />
             )}
-          </details>
-        )}
+            {clear && (
+              <div
+                className="chess-clear-preview"
+                aria-hidden="true"
+                style={{
+                  left: point.x * zoom,
+                  top: point.y * zoom,
+                  width: clearW * zoom,
+                  height: clearH * zoom,
+                }}
+              />
+            )}
+            <div
+              className="chess-selection"
+              aria-hidden="true"
+              style={{
+                left: point.x * zoom,
+                top: point.y * zoom,
+                width: zoom,
+                height: zoom,
+              }}
+            >
+              <span
+                className="chess-selection-fill"
+                style={{ background: chessPalette[color] }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="chess-controls">
+          <div className="chess-palette" aria-label={tr("Pixel color")}>
+            {chessPalette.map((hex, i) => (
+              <button
+                key={hex}
+                type="button"
+                aria-label={`${i + 1}: ${hex}`}
+                aria-pressed={color === i}
+                title={hex}
+                disabled={busy || retry}
+                onClick={() => setColor(i)}
+                style={{
+                  background: hex,
+                  color: darkSwatchIndices.has(i) ? "#ffffff" : "#111111",
+                }}
+              >
+                {color === i && (
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="3.5 8.5 6.8 11.8 12.8 4.8" />
+                  </svg>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="chess-toolbar">
+            <div className="chess-coords">
+              <label>
+                <span>X</span>
+                <input
+                  type="number"
+                  disabled={busy || retry}
+                  min={0}
+                  max={127}
+                  value={point.x}
+                  onChange={(e) =>
+                    setPoint((p) => ({
+                      ...p,
+                      x: Math.max(0, Math.min(127, Number(e.target.value))),
+                    }))
+                  }
+                />
+              </label>
+              <label>
+                <span>Y</span>
+                <input
+                  type="number"
+                  disabled={busy || retry}
+                  min={0}
+                  max={127}
+                  value={point.y}
+                  onChange={(e) =>
+                    setPoint((p) => ({
+                      ...p,
+                      y: Math.max(0, Math.min(127, Number(e.target.value))),
+                    }))
+                  }
+                />
+              </label>
+            </div>
+
+            <div className="chess-submit-group">
+              {state && (
+                <output
+                  className={`chess-cooldown${remaining > 0 ? " is-waiting" : " is-ready"}`}
+                >
+                  {remaining > 0 ? `${remaining}s` : tr("Ready")}
+                </output>
+              )}
+              {state && !state.signedIn ? (
+                <a href="/login" className="chess-signin-link">
+                  {tr("Sign in with osu! to continue.")}
+                </a>
+              ) : null}
+              <button
+                type="button"
+                className="chess-confirm-btn"
+                disabled={
+                  busy ||
+                  !state?.signedIn ||
+                  (!retry && (!state.enabled || remaining > 0))
+                }
+                onClick={() => {
+                  pending.current ??= {
+                    ...point,
+                    color,
+                    requestId: crypto.randomUUID(),
+                  };
+                  void submit(pending.current);
+                }}
+              >
+                <span
+                  className="chess-cta-dot"
+                  aria-hidden="true"
+                  style={{ background: chessPalette[color] }}
+                />
+                <span>
+                  {busy
+                    ? tr("Saving…")
+                    : retry
+                      ? tr("Retry pixel")
+                      : tr("Confirm pixel")}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <p role="status" className="chess-status-line">
+            {statusText}
+          </p>
+        </div>
       </div>
     </section>
   );
