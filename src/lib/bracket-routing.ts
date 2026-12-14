@@ -38,32 +38,91 @@ export function progressionColumns(
     )
   )
     return rounds;
+  const hasBackwardsRoundEdge = [...entries].some(([id, entry]) =>
+    sources(id).some((source) => entries.get(source)!.column > entry.column),
+  );
+
+  // Preserve saved round boundaries so matches from distinct rounds never share
+  // one column header (for example S11 W3 in Final vs L5/L6 in Semi Final).
+  if (!hasBackwardsRoundEdge) {
+    const placed = new Map<string, number>();
+    const result: (typeof rounds)[number][] = [];
+    let nextColumn = 0;
+
+    for (const round of rounds) {
+      const remaining = new Set(round.matches.map((match) => match.id));
+      const roundColumns = new Map<number, (typeof rounds)[number]>();
+      let maxColumn = nextColumn - 1;
+
+      while (remaining.size) {
+        const ready = [...remaining].filter((id) =>
+          sources(id).every((source) => placed.has(source)),
+        );
+        if (!ready.length) return rounds;
+        for (const id of ready) {
+          const { match } = entries.get(id)!;
+          const index = Math.max(
+            nextColumn,
+            ...sources(id).map((source) => placed.get(source)! + 1),
+          );
+          const next = roundColumns.get(index) ?? {
+            id: `progression-${index}`,
+            label: round.label,
+            matches: [],
+          };
+          next.matches.push(match);
+          roundColumns.set(index, next);
+          placed.set(id, index);
+          if (index > maxColumn) maxColumn = index;
+          remaining.delete(id);
+        }
+      }
+
+      for (const [, column] of [...roundColumns].sort(([a], [b]) => a - b)) {
+        result.push(column);
+      }
+      if (maxColumn >= nextColumn) nextColumn = maxColumn + 1;
+    }
+
+    return result;
+  }
+
   const placed = new Map<string, number>();
   const remaining = new Set(entries.keys());
-  const columns = new Map<number, (typeof rounds)[number]>();
+  const columns = new Map<
+    string,
+    { index: number; roundOrder: number; column: (typeof rounds)[number] }
+  >();
   while (remaining.size) {
     const ready = [...remaining].filter((id) =>
       sources(id).every((source) => placed.has(source)),
     );
     if (!ready.length) return rounds;
     for (const id of ready) {
-      const { round, column, match } = entries.get(id)!;
+      const { round, column: roundOrder, match } = entries.get(id)!;
       const index = Math.max(
-        column,
+        roundOrder,
         ...sources(id).map((source) => placed.get(source)! + 1),
       );
-      const next = columns.get(index) ?? {
-        id: `progression-${index}`,
-        label: round.label,
-        matches: [],
+      const key = `${index}:${roundOrder}`;
+      const existing = columns.get(key) ?? {
+        index,
+        roundOrder,
+        column: {
+          id: `progression-${index}-${roundOrder}`,
+          label: round.label,
+          matches: [],
+        },
       };
-      next.matches.push(match);
-      columns.set(index, next);
+      existing.column.matches.push(match);
+      columns.set(key, existing);
       placed.set(id, index);
       remaining.delete(id);
     }
   }
-  return [...columns].sort(([a], [b]) => a - b).map(([, column]) => column);
+  return [...columns.values()]
+    .sort((a, b) => a.index - b.index || a.roundOrder - b.roundOrder)
+    .map((entry) => entry.column);
 }
 
 /** Only explicit outcomes are advancement edges. Archives use the existing
