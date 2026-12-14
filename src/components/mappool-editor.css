@@ -940,20 +940,47 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   min-width: 0;
 }
 
+.themed-site.private-site .mappool-workbench p.mappool-suggester-tag,
 .mappool-suggester-tag {
   display: inline-flex;
   align-items: center;
+  gap: 0.22rem;
   width: fit-content;
-  height: 20px;
+  max-width: 100%;
+  min-width: 0;
+  height: 22px;
   margin: 0;
-  padding: 0 0.46rem;
+  padding: 0 0.45rem;
   border-radius: 6px;
-  border: 0;
-  background: var(--site-tint);
-  color: var(--site-accent-strong, var(--site-accent));
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
   font-size: 0.69rem;
-  font-weight: 750;
+  font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
+}
+
+.mappool-suggester-label {
+  font-size: 0.64rem;
+  font-weight: 650;
+  color: var(--site-muted);
+  flex-shrink: 0;
+}
+
+.mappool-suggester-sep {
+  color: var(--site-muted);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.mappool-suggester-name {
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: var(--site-secondary-text, var(--site-foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .mappool-calc-chip {

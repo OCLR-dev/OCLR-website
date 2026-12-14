@@ -1256,11 +1256,28 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
               "e-hr1": { tags: [], version: 0 },
             },
           }}
+          suggesters={{
+            saved: [
+              {
+                entryId: "e-nm1",
+                username: "Truth you left",
+                osuId: 2001,
+                candidateId: null,
+              },
+            ],
+            mappoolers: [],
+            candidates: [],
+          }}
         />
       </NextIntlClientProvider>,
     );
     expect(readOnlyHtml).toContain("Jump");
     expect(readOnlyHtml).not.toContain("Edit tags");
+    expect(readOnlyHtml).toContain('<p class="mappool-suggester-tag">');
+    expect(readOnlyHtml).toContain("mappool-suggester-label");
+    expect(readOnlyHtml).toContain("mappool-suggester-name");
+    expect(readOnlyHtml).toContain("Truth you left");
+    expect(readOnlyHtml).not.toContain("mappool-suggester-tag small");
   });
 
   it("resolves mappool entry skillsets with explicit overrides and workbench inheritance", () => {
