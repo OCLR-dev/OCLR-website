@@ -180,6 +180,7 @@ function Harness() {
               >
                 {params.has("tournament") ? (
                   <TournamentShell
+                    archived={params.has("archive")}
                     slug="synthetic"
                     name="Synthetic Cup"
                     liveDraft={false}

@@ -1,6 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync } from "fflate";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
+
+async function expandActions(row: Locator) {
+  const details = row.locator(".mappool-mobile-details");
+  await expect(row.locator(".beatmap-actions")).toBeHidden();
+  await details.locator("summary").click();
+  await expect(details.locator(".beatmap-actions")).toBeVisible();
+}
 
 test.beforeEach(async ({ page }) => {
   await page.route(
@@ -69,12 +76,30 @@ test("the published replay fits the card and compact table and requests public a
   await expect(button).toBeFocused();
 
   await page.getByRole("button", { name: "Compact table" }).click();
+  const row = page.locator("tr#map-entry-0-0");
+  if (mobile) {
+    await expandActions(row);
+    await expect(unavailable).toBeHidden();
+    await expandActions(page.locator("tr#map-entry-0-1"));
+  }
   await expect(unavailable).toBeVisible();
   await expect(unavailable).toBeDisabled();
-  const row = page.locator("tr#map-entry-0-0");
   const cell = row.locator(".mappool-actions-cell");
   const actions = cell.getByRole("button").or(cell.getByRole("link"));
   await expect(actions).toHaveCount(3);
+  if (mobile) {
+    expect(
+      await actions.evaluateAll(
+        (nodes) =>
+          new Set(nodes.map((n) => n.getBoundingClientRect().top)).size,
+      ),
+    ).toBe(1);
+    expect(
+      await page.locator(".mappool-public .table-scroll").evaluate(
+        (n) => n.scrollWidth <= n.clientWidth,
+      ),
+    ).toBe(true);
+  }
   expect(
     await actions.evaluateAll(
       (nodes, size) =>
@@ -110,7 +135,9 @@ test("the published replay fits the card and compact table and requests public a
 
 test("archive maps keep an unavailable replay action in cards and compact tables", async ({
   page,
+  isMobile,
 }) => {
+  if (isMobile) await page.setViewportSize({ width: 608, height: 820 });
   await page.goto("/public-mappools?archive");
   const replay = page.getByRole("button", { name: "Open replay player · NM1" });
   await expect(replay).toBeVisible();
@@ -118,6 +145,8 @@ test("archive maps keep an unavailable replay action in cards and compact tables
   await expect(replay).toHaveCSS("filter", "grayscale(1)");
 
   await page.getByRole("button", { name: "Compact table" }).click();
+  if (isMobile)
+    await expandActions(page.locator(".mappool-sheet tbody tr").first());
   await expect(
     page.locator(".mappool-actions-cell").getByRole("button", {
       name: "Open replay player · NM1",
@@ -154,6 +183,7 @@ test("the review drawer fills its thumbnail and follows the active slot colors",
     "TB",
   ]);
 
+  if (isMobile) await expandActions(page.locator("tr#map-entry-0-0"));
   await page
     .locator("tr#map-entry-0-0")
     .getByRole("button", { name: "Review map NM1" })
@@ -309,6 +339,7 @@ test("the card review panel submits a star rating and signed text", async ({
   await expect(opener).toHaveClass(/secondary/);
 
   await page.getByRole("button", { name: "Compact table" }).click();
+  if (isMobile) await expandActions(page.locator("tr#map-entry-0-0"));
   const reviewTrigger = page
     .locator("tr#map-entry-0-0")
     .getByRole("button", { name: "Review map NM1" });
@@ -523,7 +554,7 @@ test("compact song titles scroll on hover and use mod colors for the BID", async
   await expect(track).toHaveCSS("animation-name", "none");
 });
 
-test("mirror dropdown fits the compact list and Escape dismisses it inside Details", async ({
+test("mirror dropdown fits the compact list and Escape returns focus to its trigger", async ({
   page,
 }, info) => {
   const mobile = info.project.name === "mobile";
@@ -545,6 +576,7 @@ test("mirror dropdown fits the compact list and Escape dismisses it inside Detai
   );
   await page.reload();
   await expect(page.locator(".mappool-sheet tbody tr#map-NM2")).toBeVisible();
+  if (mobile) await expandActions(row);
   await mirror.click();
   const menu = row.locator(".beatmap-mirror-menu");
   await expect(menu.getByRole("link", { name: "GitHub" })).toBeVisible();
@@ -556,20 +588,19 @@ test("mirror dropdown fits the compact list and Escape dismisses it inside Detai
   await page.getByRole("searchbox").click();
   await expect(menu).toBeHidden();
 
-  await row.locator(".map-open-button").click();
-  const details = page.getByRole("dialog");
-  const detailsMirror = details.getByRole("button", {
-    name: "Download mirror",
-  });
-  await detailsMirror.focus();
+  await mirror.focus();
   await page.keyboard.press("Enter");
-  const savedLink = details.getByRole("link", { name: "GitHub" });
+  const savedLink = menu.getByRole("link", { name: "GitHub" });
   await expect(savedLink).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(savedLink).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(savedLink).toBeHidden();
-  await expect(detailsMirror).toBeFocused();
+  await expect(mirror).toBeFocused();
+  if (mobile) {
+    await row.locator("summary").click();
+    await expect(mirror).toBeHidden();
+  }
 });
 
 test("browses pools and S10 cards with keyboard tabs", async ({

@@ -2,7 +2,13 @@
 
 import { useAppTranslations } from "@/i18n/shared";
 import { useFormatter } from "next-intl";
-import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import type { publicMappools } from "@/lib/mappool-reads";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
 import { useCopyFeedback } from "./use-copy-feedback";
@@ -135,10 +141,12 @@ function BidCopyButton({ bid }: { bid: number }) {
 
 function MappoolRow({
   entry,
+  actionsInDetails,
   minimal = false,
   banPickStats,
 }: {
   entry: CompactMappoolEntry;
+  actionsInDetails: boolean;
   minimal?: boolean;
   banPickStats?: BanPickPoolStats;
 }) {
@@ -178,6 +186,15 @@ function MappoolRow({
   const laterPicks = isTiebreaker ? 0 : banPick.laterPicks;
   const percentage = (value: number) =>
     `${format.number(value * 100, { maximumFractionDigits: 2 })}%`;
+  const actionButtons = (
+    <BeatmapActions
+      {...actions}
+      compact
+      directInDownload
+      name={slot}
+      showWeb={false}
+    />
+  );
   const titleNode = (
     <MarqueeText className={styles.mapTitleText} text={fullTitle} hoverOnly>
       {artist && (
@@ -239,11 +256,16 @@ function MappoolRow({
                   {formatBeatmapNumber(values.stars, 2)}
                 </span>
                 {display ? " ★ · " : tr(" ★ base ·")}{" "}
-                {formatBeatmapNumber(values.bpm)} {tr(" BPM ·")}{" "}
-                {formatBeatmapDuration(values.duration)}
+                <span className={styles.tempo}>
+                  {formatBeatmapNumber(values.bpm)} {tr(" BPM ·")}{" "}
+                  {formatBeatmapDuration(values.duration)}
+                </span>
               </span>
-              <span className="text-link">{tr("Details")}</span>
+              <span className={styles.detailsToggle}>{tr("Details")}</span>
             </summary>
+            {actionsInDetails && (
+              <div className="mappool-actions-cell">{actionButtons}</div>
+            )}
             <dl>
               <div>
                 <dt>{tr(display ? "SR" : "Base SR")}</dt>
@@ -409,15 +431,9 @@ function MappoolRow({
             </span>
           </td>
 
-          <td className="mappool-actions-cell">
-            <BeatmapActions
-              {...actions}
-              compact
-              directInDownload
-              name={slot}
-              showWeb={false}
-            />
-          </td>
+          {!actionsInDetails && (
+            <td className="mappool-actions-cell">{actionButtons}</td>
+          )}
         </>
       )}
     </tr>
@@ -517,6 +533,18 @@ export function CompactMappoolTable({
   banPickStats?: BanPickPoolStats;
 }) {
   const tr = useAppTranslations();
+  // The container query hides the action heading. Follow that same breakpoint
+  // so each map only mounts one set of controls and download popovers.
+  const [actionsInDetails, setActionsInDetails] = useState(false);
+  const observeActions = useCallback((heading: HTMLTableCellElement | null) => {
+    if (!heading) return;
+    const update = () =>
+      setActionsInDetails(getComputedStyle(heading).display === "none");
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(heading);
+    return () => observer.disconnect();
+  }, []);
   const [localSort, setLocalSort] = useState<CompactMappoolSort>({
     key: "slot",
     dir: "desc",
@@ -756,7 +784,11 @@ export function CompactMappoolTable({
                     >
                       {sortButton("od", tr("OD"))}
                     </th>
-                    <th scope="col" className="mappool-actions-cell">
+                    <th
+                      ref={observeActions}
+                      scope="col"
+                      className="mappool-actions-cell"
+                    >
                       <span className="sr-only">{tr("Actions")}</span>
                     </th>
                   </>
@@ -774,6 +806,7 @@ export function CompactMappoolTable({
                   <MappoolRow
                     key={entry.id}
                     entry={entry}
+                    actionsInDetails={actionsInDetails}
                     minimal={minimal}
                     banPickStats={banPickStats}
                   />

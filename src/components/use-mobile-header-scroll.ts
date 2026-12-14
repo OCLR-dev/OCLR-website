@@ -7,6 +7,7 @@ export function useMobileHeaderScroll(
   root: RefObject<HTMLElement | null>,
   locked: boolean,
   route: string,
+  compact?: boolean,
 ) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -39,12 +40,10 @@ export function useMobileHeaderScroll(
       frame = 0;
       const current = position();
       if (
-        !mobile.matches ||
+        !(compact ?? mobile.matches) ||
         locked ||
         current <= 96 ||
-        header.querySelector(
-          ':focus-visible, [aria-haspopup="menu"][aria-expanded="true"]',
-        )
+        header.querySelector(':focus-visible, [aria-expanded="true"]')
       ) {
         reveal();
         return;
@@ -84,6 +83,6 @@ export function useMobileHeaderScroll(
       mobile.removeEventListener("change", reveal);
       header.removeEventListener("focusin", reveal);
     };
-  }, [root, locked, route]);
+  }, [root, locked, route, compact]);
   return hidden;
 }

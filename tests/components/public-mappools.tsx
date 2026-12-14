@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { PublicMappools } from "../../src/components/public-mappools";
 import { MappoolBrowser } from "../../src/components/mappool-browser";
 import { ArchiveMappoolCollection } from "../../src/components/archive-mappools";
+import { MappoolPageViewToggle } from "../../src/components/mappool-view-toggle";
 import { PageHeading } from "../../src/components/ui";
 import { syntheticPublicPools } from "../fixtures/public-mappools";
 import { legacyS5Mappool } from "../fixtures/legacy-s5-mappool";
@@ -175,7 +176,10 @@ createRoot(document.getElementById("root")!).render(
       className="themed-site public-tournament"
       style={{ padding: "24px 16px", maxWidth: 1280, margin: "0 auto" }}
     >
-      <PageHeading title={translated("Mappools")} />
+      <PageHeading
+        title={translated("Mappools")}
+        info={params.has("archive") ? <MappoolPageViewToggle /> : undefined}
+      />
       {params.has("archive") ? (
         <div className="historical-archive">
           <ArchiveMappoolCollection

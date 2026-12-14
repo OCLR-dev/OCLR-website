@@ -18,6 +18,7 @@ import {
   publicTournamentSection,
 } from "@/lib/public-navigation";
 import { supportsArchiveStatistics } from "@/lib/archive-statistics-model";
+import { useMobileHeaderScroll } from "./use-mobile-header-scroll";
 import styles from "./tournament-navigation.module.css";
 
 function Navigation({
@@ -184,38 +185,59 @@ export function TournamentShell({
     path.includes("/draft/overlay");
   const shell = useRef<HTMLDivElement>(null);
   const context = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  const scrollHidden = useMobileHeaderScroll(
+    context,
+    privateView,
+    path,
+    compact,
+  );
+  const hideContext = compact && scrollHidden;
   useLayoutEffect(() => {
     const node = shell.current;
     const bar = context.current;
     const header = document.querySelector<HTMLElement>(".site-header");
-    if (!node || !bar || !header) return;
+    if (!node || !bar) return;
+    const menu = bar.querySelector<HTMLElement>(".tournament-menu");
     // Header controls can wrap with locale, appearance or viewport changes.
     // Share the measured stack with anchors, the rule index and mobile menu.
     const update = () => {
+      // Follow the actual container-query layout, including tablet widths where
+      // the site header stays visible while the tournament menu is collapsed.
+      setCompact(Boolean(menu?.getClientRects().length));
       const hidden =
         window.matchMedia("(max-width: 760px)").matches &&
-        header.dataset.scrollHidden === "true";
-      const headerHeight = hidden ? 0 : header.getBoundingClientRect().height;
+        header?.dataset.scrollHidden === "true";
+      const headerHeight =
+        !header || hidden ? 0 : header.getBoundingClientRect().height;
+      const contextHeight =
+        bar.dataset.scrollHidden === "true"
+          ? 0
+          : bar.getBoundingClientRect().height;
       node.style.setProperty("--tournament-header-height", `${headerHeight}px`);
       node.style.setProperty(
         "--tournament-scroll-offset",
-        `${headerHeight + bar.getBoundingClientRect().height + 16}px`,
+        `${headerHeight + contextHeight + 16}px`,
       );
     };
     update();
     const observer = new ResizeObserver(update);
-    observer.observe(header);
+    if (header) observer.observe(header);
+    if (menu) observer.observe(menu);
     observer.observe(bar);
     const visibility = new MutationObserver(update);
-    visibility.observe(header, {
-      attributes: true,
-      attributeFilter: ["data-scroll-hidden"],
-    });
+    for (const element of [header, bar]) {
+      if (element)
+        visibility.observe(element, {
+          attributes: true,
+          attributeFilter: ["data-scroll-hidden"],
+        });
+    }
     return () => {
       observer.disconnect();
       visibility.disconnect();
     };
-  }, [privateView]);
+  }, [privateView, path]);
   if (privateView)
     return (
       <div
@@ -378,7 +400,11 @@ export function TournamentShell({
     );
   return (
     <div className="public-tournament" ref={shell}>
-      <div className="event-context" ref={context}>
+      <div
+        className="event-context"
+        ref={context}
+        data-scroll-hidden={hideContext}
+      >
         <div className="event-identity">
           <Link href="/tournaments" className="context-link">
             {tr("Tournaments")}
