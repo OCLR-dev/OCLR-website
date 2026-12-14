@@ -5604,7 +5604,23 @@
                         "anyOf": [{ "type": "null" }, { "type": "number" }]
                       },
                       "game": { "type": "string" },
-                      "fixture": { "type": "string" }
+                      "fixture": { "type": "string" },
+                      "fixtureLabel": {
+                        "anyOf": [
+                          { "type": "null", "x-oclr-undefined": true },
+                          { "type": "string" }
+                        ]
+                      },
+                      "fixturePosition": {
+                        "anyOf": [
+                          { "type": "null", "x-oclr-undefined": true },
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        ]
+                      }
                     },
                     "required": [
                       "osuId",

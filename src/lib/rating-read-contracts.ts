@@ -127,6 +127,8 @@ export const ratingReadContracts = {
             mp: nullableNumber,
             game: z.string(),
             fixture: z.string(),
+            fixtureLabel: z.string().optional(),
+            fixturePosition: z.number().int().optional(),
           }),
         )
         .optional(),
