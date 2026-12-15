@@ -69,17 +69,26 @@ async function Issue271Page({
           }
         >
           <div>
-            <p>{row.name}</p>
+            <p className={styles.heroEyebrow}>
+              <span>{row.name}</span>
+              <span className={styles.heroPill}>
+                {registrationStateLabel(row.registrationState, tr)}
+              </span>
+            </p>
             <h1>{tr("Tournament dashboard")}</h1>
-            <p>
+            <p className={styles.heroSub}>
               {tr("Time zone: ")}
               {formatTimeZoneLabel(row.timeZone, now.toISOString())}
             </p>
           </div>
-          <div className="actions">
+          <div className={styles.heroActions}>
             {primary && (
               <Link
-                className={`button${data ? " secondary" : ""}`}
+                className={
+                  data
+                    ? `button secondary ${styles.heroBtn}`
+                    : `button ${styles.heroBtn} ${styles.heroBtnPrimary}`
+                }
                 href={primary.href}
               >
                 {data
@@ -90,8 +99,11 @@ async function Issue271Page({
               </Link>
             )}
             {row.published && (
-              <Link className="button secondary" href={`/tournaments/${slug}`}>
-                {tr("View public tournament")}
+              <Link
+                className={`button secondary ${styles.heroBtn} ${styles.heroBtnPrimary}`}
+                href={`/tournaments/${slug}`}
+              >
+                {tr("View public tournament")} ↗
               </Link>
             )}
           </div>
@@ -99,6 +111,10 @@ async function Issue271Page({
         <TournamentDashboardSummary
           base={`/admin/tournaments/${slug}`}
           teams={teams?.teams ?? null}
+          applications={data?.applications}
+          registrationStateLabel={
+            data ? registrationStateLabel(row.registrationState, tr) : undefined
+          }
           timeZone={row.timeZone}
           canReviewResults={permits(grants, "approve_results", slug)}
           pools={pools}
