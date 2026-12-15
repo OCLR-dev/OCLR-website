@@ -51,6 +51,7 @@ import {
   type BeatmapSnapshot,
 } from "@/lib/mappool-model";
 import { ConfirmMutation } from "./confirm-mutation";
+import { Avatar } from "./avatar";
 import { PublicLinkSettings, RecordingSettings } from "./recording-settings";
 import { MappoolOrder } from "./mappool-order";
 import { MappoolBatch } from "./mappool-batch";
@@ -1152,49 +1153,107 @@ function ShowcasePoolAccess({
   url: string;
 }) {
   const tr = useAppTranslations();
+  const selectId = useId();
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const [selected, setSelected] = useState("");
   const grants = pool.showcaseGrants ?? [];
   const available = streamers.filter(
     ({ osuId }) => !grants.some((grant) => grant.osuId === osuId),
   );
   const target = available.find(({ osuId }) => String(osuId) === selected);
+
+  useEffect(() => {
+    function handlePointerDown(event: globalThis.MouseEvent) {
+      const el = detailsRef.current;
+      if (!el?.open || el.querySelector("dialog[open]")) return;
+      if (event.target instanceof Node && !el.contains(event.target)) {
+        el.open = false;
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      const el = detailsRef.current;
+      if (event.key !== "Escape" || !el?.open || el.querySelector("dialog[open]"))
+        return;
+      el.open = false;
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   return (
-    <details className={showcaseStyles.panel}>
-      <summary className={showcaseStyles.summary}>
+    <details ref={detailsRef} className={showcaseStyles.anchor}>
+      <summary
+        className={`secondary ${showcaseStyles.trigger}${grants.length > 0 ? ` ${showcaseStyles.configured}` : ""}`}
+      >
+        <span className={showcaseStyles.dot} aria-hidden="true" />
         <span>{tr("Showcase access")}</span>
-        <span className="badge">{grants.length}</span>
+        <span className={showcaseStyles.count}>{grants.length}</span>
       </summary>
-      <div className={showcaseStyles.body}>
-        {grants.length > 0 && (
-          <ul className={showcaseStyles.grants} role="list">
-            {grants.map((grant) => (
-              <li className={showcaseStyles.grant} key={grant.osuId}>
-                <span>{grant.username}</span>
-                <ConfirmMutation
-                  className={`secondary ${showcaseStyles.action}`}
-                  label={tr("Withdraw Showcase access")}
-                  title={tr("Withdraw Showcase access")}
-                  description={grant.username}
-                  url={url}
-                  loadingFeedback="button"
-                  payload={{
-                    action: "pool_showcase",
-                    poolId: pool.id,
-                    expectedVersion: pool.version,
-                    userId: grant.osuId,
-                    enabled: false,
-                    confirmed: true,
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-        {available.length ? (
-          <div className={showcaseStyles.controls}>
-            <label className={`field ${showcaseStyles.field}`}>
-              <span>{tr("Streamer")}</span>
+      <div className={showcaseStyles.popover}>
+        <div className={showcaseStyles.popoverHead}>
+          <span>{tr("Showcase access")}</span>
+          <span className={showcaseStyles.popoverSub}>
+            {grants.length > 0
+              ? tr("{count} granted", { count: grants.length })
+              : tr("None granted")}
+          </span>
+        </div>
+        <div className={showcaseStyles.body}>
+          {grants.length > 0 ? (
+            <ul className={showcaseStyles.grants} role="list">
+              {grants.map((grant) => (
+                <li className={showcaseStyles.grant} key={grant.osuId}>
+                  <span className={showcaseStyles.grantIdentity}>
+                    <span className={showcaseStyles.grantAvatar}>
+                      <Avatar osuId={grant.osuId} username={grant.username} />
+                    </span>
+                    <span className={showcaseStyles.grantName}>
+                      {grant.username}
+                    </span>
+                  </span>
+                  <ConfirmMutation
+                    className={`secondary ${showcaseStyles.revokeBtn}`}
+                    label={tr("Withdraw Showcase access")}
+                    title={tr("Withdraw Showcase access")}
+                    description={grant.username}
+                    destructive
+                    icon={
+                      <span className={showcaseStyles.revokeLabel}>
+                        <span>{tr("Withdraw")}</span>
+                        <span aria-hidden="true">×</span>
+                      </span>
+                    }
+                    url={url}
+                    loadingFeedback="button"
+                    payload={{
+                      action: "pool_showcase",
+                      poolId: pool.id,
+                      expectedVersion: pool.version,
+                      userId: grant.osuId,
+                      enabled: false,
+                      confirmed: true,
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={`small muted ${showcaseStyles.empty}`}>
+              {tr("No Streamers granted yet.")}
+            </p>
+          )}
+          {available.length ? (
+            <div className={showcaseStyles.controls}>
+              <label className="sr-only" htmlFor={selectId}>
+                {tr("Streamer")}
+              </label>
               <select
+                id={selectId}
+                className={showcaseStyles.select}
                 value={target ? selected : ""}
                 onChange={(event) => setSelected(event.target.value)}
               >
@@ -1205,30 +1264,31 @@ function ShowcasePoolAccess({
                   </option>
                 ))}
               </select>
-            </label>
-            <ConfirmMutation
-              className={showcaseStyles.action}
-              label={tr("Allow Showcase access")}
-              title={tr("Allow Showcase access")}
-              description={target?.username}
-              disabled={!target}
-              url={url}
-              loadingFeedback="button"
-              payload={{
-                action: "pool_showcase",
-                poolId: pool.id,
-                expectedVersion: pool.version,
-                userId: target?.osuId,
-                enabled: true,
-                confirmed: true,
-              }}
-            />
-          </div>
-        ) : (
-          <p className={`small muted ${showcaseStyles.empty}`}>
-            {tr("No other eligible Streamers.")}
-          </p>
-        )}
+              <ConfirmMutation
+                className={showcaseStyles.grantBtn}
+                label={tr("Allow Showcase access")}
+                title={tr("Allow Showcase access")}
+                description={target?.username}
+                icon={<span>{tr("Allow")}</span>}
+                disabled={!target}
+                url={url}
+                loadingFeedback="button"
+                payload={{
+                  action: "pool_showcase",
+                  poolId: pool.id,
+                  expectedVersion: pool.version,
+                  userId: target?.osuId,
+                  enabled: true,
+                  confirmed: true,
+                }}
+              />
+            </div>
+          ) : (
+            <p className={`small muted ${showcaseStyles.empty}`}>
+              {tr("No other eligible Streamers.")}
+            </p>
+          )}
+        </div>
       </div>
     </details>
   );
@@ -1673,7 +1733,16 @@ function MappoolEditorContent({
       return planned > 0 ? `${c} ${count}/${planned}` : `${c} ${count}`;
     })
     .filter((value): value is string => value !== null);
-  const hasResourceActions = Boolean(pool?.publishedAt || !readOnly);
+  const showShowcaseAccess = Boolean(
+    pool &&
+      canConfigureShowcase &&
+      pool.selectionLockedAt &&
+      !pool.publishedAt &&
+      data.showcaseStreamers,
+  );
+  const hasResourceActions = Boolean(
+    pool?.publishedAt || !readOnly || showShowcaseAccess,
+  );
   const hasPublishActions = Boolean(
     pool &&
     ((canConfigureShowcase && !pool.publishedAt && !pool.lockedAt) ||
@@ -1910,6 +1979,14 @@ function MappoolEditorContent({
               <div className="actions mappool-pool-actions">
                 {hasResourceActions && (
                   <div className="mappool-action-group mappool-resource-actions">
+                    {showShowcaseAccess && data.showcaseStreamers && (
+                      <ShowcasePoolAccess
+                        key={`${pool.id}:${pool.version}`}
+                        pool={pool}
+                        streamers={data.showcaseStreamers}
+                        url={change.url}
+                      />
+                    )}
                     {pool.publishedAt && (
                       <RecordingSettings
                         key={`${pool.id}:${pool.showcaseVodUrl}`}
@@ -2029,19 +2106,6 @@ function MappoolEditorContent({
               />
             </div>
           )}
-          {canConfigureShowcase &&
-            pool.selectionLockedAt &&
-            !pool.publishedAt &&
-            data.showcaseStreamers && (
-              <div className="mappool-pool-banner">
-                <ShowcasePoolAccess
-                  key={`${pool.id}:${pool.version}`}
-                  pool={pool}
-                  streamers={data.showcaseStreamers}
-                  url={change.url}
-                />
-              </div>
-            )}
           {(hasTaskTabs || canAdd) && (
             <div className="mappool-tool-nav">
               {hasTaskTabs && (
