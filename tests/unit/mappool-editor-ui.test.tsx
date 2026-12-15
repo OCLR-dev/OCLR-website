@@ -1628,4 +1628,41 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
       ["HR", 6.45],
     ]);
   });
+
+  it("renders Showcase access popover inside header resource actions with accessible controls", () => {
+    const lockedData: MappoolWorkspace = {
+      ...baseData,
+      pools: [
+        {
+          ...baseData.pools[0],
+          publishedAt: null,
+          selectionLockedAt: now,
+          showcaseGrants: [{ osuId: 2001, username: "Lapis" }],
+        },
+      ],
+      showcaseStreamers: [
+        { osuId: 2001, username: "Lapis" },
+        { osuId: 2002, username: "DragonZei" },
+      ],
+    };
+
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolEditor slug="s11" data={lockedData} canConfigureShowcase />
+      </NextIntlClientProvider>,
+    );
+
+    const resourceIdx = html.indexOf("mappool-resource-actions");
+    const showcaseIdx = html.indexOf("Showcase access");
+    const mappackIdx = html.indexOf("Mappack download settings");
+    expect(resourceIdx).toBeGreaterThan(-1);
+    expect(showcaseIdx).toBeGreaterThan(resourceIdx);
+    expect(showcaseIdx).toBeLessThan(mappackIdx);
+    expect(html).not.toContain("mappool-pool-banner");
+    expect(html).toContain("Lapis");
+    expect(html).toContain("DragonZei");
+    expect(html).toContain('aria-label="Withdraw Showcase access"');
+    expect(html).toContain('aria-label="Allow Showcase access"');
+    expect(html).toContain(">Streamer</label>");
+  });
 });

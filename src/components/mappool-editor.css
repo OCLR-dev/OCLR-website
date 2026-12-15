@@ -260,6 +260,12 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   min-width: 0;
 }
 
+.themed-site.private-site
+  .mappool-workbench
+  .mappool-active:has(.mappool-pool-actions details[open]) {
+  overflow: visible;
+}
+
 .mappool-workbench .mappool-active > .mappool-pool-heading {
   display: flex;
   flex-wrap: wrap;
