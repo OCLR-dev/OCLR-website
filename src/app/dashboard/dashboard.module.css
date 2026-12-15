@@ -21,6 +21,35 @@
   margin: 0;
 }
 
+.header form button,
+:global(.themed-site) .dashboard .header form button {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 0.82rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+}
+
+.header form button:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .dashboard
+  .header
+  form
+  button:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  box-shadow: none;
+  transform: none;
+}
+
 /* Unified Identity + Stats Hero Card */
 .heroCard,
 .dashboard :global(.panel).heroCard,
@@ -586,8 +615,30 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin-top: 0;
+}
+
+.registrationActions :is(a, button),
+:global(.themed-site) .dashboard .registrationActions :is(a, button) {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 0.52rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+}
+
+.registrationActions :is(a, button):is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .dashboard
+  .registrationActions
+  :is(a, button):is(:hover, :focus-visible):not(:disabled) {
+  box-shadow: none;
+  transform: none;
 }
 
 .withdrawSlot {

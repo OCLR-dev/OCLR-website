@@ -1,5 +1,6 @@
 import { useAppTranslations } from "@/i18n/shared";
 import { MappoolActionIcon } from "./mappool-action-icon";
+import styles from "./public-mappool-links.module.css";
 
 export function PublicMappoolLinks({
   showcaseVodUrl,
@@ -13,7 +14,7 @@ export function PublicMappoolLinks({
     <>
       {showcaseVodUrl && (
         <a
-          className="button secondary"
+          className={`button secondary ${styles.link}`}
           href={showcaseVodUrl}
           target="_blank"
           rel="noreferrer"
@@ -25,7 +26,7 @@ export function PublicMappoolLinks({
       )}
       {mappackUrl && (
         <a
-          className="button secondary"
+          className={`button secondary ${styles.link}`}
           href={mappackUrl}
           target="_blank"
           rel="noreferrer"

@@ -692,6 +692,23 @@ html:is(
   flex: 0 1 170px;
   order: 3;
 }
+.map-browse-toolbar .map-search input,
+.map-browse-toolbar .map-sort select {
+  height: 34px;
+  min-height: 34px;
+  border-radius: 0.52rem;
+  font-size: 0.8rem;
+}
+.map-browse-toolbar .map-sort select {
+  padding-inline-end: 2rem;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.9rem;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
 .map-browse-toolbar .map-view-control {
   order: 4;
 }

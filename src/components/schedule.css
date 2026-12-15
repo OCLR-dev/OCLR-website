@@ -73,19 +73,46 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   background: currentColor;
 }
 
+.themed-site .schedule-tool .schedule-filters select,
 .schedule-filters select {
-  min-height: 2.35rem;
-  border-radius: 0.5rem;
-  font-size: var(--text-label);
+  height: 34px;
+  min-height: 34px;
+  padding: 0 2.05rem 0 0.65rem;
+  border-radius: 0.52rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background-color: var(--site-background);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.58rem center;
+  background-size: 0.92rem;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--site-foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
 }
 
+.themed-site .schedule-tool button.schedule-reload-btn,
 .schedule-reload-btn {
   flex: none;
-  min-height: 2.35rem;
-  padding-inline: 0.85rem;
-  border-radius: 0.5rem;
-  font-size: var(--text-label);
+  height: 34px;
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border-radius: 0.52rem;
+  font-size: 0.78rem;
+  font-weight: 700;
   white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+
+.themed-site
+  .schedule-tool
+  button.schedule-reload-btn:is(:hover, :focus-visible):not(:disabled) {
+  box-shadow: none;
+  transform: none;
 }
 
 /* Main fixture workspace card */
