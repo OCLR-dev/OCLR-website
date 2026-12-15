@@ -786,6 +786,7 @@ const liruRarities: Partial<Record<string, WikiCardRarity>> = {
   "christmas-noel-post": "SR",
   "christmas-golden-bells": "SSR",
   "christmas-moonlit-lantern": "SR",
+  "christmas-peppermint": "SSR",
   "christmas-winter-plum": "SSR",
   "christmas-snowglobe": "SSR",
   "christmas-angel-lyre": "UR",
@@ -2549,6 +2550,13 @@ export function liruGallery(tr: AppTranslator): {
       "christmas-moonlit-lantern",
       tr("Moonlit lantern"),
       tr("Liru in a teal cape with gold star embroidery and a brass lantern."),
+    ],
+    [
+      "christmas-peppermint",
+      tr("Peppermint candy cane"),
+      tr(
+        "Liru in a mint green dress and top hat with a red and white candy cane.",
+      ),
     ],
     [
       "christmas-winter-plum",
