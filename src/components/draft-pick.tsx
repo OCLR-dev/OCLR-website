@@ -1,13 +1,12 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { useAppTranslations } from "@/i18n/shared";
 
 import { useId, useRef, useState } from "react";
 import type { DraftIdentity, DraftTeam } from "@/lib/draft-types";
 import { Avatar } from "./avatar";
 import { DraftTierBadge } from "./draft-tier-badge";
+import styles from "./draft-pick.module.css";
 function PlayerIdentity({ player }: { player: DraftIdentity }) {
   const tr = useAppTranslations();
 
@@ -177,7 +176,7 @@ export function DraftPick({
             {pool.length}
           </span>
         </div>
-        <label className="field">
+        <label className={`field ${styles.searchField}`}>
           <span>{tr("Search eligible players")}</span>
           <input
             type="search"
@@ -186,17 +185,15 @@ export function DraftPick({
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <InfoNote>
-          <p className="muted small">
-            {enabled
-              ? tr("Drag a player into {value0}, or choose a player below.", {
-                  value0: tr(staff ? "the receiving team" : "your team"),
-                })
-              : staff
-                ? tr("Current eligible players.")
-                : tr("Last published eligible players.")}
-          </p>
-        </InfoNote>
+        <p className={styles.poolHint}>
+          {enabled
+            ? tr("Drag a player into {value0}, or choose a player below.", {
+                value0: tr(staff ? "the receiving team" : "your team"),
+              })
+            : staff
+              ? tr("Current eligible players.")
+              : tr("Last published eligible players.")}
+        </p>
         <ul
           className="draft-player-list"
           aria-label={tr("Eligible players")}
@@ -341,7 +338,7 @@ export function DraftPick({
               {tr("Drop or choose a player to prepare your pick.")}
             </p>
           ) : null}
-          <div className="actions">
+          <div className={`actions ${styles.actionRow}`}>
             <button
               type="button"
               ref={confirmButton}

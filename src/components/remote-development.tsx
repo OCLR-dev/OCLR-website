@@ -25,26 +25,38 @@ export function RemoteNotice({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <section className="container page" role="status">
+    <section className="container page auth-page" role="status">
       {pending && <LoadingOverlay />}
-      <h1>{tr("Remote frontend development")}</h1>
-      <p className="notice">{remoteErrorMessage(code, tr)}</p>
-      {["REMOTE_UNAVAILABLE", "RATE_LIMITED", "COLLECTION_CHANGED"].includes(
-        code,
-      ) && (
-        <button
-          type="button"
-          className="secondary"
-          disabled={pending}
-          aria-busy={pending}
-          onClick={() => startTransition(() => router.refresh())}
-        >
-          {tr("Try again")}
-        </button>
-      )}
-      <Link className="context-link" href="/remote">
-        {tr("Manage remote connection")}
-      </Link>
+      <div className={styles.consentShell}>
+        <div className={styles.consentTop}>
+          <h1 className={styles.consentTitle}>
+            {tr("Remote frontend development")}
+          </h1>
+        </div>
+        <div className={styles.consentBody}>
+          <p className={styles.callout}>{remoteErrorMessage(code, tr)}</p>
+          <div className={styles.actions}>
+            {[
+              "REMOTE_UNAVAILABLE",
+              "RATE_LIMITED",
+              "COLLECTION_CHANGED",
+            ].includes(code) && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={pending}
+                aria-busy={pending}
+                onClick={() => startTransition(() => router.refresh())}
+              >
+                {tr("Try again")}
+              </button>
+            )}
+            <Link className="button" href="/remote">
+              {tr("Manage remote connection")}
+            </Link>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

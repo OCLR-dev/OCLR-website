@@ -1,0 +1,40 @@
+.poolHint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--site-muted);
+  line-height: 1.4;
+}
+
+.searchField input,
+:global(.themed-site) .searchField input {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 0.65rem;
+  border-radius: 0.52rem;
+  font-size: 0.82rem;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.actionRow button,
+:global(.themed-site) .actionRow button {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 0.9rem;
+  border-radius: 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 750;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+}
+
+.actionRow button:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site) .actionRow button:is(:hover, :focus-visible):not(:disabled) {
+  transform: none;
+}

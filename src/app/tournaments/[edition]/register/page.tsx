@@ -1,6 +1,7 @@
 import { remoteMode } from "@/lib/data-source";
 import { ownRegistrationForm } from "@/lib/frontend-read-models";
 import { ApplicationForm } from "@/components/application-form";
+import regStyles from "@/components/registration-form.module.css";
 import { Action, EmptyState, PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { currentUser } from "@/lib/auth/user";
@@ -45,7 +46,7 @@ async function Issue271Page({
         )}
       </PageHeading>
       {existing && existing.status !== "withdrawn" ? (
-        <div className="panel">
+        <div className={`panel ${regStyles.statusCard}`}>
           <h2>{tr("You have an application")}</h2>
           <p className="muted">
             {tr("Current status: ")}
@@ -66,7 +67,7 @@ async function Issue271Page({
           {tr("Check the tournament overview for registration dates.")}
         </EmptyState>
       ) : !user ? (
-        <div className="panel">
+        <div className={`panel ${regStyles.statusCard}`}>
           <h2>{tr("Sign in before applying")}</h2>
           <p className="muted">
             {tr("Use your own osu! identity to register.")}
