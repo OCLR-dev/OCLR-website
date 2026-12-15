@@ -28,3 +28,22 @@
 .heading p {
   margin: 0.35rem 0 0;
 }
+
+.header :global(.button),
+:global(.themed-site) .header :global(.button) {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border-radius: 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+}
+
+.header :global(.button):is(:hover, :focus-visible),
+:global(.themed-site) .header :global(.button):is(:hover, :focus-visible) {
+  box-shadow: none;
+  transform: none;
+}

@@ -1562,15 +1562,23 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--site-muted, #c9bfdb);
 }
 .bracket-team-tracker select {
-  min-height: 34px;
-  max-width: 13rem;
-  padding: 0.25rem 0.6rem;
+  height: 32px;
+  min-height: 32px;
+  max-width: 13.5rem;
+  padding: 0 2rem 0 0.62rem;
   border-radius: 0.5rem;
   border: 1px solid var(--site-control-border, var(--site-border, #3d3553));
-  background: var(--site-raised, rgba(255, 255, 255, 0.04));
+  background-color: var(--site-raised, rgba(255, 255, 255, 0.04));
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.9rem;
+  appearance: none;
+  -webkit-appearance: none;
   color: var(--site-foreground, #e8e2f5);
   font-size: var(--text-label);
   font-weight: 600;
+  cursor: pointer;
 }
 .bracket-scroll {
   overflow: auto;

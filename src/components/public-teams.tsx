@@ -8,6 +8,7 @@ import type { TeamRosterProfiles } from "@/lib/team-roster-profiles";
 import Link from "./pending-link";
 import { PlayerCard } from "./player-card";
 import { TeamAvatar } from "./team-avatar";
+import teamToolbarStyles from "./public-teams.module.css";
 
 type PublishedTeam = Awaited<ReturnType<typeof publishedTeams>>[number];
 type PublishedTiers = Partial<Record<number, number>>;
@@ -162,11 +163,17 @@ export function PublicTeams({
     );
   return (
     <>
-      <div className="team-browse-toolbar">
+      <div className={`team-browse-toolbar ${teamToolbarStyles.toolbar}`}>
         {groups.length > 0 && (
-          <fieldset className="team-group-filter">
-            <legend>{tr("Team groups")}</legend>
-            <div className="team-group-buttons">
+          <fieldset
+            className={`team-group-filter ${teamToolbarStyles.groupFilter}`}
+          >
+            <legend className={teamToolbarStyles.groupLegend}>
+              {tr("Team groups")}
+            </legend>
+            <div
+              className={`team-group-buttons ${teamToolbarStyles.groupButtons}`}
+            >
               {options.map(({ key, name, count, tone }) => (
                 <button
                   key={key}
@@ -188,8 +195,8 @@ export function PublicTeams({
             </div>
           </fieldset>
         )}
-        <label className="field">
-          <span>{tr("Search teams")}</span>
+        <label className={`field ${teamToolbarStyles.searchField}`}>
+          <span className="sr-only">{tr("Search teams")}</span>
           <input
             type="search"
             placeholder={tr("Team, captain or published player")}
