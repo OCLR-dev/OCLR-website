@@ -9,6 +9,7 @@ import { pickemStatusText, pickemVoidText } from "@/lib/pickem-labels";
 import { pickemBulkOpenLimit } from "@/lib/pickem-model";
 import type { pickemAdminRead } from "@/lib/pickem";
 import { ZonedDateInput } from "./zoned-date-input";
+import { ConfirmDialog } from "./confirm-dialog";
 import styles from "./pickem.module.css";
 
 type AdminData = Awaited<ReturnType<typeof pickemAdminRead>>;
@@ -24,6 +25,7 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
   const [selection, setSelection] = useState<string[]>([]);
   const [scoreEnabled, setScoreEnabled] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [toggleConfirmOpen, setToggleConfirmOpen] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const [bulkFeedback, setBulkFeedback] = useState<{
     error: boolean;
@@ -96,15 +98,7 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
   }
 
   async function toggle() {
-    if (
-      busy ||
-      !window.confirm(
-        data.settings.enabled
-          ? tr("Disable match predictions for this season?")
-          : tr("Enable match predictions for this season?"),
-      )
-    )
-      return;
+    if (busy) return;
     setPending(true);
     setError(false);
     try {
@@ -144,7 +138,7 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
         </div>
         <button
           type="button"
-          onClick={() => void toggle()}
+          onClick={() => setToggleConfirmOpen(true)}
           disabled={busy || (!data.published && !data.settings.enabled)}
           aria-busy={pending}
           className={data.settings.enabled ? "secondary" : undefined}
@@ -153,6 +147,26 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
             ? tr("Disable match predictions")
             : tr("Enable match predictions")}
         </button>
+        <ConfirmDialog
+          open={toggleConfirmOpen}
+          title={
+            data.settings.enabled
+              ? tr("Disable match predictions")
+              : tr("Enable match predictions")
+          }
+          description={
+            data.settings.enabled
+              ? tr("Disable match predictions for this season?")
+              : tr("Enable match predictions for this season?")
+          }
+          destructive={data.settings.enabled}
+          pending={pending}
+          onCancel={() => setToggleConfirmOpen(false)}
+          onConfirm={() => {
+            setToggleConfirmOpen(false);
+            void toggle();
+          }}
+        />
         {!data.published && (
           <p>{tr("Publish the tournament before opening predictions.")}</p>
         )}
@@ -295,6 +309,9 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
     valid && (active ? deadline < limit : deadline <= limit);
   const [scoreEnabled, setScoreEnabled] = useState(false);
   const [pending, setPending] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<"close" | "void" | null>(
+    null,
+  );
   const [error, setError] = useState("");
   const disabledReason =
     row.reason === "unpublished"
@@ -310,15 +327,6 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
 
   async function save(action: Action) {
     if (pending) return;
-    if (
-      (action === "close" || action === "void") &&
-      !window.confirm(
-        action === "close"
-          ? tr("Close predictions for this match now?")
-          : tr("Void predictions for this match?"),
-      )
-    )
-      return;
     setPending(true);
     setError("");
     const body =
@@ -491,7 +499,7 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
               type="button"
               className={`secondary ${styles.adminCompactButton}`}
               disabled={pending}
-              onClick={() => void save("close")}
+              onClick={() => setConfirmAction("close")}
             >
               {tr("Close now")}
             </button>
@@ -501,7 +509,7 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
               type="button"
               disabled={pending}
               className={`secondary ${styles.adminCompactButton} ${styles.adminDangerButton}`}
-              onClick={() => void save("void")}
+              onClick={() => setConfirmAction("void")}
             >
               {tr("Void predictions")}
             </button>
@@ -514,6 +522,27 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
             <span aria-hidden="true">↗</span>
           </Link>
         </div>
+        <ConfirmDialog
+          open={confirmAction !== null}
+          title={
+            confirmAction === "void"
+              ? tr("Void predictions")
+              : tr("Close now")
+          }
+          description={
+            confirmAction === "void"
+              ? tr("Void predictions for this match?")
+              : tr("Close predictions for this match now?")
+          }
+          destructive={confirmAction === "void"}
+          pending={pending}
+          onCancel={() => setConfirmAction(null)}
+          onConfirm={() => {
+            const action = confirmAction;
+            setConfirmAction(null);
+            if (action) void save(action);
+          }}
+        />
         {error && (
           <p role="alert" className={styles.problem}>
             {error}

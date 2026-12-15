@@ -1,7 +1,6 @@
 "use client";
 
 import { displayTimeZone } from "@/lib/edition-time";
-import { InfoNote } from "@/components/info-note";
 
 import { LoadingRegion } from "./loading-region";
 import {
@@ -26,6 +25,7 @@ import { Avatar } from "./avatar";
 import { AwardPolicy } from "./award-policy";
 import { RoundRatings } from "./round-ratings";
 import { AwardTable } from "./award-table";
+import { ConfirmDialog } from "./confirm-dialog";
 import styles from "./award-manager.module.css";
 
 type Data = Awaited<ReturnType<typeof awardWorkspace>>;
@@ -59,6 +59,7 @@ export function AwardManager({ initial }: { initial: Data }) {
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState("");
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
 
   const tierByUser = useMemo(
     () => new Map(data.tiers.map((entry) => [entry.userId, entry.tier])),
@@ -621,25 +622,29 @@ export function AwardManager({ initial }: { initial: Data }) {
                   <MutationButton
                     aria-busy={busy && activeAction === "publish"}
                     disabled={publishDisabled}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          tr(
-                            "Approve and publish this weekly award calculation?",
-                          ),
-                        )
-                      )
-                        void send({
-                          action: "publish",
-                          week: selected,
-                          fingerprint: report.fingerprint,
-                        });
-                    }}
+                    onClick={() => setPublishConfirmOpen(true)}
                   >
                     {tr("Approve & publish")}
                   </MutationButton>
                 </div>
               </div>
+              <ConfirmDialog
+                open={publishConfirmOpen}
+                title={tr("Approve & publish")}
+                description={tr(
+                  "Approve and publish this weekly award calculation?",
+                )}
+                pending={busy}
+                onCancel={() => setPublishConfirmOpen(false)}
+                onConfirm={() => {
+                  setPublishConfirmOpen(false);
+                  void send({
+                    action: "publish",
+                    week: selected,
+                    fingerprint: report.fingerprint,
+                  });
+                }}
+              />
             </div>
           </>
         ) : (
@@ -787,13 +792,11 @@ export function AwardManager({ initial }: { initial: Data }) {
           </div>
 
           <div className={styles.playersSection}>
-            <InfoNote>
-              <p className="muted small">
-                {tr(
-                  "Captains display as Captain (internal Tier 0). Other players receive Tiers from valid draft rounds.",
-                )}
-              </p>
-            </InfoNote>
+            <p className="muted small">
+              {tr(
+                "Captains display as Captain (internal Tier 0). Other players receive Tiers from valid draft rounds.",
+              )}
+            </p>
             <div className={styles.playersToolbar}>
               <div className={styles.playersFilters}>
                 <label className={`field ${styles.searchField}`}>

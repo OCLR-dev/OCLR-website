@@ -1,7 +1,5 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { ReadOnlyFields } from "./staff-read-only";
 import { useAppTranslations } from "@/i18n/shared";
 
@@ -77,13 +75,11 @@ export function MappoolBatch({
           <div className="form-stack mappool-studio-stack">
             <div className="form-stack mappool-studio-card">
               <h3>{tr("Import multiple beatmaps")}</h3>
-              <InfoNote>
-                <p className="muted small">
-                  {tr(
-                    "Paste up to 50 beatmap IDs or difficulty URLs. Rows with only a slot are skipped.",
-                  )}
-                </p>
-              </InfoNote>
+              <p className="muted small">
+                {tr(
+                  "Paste up to 50 beatmap IDs or difficulty URLs. Rows with only a slot are skipped.",
+                )}
+              </p>
               <div className="mappool-form-grid">
                 <label className="field mappool-import-category">
                   <span>{tr("Import category")}</span>
@@ -159,13 +155,11 @@ export function MappoolBatch({
             <div className="form-stack mappool-studio-stack">
               <div className="mappool-batch-header">
                 <h3>{tr("Manage multiple map slots")}</h3>
-                <InfoNote>
-                  <p className="muted small">
-                    {tr(
-                      "Select up to 50 maps. Insert them at a position in the destination category; remaining maps shift and that category is renumbered.",
-                    )}
-                  </p>
-                </InfoNote>
+                <p className="muted small">
+                  {tr(
+                    "Select up to 50 maps. Insert them at a position in the destination category; remaining maps shift and that category is renumbered.",
+                  )}
+                </p>
               </div>
               <div className="actions mappool-batch-toolbar">
                 <button

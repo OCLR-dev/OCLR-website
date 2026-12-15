@@ -70,7 +70,7 @@ export default async function Login({
           <div className={authStyles.kvBox}>
             <div className={authStyles.kvRow}>
               <span className={authStyles.kvKey}>{tr("Login with osu!")}</span>
-              <span className={authStyles.kvVal}>OAuth 2.0</span>
+              <span className={authStyles.kvVal}>{"OAuth 2.0"}</span>
             </div>
           </div>
           <p className="muted small">

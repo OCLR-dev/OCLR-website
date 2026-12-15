@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { questionSchema, type ApplicationQuestion } from "@/lib/editions";
+import styles from "./application-question-editor.module.css";
 
 export function ApplicationQuestionEditor({
   question: q,
@@ -112,40 +113,43 @@ export function ApplicationQuestionEditor({
                   }
                 />
               </label>
-              <div className="actions">
+              <div className={styles.optionActions}>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.iconBtn}`}
                   disabled={!i}
                   aria-label={tr("Move option {number} up", { number: i + 1 })}
+                  title={tr("Move option {number} up", { number: i + 1 })}
                   onClick={() => {
                     const options = [...q.options];
                     [options[i - 1], options[i]] = [options[i], options[i - 1]];
                     onChange({ ...q, options });
                   }}
                 >
-                  ↑
+                  <span aria-hidden="true">↑</span>
                 </button>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.iconBtn}`}
                   disabled={i === q.options.length - 1}
                   aria-label={tr("Move option {number} down", {
                     number: i + 1,
                   })}
+                  title={tr("Move option {number} down", { number: i + 1 })}
                   onClick={() => {
                     const options = [...q.options];
                     [options[i], options[i + 1]] = [options[i + 1], options[i]];
                     onChange({ ...q, options });
                   }}
                 >
-                  ↓
+                  <span aria-hidden="true">↓</span>
                 </button>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.iconBtn} ${styles.iconBtnDanger}`}
                   disabled={q.options.length <= 2}
                   aria-label={tr("Remove option {number}", { number: i + 1 })}
+                  title={tr("Remove option {number}", { number: i + 1 })}
                   onClick={() =>
                     onChange({
                       ...q,
@@ -153,14 +157,14 @@ export function ApplicationQuestionEditor({
                     })
                   }
                 >
-                  {tr("Remove")}
+                  <span aria-hidden="true">×</span>
                 </button>
               </div>
             </div>
           ))}
           <button
             type="button"
-            className="secondary"
+            className={`secondary ${styles.addBtn}`}
             disabled={q.options.length >= 20}
             onClick={() =>
               onChange({

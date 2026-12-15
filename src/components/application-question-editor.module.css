@@ -1,0 +1,57 @@
+.optionActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+:global(.themed-site) .iconBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0;
+  border-radius: 0.48rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .iconBtn:hover:not(:disabled) {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+:global(.themed-site) .iconBtnDanger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--site-danger, #b91c1c) 12%, var(--site-surface));
+  border-color: color-mix(in srgb, var(--site-danger, #b91c1c) 50%, var(--site-border));
+  color: var(--site-danger, #b91c1c);
+}
+
+:global(.themed-site) .addBtn {
+  min-height: 1.95rem;
+  padding: 0.25rem 0.78rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: 1.2;
+  justify-self: start;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .addBtn:hover:not(:disabled) {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+  transform: none;
+}

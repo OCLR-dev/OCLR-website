@@ -1,0 +1,40 @@
+:global(.themed-site) .trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.02rem;
+  padding: 0.28rem 0.78rem;
+  border-radius: 0.58rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .trigger:hover:not(:disabled) {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+  transform: none;
+}
+
+:global(.themed-site) .trigger::before {
+  content: "";
+  width: 0.44rem;
+  height: 0.44rem;
+  border-radius: 999px;
+  background: var(--site-control-border, var(--site-border));
+  flex: none;
+}
+
+:global(.themed-site) .configured::before {
+  background: var(--site-success, #16a34a);
+}
+
+:global([data-appearance="retro-arcade"]) .trigger {
+  border-radius: 2px;
+}

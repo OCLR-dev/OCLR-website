@@ -186,8 +186,11 @@ test("keeps the configuration draft when unpublishing an award", async ({
     });
   });
   await page.goto("/award-manager?weeks=2");
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Approve & publish" }).press("Enter");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
   await expect(page.getByText("Published", { exact: true })).toBeVisible();
 
   await page.getByText("Weeks and player Tiers", { exact: true }).click();

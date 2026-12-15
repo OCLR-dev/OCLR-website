@@ -11,8 +11,6 @@ import {
 } from "@/lib/milestone-names";
 import { milestonePayload } from "@/lib/milestone-payload";
 
-import { InfoNote } from "@/components/info-note";
-
 import { ReadOnlyFields } from "./staff-read-only";
 import { appearanceLabel } from "@/i18n/appearance";
 import { appearances, type Appearance } from "@/lib/preferences";
@@ -503,13 +501,11 @@ function General({ data, saved }: EditorProps) {
                   ))}
                 </select>
               </label>
-              <InfoNote>
-                <p className="muted small">
-                  {tr(
-                    "Use tournament/site defaults: the current tournament takes priority, otherwise use the site default. Explicit visitor preferences take priority over both.",
-                  )}
-                </p>
-              </InfoNote>
+              <p className="muted small">
+                {tr(
+                  "Use tournament/site defaults: the current tournament takes priority, otherwise use the site default. Explicit visitor preferences take priority over both.",
+                )}
+              </p>
             </div>
           }
         >
@@ -757,8 +753,10 @@ function Rules({ data, saved }: EditorProps) {
                     <div className={styles.itemActions}>
                       <button
                         type="button"
-                        className="secondary"
+                        className={`secondary ${styles.iconActionBtn}`}
                         disabled={!i}
+                        aria-label={`${tr("Move section ")}${i + 1} ${tr(" up")}`}
+                        title={`${tr("Move section ")}${i + 1} ${tr(" up")}`}
                         onClick={() =>
                           setSections(
                             sections.map((v, j) =>
@@ -771,19 +769,19 @@ function Rules({ data, saved }: EditorProps) {
                           )
                         }
                       >
-                        {tr("Move section ")}
-                        {i + 1} {tr(" up")}
+                        <span aria-hidden="true">↑</span>
                       </button>
                       <button
                         type="button"
-                        className="secondary"
+                        className={`secondary ${styles.iconActionBtn} ${styles.iconActionBtnDanger}`}
                         disabled={sections.length === 1}
+                        aria-label={`${tr("Remove section ")}${i + 1}`}
+                        title={`${tr("Remove section ")}${i + 1}`}
                         onClick={() =>
                           setSections(sections.filter((_, j) => j !== i))
                         }
                       >
-                        {tr("Remove section ")}
-                        {i + 1}
+                        <span aria-hidden="true">×</span>
                       </button>
                     </div>
                   </div>
@@ -852,14 +850,12 @@ function Rules({ data, saved }: EditorProps) {
                 {tr("Automatic eligibility")}
               </h3>
             </div>
-            <InfoNote>
-              <p className="small muted">
-                {"osu!standard"} ·{" "}
-                {tr(
-                  "All configured limits apply together, inclusively. Empty fields impose no restriction.",
-                )}
-              </p>
-            </InfoNote>
+            <p className="small muted">
+              {"osu!standard"} ·{" "}
+              {tr(
+                "All configured limits apply together, inclusively. Empty fields impose no restriction.",
+              )}
+            </p>
             <div className="form-grid">
               {(["minPp", "maxPp", "minRank", "maxRank"] as const).map(
                 (key) => (
@@ -905,13 +901,11 @@ function Rules({ data, saved }: EditorProps) {
                 {tr("Rank grace range (manual review)")}
               </h3>
             </div>
-            <InfoNote>
-              <p className="small muted">
-                {tr(
-                  "Optional organizer-approved numeric rank range. Rank-only failures in this range may submit for review; PP limits still apply. No application is automatically accepted or deferred.",
-                )}
-              </p>
-            </InfoNote>
+            <p className="small muted">
+              {tr(
+                "Optional organizer-approved numeric rank range. Rank-only failures in this range may submit for review; PP limits still apply. No application is automatically accepted or deferred.",
+              )}
+            </p>
             <div className="form-grid">
               <label className="field">
                 <span>{tr("Grace minimum numeric rank")}</span>
@@ -1233,8 +1227,10 @@ function Registration({ data, saved }: EditorProps) {
                   <div className={styles.itemActions}>
                     <button
                       type="button"
-                      className="secondary"
+                      className={`secondary ${styles.iconActionBtn}`}
                       disabled={!i}
+                      aria-label={`${tr("Move question ")}${i + 1} ${tr(" up")}`}
+                      title={`${tr("Move question ")}${i + 1} ${tr(" up")}`}
                       onClick={() =>
                         setQuestions(
                           questions.map((v, j) =>
@@ -1247,18 +1243,18 @@ function Registration({ data, saved }: EditorProps) {
                         )
                       }
                     >
-                      {tr("Move question ")}
-                      {i + 1} {tr(" up")}
+                      <span aria-hidden="true">↑</span>
                     </button>
                     <button
                       type="button"
-                      className="secondary"
+                      className={`secondary ${styles.iconActionBtn} ${styles.iconActionBtnDanger}`}
+                      aria-label={`${tr("Remove question ")}${i + 1}`}
+                      title={`${tr("Remove question ")}${i + 1}`}
                       onClick={() =>
                         setQuestions(questions.filter((_, j) => j !== i))
                       }
                     >
-                      {tr("Remove question ")}
-                      {i + 1}
+                      <span aria-hidden="true">×</span>
                     </button>
                   </div>
                 </div>
@@ -1343,12 +1339,10 @@ function Schedule({ data, saved }: EditorProps) {
           <span className={styles.metaPill}>{schedule.length} / 64</span>
         </div>
 
-        <InfoNote>
-          <p className="muted small">
-            {tr("Registration dates are maintained in Registration settings.")}{" "}
-            {tr("Leave unconfirmed dates blank for TBA.")}
-          </p>
-        </InfoNote>
+        <p className="muted small">
+          {tr("Registration dates are maintained in Registration settings.")}{" "}
+          {tr("Leave unconfirmed dates blank for TBA.")}
+        </p>
 
         {schedule.map((s, i) => (
           <fieldset key={s.id} className={styles.itemCard}>
@@ -1370,8 +1364,10 @@ function Schedule({ data, saved }: EditorProps) {
               <div className={styles.itemActions}>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.iconActionBtn}`}
                   disabled={!i}
+                  aria-label={`${tr("Move milestone ")}${i + 1} ${tr(" up")}`}
+                  title={`${tr("Move milestone ")}${i + 1} ${tr(" up")}`}
                   onClick={() =>
                     setSchedule(
                       schedule.map((v, j) =>
@@ -1384,18 +1380,18 @@ function Schedule({ data, saved }: EditorProps) {
                     )
                   }
                 >
-                  {tr("Move milestone ")}
-                  {i + 1} {tr(" up")}
+                  <span aria-hidden="true">↑</span>
                 </button>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.iconActionBtn} ${styles.iconActionBtnDanger}`}
+                  aria-label={`${tr("Remove milestone ")}${i + 1}`}
+                  title={`${tr("Remove milestone ")}${i + 1}`}
                   onClick={() =>
                     setSchedule(schedule.filter((_, j) => i !== j))
                   }
                 >
-                  {tr("Remove milestone ")}
-                  {i + 1}
+                  <span aria-hidden="true">×</span>
                 </button>
               </div>
             </div>

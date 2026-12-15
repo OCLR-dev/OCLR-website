@@ -49,9 +49,12 @@ test.describe("round ratings and MRA awards", () => {
     ).toBe(200);
     await page.goto("/admin/tournaments/test-cup/awards");
     await expect(page.getByLabel("Rating policy")).toHaveValue("yumu-mra-v4");
-    page.once("dialog", (dialog) => dialog.accept());
     await page
       .getByRole("button", { name: "Approve & publish", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirm", exact: true })
       .click();
     await expect(
       page.getByRole("status").filter({ hasText: "Saved." }),
