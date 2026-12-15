@@ -3,6 +3,7 @@
 import { useAppTranslations } from "@/i18n/shared";
 import type { EligibilityVerification } from "@/lib/eligibility-model";
 import { EligibilitySummary } from "./eligibility-summary";
+import styles from "./registration-form.module.css";
 import { ReadOnlyFields, useStaffReadOnly } from "./staff-read-only";
 
 import type { Edition } from "@/lib/editions";
@@ -93,12 +94,14 @@ export function ApplicationForm({
     }
   }
   return (
-    <form onSubmit={submit} className="panel form-stack">
+    <form onSubmit={submit} className={`panel form-stack ${styles.formCard}`}>
       <ReadOnlyFields>
-        <p>
-          {tr("Applying individually as ")}
-          <strong>{username}</strong>
-          {tr(". Your osu! identity comes from your signed-in session.")}
+        <p className={styles.identityBar}>
+          <span>
+            {tr("Applying individually as ")}
+            <strong>{username}</strong>
+            {tr(". Your osu! identity comes from your signed-in session.")}
+          </span>
         </p>
         {verification && <EligibilitySummary value={verification} />}
         {edition.registration?.questions.map((q) => {
@@ -116,7 +119,10 @@ export function ApplicationForm({
               : undefined;
           const name = `answer_${q.id}`;
           return (
-            <div key={q.id} className="application-answer">
+            <div
+              key={q.id}
+              className={`application-answer ${styles.questionBlock}`}
+            >
               {q.type === "single_choice" ? (
                 q.options.length > 6 ? (
                   <label className="field">
@@ -140,13 +146,15 @@ export function ApplicationForm({
                   </label>
                 ) : (
                   <fieldset
-                    className="application-choices"
+                    className={`application-choices ${styles.choicesFieldset}`}
                     aria-describedby={description}
                   >
                     <legend>{label}</legend>
-                    <div className="application-choice-list">
+                    <div
+                      className={`application-choice-list ${styles.choiceGrid}`}
+                    >
                       {!q.required && (
-                        <label className="check-field">
+                        <label className={`check-field ${styles.choiceCard}`}>
                           <input
                             type="radio"
                             name={name}
@@ -157,7 +165,10 @@ export function ApplicationForm({
                         </label>
                       )}
                       {q.options.map((option) => (
-                        <label key={option.id} className="check-field">
+                        <label
+                          key={option.id}
+                          className={`check-field ${styles.choiceCard}`}
+                        >
                           <input
                             type="radio"
                             name={name}
@@ -206,33 +217,37 @@ export function ApplicationForm({
             </div>
           );
         })}
-        {edition.rules && (
-          <label className="check-field">
-            <input name="rules" type="checkbox" required />
-            <span>
-              {tr("I have read and agree to the")}{" "}
-              <Link
-                className="text-link"
-                href={`/tournaments/${edition.slug}#rules`}
-                target="_blank"
-                rel="noopener"
-              >
-                {tr("published rules (opens a new tab)")}
-              </Link>
-              {tr(", version ")}
-              {edition.rules.version}.
-            </span>
-          </label>
-        )}
-        {edition.eligibility && (
-          <label className="check-field">
-            <input name="eligibility" type="checkbox" required />
-            <span>
-              {tr(
-                "I have read the eligibility requirements and confirm I meet them.",
-              )}
-            </span>
-          </label>
+        {(edition.rules || edition.eligibility) && (
+          <div className={styles.ackList}>
+            {edition.rules && (
+              <label className={`check-field ${styles.ackItem}`}>
+                <input name="rules" type="checkbox" required />
+                <span>
+                  {tr("I have read and agree to the")}{" "}
+                  <Link
+                    className="text-link"
+                    href={`/tournaments/${edition.slug}#rules`}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    {tr("published rules (opens a new tab)")}
+                  </Link>
+                  {tr(", version ")}
+                  {edition.rules.version}.
+                </span>
+              </label>
+            )}
+            {edition.eligibility && (
+              <label className={`check-field ${styles.ackItem}`}>
+                <input name="eligibility" type="checkbox" required />
+                <span>
+                  {tr(
+                    "I have read the eligibility requirements and confirm I meet them.",
+                  )}
+                </span>
+              </label>
+            )}
+          </div>
         )}
         <p className="small muted application-disclosure">
           {tr(
@@ -252,11 +267,17 @@ export function ApplicationForm({
             {tr(error)}
           </p>
         )}
-        <button disabled={pending} type="submit">
-          {pending
-            ? tr("Saving application…")
-            : tr("Submit individual application")}
-        </button>
+        <div className={styles.submitFooter}>
+          <button
+            className={styles.submitBtn}
+            disabled={pending}
+            type="submit"
+          >
+            {pending
+              ? tr("Saving application…")
+              : tr("Submit individual application")}
+          </button>
+        </div>
       </ReadOnlyFields>
     </form>
   );
