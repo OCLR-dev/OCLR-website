@@ -303,7 +303,7 @@ export function CreateTournamentForm() {
   }
   return (
     <ReadOnlyFields>
-      <form className="panel form-stack" onSubmit={create}>
+      <form className={`form-stack ${styles.createCard}`} onSubmit={create}>
         <label className="field">
           <span>{tr("Tournament name")}</span>
           <input
@@ -320,21 +320,23 @@ export function CreateTournamentForm() {
             }}
           />
         </label>
-        <p className="muted small" id="slug-help">
-          /tournaments/{slug || "…"} {tr(" · Permanent after creation.")}
-        </p>
-        {!customSlug && (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              setCustomSlug(true);
-              requestAnimationFrame(() => slugInput.current?.focus());
-            }}
-          >
-            {tr("Edit URL")}
-          </button>
-        )}
+        <div className={styles.slugRow}>
+          <p className={styles.slugPreview} id="slug-help">
+            /tournaments/{slug || "…"} {tr(" · Permanent after creation.")}
+          </p>
+          {!customSlug && (
+            <button
+              type="button"
+              className={`secondary ${styles.slugEditBtn}`}
+              onClick={() => {
+                setCustomSlug(true);
+                requestAnimationFrame(() => slugInput.current?.focus());
+              }}
+            >
+              {tr("Edit URL")}
+            </button>
+          )}
+        </div>
         {customSlug && (
           <div>
             <label className="field">
@@ -358,9 +360,11 @@ export function CreateTournamentForm() {
             {tr(error)}
           </p>
         )}
-        <button disabled={pending}>
-          {pending ? tr("Creating…") : tr("Create private draft")}
-        </button>
+        <div className={styles.createFooter}>
+          <button className={styles.createSubmit} disabled={pending}>
+            {pending ? tr("Creating…") : tr("Create private draft")}
+          </button>
+        </div>
       </form>
     </ReadOnlyFields>
   );

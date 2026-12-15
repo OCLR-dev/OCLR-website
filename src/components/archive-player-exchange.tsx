@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
 import type { HistoricalArchive } from "@/lib/historical-archive";
 import { ConfirmMutation } from "./confirm-mutation";
+import styles from "./archive-maintenance.module.css";
 
 export function ArchivePlayerExchange({
   archive,
@@ -26,94 +27,102 @@ export function ArchivePlayerExchange({
   const valid =
     !!first && !!second && first.teamId !== second.teamId && !!source.trim();
   return (
-    <details className="panel form-stack">
+    <details className={styles.drawer}>
       <summary>{tr("Exchange historical players")}</summary>
-      <p>
-        {tr(
-          "Exchange only organizer-confirmed players from different teams. Original roles, Tiers and roster sources are retained; the exchange date remains unknown.",
-        )}
-      </p>
-      <label className="field">
-        <span>{tr("First player")}</span>
-        <select
-          aria-label={tr("First player")}
-          value={firstId}
-          onChange={(e) => {
-            setFirstId(e.target.value);
-            setSecondId("");
-          }}
-        >
-          <option value="">{tr("Select player")}</option>
-          {players.map((p) => (
-            <option key={p.osuId} value={p.osuId}>
-              {p.username} · {p.osuId} · {teamName(p.teamId)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        <span>{tr("Second player")}</span>
-        <select
-          aria-label={tr("Second player")}
-          value={secondId}
-          disabled={!first}
-          onChange={(e) => setSecondId(e.target.value)}
-        >
-          <option value="">{tr("Select player")}</option>
-          {players
-            .filter((p) => first && p.teamId !== first.teamId)
-            .map((p) => (
-              <option key={p.osuId} value={p.osuId}>
-                {p.username} · {p.osuId} · {teamName(p.teamId)}
-              </option>
-            ))}
-        </select>
-      </label>
-      <label className="field">
-        <span>{tr("Identity confirmation source")}</span>
-        <input
-          maxLength={160}
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
-        />
-      </label>
-      <ConfirmMutation
-        label={tr("Exchange historical players")}
-        title={tr("Exchange historical players")}
-        description={tr(
-          "Save this confirmed exchange. Published statistics are retained only when every published play is revalidated unchanged. Other games still require review.",
-        )}
-        url={`/api/admin/tournaments/${archive.editionSlug}`}
-        payload={{
-          action: "exchange-archive-players",
-          firstOsuId: Number(firstId),
-          firstTeamId: first?.teamId ?? "",
-          secondOsuId: Number(secondId),
-          secondTeamId: second?.teamId ?? "",
-          confirmationSource: source.trim(),
-          expectedRevision: revision,
-          confirmed: true,
-          preserveStatistics: true,
-        }}
-        canConfirm={valid}
-        disabled={!valid}
-        onSuccess={() => {
-          setFirstId("");
-          setSecondId("");
-          setSource("");
-          router.refresh();
-        }}
-      >
-        <p>
-          {first?.username} · {first?.osuId}: {teamName(first?.teamId)} →{" "}
-          {teamName(second?.teamId)}
+      <div className={styles.body}>
+        <p className={styles.hint}>
+          {tr(
+            "Exchange only organizer-confirmed players from different teams. Original roles, Tiers and roster sources are retained; the exchange date remains unknown.",
+          )}
         </p>
-        <p>
-          {second?.username} · {second?.osuId}: {teamName(second?.teamId)} →{" "}
-          {teamName(first?.teamId)}
-        </p>
-        <p>{source}</p>
-      </ConfirmMutation>
+        <div className={styles.fieldGrid}>
+          <label className="field">
+            <span>{tr("First player")}</span>
+            <select
+              aria-label={tr("First player")}
+              value={firstId}
+              onChange={(e) => {
+                setFirstId(e.target.value);
+                setSecondId("");
+              }}
+            >
+              <option value="">{tr("Select player")}</option>
+              {players.map((p) => (
+                <option key={p.osuId} value={p.osuId}>
+                  {p.username} · {p.osuId} · {teamName(p.teamId)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>{tr("Second player")}</span>
+            <select
+              aria-label={tr("Second player")}
+              value={secondId}
+              disabled={!first}
+              onChange={(e) => setSecondId(e.target.value)}
+            >
+              <option value="">{tr("Select player")}</option>
+              {players
+                .filter((p) => first && p.teamId !== first.teamId)
+                .map((p) => (
+                  <option key={p.osuId} value={p.osuId}>
+                    {p.username} · {p.osuId} · {teamName(p.teamId)}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
+        <label className="field">
+          <span>{tr("Identity confirmation source")}</span>
+          <input
+            maxLength={160}
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+          />
+        </label>
+        <div className={styles.footer}>
+          <span />
+          <ConfirmMutation
+            className={styles.primaryBtn}
+            label={tr("Exchange historical players")}
+            title={tr("Exchange historical players")}
+            description={tr(
+              "Save this confirmed exchange. Published statistics are retained only when every published play is revalidated unchanged. Other games still require review.",
+            )}
+            url={`/api/admin/tournaments/${archive.editionSlug}`}
+            payload={{
+              action: "exchange-archive-players",
+              firstOsuId: Number(firstId),
+              firstTeamId: first?.teamId ?? "",
+              secondOsuId: Number(secondId),
+              secondTeamId: second?.teamId ?? "",
+              confirmationSource: source.trim(),
+              expectedRevision: revision,
+              confirmed: true,
+              preserveStatistics: true,
+            }}
+            canConfirm={valid}
+            disabled={!valid}
+            onSuccess={() => {
+              setFirstId("");
+              setSecondId("");
+              setSource("");
+              router.refresh();
+            }}
+          >
+            <p>
+              {first?.username} · {first?.osuId}: {teamName(first?.teamId)} →{" "}
+              {teamName(second?.teamId)}
+            </p>
+            <p>
+              {second?.username} · {second?.osuId}: {teamName(second?.teamId)}{" "}
+              → {teamName(first?.teamId)}
+            </p>
+            <p>{source}</p>
+          </ConfirmMutation>
+        </div>
+      </div>
     </details>
   );
 }

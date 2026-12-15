@@ -4,6 +4,7 @@ import { useAppTranslations } from "@/i18n/shared";
 
 import { useState } from "react";
 import { ConfirmMutation } from "./confirm-mutation";
+import styles from "./registration-detail.module.css";
 export function ReviewForm({
   id,
   updatedAt,
@@ -21,7 +22,7 @@ export function ReviewForm({
   const [reason, setReason] = useState("");
   return (
     <ReadOnlyFields>
-      <section className="panel form-stack">
+      <section className={`panel form-stack ${styles.card} ${styles.reviewCard}`}>
         <h2>{tr("Review application")}</h2>
         <label className="field">
           <span>{tr("Decision")}</span>
@@ -62,6 +63,12 @@ export function ReviewForm({
           )}
         </p>
         <ConfirmMutation
+          className={
+            status === "rejected"
+              ? `secondary destructive-action ${styles.actionBtn}`
+              : `primary ${styles.actionBtn}`
+          }
+          destructive={status === "rejected"}
           label={tr("Review decision")}
           title={tr("{value0} this application?", {
             value0:

@@ -1,7 +1,5 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { LoadingRegion } from "./loading-region";
 import { useStaffReadOnly } from "./staff-read-only";
 import { useCallback, useEffect, useState } from "react";
@@ -10,6 +8,7 @@ import { modeNames } from "@/lib/osu-profile-model";
 import { type BadgeClassification } from "@/lib/bws-model";
 import type { ExplicitReadData } from "@/lib/explicit-read-contracts";
 import { BwsSummary } from "./bws-summary";
+import styles from "./registration-detail.module.css";
 type ReviewData = ExplicitReadData<"staffBws">;
 type ReviewResult = { data: ReviewData } | { error: string };
 
@@ -87,7 +86,7 @@ export function BwsReview({ slug, id }: { slug: string; id: string }) {
   }
 
   return (
-    <section className="panel bws-review">
+    <section className={`panel bws-review ${styles.card} ${styles.bwsCard}`}>
       {pending && <LoadingRegion />}
       <h2>{tr("Badge-weighted seeding")}</h2>
       {data && (
@@ -95,13 +94,11 @@ export function BwsReview({ slug, id }: { slug: string; id: string }) {
           <BwsSummary value={data.summary} />
           {data.snapshot.profile.badges?.length ? (
             <>
-              <InfoNote>
-                <p className="small muted">
-                  {tr(
-                    "Classify only previous tournament prize badges in their actual ruleset. Contributor, mapper and contest awards are not tournament prizes.",
-                  )}
-                </p>
-              </InfoNote>
+              <p className={styles.bwsHint}>
+                {tr(
+                  "Classify only previous tournament prize badges in their actual ruleset. Contributor, mapper and contest awards are not tournament prizes.",
+                )}
+              </p>
               <ol className="badge-review-list">
                 {data.snapshot.profile.badges.map((b, i) => (
                   <li key={i}>
@@ -154,6 +151,7 @@ export function BwsReview({ slug, id }: { slug: string; id: string }) {
               </ol>
               <button
                 type="button"
+                className={styles.actionBtn}
                 disabled={
                   readOnly ||
                   pending ||

@@ -8,6 +8,7 @@ import type { StatisticsWorkspace } from "@/lib/archive-statistics-reads";
 import { canExcludeStatisticsScore } from "@/lib/archive-statistics-model";
 import { fixedDecimal } from "@/lib/decimal-format";
 import { ConfirmMutation } from "./confirm-mutation";
+import styles from "./statistics-manager.module.css";
 type Review = StatisticsWorkspace["reviews"][number];
 type ExclusionReason = NonNullable<Review["excludedGames"]>[number]["reason"];
 export function SourceReview({
@@ -63,13 +64,23 @@ export function SourceReview({
     technicalAdjudication !== review.technicalAdjudication;
   return (
     <ReadOnlyFields>
-      <section className="statistics-review stack">
-        <h3>
-          {review.offline
-            ? tr("Offline source") + " · " + review.mpId
-            : "MP " + review.mpId}
-        </h3>
-        {review.offline ? (
+      <section className={`statistics-review ${styles.reviewCard}`}>
+        <div className={styles.reviewHead}>
+          <h3>
+            {review.offline
+              ? tr("Offline source") + " · " + review.mpId
+              : "MP " + review.mpId}
+          </h3>
+          {!review.offline && (
+            <a
+              className={styles.publicLinkBtn}
+              href={"https://osu.ppy.sh/community/matches/" + review.mpId}
+            >
+              {tr("Open MP history")}
+            </a>
+          )}
+        </div>
+        {review.offline && (
           <>
             <p className="muted">
               {tr(
@@ -88,10 +99,6 @@ export function SourceReview({
             </p>
             {review.sourceNote && <p className="muted">{review.sourceNote}</p>}
           </>
-        ) : (
-          <a href={"https://osu.ppy.sh/community/matches/" + review.mpId}>
-            {tr("Open MP history")}
-          </a>
         )}
         {!review.complete && (
           <p className="notice">
@@ -199,10 +206,10 @@ export function SourceReview({
             "Exclude zero-score lobby records only after confirming that the user did not play. Keep genuine failed scores.",
           )}
         </p>
-        <div className="actions">
+        <div className={styles.commandActions}>
           <MutationButton
             type="button"
-            className="secondary"
+            className={`secondary ${styles.secondaryBtn}`}
             disabled={busy || poolChanged}
             onClick={() =>
               setIncluded(
@@ -215,7 +222,7 @@ export function SourceReview({
             {tr("Select eligible games")}
           </MutationButton>
           <MutationButton
-            className="secondary"
+            className={`secondary ${styles.secondaryBtn}`}
             type="button"
             disabled={busy}
             onClick={() => setIncluded([])}
@@ -224,7 +231,7 @@ export function SourceReview({
           </MutationButton>
         </div>
         <div
-          className="table-scroll"
+          className={`table-scroll ${styles.tableScroll}`}
           tabIndex={0}
           role="region"
           aria-label={tr("Review MP games")}
@@ -333,7 +340,7 @@ export function SourceReview({
                     ))}
                   </td>
                   <td>
-                    <details>
+                    <details className={styles.scoreDetails}>
                       <summary>
                         {game.scores.length} · {tr("Players")}
                       </summary>
@@ -411,6 +418,7 @@ export function SourceReview({
         </div>
         <MutationButton
           type="button"
+          className={styles.primaryBtn}
           aria-busy={saving}
           disabled={busy}
           onClick={() =>
@@ -579,147 +587,184 @@ export function StatisticsManager({
     .flatMap((f) => f.mpIds)
     .filter((id) => !covered.has(id));
   return (
-    <div className="stack statistics-workspace">
+    <div className={`statistics-workspace ${styles.workspace}`}>
       {busy &&
         activeAction !== "import" &&
         activeAction !== "publication-load" && <LoadingRegion />}
-      <p className="muted">
-        {tr(
-          "Import MP history into a private statistics draft, review scoring games, then approve and publish. Existing match results stay unchanged.",
-        )}
-      </p>
-      <div className="actions">
-        <Link href={"/tournaments/" + data.slug + "/statistics"}>
-          {tr("Open public statistics")}
-        </Link>
-        <MutationButton
-          type="button"
-          disabled={busy || !missing.length}
-          onClick={() => void importSources(missing)}
-        >
-          {tr("Import missing MP histories")} ({missing.length})
-        </MutationButton>
-        {busy && (
-          <MutationButton
-            type="button"
-            className="secondary"
-            onClick={() => {
-              stop.current = true;
+      <section className={styles.commandCard}>
+        <div className={styles.commandTop}>
+          <p className={styles.commandLead}>
+            {tr(
+              "Import MP history into a private statistics draft, review scoring games, then approve and publish. Existing match results stay unchanged.",
+            )}
+          </p>
+          <div className={styles.commandActions}>
+            <Link
+              className={styles.publicLinkBtn}
+              href={"/tournaments/" + data.slug + "/statistics"}
+            >
+              {tr("Open public statistics")}
+            </Link>
+            <MutationButton
+              type="button"
+              className={styles.primaryBtn}
+              disabled={busy || !missing.length}
+              onClick={() => void importSources(missing)}
+            >
+              {tr("Import missing MP histories")} ({missing.length})
+            </MutationButton>
+            {busy && (
+              <MutationButton
+                type="button"
+                className={`secondary ${styles.secondaryBtn}`}
+                onClick={() => {
+                  stop.current = true;
+                }}
+              >
+                {tr("Stop after current MP")}
+              </MutationButton>
+            )}
+          </div>
+        </div>
+        <label className={`field ${styles.matchField}`}>
+          <span>{tr("Match")}</span>
+          <select
+            aria-label={tr("Match")}
+            value={fixtureId}
+            disabled={busy}
+            onChange={(e) => {
+              const id = e.target.value;
+              setErrors([]);
+              setMessage("");
+              setActiveAction("load");
+              setBusy(true);
+              void load(id)
+                .catch((error) => setErrors([error.message]))
+                .finally(() => setBusy(false));
             }}
           >
-            {tr("Stop after current MP")}
-          </MutationButton>
+            <option value="">{tr("Select a match")}</option>
+            {data.fixtures.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.stage} · {f.label} · {f.teams.join(" / ")} ·{" "}
+                {f.score?.join(" : ")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p role="status" className={styles.statusText}>
+          {message}
+        </p>
+        {errors.length > 0 && (
+          <ul role="alert" className="notice">
+            {errors.map((e) => (
+              <li key={e}>{tr(e)}</li>
+            ))}
+          </ul>
         )}
-      </div>
-      <p role="status">{message}</p>
-      {errors.length > 0 && (
-        <ul role="alert" className="notice">
-          {errors.map((e) => (
-            <li key={e}>{tr(e)}</li>
-          ))}
-        </ul>
-      )}
-      <label className="field">
-        <span>{tr("Match")}</span>
-        <select
-          aria-label={tr("Match")}
-          value={fixtureId}
-          disabled={busy}
-          onChange={(e) => {
-            const id = e.target.value;
-            setErrors([]);
-            setMessage("");
-            setActiveAction("load");
-            setBusy(true);
-            void load(id)
-              .catch((error) => setErrors([error.message]))
-              .finally(() => setBusy(false));
-          }}
+      </section>
+      <div className={styles.tableCard}>
+        <div
+          className={`table-scroll ${styles.tableScroll}`}
+          tabIndex={0}
+          role="region"
+          aria-label={tr("MP import coverage")}
         >
-          <option value="">{tr("Select a match")}</option>
-          {data.fixtures.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.stage} · {f.label} · {f.teams.join(" / ")} ·{" "}
-              {f.score?.join(" : ")}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div
-        className="table-scroll"
-        tabIndex={0}
-        role="region"
-        aria-label={tr("MP import coverage")}
-      >
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{tr("Round")}</th>
-              <th scope="col">{tr("Match")}</th>
-              <th scope="col">{tr("MP link")}</th>
-              <th scope="col">{tr("Import status")}</th>
-              <th scope="col">{tr("Publication")}</th>
-              <th scope="col">{tr("Actions")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.fixtures.flatMap((f) =>
-              f.mpIds.map((mpId) => {
-                const s = data.summaries.find((s) => s.mpId === mpId);
-                const covering = data.summaries.find(
-                  (candidate) =>
-                    candidate.mpId !== mpId &&
-                    candidate.coveredMpIds.includes(mpId),
-                );
-                return (
-                  <tr key={mpId}>
-                    <td>{f.stage}</td>
-                    <td>{f.label}</td>
-                    <td>
-                      <a href={"https://osu.ppy.sh/community/matches/" + mpId}>
-                        {mpId}
-                      </a>
-                    </td>
-                    <td>
-                      {s
-                        ? s.stale
-                          ? tr("Archive changed")
-                          : s.offline
-                            ? tr("Offline source") +
-                              (s.sourceLabel ? " · " + s.sourceLabel : "")
-                            : tr("Imported")
-                        : covering
-                          ? tr("Covered by offline source") +
-                            " · MP " +
-                            covering.mpId
-                          : tr("Not imported")}
-                    </td>
-                    <td>
-                      {s?.publishedAt ? tr("Published") : tr("Unpublished")}
-                      {s?.publishedAt && s.changes && (
-                        <small>{tr("Unpublished changes")}</small>
-                      )}
-                    </td>
-                    <td>
-                      <MutationButton
-                        className="secondary"
-                        type="button"
-                        disabled={busy || Boolean(covering)}
-                        onClick={() => void importSources([mpId])}
-                      >
-                        {s ? tr("Refresh MP") : tr("Import MP")}
-                      </MutationButton>
-                    </td>
-                  </tr>
-                );
-              }),
-            )}
-          </tbody>
-        </table>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{tr("Round")}</th>
+                <th scope="col">{tr("Match")}</th>
+                <th scope="col">{tr("MP link")}</th>
+                <th scope="col">{tr("Import status")}</th>
+                <th scope="col">{tr("Publication")}</th>
+                <th scope="col">{tr("Actions")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.fixtures.flatMap((f) =>
+                f.mpIds.map((mpId) => {
+                  const s = data.summaries.find((s) => s.mpId === mpId);
+                  const covering = data.summaries.find(
+                    (candidate) =>
+                      candidate.mpId !== mpId &&
+                      candidate.coveredMpIds.includes(mpId),
+                  );
+                  const importTone = s
+                    ? s.stale
+                      ? "warn"
+                      : s.offline
+                        ? "accent"
+                        : "ok"
+                    : covering
+                      ? "accent"
+                      : undefined;
+                  return (
+                    <tr key={mpId}>
+                      <td>{f.stage}</td>
+                      <td>{f.label}</td>
+                      <td>
+                        <a
+                          className={styles.mpLink}
+                          href={"https://osu.ppy.sh/community/matches/" + mpId}
+                        >
+                          {mpId}
+                        </a>
+                      </td>
+                      <td>
+                        <span className={styles.pill} data-tone={importTone}>
+                          {s
+                            ? s.stale
+                              ? tr("Archive changed")
+                              : s.offline
+                                ? tr("Offline source") +
+                                  (s.sourceLabel ? " · " + s.sourceLabel : "")
+                                : tr("Imported")
+                            : covering
+                              ? tr("Covered by offline source") +
+                                " · MP " +
+                                covering.mpId
+                              : tr("Not imported")}
+                        </span>
+                      </td>
+                      <td>
+                        <div className={styles.pubCell}>
+                          <span
+                            className={styles.pill}
+                            data-tone={s?.publishedAt ? "ok" : undefined}
+                          >
+                            {s?.publishedAt
+                              ? tr("Published")
+                              : tr("Unpublished")}
+                          </span>
+                          {s?.publishedAt && s.changes && (
+                            <span className={styles.pill} data-tone="warn">
+                              {tr("Unpublished changes")}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <MutationButton
+                          className={`secondary ${styles.rowBtn}`}
+                          type="button"
+                          disabled={busy || Boolean(covering)}
+                          onClick={() => void importSources([mpId])}
+                        >
+                          {s ? tr("Refresh MP") : tr("Import MP")}
+                        </MutationButton>
+                      </td>
+                    </tr>
+                  );
+                }),
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
       {fixture && (
-        <section className="stack">
-          <h2>
+        <section className={styles.fixtureSection}>
+          <h2 className={styles.fixtureTitle}>
             {fixture.label} · {fixture.teams.join(" / ")} ·{" "}
             {fixture.score?.join(" : ")}
           </h2>
@@ -749,8 +794,9 @@ export function StatisticsManager({
             </ul>
           )}
           {data.canPublish && (
-            <div className="actions">
+            <div className={styles.pubBar}>
               <ConfirmMutation
+                className={styles.primaryBtn}
                 loadingFeedback="button"
                 label={tr("Approve & publish statistics")}
                 title={tr("Approve & publish statistics")}
@@ -779,6 +825,8 @@ export function StatisticsManager({
                 }}
               />
               <ConfirmMutation
+                className={styles.dangerBtn}
+                destructive
                 loadingFeedback="button"
                 label={tr("Withdraw statistics")}
                 title={tr("Withdraw statistics")}
@@ -839,118 +887,123 @@ function OfflineImport({
   const [error, setError] = useState("");
   const selected = Number(mpId);
   return (
-    <details className="statistics-review stack">
+    <details className={`statistics-review ${styles.disclosure}`}>
       <summary>{tr("Import offline source")}</summary>
-      <p className="muted">
-        {tr(
-          "Use a reviewed organizer record when the recorded MP room is unavailable. The source stays marked as offline evidence and is never presented as an osu! response.",
-        )}
-      </p>
-      <label className="field">
-        <span>{tr("MP link")}</span>
-        <select
-          aria-label={tr("MP link")}
-          value={mpId}
-          disabled={busy}
-          onChange={(event) => {
-            const next = Number(event.target.value);
-            setMpId(event.target.value);
-            setCovered((current) =>
-              current.includes(next) ? current : [...current, next],
-            );
-          }}
-        >
+      <div className={styles.disclosureBody}>
+        <p className="muted">
+          {tr(
+            "Use a reviewed organizer record when the recorded MP room is unavailable. The source stays marked as offline evidence and is never presented as an osu! response.",
+          )}
+        </p>
+        <label className="field">
+          <span>{tr("MP link")}</span>
+          <select
+            aria-label={tr("MP link")}
+            value={mpId}
+            disabled={busy}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              setMpId(event.target.value);
+              setCovered((current) =>
+                current.includes(next) ? current : [...current, next],
+              );
+            }}
+          >
+            {fixture.mpIds.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <fieldset className="field">
+          <legend>{tr("Covered MP links")}</legend>
           {fixture.mpIds.map((id) => (
-            <option key={id} value={id}>
+            <label className="checkbox-field" key={id}>
+              <input
+                type="checkbox"
+                checked={covered.includes(id)}
+                disabled={busy || id === selected}
+                onChange={(event) =>
+                  setCovered(
+                    event.target.checked
+                      ? [...covered, id]
+                      : covered.filter((value) => value !== id),
+                  )
+                }
+              />
               {id}
-            </option>
+            </label>
           ))}
-        </select>
-      </label>
-      <fieldset className="field">
-        <legend>{tr("Covered MP links")}</legend>
-        {fixture.mpIds.map((id) => (
-          <label className="checkbox-field" key={id}>
-            <input
-              type="checkbox"
-              checked={covered.includes(id)}
-              disabled={busy || id === selected}
-              onChange={(event) =>
-                setCovered(
-                  event.target.checked
-                    ? [...covered, id]
-                    : covered.filter((value) => value !== id),
-                )
+        </fieldset>
+        <label className="field">
+          <span>{tr("Offline match record (JSON)")}</span>
+          <input
+            type="file"
+            accept="application/json,.json"
+            disabled={busy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              void file.text().then(setRecord);
+            }}
+          />
+          <textarea
+            value={record}
+            disabled={busy}
+            placeholder={tr("Paste the organizer match record here.")}
+            onChange={(event) => setRecord(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>{tr("Evidence URL")}</span>
+          <input
+            type="url"
+            value={evidenceUrl}
+            disabled={busy}
+            onChange={(event) => setEvidenceUrl(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>{tr("Offline source note")}</span>
+          <textarea
+            value={note}
+            disabled={busy}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </label>
+        {error && <p role="alert">{tr(error)}</p>}
+        <div>
+          <MutationButton
+            type="button"
+            className={styles.primaryBtn}
+            disabled={busy || !record.trim() || !selected}
+            onClick={() => {
+              let parsed: unknown;
+              try {
+                parsed = JSON.parse(record);
+              } catch {
+                setError("The offline record is not valid JSON.");
+                return;
               }
-            />
-            {id}
-          </label>
-        ))}
-      </fieldset>
-      <label className="field">
-        <span>{tr("Offline match record (JSON)")}</span>
-        <input
-          type="file"
-          accept="application/json,.json"
-          disabled={busy}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            void file.text().then(setRecord);
-          }}
-        />
-        <textarea
-          value={record}
-          disabled={busy}
-          placeholder={tr("Paste the organizer match record here.")}
-          onChange={(event) => setRecord(event.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span>{tr("Evidence URL")}</span>
-        <input
-          type="url"
-          value={evidenceUrl}
-          disabled={busy}
-          onChange={(event) => setEvidenceUrl(event.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span>{tr("Offline source note")}</span>
-        <textarea
-          value={note}
-          disabled={busy}
-          onChange={(event) => setNote(event.target.value)}
-        />
-      </label>
-      {error && <p role="alert">{tr(error)}</p>}
-      <MutationButton
-        type="button"
-        disabled={busy || !record.trim() || !selected}
-        onClick={() => {
-          let parsed: unknown;
-          try {
-            parsed = JSON.parse(record);
-          } catch {
-            setError("The offline record is not valid JSON.");
-            return;
-          }
-          setError("");
-          void importOffline({
-            action: "importOffline",
-            fixtureId: fixture.id,
-            mpId: selected,
-            coveredMpIds: covered,
-            expectedVersion: versions[String(selected)] ?? 0,
-            record: parsed,
-            evidenceUrl: evidenceUrl.trim() || null,
-            ...(note.trim() ? { note: note.trim() } : {}),
-            confirmed: true,
-          });
-        }}
-      >
-        {tr("Import offline source")}
-      </MutationButton>
+              setError("");
+              void importOffline({
+                action: "importOffline",
+                fixtureId: fixture.id,
+                mpId: selected,
+                coveredMpIds: covered,
+                expectedVersion: versions[String(selected)] ?? 0,
+                record: parsed,
+                evidenceUrl: evidenceUrl.trim() || null,
+                ...(note.trim() ? { note: note.trim() } : {}),
+                confirmed: true,
+              });
+            }}
+          >
+            {tr("Import offline source")}
+          </MutationButton>
+        </div>
+      </div>
     </details>
   );
 }
