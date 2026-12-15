@@ -8,6 +8,7 @@ export type BracketEdge = {
   sourceSlot: number | null;
   targetSlot: number;
   kind: "winner" | "loser" | "appearance";
+  champion?: boolean;
 };
 
 /** Split a saved tournament round into display columns when it contains multiple

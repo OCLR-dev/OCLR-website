@@ -30,6 +30,7 @@ export type EventMatch = {
   poolHref?: string;
   time: string;
   scheduledAt?: string;
+  timeZone?: string;
   roomOpenedAt?: string;
   red: string;
   blue: string;
@@ -132,6 +133,7 @@ export function eventPreview(slug: string) {
         pool: `SW${r + 1}`,
         time,
         scheduledAt: `${time.replace(" ", "T")}:00+08:00`,
+        timeZone: "Asia/Shanghai",
         red: red.name,
         blue: blue.name,
         score,
@@ -210,6 +212,7 @@ export function eventPreview(slug: string) {
       pool: i < 6 ? "PO" : "F",
       time,
       scheduledAt: `${time.replace(" ", "T")}:00+08:00`,
+      timeZone: "Asia/Shanghai",
       red,
       blue,
       sourceRed,

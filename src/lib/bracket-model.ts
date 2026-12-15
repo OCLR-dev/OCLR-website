@@ -90,8 +90,16 @@ type BracketDisplaySlot = ResolvedSlot & { groupSeed?: string };
 export type BracketDisplayMatch = Omit<ResolvedMatch, "slots"> & {
   slots: [BracketDisplaySlot, BracketDisplaySlot];
   scheduledTime?: string;
+  scheduledAt?: string;
+  scheduledTitle?: string;
   statusLabel?: string;
-  statusTone?: "live" | "completed" | "pending" | "cancelled";
+  statusTone?:
+    | "live"
+    | "completed"
+    | "pending"
+    | "scheduled"
+    | "ended"
+    | "cancelled";
   groupKey?: string;
   groupLabel?: string;
   groupTone?: number;
