@@ -779,6 +779,22 @@
       "requiredVerification": "Desktop/mobile direct load, reload/navigation; authorized denial where applicable"
     },
     {
+      "file": "src/app/api/admin/settings/chat/index/route.ts",
+      "kind": "read-route",
+      "authority": "denied",
+      "operations": ["getApiIdentity"],
+      "commands": "Denied in remote mode; connection management and preference cookies remain separate",
+      "metadata": "Inherited or static",
+      "services": [
+        "src/lib/public-read-models.ts / frontend-data.ts (getApiIdentity)"
+      ],
+      "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
+      "authorization": "Denied in remote mode",
+      "adapter": "proxy rejection",
+      "media": "Existing public assets",
+      "requiredVerification": "403 without database/provider access"
+    },
+    {
       "file": "src/app/api/admin/settings/route.ts",
       "kind": "read-route",
       "authority": "saved-read",

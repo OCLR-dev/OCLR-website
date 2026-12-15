@@ -494,6 +494,7 @@ const rows = files.map((file) => {
     file.includes("/schedule/requests/") ||
     file.includes("/matches/schedule-requests/") ||
     file.endsWith("/schedule-manager.tsx") ||
+    file === "src/app/api/admin/settings/chat/index/route.ts" ||
     file.includes("/admin/backups/") ||
     file.endsWith("/archive-json/route.ts") ||
     file.endsWith("/backup-manager.tsx") ||

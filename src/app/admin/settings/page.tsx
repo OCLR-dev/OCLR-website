@@ -1,3 +1,4 @@
+import { chatIndexStatus } from "@/lib/chat-index-runs";
 import { OsuImageSettings } from "@/components/osu-image-settings";
 import { imagePoliciesForAdmin } from "@/lib/osu-image-cache";
 import { SiteChatPromptForm } from "@/components/site-chat-prompt-form";
@@ -138,7 +139,12 @@ async function Issue271Page() {
             revision={settings.revision}
           />
 
-          {chatPrompt && <SiteChatPromptForm initial={chatPrompt} />}
+          {chatPrompt && (
+            <SiteChatPromptForm
+              initial={chatPrompt}
+              initialIndex={await chatIndexStatus(actor)}
+            />
+          )}
 
           {policies.length > 0 && (
             <section

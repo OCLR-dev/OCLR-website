@@ -1,10 +1,13 @@
 "use client";
 
 import { ReadOnlyFields } from "./staff-read-only";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import {
   chatPromptLimit,
+  syncChatIndexWrite,
+  chatIndexStatusSchema,
+  type ChatIndexStatus,
   maximumChatOutputTokens,
   updateChatPromptWrite,
 } from "@/lib/chat-prompt-contract";
@@ -14,7 +17,136 @@ type ChatPrompt = { prompt: string; maxOutputTokens: number; revision: number };
 
 const tokenPresets = [1024, 2048, 4096, 8192] as const;
 
-export function SiteChatPromptForm({ initial }: { initial: ChatPrompt }) {
+async function requestIndex(method: "GET" | "POST", signal?: AbortSignal) {
+  const response = await fetch(syncChatIndexWrite.path, {
+    method,
+    signal,
+    cache: "no-store",
+    ...(method === "POST" && {
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }),
+  });
+  if (!response.ok) throw new Error("Index request failed");
+  return chatIndexStatusSchema.parse(await response.json());
+}
+
+function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
+  const tr = useAppTranslations();
+  const [run, setRun] = useState(initial);
+  const [starting, setStarting] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const running = run?.status === "running";
+  const busy = starting || running;
+
+  useEffect(() => {
+    if (!running || unavailable) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const next = await requestIndex("GET", controller.signal);
+        if (!controller.signal.aborted) setRun(next);
+      } catch {
+        if (!controller.signal.aborted) setUnavailable(true);
+      }
+    }, 3000);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [run, running, unavailable]);
+
+  async function sync() {
+    if (starting || (running && !unavailable)) return;
+    setStarting(true);
+    try {
+      setRun(await requestIndex(unavailable ? "GET" : "POST"));
+      setUnavailable(false);
+    } catch {
+      setUnavailable(true);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  const timestamp = run?.finishedAt ?? run?.startedAt;
+  const failed = run?.status === "failed" || run?.status === "partial";
+  return (
+    <div className={styles.panelFooter}>
+      <div className={styles.feedbackSlot} role="status" aria-live="polite">
+        <strong className={styles.fieldLabel}>
+          {tr("Source")}
+          {" · OCLR / Wiki / osu!"}
+        </strong>
+        {unavailable ? (
+          <p className={styles.noticeError}>
+            {tr("This request could not be completed. Please try again.")}
+          </p>
+        ) : (
+          run && (
+            <>
+              <p className={failed ? styles.noticeError : styles.helpText}>
+                {running
+                  ? tr("In progress")
+                  : run.status === "failed"
+                    ? tr(
+                        "This request could not be completed. Please try again.",
+                      )
+                    : failed
+                      ? tr("Errors")
+                      : tr("Completed")}
+                {timestamp && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <time dateTime={timestamp}>
+                      {new Intl.DateTimeFormat(tr.locale, {
+                        dateStyle: "short",
+                        timeStyle: "long",
+                        timeZone: "Asia/Taipei",
+                      }).format(new Date(timestamp))}
+                    </time>
+                  </>
+                )}
+              </p>
+              {run.status !== "failed" && (
+                <p className={styles.helpText}>
+                  {tr("Updated")} {run.updated} · {tr("Errors")} {run.failed}
+                  {run.pending > 0 && (
+                    <>
+                      {" "}
+                      · {tr("Pending")} {run.pending}
+                    </>
+                  )}
+                </p>
+              )}
+            </>
+          )
+        )}
+      </div>
+      <button
+        type="button"
+        className="secondary"
+        onClick={sync}
+        disabled={starting || (running && !unavailable)}
+      >
+        {unavailable
+          ? tr("Retry")
+          : busy
+            ? tr("In progress")
+            : tr("Sync the latest website information")}
+      </button>
+    </div>
+  );
+}
+
+export function SiteChatPromptForm({
+  initial,
+  initialIndex = null,
+}: {
+  initial: ChatPrompt;
+  initialIndex?: ChatIndexStatus;
+}) {
   const tr = useAppTranslations();
   const [saved, setSaved] = useState(initial);
   const [prompt, setPrompt] = useState(initial.prompt);
@@ -109,6 +241,7 @@ export function SiteChatPromptForm({ initial }: { initial: ChatPrompt }) {
       </div>
 
       <ReadOnlyFields>
+        <ChatIndexSync initial={initialIndex} />
         <form onSubmit={save} aria-busy={busy}>
           <fieldset className={styles.bareFieldset} disabled={busy}>
             <legend className="sr-only">{tr("Liru chat settings")}</legend>

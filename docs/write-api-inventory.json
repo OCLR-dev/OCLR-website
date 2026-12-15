@@ -61,6 +61,20 @@
     }
   },
   {
+    "route": "/api/admin/settings/chat/index",
+    "source": "src/app/api/admin/settings/chat/index/route.ts",
+    "methods": {
+      "POST": {
+        "status": "documented",
+        "operationId": "syncChatIndex",
+        "access": "browser",
+        "consumers": [
+          "src/components/site-chat-prompt-form.tsx"
+        ]
+      }
+    }
+  },
+  {
     "route": "/api/admin/settings/chat",
     "source": "src/app/api/admin/settings/chat/route.ts",
     "methods": {

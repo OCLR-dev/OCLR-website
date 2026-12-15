@@ -1,4 +1,17 @@
 import {
+  GET as indexStatus,
+  POST as syncIndex,
+} from "../../src/app/api/admin/settings/chat/index/route";
+import { refreshChatIndex } from "../../src/lib/chat-index-worker";
+import { withReadChannel } from "../../src/lib/read-channel";
+import { after } from "next/server";
+import { chatIndexStatusSchema } from "../../src/lib/chat-prompt-contract";
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+import {
   afterAll,
   beforeAll,
   beforeEach,
@@ -14,6 +27,9 @@ import {
   staffRoles,
   siteSettings,
   siteSettingEvents,
+  chatIndexRuns,
+  chatSourceVectors,
+  chatPublicPages,
 } from "../../src/db/schema";
 import {
   siteSettingsForAdmin,
@@ -71,17 +87,113 @@ describe.skipIf(!url)("global site appearance settings", () => {
   });
   beforeEach(async () => {
     await db().execute(
-      sql`TRUNCATE chat_prompt_settings, chat_prompt_events, site_settings, site_setting_events, edition_state, users CASCADE`,
+      sql`TRUNCATE chat_index_runs, chat_prompt_settings, chat_prompt_events, site_settings, site_setting_events, edition_state, users CASCADE`,
     );
     await seedEditions([edition]);
     await db().insert(users).values([admin, operator]);
   });
   afterAll(async () => {
     await db().execute(
-      sql`TRUNCATE chat_prompt_settings, chat_prompt_events, site_settings, site_setting_events`,
+      sql`TRUNCATE chat_index_runs, chat_prompt_settings, chat_prompt_events, site_settings, site_setting_events`,
     );
     await closeDb();
     vi.unstubAllEnvs();
+  });
+  const requestSync = (sender = origin, body = "{}") =>
+    syncIndex(
+      new Request(origin + "/api/admin/settings/chat/index", {
+        method: "POST",
+        headers: { origin: sender, "content-type": "application/json" },
+        body,
+      }),
+    );
+  it("allows only the local global admin to start and inspect index runs", async () => {
+    vi.mocked(requireUser).mockResolvedValue(operator);
+    await db().insert(staffRoles).values({
+      userId: operator.osuId,
+      role: "admin",
+      editionSlug: edition.slug,
+      grantedBy: admin.osuId,
+    });
+    expect((await requestSync()).status).toBe(403);
+    expect((await indexStatus()).status).toBe(403);
+    vi.mocked(requireUser).mockResolvedValue(admin);
+    expect((await requestSync("https://other.invalid")).status).toBe(403);
+    expect((await requestSync(origin, '{"private":true}')).status).toBe(400);
+    expect((await withReadChannel(() => requestSync())).status).toBe(403);
+    expect((await withReadChannel(indexStatus)).status).toBe(403);
+    expect(await db().select().from(chatIndexRuns)).toHaveLength(0);
+  });
+  it("runs in the background, coalesces manual and timed passes, and indexes only public data", async () => {
+    vi.mocked(requireUser).mockResolvedValue(admin);
+    vi.stubEnv("OCLR_CHAT_EMBEDDING_MODEL", "");
+    vi.stubEnv("OCLR_CHAT_VISION_MODEL", "");
+    await seedEditions([
+      edition,
+      { ...edition, slug: "test-private", published: false },
+    ]);
+    await db().delete(chatPublicPages);
+    vi.mocked(after).mockClear();
+    const start = await requestSync();
+    expect(start.status).toBe(202);
+    expect(start.headers.get("Cache-Control")).toBe("no-store");
+    expect(chatIndexStatusSchema.parse(await start.json())).toMatchObject({
+      status: "running",
+      finishedAt: null,
+    });
+    expect(await (await requestSync()).json()).toMatchObject({
+      status: "running",
+    });
+    expect(await refreshChatIndex()).toMatchObject({ status: "busy" });
+    expect(after).toHaveBeenCalledTimes(1);
+    const task = vi.mocked(after).mock.calls[0][0];
+    if (typeof task !== "function") throw new Error("Missing background task");
+    await task();
+    const response = await indexStatus();
+    expect(response.status).toBe(200);
+    const result = chatIndexStatusSchema.parse(await response.json());
+    expect(result).toMatchObject({
+      status: "complete",
+      failed: 0,
+      finishedAt: expect.any(String),
+    });
+    const pages = await db().$count(chatPublicPages);
+    expect(pages).toBeGreaterThan(0);
+    expect(result!.updated).toBe(
+      pages + (await db().$count(chatSourceVectors)),
+    );
+    expect(
+      await db().$count(
+        chatSourceVectors,
+        eq(chatSourceVectors.editionSlug, "test-private"),
+      ),
+    ).toBe(0);
+    expect(await db().select().from(chatIndexRuns)).toMatchObject([
+      { actorId: admin.osuId, status: "complete" },
+    ]);
+    expect(await refreshChatIndex()).toMatchObject({
+      status: "complete",
+      updated: 0,
+    });
+    expect(await (await indexStatus()).json()).toMatchObject({
+      status: "complete",
+      updated: 0,
+    });
+  });
+  it("recovers an interrupted run, releases the lock on scheduling failure and permits retries", async () => {
+    vi.mocked(requireUser).mockResolvedValue(admin);
+    await db().insert(chatIndexRuns).values({ lockPid: -1 });
+    expect(await (await indexStatus()).json()).toMatchObject({
+      status: "failed",
+    });
+    vi.mocked(after).mockImplementationOnce(() => {
+      throw new Error("Cannot schedule");
+    });
+    expect((await requestSync()).status).toBe(500);
+    expect(await (await indexStatus()).json()).toMatchObject({
+      status: "failed",
+    });
+    expect((await refreshChatIndex()).status).toBe("complete");
   });
   it.each([false, true])(
     "ignores the retired Dominance setting (%s) while preserving its audit history",

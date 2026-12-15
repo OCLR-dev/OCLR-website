@@ -182,8 +182,16 @@ export async function refreshPageIndex() {
     failed: 0,
     pending: 0,
   };
+  // Count a page once even when content and its embedding change together.
+  const updated = new Set<string>();
   const wiki = localWiki();
-  for (const source of wiki) await savePage(source, new Date(), false);
+  const saved = await db().select(fields).from(pages).where(local);
+  for (const source of wiki) {
+    await savePage(source, new Date(), false);
+    const old = saved.find((s) => s.url === source.url);
+    if (old?.title !== source.title || old.text !== source.text)
+      updated.add(source.url);
+  }
   stats.removed =
     (
       await db()
@@ -193,25 +201,25 @@ export async function refreshPageIndex() {
         )
     ).rowCount ?? 0;
   const due = await db()
-    .select({ url: pages.url })
+    .select(fields)
     .from(pages)
     .where(
       sql`not ${local} and ${pages.checkedAt} <= now() - interval '20 hours' and (${pages.retryAt} is null or ${pages.retryAt} <= now())`,
     )
     .orderBy(pages.checkedAt)
     .limit(12);
-  for (const { url } of due) {
+  for (const { url, title, text } of due) {
     try {
-      if (
-        await readPage(
-          url,
-          AbortSignal.timeout(7000),
-          chatConfiguration()?.proxyURL,
-          true,
-        )
-      )
+      const source = await readPage(
+        url,
+        AbortSignal.timeout(7000),
+        chatConfiguration()?.proxyURL,
+        true,
+      );
+      if (source) {
         stats.refreshed++;
-      else stats.removed++;
+        if (source.title !== title || source.text !== text) updated.add(url);
+      } else stats.removed++;
     } catch {
       stats.failed++;
       await db()
@@ -220,7 +228,7 @@ export async function refreshPageIndex() {
         .where(eq(pages.url, url));
     }
   }
-  if (!provider) return stats;
+  if (!provider) return { ...stats, updated: updated.size };
   const pending = and(
     fresh,
     sql`(${pages.model} is distinct from ${provider.key} or ${pages.embedding} is null)`,
@@ -242,7 +250,7 @@ export async function refreshPageIndex() {
         throw new Error("Incompatible embedding dimensions");
       for (const [j, s] of batch.entries()) {
         // A page may have changed while the provider was computing the batch.
-        stats.embedded +=
+        const written =
           (
             await db()
               .update(pages)
@@ -259,6 +267,8 @@ export async function refreshPageIndex() {
                 ),
               )
           ).rowCount ?? 0;
+        stats.embedded += written;
+        if (written) updated.add(s.url);
       }
     } catch {
       stats.failed += batch.length;
@@ -271,5 +281,5 @@ export async function refreshPageIndex() {
     }
   }
   stats.pending = await db().$count(pages, pending);
-  return stats;
+  return { ...stats, updated: updated.size };
 }
