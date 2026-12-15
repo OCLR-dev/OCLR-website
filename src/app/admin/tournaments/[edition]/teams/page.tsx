@@ -46,25 +46,33 @@ async function Issue271Page({
         tone: index % 8,
       })),
     );
+    const assignedIds = new Set(groups.flatMap((group) => group.teamIds));
+    const publishedCount = data.teams.filter(
+      (team) => team.identityPublished,
+    ).length;
+    const unassignedCount = data.teams.filter(
+      (team) => !assignedIds.has(team.id),
+    ).length;
     return (
       <>
-        <PageHeading
-          eyebrow={tr("PARTICIPANTS")}
-          title={tr("Team management")}
-        />
-        {data.locked && (
-          <p className="notice small" role="status">
-            {tr(
-              "Roster capacity is locked for the draft. Team name and avatar can still be corrected.",
-            )}{" "}
-            <Link
-              className="text-link"
-              href={`/admin/tournaments/${edition}/draft`}
-            >
-              {tr("Open live draft")}
-            </Link>
-          </p>
-        )}
+        <div className={styles.pageTop}>
+          <PageHeading
+            eyebrow={tr("PARTICIPANTS")}
+            title={tr("Team management")}
+          />
+          {data.locked && (
+            <p className={styles.lockBanner} role="status">
+              <span>
+                {tr(
+                  "Roster capacity is locked for the draft. Team name and avatar can still be corrected.",
+                )}
+              </span>
+              <Link href={`/admin/tournaments/${edition}/draft`}>
+                {tr("Open live draft")}
+              </Link>
+            </p>
+          )}
+        </div>
         {!data.locked && !data.teams.length && !setup.hasCaptains && (
           <section
             className="panel form-stack"
@@ -95,6 +103,12 @@ async function Issue271Page({
           </section>
         )}
         <TeamManagementWorkspace
+          summary={{
+            total: data.teams.length,
+            published: publishedCount,
+            unassigned: unassignedCount,
+            hasGroups: groups.length > 0,
+          }}
           directory={
             <TeamDirectory
               data={data}

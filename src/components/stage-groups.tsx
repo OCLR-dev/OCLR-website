@@ -324,70 +324,74 @@ export function StageGroups({
         hidden={view === "schedule"}
         className="form-stack team-group-manager group-assignment"
       >
-        <PublicationSwitch
-          label={tr("Publish approved group assignments")}
-          checked={published}
-          onChange={setPublished}
-        />
-        <p id={`${id}-help`} className="small muted">
+        <div className={styles.groupsCommandBar}>
+          <div className={styles.groupsCommandLeft}>
+            <div className={styles.assignmentSummary}>
+              <span>
+                {tr("Assigned teams")}{" "}
+                <strong>
+                  {data.teams.length - unassigned.length} / {data.teams.length}
+                </strong>
+              </span>
+              <progress
+                max={data.teams.length || 1}
+                value={data.teams.length - unassigned.length}
+                aria-label={tr("Assigned teams")}
+              />
+            </div>
+            <label className={`field ${styles.countInline}`}>
+              <span>{tr("Group count")}</span>
+              <select
+                aria-label={tr("Group count")}
+                value={count}
+                onChange={(event) => {
+                  setCount(event.target.value);
+                  setPendingCount(null);
+                }}
+              >
+                <option value="">{tr("Choose group count")}</option>
+                <option value="0">{tr("No groups")}</option>
+                {Array.from({ length: maxStageGroups }, (_, index) => (
+                  <option key={index + 1} value={index + 1}>
+                    {index + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className={`secondary ${styles.compactBtn}`}
+              disabled={count === "" || !unappliedCount}
+              onClick={generate}
+            >
+              {groups.length ? tr("Apply group count") : tr("Generate groups")}
+            </button>
+            <button
+              type="button"
+              className={`secondary ${styles.compactBtn}`}
+              aria-haspopup={hasAssignments ? "dialog" : undefined}
+              disabled={!canRandomize}
+              onClick={() => {
+                if (hasAssignments) randomizeDialog.current?.showModal();
+                else randomize();
+              }}
+            >
+              {tr("Randomize groups")}
+            </button>
+          </div>
+          <div className={styles.groupsCommandRight}>
+            <PublicationSwitch
+              label={tr("Publish approved group assignments")}
+              checked={published}
+              onChange={setPublished}
+            />
+          </div>
+        </div>
+        <p id={`${id}-help`} className="small muted" style={{ margin: 0 }}>
           {tr(
             "Apply the group count, then use random assignment or move teams by dragging them or using a group’s team selector.",
           )}
         </p>
-        <div className={styles.assignmentSummary}>
-          <span>
-            {tr("Assigned teams")}{" "}
-            <strong>
-              {data.teams.length - unassigned.length} / {data.teams.length}
-            </strong>
-          </span>
-          <progress
-            max={data.teams.length || 1}
-            value={data.teams.length - unassigned.length}
-            aria-label={tr("Assigned teams")}
-          />
-        </div>
-        <div className="group-count-controls">
-          <label className="field">
-            <span>{tr("Group count")}</span>
-            <select
-              aria-label={tr("Group count")}
-              value={count}
-              onChange={(event) => {
-                setCount(event.target.value);
-                setPendingCount(null);
-              }}
-            >
-              <option value="">{tr("Choose group count")}</option>
-              <option value="0">{tr("No groups")}</option>
-              {Array.from({ length: maxStageGroups }, (_, index) => (
-                <option key={index + 1} value={index + 1}>
-                  {index + 1}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="secondary"
-            disabled={count === "" || !unappliedCount}
-            onClick={generate}
-          >
-            {groups.length ? tr("Apply group count") : tr("Generate groups")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            aria-haspopup={hasAssignments ? "dialog" : undefined}
-            disabled={!canRandomize}
-            onClick={() => {
-              if (hasAssignments) randomizeDialog.current?.showModal();
-              else randomize();
-            }}
-          >
-            {tr("Randomize groups")}
-          </button>
-        </div>
         <dialog
           ref={randomizeDialog}
           className={dialogStyles.dialog}
@@ -485,7 +489,11 @@ export function StageGroups({
           </p>
         )}
         <section
-          className="group-unassigned"
+          className={
+            unassigned.length
+              ? "group-unassigned"
+              : `group-unassigned ${styles.unassignedCompact}`
+          }
           aria-label={tr("Unassigned teams")}
           {...targetProps("unassigned")}
         >
@@ -503,7 +511,7 @@ export function StageGroups({
           {selected && groups.some((g) => g.teamIds.includes(selected)) && (
             <button
               type="button"
-              className="secondary"
+              className={`secondary ${styles.compactBtn}`}
               onClick={() => move(selected, "unassigned")}
             >
               {tr("Move selected team here")}
@@ -537,32 +545,28 @@ export function StageGroups({
               {...targetProps(index)}
             >
               <div className="group-card-heading">
-                <h3>
-                  {tr("Group {name}", {
-                    name: group.name || groupLetter(index),
-                  })}
-                </h3>
+                <label className={`field ${styles.groupNameInline}`}>
+                  <span className="sr-only">
+                    {tr("Group name ")}
+                    {index + 1}
+                  </span>
+                  <input
+                    className={styles.groupNameInput}
+                    value={group.name}
+                    maxLength={80}
+                    required
+                    aria-invalid={!group.name.trim()}
+                    onChange={(event) =>
+                      setGroups((old) =>
+                        old.map((g, i) =>
+                          i === index ? { ...g, name: event.target.value } : g,
+                        ),
+                      )
+                    }
+                  />
+                </label>
                 <span className="badge">{group.teamIds.length}</span>
               </div>
-              <label className="field">
-                <span>
-                  {tr("Group name ")}
-                  {index + 1}
-                </span>
-                <input
-                  value={group.name}
-                  maxLength={80}
-                  required
-                  aria-invalid={!group.name.trim()}
-                  onChange={(event) =>
-                    setGroups((old) =>
-                      old.map((g, i) =>
-                        i === index ? { ...g, name: event.target.value } : g,
-                      ),
-                    )
-                  }
-                />
-              </label>
               {!group.name.trim() && (
                 <p className="small error-text">
                   {tr("Group name is required.")}
@@ -630,13 +634,14 @@ export function StageGroups({
         <p className="small muted group-assignment-status" role="status">
           {notice}
         </p>
-        <div className="group-save-controls">
+        <div className={`group-save-controls ${styles.saveDock}`}>
           <span className="small muted">
             {changed || unappliedCount
               ? tr("Unsaved changes")
               : tr("Saved assignments")}
           </span>
           <ConfirmMutation
+            className={styles.primaryBtn}
             loadingFeedback="button"
             disabled={!changed || invalid || unappliedCount}
             label={tr("Save group assignments")}
