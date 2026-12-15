@@ -41,7 +41,6 @@ export async function chatIndexStatus(actor: User): Promise<ChatIndexStatus> {
 
 export async function reserveChatIndex(actor?: User) {
   assertUserWriteChannel();
-  if (actor) await assertCapability(actor, "configure_tournament");
   const connection = await getPool().connect();
   // A checked-out pg client can disconnect between batches. Stop before
   // starting more work once its advisory lock is gone.

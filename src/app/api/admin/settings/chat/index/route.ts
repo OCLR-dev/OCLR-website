@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { assertCapability, assertUserWriteChannel } from "@/lib/auth/staff";
 import { requireUser } from "@/lib/auth/user";
 import { syncChatIndexWrite } from "@/lib/chat-prompt-contract";
 import { chatIndexStatus } from "@/lib/chat-index-runs";
@@ -21,7 +22,9 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     requireSameOrigin(request);
+    assertUserWriteChannel();
     const actor = await requireUser();
+    await assertCapability(actor, "configure_tournament");
     const body = await readJson(request, syncChatIndexWrite.maxBodyBytes);
     if (!syncChatIndexWrite.request.safeParse(body).success)
       throw new HttpError(400, "Invalid request.");
