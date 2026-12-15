@@ -816,7 +816,15 @@ export function EventStatistics({
       )}
 
       <div className={styles.commandCard}>
-        <div className={`event-tabs ${styles.tabsRow} ${styles.tabsRowOnly}`}>
+        <div
+          className={`event-tabs ${styles.tabsRow}${
+            showBanPick ||
+            showScores ||
+            (!roundCards.length && !teamCards.length)
+              ? ` ${styles.tabsRowOnly}`
+              : ""
+          }`}
+        >
           {tabOrder.map((index) => {
             const { id, label } = views[index];
             return (
@@ -831,32 +839,36 @@ export function EventStatistics({
             );
           })}
         </div>
-      </div>
 
-      {!showBanPick && !showScores && (
-        <div className={styles.filterStrips}>
-          <StatisticsFilterStrip
-            label={tr("Rounds")}
-            allLabel={tr("All rounds")}
-            options={roundCards}
-            value={round}
-            onChange={(next) => {
-              if (roundFilter) roundFilter.set(next);
-              else setRound(next);
-            }}
-          />
-          <StatisticsFilterStrip
-            label={tr("Team")}
-            allLabel={tr("All teams")}
-            options={teamCards}
-            value={team}
-            onChange={(next) => {
-              if (teamFilter) teamFilter.set(next);
-              else setTeam(next);
-            }}
-          />
-        </div>
-      )}
+        {!showBanPick &&
+          !showScores &&
+          (roundCards.length > 0 || teamCards.length > 0) && (
+            <div className={styles.filterStrips}>
+              <StatisticsFilterStrip
+                label={tr("Rounds")}
+                allLabel={tr("All rounds")}
+                options={roundCards}
+                value={round}
+                onChange={(next) => {
+                  if (roundFilter) roundFilter.set(next);
+                  else setRound(next);
+                }}
+              />
+              <StatisticsFilterStrip
+                label={tr("Team")}
+                allLabel={tr("All teams")}
+                options={teamCards}
+                value={team}
+                showAvatars
+                expandable
+                onChange={(next) => {
+                  if (teamFilter) teamFilter.set(next);
+                  else setTeam(next);
+                }}
+              />
+            </div>
+          )}
+      </div>
 
       {showScores && (
         <>

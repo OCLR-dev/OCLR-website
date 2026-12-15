@@ -1,13 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
-import {
-  ArchivePoolStage,
-  useArchivePoolStageFrames,
-} from "./archive-pool-stage";
-import cards from "./player-participated-tournaments.module.css";
-import stripStyles from "./statistics-filter-strip.module.css";
+import Image from "next/image";
+import { useState } from "react";
+import { splitGraphemes } from "unicode-segmenter/grapheme";
 import { useAppTranslations } from "@/i18n/shared";
+import stripStyles from "./statistics-filter-strip.module.css";
 
 export type StatisticsFilterOption = {
   value: string;
@@ -19,10 +16,43 @@ export type StatisticsFilterOption = {
   primaryArtwork?: string;
 };
 
+function chipMonogram(label: string) {
+  const [first = ""] = splitGraphemes(label.trim());
+  return first.toLocaleUpperCase();
+}
+
+function FilterChipAvatar({
+  label,
+  sources,
+}: {
+  label: string;
+  sources: string[];
+}) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = sources.find((url) => url && !failed.includes(url));
+  return (
+    <span className={stripStyles.avatar} aria-hidden="true">
+      {src ? (
+        <Image
+          key={src}
+          src={src}
+          width={20}
+          height={20}
+          unoptimized
+          alt=""
+          className={stripStyles.avatarImg}
+          onError={() => setFailed((urls) => [...urls, src])}
+        />
+      ) : (
+        <span className={stripStyles.avatarFallback}>{chipMonogram(label)}</span>
+      )}
+    </span>
+  );
+}
+
 /**
- * Round and team filters share the artwork-card strip from the scores view.
- * The "all" control stays mounted on the left so it slides in when a value is
- * selected, matching the player profile's season strip.
+ * Compact single-row filter chip strip with optional team mini-avatars and an
+ * inline expand/collapse toggle when many options are present.
  */
 export function StatisticsFilterStrip({
   label,
@@ -30,68 +60,84 @@ export function StatisticsFilterStrip({
   options,
   value,
   onChange,
+  showAvatars = false,
+  expandable = false,
 }: {
   label: string;
   allLabel: string;
   options: StatisticsFilterOption[];
   value: string;
   onChange: (value: string) => void;
+  showAvatars?: boolean;
+  expandable?: boolean;
 }) {
   const tr = useAppTranslations();
-  const artwork = useMemo(
-    () =>
-      options.map((option) => ({
-        id: option.value,
-        artwork: option.primaryArtwork
-          ? [option.primaryArtwork, ...(option.artwork ?? [])]
-          : (option.artwork ?? []),
-        stickToFirst: Boolean(option.primaryArtwork),
-      })),
-    [options],
-  );
-  const frames = useArchivePoolStageFrames(artwork);
+  const [expanded, setExpanded] = useState(false);
+
   if (!options.length) return null;
   const filtered = Boolean(value);
+  const canExpand = expandable && options.length > 5;
+
   return (
-    <section aria-label={label}>
+    <section className={stripStyles.stripRow} aria-label={label}>
       <h2 className="sr-only">{label}</h2>
-      <ul
-        className={`${cards.row} ${stripStyles.row}`}
-        data-filtered={filtered || undefined}
-      >
-        <li
-          className={`${cards.allSlot} ${stripStyles.allSlot}`}
-          data-open={filtered || undefined}
-          aria-hidden={filtered ? undefined : true}
-          inert={!filtered}
+      <span className={stripStyles.stripLabel} aria-hidden="true">
+        {label}
+      </span>
+      <div className={stripStyles.stripBar}>
+        <ul
+          className={`${stripStyles.list}${expanded ? ` ${stripStyles.expanded}` : ""}`}
+          data-filtered={filtered || undefined}
+          data-expanded={expanded || undefined}
         >
-          <div className={`${cards.allContents} ${stripStyles.allContents}`}>
+          <li>
             <button
               type="button"
-              className={`button ${cards.showAll}`}
+              className={stripStyles.chip}
+              aria-pressed={!value}
               onClick={() => onChange("")}
-              tabIndex={filtered ? undefined : -1}
             >
-              {allLabel}
+              <span className={stripStyles.chipLabel}>{allLabel}</span>
             </button>
-            <span
-              aria-hidden="true"
-              className={`${cards.divider} ${stripStyles.divider}`}
-            />
-          </div>
-        </li>
-        {options.map((option) => (
-          <li key={option.value}>
-            <ArchivePoolStage
-              name={option.labelKey ? tr(option.labelKey) : option.label}
-              frame={frames.get(option.value)}
-              current={value === option.value}
-              labelClassName={stripStyles.label}
-              onSelect={() => onChange(option.value)}
-            />
           </li>
-        ))}
-      </ul>
+          {options.map((option) => {
+            const displayLabel = option.labelKey
+              ? tr(option.labelKey)
+              : option.label;
+            const current = value === option.value;
+            const sources = option.primaryArtwork
+              ? [option.primaryArtwork, ...(option.artwork ?? [])]
+              : (option.artwork ?? []);
+            return (
+              <li key={option.value}>
+                <button
+                  type="button"
+                  className={`${stripStyles.chip}${showAvatars ? ` ${stripStyles.chipWithAvatar}` : ""}${filtered && !current ? ` ${stripStyles.chipDimmed}` : ""}`}
+                  aria-pressed={current}
+                  onClick={() => onChange(current ? "" : option.value)}
+                >
+                  {showAvatars && (
+                    <FilterChipAvatar label={displayLabel} sources={sources} />
+                  )}
+                  <span className={stripStyles.chipLabel}>{displayLabel}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {canExpand && (
+          <button
+            type="button"
+            className={stripStyles.expandBtn}
+            aria-expanded={expanded}
+            onClick={() => setExpanded((open) => !open)}
+          >
+            {expanded
+              ? tr("Collapse")
+              : tr("Expand all ({count})", { count: options.length })}
+          </button>
+        )}
+      </div>
     </section>
   );
 }

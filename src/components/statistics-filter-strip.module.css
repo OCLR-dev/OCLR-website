@@ -1,36 +1,211 @@
-/* Statistics filters wrap cards onto new rows instead of hiding them in a
-   horizontal scroller, so every round and team stays reachable on narrow
-   screens. */
-ul.row {
+.stripRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem 0.7rem;
+  min-width: 0;
+}
+
+.stripLabel {
+  min-width: 2.75rem;
+  font-size: 0.73rem;
+  font-weight: 700;
+  line-height: 28px;
+  color: var(--site-muted);
+  white-space: nowrap;
+}
+
+.stripBar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.list {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.36rem;
+  margin: 0;
+  padding: 0.08rem 1.5rem 0.14rem 0.06rem;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - 1.5rem),
+    transparent
+  );
+}
+
+.list.expanded {
   flex-wrap: wrap;
   overflow-x: visible;
-  overflow-y: visible;
-  scroll-snap-type: none;
-  overscroll-behavior-x: auto;
+  padding-inline-end: 0.06rem;
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 
-/* Match the normal card gap. The player season strip reserves an extra gap and
-   divider; the statistics strips do not need that wider slot. */
-.allSlot.allSlot[data-open] {
-  inline-size: 170px;
-  margin-inline-end: 0;
+.list > li {
+  display: flex;
+  flex: none;
+  margin: 0;
 }
 
-.allContents.allContents {
-  inline-size: 170px;
-  gap: 0;
+.chip,
+:global(.themed-site) .stripRow button.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: 0.76rem;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease;
 }
 
-.divider.divider {
-  display: none;
+.chipWithAvatar,
+:global(.themed-site) .stripRow button.chipWithAvatar {
+  padding-inline-start: 0.25rem;
+  padding-inline-end: 0.65rem;
 }
 
-span.label {
-  display: -webkit-box;
+.chip:hover:not([aria-pressed="true"]),
+:global(.themed-site) .stripRow button.chip:hover:not([aria-pressed="true"]) {
+  border-color: var(--site-control-border, var(--site-accent));
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  opacity: 1;
+  box-shadow: none;
+  transform: none;
+}
+
+.chip[aria-pressed="true"],
+:global(.themed-site) .stripRow button.chip[aria-pressed="true"] {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-weight: 750;
+  opacity: 1;
+  box-shadow: none;
+  transform: none;
+}
+
+.chip:focus-visible,
+:global(.themed-site) .stripRow button.chip:focus-visible,
+.expandBtn:focus-visible,
+:global(.themed-site) .stripRow button.expandBtn:focus-visible {
+  outline: 2.5px solid var(--site-focus, var(--site-accent));
+  outline-offset: 2px;
+}
+
+.chipDimmed {
+  opacity: 0.62;
+}
+
+.chipLabel {
   overflow: hidden;
   text-overflow: ellipsis;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  max-width: 14rem;
+}
+
+.avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  overflow: hidden;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  border: 1px solid color-mix(in srgb, var(--site-border) 80%, transparent);
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatarFallback {
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.expandBtn,
+:global(.themed-site) .stripRow button.expandBtn {
+  flex: none;
+  height: 28px;
+  min-height: 28px;
+  margin-top: 0.08rem;
+  padding: 0 0.62rem;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--site-control-border, var(--site-border));
+  background: transparent;
+  color: var(--site-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.expandBtn:hover,
+:global(.themed-site) .stripRow button.expandBtn:hover {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  box-shadow: none;
+  transform: none;
+}
+
+@media (max-width: 640px) {
+  .stripRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.28rem;
+  }
+
+  .stripLabel {
+    line-height: 1.25;
+  }
+
+  .chipLabel {
+    max-width: 10.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip,
+  .expandBtn {
+    transition: none;
+  }
 }
