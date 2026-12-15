@@ -2,8 +2,8 @@ import type { PlayoffFormat, Slot } from "./playoff-format";
 const win = (match: string): Slot => ({ match, outcome: "winner" });
 const loss = (match: string): Slot => ({ match, outcome: "loser" });
 
-// Seed numbers are local to the draw. The actual entrants still come from
-// the organizer's two group pairings and published ranks, never global rating.
+// Number each rank in draw order (A, C, B, D by default). Each half of LR1
+// takes one match from each pair, reversing the groups for L3 and L4.
 export const s11Playoffs: PlayoffFormat = {
   pools: ["Semi-finals", "Finals", "Grand Finals"],
   summary: (tr) =>
@@ -11,7 +11,7 @@ export const s11Playoffs: PlayoffFormat = {
       "Four group winners start in the upper bracket. The eight runners-up and third-place teams start in the lower bracket. An upper loss sends a team to the lower bracket. A lower loss eliminates it. The winner of the single Grand Final is champion.",
     ),
   groups: 4,
-  seedGroupOrder: [0, 2, 3, 1],
+  defaultPairing: "ACBD",
   final: "GF",
   schedules: [
     [
@@ -45,7 +45,7 @@ export const s11Playoffs: PlayoffFormat = {
       round: "LR1",
       pool: 0,
       home: 5,
-      away: 12,
+      away: 10,
       elimination: [9, 12],
     },
     {
@@ -53,8 +53,8 @@ export const s11Playoffs: PlayoffFormat = {
       lane: "lower",
       round: "LR1",
       pool: 0,
-      home: 8,
-      away: 9,
+      home: 7,
+      away: 12,
       elimination: [9, 12],
     },
     {
@@ -63,7 +63,7 @@ export const s11Playoffs: PlayoffFormat = {
       round: "LR1",
       pool: 0,
       home: 6,
-      away: 11,
+      away: 9,
       elimination: [9, 12],
     },
     {
@@ -71,8 +71,8 @@ export const s11Playoffs: PlayoffFormat = {
       lane: "lower",
       round: "LR1",
       pool: 0,
-      home: 7,
-      away: 10,
+      home: 8,
+      away: 11,
       elimination: [9, 12],
     },
     {
@@ -81,15 +81,15 @@ export const s11Playoffs: PlayoffFormat = {
       round: "WR1",
       pool: 0,
       home: 1,
-      away: 4,
+      away: 2,
     },
     {
       label: "W2",
       lane: "upper",
       round: "WR1",
       pool: 0,
-      home: 2,
-      away: 3,
+      home: 3,
+      away: 4,
     },
     {
       label: "L5",

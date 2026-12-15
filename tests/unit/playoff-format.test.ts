@@ -1,20 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { playoffFormat, playoffMatches } from "../../src/lib/playoff-format";
+import { fourGroupPairings } from "../../src/lib/knockout-model";
 import { playoffCalendar } from "../../src/lib/playoff-calendar";
 import { zonedInstants } from "../../src/lib/edition-time";
 import { validatePlayoffTime } from "../../src/lib/playoff-operations";
 
 describe("S11 playoff draw", () => {
   const format = playoffFormat("s11")!;
-  const [a, b, c, d] = ["A", "B", "C", "D"].map((name) => ({
+  const groups = ["A", "B", "C", "D"].map((name) => ({
     key: name,
     name,
   }));
-  const matches = playoffMatches(format, "group-stage", [
-    [a, b],
-    [c, d],
-  ]);
-  it("preserves the group draw, all twelve starting seeds and every advancement", () => {
+  const matches = playoffMatches(
+    format,
+    "group-stage",
+    fourGroupPairings[format.defaultPairing].map(
+      ([a, b]) => [groups[a], groups[b]] as const,
+    ),
+  );
+  it("splits the ACBD draw across both lower halves and preserves every advancement", () => {
     const slot = (s: (typeof matches)[number]["home"]) =>
       "match" in s
         ? (s.outcome === "winner" ? "+" : "-") + s.match
@@ -25,13 +29,13 @@ describe("S11 playoff draw", () => {
         matches.map((m) => [m.label, [slot(m.home), slot(m.away)]]),
       ),
     ).toEqual({
-      W1: ["A1", "B1"],
-      W2: ["C1", "D1"],
+      W1: ["A1", "C1"],
+      W2: ["B1", "D1"],
       W3: ["+W1", "+W2"],
-      L1: ["A2", "B3"],
-      L2: ["B2", "A3"],
-      L3: ["C2", "D3"],
-      L4: ["D2", "C3"],
+      L1: ["A2", "C3"],
+      L2: ["B2", "D3"],
+      L3: ["C2", "A3"],
+      L4: ["D2", "B3"],
       L5: ["+L1", "+L2"],
       L6: ["+L3", "+L4"],
       L7: ["+L5", "-W1"],

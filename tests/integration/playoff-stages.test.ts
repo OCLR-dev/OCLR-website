@@ -198,6 +198,23 @@ describe.skipIf(!url)("configured playoffs", () => {
       };
       const made = await fixtureCommand(admin, slug, create);
       expect(made.fixtures).toHaveLength(14);
+      // An explicit AB/CD draw overrides the default, still splitting the
+      // two directions of each pairing between the lower halves.
+      for (const [label, home, away] of [
+        ["L2", "c", "d"],
+        ["L3", "b", "a"],
+      ]) {
+        const seeds = {
+          home: { groupKey: home, rank: 2 },
+          away: { groupKey: away, rank: 3 },
+        };
+        expect(plan.matches.find((m) => m.label === label)).toMatchObject(
+          seeds,
+        );
+        expect(
+          made.fixtures.find((f) => f.label === label)?.groupSeeds,
+        ).toMatchObject(seeds);
+      }
       expect(
         made.fixtures.every(
           (f) => !f.publishedAt && !!f.scheduledAt === (side === "home"),

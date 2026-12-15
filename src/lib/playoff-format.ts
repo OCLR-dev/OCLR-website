@@ -1,6 +1,10 @@
 import type { AppTranslator } from "@/i18n/translate";
 import { s11Playoffs } from "./s11-playoffs";
-import type { GroupSeed, KnockoutMatch } from "./knockout-model";
+import type {
+  fourGroupPairings,
+  GroupSeed,
+  KnockoutMatch,
+} from "./knockout-model";
 
 export type Slot = number | { match: string; outcome: "winner" | "loser" };
 type PlayoffGame = {
@@ -25,7 +29,7 @@ export type PlayoffFormat = {
   schedules: readonly (readonly PlayoffWeekend[])[];
   final: string;
   groups: number;
-  seedGroupOrder: readonly number[];
+  defaultPairing: keyof typeof fourGroupPairings;
 };
 const formats = new Map([["s11", s11Playoffs]]);
 export function playoffFormat(slug: string): PlayoffFormat | undefined {
@@ -47,8 +51,7 @@ export function playoffMatches(
     { key: string; name: string },
   ])[],
 ): KnockoutMatch[] {
-  const draw = pairs.flat();
-  const ordered = format.seedGroupOrder.map((index) => draw[index]);
+  const ordered = pairs.flat();
   const seeds = ([1, 2, 3] as const).flatMap((rank) =>
     ordered.map(({ key, name }): GroupSeed => ({
       stageId,
