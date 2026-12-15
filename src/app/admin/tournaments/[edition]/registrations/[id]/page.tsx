@@ -4,7 +4,6 @@ import { EligibilitySummary } from "@/components/eligibility-summary";
 import { RegistrationRemoval } from "@/components/registration-removal";
 import { ReviewForm } from "@/components/review-form";
 import detailStyles from "@/components/registration-detail.module.css";
-import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
 import { applicationAnswers } from "@/lib/application-answers";
 import { authorizedPage } from "@/lib/auth/page";
@@ -60,11 +59,11 @@ async function Issue271Page({
               <Avatar osuId={r.userId} username={username} />
             </div>
             <div className={detailStyles.applicantHeadingWrap}>
+              <p className={detailStyles.eyebrow}>
+                {edition?.name ?? r.editionSlug}
+              </p>
               <div className={detailStyles.applicantTitleRow}>
-                <PageHeading
-                  eyebrow={edition?.name ?? r.editionSlug}
-                  title={username}
-                />
+                <h1 className={detailStyles.applicantName}>{username}</h1>
                 <span className={`badge status-${r.status}`}>
                   {tr(r.status)}
                 </span>
