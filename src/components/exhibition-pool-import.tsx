@@ -4,6 +4,7 @@ import type { HistoricalPoolChoice } from "@/lib/exhibition-pools";
 import { useAppTranslations } from "@/i18n/shared";
 import { ConfirmMutation } from "./confirm-mutation";
 import { Spinner } from "./spinner";
+import styles from "./exhibition-pool-import.module.css";
 
 export function ExhibitionPoolImport({
   slug,
@@ -79,12 +80,12 @@ export function ExhibitionPoolImport({
         }
         setOpen(nextOpen);
       }}
-      className="mappool-setup"
+      className={styles.drawer}
     >
       <summary>{tr("Choose from historical mappools")}</summary>
       {open && (
-        <div className="form-stack spaced">
-          <p className="muted small">
+        <div className={styles.body}>
+          <p className={styles.hint}>
             {tr(
               "Choose up to 50 maps. Maps are appended in their original categories using current verified metadata; historical pools stay unchanged.",
             )}
@@ -94,7 +95,7 @@ export function ExhibitionPoolImport({
               <p className="error-text">{tr(error)}</p>
               <button
                 type="button"
-                className="secondary"
+                className={`secondary ${styles.compactBtn}`}
                 onClick={() => {
                   setError("");
                   setAttempt(attempt + 1);
@@ -108,13 +109,15 @@ export function ExhibitionPoolImport({
               <Spinner compact /> {tr("Loading historical mappools…")}
             </p>
           ) : !source ? (
-            <p>{tr("No published historical mappools available.")}</p>
+            <p className={styles.hint}>
+              {tr("No published historical mappools available.")}
+            </p>
           ) : (
             <>
-              <div className="actions">
+              <div className={styles.toolbar}>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.compactBtn}`}
                   onClick={() => {
                     setSources(null);
                     setAttempt(attempt + 1);
@@ -167,10 +170,10 @@ export function ExhibitionPoolImport({
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </label>
-              <div className="actions">
+              <div className={styles.toolbar}>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.compactBtn}`}
                   disabled={!maps.length}
                   onClick={() => {
                     const merged = [
@@ -188,7 +191,7 @@ export function ExhibitionPoolImport({
                 </button>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.compactBtn}`}
                   disabled={!selected.length}
                   onClick={() => {
                     setSelectionError("");
@@ -197,15 +200,18 @@ export function ExhibitionPoolImport({
                 >
                   {tr("Clear selection")}
                 </button>
-                <span role="status" className="muted small">
+                <span role="status" className={styles.count}>
                   {tr("{count} maps selected", { count: selected.length })}
                 </span>
               </div>
-              {selectionError && <p role="alert">{selectionError}</p>}
+              {selectionError && (
+                <p role="alert" className="error-text small">
+                  {selectionError}
+                </p>
+              )}
               <fieldset
-                className="form-stack"
+                className={styles.mapList}
                 aria-labelledby={`${id}-maps`}
-                style={{ maxHeight: "24rem", overflowY: "auto", minWidth: 0 }}
               >
                 <legend id={`${id}-maps`}>
                   {source.editionName} · {source.poolName}
@@ -235,11 +241,12 @@ export function ExhibitionPoolImport({
                   </label>
                 ))}
                 {!maps.length && (
-                  <p className="muted">{tr("No matching maps.")}</p>
+                  <p className="muted small">{tr("No matching maps.")}</p>
                 )}
               </fieldset>
-              <div className="actions">
+              <div className={styles.footer}>
                 <ConfirmMutation
+                  className={styles.primaryBtn}
                   label={tr("Add selected maps")}
                   title={tr("Add selected maps")}
                   requireConfirmation={false}

@@ -237,43 +237,55 @@ export function BackupManager() {
         </div>
       )}
       {selected && (
-        <section className={`spaced ${styles.restore}`}>
-          <h2>{tr("Confirm full database restore")}</h2>
-          <p>
-            {selected.manifest?.source} · {selected.manifest?.createdAt}
-          </p>
-          <p className="small">{selected.target}</p>
-          <p className="small">{selected.manifest?.release}</p>
-          <p className="small" style={{ overflowWrap: "anywhere" }}>
-            {selected.manifest?.schema}
-          </p>
-          <p>
+        <section className={styles.restore}>
+          <div className={styles.restoreHeader}>
+            <h2>{tr("Confirm full database restore")}</h2>
+          </div>
+          <div className={styles.restoreMeta}>
+            <p>
+              {selected.manifest?.source} · {selected.manifest?.createdAt}
+            </p>
+            {selected.target && <p className="small">{selected.target}</p>}
+            {selected.manifest?.release && (
+              <p className="small">{selected.manifest.release}</p>
+            )}
+            {selected.manifest?.schema && (
+              <p className="small" style={{ overflowWrap: "anywhere" }}>
+                {selected.manifest.schema}
+              </p>
+            )}
+          </div>
+          <p className={styles.restorePrompt}>
             {tr(
               "The service will stop during restore. Type REPLACE to confirm replacement of the current database.",
             )}
           </p>
           <input
             aria-label="REPLACE"
+            className={styles.restoreInput}
+            placeholder="REPLACE"
             value={confirmation}
             onChange={(e) => setConfirmation(e.target.value)}
             autoComplete="off"
           />
-          <div className="actions">
+          <div className={styles.restoreActions}>
             <button
-              className="button"
-              disabled={busy || !ready || confirmation !== "REPLACE"}
-              onClick={() => void submit("restore", undefined, selected.id)}
-            >
-              {tr("Confirm restore")}
-            </button>
-            <button
-              className="button secondary"
+              type="button"
+              className={`button secondary ${styles.cancelBtn}`}
               onClick={() => {
                 setConfirmation("");
                 setSelected(null);
               }}
             >
               {tr("Cancel")}
+            </button>
+            <button
+              type="button"
+              className={`button ${styles.dangerBtn}`}
+              disabled={busy || !ready || confirmation !== "REPLACE"}
+              onClick={() => void submit("restore", undefined, selected.id)}
+            >
+              {tr("Confirm restore")}
             </button>
           </div>
         </section>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { httpsLinkUrl } from "@/lib/https-link";
 import { ConfirmMutation } from "./confirm-mutation";
+import styles from "./recording-settings.module.css";
 
 type SettingsProps = {
   label: string;
@@ -45,8 +46,8 @@ export function PublicLinkSettings({
     <ConfirmMutation
       className={
         savedUrl
-          ? "secondary mappool-resource-btn is-configured"
-          : "secondary mappool-resource-btn"
+          ? `secondary mappool-resource-btn is-configured ${styles.trigger} ${styles.configured}`
+          : `secondary mappool-resource-btn ${styles.trigger}`
       }
       label={label}
       title={label}

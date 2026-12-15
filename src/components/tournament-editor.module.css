@@ -255,7 +255,38 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.32rem;
+}
+
+:global(.themed-site) .iconActionBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0;
+  border-radius: 0.48rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .iconActionBtn:hover:not(:disabled) {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+
+:global(.themed-site) .iconActionBtnDanger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--site-danger, #b91c1c) 12%, var(--site-surface));
+  border-color: color-mix(in srgb, var(--site-danger, #b91c1c) 50%, var(--site-border));
+  color: var(--site-danger, #b91c1c);
 }
 
 .visuallyHiddenLegend {

@@ -1,7 +1,5 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { ReadOnlyFields, MutationButton } from "./staff-read-only";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
@@ -205,13 +203,11 @@ export function TeamEditor({
                     />
                   </label>
                 </div>
-                <InfoNote>
-                  <p className="small muted">
-                    {tr(
-                      "JPEG, PNG, GIF or WebP up to 5 MB. GIF and WebP animations are preserved.",
-                    )}
-                  </p>
-                </InfoNote>
+                <p className="small muted">
+                  {tr(
+                    "JPEG, PNG, GIF or WebP up to 5 MB. GIF and WebP animations are preserved.",
+                  )}
+                </p>
               </div>
             </ReadOnlyFields>
             {error && (

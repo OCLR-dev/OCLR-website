@@ -260,6 +260,7 @@ export function DraftOrderEditor({
             }}
           />
           <ConfirmMutation
+            className="primary"
             loadingFeedback="button"
             requireConfirmation={false}
             label={

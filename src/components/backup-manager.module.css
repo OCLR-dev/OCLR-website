@@ -50,11 +50,94 @@
   margin: 1rem 0 0;
 }
 
-.history,
-.restore {
+.history {
   margin-top: 1.5rem;
   border-top: 1px solid var(--color-border);
   padding-top: 1.25rem;
+}
+
+.restore {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 42%, var(--color-border));
+  background: color-mix(in srgb, var(--color-danger) 6%, var(--color-surface));
+  overflow-wrap: anywhere;
+}
+
+.restoreHeader {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border));
+}
+
+.restoreHeader h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 750;
+  color: var(--color-danger);
+}
+
+.restoreMeta {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-label);
+}
+
+.restoreMeta p {
+  margin: 0;
+}
+
+.restorePrompt {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.restoreInput {
+  max-width: 18rem;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.06em;
+}
+
+.restoreActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-danger) 20%, var(--color-border));
+}
+
+:global(.themed-site) .toolbar button,
+:global(.themed-site) .job .rowAction,
+:global(.themed-site) .cancelBtn,
+:global(.themed-site) .dangerBtn {
+  min-height: 2.1rem;
+  padding: 0.34rem 0.88rem;
+  border-radius: 0.62rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .dangerBtn {
+  border: 1px solid transparent;
+  background: var(--color-danger);
+  color: #fff;
+}
+
+:global(.themed-site) .dangerBtn:hover:not(:disabled) {
+  filter: brightness(0.92);
+  transform: none;
 }
 
 .heading {
@@ -141,10 +224,6 @@
 .id {
   font-family: ui-monospace, monospace;
   font-size: var(--text-label);
-  overflow-wrap: anywhere;
-}
-
-.restore {
   overflow-wrap: anywhere;
 }
 

@@ -61,9 +61,12 @@ test.describe("weekly awards review", () => {
     );
     await expect(policy.getByRole("listitem").nth(1)).toContainText("MIP:");
     await expect(policy.getByRole("listitem").nth(2)).toContainText("Rookie:");
-    page.once("dialog", (dialog) => dialog.accept());
     await page
       .getByRole("button", { name: "Approve & publish", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirm", exact: true })
       .click();
     await expect(
       page.getByRole("status").filter({ hasText: "Saved." }),

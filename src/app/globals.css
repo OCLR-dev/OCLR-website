@@ -8056,23 +8056,27 @@ button.staff-role-save {
   position: relative;
   width: 100%;
   min-width: 0;
-  margin-block: 0.75rem;
-  padding: 1rem 1.25rem;
-  padding-inline-start: 3rem;
-  border: 0;
-  border-inline-start: 4px solid var(--site-accent, #dfabfb);
-  border-radius: 0.375rem;
-  background: var(--color-raised);
+  margin-block: 0.45rem;
+  padding: 0.58rem 0.9rem;
+  padding-inline-start: 2.2rem;
+  border: 1px solid color-mix(in srgb, var(--site-border, var(--color-border)) 82%, transparent);
+  border-inline-start: 2.5px solid color-mix(in srgb, var(--site-accent, #dfabfb) 68%, var(--site-border, var(--color-border)));
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--site-tint, var(--color-raised)) 42%, var(--site-surface, var(--color-surface)));
   box-shadow: none;
   color: var(--color-muted);
+  font-size: var(--text-small);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .info-note-box::before {
   content: "ⓘ";
   position: absolute;
-  inset-inline-start: 1rem;
-  inset-block-start: 1rem;
+  inset-inline-start: 0.72rem;
+  inset-block-start: 0.58rem;
   color: var(--site-accent, #dfabfb);
+  font-size: 0.88em;
+  opacity: 0.85;
   line-height: inherit;
 }
 .info-note-box > :first-child {
