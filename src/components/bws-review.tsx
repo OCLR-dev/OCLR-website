@@ -85,38 +85,59 @@ export function BwsReview({ slug, id }: { slug: string; id: string }) {
     ).then(applyReview);
   }
 
+  const hasBadges = Boolean(data?.snapshot.profile.badges?.length);
   return (
     <section className={`panel bws-review ${styles.card} ${styles.bwsCard}`}>
       {pending && <LoadingRegion />}
-      <h2>{tr("Badge-weighted seeding")}</h2>
+      <div className={styles.cardHead}>
+        <h2>{tr("Badge-weighted seeding")}</h2>
+        {hasBadges && data && (
+          <button
+            type="button"
+            className={styles.actionBtn}
+            disabled={
+              readOnly ||
+              pending ||
+              data.snapshot.stale ||
+              !!data.snapshot.notice
+            }
+            aria-busy={activeRequest === "save"}
+            onClick={() => request(true)}
+          >
+            {tr("Save badge review")}
+          </button>
+        )}
+      </div>
       {data && (
         <>
           <BwsSummary value={data.summary} />
-          {data.snapshot.profile.badges?.length ? (
+          {hasBadges ? (
             <>
               <p className={styles.bwsHint}>
                 {tr(
                   "Classify only previous tournament prize badges in their actual ruleset. Contributor, mapper and contest awards are not tournament prizes.",
                 )}
               </p>
-              <ol className="badge-review-list">
-                {data.snapshot.profile.badges.map((b, i) => (
-                  <li key={i}>
-                    <div>
+              <ol className={`badge-review-list ${styles.badgeList}`}>
+                {data.snapshot.profile.badges?.map((b, i) => (
+                  <li className={styles.badgeRow} key={i}>
+                    <div className={styles.badgeInfo}>
                       <strong>{b.description}</strong>
-                      <p className="muted small">{b.awardedAt}</p>
-                      {b.url && (
-                        <a
-                          className="text-link"
-                          href={b.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {tr("Badge source")}
-                        </a>
-                      )}
+                      <div className={styles.badgeInfoMeta}>
+                        <span>{b.awardedAt}</span>
+                        {b.url && (
+                          <a
+                            className={styles.profileLink}
+                            href={b.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {tr("Badge source")} ↗
+                          </a>
+                        )}
+                      </div>
                     </div>
-                    <label className="field">
+                    <label className={`field ${styles.badgeField}`}>
                       <span>
                         {tr("Badge {number} classification", { number: i + 1 })}
                       </span>
@@ -149,20 +170,6 @@ export function BwsReview({ slug, id }: { slug: string; id: string }) {
                   </li>
                 ))}
               </ol>
-              <button
-                type="button"
-                className={styles.actionBtn}
-                disabled={
-                  readOnly ||
-                  pending ||
-                  data.snapshot.stale ||
-                  !!data.snapshot.notice
-                }
-                aria-busy={activeRequest === "save"}
-                onClick={() => request(true)}
-              >
-                {tr("Save badge review")}
-              </button>
             </>
           ) : null}
         </>

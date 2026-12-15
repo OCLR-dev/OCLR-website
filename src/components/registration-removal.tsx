@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { ConfirmMutation } from "./confirm-mutation";
+import styles from "./registration-detail.module.css";
 
 export function RegistrationRemoval({
   id,
@@ -31,12 +32,23 @@ export function RegistrationRemoval({
   const restore = status === "withdrawn";
   return (
     <section
-      className="registration-removal spaced"
+      className={`registration-removal ${styles.removalCard}`}
+      data-restore={restore || undefined}
       aria-label={tr("Registration management")}
     >
+      <div className={styles.removalLabel}>
+        <strong>{tr("Registration management")}</strong>
+        <span>
+          {restore ? tr("Restore for review") : tr("Remove registration")}
+        </span>
+      </div>
       <ConfirmMutation
         key={updatedAt}
-        className={restore ? "secondary" : "secondary destructive-action"}
+        className={
+          restore
+            ? `secondary ${styles.removalBtn}`
+            : `secondary destructive-action ${styles.removalBtn} ${styles.removalBtnDanger}`
+        }
         label={restore ? tr("Restore for review") : tr("Remove registration")}
         title={
           restore
