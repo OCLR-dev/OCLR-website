@@ -126,13 +126,13 @@ describe("authorized applicant profile summary", () => {
       vi.mocked(applicationDetails).mockResolvedValue(data);
       const page = await html();
       expect(getOsuUserProfile).toHaveBeenCalledExactlyOnceWith(userId, "osu");
-      expect(page).toContain("osu!standard");
-      expect(page).toContain("#12,345");
-      expect(page).toContain("1,234.56");
-      expect(page).not.toContain('class="eligibility-summary');
-      expect(page.indexOf('class="application-profile-summary"')).toBeLessThan(
-        page.indexOf('class="panel"'),
-      );
+      const registration = page.indexOf("<h2>Registration</h2>");
+      expect(registration).toBeGreaterThan(0);
+      const summary = page.slice(0, registration);
+      expect(summary).toContain("osu!standard");
+      expect(summary).toContain("#12,345");
+      expect(summary).toContain("1,234.56");
+      expect(page).not.toContain("Automatic eligibility");
     },
   );
   it.each([
