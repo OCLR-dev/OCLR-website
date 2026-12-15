@@ -12,6 +12,7 @@ async function main() {
           JSON.stringify({ event: "chat_artwork_progress", ...progress }),
         ),
       (event) => console.log(JSON.stringify(event)),
+      process.argv.includes("--retry-artwork"),
     );
     console.log(JSON.stringify(result));
     if (result.failed) process.exitCode = 1;

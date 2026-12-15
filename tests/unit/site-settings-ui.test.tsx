@@ -84,6 +84,14 @@ describe("admin site settings UI", () => {
           removed: 0,
           failed: 0,
           pending: 0,
+          artwork: {
+            retryOnly: false,
+            skipped: 1,
+            issues: [
+              { edition: "s1", image: "988", stage: "download",
+                reason: "missing_image", skipped: true, upstreamStatus: 404 },
+            ],
+          },
           startedAt: "2026-01-01T00:00:00.000Z",
           finishedAt: null,
         }}
@@ -98,6 +106,9 @@ describe("admin site settings UI", () => {
     expect(defaultHtml).toMatch(
       /<button type="button"[^>]*disabled=""[^>]*>In progress<\/button>/,
     );
+    expect(defaultHtml).toContain("Unavailable <b>1</b>");
+    expect(defaultHtml).toContain("download · missing_image · 404");
+    expect(defaultHtml).toMatch(/disabled="">Retry · Beatmap backgrounds/);
     expect(defaultHtml).not.toContain("Reset to blank");
     expect(defaultHtml).toMatch(
       /aria-pressed="true">2048 \(default\)<\/button>/,

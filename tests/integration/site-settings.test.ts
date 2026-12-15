@@ -116,6 +116,9 @@ describe.skipIf(!url)("global site appearance settings", () => {
       grantedBy: admin.osuId,
     });
     expect((await requestSync()).status).toBe(403);
+    expect((await requestSync(origin, '{"retryArtwork":true}')).status).toBe(
+      403,
+    );
     expect((await indexStatus()).status).toBe(403);
     vi.mocked(requireUser).mockResolvedValue(admin);
     expect((await requestSync("https://other.invalid")).status).toBe(403);
@@ -179,6 +182,32 @@ describe.skipIf(!url)("global site appearance settings", () => {
       status: "complete",
       updated: 0,
     });
+  });
+  it("accepts only the bounded artwork retry command and leaves page data alone", async () => {
+    vi.mocked(requireUser).mockResolvedValue(admin);
+    vi.stubEnv("OCLR_CHAT_BASE_URL", "https://synthetic.invalid/v1");
+    vi.stubEnv("OCLR_CHAT_MODEL", "test");
+    vi.stubEnv("OCLR_CHAT_VISION_MODEL", "test");
+    vi.stubEnv("OCLR_CHAT_EMBEDDING_MODEL", "");
+    vi.mocked(after).mockClear();
+    await db().delete(chatPublicPages);
+    expect(
+      (await requestSync(origin, '{"retryArtwork":true,"image":"private"}'))
+        .status,
+    ).toBe(400);
+    const response = await requestSync(origin, '{"retryArtwork":true}');
+    expect(await response.json()).toMatchObject({
+      artwork: { retryOnly: true },
+    });
+    const task = vi.mocked(after).mock.calls[0][0];
+    if (typeof task !== "function") throw new Error("Missing background task");
+    await task();
+    expect(await (await indexStatus()).json()).toMatchObject({
+      status: "complete",
+      updated: 0,
+      artwork: { retryOnly: true },
+    });
+    expect(await db().$count(chatPublicPages)).toBe(0);
   });
   it("recovers an interrupted run, releases the lock on scheduling failure and permits retries", async () => {
     vi.mocked(requireUser).mockResolvedValue(admin);

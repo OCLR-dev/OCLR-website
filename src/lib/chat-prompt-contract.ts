@@ -47,6 +47,22 @@ export const updateChatPromptWrite = {
   consumers: ["src/components/site-chat-prompt-form.tsx"],
 } as const satisfies WriteApiOperation;
 
+const artworkIssue = z.strictObject({
+  stage: z.enum(["download", "decode", "vision", "legacy"]),
+  reason: z.string().max(64),
+  skipped: z.boolean(),
+  upstreamStatus: z.number().int().optional(),
+});
+export type ArtworkIssue = z.infer<typeof artworkIssue>;
+const artworkReport = z.strictObject({
+  retryOnly: z.boolean(),
+  skipped: z.number().int().nonnegative(),
+  issues: z
+    .array(artworkIssue.extend({ edition: z.string(), image: z.string() }))
+    .max(100),
+});
+export type ArtworkReport = z.infer<typeof artworkReport>;
+
 export const chatIndexStatusSchema = z
   .strictObject({
     status: z.enum(["running", "complete", "partial", "failed"]),
@@ -56,6 +72,7 @@ export const chatIndexStatusSchema = z
     removed: z.number().int().nonnegative(),
     failed: z.number().int().nonnegative(),
     pending: z.number().int().nonnegative(),
+    artwork: artworkReport.nullable(),
   })
   .nullable();
 
@@ -66,11 +83,11 @@ export const syncChatIndexWrite = {
   path: "/api/admin/settings/chat/index",
   method: "POST",
   access: "browser",
-  request: z.strictObject({}),
+  request: z.strictObject({ retryArtwork: z.literal(true).optional() }),
   maxBodyBytes: 64,
   summary: "Refresh the public Liru search index",
   description:
-    "Global Admin only. Starts one background pass or joins the running pass. GET on the same path returns the latest progress.",
+    "Global Admin only. Starts one background pass or joins the running pass. Set retryArtwork to retry only unresolved public artwork. GET on the same path returns the latest progress.",
   successStatus: 202,
   successDescription:
     "Latest run status. No conversation text or credentials are included.",

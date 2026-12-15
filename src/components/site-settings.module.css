@@ -701,6 +701,35 @@
   background: color-mix(in srgb, var(--site-raised) 48%, var(--site-surface));
 }
 
+.artworkDetails {
+  flex: 1 0 100%;
+  min-width: 0;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.artworkDetails summary {
+  cursor: pointer;
+  color: var(--site-accent);
+  font-weight: 600;
+}
+
+.artworkDetails ul {
+  padding: 0;
+  margin: 0.5rem 0;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.artworkDetails li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--site-border);
+}
+
 .indexSyncMain {
   display: flex;
   align-items: flex-start;
@@ -840,6 +869,11 @@
 }
 
 /* Action Buttons */
+:global(.themed-site) .panel .artworkDetails button.syncBtn {
+  max-width: 100%;
+  white-space: normal;
+}
+
 :global(.themed-site) .panel button.syncBtn,
 .panel button.syncBtn {
   display: inline-flex;
