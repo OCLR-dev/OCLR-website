@@ -5,6 +5,7 @@ import { usePendingRefresh } from "./use-pending-refresh";
 import { LoadingRegion } from "./loading-region";
 import { useAppTranslations } from "@/i18n/shared";
 import { PublicPlayerIdentity } from "./public-player-identity";
+import styles from "./team-workspace.module.css";
 
 export function TeamCoachManager({
   slug,
@@ -71,35 +72,36 @@ export function TeamCoachManager({
         aria-label={tr("Coaches")}
       >
         {pending && <LoadingRegion />}
-        <h3>{tr("Coaches")}</h3>
+        <div className={styles.drawerCardHead}>
+          <h3>
+            {tr("Coaches")} ({coaches.length})
+          </h3>
+        </div>
         <p className="small muted">
           {tr(
             "Coaches do not occupy player slots or receive staff permissions. Coach identities follow roster publication; changes to a published roster are public immediately.",
           )}
         </p>
         {coaches.length > 0 && (
-          <ul className="public-roster-grid">
+          <ul className={styles.coachList}>
             {coaches.map((c) => (
-              <li className="panel form-stack" key={c.osuId}>
+              <li className={styles.coachChip} key={c.osuId}>
                 <PublicPlayerIdentity {...c} />
-                <span className="badge">{tr("Coach")}</span>
                 <button
                   type="button"
-                  className="secondary"
+                  className={`secondary ${styles.coachRemoveBtn}`}
                   disabled={pending}
                   aria-busy={pending && activeCoach === c.osuId}
                   aria-label={tr("Remove coach {name}", { name: c.username })}
                   onClick={() => void save("remove_coach", c.osuId)}
                 >
-                  {pending && activeCoach === c.osuId
-                    ? tr("Removing…")
-                    : tr("Remove coach")}
+                  {pending && activeCoach === c.osuId ? "…" : "×"}
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <form className="team-coach-form" onSubmit={submit}>
+        <form className={styles.coachForm} onSubmit={submit}>
           <label className="field">
             <span>{tr("Coach osu! ID")}</span>
             <input
@@ -114,17 +116,14 @@ export function TeamCoachManager({
               onChange={(e) => setId(e.target.value)}
             />
           </label>
-          <div className="actions">
-            <button
-              disabled={pending}
-              aria-busy={pending && activeCoach === "add"}
-              type="submit"
-            >
-              {pending && activeCoach === "add"
-                ? tr("Adding…")
-                : tr("Add coach")}
-            </button>
-          </div>
+          <button
+            className={styles.primaryBtn}
+            disabled={pending}
+            aria-busy={pending && activeCoach === "add"}
+            type="submit"
+          >
+            {pending && activeCoach === "add" ? tr("Adding…") : tr("Add coach")}
+          </button>
         </form>
         {notice && (
           <p className="notice small" role="status">

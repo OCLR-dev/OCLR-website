@@ -125,17 +125,19 @@ export function GroupScheduler({
           </li>
         ))}
       </ol>
-      <div className="form-stack group-scheduler-body">
+      <div className={`form-stack group-scheduler-body ${styles.schedCard}`}>
         {disabled && (
-          <p className="small muted">
+          <p className="small muted" style={{ margin: 0 }}>
             {tr("Save group assignments before scheduling matches.")}
           </p>
         )}
-        <p className="small muted">
-          {tr(
-            "Matches use Saturday and Sunday slots within these dates. Each team can play at most once per day.",
-          )}
-          <span className="group-scheduler-time-zone">
+        <p className={`small muted ${styles.schedMetaRow}`}>
+          <span>
+            {tr(
+              "Matches use Saturday and Sunday slots within these dates. Each team can play at most once per day.",
+            )}
+          </span>
+          <span className={styles.pill}>
             {tr("Time zone")}{" "}
             <bdi>
               {formatTimeZoneLabel(
@@ -230,11 +232,15 @@ export function GroupScheduler({
             )}
           </fieldset>
         </form>
-        <div className="actions">
+        <div className={styles.schedFooter}>
           <button
             type="submit"
             form={formId}
-            className="secondary"
+            className={
+              preview && preview.matches.length > 0
+                ? `secondary ${styles.compactBtn}`
+                : styles.primaryBtn
+            }
             disabled={!canPreview}
             aria-busy={pending}
           >
@@ -244,6 +250,7 @@ export function GroupScheduler({
           </button>
           {preview && preview.matches.length > 0 && (
             <ConfirmMutation
+              className={styles.primaryBtn}
               title={tr("Create these group matches?")}
               label={tr("Create group matches")}
               description={tr(
