@@ -71,21 +71,38 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
 
   const timestamp = run?.finishedAt ?? run?.startedAt;
   const failed = run?.status === "failed" || run?.status === "partial";
+  const statusTone = unavailable || failed ? "error" : running ? "running" : "ok";
   return (
-    <div className={styles.panelFooter}>
-      <div className={styles.feedbackSlot} role="status" aria-live="polite">
-        <strong className={styles.fieldLabel}>
-          {tr("Source")}
-          {" · OCLR / Wiki / osu!"}
-        </strong>
-        {unavailable ? (
-          <p className={styles.noticeError}>
-            {tr("This request could not be completed. Please try again.")}
-          </p>
-        ) : (
-          run && (
-            <>
-              <p className={failed ? styles.noticeError : styles.helpText}>
+    <div className={styles.indexSyncBar}>
+      <div className={styles.indexSyncMain} role="status" aria-live="polite">
+        <div
+          className={styles.indexIcon}
+          data-running={running || undefined}
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+        </div>
+        <div className={styles.indexCopy}>
+          <div className={styles.indexTitleRow}>
+            <strong className={styles.fieldLabel}>
+              {tr("Source")}
+              {" · OCLR / Wiki / osu!"}
+            </strong>
+            {!unavailable && run && (
+              <span className={styles.indexStatusPill} data-tone={statusTone}>
+                <span className={styles.indexStatusDot} aria-hidden="true" />
                 {running
                   ? tr("In progress")
                   : run.status === "failed"
@@ -95,38 +112,49 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
                     : failed
                       ? tr("Errors")
                       : tr("Completed")}
-                {timestamp && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <time dateTime={timestamp}>
-                      {new Intl.DateTimeFormat(tr.locale, {
-                        dateStyle: "short",
-                        timeStyle: "long",
-                        timeZone: "Asia/Taipei",
-                      }).format(new Date(timestamp))}
-                    </time>
-                  </>
+              </span>
+            )}
+            {!unavailable && run && timestamp && (
+              <time className={styles.indexTime} dateTime={timestamp}>
+                {new Intl.DateTimeFormat(tr.locale, {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                  timeZone: "Asia/Taipei",
+                }).format(new Date(timestamp))}
+              </time>
+            )}
+          </div>
+          {unavailable ? (
+            <p className={styles.noticeError}>
+              {tr("This request could not be completed. Please try again.")}
+            </p>
+          ) : (
+            run &&
+            run.status !== "failed" && (
+              <div className={styles.indexMetrics}>
+                <span className={styles.indexMetricChip}>
+                  {tr("Updated")} <b>{run.updated}</b>
+                </span>
+                <span
+                  className={styles.indexMetricChip}
+                  data-error={run.failed > 0 || undefined}
+                >
+                  {tr("Errors")} <b>{run.failed}</b>
+                </span>
+                {run.pending > 0 && (
+                  <span className={styles.indexMetricChip}>
+                    {tr("Pending")} <b>{run.pending}</b>
+                  </span>
                 )}
-              </p>
-              {run.status !== "failed" && (
-                <p className={styles.helpText}>
-                  {tr("Updated")} {run.updated} · {tr("Errors")} {run.failed}
-                  {run.pending > 0 && (
-                    <>
-                      {" "}
-                      · {tr("Pending")} {run.pending}
-                    </>
-                  )}
-                </p>
-              )}
-            </>
-          )
-        )}
+              </div>
+            )
+          )}
+        </div>
       </div>
       <button
         type="button"
-        className="secondary"
+        className={`secondary ${styles.syncBtn}`}
+        data-running={busy || undefined}
         onClick={sync}
         disabled={starting || (running && !unavailable)}
       >
