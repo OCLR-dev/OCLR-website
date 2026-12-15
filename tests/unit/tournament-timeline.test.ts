@@ -122,7 +122,7 @@ describe("competition timeline", () => {
     ]);
     expect(model.stages[0]).toMatchObject({
       href: "/tournaments/test-cup/draft",
-      action: "選秀結果",
+      action: "選秀",
     });
     expect(model.stages[1].href).toBe("/tournaments/test-cup/schedule");
     expect(model.schedule.map((row) => row.event)).toEqual(

@@ -256,8 +256,8 @@ describe("localized News categories", () => {
           "Scheduled",
         ],
       ],
-      ["zh-Hans", ["公告", "赛程", "报名", "图池", "对局", "赛果", "预告"]],
-      ["zh-Hant", ["公告", "賽程", "報名", "圖池", "對局", "賽果", "預告"]],
+      ["zh-Hans", ["公告", "赛程", "报名", "图池", "对局", "赛果", "已安排"]],
+      ["zh-Hant", ["公告", "賽程", "報名", "圖池", "對局", "賽果", "已安排"]],
     ] as const) {
       const english = (await import("../../messages/en")).default.ui;
       const catalog: Record<string, string> =

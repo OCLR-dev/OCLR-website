@@ -218,21 +218,21 @@ describe("published schedule semantics", () => {
     },
   );
   it.each([
-    ["cancelled", "Cancelled"],
-    ["ended", "Ended"],
+    ["cancelled", "Cancelled", "cancelled", "CCL"],
+    ["ended", "Ended", "ended", "END"],
   ] as const)(
     "labels a %s fixture in both the chart and match table",
-    async (status, label) => {
+    async (status, label, tone, chartLabel) => {
       const match = { ...fixture(), status, result: null };
       vi.mocked(publicCompetition).mockResolvedValue(
         competition([match], policy),
       );
       const html = await render();
       expect(html).toContain(
-        `data-status-tone="${status === "ended" ? "completed" : "cancelled"}">${label}</`,
+        `data-status-tone="${tone}" title="${label}">${chartLabel}</`,
       );
       expect(html).toContain(
-        `<small class="schedule-status-badge" data-tone="${status === "ended" ? "ended" : "cancelled"}">${label}</small>`,
+        `<small class="schedule-status-badge" data-tone="${tone}">${label}</small>`,
       );
       expect(html).toContain(`data-status="${status}"`);
       expect(html).toContain(

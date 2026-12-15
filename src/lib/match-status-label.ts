@@ -11,8 +11,8 @@ const ABBREVIATIONS: Record<string, string> = {
 export function displayStatusLabel(
   label: string,
   tone: string | undefined,
-  locale: string,
+  locale: string | undefined,
 ) {
-  if (!locale.toLowerCase().startsWith("en") || !tone) return label;
+  if (!locale?.toLowerCase().startsWith("en") || !tone) return label;
   return ABBREVIATIONS[tone] ?? label;
 }
