@@ -141,7 +141,11 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
           onClick={() => setToggleConfirmOpen(true)}
           disabled={busy || (!data.published && !data.settings.enabled)}
           aria-busy={pending}
-          className={data.settings.enabled ? "secondary" : undefined}
+          className={
+            data.settings.enabled
+              ? `secondary ${styles.adminCompactButton}`
+              : styles.adminCompactButton
+          }
         >
           {data.settings.enabled
             ? tr("Disable match predictions")
@@ -176,88 +180,96 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
           </p>
         )}
       </section>
-      <div className={styles.adminToolbar}>
-        <label className={styles.adminFilter}>
-          <span>{tr("Rounds")}</span>
-          <select
-            value={round}
-            disabled={busy}
-            onChange={(event) => {
-              setRound(event.target.value);
-              setSelection([]);
-              setBulkFeedback(null);
-            }}
-          >
-            <option value="">{tr("All")}</option>
-            {[...rounds].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {eligible.length > 0 && (
-          <div className={styles.adminActions}>
-            <label className="check-field">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                ref={(input) => {
-                  if (input)
-                    input.indeterminate = selected.length > 0 && !allSelected;
-                }}
-                disabled={busy}
-                onChange={(event) =>
-                  setSelection(event.target.checked ? [...eligibleIds] : [])
-                }
-              />
-              {tr("Select all eligible matches")}
-            </label>
-            <label className="check-field">
-              <input
-                type="checkbox"
-                checked={scoreEnabled}
-                disabled={busy}
-                onChange={(event) => setScoreEnabled(event.target.checked)}
-              />
-              {tr("Allow score predictions")}
-            </label>
-            <button
-              type="button"
-              disabled={
-                busy ||
-                !selected.length ||
-                selected.length > pickemBulkOpenLimit
-              }
-              onClick={() => void bulkOpen()}
-              aria-busy={opening}
+      <div className={styles.adminToolbarCard}>
+        <div className={styles.adminToolbar}>
+          <label className={styles.adminFilter}>
+            <span>{tr("Rounds")}</span>
+            <select
+              value={round}
+              disabled={busy}
+              onChange={(event) => {
+                setRound(event.target.value);
+                setSelection([]);
+                setBulkFeedback(null);
+              }}
             >
-              {tr("Open selected predictions ({count})", {
-                count: selected.length,
-              })}
-            </button>
+              <option value="">{tr("All")}</option>
+              {[...rounds].map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {eligible.length > 0 && (
+            <div className={styles.adminToolbarActions}>
+              <label className={styles.adminCheckPill}>
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  ref={(input) => {
+                    if (input)
+                      input.indeterminate =
+                        selected.length > 0 && !allSelected;
+                  }}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setSelection(event.target.checked ? [...eligibleIds] : [])
+                  }
+                />
+                <span>{tr("Select all eligible matches")}</span>
+              </label>
+              <label className={styles.adminCheckPill}>
+                <input
+                  type="checkbox"
+                  checked={scoreEnabled}
+                  disabled={busy}
+                  onChange={(event) => setScoreEnabled(event.target.checked)}
+                />
+                <span>{tr("Allow score predictions")}</span>
+              </label>
+              <button
+                type="button"
+                className={styles.adminBulkButton}
+                disabled={
+                  busy ||
+                  !selected.length ||
+                  selected.length > pickemBulkOpenLimit
+                }
+                onClick={() => void bulkOpen()}
+                aria-busy={opening}
+              >
+                {tr("Open selected predictions ({count})", {
+                  count: selected.length,
+                })}
+              </button>
+            </div>
+          )}
+        </div>
+        {(selected.length > 0 || bulkFeedback) && (
+          <div className={styles.adminToolbarFooter}>
+            {selected.length > 0 && (
+              <p className={styles.adminBatchCaption}>
+                {selected.length > pickemBulkOpenLimit
+                  ? tr("Select up to {count} matches at a time.", {
+                      count: pickemBulkOpenLimit,
+                    })
+                  : tr("Predictions close at each match’s scheduled start.")}
+              </p>
+            )}
+            {bulkFeedback && (
+              <p
+                role={bulkFeedback.error ? "alert" : "status"}
+                className={
+                  bulkFeedback.error ? styles.problem : styles.adminBatchCaption
+                }
+              >
+                {bulkFeedback.text}
+              </p>
+            )}
           </div>
         )}
       </div>
-      {selected.length > 0 && (
-        <p className={styles.adminBatchCaption}>
-          {selected.length > pickemBulkOpenLimit
-            ? tr("Select up to {count} matches at a time.", {
-                count: pickemBulkOpenLimit,
-              })
-            : tr("Predictions close at each match’s scheduled start.")}
-        </p>
-      )}
-      {bulkFeedback && (
-        <p
-          role={bulkFeedback.error ? "alert" : "status"}
-          className={
-            bulkFeedback.error ? styles.problem : styles.adminBatchCaption
-          }
-        >
-          {bulkFeedback.text}
-        </p>
-      )}
       {!rows.length && (
         <p className={styles.muted}>{tr("No matches match these filters.")}</p>
       )}
