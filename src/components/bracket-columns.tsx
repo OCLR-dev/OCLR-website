@@ -538,7 +538,7 @@ export function BracketColumns({
             targetId: edge.targetId,
             drop: edge.kind === "loser" || edge.kind === "elimination",
             elimination: edge.kind === "elimination",
-            champion: edge.champion,
+            champion: edge.kind === "elimination" ? edge.champion : undefined,
             x1: sBox.right - origin.left,
             y1: a.top + a.height / 2 - origin.top,
             x2: b.left - origin.left,
