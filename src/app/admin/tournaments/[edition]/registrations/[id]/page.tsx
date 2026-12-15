@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/avatar";
 import { BwsReview } from "@/components/bws-review";
 import { EligibilitySummary } from "@/components/eligibility-summary";
 import { RegistrationRemoval } from "@/components/registration-removal";
@@ -54,14 +55,40 @@ async function Issue271Page({
           ← {tr("View registrations")}
         </Link>
         <div className={`application-heading ${detailStyles.topBar}`}>
-          <PageHeading
-            eyebrow={edition?.name ?? r.editionSlug}
-            title={username}
+          <div className={detailStyles.applicantIdentity}>
+            <div className={detailStyles.applicantAvatar}>
+              <Avatar osuId={r.userId} username={username} />
+            </div>
+            <div className={detailStyles.applicantHeadingWrap}>
+              <div className={detailStyles.applicantTitleRow}>
+                <PageHeading
+                  eyebrow={edition?.name ?? r.editionSlug}
+                  title={username}
+                />
+                <span className={`badge status-${r.status}`}>
+                  {tr(r.status)}
+                </span>
+              </div>
+              <div className={detailStyles.applicantSubRow}>
+                <span>
+                  {tr("Private individual application · osu! ID ")}
+                  {r.userId}
+                </span>
+                <span aria-hidden="true">·</span>
+                <a
+                  className={detailStyles.profileLink}
+                  href={`https://osu.ppy.sh/users/${r.userId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {tr("osu! profile")} ↗
+                </a>
+              </div>
+            </div>
+          </div>
+          <div
+            className={`application-profile-summary ${detailStyles.profileStats}`}
           >
-            {tr("Private individual application · osu! ID ")}
-            {r.userId}
-          </PageHeading>
-          <div className={`application-profile-summary ${detailStyles.profileStats}`}>
             <dl className={detailStyles.statTiles}>
               <div className={detailStyles.statTile}>
                 <dt>{tr("Global rank")}</dt>
@@ -100,6 +127,7 @@ async function Issue271Page({
           <div className={detailStyles.mainCol}>
             <section className={`panel ${detailStyles.card}`}>
               <div className={detailStyles.cardHead}>
+                <h2>{tr("Registration")}</h2>
                 <span className={`badge status-${r.status}`}>
                   {tr(r.status)}
                 </span>
@@ -120,12 +148,12 @@ async function Issue271Page({
                     )}
                   </p>
                 )}
-              <dl className="detail-list">
-                <div>
+              <dl className={detailStyles.metaList}>
+                <div className={detailStyles.metaItem}>
                   <dt>{tr("Submitted")}</dt>
                   <dd>{tr(formatDate(r.createdAt, "UTC", tr.locale))}</dd>
                 </div>
-                <div>
+                <div className={detailStyles.metaItem}>
                   <dt>{tr("Registration source")}</dt>
                   <dd>
                     {r.source === "staff"
@@ -133,7 +161,7 @@ async function Issue271Page({
                       : tr("Player submission")}
                   </dd>
                 </div>
-                <div>
+                <div className={detailStyles.metaItem}>
                   <dt>{tr("Rules acknowledged")}</dt>
                   <dd>
                     {r.rulesVersion ??
@@ -142,24 +170,30 @@ async function Issue271Page({
                         : tr("No rules configured at submission"))}
                   </dd>
                 </div>
-                {applicationAnswers(
-                  r.answers,
-                  data.acknowledgedConfiguration,
-                ).map(({ id, label, value }) => (
-                  <div key={id}>
-                    <dt>{label}</dt>
-                    <dd className="preserve-lines">
-                      {value || tr("No answer")}
-                    </dd>
-                  </div>
-                ))}
-                {r.statusReason && (
-                  <div>
-                    <dt>{tr("Explanation")}</dt>
-                    <dd>{r.statusReason}</dd>
-                  </div>
-                )}
               </dl>
+              {(applicationAnswers(r.answers, data.acknowledgedConfiguration)
+                .length > 0 ||
+                r.statusReason) && (
+                <dl className={detailStyles.qaList}>
+                  {applicationAnswers(
+                    r.answers,
+                    data.acknowledgedConfiguration,
+                  ).map(({ id, label, value }) => (
+                    <div className={detailStyles.qaItem} key={id}>
+                      <dt>{label}</dt>
+                      <dd className="preserve-lines">
+                        {value || tr("No answer")}
+                      </dd>
+                    </div>
+                  ))}
+                  {r.statusReason && (
+                    <div className={detailStyles.qaItem}>
+                      <dt>{tr("Explanation")}</dt>
+                      <dd>{r.statusReason}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
             </section>
             {r.eligibilityVerification && (
               <EligibilitySummary
