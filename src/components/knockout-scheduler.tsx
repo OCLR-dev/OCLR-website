@@ -6,7 +6,7 @@ import type { FixtureWorkspace } from "@/lib/fixture-reads";
 import type { KnockoutPreview } from "@/lib/fixture-write-contracts";
 import { playoffFormat, type PlayoffFormat } from "@/lib/playoff-format";
 import { mappoolDisplayName } from "@/lib/mappool-label";
-import { knockoutWaveCount } from "@/lib/knockout-model";
+import { fourGroupPairings, knockoutWaveCount } from "@/lib/knockout-model";
 import { PlayoffScheduler, type Schedule } from "./playoff-scheduler";
 import { localDateTime } from "@/lib/edition-time";
 import { PlayoffGuide } from "./playoff-guide";
@@ -160,7 +160,11 @@ function KnockoutForm({
   const tr = useAppTranslations();
   const id = useId();
   const [sourceId, setSource] = useState(sourceStages[0].id);
-  const [pairing, setPairing] = useState(0);
+  const options = Object.values(fourGroupPairings);
+  const defaultPairing = format
+    ? options.indexOf(fourGroupPairings[format.defaultPairing])
+    : 0;
+  const [pairing, setPairing] = useState(defaultPairing);
   const [drawnPairing, setDrawnPairing] = useState("");
   const [targetId, setTarget] = useState(rounds[0].stageId);
   const [overrides, setOverrides] = useState<string[]>([]);
@@ -180,23 +184,7 @@ function KnockoutForm({
   const source =
     sourceStages.find((stage) => stage.id === sourceId) ?? sourceStages[0];
   const groups = source.groupConfiguration!.groups;
-  const groupPairs =
-    groups.length === 4
-      ? [
-          [
-            [0, 1],
-            [2, 3],
-          ],
-          [
-            [0, 2],
-            [1, 3],
-          ],
-          [
-            [0, 3],
-            [1, 2],
-          ],
-        ]
-      : [[[0, 1]]];
+  const groupPairs = groups.length === 4 ? options : [[[0, 1]]];
   const pairingLabels = groupPairs.map((choice) =>
     choice
       .map(([a, b]) => `${groups[a].name} ${tr("vs")} ${groups[b].name}`)
@@ -283,7 +271,7 @@ function KnockoutForm({
                 value={source.id}
                 onChange={(e) => {
                   setSource(e.target.value);
-                  setPairing(0);
+                  setPairing(defaultPairing);
                   invalidate();
                 }}
               >

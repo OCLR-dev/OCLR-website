@@ -16,6 +16,21 @@ type Match = {
 };
 export type KnockoutMatch = Match & { wave: number };
 
+export const fourGroupPairings = {
+  ABCD: [
+    [0, 1],
+    [2, 3],
+  ],
+  ACBD: [
+    [0, 2],
+    [1, 3],
+  ],
+  ADBC: [
+    [0, 3],
+    [1, 2],
+  ],
+} as const;
+
 export function knockoutWaveCount(pairCount: number) {
   return pairCount === 2 ? 6 : 4;
 }

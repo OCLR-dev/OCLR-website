@@ -72,9 +72,11 @@ complete linked brackets.
 The [S11 draw](../src/lib/s11-playoffs.ts) binds each match to its bracket,
 round, two entrants or sources, and pool stage. The four
 group winners enter the upper bracket. Second and third place enter the lower
-bracket. For a draw pairing A with B and C with D, the reference seeds within
-each rank follow A, C, D, B. This preserves the organizer's group pairings
-and the existing published-rank and tie checks. No team receives a bye.
+bracket. S11 defaults to A vs C and B vs D. W1 and W2 pair the group
+winners in that order. Each half of the lower bracket takes one match
+from each pairing. L1 (A2 vs C3) and L2 (B2 vs D3) feed L5. L3 (C2 vs A3)
+and L4 (D2 vs B3) feed L6. A different group draw follows the same pattern.
+No team receives a bye.
 
 Open **Suggested schedule** in **Automatic knockout allocation**. The default
 **3 weeks** plan uses one shared pool per weekend. Arrows show the recommended
