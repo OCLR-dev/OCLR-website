@@ -1,0 +1,36 @@
+import { after } from "next/server";
+import { requireUser } from "@/lib/auth/user";
+import { syncChatIndexWrite } from "@/lib/chat-prompt-contract";
+import { chatIndexStatus } from "@/lib/chat-index-runs";
+import { scheduleChatIndex } from "@/lib/chat-index-worker";
+import { apiError, readJson, requireSameOrigin } from "@/lib/http";
+import { HttpError } from "@/lib/http-error";
+
+const headers = { "Cache-Control": "no-store" };
+
+export async function GET() {
+  try {
+    return Response.json(await chatIndexStatus(await requireUser()), {
+      headers,
+    });
+  } catch (error) {
+    return apiError(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    requireSameOrigin(request);
+    const actor = await requireUser();
+    const body = await readJson(request, syncChatIndexWrite.maxBodyBytes);
+    if (!syncChatIndexWrite.request.safeParse(body).success)
+      throw new HttpError(400, "Invalid request.");
+    await scheduleChatIndex(actor, after);
+    return Response.json(await chatIndexStatus(actor), {
+      status: 202,
+      headers,
+    });
+  } catch (error) {
+    return apiError(error);
+  }
+}

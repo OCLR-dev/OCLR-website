@@ -3,7 +3,7 @@ import { refreshArtwork } from "./chat-artwork-worker";
 import { safeChatError } from "./chat-trace";
 import { chatTerms } from "./chat-retrieval";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { db, getPool, readOnlyData } from "@/db";
+import { db, readOnlyData } from "@/db";
 import { chatSourceVectors as vectors, editionState } from "@/db/schema";
 import { getPublicEdition } from "./content";
 import {
@@ -17,8 +17,8 @@ import {
   pgvectorMaxDimensions,
   sourceDigest,
 } from "./chat-vectors";
-import { remoteMode } from "./data-source";
-import { inReadChannel } from "./read-channel";
+import { reserveChatIndex } from "./chat-index-runs";
+import type { User } from "./auth/sessions";
 
 type ArtworkProgress = { edition: string } & (
   | { status: "disabled" | "error" }
@@ -108,20 +108,61 @@ export async function refreshChatIndex(
   reportArtwork: (progress: ArtworkProgress) => void = () => {},
   reportIndex: (event: IndexEvent) => void = () => {},
 ) {
-  if (remoteMode() || inReadChannel())
-    throw new Error("Indexing requires the local database worker.");
-  const provider = embeddingProvider();
-  if (process.env.OCLR_CHAT_EMBEDDING_MODEL?.trim() && !provider)
-    throw new Error("Configure the chat endpoint before indexing embeddings.");
-  const connection = await getPool().connect();
-  let locked = false;
-  const counts = { updated: 0, removed: 0, failed: 0 };
+  const job = await reserveChatIndex();
+  if (!job) return { status: "busy", updated: 0, removed: 0, failed: 0 };
+  return runIndex(job, reportArtwork, reportIndex);
+}
+
+// Reserve synchronously so simultaneous clicks and the timer cannot queue duplicate work.
+export async function scheduleChatIndex(
+  actor: User,
+  schedule: (work: () => Promise<void>) => void,
+) {
+  const job = await reserveChatIndex(actor);
+  if (!job) return;
   try {
-    const result = await connection.query<{ locked: boolean }>(
-      "select pg_try_advisory_lock(1329810514, 1437) as locked",
-    );
-    locked = result.rows[0].locked;
-    if (!locked) return { status: "busy", ...counts };
+    schedule(async () => {
+      try {
+        await runIndex(
+          job,
+          () => {},
+          (event) => {
+            if (event.event === "chat_index_failure")
+              console.error(JSON.stringify(event));
+          },
+        );
+      } catch (error) {
+        console.error(
+          JSON.stringify({
+            event: "chat_index_failure",
+            stage: "manual",
+            ...safeChatError(error),
+          }),
+        );
+      }
+    });
+  } catch (error) {
+    await job.finish("failed");
+    throw error;
+  }
+}
+
+async function runIndex(
+  job: NonNullable<Awaited<ReturnType<typeof reserveChatIndex>>>,
+  reportArtwork: (progress: ArtworkProgress) => void,
+  reportIndex: (event: IndexEvent) => void,
+) {
+  const counts = { updated: 0, removed: 0, failed: 0 };
+  let pending = 0;
+  let pageUpdates = 0;
+  let pageRemovals = 0;
+  let status: "complete" | "partial" | "failed" = "failed";
+  try {
+    const provider = embeddingProvider();
+    if (process.env.OCLR_CHAT_EMBEDDING_MODEL?.trim() && !provider)
+      throw new Error(
+        "Configure the chat endpoint before indexing embeddings.",
+      );
     const published = sql`${editionState.configuration}->>'published' = 'true'`;
     counts.removed +=
       (
@@ -166,6 +207,7 @@ export async function refreshChatIndex(
 
       const savedByCollection = Map.groupBy(saved, (row) => row.collection);
       for (const collection of chatCollections) {
+        job.ensureActive();
         const isArtwork = collection === "artwork";
         const report = (
           stage: IndexStage,
@@ -231,14 +273,15 @@ export async function refreshChatIndex(
           const existing = old.get(digest);
           if (
             !existing ||
-            existing.model !== (provider?.key ?? null) ||
-            (provider && !existing.hasEmbedding)
+            (provider &&
+              (existing.model !== provider.key || !existing.hasEmbedding))
           )
             changed.push({ digest, source, existing });
           else completed.add(digest);
         }
 
         for (let i = 0; i < changed.length; i += 32) {
+          job.ensureActive();
           const batch = changed.slice(i, i + 32);
           const rows = batch.map(({ source, digest }) => ({
             editionSlug: slug,
@@ -360,6 +403,7 @@ export async function refreshChatIndex(
               artworkProgress.failed++;
             else artworkProgress.pending++;
           }
+          if (provider) pending += artworkProgress.pending;
           reportArtwork({
             edition: slug,
             status: "active",
@@ -371,17 +415,25 @@ export async function refreshChatIndex(
           reportArtwork({ edition: slug, status: "disabled" });
         }
       }
+      await job.progress(counts);
     }
+    job.ensureActive();
     const pages = await refreshPageIndex();
+    job.ensureActive();
     reportIndex({ event: "chat_public_page_progress", ...pages });
+    pageUpdates = pages.updated;
+    pageRemovals = pages.removed;
     counts.failed += pages.failed;
-    return { status: counts.failed ? "partial" : "complete", ...counts };
+    pending += pages.pending;
+    status = counts.failed ? "partial" : "complete";
+    return { status, ...counts };
   } finally {
-    try {
-      if (locked)
-        await connection.query("select pg_advisory_unlock(1329810514, 1437)");
-    } finally {
-      connection.release(true);
-    }
+    // Keep the CLI season totals separate from its public page report.
+    await job.finish(status, {
+      updated: counts.updated + pageUpdates,
+      removed: counts.removed + pageRemovals,
+      failed: counts.failed,
+      pending,
+    });
   }
 }

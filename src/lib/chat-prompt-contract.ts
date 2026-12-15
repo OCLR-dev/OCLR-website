@@ -46,3 +46,44 @@ export const updateChatPromptWrite = {
   },
   consumers: ["src/components/site-chat-prompt-form.tsx"],
 } as const satisfies WriteApiOperation;
+
+export const chatIndexStatusSchema = z
+  .strictObject({
+    status: z.enum(["running", "complete", "partial", "failed"]),
+    startedAt: z.iso.datetime(),
+    finishedAt: z.iso.datetime().nullable(),
+    updated: z.number().int().nonnegative(),
+    removed: z.number().int().nonnegative(),
+    failed: z.number().int().nonnegative(),
+    pending: z.number().int().nonnegative(),
+  })
+  .nullable();
+
+export type ChatIndexStatus = z.infer<typeof chatIndexStatusSchema>;
+
+export const syncChatIndexWrite = {
+  id: "syncChatIndex",
+  path: "/api/admin/settings/chat/index",
+  method: "POST",
+  access: "browser",
+  request: z.strictObject({}),
+  maxBodyBytes: 64,
+  summary: "Refresh the public Liru search index",
+  description:
+    "Global Admin only. Starts one background pass or joins the running pass. GET on the same path returns the latest progress.",
+  successStatus: 202,
+  successDescription:
+    "Latest run status. No conversation text or credentials are included.",
+  successHeaders: { "Cache-Control": z.literal("no-store") },
+  response: chatIndexStatusSchema,
+  errors: {
+    400: "Invalid request.",
+    401: "Browser sign-in required.",
+    403: "Origin, channel or permission denied.",
+    413: "Request too large.",
+    415: "JSON required.",
+    500: "Unexpected failure.",
+    503: "Site origin unavailable.",
+  },
+  consumers: ["src/components/site-chat-prompt-form.tsx"],
+} as const satisfies WriteApiOperation;

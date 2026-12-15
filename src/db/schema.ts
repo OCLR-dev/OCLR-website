@@ -3811,6 +3811,22 @@ export const chatPromptSettings = pgTable(
   ],
 );
 
+export const chatIndexRuns = pgTable("chat_index_runs", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  actorId: bigint("actor_id", { mode: "number" }).references(
+    () => users.osuId,
+    { onDelete: "set null" },
+  ),
+  lockPid: integer("lock_pid").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  status: text("status").$type<"running" | "complete" | "partial" | "failed">().notNull().default("running"),
+  updated: integer("updated").notNull().default(0),
+  removed: integer("removed").notNull().default(0),
+  failed: integer("failed").notNull().default(0),
+  pending: integer("pending").notNull().default(0),
+});
+
 export const chatPromptEvents = pgTable("chat_prompt_events", {
   id: uuid("id").primaryKey().defaultRandom(),
   actorId: bigint("actor_id", { mode: "number" }).references(

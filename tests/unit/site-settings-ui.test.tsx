@@ -67,6 +67,9 @@ describe("admin site settings UI", () => {
       />,
     );
     expect(customHtml).toContain("Liru chat settings");
+    expect(customHtml).toMatch(
+      /<button type="button"[^>]*>Sync the latest website information<\/button>/,
+    );
     expect(customHtml).toContain("Custom prompt");
     expect(customHtml).toContain("Reset to blank");
     expect(customHtml).toContain(`25 / ${chatPromptLimit.toLocaleString()}`);
@@ -75,6 +78,15 @@ describe("admin site settings UI", () => {
 
     const defaultHtml = renderToStaticMarkup(
       <SiteChatPromptForm
+        initialIndex={{
+          status: "running",
+          updated: 12,
+          removed: 0,
+          failed: 0,
+          pending: 0,
+          startedAt: "2026-01-01T00:00:00.000Z",
+          finishedAt: null,
+        }}
         initial={{
           prompt: "",
           maxOutputTokens: 2048,
@@ -83,6 +95,9 @@ describe("admin site settings UI", () => {
       />,
     );
     expect(defaultHtml).toContain("Built-in default");
+    expect(defaultHtml).toMatch(
+      /<button type="button"[^>]*disabled=""[^>]*>In progress<\/button>/,
+    );
     expect(defaultHtml).not.toContain("Reset to blank");
     expect(defaultHtml).toMatch(
       /aria-pressed="true">2048 \(default\)<\/button>/,

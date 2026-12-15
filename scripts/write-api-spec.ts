@@ -84,7 +84,10 @@ import {
   moderateChessWrite,
   placeChessPixelWrite,
 } from "../src/lib/ocl-chess-write-contracts";
-import { updateChatPromptWrite } from "../src/lib/chat-prompt-contract";
+import {
+  syncChatIndexWrite,
+  updateChatPromptWrite,
+} from "../src/lib/chat-prompt-contract";
 import {
   testDiscordResultWebhookWrite,
   updateDiscordResultSettingsWrite,
@@ -233,6 +236,7 @@ const operations: readonly WriteApiOperation[] = [
   updateLiruGachaWrite,
   chatWrite,
   updateChatPromptWrite,
+  syncChatIndexWrite,
   updateDiscordResultSettingsWrite,
   testDiscordResultWebhookWrite,
   requestDesktopAuthWrite,
