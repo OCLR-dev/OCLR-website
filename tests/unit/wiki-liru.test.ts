@@ -145,9 +145,9 @@ it("links the Liru gallery and keeps retired portraits available for collections
     href: "/amusement/gallery",
     title: gallery.title,
   });
-  expect(gallery.gallery).toHaveLength(314);
+  expect(gallery.gallery).toHaveLength(328);
   const active = new Set(gallery.gallery.map(({ src }) => src));
-  expect(active.size).toBe(314);
+  expect(active.size).toBe(328);
   expect(
     gallery.collection
       .filter(({ src }) => !active.has(src))

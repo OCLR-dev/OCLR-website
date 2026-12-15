@@ -783,6 +783,20 @@ const liruRarities: Partial<Record<string, WikiCardRarity>> = {
   "future-botanist": "SR",
   "duck-raincoat": "R",
   "city-night-runner": "R",
+  "christmas-noel-post": "SR",
+  "christmas-golden-bells": "SSR",
+  "christmas-moonlit-lantern": "SR",
+  "christmas-peppermint": "SSR",
+  "christmas-winter-plum": "SSR",
+  "christmas-snowglobe": "SSR",
+  "christmas-angel-lyre": "UR",
+  "christmas-evergreen-wreath": "R",
+  "christmas-express": "SSR",
+  "christmas-strawberry-idol": "SR",
+  "christmas-gift": "R",
+  "christmas-gingerbread": "R",
+  "christmas-holly-carol": "SR",
+  "christmas-starlit-reindeer": "UR",
 };
 
 export function liruGallery(tr: AppTranslator): {
@@ -2518,6 +2532,98 @@ export function liruGallery(tr: AppTranslator): {
       tr("City night runner"),
       tr(
         "Liru in navy running gear with lavender trim and a lime green bottle.",
+      ),
+    ],
+    [
+      "christmas-noel-post",
+      tr("Christmas post"),
+      tr("Liru in a red postal coat with a satchel and a wax sealed letter."),
+    ],
+    [
+      "christmas-golden-bells",
+      tr("Christmas bells"),
+      tr(
+        "Liru in a creamy white dress with gold embroidery and two handbells.",
+      ),
+    ],
+    [
+      "christmas-moonlit-lantern",
+      tr("Moonlit lantern"),
+      tr("Liru in a teal cape with gold star embroidery and a brass lantern."),
+    ],
+    [
+      "christmas-peppermint",
+      tr("Peppermint candy cane"),
+      tr(
+        "Liru in a mint green dress and top hat with a red and white candy cane.",
+      ),
+    ],
+    [
+      "christmas-winter-plum",
+      tr("Winter plum blossoms"),
+      tr(
+        "Liru in a burgundy coat and plum blossom skirt with a snowy pine fan.",
+      ),
+    ],
+    [
+      "christmas-snowglobe",
+      tr("Snow globe cottage"),
+      tr(
+        "Liru in a blue gown with silver snowflakes and a cottage snow globe.",
+      ),
+    ],
+    [
+      "christmas-angel-lyre",
+      tr("Christmas angel lyre"),
+      tr(
+        "Liru in a white and gold gown with feathered wings and a golden lyre.",
+      ),
+    ],
+    [
+      "christmas-evergreen-wreath",
+      tr("Evergreen wreath"),
+      tr(
+        "Liru in a cream sweater and green skirt with a red scarf and a wreath.",
+      ),
+    ],
+    [
+      "christmas-express",
+      tr("Christmas express"),
+      tr(
+        "Liru in a navy conductor uniform with gold trim and two train tickets.",
+      ),
+    ],
+    [
+      "christmas-strawberry-idol",
+      tr("Strawberry carol idol"),
+      tr("Liru in a strawberry cake dress with a pink microphone."),
+    ],
+    [
+      "christmas-gift",
+      tr("Christmas gift"),
+      tr(
+        "Liru in a red velvet dress with snowy tree embroidery and a gift box.",
+      ),
+    ],
+    [
+      "christmas-gingerbread",
+      tr("Gingerbread baker"),
+      tr(
+        "Liru in a brown apron dress with a gingerbread cookie and a red cookie tin.",
+      ),
+    ],
+    [
+      "christmas-holly-carol",
+      tr("Holly carol"),
+      tr(
+        "Liru in a forest green dress with holly embroidery and a red songbook.",
+      ),
+    ],
+    [
+      "christmas-starlit-reindeer",
+      tr("Starlit reindeer"),
+      tr(
+        "Liru in a violet dress with a reindeer antler headband and a star lantern.",
       ),
     ],
   ];
