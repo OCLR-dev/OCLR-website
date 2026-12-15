@@ -596,7 +596,7 @@ html:is(
 }
 .public-tournament
   .bracket-connectors
-  path:not(.is-drop):not([data-active="true"]) {
+  path:not(.is-drop):not(.is-origin-upper):not(.is-origin-lower):not([data-active="true"]) {
   stroke: var(--site-connector);
 }
 .public-tournament .bracket-tabs button {

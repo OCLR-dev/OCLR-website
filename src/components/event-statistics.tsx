@@ -35,7 +35,6 @@ import {
 } from "./series-standouts";
 import {
   StatisticsBanPick,
-  StatisticsStageSelect,
   type BanPickStatsByPool,
   type BanPickPool,
 } from "./statistics-ban-pick";
@@ -167,19 +166,11 @@ export function EventStatistics({
     [team, setTeam] = useState(""),
     [slot, setSlot] = useState("");
   const query = "";
-  const [scoreStage, setScoreStage] = useState("");
   const showSeries = view === SERIES_VIEW;
   const showBanPick = view === BAN_PICK_VIEW;
   const showScores = view === 0;
   const showTeams = view === TEAM_SCORES_VIEW;
-  const activeScoreStage = stages.includes(scoreStage)
-    ? scoreStage
-    : (stages[0] ?? "");
-  const scorePools = useMemo(
-    () => banPickPools.filter((pool) => pool.stage === activeScoreStage),
-    [banPickPools, activeScoreStage],
-  );
-  const teamScorePools = useMemo(
+  const roundPools = useMemo(
     () => banPickPools.filter((pool) => !round || pool.roundId === round),
     [banPickPools, round],
   );
@@ -192,14 +183,23 @@ export function EventStatistics({
   );
   const baseRoundOptions = useMemo(() => {
     if (showSeries) return seriesOptions.rounds;
-    if (showTeams && seriesOptions.rounds.length) return seriesOptions.rounds;
+    if ((showTeams || showScores) && seriesOptions.rounds.length)
+      return seriesOptions.rounds;
     if (coverage)
       return coverage.stages.map((value) => ({ value, label: value }));
     return [...scoreRounds].map(([value, label]) => ({ value, label }));
-  }, [showSeries, showTeams, seriesOptions, coverage, scoreRounds]);
+  }, [
+    showSeries,
+    showTeams,
+    showScores,
+    seriesOptions,
+    coverage,
+    scoreRounds,
+  ]);
   const baseTeamOptions = useMemo(() => {
     if (showSeries) return seriesOptions.teams;
-    if (showTeams && seriesOptions.teams.length) return seriesOptions.teams;
+    if ((showTeams || showScores) && seriesOptions.teams.length)
+      return seriesOptions.teams;
     if (coverage)
       return coverage.teams.map((team) => ({
         value: team.id,
@@ -213,7 +213,7 @@ export function EventStatistics({
         ]),
       ).values(),
     ];
-  }, [showSeries, showTeams, seriesOptions, coverage, scores]);
+  }, [showSeries, showTeams, showScores, seriesOptions, coverage, scores]);
   const roundCards = useMemo(
     () =>
       baseRoundOptions.map((option) => {
@@ -264,7 +264,7 @@ export function EventStatistics({
     : scores.filter(
         (s) =>
           (!round || eventRoundKey(s) === round) &&
-          (showTeams || !slot || eventMapKey(s) === slot),
+          (showTeams || showScores || !slot || eventMapKey(s) === slot),
       );
   const plays = eligible.filter((s) => !team || s.teamId === team);
   const coverageFixtures = coverage?.fixtures.filter(
@@ -609,7 +609,7 @@ export function EventStatistics({
     () => (ranking ? Math.max(...ranking.players.map((p) => p.mra), 1) : 1),
     [ranking],
   );
-  const viewFilters = showScores ? [] : filters(view);
+  const viewFilters = filters(view);
   const roundFilter = viewFilters.find((filter) => filter.label === "Rounds");
   const teamFilter = viewFilters.find((filter) => filter.label === "Team");
   const hasActiveFilters = Boolean(round || team || slot);
@@ -819,7 +819,6 @@ export function EventStatistics({
         <div
           className={`event-tabs ${styles.tabsRow}${
             showBanPick ||
-            showScores ||
             (!roundCards.length && !teamCards.length)
               ? ` ${styles.tabsRowOnly}`
               : ""
@@ -841,7 +840,6 @@ export function EventStatistics({
         </div>
 
         {!showBanPick &&
-          !showScores &&
           (roundCards.length > 0 || teamCards.length > 0) && (
             <div className={styles.filterStrips}>
               <StatisticsFilterStrip
@@ -871,24 +869,16 @@ export function EventStatistics({
       </div>
 
       {showScores && (
-        <>
-          <StatisticsStageSelect
-            stages={stages}
-            artwork={stageArtwork}
-            value={activeScoreStage}
-            onChange={setScoreStage}
-          />
-          <StatisticsMapCards
-            pools={scorePools}
-            scores={scores}
-            edition={coverage?.slug ?? edition}
-          />
-        </>
+        <StatisticsMapCards
+          pools={roundPools}
+          scores={plays}
+          edition={coverage?.slug ?? edition}
+        />
       )}
 
       {showTeams && (
         <StatisticsMapCards
-          pools={teamScorePools}
+          pools={roundPools}
           scores={eligible}
           edition={coverage?.slug ?? edition}
           mode="team"

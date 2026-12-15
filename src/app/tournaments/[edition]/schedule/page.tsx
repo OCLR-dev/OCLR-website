@@ -137,6 +137,7 @@ async function Issue271Page({
       pool: f.pool?.name ?? "—",
       time: scheduledAt ? formatDate(scheduledAt, f.timeZone, tr.locale) : "—",
       scheduledAt,
+      timeZone: f.timeZone,
       red: f.home.team?.name ?? f.home.label,
       blue: f.away.team?.name ?? f.away.label,
       score: f.result ? [f.result.homeWins, f.result.awayWins] : null,

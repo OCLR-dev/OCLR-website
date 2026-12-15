@@ -5,7 +5,9 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { BracketDisplay, BracketDisplayMatch } from "@/lib/bracket-model";
 import { progressionColumns } from "@/lib/bracket-routing";
+import { playoffPlacements } from "@/lib/playoff-placements";
 import type { EventMatch } from "@/lib/event-preview";
+import { compactDateTime } from "@/lib/edition-time";
 import { buildGroupLookup, type GroupMembership } from "@/lib/group-tone";
 import { slotModInfo } from "@/lib/mod-colors";
 import type { PublicGroup } from "@/lib/public-competition";
@@ -300,6 +302,9 @@ export function EventSchedule({
         };
       };
       const group = matchGroup(match);
+      const hasBothTeams = Boolean(
+        match.sides?.[0]?.team && match.sides?.[1]?.team,
+      );
       round.matches.push({
         id: match.id,
         label: matchName(match),
@@ -311,15 +316,23 @@ export function EventSchedule({
               ? tr("Ended")
               : !match.score && match.status === "in_progress"
                 ? tr("In progress")
-                : undefined,
+                : !match.score
+                  ? hasBothTeams
+                    ? tr("Pending")
+                    : tr("Scheduled")
+                  : undefined,
         statusTone:
           match.status === "cancelled"
             ? "cancelled"
-            : !match.score && match.status === "in_progress"
-              ? "live"
-              : match.score || match.status === "ended"
-                ? "completed"
-                : "pending",
+            : match.status === "ended"
+              ? "ended"
+              : !match.score && match.status === "in_progress"
+                ? "live"
+                : match.score
+                  ? "completed"
+                  : hasBothTeams
+                    ? "pending"
+                    : "scheduled",
         slots: [slot(0, sideLabel(match, 0)), slot(1, sideLabel(match, 1))],
         scores: match.score ?? [null, null],
         winnerSlot: match.winner ?? null,
@@ -327,6 +340,16 @@ export function EventSchedule({
         detailsUrl:
           match.href ?? (!match.sides ? `#row-${match.id}` : undefined),
         scheduledTime:
+          match.time !== "—" && match.status !== "cancelled"
+            ? match.scheduledAt && match.timeZone
+              ? compactDateTime(match.scheduledAt, match.timeZone)
+              : match.time
+            : undefined,
+        scheduledAt:
+          match.time !== "—" && match.status !== "cancelled"
+            ? match.scheduledAt
+            : undefined,
+        scheduledTitle:
           match.time !== "—" && match.status !== "cancelled"
             ? match.time
             : undefined,
@@ -361,6 +384,9 @@ export function EventSchedule({
           ],
         }}
         hideGroupTabs
+        placements={
+          phase === "knockout" ? playoffPlacements(edition) : undefined
+        }
       />
     );
   }

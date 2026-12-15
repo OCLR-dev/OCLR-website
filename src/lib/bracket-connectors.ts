@@ -3,6 +3,8 @@ export type ConnectorMeasurement = {
   sourceId: string;
   targetId: string;
   drop: boolean;
+  elimination?: boolean;
+  champion?: boolean;
   x1: number;
   y1: number;
   x2: number;
@@ -14,6 +16,8 @@ export type ConnectorPath = {
   sourceId: string;
   targetId: string;
   drop: boolean;
+  elimination?: boolean;
+  champion?: boolean;
   path: string;
   endX: number;
   endY: number;
@@ -260,6 +264,7 @@ export function buildConnectorPaths(
 
   const solidOffsets = assignSolidGutterOffsets(edges, gap);
   const dropsByGutter = new Map<number, ConnectorMeasurement[]>();
+  const dropTrackOffsets = new Map<string, number>();
   const multiColDrops: ConnectorMeasurement[] = [];
 
   if (options.separateLanes) {
@@ -275,10 +280,18 @@ export function buildConnectorPaths(
         multiColDrops.push(edge);
       }
     }
-    // Lowest upper-bracket source turns closest to the card; higher sources
-    // nest outside so monotonic drops do not cross one another.
+    // Lowest upper-bracket source turns closest to the source card; higher
+    // sources nest outward symmetrically around the gutter center.
     for (const list of dropsByGutter.values()) {
       list.sort((a, b) => b.y1 - a.y1);
+      const step =
+        list.length > 1
+          ? Math.min(6, Math.min(gap * 0.28, 18) / (list.length - 1))
+          : 0;
+      const half = ((list.length - 1) * step) / 2;
+      list.forEach((edge, idx) => {
+        dropTrackOffsets.set(edge.id, idx * step - half);
+      });
     }
   }
 
@@ -299,13 +312,10 @@ export function buildConnectorPaths(
         [edge.x2, edge.y2],
       ];
     } else if (!edge.drop) {
-      // Solid winner paths turn in the right half of the gutter, away from
-      // drop tracks allocated on the left half.
-      const offset = Math.min(
-        Math.max(span, 0) * 0.42,
-        Math.max(gap * 0.42, 18),
-      );
-      const baseMid = span > 0 ? edge.x2 - offset : edge.x1 + 14;
+      // Solid winner paths turn in the middle of the gutter so the vertical
+      // segment stays equally distant from the source and target cards; drop
+      // tracks stay in the left portion of the gutter.
+      const baseMid = span > 0 ? edge.x1 + span * 0.5 : edge.x1 + 14;
       const mid = baseMid + (solidOffsets.get(edge.id) ?? 0);
       points = [
         [edge.x1, edge.y1],
@@ -314,22 +324,19 @@ export function buildConnectorPaths(
         [edge.x2, edge.y2],
       ];
     } else {
-      const colKey = Math.round(edge.x1 / 20);
-      const siblings = dropsByGutter.get(colKey) ?? [edge];
-      const idx = Math.max(0, siblings.indexOf(edge));
-      const usableLeft = Math.max(12, Math.min(gap * 0.52, 28));
-      const step =
-        siblings.length > 1
-          ? Math.min(7, (usableLeft - 8) / (siblings.length - 1))
-          : 0;
-      const trackX = edge.x1 + 8 + idx * step;
+      const offset = dropTrackOffsets.get(edge.id) ?? 0;
+      const sourceMid =
+        span > 0 && span <= gap + 16
+          ? edge.x1 + span * 0.5
+          : edge.x1 + gap * 0.5;
+      const trackX = sourceMid + offset;
+      const entryX = edge.x2 - gap * 0.5;
 
       const multiIdx = multiColDrops.indexOf(edge);
       if (multiIdx !== -1 && options.corridorMidY !== null) {
         const busY =
           options.corridorMidY +
           (multiIdx - (multiColDrops.length - 1) / 2) * 7;
-        const entryX = edge.x2 - Math.min(14, gap * 0.3);
         points = [
           [edge.x1, edge.y1],
           [trackX, edge.y1],
@@ -353,6 +360,8 @@ export function buildConnectorPaths(
       sourceId: edge.sourceId,
       targetId: edge.targetId,
       drop: edge.drop,
+      elimination: edge.elimination,
+      champion: edge.champion,
       path: roundedOrthogonalPath(points, edge.drop ? 6 : 7),
       endX: edge.x2,
       endY: edge.y2,

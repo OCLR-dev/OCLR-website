@@ -59,6 +59,8 @@ const config: NextConfig = {
   experimental: {
     // Keep workspace styles out of the public homepage's critical CSS.
     cssChunking: { type: "graph", requestCost: 4096 },
+    // Remove unreachable compiler artifacts from the persistent Turbopack cache.
+    turbopackGc: true,
     // Each release builds in a fresh directory alongside the running server.
     ...(process.env.OCLR_RELEASE_BUILD === "1"
       ? { cpus: 1, turbopackFileSystemCacheForBuild: false }

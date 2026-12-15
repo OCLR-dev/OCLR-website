@@ -14,6 +14,7 @@ import {
 } from "@/lib/double-bracket-adapter";
 import { TeamAvatar } from "./team-avatar";
 import { BracketColumns } from "./bracket-columns";
+import { displayStatusLabel } from "@/lib/match-status-label";
 
 // The canvas background and connectors follow the active MainSheet tokens in
 // globals.css, which matches these exact stroke values; keep them in sync.
@@ -103,25 +104,48 @@ export function BracketCanvas({
     onMouseLeave,
   }: MatchComponentProps) {
     const match = value as LibraryMatch;
+    const hasBothTeams = match.original.slots.every(
+      (slot) => slot.kind === "team",
+    );
     const statusTone =
-      match.original.status === "completed" ? "completed" : "pending";
+      match.original.status === "completed"
+        ? "completed"
+        : hasBothTeams
+          ? "pending"
+          : "scheduled";
+    const statusLabel =
+      match.original.status === "completed"
+        ? tr("Completed")
+        : hasBothTeams
+          ? tr("Pending")
+          : tr("Scheduled");
     return (
       <article
         className="match-card"
         data-match-id={match.id}
         data-details={Boolean(match.original.detailsUrl)}
+        data-clickable={match.original.detailsUrl ? "true" : undefined}
         aria-labelledby={`match-${match.id}`}
       >
+        {match.original.detailsUrl && (
+          <Link
+            className="match-card-link"
+            href={match.original.detailsUrl}
+            aria-label={match.original.label}
+          />
+        )}
         <div className="match-meta">
           <div className="match-meta-title">
             <h3 title={match.original.label} id={`match-${match.id}`}>
               {match.original.label}
             </h3>
           </div>
-          <span className="match-status" data-status-tone={statusTone}>
-            {match.original.status === "completed"
-              ? tr("Completed")
-              : tr("Pending")}
+          <span
+            className="match-status"
+            data-status-tone={statusTone}
+            title={statusLabel}
+          >
+            {displayStatusLabel(statusLabel, statusTone, tr.locale)}
           </span>
         </div>
         {[topParty, bottomParty].map((party, row) => {
@@ -138,22 +162,26 @@ export function BracketCanvas({
             >
               <span className="match-slot-identity" title={slot.label}>
                 {slot.teamId ? (
-                  <Link
-                    href={
-                      teamUrls?.[slot.teamId] ??
-                      `/tournaments/${editionSlug}/teams/${slot.teamId}`
-                    }
-                  >
-                    <TeamAvatar
-                      team={{
-                        id: slot.teamId,
-                        name: slot.label,
-                        avatarKey: captainIds ? undefined : slot.avatarKey,
-                        captainId: captainIds?.get(slot.teamId),
-                      }}
-                    />
+                  <>
+                    <Link
+                      className="match-team-avatar-link"
+                      href={
+                        teamUrls?.[slot.teamId] ??
+                        `/tournaments/${editionSlug}/teams/${slot.teamId}`
+                      }
+                      aria-label={slot.label}
+                    >
+                      <TeamAvatar
+                        team={{
+                          id: slot.teamId,
+                          name: slot.label,
+                          avatarKey: captainIds ? undefined : slot.avatarKey,
+                          captainId: captainIds?.get(slot.teamId),
+                        }}
+                      />
+                    </Link>
                     <span className="match-team-name">{slot.label}</span>
-                  </Link>
+                  </>
                 ) : (
                   slot.label
                 )}

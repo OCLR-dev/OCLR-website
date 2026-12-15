@@ -440,7 +440,7 @@ test.describe("historical statistics review and public exploration", () => {
       ]);
       await page.reload();
       await expect(page.locator(".event-statistics h1")).toHaveText(
-        locale === "zh-Hant" ? "資料統計" : "数据统计",
+        locale === "zh-Hant" ? "統計" : "统计",
       );
     }
   });

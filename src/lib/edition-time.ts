@@ -46,6 +46,16 @@ export function localDateTime(instant: string, timeZone: string) {
   const get = (key: string) => parts.find((p) => p.type === key)!.value;
   return `${get("year").padStart(4, "0")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
+/** Compact card label: YY/MM/DD HH:mm in the given zone. */
+export function compactDateTime(instant: string, timeZone: string) {
+  try {
+    const local = localDateTime(instant, timeZone);
+    return `${local.slice(2, 4)}/${local.slice(5, 7)}/${local.slice(8, 10)} ${local.slice(11, 16)}`;
+  } catch {
+    return instant;
+  }
+}
+
 export function zonedInstants(local: string, timeZone: string) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return [];
   const naive = Date.parse(`${local}:00Z`);

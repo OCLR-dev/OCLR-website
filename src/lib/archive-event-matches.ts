@@ -71,6 +71,7 @@ export function archiveEventMatches(
       poolHref: pool ? href("mappools", pool.id) : undefined,
       time: m.scheduledAt ? formatDate(m.scheduledAt, timeZone, locale) : "—",
       scheduledAt: m.scheduledAt ?? undefined,
+      timeZone,
       ...((m.roomOpenedAt ?? m.review?.startedAt)
         ? {
             roomOpenedAt: formatDate(

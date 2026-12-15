@@ -55,12 +55,14 @@ describe("bracket connector routing", () => {
     const byId = new Map(paths.map((p) => [p.id, p]));
 
     const track = (id: string) => extractVerticalTracks(byId.get(id)!.path)[0];
-    // Lowest upper card (m4) turns closest to x1; highest upper card (m1) nests outermost.
+    // Drop tracks nest in order and stay centered around the gutter midpoint.
     expect(track("d4")).toBeLessThan(track("d3"));
     expect(track("d3")).toBeLessThan(track("d2"));
     expect(track("d2")).toBeLessThan(track("d1"));
-    // Solid winner turn sits strictly to the right of all drop tracks.
-    expect(track("d1")).toBeLessThan(track("w1"));
+    const mean = (track("d1") + track("d2") + track("d3") + track("d4")) / 4;
+    expect(mean).toBeCloseTo(270, 1);
+    // The single winner turn stays centered in the same gutter.
+    expect(track("w1")).toBeCloseTo(270, 1);
   });
 
   it("routes multi-column drops through the horizontal corridor between lanes", () => {
