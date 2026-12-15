@@ -13,7 +13,10 @@ import {
 } from "./chat-artwork";
 import { chatProvider } from "./chat-provider";
 import type { Edition } from "./editions";
-import { readOsuImage } from "./osu-image-cache";
+import { HttpError } from "./http-error";
+import { safeChatError } from "./chat-trace";
+import type { ArtworkIssue } from "./chat-prompt-contract";
+import { ImageFetchError, readOsuImage } from "./osu-image-cache";
 
 async function artworkBytes(image: string) {
   if (/^\/archive\/beatmaps\/[1-9]\d*\/cover\.jpg$/.test(image))
@@ -22,11 +25,58 @@ async function artworkBytes(image: string) {
     return (await readOsuImage("cover", Number(image)))?.data;
 }
 
-export async function refreshArtwork(edition: Edition, visited: Set<string>) {
+const skipIntervalMs = 24 * 60 * 60 * 1000;
+
+function classify(stage: ArtworkIssue["stage"], error: unknown): ArtworkIssue {
+  const safe = safeChatError(error);
+  if (stage === "download") {
+    const absent =
+      (error instanceof HttpError && error.status === 404) ||
+      (error instanceof Error && "code" in error && error.code === "ENOENT");
+    return {
+      stage,
+      skipped: absent,
+      reason: absent ? "missing_image" : (safe.networkCode ?? "download_error"),
+      upstreamStatus:
+        error instanceof ImageFetchError
+          ? error.upstreamStatus
+          : error instanceof HttpError && error.status === 404
+            ? 404
+            : undefined,
+    };
+  }
+  if (stage === "decode")
+    return { stage, skipped: true, reason: "invalid_image" };
+  const reason =
+    safe.code ??
+    safe.networkCode ??
+    (error instanceof Error &&
+    ["TimeoutError", "AbortError"].includes(error.name)
+      ? "timeout"
+      : "vision_error");
+  return {
+    stage,
+    reason,
+    skipped: reason === "content_filter",
+    upstreamStatus: safe.upstreamStatus,
+  };
+}
+
+export async function refreshArtwork(
+  edition: Edition,
+  visited: Set<string>,
+  retryImages?: ReadonlySet<string>,
+) {
   const vision = visionConfiguration();
   if (!vision) return null;
-  const { maps, unresolvedSlots, lookupIncomplete } =
-    await publicArtwork(edition);
+  const {
+    maps: allMaps,
+    unresolvedSlots,
+    lookupIncomplete,
+  } = await publicArtwork(edition);
+  const maps = retryImages
+    ? allMaps.filter((map) => retryImages.has(map.image))
+    : allMaps;
   const images = [...new Set(maps.map((map) => map.image))];
   const before = new Map(
     (images.length
@@ -46,20 +96,59 @@ export async function refreshArtwork(edition: Edition, visited: Set<string>) {
         : [];
     }),
   );
-  const available = images.filter((image) => !visited.has(image));
+  // Old null captions predate diagnostics. Give them one cooldown without
+  // inventing a failure cause. A model change or explicit retry bypasses it.
+  const issues = new Map<string, ArtworkIssue>();
+  const deferred = new Set<string>();
+  const now = Date.now();
+  for (const image of images) {
+    const saved = before.get(image);
+    if (!saved) continue;
+    const issue =
+      saved.issue ??
+      (saved.caption === null
+        ? {
+            stage: "legacy" as const,
+            reason: "unclassified",
+            skipped: true,
+            model: saved.model,
+          }
+        : null);
+    if (!issue || issue.model !== vision.key) continue;
+    issues.set(image, {
+      stage: issue.stage,
+      reason: issue.reason,
+      skipped: issue.skipped,
+      upstreamStatus: issue.upstreamStatus,
+    });
+    if (
+      !retryImages &&
+      issue.skipped &&
+      now - saved.checkedAt.getTime() < skipIntervalMs
+    )
+      deferred.add(image);
+  }
+  const available = images.filter(
+    (image) => !visited.has(image) && !deferred.has(image),
+  );
   const checkedAt = (image: string) =>
-    descriptions.has(image) ? (before.get(image)?.checkedAt.getTime() ?? 0) : 0;
+    before.get(image)?.checkedAt.getTime() ?? 0;
   available.sort((a, b) => checkedAt(a) - checkedAt(b));
   const current = (image: string) =>
-    before.get(image)?.model === vision.key && descriptions.get(image);
+    !issues.has(image) &&
+    before.get(image)?.model === vision.key &&
+    descriptions.get(image);
   const missing = available.filter((image) => !current(image));
   const ready = available.filter(current);
   // Reserve one recheck for cached images when a backlog persists.
   const queue = missing.slice(0, ready.length ? 15 : 16);
   queue.push(...ready.slice(0, 16 - queue.length));
-  let failed = 0;
+  const attempted = new Set<string>();
   for (const image of queue) {
     visited.add(image);
+    attempted.add(image);
+    issues.delete(image);
+    let stage: ArtworkIssue["stage"] = "download";
     const old = before.get(image);
     let digest = old?.digest ?? null;
     let caption = descriptions.get(image) ?? null;
@@ -71,6 +160,7 @@ export async function refreshArtwork(edition: Edition, visited: Set<string>) {
       if (current !== digest) caption = null;
       digest = current;
       if (!caption || model !== vision.key) {
+        stage = "decode";
         const jpeg = await sharp(bytes, { limitInputPixels: 40_000_000 })
           .resize({
             width: 768,
@@ -80,6 +170,7 @@ export async function refreshArtwork(edition: Edition, visited: Set<string>) {
           })
           .jpeg()
           .toBuffer();
+        stage = "vision";
         const reply = await generateText({
           model: chatProvider(vision.config).chatModel(vision.model),
           messages: [
@@ -99,14 +190,29 @@ export async function refreshArtwork(edition: Edition, visited: Set<string>) {
           abortSignal: AbortSignal.timeout(30_000),
         });
         const nextCaption = reply.text.trim().slice(0, 1200);
-        if (!nextCaption) throw new Error("Empty artwork caption");
-        caption = nextCaption;
-        model = vision.key;
+        if (reply.finishReason === "content-filter" || !nextCaption) {
+          const filtered = reply.finishReason === "content-filter";
+          const limited = reply.finishReason === "length";
+          issues.set(image, {
+            stage,
+            skipped: !limited && reply.finishReason !== "error",
+            reason: filtered
+              ? "content_filter"
+              : limited
+                ? "output_limit"
+                : "empty_caption",
+          });
+        } else {
+          caption = nextCaption;
+          model = vision.key;
+        }
       }
-    } catch {
-      failed++;
+    } catch (error) {
+      issues.set(image, classify(stage, error));
     }
+    const issue = issues.get(image);
     const state = {
+      issue: issue ? { ...issue, model: vision.key } : null,
       model: caption ? model : vision.key,
       digest,
       caption,
@@ -123,7 +229,8 @@ export async function refreshArtwork(edition: Edition, visited: Set<string>) {
     unresolvedSlots,
     lookupIncomplete,
     descriptions,
-    failed,
+    issues,
+    attempted,
     sources: describedArtwork(maps, descriptions),
   };
 }

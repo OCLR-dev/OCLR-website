@@ -3789,6 +3789,7 @@ export const chatArtworkCaptions = pgTable("chat_artwork_captions", {
   model: text("model").notNull(),
   digest: text("digest"),
   caption: text("caption"),
+  issue: jsonb("issue").$type<import("@/lib/chat-prompt-contract").ArtworkIssue & { model: string }>(),
   checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
 });
 
@@ -3818,6 +3819,7 @@ export const chatIndexRuns = pgTable("chat_index_runs", {
     { onDelete: "set null" },
   ),
   lockPid: integer("lock_pid").notNull(),
+  artwork: jsonb("artwork").$type<import("@/lib/chat-prompt-contract").ArtworkReport>(),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   finishedAt: timestamp("finished_at", { withTimezone: true }),
   status: text("status").$type<"running" | "complete" | "partial" | "failed">().notNull().default("running"),

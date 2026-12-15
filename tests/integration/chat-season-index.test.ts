@@ -3,6 +3,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { closeDb, db } from "@/db";
 import {
   chatArtworkCaptions as captions,
+  chatIndexRuns,
   chatSourceVectors as vectors,
   draftSessions,
   editionRevisions,
@@ -1546,7 +1547,17 @@ it.skipIf(!url)(
       .set({ model: previousKey })
       .where(eq(captions.image, "8899003"));
     blockVision = true;
-    expect((await refreshChatIndex()).failed).toBe(1);
+    const errors = vi.fn();
+    expect((await refreshChatIndex(undefined, errors)).failed).toBe(1);
+    expect(errors).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "chat_artwork_issue",
+        image: "8899003",
+        skipped: false,
+        stage: "vision",
+        upstreamStatus: 503,
+      }),
+    );
     expect(await chatEvidence(live.slug, standalone, "")).toMatchObject({
       artworkSearch: "美少女",
       sources: liveVisual.sources,
@@ -1559,5 +1570,129 @@ it.skipIf(!url)(
       .where(eq(captions.image, "8899003"));
     expect(refreshed.model).toBe(key);
     lookup.mockRestore();
+  },
+);
+
+it.skipIf(!url)(
+  "defers unusable images, warns on a redundant lookup and retries only affected public covers",
+  async () => {
+    await db().execute(
+      sql`TRUNCATE edition_state, chat_index_runs, chat_artwork_captions, osu_cached_images CASCADE`,
+    );
+    vi.stubEnv("OCLR_CHAT_EMBEDDING_MODEL", "");
+    vi.stubEnv("OCLR_CHAT_VISION_MODEL", "vision-test");
+    const season = structuredClone(archived);
+    const pool = season.archive.pools[0];
+    pool.maps = [1, 2, 3, 4].map((n) => ({
+      ...pool.maps[0],
+      slot: "NM" + n,
+      beatmapId: 990000 + n,
+      beatmapSetId: n === 1 ? undefined : 980000 + n,
+      ...(n === 1 ? { originalId: 970001 } : {}),
+    }));
+    await seedEditions([season]);
+    const lookup = vi
+      .spyOn(archiveArtwork, "archiveArtworkLookup")
+      .mockResolvedValue({ setIds: { 990001: 980001 }, missingBeatmapIds: [] });
+    const sharp = (await import("sharp")).default;
+    const bytes = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: "blue" },
+    })
+      .jpeg()
+      .toBuffer();
+    const requests: string[] = [];
+    let recover = false;
+    let visions = 0;
+    vi.stubGlobal("fetch", async (address: string) => {
+      const path = new URL(address).pathname;
+      requests.push(path);
+      if (path.endsWith("/chat/completions")) {
+        visions++;
+        return Response.json({
+          id: "test",
+          object: "chat.completion",
+          created: 1,
+          model: "vision-test",
+          choices: [
+            {
+              index: 0,
+              message: {
+                role: "assistant",
+                content: recover || visions === 1 ? "Blue sky" : " ",
+              },
+              finish_reason: "stop",
+            },
+          ],
+        });
+      }
+      if (!recover && path.includes("/980002/"))
+        return new Response(null, { status: 404 });
+      return new Response(new Uint8Array(bytes), {
+        headers: { "content-type": "image/jpeg" },
+      });
+    });
+    await db()
+      .insert(captions)
+      .values({
+        image: "980004",
+        model: visionConfiguration()!.key,
+        checkedAt: new Date(),
+      });
+    const log = vi.fn();
+    try {
+      expect(await refreshChatIndex(undefined, log)).toMatchObject({
+        status: "complete",
+        failed: 0,
+      });
+      expect(log).toHaveBeenCalledWith(
+        expect.objectContaining({ event: "chat_artwork_warning", affected: 0 }),
+      );
+      const [run] = await db().select().from(chatIndexRuns);
+      expect(run.artwork?.skipped).toBe(3);
+      expect(run.artwork?.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            image: "980002",
+            reason: "missing_image",
+            upstreamStatus: 404,
+          }),
+          expect.objectContaining({ image: "980003", reason: "empty_caption" }),
+          expect.objectContaining({ image: "980004", reason: "unclassified" }),
+        ]),
+      );
+      requests.length = 0;
+      await refreshChatIndex();
+      expect(requests).toEqual([]);
+      await db()
+        .update(captions)
+        .set({ checkedAt: new Date(0) })
+        .where(eq(captions.image, "980002"));
+      await refreshChatIndex();
+      expect(requests).toHaveLength(1);
+      expect(requests[0]).toContain("/980002/");
+      recover = true;
+      const previous = await db().$count(vectors);
+      requests.length = 0;
+      expect(await refreshChatIndex(undefined, undefined, true)).toMatchObject({
+        status: "complete",
+        failed: 0,
+        removed: 0,
+        updated: 3,
+      });
+      expect(
+        requests.filter((path) => path.endsWith("/chat/completions")),
+      ).toHaveLength(3);
+      expect(await db().$count(vectors)).toBe(previous + 3);
+      expect(
+        (await db().select().from(captions)).every(
+          (row) => row.caption && !row.issue,
+        ),
+      ).toBe(true);
+      requests.length = 0;
+      await refreshChatIndex(undefined, undefined, true);
+      expect(requests).toEqual([]);
+    } finally {
+      lookup.mockRestore();
+    }
   },
 );

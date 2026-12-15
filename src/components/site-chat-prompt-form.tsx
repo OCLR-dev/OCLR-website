@@ -17,14 +17,18 @@ type ChatPrompt = { prompt: string; maxOutputTokens: number; revision: number };
 
 const tokenPresets = [1024, 2048, 4096, 8192] as const;
 
-async function requestIndex(method: "GET" | "POST", signal?: AbortSignal) {
+async function requestIndex(
+  method: "GET" | "POST",
+  signal?: AbortSignal,
+  retryArtwork = false,
+) {
   const response = await fetch(syncChatIndexWrite.path, {
     method,
     signal,
     cache: "no-store",
     ...(method === "POST" && {
       headers: { "Content-Type": "application/json" },
-      body: "{}",
+      body: JSON.stringify(retryArtwork ? { retryArtwork: true } : {}),
     }),
   });
   if (!response.ok) throw new Error("Index request failed");
@@ -56,11 +60,17 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
     };
   }, [run, running, unavailable]);
 
-  async function sync() {
+  async function sync(retryArtwork = false) {
     if (starting || (running && !unavailable)) return;
     setStarting(true);
     try {
-      setRun(await requestIndex(unavailable ? "GET" : "POST"));
+      setRun(
+        await requestIndex(
+          unavailable ? "GET" : "POST",
+          undefined,
+          retryArtwork,
+        ),
+      );
       setUnavailable(false);
     } catch {
       setUnavailable(true);
@@ -71,7 +81,8 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
 
   const timestamp = run?.finishedAt ?? run?.startedAt;
   const failed = run?.status === "failed" || run?.status === "partial";
-  const statusTone = unavailable || failed ? "error" : running ? "running" : "ok";
+  const statusTone =
+    unavailable || failed ? "error" : running ? "running" : "ok";
   return (
     <div className={styles.indexSyncBar}>
       <div className={styles.indexSyncMain} role="status" aria-live="polite">
@@ -100,6 +111,11 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
               {tr("Source")}
               {" · OCLR / Wiki / osu!"}
             </strong>
+            {run?.artwork?.retryOnly && (
+              <span className={styles.indexMetricChip}>
+                {tr("Retry")} · {tr("Beatmap backgrounds")}
+              </span>
+            )}
             {!unavailable && run && (
               <span className={styles.indexStatusPill} data-tone={statusTone}>
                 <span className={styles.indexStatusDot} aria-hidden="true" />
@@ -141,6 +157,11 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
                 >
                   {tr("Errors")} <b>{run.failed}</b>
                 </span>
+                {!!run.artwork?.skipped && (
+                  <span className={styles.indexMetricChip}>
+                    {tr("Unavailable")} <b>{run.artwork.skipped}</b>
+                  </span>
+                )}
                 {run.pending > 0 && (
                   <span className={styles.indexMetricChip}>
                     {tr("Pending")} <b>{run.pending}</b>
@@ -155,7 +176,7 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
         type="button"
         className={`secondary ${styles.syncBtn}`}
         data-running={busy || undefined}
-        onClick={sync}
+        onClick={() => sync()}
         disabled={starting || (running && !unavailable)}
       >
         {unavailable
@@ -164,6 +185,41 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
             ? tr("In progress")
             : tr("Sync the latest website information")}
       </button>
+      {!unavailable && !!run?.artwork?.issues.length && (
+        <details className={styles.artworkDetails}>
+          <summary>
+            {tr("Beatmap backgrounds")} · {tr("Details")}
+          </summary>
+          <ul>
+            {run.artwork.issues.map((item) => (
+              <li key={item.image}>
+                <span>
+                  {item.edition} · <code>{item.image}</code>
+                </span>
+                <span
+                  data-error={!item.skipped || undefined}
+                  className={styles.indexMetricChip}
+                >
+                  {item.skipped ? tr("Unavailable") : tr("Errors")}
+                </span>
+                <code>
+                  {[item.stage, item.reason, item.upstreamStatus]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </code>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className={`secondary ${styles.syncBtn}`}
+            disabled={busy}
+            onClick={() => sync(true)}
+          >
+            {tr("Retry")} · {tr("Beatmap backgrounds")}
+          </button>
+        </details>
+      )}
     </div>
   );
 }

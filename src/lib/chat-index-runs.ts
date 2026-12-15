@@ -3,7 +3,7 @@ import { db, getPool } from "@/db";
 import { chatIndexRuns as runs } from "@/db/schema";
 import { assertCapability, assertUserWriteChannel } from "./auth/staff";
 import type { User } from "./auth/sessions";
-import type { ChatIndexStatus } from "./chat-prompt-contract";
+import type { ArtworkReport, ChatIndexStatus } from "./chat-prompt-contract";
 
 // Both the CLI worker and the settings button own this session lock for a full pass.
 const lockClass = 1329810514;
@@ -19,6 +19,7 @@ export async function chatIndexStatus(actor: User): Promise<ChatIndexStatus> {
       removed: runs.removed,
       failed: runs.failed,
       pending: runs.pending,
+      artwork: runs.artwork,
       startedAt: runs.startedAt,
       finishedAt: runs.finishedAt,
       // A server restart drops the session lock even if it couldn't write a final result.
@@ -39,7 +40,7 @@ export async function chatIndexStatus(actor: User): Promise<ChatIndexStatus> {
   };
 }
 
-export async function reserveChatIndex(actor?: User) {
+export async function reserveChatIndex(actor?: User, retryOnly = false) {
   assertUserWriteChannel();
   const connection = await getPool().connect();
   // A checked-out pg client can disconnect between batches. Stop before
@@ -61,6 +62,7 @@ export async function reserveChatIndex(actor?: User) {
       connection.release();
       return null;
     }
+    const artwork: ArtworkReport = { retryOnly, skipped: 0, issues: [] };
     const { id } = await db().transaction(async (tx) => {
       if (actor)
         await assertCapability(actor, "configure_tournament", undefined, tx);
@@ -70,12 +72,13 @@ export async function reserveChatIndex(actor?: User) {
         .where(eq(runs.status, "running"));
       const [run] = await tx
         .insert(runs)
-        .values({ actorId: actor?.osuId, lockPid: lock.pid })
+        .values({ actorId: actor?.osuId, lockPid: lock.pid, artwork })
         .returning({ id: runs.id });
       return run;
     });
     const current = and(eq(runs.id, id), eq(runs.status, "running"));
     return {
+      artwork,
       ensureActive() {
         if (disconnected) throw new Error("Index lock connection closed");
       },
@@ -86,7 +89,7 @@ export async function reserveChatIndex(actor?: User) {
       }) {
         await db()
           .update(runs)
-          .set({ ...counts })
+          .set({ ...counts, artwork })
           .where(current);
       },
       async finish(
@@ -101,7 +104,7 @@ export async function reserveChatIndex(actor?: User) {
         try {
           await db()
             .update(runs)
-            .set({ ...counts, status, finishedAt: new Date() })
+            .set({ ...counts, status, artwork, finishedAt: new Date() })
             .where(current);
         } finally {
           // Destroy the dedicated connection so a session lock can never return to the pool.

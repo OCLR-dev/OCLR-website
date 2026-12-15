@@ -26,9 +26,9 @@ export async function POST(request: Request) {
     const actor = await requireUser();
     await assertCapability(actor, "configure_tournament");
     const body = await readJson(request, syncChatIndexWrite.maxBodyBytes);
-    if (!syncChatIndexWrite.request.safeParse(body).success)
-      throw new HttpError(400, "Invalid request.");
-    await scheduleChatIndex(actor, after);
+    const parsed = syncChatIndexWrite.request.safeParse(body);
+    if (!parsed.success) throw new HttpError(400, "Invalid request.");
+    await scheduleChatIndex(actor, after, parsed.data.retryArtwork);
     return Response.json(await chatIndexStatus(actor), {
       status: 202,
       headers,

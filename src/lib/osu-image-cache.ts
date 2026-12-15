@@ -45,9 +45,14 @@ function contentType(data: Buffer) {
   return null;
 }
 
+export class ImageFetchError extends HttpError {
+  constructor(readonly upstreamStatus?: number) {
+    super(502, "Could not refresh the official image.");
+  }
+}
+
 async function fetchImage(variant: ImageVariant, id: number) {
-  const fail = () =>
-    new HttpError(502, "Could not refresh the official image.");
+  const fail = () => new ImageFetchError();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
@@ -62,8 +67,8 @@ async function fetchImage(variant: ImageVariant, id: number) {
       signal: controller.signal,
     });
     if (response.status === 404 || response.status === 410) return null;
+    if (!response.ok) throw new ImageFetchError(response.status);
     if (
-      !response.ok ||
       !response.body ||
       Number(response.headers.get("content-length")) > maxImageBytes
     )
