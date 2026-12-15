@@ -416,8 +416,85 @@ details[open] > .deliverySummary {
 :global([data-appearance="retro-arcade"]) .itemCard,
 :global([data-appearance="retro-arcade"]) .readinessItem,
 :global([data-appearance="retro-arcade"]) .dangerZone,
-:global([data-appearance="retro-arcade"]) .deliveryList {
+:global([data-appearance="retro-arcade"]) .deliveryList,
+:global([data-appearance="retro-arcade"]) .createCard {
   border-radius: 2px;
+}
+
+.createCard {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 38rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface-strong, var(--site-surface));
+  box-shadow: var(--site-card-shadow, none);
+}
+
+.slugRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+}
+
+.slugPreview {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--site-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.createFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--site-border);
+}
+
+:global(.themed-site) .slugEditBtn {
+  min-height: 1.85rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 0.52rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface-strong, var(--site-surface));
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .slugEditBtn:hover:not(:disabled) {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+  transform: none;
+}
+
+:global(.themed-site) .createSubmit {
+  min-height: 2.15rem;
+  padding: 0.36rem 1rem;
+  border-radius: 0.62rem;
+  border: 1px solid transparent;
+  background: var(--site-accent);
+  color: var(--site-accent-contrast, #fff);
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .createSubmit:hover:not(:disabled) {
+  background: var(--site-accent-strong, var(--site-accent));
+  transform: none;
 }
 
 @media (max-width: 860px) {
