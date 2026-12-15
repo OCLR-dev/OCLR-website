@@ -67,8 +67,18 @@
 
 .applicantHeadingWrap {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.2rem;
   min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--site-accent-strong, var(--site-accent));
+  line-height: 1.2;
 }
 
 .applicantTitleRow {
@@ -78,10 +88,13 @@
   gap: 0.55rem;
 }
 
-.topBar :global(.page-heading) {
+.applicantName {
   margin: 0;
-  padding: 0;
-  border: 0;
+  font-size: 1.38rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--site-foreground);
+  letter-spacing: -0.015em;
 }
 
 .applicantSubRow {
