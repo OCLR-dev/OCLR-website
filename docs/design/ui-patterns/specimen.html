@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCLR UI &amp; CSS Pattern Specimen</title>
+  <style>
+    :root {
+      --site-bg: #f6f3fa;
+      --site-surface: #ffffff;
+      --site-surface-strong: #ffffff;
+      --site-raised: #f4effa;
+      --site-tint: #f2eaff;
+      --site-border: #e3d9f0;
+      --site-control-border: #cbbbe2;
+      --site-foreground: #211a2e;
+      --site-muted: #6c6082;
+      --site-accent: #7c3aed;
+      --site-accent-strong: #6d28d9;
+      --site-accent-contrast: #ffffff;
+      --site-success: #15803d;
+      --site-warning: #b45309;
+      --site-danger: #b91c1c;
+      --text-small: 0.84rem;
+      --text-label: 0.76rem;
+    }
+
+    html[data-theme="dark"] {
+      --site-bg: #14101d;
+      --site-surface: #1d1729;
+      --site-surface-strong: #1f192d;
+      --site-raised: #261f36;
+      --site-tint: rgba(167, 139, 250, 0.15);
+      --site-border: #362c4d;
+      --site-control-border: #4d3f6b;
+      --site-foreground: #f4f0fb;
+      --site-muted: #a699be;
+      --site-accent: #a78bfa;
+      --site-accent-strong: #c4b5fd;
+      --site-accent-contrast: #191129;
+      --site-success: #4ade80;
+      --site-warning: #fbbf24;
+      --site-danger: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif;
+      background: var(--site-bg);
+      color: var(--site-foreground);
+      line-height: 1.5;
+    }
+
+    .shell {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--site-control-border);
+      background: var(--site-surface);
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+    }
+
+    .bar h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .bar span {
+      font-size: var(--text-label);
+      color: var(--site-muted);
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section {
+      display: grid;
+      gap: 12px;
+      padding: 18px 20px;
+      border-radius: 15px;
+      border: 1px solid var(--site-border);
+      background: var(--site-surface-strong);
+    }
+
+    .section > h2 {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 800;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--site-border);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 1. Compact Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 2.1rem;
+      padding: 0.3rem 0.88rem;
+      border-radius: 0.58rem;
+      border: 1px solid var(--site-control-border);
+      background: var(--site-surface);
+      color: var(--site-foreground);
+      font-size: var(--text-small);
+      font-weight: 700;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--site-tint); border-color: var(--site-accent); color: var(--site-accent-strong); }
+    .btn-primary {
+      background: var(--site-accent);
+      border-color: transparent;
+      color: var(--site-accent-contrast);
+    }
+    .btn-primary:hover { background: var(--site-accent-strong); color: var(--site-accent-contrast); }
+    .btn-danger {
+      border-color: color-mix(in srgb, var(--site-danger) 45%, var(--site-border));
+      background: color-mix(in srgb, var(--site-danger) 10%, var(--site-surface));
+      color: var(--site-danger);
+    }
+    .btn-danger:hover { border-color: var(--site-danger); background: color-mix(in srgb, var(--site-danger) 18%, var(--site-surface)); color: var(--site-danger); }
+    .btn-row { min-height: 1.8rem; padding: 0.18rem 0.65rem; border-radius: 0.5rem; font-size: var(--text-label); }
+    .btn-icon { width: 1.85rem; height: 1.85rem; min-height: 1.85rem; padding: 0; border-radius: 0.48rem; }
+
+    /* 2. Toolbar Card + Inline Select + Checkbox Pills */
+    .toolbar-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--site-border);
+      background: var(--site-raised);
+    }
+    .filter-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--text-small);
+      font-weight: 700;
+      color: var(--site-muted);
+    }
+    .select {
+      appearance: none;
+      -webkit-appearance: none;
+      min-width: 9rem;
+      min-height: 2.08rem;
+      padding: 0.25rem 1.9rem 0.25rem 0.7rem;
+      border-radius: 0.56rem;
+      border: 1px solid var(--site-control-border);
+      background-color: var(--site-surface);
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--site-muted) 50%),
+        linear-gradient(135deg, var(--site-muted) 50%, transparent 50%);
+      background-position: calc(100% - 0.88rem) 50%, calc(100% - 0.58rem) 50%;
+      background-size: 0.32rem 0.32rem, 0.32rem 0.32rem;
+      background-repeat: no-repeat;
+      color: var(--site-foreground);
+      font-size: var(--text-small);
+      font-weight: 600;
+    }
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 2.08rem;
+      padding: 0.22rem 0.72rem;
+      border-radius: 0.56rem;
+      border: 1px solid var(--site-border);
+      background: var(--site-surface);
+      font-size: var(--text-small);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .check-pill:has(input:checked) {
+      background: var(--site-tint);
+      border-color: color-mix(in srgb, var(--site-accent) 48%, var(--site-border));
+      color: var(--site-accent-strong);
+    }
+
+    /* 3. Status Pills & Multi-state Sync Strip */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--site-border);
+      background: var(--site-surface);
+      color: var(--site-muted);
+      font-size: var(--text-label);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .pill[data-tone="ok"] {
+      background: color-mix(in srgb, var(--site-success) 13%, var(--site-surface));
+      border-color: color-mix(in srgb, var(--site-success) 38%, var(--site-border));
+      color: var(--site-success);
+    }
+    .pill[data-tone="running"] {
+      background: var(--site-tint);
+      border-color: color-mix(in srgb, var(--site-accent) 42%, var(--site-border));
+      color: var(--site-accent-strong);
+    }
+    .pill[data-tone="warn"] {
+      background: color-mix(in srgb, var(--site-warning) 14%, var(--site-surface));
+      border-color: color-mix(in srgb, var(--site-warning) 40%, var(--site-border));
+      color: var(--site-warning);
+    }
+    .pill[data-tone="danger"] {
+      background: color-mix(in srgb, var(--site-danger) 12%, var(--site-surface));
+      border-color: color-mix(in srgb, var(--site-danger) 40%, var(--site-border));
+      color: var(--site-danger);
+    }
+
+    .sync-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--site-border);
+      background: var(--site-raised);
+    }
+    .sync-main { display: grid; gap: 5px; }
+    .sync-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .metric-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--site-border);
+      background: var(--site-surface);
+      font-size: var(--text-label);
+      color: var(--site-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-chip b { color: var(--site-foreground); }
+    .metric-chip[data-error="true"] {
+      border-color: color-mix(in srgb, var(--site-danger) 40%, var(--site-border));
+      background: color-mix(in srgb, var(--site-danger) 10%, var(--site-surface));
+      color: var(--site-danger);
+    }
+    .metric-chip[data-error="true"] b { color: inherit; }
+
+    /* 4. Animated Disclosure */
+    .drawer {
+      border-radius: 13px;
+      border: 1px solid var(--site-border);
+      background: var(--site-surface);
+      overflow: hidden;
+    }
+    .drawer > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      background: var(--site-raised);
+      font-size: var(--text-small);
+      font-weight: 750;
+    }
+    .drawer > summary::-webkit-details-marker { display: none; }
+    .drawer > summary::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-right: 1.75px solid currentColor;
+      border-bottom: 1.75px solid currentColor;
+      transform: rotate(45deg);
+      transition: transform 150ms ease;
+      opacity: 0.7;
+    }
+    .drawer[open] > summary { border-bottom: 1px solid var(--site-border); }
+    .drawer[open] > summary::after { transform: rotate(-135deg); }
+    .drawer-body { padding: 12px 14px; font-size: var(--text-small); color: var(--site-muted); }
+
+    /* 5. Segmented Verdict */
+    .verdict-seg {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 120px));
+      gap: 6px;
+    }
+    .verdict-btn {
+      min-height: 2.15rem;
+      border-radius: 0.58rem;
+      border: 1.5px solid var(--site-border);
+      background: var(--site-raised);
+      color: var(--site-muted);
+      font-size: var(--text-label);
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .verdict-btn[data-active="accepted"] {
+      background: color-mix(in srgb, var(--site-success) 14%, var(--site-surface));
+      border-color: var(--site-success);
+      color: var(--site-success);
+    }
+    .verdict-btn[data-active="deferred"] {
+      background: color-mix(in srgb, var(--site-warning) 14%, var(--site-surface));
+      border-color: var(--site-warning);
+      color: var(--site-warning);
+    }
+    .verdict-btn[data-active="rejected"] {
+      background: color-mix(in srgb, var(--site-danger) 14%, var(--site-surface));
+      border-color: var(--site-danger);
+      color: var(--site-danger);
+    }
+
+    /* 6. Frosted Dark Season Hero + Danger Zone */
+    .hero-s11 {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      border-radius: 15px;
+      color: #fff;
+      background:
+        radial-gradient(circle at 86% 20%, rgba(236, 72, 153, 0.34), transparent 44%),
+        linear-gradient(120deg, #1b1130 0%, #2c194a 60%, #1d1538 100%);
+    }
+    .hero-btn-glass {
+      min-height: 2.1rem;
+      padding: 0.3rem 0.9rem;
+      border-radius: 0.58rem;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.13);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: var(--text-small);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hero-btn-solid {
+      min-height: 2.1rem;
+      padding: 0.3rem 0.9rem;
+      border-radius: 0.58rem;
+      border: 0;
+      background: #fff;
+      color: #241442;
+      font-size: var(--text-small);
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .danger-zone {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--site-danger) 35%, var(--site-border));
+      background: color-mix(in srgb, var(--site-danger) 6%, var(--site-surface));
+      font-size: var(--text-small);
+    }
+
+    /* retro-arcade override */
+    html[data-appearance="retro-arcade"] .bar,
+    html[data-appearance="retro-arcade"] .section,
+    html[data-appearance="retro-arcade"] .toolbar-card,
+    html[data-appearance="retro-arcade"] .sync-strip,
+    html[data-appearance="retro-arcade"] .drawer,
+    html[data-appearance="retro-arcade"] .hero-s11,
+    html[data-appearance="retro-arcade"] .danger-zone {
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="bar">
+      <div>
+        <h1>OCLR UI &amp; CSS Pattern Specimen</h1>
+        <span>Reference patterns for buttons, toolbars, status strips, disclosures, verdicts, heroes and danger zones</span>
+      </div>
+      <div class="toggles">
+        <button class="btn btn-row" onclick="toggleTheme()">Toggle Light / Dark</button>
+        <button class="btn btn-row" onclick="toggleArcade()">Toggle retro-arcade (2px)</button>
+      </div>
+    </div>
+
+    <section class="section">
+      <h2>1. Action Hierarchy &amp; Compact Controls</h2>
+      <div class="row">
+        <button class="btn btn-primary">Primary action</button>
+        <button class="btn">Secondary action</button>
+        <button class="btn btn-danger">Destructive action</button>
+        <button class="btn btn-row">Table row action</button>
+        <button class="btn btn-icon" aria-label="Move item up">↑</button>
+        <button class="btn btn-icon" aria-label="Move item down">↓</button>
+        <button class="btn btn-icon btn-danger" aria-label="Remove item">×</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>2. Framed Single-Row Toolbar &amp; Checkbox Pills</h2>
+      <div class="toolbar-card">
+        <label class="filter-inline">
+          <span>Round</span>
+          <select class="select">
+            <option>All rounds</option>
+            <option>Group Stage</option>
+            <option>Semi Final</option>
+          </select>
+        </label>
+        <div class="row">
+          <label class="check-pill"><input type="checkbox" checked /> Select all eligible</label>
+          <label class="check-pill"><input type="checkbox" /> Allow score picks</label>
+          <button class="btn btn-primary">Open selected (6)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>3. Multi-State Status Strip &amp; Tabular Metric Chips</h2>
+      <div class="sync-strip">
+        <div class="sync-main">
+          <div class="sync-title-row">
+            <strong style="font-size:0.86rem">Source · OCLR / Wiki / osu!</strong>
+            <span class="pill" data-tone="ok"><i class="dot"></i> Completed</span>
+            <span class="pill" data-tone="running"><i class="dot"></i> In progress</span>
+            <span class="pill" data-tone="warn"><i class="dot"></i> Warning</span>
+            <span class="pill" data-tone="danger"><i class="dot"></i> Errors</span>
+            <span style="font-size:0.76rem;color:var(--site-muted)">2026/12/15 15:15</span>
+          </div>
+          <div class="row">
+            <span class="metric-chip">Updated <b>12</b></span>
+            <span class="metric-chip" data-error="true">Errors <b>2</b></span>
+            <span class="metric-chip">Pending <b>4</b></span>
+          </div>
+        </div>
+        <button class="btn">Sync latest website information</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>4. Animated-Chevron Disclosure &amp; 5. Segmented Verdict</h2>
+      <details class="drawer" open>
+        <summary>Previous applications (2)</summary>
+        <div class="drawer-body">Expanded content uses a clean divider below the summary header and preserves native keyboard accessibility.</div>
+      </details>
+      <div class="verdict-seg" role="group" aria-label="Decision">
+        <button class="verdict-btn" data-active="accepted" onclick="pickVerdict(this,'accepted')">Accept</button>
+        <button class="verdict-btn" onclick="pickVerdict(this,'deferred')">Deferred</button>
+        <button class="verdict-btn" onclick="pickVerdict(this,'rejected')">Reject</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>6. Dark Season Hero Controls &amp; 7. Framed Danger Zone</h2>
+      <div class="hero-s11">
+        <div>
+          <div style="font-size:0.74rem;font-weight:750;opacity:0.85">OCLR SEASON 11</div>
+          <strong style="font-size:1.3rem">Tournament dashboard</strong>
+        </div>
+        <div class="row">
+          <button class="hero-btn-glass">Configure tournament</button>
+          <button class="hero-btn-solid">View public tournament ↗</button>
+        </div>
+      </div>
+      <div class="danger-zone">
+        <div>
+          <strong>Registration management</strong>
+          <div style="font-size:0.76rem;color:var(--site-muted)">Withdraw this registration administratively while retaining audit history.</div>
+        </div>
+        <button class="btn btn-danger">Remove registration</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      document.documentElement.dataset.theme =
+        document.documentElement.dataset.theme === "dark" ? "" : "dark";
+    }
+    function toggleArcade() {
+      document.documentElement.dataset.appearance =
+        document.documentElement.dataset.appearance === "retro-arcade" ? "" : "retro-arcade";
+    }
+    function pickVerdict(btn, state) {
+      btn.parentElement.querySelectorAll(".verdict-btn").forEach((el) => el.removeAttribute("data-active"));
+      btn.setAttribute("data-active", state);
+    }
+  </script>
+</body>
+</html>
