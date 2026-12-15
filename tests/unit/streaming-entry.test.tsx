@@ -24,9 +24,6 @@ vi.mock("@/lib/auth/user", () => ({
 vi.mock("@/i18n/server", () => ({
   getAppTranslations: async () => (message: string) => message,
 }));
-vi.mock("@/components/ui", () => ({
-  PageHeading: ({ title }: { title: string }) => <h1>{title}</h1>,
-}));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`REDIRECT:${path}`);
