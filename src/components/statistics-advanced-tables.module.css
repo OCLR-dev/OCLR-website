@@ -31,7 +31,7 @@
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.9rem;
+  gap: 1rem;
   min-width: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -95,7 +95,7 @@
 }
 
 .metaInline {
-  font-size: var(--text-label);
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--site-muted);
   white-space: nowrap;
@@ -379,6 +379,16 @@
   vertical-align: middle;
 }
 
+.workspace table.sheet thead th.slotCell,
+:global(.themed-site)
+  :global(.event-statistics)
+  .workspace
+  table.sheet
+  thead
+  th.slotCell {
+  padding-inline: 0.45rem 0.3rem;
+}
+
 .workspace table.sheet thead th.num,
 .workspace table.sheet tbody td.num {
   text-align: right;
@@ -392,7 +402,8 @@
   white-space: nowrap;
 }
 
-.workspace table.sheet tbody tr {
+.workspace table.sheet tbody tr,
+.workspace table.sheet tbody tr:nth-child(even) {
   border-bottom: 1px solid var(--site-border);
   background: var(--site-surface);
   transition: background-color 100ms ease;
@@ -406,18 +417,20 @@
   border-top: 2px solid
     color-mix(
       in srgb,
-      var(--row-mod, var(--site-accent)) 46%,
+      var(--row-mod, var(--site-accent)) 45%,
       var(--site-border)
     );
 }
 
-.workspace table.sheet tbody tr:hover {
-  background: color-mix(in srgb, var(--site-raised) 72%, var(--site-surface));
+.workspace table.sheet tbody tr:hover,
+.workspace table.sheet tbody tr:nth-child(even):hover {
+  background: color-mix(in srgb, var(--site-raised) 70%, var(--site-surface));
 }
 
 .workspace table.sheet tbody :is(th, td) {
   height: var(--mappool-row-height, 48px);
   padding: 0.32rem 0.625rem;
+  border: 0;
   font-size: 0.8125rem;
   vertical-align: middle;
   white-space: nowrap;
@@ -451,8 +464,8 @@
 :global(.themed-site) .workspace .sortBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  min-height: 28px;
+  gap: 0.35rem;
+  min-height: 30px;
   height: auto;
   padding: 0;
   border: 0;
@@ -477,8 +490,8 @@
 }
 
 .sortArrow {
-  opacity: 0.32;
-  font-size: 0.72em;
+  opacity: 0.3;
+  font-size: 0.75em;
 }
 
 .sortArrow[data-active="true"] {
@@ -563,6 +576,7 @@
   min-width: 0;
 }
 
+.workspace table.sheet a.mapLink,
 .mapLink,
 .mapLinkStatic {
   display: block;
@@ -578,6 +592,7 @@
   text-overflow: ellipsis;
 }
 
+.workspace table.sheet a.mapLink:is(:hover, :focus-visible),
 .mapLink:is(:hover, :focus-visible) {
   color: var(--site-accent-strong, var(--site-accent));
   text-decoration: underline;
@@ -645,12 +660,14 @@
   font-size: 0.65rem;
 }
 
+.workspace table.sheet a.entityLink,
 .entityLink {
   color: var(--site-foreground);
   font-weight: 700;
   text-decoration: none;
 }
 
+.workspace table.sheet a.entityLink:is(:hover, :focus-visible),
 .entityLink:is(:hover, :focus-visible) {
   color: var(--site-accent-strong, var(--site-accent));
   text-decoration: underline;

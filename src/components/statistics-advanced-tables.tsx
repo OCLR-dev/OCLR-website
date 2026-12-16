@@ -138,23 +138,26 @@ function SortHeader({
   desc,
   onClick,
   align = "left",
+  className,
 }: {
   label: string;
   active: boolean;
   desc: boolean;
   onClick: () => void;
   align?: "left" | "num" | "center";
+  className?: string;
 }) {
+  const alignClass =
+    align === "num"
+      ? styles.num
+      : align === "center"
+        ? styles.center
+        : undefined;
+  const classes = [alignClass, className].filter(Boolean).join(" ") || undefined;
   return (
     <th
       scope="col"
-      className={
-        align === "num"
-          ? styles.num
-          : align === "center"
-            ? styles.center
-            : undefined
-      }
+      className={classes}
       aria-sort={active ? (desc ? "descending" : "ascending") : undefined}
     >
       <button type="button" className={styles.sortBtn} onClick={onClick}>
@@ -379,6 +382,7 @@ export function StatisticsMappoolScores({
                           desc={sortDesc}
                           onClick={() => toggleSort("slot")}
                           align="center"
+                          className={styles.slotCell}
                         />
                         <th scope="col">{tr("Beatmap / Difficulty")}</th>
                         {mode === "overview" && (
@@ -851,6 +855,7 @@ export function StatisticsBeatmapPlayerScores({
                     desc={sortDesc}
                     onClick={() => toggleSort("slot")}
                     align="center"
+                    className={styles.slotCell}
                   />
                   <th scope="col">{tr("Beatmap / Difficulty")}</th>
                   <th scope="col">{tr("Player")}</th>
@@ -1208,6 +1213,7 @@ export function StatisticsBeatmapTeamScores({
                     desc={sortDesc}
                     onClick={() => toggleSort("slot")}
                     align="center"
+                    className={styles.slotCell}
                   />
                   <th scope="col">{tr("Beatmap / Difficulty")}</th>
                   <th scope="col">{tr("Team")}</th>

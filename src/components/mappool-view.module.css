@@ -147,9 +147,17 @@
   font-size: 0.8125rem;
 }
 
-.sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) thead th {
+.sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) thead th,
+:global(.themed-site)
+  .sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  thead
+  th {
   height: 34px;
   padding: 0 0.625rem;
+  border-bottom: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-muted);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -167,7 +175,7 @@
   :is(th, td) {
   height: 48px;
   padding: 0.32rem 0.625rem;
-  border-inline: 0;
+  border: 0;
   background: transparent;
   font-size: 0.8125rem;
   vertical-align: middle;
