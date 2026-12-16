@@ -486,8 +486,19 @@ function ScoreRow({
     score.mods.trim() ? score.mods.trim().split(/\s+/) : ["NM"],
   );
   return (
-    <tr className={inTeam ? styles.teamMemberRow : undefined}>
-      <td className={styles.rankCol}>
+    <tr
+      className={inTeam ? styles.teamMemberRow : undefined}
+      style={
+        accent
+          ? ({
+              "--player-accent": accent,
+            } as CSSProperties)
+          : undefined
+      }
+    >
+      <td
+        className={`${styles.rankCol}${inTeam ? ` ${styles.teamMemberRail}` : ""}`}
+      >
         {!inTeam && (
           <span
             className={styles.rankChip}
@@ -500,13 +511,6 @@ function ScoreRow({
       <th
         scope="row"
         className={`${styles.playerCell}${inTeam ? ` ${styles.teamMemberCell}` : ""}`}
-        style={
-          accent
-            ? ({
-                "--player-accent": accent,
-              } as CSSProperties)
-            : undefined
-        }
       >
         <span className={styles.player}>
           <Avatar osuId={score.osuId} username={score.player} />
@@ -752,23 +756,6 @@ function TeamScoreTable({
                           {group.team}
                         </span>
                       </button>
-                      {edition && matchBadge && (
-                        <Link
-                          className={styles.teamGroupMatch}
-                          href={publicMatchHref(
-                            edition,
-                            referencesById.get(group.fixture) ?? group.fixture,
-                          )}
-                          title={
-                            matchLocator(
-                              group.roundId,
-                              group.fixturePosition,
-                            ) ?? undefined
-                          }
-                        >
-                          {matchBadge}
-                        </Link>
-                      )}
                     </span>
                   </th>
                   <td className={styles.teamGroupTotal}>
@@ -790,18 +777,37 @@ function TeamScoreTable({
                     <span className="sr-only">{tr("Average combo")}: </span>
                     {group.averageCombo === null
                       ? "—"
-                      : group.averageCombo.toLocaleString(tr.locale, {
-                          maximumFractionDigits: 1,
-                        })}
+                      : Math.floor(group.averageCombo).toLocaleString(
+                          tr.locale,
+                        )}
                   </td>
                   <td className={styles.teamGroupOpponent}>
-                    <span
-                      className={styles.teamGroupOpponentText}
-                      title={tr("Opponent: {team}", {
-                        team: group.opponent ?? "—",
-                      })}
-                    >
-                      {group.opponent ? `vs ${group.opponent}` : "—"}
+                    <span className={styles.teamGroupOpponentInner}>
+                      {edition && matchBadge && (
+                        <Link
+                          className={styles.teamGroupMatch}
+                          href={publicMatchHref(
+                            edition,
+                            referencesById.get(group.fixture) ?? group.fixture,
+                          )}
+                          title={
+                            matchLocator(
+                              group.roundId,
+                              group.fixturePosition,
+                            ) ?? undefined
+                          }
+                        >
+                          {matchBadge}
+                        </Link>
+                      )}
+                      <span
+                        className={styles.teamGroupOpponentText}
+                        title={tr("Opponent: {team}", {
+                          team: group.opponent ?? "—",
+                        })}
+                      >
+                        {group.opponent ? `vs ${group.opponent}` : "—"}
+                      </span>
                     </span>
                   </td>
                   <td>

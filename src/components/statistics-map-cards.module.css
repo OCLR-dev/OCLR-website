@@ -144,6 +144,7 @@
   --bronze-bg: light-dark(rgba(217, 119, 6, 0.16), rgba(201, 131, 74, 0.2));
   --bronze-bd: light-dark(rgba(180, 83, 9, 0.42), rgba(201, 131, 74, 0.45));
   --bronze-ink: light-dark(#8f4716, #ebb081);
+  --rank-col-width: 2.85rem;
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -230,8 +231,8 @@
 }
 
 .rankCol {
-  width: 2.85rem;
-  min-width: 2.85rem;
+  width: var(--rank-col-width);
+  min-width: var(--rank-col-width);
   text-align: center !important;
 }
 
@@ -284,12 +285,35 @@
 }
 
 .tableContainer :global(.event-table) tbody th.playerCell {
-  border-inline-start: 4px solid var(--player-accent, transparent);
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--player-accent, transparent) 16%, transparent),
     transparent 62%
   );
+}
+
+/* Team member rows draw their accent line in the rank column, so extend the
+   tint left to that line instead of starting it at the player cell edge. */
+.tableContainer :global(.event-table) tbody th.playerCell.teamMemberCell {
+  position: relative;
+  background: transparent;
+}
+
+.tableContainer
+  :global(.event-table)
+  tbody
+  th.playerCell.teamMemberCell::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-1.425rem + 2px);
+  inset-inline-end: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--player-accent, transparent) 16%, transparent),
+    transparent 62%
+  );
+  pointer-events: none;
 }
 
 .player {
@@ -327,7 +351,21 @@
 }
 
 .teamMemberCell {
-  padding-inline-start: 1.5rem !important;
+  padding-inline-start: 0.125rem !important;
+}
+
+.teamMemberRail {
+  position: relative;
+}
+
+.teamMemberRail::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  width: 4px;
+  transform: translateX(-50%);
+  background: var(--player-accent, transparent);
 }
 
 .teamExpandBtn,
@@ -546,10 +584,19 @@
   text-align: center;
 }
 
+.teamGroupOpponentInner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .teamGroupOpponentText {
   display: block;
+  min-width: 0;
   max-width: 10rem;
-  margin-inline: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -594,4 +641,30 @@
 
 .slotFilters button.slotFilter:disabled:hover {
   transform: none;
+}
+
+/* Keep the score column pinned to the right edge of narrow screens while the
+   rest of the table scrolls horizontally. */
+@media (max-width: 760px) {
+  .tableContainer :global(.event-table) thead th:nth-child(3),
+  .tableContainer :global(.event-table) tbody td:nth-child(3) {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 2;
+    min-width: 5.25rem;
+    background: var(--site-surface);
+    box-shadow: -10px 0 14px -14px var(--site-soft-shadow);
+  }
+
+  .tableContainer :global(.event-table) thead th:nth-child(3) {
+    background: var(--site-raised);
+  }
+
+  .tableContainer
+    :global(.event-table)
+    tbody
+    tr.teamGroupRow
+    > td:nth-child(3) {
+    background: color-mix(in srgb, var(--site-accent) 10%, var(--site-tint));
+  }
 }
