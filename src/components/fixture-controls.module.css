@@ -22,7 +22,9 @@
   min-width: 0;
 }
 
-.searchBox input {
+:global(.themed-site) .searchBox input {
+  min-height: 2.125rem;
+  line-height: 1.25;
   width: 100%;
   min-width: 0;
   padding: 0.25rem 0.65rem;

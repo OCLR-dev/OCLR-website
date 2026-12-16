@@ -1,4 +1,5 @@
 "use client";
+import compact from "./compact-controls.module.css";
 
 import { InfoNote } from "@/components/info-note";
 import {
@@ -2859,7 +2860,7 @@ export function MatchReviewPanel({
                         )}
                     </div>
                   )}
-                  <div className={styles.importControls}>
+                  <div className={`${styles.importControls} ${compact.fields}`}>
                     <label className="field">
                       <span>{tr("osu! MP link or match ID")}</span>
                       <input
@@ -2879,7 +2880,7 @@ export function MatchReviewPanel({
                       requireConfirmation={false}
                       canConfirm={Boolean(match.trim())}
                       loadingFeedback="button"
-                      className={data.source ? "secondary" : "button"}
+                      className={data.source ? compact.secondary : compact.primary}
                       label={
                         data.source
                           ? tr("Refresh MP data")

@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 import Link from "next/link";
 import {
   competitionStages,
@@ -50,7 +51,7 @@ function RoundForm({
   const label = round ? tr("Save round") : tr("Create round");
   return (
     <ReadOnlyFields>
-      <div className={styles.basicRow}>
+      <div className={`${styles.basicRow} ${controls.fields}`}>
         <label className="field">
           <span>{tr("Round name")}</span>
           <input
@@ -73,7 +74,7 @@ function RoundForm({
         <div className={styles.basicSubmit}>
           <ConfirmMutation
             loadingFeedback="button"
-            className=""
+            className={controls.primary}
             label={label}
             title={label}
             requireConfirmation={false}

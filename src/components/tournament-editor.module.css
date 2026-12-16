@@ -201,7 +201,8 @@
 }
 
 /* Numbered repeater cards (Questions, Rules sections, Milestones) */
-.itemCard {
+:global(.themed-site) .itemCard {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 1px solid var(--site-border);
@@ -360,6 +361,24 @@
 .discordControls {
   display: grid;
   gap: 1rem;
+}
+
+.channelToggle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+:global(.themed-site) .channelToggle input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--site-primary);
 }
 
 .localeField {
