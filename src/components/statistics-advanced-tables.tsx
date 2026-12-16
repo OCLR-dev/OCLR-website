@@ -113,7 +113,7 @@ function MapIdentityCell({
 }
 
 function ModChips({ mods }: { mods: readonly string[] }) {
-  if (!mods.length) return <span className={styles.zero}>—</span>;
+  if (!mods.length) return null;
   return (
     <span className={styles.modChipGroup}>
       {mods.map((mod) => {
@@ -895,24 +895,24 @@ export function StatisticsBeatmapPlayerScores({
                     active={sortKey === "score"}
                     desc={sortDesc}
                     onClick={() => toggleSort("score")}
-                    align="num"
+                    align="center"
                   />
                   <SortHeader
                     label={tr("Accuracy")}
                     active={sortKey === "accuracy"}
                     desc={sortDesc}
                     onClick={() => toggleSort("accuracy")}
-                    align="num"
+                    align="center"
                   />
                   <SortHeader
                     label={tr("Combo")}
                     active={sortKey === "combo"}
                     desc={sortDesc}
                     onClick={() => toggleSort("combo")}
-                    align="num"
+                    align="center"
                   />
                   <th scope="col" className={styles.center}>
-                    {tr("Mods")}
+                    {tr("standout_mods")}
                   </th>
                   <th scope="col" className={styles.center}>
                     {tr("Match")}
@@ -965,7 +965,7 @@ export function StatisticsBeatmapPlayerScores({
                           </div>
                         </div>
                       </td>
-                      <td className={styles.num}>
+                      <td className={styles.center}>
                         <span
                           className={
                             rank <= 3 ? styles.scoreAccent : styles.scoreBold
@@ -985,12 +985,12 @@ export function StatisticsBeatmapPlayerScores({
                           </span>
                         )}
                       </td>
-                      <td className={styles.num}>
+                      <td className={styles.center}>
                         {row.accuracy === null
                           ? "—"
                           : `${format.number(row.accuracy * 100, { maximumFractionDigits: 2 })}%`}
                       </td>
-                      <td className={styles.num}>
+                      <td className={styles.center}>
                         {row.combo === null
                           ? "—"
                           : `${format.number(row.combo)}×`}
@@ -1006,8 +1006,7 @@ export function StatisticsBeatmapPlayerScores({
                             target="_blank"
                             rel="noreferrer"
                           >
-                            {row.fixtureLabel ? `${row.fixtureLabel} · ` : ""}
-                            MP ↗
+                            {row.fixtureLabel ?? tr("Match")}
                           </a>
                         ) : matchHref ? (
                           <Link className={styles.mpLink} href={matchHref}>
@@ -1054,11 +1053,13 @@ export function StatisticsBeatmapTeamScores({
   teamFilter = "",
   pools = [],
   edition,
+  matchReferences = [],
 }: {
   eligibleScores: EventScore[];
   teamFilter?: string;
   pools?: StatisticsPool[];
   edition?: string;
+  matchReferences?: [string, string][];
 }) {
   const tr = useAppTranslations();
   const format = useFormatter();
@@ -1073,6 +1074,10 @@ export function StatisticsBeatmapTeamScores({
   const [limit, setLimit] = useState(TEAM_PAGE_SIZE);
 
   const artMap = useMemo(() => buildBeatmapArtMap(pools), [pools]);
+  const referencesById = useMemo(
+    () => new Map(matchReferences),
+    [matchReferences],
+  );
   const allRows = useMemo(
     () => buildBeatmapTeamRows(eligibleScores, artMap, teamFilter),
     [eligibleScores, artMap, teamFilter],
@@ -1249,34 +1254,37 @@ export function StatisticsBeatmapTeamScores({
                   <th scope="col">{tr("Beatmap / Difficulty")}</th>
                   <th scope="col">{tr("Team")}</th>
                   <th scope="col" className={styles.center}>
-                    {tr("Result")}
+                    {tr("W/L")}
                   </th>
                   <SortHeader
                     label={tr("Team score")}
                     active={sortKey === "total"}
                     desc={sortDesc}
                     onClick={() => toggleSort("total")}
-                    align="num"
+                    align="center"
                   />
                   <SortHeader
                     label={tr("Margin")}
                     active={sortKey === "margin"}
                     desc={sortDesc}
                     onClick={() => toggleSort("margin")}
-                    align="num"
+                    align="center"
                   />
                   <SortHeader
                     label={tr("Average accuracy")}
                     active={sortKey === "accuracy"}
                     desc={sortDesc}
                     onClick={() => toggleSort("accuracy")}
-                    align="num"
+                    align="center"
                   />
                   <th scope="col" className={styles.center}>
-                    {tr("Mods")}
+                    {tr("standout_mods")}
                   </th>
                   <th scope="col" className={styles.center}>
                     {tr("Roster")}
+                  </th>
+                  <th scope="col" className={styles.center}>
+                    {tr("Match")}
                   </th>
                 </tr>
               </thead>
@@ -1284,6 +1292,10 @@ export function StatisticsBeatmapTeamScores({
                 {visible.map((row, index) => {
                   const rank = index + 1;
                   const isOpen = expanded.has(row.key);
+                  const matchHref =
+                    edition && referencesById.has(row.fixture)
+                      ? publicMatchHref(edition, referencesById.get(row.fixture)!)
+                      : null;
                   return (
                     <Fragment key={row.key}>
                       <tr>
@@ -1326,21 +1338,21 @@ export function StatisticsBeatmapTeamScores({
                               data-outcome={row.outcome}
                             >
                               {row.outcome === "win"
-                                ? tr("Win")
+                                ? tr("W")
                                 : row.outcome === "loss"
-                                  ? tr("Loss")
-                                  : tr("Draw")}
+                                  ? tr("L")
+                                  : tr("D")}
                             </span>
                           ) : (
                             <span className={styles.zero}>—</span>
                           )}
                         </td>
                         <td
-                          className={`${styles.num} ${rank <= 3 ? styles.scoreAccent : styles.scoreBold}`}
+                          className={`${styles.center} ${rank <= 3 ? styles.scoreAccent : styles.scoreBold}`}
                         >
                           {format.number(row.total)}
                         </td>
-                        <td className={styles.num}>
+                        <td className={styles.center}>
                           {row.margin === null ? (
                             <span className={styles.zero}>—</span>
                           ) : (
@@ -1356,7 +1368,7 @@ export function StatisticsBeatmapTeamScores({
                             </span>
                           )}
                         </td>
-                        <td className={styles.num}>
+                        <td className={styles.center}>
                           {row.avgAccuracy === null
                             ? "—"
                             : `${format.number(row.avgAccuracy * 100, { maximumFractionDigits: 2 })}%`}
@@ -1374,22 +1386,30 @@ export function StatisticsBeatmapTeamScores({
                             >
                               {isOpen ? "▾" : "▸"} {row.playerCount}P
                             </button>
-                            {row.mp && (
-                              <a
-                                className={styles.mpLink}
-                                href={`https://osu.ppy.sh/community/matches/${row.mp}`}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                MP ↗
-                              </a>
-                            )}
                           </div>
+                        </td>
+                        <td className={styles.center}>
+                          {row.mp ? (
+                            <a
+                              className={styles.mpLink}
+                              href={`https://osu.ppy.sh/community/matches/${row.mp}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {row.fixtureLabel ?? tr("Match")}
+                            </a>
+                          ) : matchHref ? (
+                            <Link className={styles.mpLink} href={matchHref}>
+                              {row.fixtureLabel ?? tr("Match")}
+                            </Link>
+                          ) : (
+                            <span className={styles.zero}>—</span>
+                          )}
                         </td>
                       </tr>
                       {isOpen && (
                         <tr className={styles.rosterRow}>
-                          <td colSpan={10} className={styles.rosterCell}>
+                          <td colSpan={11} className={styles.rosterCell}>
                             <div className={styles.rosterGrid}>
                               {row.roster.map((member) => (
                                 <div
