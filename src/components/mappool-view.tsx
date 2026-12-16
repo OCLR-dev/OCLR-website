@@ -147,9 +147,9 @@ function compareEntries(
     const categoryOrder =
       mappoolSlotOrder.findIndex((category) => category === a.category) -
       mappoolSlotOrder.findIndex((category) => category === b.category);
-    // Slot descending follows the standard pool order (NM1, NM2, …, TB).
+    // Slot ascending follows the standard pool order (NM1, NM2, …, TB).
     const comparison = categoryOrder || slotOrder.compare(a.slot, b.slot);
-    return dir === "desc" ? comparison : -comparison;
+    return dir === "asc" ? comparison : -comparison;
   }
   const av = banPickSortKeys.has(key)
     ? banPickMetricValue(a, key as BanPickSortKey, banPickStats)
@@ -716,7 +716,7 @@ export function CompactMappoolTable({
   }, []);
   const [localSort, setLocalSort] = useState<CompactMappoolSort>({
     key: "slot",
-    dir: "desc",
+    dir: "asc",
   });
   const sort = controlledSort ?? localSort;
   const sortedEntries = useMemo(
@@ -725,14 +725,23 @@ export function CompactMappoolTable({
     [entries, sort, banPickStats],
   );
   const setQuickSort = (key: SortKey) => {
-    const next: CompactMappoolSort = { key, dir: "desc" };
+    const next: CompactMappoolSort = {
+      key,
+      dir: key === "slot" ? "asc" : "desc",
+    };
     setLocalSort(next);
     onSortChange?.(next);
   };
   const toggleSort = (key: SortKey) => {
+    const defaultDir = key === "slot" ? "asc" : "desc";
     const next: CompactMappoolSort = {
       key,
-      dir: sort.key === key && sort.dir === "desc" ? "asc" : "desc",
+      dir:
+        sort.key === key
+          ? sort.dir === "desc"
+            ? "asc"
+            : "desc"
+          : defaultDir,
     };
     setLocalSort(next);
     onSortChange?.(next);

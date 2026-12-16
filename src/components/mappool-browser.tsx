@@ -89,7 +89,7 @@ export function MappoolBrowser({
   }, [openReview]);
   const [compactSort, setCompactSort] = useState<CompactMappoolSort>({
     key: "slot",
-    dir: "desc",
+    dir: "asc",
   });
   const view = useMappoolView(pool.id);
   const locatedEntry = useRef(false);
@@ -275,7 +275,10 @@ export function MappoolBrowser({
               const key = e.target.value;
               setSort(key);
               if (key === "slot" || key === "title" || key === "stars") {
-                setCompactSort({ key, dir: "desc" });
+                setCompactSort({
+                  key,
+                  dir: key === "slot" ? "asc" : "desc",
+                });
               }
             }}
           >

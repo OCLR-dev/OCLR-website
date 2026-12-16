@@ -133,7 +133,7 @@ export function ArchiveMappools({
     [sort, setSort] = useState("slot");
   const [compactSort, setCompactSort] = useState<CompactMappoolSort>({
     key: "slot",
-    dir: "desc",
+    dir: "asc",
   });
   const [choice, setChoice] = useState<DifficultyChoice>({
     adjusted: true,
@@ -312,7 +312,10 @@ export function ArchiveMappools({
               const key = e.target.value;
               setSort(key);
               if (key === "slot" || key === "title" || key === "stars") {
-                setCompactSort({ key, dir: "desc" });
+                setCompactSort({
+                  key,
+                  dir: key === "slot" ? "asc" : "desc",
+                });
               }
             }}
           >
