@@ -458,7 +458,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.45rem 0.9rem;
-  padding: 0.62rem 0.9rem;
+  padding: 0.55rem 0.85rem;
   border-bottom: 1px solid var(--site-border);
   background: var(--site-raised);
 }
@@ -470,10 +470,12 @@
   gap: 0.35rem 0.65rem;
 }
 
-.seriesTableHead h2 {
+.seriesTableHead h2,
+:global(.event-statistics) .seriesTableHead h2 {
   margin: 0;
   font-size: 0.94rem;
   font-weight: 800;
+  line-height: 1.25;
   color: var(--site-foreground);
 }
 

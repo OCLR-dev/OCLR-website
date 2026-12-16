@@ -44,7 +44,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 0.9rem;
-  padding: 0.62rem 0.85rem;
+  padding: 0.55rem 0.85rem;
   border-bottom: 1px solid var(--site-border);
   background: var(--site-raised);
   font-family: var(--font-sans);
@@ -58,10 +58,12 @@
   min-width: 0;
 }
 
-.banPickTitle {
+.banPickTitle,
+:global(.event-statistics) .banPickHeader .banPickTitle {
   margin: 0;
   font-size: 0.94rem;
   font-weight: 800;
+  line-height: 1.25;
   color: var(--site-foreground);
 }
 

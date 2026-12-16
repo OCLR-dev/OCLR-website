@@ -212,6 +212,18 @@
   text-align: center;
 }
 
+.tableContainer :global(.event-table thead th),
+:global(.themed-site)
+  :global(.event-statistics)
+  .tableContainer
+  :global(.event-table thead th) {
+  height: 32px;
+  padding: 0 0.62rem;
+  background: var(--site-raised);
+  vertical-align: middle;
+  text-align: center;
+}
+
 .tableContainer :global(.event-table thead th:nth-child(2)),
 .tableContainer :global(.event-table tbody th) {
   text-align: left;
