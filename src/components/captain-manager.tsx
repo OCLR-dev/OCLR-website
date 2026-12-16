@@ -11,6 +11,7 @@ import { CaptainPlayerCard, type CaptainIdentity } from "./captain-player-card";
 import type { captainSetup } from "@/lib/captain-reads";
 import { ConfirmMutation } from "./confirm-mutation";
 import { PublicationSwitch } from "./publication-switch";
+import controls from "./compact-controls.module.css";
 import styles from "./captain-manager.module.css";
 
 type Setup = Awaited<ReturnType<typeof captainSetup>>;
@@ -717,6 +718,7 @@ export function CaptainManager({
             </div>
             <div className={styles.panelFooterRow}>
               <ConfirmMutation
+                className={controls.primary}
                 label={tr("Save publication settings")}
                 title={tr("Change public visibility?")}
                 description={tr(
@@ -769,7 +771,7 @@ export function CaptainManager({
           <div className={styles.panelBody}>
             {action === "replace" && (
               <>
-                <div className={styles.govGrid}>
+                <div className={`${styles.govGrid} ${controls.fields}`}>
                   <label className="field">
                     <span>{tr("Captain to replace")}</span>
                     <select
@@ -822,7 +824,7 @@ export function CaptainManager({
 
             {action === "availability" && (
               <>
-                <label className="field">
+                <label className={`field ${controls.fields}`}>
                   <span>{tr("Player")}</span>
                   <select
                     disabled={readOnly}
@@ -884,6 +886,7 @@ export function CaptainManager({
 
             <div className={styles.panelFooterRow}>
               <ConfirmMutation
+                className={controls.primary}
                 requireConfirmation={[
                   "publish",
                   "lock",

@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiAccessFeedback, ApiAccessForm } from "./api-access-form";
+import controls from "./compact-controls.module.css";
 import styles from "./api-access-form.module.css";
 import { ApiAccessHistory } from "./api-access-history";
 
@@ -199,7 +200,7 @@ export function DeveloperAccess({
                 : tr("The server has disabled local developer access.")}
             </p>
           )}
-          <div className={styles.controls}>
+          <div className={`${styles.controls} ${controls.fields}`}>
             <label className="field" htmlFor="developer-port-input">
               {tr("Add local port")}
               <input
@@ -223,7 +224,7 @@ export function DeveloperAccess({
                 }}
               />
             </label>
-            <button type="button" className="secondary" onClick={addPort}>
+            <button type="button" className={controls.secondary} onClick={addPort}>
               {tr("Add port")}
             </button>
           </div>
@@ -299,6 +300,7 @@ export function DeveloperAccess({
         </p>
         <div className="actions">
           <button
+            className={controls.primary}
             disabled={
               blocked ||
               pending ||

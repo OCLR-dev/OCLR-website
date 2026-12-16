@@ -685,7 +685,7 @@ export function AwardManager({ initial }: { initial: Data }) {
           }}
         >
           {busy && activeAction === "configure" && <LoadingRegion />}
-          <div className={styles.scheduleZone}>
+          <div className={`${styles.scheduleZone} ${controls.fields}`}>
             <div className={styles.policyBar}>
               <div className={styles.policyFields}>
                 <ReadOnlyFields>
@@ -709,7 +709,7 @@ export function AwardManager({ initial }: { initial: Data }) {
               <div className={`actions ${styles.weekControls}`}>
                 <MutationButton
                   type="button"
-                  className="secondary"
+                  className={controls.secondary}
                   disabled={busy || weeks.length >= 52}
                   onClick={() =>
                     setWeeks([
@@ -722,7 +722,7 @@ export function AwardManager({ initial }: { initial: Data }) {
                 </MutationButton>
                 <MutationButton
                   type="button"
-                  className="secondary"
+                  className={controls.danger}
                   disabled={busy || !weeks.length}
                   onClick={() => {
                     setWeeks(weeks.slice(0, -1));
@@ -783,6 +783,7 @@ export function AwardManager({ initial }: { initial: Data }) {
                   : tr("Rating policy and week boundaries are up to date.")}
               </p>
               <MutationButton
+                className={controls.primary}
                 aria-busy={busy && activeAction === "configure"}
                 disabled={
                   busy || !dirty || Object.values(validity).some((v) => !v)
