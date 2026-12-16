@@ -81,7 +81,6 @@
 }
 
 .side[data-loser="true"] .avatar {
-  opacity: 0.8;
   border-color: color-mix(in srgb, var(--team) 32%, var(--site-border));
   box-shadow: none;
 }
@@ -106,6 +105,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.side[data-loser="true"] .avatar img {
+  opacity: 0.8;
 }
 
 .team {
