@@ -1,5 +1,6 @@
 "use client";
 
+import controls from "./compact-controls.module.css";
 import { useAppTranslations } from "@/i18n/shared";
 import { useEffect, useSyncExternalStore } from "react";
 import styles from "./public-mappools.module.css";
@@ -151,7 +152,7 @@ export function MappoolViewToggle({
 
   return (
     <div
-      className={`event-pills mappool-view-toggle${plain ? "" : " map-view-control"} ${styles.viewControl} ${className ?? ""}`}
+      className={`event-pills ${controls.segments} mappool-view-toggle${plain ? "" : " map-view-control"} ${styles.viewControl} ${className ?? ""}`}
       role="group"
       aria-label={tr("{value0}: map view", { value0: name })}
     >

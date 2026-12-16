@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 import { downloadBlob } from "@/lib/browser-download";
 import { useAppTranslations } from "@/i18n/shared";
 import { useSlideOverMotion } from "./use-slide-over-motion";
@@ -873,6 +874,7 @@ export function EventPlayers({
       {hasMore && (
         <div className="event-player-more" ref={more}>
           <button
+            className={controls.secondary}
             type="button"
             onClick={() =>
               setLimit((current) => Math.min(current + PAGE_SIZE, rows.length))

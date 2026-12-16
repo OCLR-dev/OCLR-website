@@ -1,5 +1,6 @@
 "use client";
 
+import controls from "./compact-controls.module.css";
 import { displayTimeZone } from "@/lib/edition-time";
 
 import { LoadingRegion } from "./loading-region";
@@ -605,7 +606,7 @@ export function AwardManager({ initial }: { initial: Data }) {
                 <div className={`actions ${styles.actionButtons}`}>
                   {release && (
                     <MutationButton
-                      className="secondary"
+                      className={controls.danger}
                       aria-busy={busy && activeAction === "unpublish"}
                       disabled={busy}
                       onClick={() => {
@@ -620,6 +621,7 @@ export function AwardManager({ initial }: { initial: Data }) {
                     </MutationButton>
                   )}
                   <MutationButton
+                    className={controls.primary}
                     aria-busy={busy && activeAction === "publish"}
                     disabled={publishDisabled}
                     onClick={() => setPublishConfirmOpen(true)}

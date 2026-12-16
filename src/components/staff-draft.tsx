@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 import { useStaffReadOnly } from "./staff-read-only";
 
 import { draftBoardTiers } from "@/lib/award-tiers";
@@ -27,6 +28,9 @@ function Controls({ slug, data }: { slug: string; data: StaffDraft }) {
     (state !== "setup" ||
       data.members.some(({ membership }) => membership.origin === "draft") ||
       data.picks.some((pick) => !pick.voidedAt));
+  const resetDescription = tr(
+    "Return to setup and void confirmed picks. Draft assignments and roster finalization are cleared, and the draft board and team rosters are unpublished. Saved order, registration status, fixtures, match evidence, and audit history are preserved.",
+  );
   const allowed = [
     ...(data.canConfigure && data.edition?.lockedAt && state !== "finalized"
       ? ["unlock"]
@@ -129,15 +133,15 @@ function Controls({ slug, data }: { slug: string; data: StaffDraft }) {
       )}
       {canReset && (
         <div className={styles.recovery}>
+          <p>{resetDescription}</p>
           <ConfirmMutation
             loadingFeedback="button"
-            className={`secondary ${styles.reset}`}
+            className={controls.danger}
+            destructive
             label={tr("Force reset draft")}
             title={tr("Force reset draft")}
             confirmLabel={tr("Force reset draft")}
-            description={tr(
-              "Return to setup and void confirmed picks. Draft assignments and roster finalization are cleared, and the draft board and team rosters are unpublished. Saved order, registration status, fixtures, match evidence, and audit history are preserved.",
-            )}
+            description={resetDescription}
             url={`/api/admin/tournaments/${slug}/draft`}
             payload={actionPayload("force_reset")}
           />

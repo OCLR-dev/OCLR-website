@@ -1,5 +1,5 @@
 .link,
-:global(.themed-site) a.link:global(.button) {
+:global(.themed-site) :is(a, button).link:global(.button) {
   display: inline-flex;
   align-items: center;
   gap: 0.36rem;
@@ -23,10 +23,16 @@
 }
 
 .link:is(:hover, :focus-visible),
-:global(.themed-site) a.link:global(.button):is(:hover, :focus-visible) {
+:global(.themed-site) :is(a, button).link:global(.button):is(:hover, :focus-visible) {
   border-color: var(--site-accent);
   background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
   box-shadow: none;
   transform: none;
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  :global(.themed-site) :is(a, button).link:global(.button) {
+    min-height: 2.75rem;
+  }
 }

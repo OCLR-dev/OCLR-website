@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 import "../app/tournaments/[edition]/event-pages.css";
 import { selectFragment, useUrlFragment } from "./url-fragment";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
@@ -502,7 +503,7 @@ export function EventSchedule({
         </>
       )}
       <section className="event-match-summary" id="match-information">
-        <div className="event-section-heading">
+        <div className={`event-section-heading ${controls.fields}`}>
           <div className="event-match-summary-bar">
             <h2>{tr("Match information")}</h2>
             <span className="event-match-count">

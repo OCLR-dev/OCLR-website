@@ -20,14 +20,25 @@
   margin: 0;
 }
 .recovery {
-  width: 100%;
-  border-top: 1px solid var(--site-border);
-  padding-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-danger) 40%, var(--site-border));
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--site-danger) 5%, var(--site-surface));
 }
-.controls .reset {
-  color: var(--site-danger);
-  border-color: color-mix(in srgb, var(--site-danger) 40%, var(--site-border));
+
+.recovery > p {
+  flex: 1 1 24rem;
+  max-width: none;
+  margin: 0;
+  color: var(--site-foreground);
+  font-size: var(--text-support);
 }
-.controls .reset:hover {
-  background: color-mix(in srgb, var(--site-danger) 10%, var(--site-surface));
+
+:global([data-appearance="retro-arcade"]) .recovery {
+  border-radius: 2px;
 }

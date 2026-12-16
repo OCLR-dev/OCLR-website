@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./public-mappool-links.module.css";
 import { useState } from "react";
 import type { SheetData } from "write-excel-file/universal";
 import { useAppTranslations } from "@/i18n/shared";
@@ -82,7 +83,7 @@ export function MappoolSpreadsheetDownload({
   return (
     <>
       <button
-        className="button secondary"
+        className={`button secondary ${styles.link}`}
         type="button"
         aria-label={tr("Download spreadsheet")}
         aria-disabled={state === "downloading"}

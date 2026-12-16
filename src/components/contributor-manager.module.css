@@ -349,21 +349,16 @@
   margin: 0;
 }
 
-.rowCard .rowActions button {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0.45rem 0.8rem;
-}
-
 :global(.themed-site) .manager .rowCard .rowActions .moveBtn,
 .rowCard .rowActions .moveBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: 2.125rem;
+  min-height: 2.125rem;
+  border-radius: 0.56rem;
+  box-shadow: none;
+  transform: none;
   padding: 0;
   border: 1px solid var(--site-control-border, var(--site-border));
   background: var(--site-surface);
@@ -378,6 +373,13 @@
 .rowCard .rowActions .moveBtn:hover:not(:disabled) {
   border-color: var(--site-accent);
   background: var(--site-tint);
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  :global(.themed-site) .manager .rowCard .rowActions .moveBtn {
+    width: 2.75rem;
+    min-height: 2.75rem;
+  }
 }
 
 /* Non-Overlapping Static Bottom Toolbar */
