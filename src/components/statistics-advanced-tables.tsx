@@ -1,6 +1,12 @@
 "use client";
 
-import { Fragment, useMemo, useState, type CSSProperties } from "react";
+import {
+  Fragment,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useFormatter } from "next-intl";
 import { useAppTranslations } from "@/i18n/shared";
 import type { EventPoolFixture } from "@/lib/archive-mappool-statistics";
@@ -20,6 +26,7 @@ import {
 } from "@/lib/statistics-tables-model";
 import { Avatar } from "./avatar";
 import { BeatmapCover } from "./beatmap-cover";
+import { MarqueeText } from "./marquee-text";
 import Link from "./pending-link";
 import { StatisticsStageSelect } from "./statistics-ban-pick";
 import styles from "./statistics-advanced-tables.module.css";
@@ -33,6 +40,62 @@ function SlotPill({ slot }: { slot: string }) {
     >
       {slot}
     </span>
+  );
+}
+
+function MapBannerCell({ setId }: { setId: number | null }) {
+  return (
+    <td className={styles.bannerCell}>
+      <div className={styles.bannerStrip}>
+        <BeatmapCover setId={setId} compact variant="thumbnail" preview />
+      </div>
+    </td>
+  );
+}
+
+function MapIdentityCell({
+  beatmapId,
+  artist,
+  title,
+  difficulty,
+  extra,
+}: {
+  beatmapId: number | null;
+  artist: string | null;
+  title: string;
+  difficulty: string | null;
+  extra?: ReactNode;
+}) {
+  const fullTitle = `${artist ? `${artist} - ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
+  const titleNode = (
+    <MarqueeText className={styles.mapTitleText} text={fullTitle} hoverOnly>
+      {artist && (
+        <span className={styles.artist} title={artist}>
+          {artist} -{" "}
+        </span>
+      )}
+      <strong className={styles.title}>{title}</strong>
+      {difficulty && <span className={styles.diff}> [{difficulty}]</span>}
+    </MarqueeText>
+  );
+  return (
+    <td className={styles.mapCell}>
+      <div className={styles.mapRowInner}>
+        {beatmapId ? (
+          <a
+            className={styles.mapLink}
+            href={`https://osu.ppy.sh/b/${beatmapId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {titleNode}
+          </a>
+        ) : (
+          <span className={styles.mapLinkStatic}>{titleNode}</span>
+        )}
+        {extra}
+      </div>
+    </td>
   );
 }
 
@@ -290,7 +353,12 @@ export function StatisticsMappoolScores({
                   role="region"
                   aria-label={section.name}
                 >
-                  <table className={`event-table ${styles.sheet}`}>
+                  <table className={`event-table ${styles.sheet} ${styles.mappoolTwin}`}>
+                    <colgroup>
+                      <col className={styles.colSlot} />
+                      {hasCovers && <col className={styles.colBanner} />}
+                      <col className={styles.colMap} />
+                    </colgroup>
                     <thead>
                       <tr>
                         <SortHeader
@@ -301,7 +369,7 @@ export function StatisticsMappoolScores({
                           align="center"
                         />
                         {hasCovers && (
-                          <th scope="col">
+                          <th scope="col" className={styles.thBanner}>
                             <span className="sr-only">{tr("Artwork")}</span>
                           </th>
                         )}
@@ -412,53 +480,23 @@ export function StatisticsMappoolScores({
                       >
                         {group.rows.map((row) => {
                           const unplayed = row.playCount === 0;
-                          const mapTitle = (
-                            <>
-                              {row.artist && (
-                                <span className={styles.artist}>
-                                  {row.artist} -{" "}
-                                </span>
-                              )}
-                              <span>{row.title}</span>
-                              {row.difficulty && (
-                                <span className={styles.diff}>
-                                  {" "}
-                                  [{row.difficulty}]
-                                </span>
-                              )}
-                            </>
-                          );
                           return (
                             <tr key={row.key}>
-                              <th scope="row" className={styles.center}>
+                              <th
+                                scope="row"
+                                className={`${styles.center} ${styles.slotCell}`}
+                              >
                                 <SlotPill slot={row.slot} />
                               </th>
                               {hasCovers && (
-                                <td className={styles.bannerCell}>
-                                  <div className={styles.bannerBox}>
-                                    <BeatmapCover
-                                      setId={row.setId}
-                                      compact
-                                      variant="thumbnail"
-                                      preview
-                                    />
-                                  </div>
-                                </td>
+                                <MapBannerCell setId={row.setId} />
                               )}
-                              <td className={styles.mapCell}>
-                                {row.beatmapId ? (
-                                  <a
-                                    className={styles.mapLink}
-                                    href={`https://osu.ppy.sh/b/${row.beatmapId}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    {mapTitle}
-                                  </a>
-                                ) : (
-                                  mapTitle
-                                )}
-                              </td>
+                              <MapIdentityCell
+                                beatmapId={row.beatmapId}
+                                artist={row.artist}
+                                title={row.title}
+                                difficulty={row.difficulty}
+                              />
                               {mode === "overview" && (
                                 <>
                                   <td className={styles.center}>
@@ -717,6 +755,7 @@ export function StatisticsBeatmapPlayerScores({
   };
 
   const visible = filtered.slice(0, limit);
+  const hasCovers = visible.some((row) => row.setId !== null);
 
   return (
     <section
@@ -789,7 +828,15 @@ export function StatisticsBeatmapPlayerScores({
             role="region"
             aria-label={tr("Beatmap player scores")}
           >
-            <table className={`event-table ${styles.sheet}`}>
+            <table
+              className={`event-table ${styles.sheet} ${styles.mapColumnTwin}`}
+            >
+              <colgroup>
+                <col />
+                <col className={styles.colSlot} />
+                {hasCovers && <col className={styles.colBanner} />}
+                <col className={styles.colMap} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col" className={styles.center}>
@@ -802,7 +849,12 @@ export function StatisticsBeatmapPlayerScores({
                     onClick={() => toggleSort("slot")}
                     align="center"
                   />
-                  <th scope="col">{tr("Beatmap")}</th>
+                  {hasCovers && (
+                    <th scope="col" className={styles.thBanner}>
+                      <span className="sr-only">{tr("Artwork")}</span>
+                    </th>
+                  )}
+                  <th scope="col">{tr("Beatmap / Difficulty")}</th>
                   <th scope="col">{tr("Player")}</th>
                   <SortHeader
                     label={tr("Score")}
@@ -850,33 +902,16 @@ export function StatisticsBeatmapPlayerScores({
                           {rank}
                         </span>
                       </td>
-                      <td className={styles.center}>
+                      <td className={`${styles.center} ${styles.slotCell}`}>
                         <SlotPill slot={row.slot} />
                       </td>
-                      <td className={styles.mapCell}>
-                        {row.beatmapId ? (
-                          <a
-                            className={styles.mapLink}
-                            href={`https://osu.ppy.sh/b/${row.beatmapId}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {row.title}
-                          </a>
-                        ) : (
-                          <strong>{row.title}</strong>
-                        )}
-                        {(row.artist || row.difficulty) && (
-                          <span className={styles.subText}>
-                            {[
-                              row.artist,
-                              row.difficulty ? `[${row.difficulty}]` : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        )}
-                      </td>
+                      {hasCovers && <MapBannerCell setId={row.setId} />}
+                      <MapIdentityCell
+                        beatmapId={row.beatmapId}
+                        artist={row.artist}
+                        title={row.title}
+                        difficulty={row.difficulty}
+                      />
                       <td>
                         <div className={styles.entity}>
                           <Avatar osuId={row.osuId} username={row.player} />
@@ -1078,6 +1113,7 @@ export function StatisticsBeatmapTeamScores({
   };
 
   const visible = filtered.slice(0, limit);
+  const hasCovers = visible.some((row) => row.setId !== null);
 
   return (
     <section
@@ -1156,7 +1192,15 @@ export function StatisticsBeatmapTeamScores({
             role="region"
             aria-label={tr("Beatmap team scores")}
           >
-            <table className={`event-table ${styles.sheet}`}>
+            <table
+              className={`event-table ${styles.sheet} ${styles.mapColumnTwin}`}
+            >
+              <colgroup>
+                <col />
+                <col className={styles.colSlot} />
+                {hasCovers && <col className={styles.colBanner} />}
+                <col className={styles.colMap} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col" className={styles.center}>
@@ -1169,7 +1213,12 @@ export function StatisticsBeatmapTeamScores({
                     onClick={() => toggleSort("slot")}
                     align="center"
                   />
-                  <th scope="col">{tr("Beatmap")}</th>
+                  {hasCovers && (
+                    <th scope="col" className={styles.thBanner}>
+                      <span className="sr-only">{tr("Artwork")}</span>
+                    </th>
+                  )}
+                  <th scope="col">{tr("Beatmap / Difficulty")}</th>
                   <th scope="col">{tr("Team")}</th>
                   <th scope="col" className={styles.center}>
                     {tr("Result")}
@@ -1221,23 +1270,18 @@ export function StatisticsBeatmapTeamScores({
                         <td className={styles.center}>
                           <SlotPill slot={row.slot} />
                         </td>
-                        <td className={styles.mapCell}>
-                          {row.beatmapId ? (
-                            <a
-                              className={styles.mapLink}
-                              href={`https://osu.ppy.sh/b/${row.beatmapId}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {row.title}
-                            </a>
-                          ) : (
-                            <strong>{row.title}</strong>
-                          )}
-                          {row.playerCount === 3 && (
-                            <span className={styles.multTag}>EX 3P</span>
-                          )}
-                        </td>
+                        {hasCovers && <MapBannerCell setId={row.setId} />}
+                        <MapIdentityCell
+                          beatmapId={row.beatmapId}
+                          artist={row.artist}
+                          title={row.title}
+                          difficulty={row.difficulty}
+                          extra={
+                            row.playerCount === 3 ? (
+                              <span className={styles.multTag}>EX 3P</span>
+                            ) : undefined
+                          }
+                        />
                         <td>
                           <strong>{row.team}</strong>
                           {row.opponent && (
@@ -1316,7 +1360,10 @@ export function StatisticsBeatmapTeamScores({
                       </tr>
                       {isOpen && (
                         <tr className={styles.rosterRow}>
-                          <td colSpan={10} className={styles.rosterCell}>
+                          <td
+                            colSpan={hasCovers ? 11 : 10}
+                            className={styles.rosterCell}
+                          >
                             <div className={styles.rosterGrid}>
                               {row.roster.map((member) => (
                                 <div
