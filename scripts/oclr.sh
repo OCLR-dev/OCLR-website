@@ -18,11 +18,7 @@ try {
   const supported = { sslmode:'PGSSLMODE', sslrootcert:'PGSSLROOTCERT', sslcert:'PGSSLCERT', sslkey:'PGSSLKEY' };
   for (const key of url.searchParams.keys()) if (!(key in supported) || url.searchParams.getAll(key).length !== 1) throw new Error();
   if (process.argv[2] === 'target') console.log(`${url.hostname}\n${name}`);
-  else if (process.argv[2] === 'migration') {
-    url.username = encodeURIComponent(process.env.OCLR_PROMPT_USER);
-    url.password = encodeURIComponent(process.env.OCLR_PROMPT_PASSWORD);
-    process.stdout.write(url.toString());
-  } else if (process.argv[2] === 'version') {
+  else if (process.argv[2] === 'version') {
     const env = { ...process.env };
     for (const key of Object.keys(env)) if (key.startsWith('PG')) delete env[key];
     Object.assign(env, { PGHOST:url.hostname.replace(/^\[|\]$/g,''), PGPORT:url.port || '5432', PGDATABASE:name, PGUSER:decodeURIComponent(url.username), PGPASSWORD:decodeURIComponent(url.password), PGCONNECT_TIMEOUT:'10' });
@@ -39,7 +35,7 @@ NODE
 }
 
 worker() {
-  local action=$1 root=$2 env_file=$3 sha=$4 target migration_user migration_password migration_url
+  local action=$1 root=$2 env_file=$3 sha=$4 target migration_url
   [[ $(id -un) == oclr ]] || fail 'The deployment worker must run as oclr.'
   [[ -f "$env_file" && ! -L "$env_file" ]] || fail 'A regular runtime.env file is required.'
   set -a
@@ -56,20 +52,15 @@ worker() {
   export OCLR_EXPECTED_DB_NAME=${OCLR_EXPECTED_DB_NAME:-${target#*$'\n'}}
   export OCLR_INSTALL_DIR="$root" OCLR_BACKUP_DIR=/var/lib/oclr/backups OCLR_SERVICE=oclr.service
   printf 'Release: %s\nDatabase: %s/%s\n' "$sha" "$OCLR_EXPECTED_DB_HOST" "$OCLR_EXPECTED_DB_NAME"
-  read -r -p 'Migration username [oclr_migrator]: ' migration_user || fail 'Run interactively to enter migration credentials.'
-  migration_user=${migration_user:-oclr_migrator}
-  read -r -s -p 'Migration password: ' migration_password || fail 'Run interactively to enter migration credentials.'
-  printf '\n'
-  [[ -n "$migration_password" ]] || fail 'A migration password is required.'
-  migration_url=$(OCLR_PROMPT_USER="$migration_user" OCLR_PROMPT_PASSWORD="$migration_password" connection_info migration)
-  unset migration_password migration_user
+  cd -- "$root/repository"
+  if [[ "$action" == update ]]; then
+    exec bash scripts/update.sh --ref "$sha" --apply --prompt-if-needed
+  fi
+  source scripts/migration-credentials.sh
+  prompt_migration
   export MIGRATION_DATABASE_URL="$migration_url"
   unset migration_url
-  cd -- "$root/repository"
-  if [[ "$action" == deploy ]]; then
-    exec bash scripts/update.sh --ref "$sha" --apply --initial
-  fi
-  exec bash scripts/update.sh --ref "$sha" --apply
+  exec bash scripts/update.sh --ref "$sha" --apply --initial
 }
 
 as_oclr() {
@@ -306,7 +297,7 @@ main() {
       'Load /etc/oclr/runtime.env as oclr; preserve the existing database and Nginx.' \
       'Prepare the app account, dependencies, matching PostgreSQL clients and systemd permissions.' \
       'Install and enable the optional Liru Bot unit at first provisioning; start it with OCLR when configured.' \
-      'Fetch main into /opt/oclr/repository and pin its SHA; prompt for migration username/password.' \
+      'Fetch main into /opt/oclr/repository and pin its SHA; prompt for migration credentials only on installation or pending migrations.' \
       'Build a new release, verify backups at installation or before pending migrations, then activate and check local/public health.' \
       'Install the oclr command before deployment; retain backups and previous releases for recovery.'
     return

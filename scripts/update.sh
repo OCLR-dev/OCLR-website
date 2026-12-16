@@ -5,10 +5,12 @@ set -Eeuo pipefail
 umask 077
 fail() { printf '%s\n' "$1" >&2; exit 1; }
 [[ ${OCLR_DATA_SOURCE-database} == database ]] || fail "Production commands require the database data source; remote development is disabled."
-usage='Usage: bash scripts/update.sh --ref FULL_REVIEWED_COMMIT_SHA --dry-run|--apply [--initial]'
-[[ ( $# == 3 || ( $# == 4 && ${4-} == --initial ) ) && ${1-} == --ref && ${2-} =~ ^[a-f0-9]{40}$ ]] || fail "$usage"
+usage='Usage: bash scripts/update.sh --ref FULL_REVIEWED_COMMIT_SHA --dry-run|--apply [--initial|--prompt-if-needed]'
+[[ ( $# == 3 || ( $# == 4 && ( ${4-} == --initial || ${4-} == --prompt-if-needed ) ) ) && ${1-} == --ref && ${2-} =~ ^[a-f0-9]{40}$ ]] || fail "$usage"
 initial=false
 [[ ${4-} != --initial ]] || initial=true
+prompt_if_needed=false
+[[ ${4-} != --prompt-if-needed ]] || prompt_if_needed=true
 sha=$2
 case "$3" in --dry-run) dry_run=true ;; --apply) dry_run=false ;; *) fail "$usage" ;; esac
 source_dir=$(cd -- "${BASH_SOURCE[0]%/*}/.." && pwd -P)
@@ -43,7 +45,12 @@ fi
 
 [[ $EUID -ne 0 ]] || fail 'Run updates as the unprivileged application/deployment account, not root.'
 [[ ${OCLR_ENVIRONMENT-} == production || ${OCLR_ENVIRONMENT-} == staging ]] || fail 'Explicitly set OCLR_ENVIRONMENT=production or staging.'
-[[ -n ${DATABASE_URL-} && -n "$migration_url" && -n ${APP_URL-} && -n ${OCLR_EXPECTED_DB_HOST-} && -n ${OCLR_EXPECTED_DB_NAME-} ]] || fail 'Export runtime configuration, expected database host/name and migration credentials before updating.'
+[[ -n ${DATABASE_URL-} && -n ${APP_URL-} && -n ${OCLR_EXPECTED_DB_HOST-} && -n ${OCLR_EXPECTED_DB_NAME-} ]] || fail 'Export runtime configuration, expected database host/name before updating.'
+if "$prompt_if_needed"; then
+  [[ -z "$migration_url" ]] || fail 'Do not supply migration credentials for an on-demand update.'
+else
+  [[ -n "$migration_url" ]] || fail 'Export migration credentials before updating.'
+fi
 for name in git tar node npm flock sudo systemctl pg_dump pg_restore readlink mktemp tee; do
   command -v "$name" >/dev/null || fail "Required command is unavailable: $name"
 done
@@ -129,7 +136,13 @@ finish() {
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-run() { "$@" & child=$!; wait "$child"; child=''; }
+run() {
+  local status=0
+  "$@" & child=$!
+  wait "$child" || status=$?
+  child=''
+  return "$status"
+}
 database() {
   export MIGRATION_DATABASE_URL="$migration_url"
   exec node --import tsx scripts/deployment-db.ts "$@"
@@ -159,7 +172,23 @@ if ! "$initial"; then
 fi
 bash "$source_dir/scripts/backup-release-access.sh" "$install_dir" "$release"
 phase='checking database target and migration history'
-run database inspect
+if "$prompt_if_needed"; then
+  # Only the dedicated pending status authorizes a prompt. All other errors
+  # (including missing ledger privileges and history drift) stop before downtime.
+  status=0
+  run node --import tsx scripts/deployment-db.ts inspect-runtime || status=$?
+  case "$status" in
+    0) ;;
+    10)
+      source "$source_dir/scripts/migration-credentials.sh"
+      prompt_migration
+      ;;
+    *) exit "$status" ;;
+  esac
+fi
+if [[ -n "$migration_url" ]]; then
+  run database inspect
+fi
 if [[ -n ${OCLR_MEDIA_DIR-} ]]; then
   run node --import tsx scripts/check-media-directory.ts "$source_dir"
 fi
@@ -168,7 +197,10 @@ phase='stopping service writes'
 stopped=true
 run sudo -n "$systemctl_bin" stop "$service"
 phase='checking pending migrations and applying them with a verified backup'
-if ! "$initial" && [[ -f scripts/backup-deployment-media.sh ]]; then
+if [[ -z "$migration_url" ]]; then
+  # Recheck under the same advisory lock. Never prompt while writes are stopped.
+  run node --import tsx scripts/deployment-db.ts verify-runtime
+elif ! "$initial" && [[ -f scripts/backup-deployment-media.sh ]]; then
   run database apply "$backup_dir" --backup-if-pending
 else
   # Initial installations and older release helpers retain the original backup pipeline.

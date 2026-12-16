@@ -30,6 +30,10 @@ function worker(
     mkdirSync(bin);
     mkdirSync(join(repo, "scripts"), { recursive: true });
     copyFileSync(script, join(repo, "scripts/oclr.sh"));
+    copyFileSync(
+      join(dirname(script), "migration-credentials.sh"),
+      join(repo, "scripts/migration-credentials.sh"),
+    );
     writeFileSync(
       envFile,
       `DATABASE_URL='postgresql://runtime:fixture_password@10.10.0.5:5432/oclr?sslmode=disable'\nAPP_URL='https://oclr.example.test'\n${configuration}`,
@@ -57,8 +61,8 @@ console.log('170007');
       `#!/bin/bash
 node --input-type=module - "$@" <<'NODE'
 import { writeFileSync } from 'node:fs';
-const url = new URL(process.env.MIGRATION_DATABASE_URL);
-writeFileSync('observed.json', JSON.stringify({ args:process.argv.slice(2), actor:decodeURIComponent(url.username), decoded:decodeURIComponent(url.password), host:process.env.OCLR_EXPECTED_DB_HOST, database:process.env.OCLR_EXPECTED_DB_NAME, environment:process.env.OCLR_ENVIRONMENT, rawExported:'OCLR_PROMPT_PASSWORD' in process.env, runtimeUnchanged:process.env.DATABASE_URL.includes('runtime:fixture_password') }));
+const url = process.env.MIGRATION_DATABASE_URL && new URL(process.env.MIGRATION_DATABASE_URL);
+writeFileSync('observed.json', JSON.stringify({ args:process.argv.slice(2), actor:url && decodeURIComponent(url.username), decoded:url && decodeURIComponent(url.password), host:process.env.OCLR_EXPECTED_DB_HOST, database:process.env.OCLR_EXPECTED_DB_NAME, environment:process.env.OCLR_ENVIRONMENT, rawExported:'OCLR_PROMPT_PASSWORD' in process.env, runtimeUnchanged:process.env.DATABASE_URL.includes('runtime:fixture_password') }));
 NODE
 `,
     );
@@ -67,7 +71,7 @@ NODE
       [join(repo, "scripts/oclr.sh"), "--worker", action, root, envFile, sha],
       {
         encoding: "utf8",
-        input: `${username}\n${password}\n`,
+        input: action === "update" ? "" : `${username}\n${password}\n`,
         timeout: 5000,
         env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
       },
@@ -94,7 +98,7 @@ describe("simple deploy/update shell entry point", () => {
     },
   );
   it.each(["deploy", "update"])(
-    "loads settings, derives the target, and passes a pinned %s with privately encoded password to the existing engine",
+    "pins %s and supplies credentials up front only for first installation",
     (action) => {
       const run = worker(action);
       expect(run.result.status, run.result.stderr).toBe(0);
@@ -103,10 +107,11 @@ describe("simple deploy/update shell entry point", () => {
           "--ref",
           sha,
           "--apply",
-          ...(action === "deploy" ? ["--initial"] : []),
+          action === "deploy" ? "--initial" : "--prompt-if-needed",
         ],
-        actor: "oclr_migrator",
-        decoded: "synthetic@raw:%/#?&+ space'ü",
+        ...(action === "deploy"
+          ? { actor: "oclr_migrator", decoded: "synthetic@raw:%/#?&+ space'ü" }
+          : {}),
         host: "10.10.0.5",
         database: "oclr",
         environment: "production",
@@ -123,7 +128,7 @@ describe("simple deploy/update shell entry point", () => {
   );
   it("accepts the actual migration username instead of requiring a URL", () => {
     expect(
-      worker("update", "fixture-only", "another_migrator").observed.actor,
+      worker("deploy", "fixture-only", "another_migrator").observed.actor,
     ).toBe("another_migrator");
   });
   it("retains explicitly configured expected targets for independent verification", () => {

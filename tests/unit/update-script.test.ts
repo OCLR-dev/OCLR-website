@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 const source = fileURLToPath(new URL("../../scripts/", import.meta.url));
 const old = "1".repeat(40),
   next = "2".repeat(40);
-function rehearsal(failure = "", initial = false) {
+function rehearsal(failure = "", initial = false, promptInput?: string) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "oclr-update-test-")));
   const repo = join(root, "repository"),
     install = join(root, "install"),
@@ -37,6 +37,7 @@ function rehearsal(failure = "", initial = false) {
     mkdirSync(path, { recursive: true });
   for (const file of [
     "update.sh",
+    "migration-credentials.sh",
     "production.sh",
     "backup-deployment-media.sh",
     "backup-release-access.sh",
@@ -88,6 +89,10 @@ if (name === 'git') {
  else log('git '+args.join(' '));
 } else if (name === 'node') {
  if (a[0] === '--version') console.log(process.version);
+ else if (a[0] === '--input-type=module') {
+  const r=cp.spawnSync(process.execPath,a,{stdio:'inherit'});
+  process.exit(r.status);
+ }
  else if (a[0] === 'scripts/retain-next-static.mjs') {
   log('retain static assets active='+fs.readFileSync(root+'/active','utf8'));
   const r=cp.spawnSync(process.execPath,a,{stdio:'inherit'});
@@ -100,6 +105,13 @@ if (name === 'git') {
  else {
   const mode = a[3];
   log('db '+mode+' migration='+Boolean(env.MIGRATION_DATABASE_URL));
+  if (mode === 'inspect-runtime' && fail === 'pending') process.exit(10);
+  if (mode === 'inspect-runtime' && fail === 'denied') process.exit(7);
+  if (mode === 'verify-runtime' && fail === 'changed') process.exit(1);
+  if (fail === 'pending' && (mode === 'inspect' || mode === 'apply')) {
+   const url = new URL(env.MIGRATION_DATABASE_URL);
+   if (url.username !== 'custom_migrator' || decodeURIComponent(url.password) !== ' synthetic@raw:?#/ % ' || url.hostname !== 'db.invalid' || url.pathname !== '/oclr_test' || url.search !== '?sslmode=disable' || env.OCLR_PROMPT_PASSWORD) process.exit(9);
+  }
   if (mode === 'apply') log('db backup policy='+String(a[5] || 'always'));
   if (mode === 'apply' && fs.existsSync(a[4]+'/team-media.tar.sha256')) {
    const result = cp.spawnSync('/usr/bin/tar', ['-tf', a[4]+'/team-media.tar'], {encoding:'utf8'});
@@ -165,10 +177,12 @@ else throw new Error('Unexpected external backup command');
         ["same", "legacy"].includes(failure) ? old : next,
         "--apply",
         ...(initial ? ["--initial"] : []),
+        ...(promptInput !== undefined ? ["--prompt-if-needed"] : []),
       ],
       {
         encoding: "utf8",
         timeout: 10000,
+        input: promptInput,
         env: {
           ...process.env,
           PATH: `${bin}:/usr/bin:/bin:/sbin`,
@@ -183,9 +197,12 @@ else throw new Error('Unexpected external backup command');
           OCLR_EXPECTED_DB_HOST: "db.invalid",
           OCLR_EXPECTED_DB_NAME: "oclr_test",
           OCLR_MEDIA_DIR: failure === "media" ? media : "",
-          DATABASE_URL: "postgres://runtime@db.invalid/oclr_test",
+          DATABASE_URL:
+            "postgres://runtime@db.invalid/oclr_test?sslmode=disable",
           MIGRATION_DATABASE_URL:
-            "postgres://must-not-be-logged@db.invalid/oclr_test",
+            promptInput === undefined
+              ? "postgres://must-not-be-logged@db.invalid/oclr_test"
+              : undefined,
           APP_URL: "https://oclr.example.test",
         },
       },
@@ -194,6 +211,13 @@ else throw new Error('Unexpected external backup command');
     const activeAssets = join(activeRelease, ".next/static/chunks");
     return {
       result,
+      updateLogs: existsSync(join(root, "backups"))
+        ? readdirSync(join(root, "backups"))
+            .map((name) =>
+              readFileSync(join(root, "backups", name, "update.log"), "utf8"),
+            )
+            .join("")
+        : "",
       calls: readFileSync(join(root, "commands"), "utf8").trim().split("\n"),
       active: readFileSync(join(root, "active"), "utf8"),
       switched:
@@ -382,6 +406,57 @@ describe("Bash site updates", () => {
     expect(run.result.stdout + run.result.stderr).not.toContain(
       "must-not-be-logged",
     );
+  });
+  it("updates with closed stdin and rechecks the ledger after stopping without a migration URL", () => {
+    const run = rehearsal("", false, "");
+    expect(run.result.status, run.result.stderr).toBe(0);
+    expect(run.switched).toBe(true);
+    expect(run.calls.filter((line) => /^(db|service) /.test(line))).toEqual([
+      "db inspect-runtime migration=false",
+      "service stop",
+      "db verify-runtime migration=false",
+      "service start",
+      "db health migration=false",
+    ]);
+  });
+  it("prompts only for pending migrations and checks credentials before stopping", () => {
+    const run = rehearsal(
+      "pending",
+      false,
+      "custom_migrator\n synthetic@raw:?#/ % \n",
+    );
+    expect(run.result.status, run.result.stderr).toBe(0);
+    expect(run.calls.filter((line) => /^(db|service) /.test(line))).toEqual([
+      "db inspect-runtime migration=false",
+      "db inspect migration=true",
+      "service stop",
+      "db apply migration=true",
+      "db backup policy=--backup-if-pending",
+      "service start",
+      "db health migration=false",
+    ]);
+    expect(
+      run.result.stdout + run.result.stderr + run.updateLogs,
+    ).not.toContain("synthetic");
+    expect(run.calls).toContain("npm run release:check migration=false");
+  });
+  it.each(["denied", "pending"])(
+    "keeps the old service online on %s without credentials",
+    (failure) => {
+      const run = rehearsal(failure, false, "");
+      expect(run.result.status).toBe(failure === "denied" ? 7 : 1);
+      expect(run.calls).not.toContain("service stop");
+      expect(run.switched).toBe(false);
+      expect(run.active).toBe("yes");
+    },
+  );
+  it("restores the previous service if a migration appears during maintenance", () => {
+    const run = rehearsal("changed", false, "");
+    expect(run.result.status).toBe(1);
+    expect(run.calls).toContain("db verify-runtime migration=false");
+    expect(run.calls.at(-1)).toBe("service start");
+    expect(run.switched).toBe(false);
+    expect(run.active).toBe("yes");
   });
   it("installs a first release through the same backup/migration/health pipeline", () => {
     const run = rehearsal("", true);

@@ -45,7 +45,7 @@ export function databaseUrl(value: string) {
     );
   return url;
 }
-function targets() {
+function targets(runtimeOnly: boolean) {
   if (Object.keys(process.env).some((key) => key.startsWith("PG")))
     throw new Error(
       "Unset inherited PG* options; use the explicit database URLs for deployment.",
@@ -53,11 +53,13 @@ function targets() {
   if (!["production", "staging"].includes(required("OCLR_ENVIRONMENT")))
     throw new Error("Choose an explicit production or staging environment.");
   const runtime = databaseUrl(required("DATABASE_URL"));
-  const migration = databaseUrl(required("MIGRATION_DATABASE_URL"));
+  const migration = runtimeOnly
+    ? null
+    : databaseUrl(required("MIGRATION_DATABASE_URL"));
   const identity = (url: URL) =>
     `${url.hostname}:${url.port || "5432"}/${decodeURIComponent(url.pathname.slice(1))}`;
   if (
-    identity(runtime) !== identity(migration) ||
+    (migration && identity(runtime) !== identity(migration)) ||
     runtime.hostname !== required("OCLR_EXPECTED_DB_HOST") ||
     decodeURIComponent(runtime.pathname.slice(1)) !==
       required("OCLR_EXPECTED_DB_NAME")
@@ -99,11 +101,15 @@ function files() {
     folder,
   };
 }
-async function pending(client: Client) {
+async function pending(client: Client, requireLedger = false) {
   const data = files();
   const table = await client.query(
     "SELECT to_regclass('drizzle.__drizzle_migrations') AS name",
   );
+  if (requireLedger && !table.rows[0].name)
+    throw new Error(
+      "Migration ledger missing. Check the database target and installation before updating.",
+    );
   const applied = table.rows[0].name
     ? (
         await client.query(
@@ -358,38 +364,73 @@ async function health(sha: string) {
     `Release health failed: ${last}. Inspect journalctl -u oclr.service and the update log before recovery.`,
   );
 }
+async function lockDeployment(client: Client) {
+  const lock = await client.query(
+    "SELECT pg_try_advisory_lock(hashtext('oclr-production-update')) AS acquired",
+  );
+  if (!lock.rows[0].acquired)
+    throw new Error("Another database deployment is running.");
+}
+
+// The shell only prompts on this status, never on a failed database check.
+const migrationsPending = 10;
+
+async function checkRuntime(client: Client, verify: boolean) {
+  await client.query("BEGIN READ ONLY");
+  if (verify) await lockDeployment(client);
+  try {
+    const { tags } = await pending(client, true);
+    await client.query("COMMIT");
+    console.log(`Pending migrations: ${tags.join(", ") || "none"}`);
+    if (tags.length && verify)
+      throw new Error(
+        "Migration status changed during update. Retry before activating this release.",
+      );
+    if (tags.length) return migrationsPending;
+    if (verify)
+      console.log("No pending migrations; skipped database and media backup.");
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501")
+      throw new Error(
+        "Runtime role cannot read migration history. Ask the database owner to grant USAGE on schema drizzle and SELECT (id, hash, created_at) on drizzle.__drizzle_migrations. See docs/deployment.md.",
+      );
+    throw error;
+  }
+}
+
 export async function main(args = process.argv.slice(2)) {
   const [mode, argument, backupPolicy] = args;
   if (mode === "health") return health(argument);
-  if (!["inspect", "apply"].includes(mode))
-    throw new Error("Choose inspect, apply or health.");
+  const runtimeOnly = mode === "inspect-runtime" || mode === "verify-runtime";
+  if (!runtimeOnly && !["inspect", "apply"].includes(mode))
+    throw new Error("Unknown deployment database command.");
   const backupIfPending = backupPolicy === "--backup-if-pending";
   if (backupPolicy !== undefined && (!backupIfPending || mode !== "apply"))
     throw new Error("Invalid backup policy for the database command.");
-  const target = targets();
+  const target = targets(runtimeOnly);
   console.log(`Database target: ${target.identity}`);
-  const client = new Client({
-    connectionString: target.migration.toString(),
-    connectionTimeoutMillis: 10000,
-  });
-  const runtime = new Client({
-    connectionString: target.runtime.toString(),
-    connectionTimeoutMillis: 10000,
-  });
+  const connect = (url: URL) =>
+    new Client({
+      connectionString: url.toString(),
+      connectionTimeoutMillis: 10000,
+    });
+  const runtime = connect(target.runtime);
+  const client = target.migration && connect(target.migration);
   try {
-    await client.connect();
     await runtime.connect();
-    const actual = await client.query("SELECT current_database() AS name");
+    const actual = await runtime.query("SELECT current_database() AS name");
     if (actual.rows[0].name !== required("OCLR_EXPECTED_DB_NAME"))
       throw new Error("Connected database does not match the expected target.");
-    await runtime.query("SELECT 1");
-    if (mode === "apply") {
-      const lock = await client.query(
-        "SELECT pg_try_advisory_lock(hashtext('oclr-production-update')) AS acquired",
+    if (!client || !target.migration)
+      return await checkRuntime(runtime, mode === "verify-runtime");
+
+    await client.connect();
+    const database = await client.query("SELECT current_database() AS name");
+    if (database.rows[0].name !== actual.rows[0].name)
+      throw new Error(
+        "Migration connection does not match the runtime database.",
       );
-      if (!lock.rows[0].acquired)
-        throw new Error("Another database deployment is running.");
-    }
+    if (mode === "apply") await lockDeployment(client);
     const data = await pending(client);
     console.log(`Pending migrations: ${data.tags.join(", ") || "none"}`);
     if (mode === "apply") {
@@ -418,21 +459,25 @@ export async function main(args = process.argv.slice(2)) {
       );
     }
   } finally {
-    await Promise.allSettled([client.end(), runtime.end()]);
+    await Promise.allSettled([client?.end(), runtime.end()]);
   }
 }
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 )
-  main().catch((error: unknown) => {
-    // Provider/driver errors can contain connection details or SQL; never echo them.
-    const safe =
-      error instanceof Error && !("code" in error) && !("cause" in error);
-    console.error(
-      safe
-        ? error.message.replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted]")
-        : "Deployment database check failed. Verify the configured target, transport, roles and migrations privately.",
-    );
-    process.exitCode = 1;
-  });
+  main()
+    .then((status) => {
+      if (status === migrationsPending) process.exitCode = status;
+    })
+    .catch((error: unknown) => {
+      // Provider/driver errors can contain connection details or SQL; never echo them.
+      const safe =
+        error instanceof Error && !("code" in error) && !("cause" in error);
+      console.error(
+        safe
+          ? error.message.replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted]")
+          : "Deployment database check failed. Verify the configured target, transport, roles and migrations privately.",
+      );
+      process.exitCode = 1;
+    });
