@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Avatar } from "./avatar";
 import { PlayerClassBadge } from "./player-class-badge";
 import Link from "./pending-link";
@@ -22,7 +22,11 @@ const matchTableMetrics = standoutMetrics.filter(
   (metric) => metric !== "wins" && metric !== "rws",
 );
 
-type SeriesMetric = (typeof standoutMetrics)[number] | "losses" | "appearances";
+type SeriesMetric =
+  | Exclude<(typeof standoutMetrics)[number], "wins">
+  | "record"
+  | "appearances";
+type SeriesSortKey = SeriesMetric | "mra";
 
 export function PlayerRatingsTable({
   players,
@@ -57,20 +61,58 @@ export function PlayerRatingsTable({
   const tr = useAppTranslations();
   const labels = standoutMetricLabels(tr);
   const series = Boolean(performances && extras);
+  const [seriesSortKey, setSeriesSortKey] = useState<SeriesSortKey>("mra");
+  const [seriesSortDesc, setSeriesSortDesc] = useState(true);
   const seriesMetrics: { key: SeriesMetric; label: string }[] = [
-    { key: "wins", label: labels.wins },
-    { key: "losses", label: tr("Losses") },
+    { key: "record", label: tr("W-L") },
     { key: "appearances", label: tr("Appearances") },
     { key: "rws", label: labels.rws },
     ...standoutMetrics
       .filter((metric) => metric !== "wins" && metric !== "rws")
       .map((metric) => ({ key: metric, label: labels[metric] })),
   ];
+  const toggleSeriesSort = (key: SeriesSortKey) => {
+    if (seriesSortKey === key) setSeriesSortDesc((prev) => !prev);
+    else {
+      setSeriesSortKey(key);
+      setSeriesSortDesc(true);
+    }
+  };
+  const visiblePlayers = useMemo(() => {
+    if (!series) return players;
+    const dir = seriesSortDesc ? -1 : 1;
+    const metricVal = (
+      player: DisplayRatingSnapshot["players"][number],
+    ): number | null => {
+      if (seriesSortKey === "mra") return player.mra;
+      if (seriesSortKey === "appearances")
+        return extras?.appearances.get(player.userId) ?? null;
+      const perf = performances?.get(player.userId);
+      if (!perf) return null;
+      if (seriesSortKey === "record") return perf.metrics.wins ?? null;
+      return perf.metrics[seriesSortKey] ?? null;
+    };
+    return [...players].sort((a, b) => {
+      const av = metricVal(a);
+      const bv = metricVal(b);
+      if (av === null && bv === null) return a.rank - b.rank;
+      if (av === null) return 1;
+      if (bv === null) return -1;
+      return (av - bv) * dir || a.rank - b.rank;
+    });
+  }, [series, players, seriesSortKey, seriesSortDesc, performances, extras]);
   const denominator = Number.isFinite(maxMra) && maxMra > 0 ? maxMra : 1;
   const mraHeader = (
     <th
       scope="col"
       data-numeric="true"
+      aria-sort={
+        series && seriesSortKey === "mra"
+          ? seriesSortDesc
+            ? "descending"
+            : "ascending"
+          : undefined
+      }
       title={
         compact
           ? undefined
@@ -79,7 +121,26 @@ export function PlayerRatingsTable({
             )
       }
     >
-      {performances ? tr("standout_mra") : "MRA"}
+      {series ? (
+        <button
+          type="button"
+          className={styles.seriesSortBtn}
+          onClick={() => toggleSeriesSort("mra")}
+        >
+          <span>{performances ? tr("standout_mra") : "MRA"}</span>
+          <span
+            className={styles.seriesSortArrow}
+            data-active={seriesSortKey === "mra" || undefined}
+            aria-hidden="true"
+          >
+            {seriesSortKey === "mra" ? (seriesSortDesc ? "▼" : "▲") : "↕"}
+          </span>
+        </button>
+      ) : performances ? (
+        tr("standout_mra")
+      ) : (
+        "MRA"
+      )}
     </th>
   );
   return (
@@ -144,8 +205,32 @@ export function PlayerRatingsTable({
                     scope="col"
                     data-numeric="true"
                     data-metric={key}
+                    aria-sort={
+                      seriesSortKey === key
+                        ? seriesSortDesc
+                          ? "descending"
+                          : "ascending"
+                        : undefined
+                    }
                   >
-                    {label}
+                    <button
+                      type="button"
+                      className={styles.seriesSortBtn}
+                      onClick={() => toggleSeriesSort(key)}
+                    >
+                      <span>{label}</span>
+                      <span
+                        className={styles.seriesSortArrow}
+                        data-active={seriesSortKey === key || undefined}
+                        aria-hidden="true"
+                      >
+                        {seriesSortKey === key
+                          ? seriesSortDesc
+                            ? "▼"
+                            : "▲"
+                          : "↕"}
+                      </span>
+                    </button>
                   </th>
                 ))
               ) : (
@@ -169,7 +254,7 @@ export function PlayerRatingsTable({
           </tr>
         </thead>
         <tbody>
-          {players.map((p) => {
+          {visiblePlayers.map((p) => {
             const pct = Number.isFinite(p.mra)
               ? Math.max(
                   0,
@@ -341,7 +426,8 @@ export function PlayerRatingsTable({
                 {performances ? (
                   series ? (
                     seriesMetrics.map(({ key }) => {
-                      if (key === "losses") {
+                      if (key === "record") {
+                        const wins = performance?.metrics.wins ?? null;
                         const losses = performance?.losses ?? null;
                         return (
                           <td
@@ -350,9 +436,21 @@ export function PlayerRatingsTable({
                             data-metric={key}
                             className={styles.secNum}
                           >
-                            {losses === null
-                              ? "—"
-                              : losses.toLocaleString(tr.locale)}
+                            {wins === null && losses === null ? (
+                              "—"
+                            ) : (
+                              <span className={styles.wlPill}>
+                                <span className={styles.wlWin}>
+                                  {wins ?? 0}
+                                  {tr("W")}
+                                </span>
+                                <span aria-hidden="true">-</span>
+                                <span className={styles.wlLoss}>
+                                  {losses ?? 0}
+                                  {tr("L")}
+                                </span>
+                              </span>
+                            )}
                           </td>
                         );
                       }

@@ -51,8 +51,23 @@ export type CompactMappoolEntry = {
   note?: ReactNode;
 };
 
+type BanPickSortKey =
+  | "ban"
+  | "banRate"
+  | "pick"
+  | "pickRate"
+  | "pickWinRate"
+  | "firstPicks"
+  | "secondPicks"
+  | "laterPicks";
+
 type SortKey =
-  "slot" | "title" | "mapper" | "bid" | keyof CompactMappoolEntry["values"];
+  | "slot"
+  | "title"
+  | "mapper"
+  | "bid"
+  | keyof CompactMappoolEntry["values"]
+  | BanPickSortKey;
 export type CompactMappoolSort = { key: SortKey; dir: "desc" | "asc" };
 export type BanPickMapCount = {
   bans: number;
@@ -73,10 +88,59 @@ const slotOrder = new Intl.Collator("en", {
   sensitivity: "base",
 });
 
+function banPickMetricValue(
+  entry: CompactMappoolEntry,
+  key: BanPickSortKey,
+  stats?: BanPickPoolStats,
+): number | null {
+  if (!stats) return null;
+  const bid = entry.actions.beatmapId;
+  const map = stats.maps[String(bid)] ?? {
+    bans: 0,
+    picks: 0,
+    pickWins: 0,
+    firstPicks: 0,
+    secondPicks: 0,
+    laterPicks: 0,
+  };
+  const isTb = entry.category === "TB";
+  const matches = stats.matches || 0;
+  switch (key) {
+    case "ban":
+      return isTb ? null : map.bans;
+    case "banRate":
+      return isTb ? null : matches ? map.bans / matches : 0;
+    case "pick":
+      return map.picks;
+    case "pickRate":
+      return matches ? map.picks / matches : 0;
+    case "pickWinRate":
+      return isTb || !map.picks ? null : map.pickWins / map.picks;
+    case "firstPicks":
+      return isTb ? null : map.firstPicks;
+    case "secondPicks":
+      return isTb ? null : map.secondPicks;
+    case "laterPicks":
+      return isTb ? null : map.laterPicks;
+  }
+}
+
+const banPickSortKeys = new Set<string>([
+  "ban",
+  "banRate",
+  "pick",
+  "pickRate",
+  "pickWinRate",
+  "firstPicks",
+  "secondPicks",
+  "laterPicks",
+]);
+
 function compareEntries(
   a: CompactMappoolEntry,
   b: CompactMappoolEntry,
   { key, dir }: CompactMappoolSort,
+  banPickStats?: BanPickPoolStats,
 ) {
   const direction = dir === "desc" ? -1 : 1;
   if (key === "slot") {
@@ -87,18 +151,20 @@ function compareEntries(
     const comparison = categoryOrder || slotOrder.compare(a.slot, b.slot);
     return dir === "desc" ? comparison : -comparison;
   }
-  const av =
-    key === "title" || key === "mapper"
+  const av = banPickSortKeys.has(key)
+    ? banPickMetricValue(a, key as BanPickSortKey, banPickStats)
+    : key === "title" || key === "mapper"
       ? a[key]
       : key === "bid"
         ? a.actions.beatmapId
-        : a.values[key];
-  const bv =
-    key === "title" || key === "mapper"
+        : a.values[key as keyof CompactMappoolEntry["values"]];
+  const bv = banPickSortKeys.has(key)
+    ? banPickMetricValue(b, key as BanPickSortKey, banPickStats)
+    : key === "title" || key === "mapper"
       ? b[key]
       : key === "bid"
         ? b.actions.beatmapId
-        : b.values[key];
+        : b.values[key as keyof CompactMappoolEntry["values"]];
   // Missing metadata stays at the end in either direction.
   if (av == null || av === "") return bv == null || bv === "" ? 0 : 1;
   if (bv == null || bv === "") return -1;
@@ -335,8 +401,22 @@ function MappoolRow({
             className={styles.banPickCountCell}
             data-zero={banRate === 0 ? "true" : undefined}
             data-strong={banEmphasized ? "true" : undefined}
+            data-tone={banEmphasized ? "ban" : undefined}
           >
-            {isTiebreaker ? "-" : percentage(banRate)}
+            {isTiebreaker ? (
+              "-"
+            ) : (
+              <div className={styles.rateCell}>
+                <span>{percentage(banRate)}</span>
+                <span className={styles.rateTrack} aria-hidden="true">
+                  <span
+                    className={styles.rateFill}
+                    data-kind="ban"
+                    style={{ width: `${Math.min(100, Math.round(banRate * 100))}%` }}
+                  />
+                </span>
+              </div>
+            )}
           </td>
           <td
             className={styles.banPickCountCell}
@@ -349,15 +429,41 @@ function MappoolRow({
             className={styles.banPickCountCell}
             data-zero={pickRate === 0 ? "true" : undefined}
             data-strong={pickEmphasized ? "true" : undefined}
+            data-tone={pickEmphasized ? "pick" : undefined}
           >
-            {percentage(pickRate)}
+            <div className={styles.rateCell}>
+              <span>{percentage(pickRate)}</span>
+              <span className={styles.rateTrack} aria-hidden="true">
+                <span
+                  className={styles.rateFill}
+                  data-kind="pick"
+                  style={{ width: `${Math.min(100, Math.round(pickRate * 100))}%` }}
+                />
+              </span>
+            </div>
           </td>
           <td
             className={styles.banPickCountCell}
             data-zero={isTiebreaker || banPick.picks === 0 ? "true" : undefined}
             data-strong={pickWinEmphasized ? "true" : undefined}
+            data-tone={pickWinEmphasized ? "win" : undefined}
           >
-            {isTiebreaker ? "-" : percentage(pickWinRate)}
+            {isTiebreaker ? (
+              "-"
+            ) : (
+              <div className={styles.rateCell}>
+                <span>{percentage(pickWinRate)}</span>
+                <span className={styles.rateTrack} aria-hidden="true">
+                  <span
+                    className={styles.rateFill}
+                    data-kind="win"
+                    style={{
+                      width: `${Math.min(100, Math.round(pickWinRate * 100))}%`,
+                    }}
+                  />
+                </span>
+              </div>
+            )}
           </td>
           <td
             className={styles.banPickCountCell}
@@ -563,9 +669,15 @@ export function CompactMappoolTable({
   });
   const sort = controlledSort ?? localSort;
   const sortedEntries = useMemo(
-    () => [...entries].sort((a, b) => compareEntries(a, b, sort)),
-    [entries, sort],
+    () =>
+      [...entries].sort((a, b) => compareEntries(a, b, sort, banPickStats)),
+    [entries, sort, banPickStats],
   );
+  const setQuickSort = (key: SortKey) => {
+    const next: CompactMappoolSort = { key, dir: "desc" };
+    setLocalSort(next);
+    onSortChange?.(next);
+  };
   const toggleSort = (key: SortKey) => {
     const next: CompactMappoolSort = {
       key,
@@ -644,6 +756,59 @@ export function CompactMappoolTable({
       ))}
 
       <div className={styles.frame}>
+        {banPickStats && (
+          <div className={styles.banPickHeader}>
+            <div className={styles.banPickTitleGroup}>
+              <h3 className={styles.banPickTitle}>{name}</h3>
+              <span className={styles.banPickMeta}>
+                {[
+                  tr("{value0} maps", { value0: entries.length }),
+                  ...(banPickStats.matches > 0
+                    ? [
+                        tr("{value0} matches", {
+                          value0: banPickStats.matches,
+                        }),
+                      ]
+                    : []),
+                ].join(" · ")}
+              </span>
+            </div>
+            <div
+              className={styles.banPickQuickSort}
+              role="group"
+              aria-label={tr("Sort by")}
+            >
+              <button
+                type="button"
+                aria-pressed={sort.key === "slot"}
+                onClick={() => setQuickSort("slot")}
+              >
+                {tr("Slot")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={sort.key === "banRate"}
+                onClick={() => setQuickSort("banRate")}
+              >
+                {tr("ban%")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={sort.key === "pickRate"}
+                onClick={() => setQuickSort("pickRate")}
+              >
+                {tr("pick%")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={sort.key === "pickWinRate"}
+                onClick={() => setQuickSort("pickWinRate")}
+              >
+                {tr("pw%")}
+              </button>
+            </div>
+          </div>
+        )}
         <div
           className="table-scroll"
           role="region"
@@ -713,35 +878,61 @@ export function CompactMappoolTable({
                 </th>
                 {banPickStats && (
                   <>
-                    <th scope="col" className={styles.banPickCountHeader}>
-                      {tr("ban")}
+                    <th
+                      scope="col"
+                      className={styles.banPickCountHeader}
+                      aria-sort={ariaSort("ban")}
+                    >
+                      {sortButton("ban", tr("ban"))}
                     </th>
-                    <th scope="col" className={styles.banPickCountHeader}>
-                      {tr("ban%")}
+                    <th
+                      scope="col"
+                      className={styles.banPickCountHeader}
+                      aria-sort={ariaSort("banRate")}
+                    >
+                      {sortButton("banRate", tr("ban%"))}
                     </th>
-                    <th scope="col" className={styles.banPickCountHeader}>
-                      {tr("pick")}
+                    <th
+                      scope="col"
+                      className={styles.banPickCountHeader}
+                      aria-sort={ariaSort("pick")}
+                    >
+                      {sortButton("pick", tr("pick"))}
                     </th>
-                    <th scope="col" className={styles.banPickCountHeader}>
-                      {tr("pick%")}
+                    <th
+                      scope="col"
+                      className={styles.banPickCountHeader}
+                      aria-sort={ariaSort("pickRate")}
+                    >
+                      {sortButton("pickRate", tr("pick%"))}
                     </th>
-                    <th scope="col" className={styles.banPickCountHeader}>
-                      {tr("pw%")}
+                    <th
+                      scope="col"
+                      className={styles.banPickCountHeader}
+                      aria-sort={ariaSort("pickWinRate")}
+                    >
+                      {sortButton("pickWinRate", tr("pw%"))}
                     </th>
-                    <th scope="col" className={styles.banPickCountHeader}>
-                      <span className={styles.banPickOrderHeader}>
-                        {tr("1p")}
-                      </span>
+                    <th
+                      scope="col"
+                      className={styles.banPickCountHeader}
+                      aria-sort={ariaSort("firstPicks")}
+                    >
+                      {sortButton("firstPicks", tr("1p"))}
                     </th>
-                    <th scope="col" className={styles.banPickCountHeader}>
-                      <span className={styles.banPickOrderHeader}>
-                        {tr("2p")}
-                      </span>
+                    <th
+                      scope="col"
+                      className={styles.banPickCountHeader}
+                      aria-sort={ariaSort("secondPicks")}
+                    >
+                      {sortButton("secondPicks", tr("2p"))}
                     </th>
-                    <th scope="col" className={styles.banPickCountHeader}>
-                      <span className={styles.banPickOrderHeader}>
-                        {tr("3+p")}
-                      </span>
+                    <th
+                      scope="col"
+                      className={styles.banPickCountHeader}
+                      aria-sort={ariaSort("laterPicks")}
+                    >
+                      {sortButton("laterPicks", tr("3+p"))}
                     </th>
                   </>
                 )}

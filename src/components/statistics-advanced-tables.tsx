@@ -237,54 +237,53 @@ export function StatisticsMappoolScores({
             else groups.push({ category: row.category, rows: [row] });
           }
 
+          const summaryBits = [
+            tr("{value0} maps", { value0: section.rows.length }),
+            ...(section.matchCount > 0
+              ? [tr("{value0} matches", { value0: section.matchCount })]
+              : []),
+          ].join(" · ");
+
           return (
             <section
               key={section.id}
               className={styles.poolSection}
               aria-label={section.name}
             >
-              <div className={styles.poolBar}>
-                <div className={styles.poolTitleWrap}>
-                  <h2 className={styles.poolTitle}>{section.name}</h2>
-                  <span className={styles.metaPill}>
-                    {tr("{value0} maps", { value0: section.rows.length })}
-                  </span>
-                  {section.matchCount > 0 && (
-                    <span className={styles.metaPill}>
-                      {tr("{value0} matches", { value0: section.matchCount })}
-                    </span>
-                  )}
-                </div>
-                <div
-                  className={styles.segSwitch}
-                  role="group"
-                  aria-label={tr("Mappool metrics view")}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={mode === "overview"}
-                    onClick={() => setMode("overview")}
-                  >
-                    {tr("Overview")}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={mode === "player"}
-                    onClick={() => setMode("player")}
-                  >
-                    {tr("Player records")}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={mode === "team"}
-                    onClick={() => setMode("team")}
-                  >
-                    {tr("Team records")}
-                  </button>
-                </div>
-              </div>
-
               <div className={styles.sheetFrame}>
+                <div className={styles.cardHead}>
+                  <div className={styles.poolTitleWrap}>
+                    <h2 className={styles.poolTitle}>{section.name}</h2>
+                    <span className={styles.metaInline}>{summaryBits}</span>
+                  </div>
+                  <div
+                    className={styles.segSwitch}
+                    role="group"
+                    aria-label={tr("Mappool metrics view")}
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={mode === "overview"}
+                      onClick={() => setMode("overview")}
+                    >
+                      {tr("Overview")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={mode === "player"}
+                      onClick={() => setMode("player")}
+                    >
+                      {tr("Player records")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={mode === "team"}
+                      onClick={() => setMode("team")}
+                    >
+                      {tr("Team records")}
+                    </button>
+                  </div>
+                </div>
                 <div
                   className={styles.tableScroll}
                   tabIndex={0}

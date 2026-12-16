@@ -149,7 +149,7 @@ export function StatisticsMapCards({
               className={styles.slotFilter}
               aria-pressed={active}
               disabled={unavailable}
-              style={{ background: color.bg, color: color.color }}
+              style={{ "--slot-mod": color.bg } as CSSProperties}
               onClick={() => setSelectedSlot(active ? "" : slot)}
             >
               {slot}
@@ -408,12 +408,21 @@ function groupTeamScores(
     );
 }
 
-function ScoreTableHead({ withMultiplier }: { withMultiplier: boolean }) {
+function ScoreTableHead({
+  withMultiplier,
+  mode,
+}: {
+  withMultiplier: boolean;
+  mode: "player" | "team";
+}) {
   const tr = useAppTranslations();
   return (
     <thead>
       <tr>
-        <th scope="col">{tr("Player")}</th>
+        <th scope="col" className={styles.rankCol}>
+          #
+        </th>
+        <th scope="col">{mode === "team" ? tr("Team") : tr("Player")}</th>
         <th scope="col">{tr("Score")}</th>
         {withMultiplier && (
           <>
@@ -423,7 +432,7 @@ function ScoreTableHead({ withMultiplier }: { withMultiplier: boolean }) {
         )}
         <th scope="col">{tr("Accuracy")}</th>
         <th scope="col">{tr("Combo")}</th>
-        <th scope="col">{tr("Team")}</th>
+        {mode === "team" && <th scope="col">{tr("Opponent")}</th>}
         <th scope="col">
           <span className={styles.hitBreakdown}>
             {hitJudgements.map(({ key, label, colors }, index) => (
@@ -448,7 +457,7 @@ function ScoreTableHead({ withMultiplier }: { withMultiplier: boolean }) {
           </span>
         </th>
         <th scope="col">{tr("standout_mods")}</th>
-        <th scope="col">{tr("Grade")}</th>
+        <th scope="col">{mode === "team" ? tr("Result") : tr("Grade")}</th>
       </tr>
     </thead>
   );
@@ -459,11 +468,13 @@ function ScoreRow({
   rank,
   edition,
   withMultiplier,
+  inTeam = false,
 }: {
   score: EventScore;
   rank: number;
   edition?: string;
   withMultiplier: boolean;
+  inTeam?: boolean;
 }) {
   const tr = useAppTranslations();
   const grade =
@@ -475,10 +486,20 @@ function ScoreRow({
     score.mods.trim() ? score.mods.trim().split(/\s+/) : ["NM"],
   );
   return (
-    <tr>
+    <tr className={inTeam ? styles.teamMemberRow : undefined}>
+      <td className={styles.rankCol}>
+        {!inTeam && (
+          <span
+            className={styles.rankChip}
+            data-medal={rank <= 3 ? String(rank) : undefined}
+          >
+            {rank}
+          </span>
+        )}
+      </td>
       <th
         scope="row"
-        className={styles.playerCell}
+        className={`${styles.playerCell}${inTeam ? ` ${styles.teamMemberCell}` : ""}`}
         style={
           accent
             ? ({
@@ -488,17 +509,17 @@ function ScoreRow({
         }
       >
         <span className={styles.player}>
-          <span className={styles.playerAvatar}>
-            <Avatar osuId={score.osuId} username={score.player} />
-            <span className={styles.rankBadge}>{rank}</span>
+          <Avatar osuId={score.osuId} username={score.player} />
+          <span className={styles.playerIdentity}>
+            {edition ? (
+              <Link href={`/players/${score.osuId}?edition=${edition}`}>
+                {score.player}
+              </Link>
+            ) : (
+              <span className={styles.playerNameText}>{score.player}</span>
+            )}
+            {!inTeam && <span className={styles.playerTeamSub}>{score.team}</span>}
           </span>
-          {edition ? (
-            <Link href={`/players/${score.osuId}?edition=${edition}`}>
-              {score.player}
-            </Link>
-          ) : (
-            <span>{score.player}</span>
-          )}
         </span>
       </th>
       <td data-clean={score.hits?.miss === 0 ? "true" : undefined}>
@@ -520,7 +541,7 @@ function ScoreRow({
           ? tr("Not recorded")
           : score.combo.toLocaleString(tr.locale)}
       </td>
-      <td>{score.team}</td>
+      {inTeam && <td />}
       <td>
         <span className={styles.hitBreakdown}>
           {hitJudgements.map(({ key, colors }, hitIndex) => {
@@ -612,7 +633,7 @@ function ScoreTable({
         aria-label={`${label} · ${tr("Player scores; scroll horizontally")}`}
       >
         <table className="event-table">
-          <ScoreTableHead withMultiplier={withMultiplier} />
+          <ScoreTableHead withMultiplier={withMultiplier} mode="player" />
           <tbody>
             {scores.map((score, index) => (
               <ScoreRow
@@ -643,9 +664,26 @@ function TeamScoreTable({
 }) {
   const tr = useAppTranslations();
   const referencesById = new Map(matchReferences);
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(
+    () => new Set(groups.slice(0, 3).map((g) => g.key)),
+  );
   const withMultiplier = groups.some((group) =>
     group.scores.some((score) => (score.scoreMultiplier ?? 1) !== 1),
   );
+  const allExpanded =
+    groups.length > 0 && groups.every((group) => expandedKeys.has(group.key));
+  const toggleGroup = (key: string) => {
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+  const toggleAll = () => {
+    if (allExpanded) setExpandedKeys(new Set());
+    else setExpandedKeys(new Set(groups.map((g) => g.key)));
+  };
   const hitTotal = (
     group: TeamScoreGroup,
     key: (typeof hitJudgements)[number]["key"],
@@ -657,6 +695,20 @@ function TeamScoreTable({
   };
   return (
     <div className={styles.tableContainer}>
+      {groups.length > 1 && (
+        <div className={styles.teamTableBar}>
+          <span className={styles.teamTableMeta}>
+            {tr("{value0} teams", { value0: groups.length })}
+          </span>
+          <button
+            type="button"
+            className={styles.teamToggleAllBtn}
+            onClick={toggleAll}
+          >
+            {allExpanded ? tr("Collapse all rosters") : tr("Expand all rosters")}
+          </button>
+        </div>
+      )}
       <div
         className="table-scroll"
         role="region"
@@ -664,20 +716,42 @@ function TeamScoreTable({
         aria-label={`${label} · ${tr("Team scores; scroll horizontally")}`}
       >
         <table className="event-table">
-          <ScoreTableHead withMultiplier={withMultiplier} />
-          {groups.map((group) => {
+          <ScoreTableHead withMultiplier={withMultiplier} mode="team" />
+          {groups.map((group, groupIndex) => {
             const mods = teamMods(group.scores);
             const matchBadge = matchBadgeText(
               group.fixtureLabel,
               group.roundId,
               group.fixturePosition,
             );
+            const isOpen = expandedKeys.has(group.key);
+            const rank = groupIndex + 1;
             return (
               <tbody key={group.key} className={styles.teamGroup}>
                 <tr className={styles.teamGroupRow}>
+                  <td className={styles.rankCol}>
+                    <span
+                      className={styles.rankChip}
+                      data-medal={rank <= 3 ? String(rank) : undefined}
+                    >
+                      {rank}
+                    </span>
+                  </td>
                   <th scope="rowgroup" className={styles.teamGroupHeader}>
                     <span className={styles.teamGroupIdentity}>
-                      <span className={styles.teamGroupName}>{group.team}</span>
+                      <button
+                        type="button"
+                        className={styles.teamExpandBtn}
+                        aria-expanded={isOpen}
+                        onClick={() => toggleGroup(group.key)}
+                      >
+                        <span className={styles.teamChevron} aria-hidden="true">
+                          {isOpen ? "▾" : "▸"}
+                        </span>
+                        <span className={styles.teamGroupName}>
+                          {group.team}
+                        </span>
+                      </button>
                       {edition && matchBadge && (
                         <Link
                           className={styles.teamGroupMatch}
@@ -727,9 +801,7 @@ function TeamScoreTable({
                         team: group.opponent ?? "—",
                       })}
                     >
-                      {tr("Opponent: {team}", {
-                        team: group.opponent ?? "—",
-                      })}
+                      {group.opponent ? `vs ${group.opponent}` : "—"}
                     </span>
                   </td>
                   <td>
@@ -808,15 +880,17 @@ function TeamScoreTable({
                     )}
                   </td>
                 </tr>
-                {group.scores.map((score, index) => (
-                  <ScoreRow
-                    key={`${score.osuId}:${score.game}`}
-                    score={score}
-                    rank={index + 1}
-                    edition={edition}
-                    withMultiplier={withMultiplier}
-                  />
-                ))}
+                {isOpen &&
+                  group.scores.map((score, index) => (
+                    <ScoreRow
+                      key={`${score.osuId}:${score.game}`}
+                      score={score}
+                      rank={index + 1}
+                      edition={edition}
+                      withMultiplier={withMultiplier}
+                      inTeam
+                    />
+                  ))}
               </tbody>
             );
           })}
