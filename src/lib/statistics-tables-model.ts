@@ -135,6 +135,7 @@ export type MappoolScoreSection = {
   name: string;
   stage: string;
   matchCount: number;
+  playersPerTeam: number | null;
   rows: MappoolScoreRow[];
 };
 
@@ -217,6 +218,7 @@ export function buildMappoolScoreSections({
         name: pool.name,
         stage: pool.stage,
         matchCount,
+        playersPerTeam: pool.playersPerTeam ?? null,
         rows,
       };
     });
@@ -248,6 +250,7 @@ export function buildMappoolScoreSections({
       name: roundName,
       stage: roundName,
       matchCount,
+      playersPerTeam: null,
       rows: sorted.map(({ key, map, plays }) => {
         const best = [...plays].sort(
           (a, b) =>

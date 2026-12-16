@@ -634,6 +634,76 @@
         { "$ref": "#/$defs/Read4c0a952e974c" }
       ]
     },
+    "Read1ad3823424ce": {
+      "type": "object",
+      "properties": {
+        "entries": { "$ref": "#/$defs/Reada2c924f26fb3" },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "roundId": { "type": "string" },
+        "fmMode": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "const": "free_mod" },
+            { "type": "string", "const": "force_mod" }
+          ]
+        },
+        "fmRestrictions": { "type": "string" },
+        "showcaseVodUrl": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "string" }
+          ]
+        },
+        "mappackUrl": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "string" }
+          ]
+        },
+        "publishedAt": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "format": "date-time", "x-oclr-date": true }
+          ]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "x-oclr-date": true
+        },
+        "roundName": { "type": "string" },
+        "roundPosition": { "type": "number" },
+        "playersPerTeam": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "null" },
+            { "type": "number" }
+          ]
+        },
+        "stage": {
+          "anyOf": [
+            { "type": "string", "const": "group" },
+            { "type": "string", "const": "knockout" },
+            { "type": "string", "const": "exhibition" }
+          ]
+        }
+      },
+      "required": [
+        "entries",
+        "id",
+        "name",
+        "roundId",
+        "fmMode",
+        "fmRestrictions",
+        "publishedAt",
+        "updatedAt",
+        "roundName",
+        "roundPosition",
+        "stage"
+      ],
+      "additionalProperties": false
+    },
     "Read1c2a15b000ac": {
       "type": "object",
       "properties": {
@@ -798,10 +868,6 @@
         { "type": "string", "const": "/archive/s2/key-visual.avif" },
         { "type": "string", "const": "/archive/s1/key-visual.webp" }
       ]
-    },
-    "Read26021d37f9fe": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/Readfb82af355c8d" }
     },
     "Read2647e421e408": {
       "anyOf": [
@@ -1991,6 +2057,10 @@
         "startSeconds"
       ],
       "additionalProperties": false
+    },
+    "Read6c6c70099a05": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Read1ad3823424ce" }
     },
     "Read6cac440a6cdd": {
       "type": "array",
@@ -4630,69 +4700,6 @@
       ],
       "additionalProperties": false
     },
-    "Readfb82af355c8d": {
-      "type": "object",
-      "properties": {
-        "entries": { "$ref": "#/$defs/Reada2c924f26fb3" },
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "roundId": { "type": "string" },
-        "fmMode": {
-          "anyOf": [
-            { "type": "null" },
-            { "type": "string", "const": "free_mod" },
-            { "type": "string", "const": "force_mod" }
-          ]
-        },
-        "fmRestrictions": { "type": "string" },
-        "showcaseVodUrl": {
-          "anyOf": [
-            { "type": "null", "x-oclr-undefined": true },
-            { "type": "string" }
-          ]
-        },
-        "mappackUrl": {
-          "anyOf": [
-            { "type": "null", "x-oclr-undefined": true },
-            { "type": "string" }
-          ]
-        },
-        "publishedAt": {
-          "anyOf": [
-            { "type": "null" },
-            { "type": "string", "format": "date-time", "x-oclr-date": true }
-          ]
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "x-oclr-date": true
-        },
-        "roundName": { "type": "string" },
-        "roundPosition": { "type": "number" },
-        "stage": {
-          "anyOf": [
-            { "type": "string", "const": "group" },
-            { "type": "string", "const": "knockout" },
-            { "type": "string", "const": "exhibition" }
-          ]
-        }
-      },
-      "required": [
-        "entries",
-        "id",
-        "name",
-        "roundId",
-        "fmMode",
-        "fmRestrictions",
-        "publishedAt",
-        "updatedAt",
-        "roundName",
-        "roundPosition",
-        "stage"
-      ],
-      "additionalProperties": false
-    },
     "Readfbf98bdae6d4": {
       "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read6cac440a6cdd" }]
     }
@@ -5228,7 +5235,7 @@
         }
       ]
     },
-    "publicMappools": { "$ref": "#/$defs/Read26021d37f9fe" },
+    "publicMappools": { "$ref": "#/$defs/Read6c6c70099a05" },
     "publishedTeams": {
       "type": "array",
       "items": {
@@ -10983,7 +10990,7 @@
             }
           ]
         },
-        "mappools": { "$ref": "#/$defs/Read26021d37f9fe" }
+        "mappools": { "$ref": "#/$defs/Read6c6c70099a05" }
       },
       "required": ["nextFixture", "stage", "mappools"],
       "additionalProperties": false

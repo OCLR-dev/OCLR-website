@@ -437,6 +437,7 @@ async function Issue271Page({
       roundRatings={
         rounds && (
           <RoundRatings
+            key="round-ratings"
             slug={slug}
             data={rounds}
             flat

@@ -714,6 +714,7 @@ export function EventStatistics({
           teamFilter={team}
           pools={banPickPools}
           edition={coverage?.slug ?? edition}
+          matchReferences={matchReferences}
         />
       )}
 

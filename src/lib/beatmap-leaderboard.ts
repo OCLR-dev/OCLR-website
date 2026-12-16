@@ -1,5 +1,5 @@
 import savedMapMetadata from "@/data/archive-beatmaps.json";
-import { parseArchiveTitle } from "./archive-map-metadata";
+import { archivePoolMetadata, parseArchiveTitle } from "./archive-map-metadata";
 import type {
   publicArchiveStatistics,
   PublicArchiveStatistics,
@@ -79,22 +79,26 @@ function seasonPriority(season: string | null): number {
 function archiveMaps(edition: Edition): PoolMap[] {
   const maps: PoolMap[] = [];
   for (const pool of edition.archive?.pools ?? []) {
-    const tiebreakers = pool.maps.filter(
+    // Read the display-enriched pool so spreadsheet errors such as #N/A are
+    // replaced from the saved beatmap snapshot before title parsing.
+    const display = archivePoolMetadata(pool, edition.slug);
+    const tiebreakers = display.pool.maps.filter(
       (map) => slotCategory(map.slot) === TB_CATEGORY,
     ).length;
-    for (const map of pool.maps) {
+    for (const map of display.pool.maps) {
       if (map.beatmapId === null) continue;
       const parsed = parseArchiveTitle(map.title);
       maps.push({
         beatmapId: map.beatmapId,
-        beatmapSetId: map.beatmapSetId ?? null,
+        beatmapSetId:
+          map.beatmapSetId ?? display.setIds[map.beatmapId] ?? null,
         title: parsed?.title ?? map.title ?? "",
-        artist: parsed?.artist ?? null,
-        difficulty: parsed?.difficulty ?? null,
+        artist: map.artist ?? parsed?.artist ?? null,
+        difficulty: map.difficulty ?? parsed?.difficulty ?? null,
         slot: displaySlot(map.slot, tiebreakers),
-        round: pool.name,
+        round: display.pool.name,
         archive: true,
-        roundId: pool.id,
+        roundId: display.pool.id,
         stars: Number.isFinite(map.stars) ? map.stars : null,
       });
     }
