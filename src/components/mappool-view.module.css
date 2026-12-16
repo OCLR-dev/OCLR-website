@@ -155,9 +155,20 @@
   letter-spacing: 0.03em;
 }
 
-.sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) tbody :is(th, td) {
+.sheet.banPickSheet .colSlot {
+  width: 58px;
+}
+
+.sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) tbody :is(th, td),
+:global(.themed-site)
+  .sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  tbody
+  :is(th, td) {
   height: 48px;
   padding: 0.32rem 0.625rem;
+  border-inline: 0;
+  background: transparent;
   font-size: 0.8125rem;
   vertical-align: middle;
 }
@@ -173,9 +184,12 @@
   :global(.mappool-slot) {
   width: 42px;
   height: 22px;
+  padding: 0;
   border-radius: 0.375rem;
   font-size: 0.72rem;
   font-weight: 850;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
 .sheet.sheet.sheet.sheet.banPickSheet
