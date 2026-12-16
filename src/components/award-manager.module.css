@@ -154,9 +154,9 @@
 
 :global(.themed-site) .weekPill[aria-pressed="true"],
 .weekPill[aria-pressed="true"] {
-  background: var(--site-accent);
-  border-color: var(--site-accent);
-  color: var(--site-accent-contrast, #ffffff);
+  background: var(--site-primary);
+  border-color: var(--site-primary);
+  color: var(--site-on-primary);
 }
 
 .weekDot {

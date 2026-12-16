@@ -399,6 +399,7 @@
 }
 
 .decisionSelectInline {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -406,9 +407,15 @@
 }
 
 .decisionSelectInline > span {
+  flex: none;
   font-size: var(--text-label);
   font-weight: 700;
   color: var(--site-muted);
+}
+
+.decisionSelectInline select {
+  width: auto;
+  min-width: 0;
 }
 
 .verdictSeg {
@@ -528,7 +535,7 @@
 .actionBtnAccept {
   border: 1px solid transparent;
   background: var(--site-success);
-  color: #fff;
+  color: var(--site-background);
 }
 
 :global(.themed-site) button.actionBtnAccept:hover:not(:disabled),
@@ -540,7 +547,7 @@
 .actionBtnReject {
   border: 1px solid transparent;
   background: var(--site-danger, #b91c1c);
-  color: #fff;
+  color: var(--site-background);
 }
 
 :global(.themed-site) button.actionBtnReject:hover:not(:disabled),

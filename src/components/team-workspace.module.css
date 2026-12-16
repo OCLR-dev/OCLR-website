@@ -719,8 +719,8 @@
 
 .steps li[aria-current] b {
   border-color: transparent;
-  background: var(--site-accent);
-  color: var(--site-accent-contrast, #fff);
+  background: var(--site-primary);
+  color: var(--site-on-primary);
 }
 
 .schedCard {
@@ -881,8 +881,8 @@
   padding: 0.26rem 0.85rem;
   border-radius: 0.56rem;
   border: 1px solid transparent;
-  background: var(--site-accent);
-  color: var(--site-accent-contrast, #fff);
+  background: var(--site-primary);
+  color: var(--site-on-primary);
   font-size: var(--text-label);
   font-weight: 700;
   line-height: 1.2;
@@ -892,7 +892,7 @@
 }
 
 :global(.themed-site) .workspace .primaryBtn:hover:not(:disabled) {
-  background: var(--site-accent-strong, var(--site-accent));
+  background: var(--site-primary-hover);
   transform: none;
 }
 

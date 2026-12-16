@@ -514,8 +514,8 @@ details[open] > .deliverySummary {
   padding: 0.36rem 1rem;
   border-radius: 0.62rem;
   border: 1px solid transparent;
-  background: var(--site-accent);
-  color: var(--site-accent-contrast, #fff);
+  background: var(--site-primary);
+  color: var(--site-on-primary);
   font-size: var(--text-small);
   font-weight: 700;
   line-height: 1.25;
@@ -524,7 +524,7 @@ details[open] > .deliverySummary {
 }
 
 :global(.themed-site) .createSubmit:hover:not(:disabled) {
-  background: var(--site-accent-strong, var(--site-accent));
+  background: var(--site-primary-hover);
   transform: none;
 }
 
