@@ -71,7 +71,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 0.9rem;
-  padding: 0.62rem 0.85rem;
+  padding: 0.55rem 0.85rem;
   border-bottom: 1px solid var(--site-border);
   background: var(--site-raised);
   min-width: 0;
@@ -85,10 +85,12 @@
   min-width: 0;
 }
 
-.poolTitle {
+.poolTitle,
+:global(.event-statistics) .cardHead h2.poolTitle {
   margin: 0;
   font-size: 0.94rem;
   font-weight: 800;
+  line-height: 1.25;
   color: var(--site-foreground);
 }
 
@@ -340,7 +342,8 @@
   font-size: var(--text-small);
 }
 
-.workspace table.sheet thead th {
+.workspace table.sheet thead th,
+:global(.themed-site) :global(.event-statistics) .workspace table.sheet thead th {
   height: 32px;
   padding: 0 0.6rem;
   border-bottom: 1px solid var(--site-border);
