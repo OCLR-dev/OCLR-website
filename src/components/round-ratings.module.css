@@ -110,6 +110,67 @@
   letter-spacing: -0.015em;
 }
 
+.seriesSortBtn,
+:global(.themed-site) .seriesSortBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  min-height: 26px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+  cursor: pointer;
+}
+
+.seriesSortBtn:is(:hover, :focus-visible),
+:global(.themed-site) .seriesSortBtn:is(:hover, :focus-visible) {
+  color: var(--site-accent-strong, var(--site-accent));
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.seriesSortArrow {
+  opacity: 0.34;
+  font-size: 0.72em;
+}
+
+.seriesSortArrow[data-active="true"] {
+  opacity: 1;
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.wlPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: 0.72rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.wlWin {
+  color: var(--rr-ok-ink, #0a7855);
+}
+
+.wlLoss {
+  color: var(--site-danger, #b91c1c);
+}
+
 .roundChip {
   display: inline-flex;
   align-items: center;

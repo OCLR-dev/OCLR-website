@@ -65,28 +65,38 @@
   min-width: 0;
 }
 
-.poolBar {
+.cardHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 0.9rem;
+  padding: 0.62rem 0.85rem;
+  border-bottom: 1px solid var(--site-border);
+  background: var(--site-raised);
   min-width: 0;
 }
 
 .poolTitleWrap {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
   min-width: 0;
 }
 
 .poolTitle {
   margin: 0;
-  font-size: var(--text-body);
+  font-size: 0.94rem;
   font-weight: 800;
   color: var(--site-foreground);
+}
+
+.metaInline {
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--site-muted);
+  white-space: nowrap;
 }
 
 .metaPill {
@@ -381,7 +391,7 @@
 }
 
 .workspace table.sheet tbody :is(th, td) {
-  height: 40px;
+  height: 42px;
   padding: 0.25rem 0.6rem;
   vertical-align: middle;
   white-space: nowrap;

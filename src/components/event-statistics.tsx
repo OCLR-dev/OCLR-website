@@ -79,11 +79,13 @@ const BAN_PICK_VIEW = views.findIndex(({ id }) => id === "ban-pick");
 const TEAM_SCORES_VIEW = views.findIndex(({ id }) => id === "teams");
 // The rating leaderboard is shown first; the view indices stay stable for the
 // table logic below.
+const primaryTabCount = 5;
 const tabOrder = [
   SERIES_VIEW,
   BAN_PICK_VIEW,
   0,
   TEAM_SCORES_VIEW,
+  1,
   ...views
     .map((_, index) => index)
     .filter(
@@ -91,7 +93,8 @@ const tabOrder = [
         index !== SERIES_VIEW &&
         index !== BAN_PICK_VIEW &&
         index !== TEAM_SCORES_VIEW &&
-        index !== 0,
+        index !== 0 &&
+        index !== 1,
     ),
 ];
 const stageNames: Record<string, string> = {
@@ -590,7 +593,27 @@ export function EventStatistics({
               : ""
           }`}
         >
-          {tabOrder.map((index) => {
+          <span className={styles.tabGroupLabel} aria-hidden="true">
+            {tr("Primary")}
+          </span>
+          {tabOrder.slice(0, primaryTabCount).map((index) => {
+            const { id, label } = views[index];
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === index}
+                onClick={() => selectFragment(`#${id}`)}
+              >
+                {tr(label)}
+              </button>
+            );
+          })}
+          <span className={styles.tabDivider} aria-hidden="true" />
+          <span className={styles.tabGroupLabel} aria-hidden="true">
+            {tr("Advanced")}
+          </span>
+          {tabOrder.slice(primaryTabCount).map((index) => {
             const { id, label } = views[index];
             return (
               <button
@@ -754,6 +777,19 @@ export function EventStatistics({
               className={cardStyles.team}
               style={{ "--side-color": "var(--site-accent)" } as CSSProperties}
             >
+              <div className={styles.seriesTableHead}>
+                <div className={styles.seriesTableTitleGroup}>
+                  <h2>{tr("Player performance")}</h2>
+                  <span className={styles.seriesTableMeta}>
+                    {tr("{value0} players", {
+                      value0: number(seriesPlayers.length),
+                    })}
+                  </span>
+                </div>
+                <span className={styles.seriesTableMeta}>
+                  {tr("Click any column header to sort")}
+                </span>
+              </div>
               <PlayerRatingsTable
                 players={seriesTablePlayers}
                 slug={playerEdition ?? ""}
