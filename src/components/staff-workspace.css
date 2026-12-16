@@ -630,19 +630,14 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: var(--st-warn-fg);
 }
 
-/* Calm rest-state Revoke button with danger hover/focus */
-.themed-site.private-site .staff-role-actions .role-revoke {
-  border-color: var(--site-control-border);
-  background: var(--site-surface);
-  color: var(--site-secondary-text);
+/* Revoking access has a stronger warning than hiding a public listing. */
+html[data-appearance] .themed-site.private-site .staff-role-actions button.role-revoke {
+  border-color: var(--site-danger);
+  background: color-mix(in srgb, var(--site-danger) 14%, var(--site-surface));
 }
 
-.themed-site.private-site
-  .staff-role-actions
-  .role-revoke:is(:hover, :focus-visible):not(:disabled) {
-  border-color: var(--st-err-bd);
-  background: var(--st-err-bg);
-  color: var(--st-err-fg);
+html[data-appearance] .themed-site.private-site .staff-role-actions button.role-revoke:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--site-danger) 20%, var(--site-surface));
 }
 
 /* Pillar 4: Collapsible Revoked History Archive */
