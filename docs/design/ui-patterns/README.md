@@ -476,7 +476,101 @@ Never use `window.confirm()`. Use [ConfirmMutation](../../../src/components/conf
 
 Live references: [confirm-dialog.tsx](../../../src/components/confirm-dialog.tsx), [backup-manager.module.css](../../../src/components/backup-manager.module.css), [registration-removal.tsx](../../../src/components/registration-removal.tsx).
 
-## 8. `retro-arcade` corner collapse and mobile invariants
+## 8. Unified Mod Palette, Skillset Tags and Pool Toggles
+
+Reuse the shared mod palette tokens from [mappool-mod-palette.css](../../../src/components/mappool-mod-palette.css) across mappool cards, workbench candidates and schedule ban chips so every mod category keeps one consistent light/dark color mapping:
+
+```css
+/* Solid slot badge (NM / HD / HR / DT / FM / TB) */
+.modPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  height: 22px;
+  padding: 0 0.46rem;
+  border-radius: 6px;
+  background: var(--mp-slot-pill, var(--site-accent));
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 6-group skillset pill (Aim, Tapping, Control, Technical, Reading, Special) */
+.skillPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--group-color) 38%, var(--site-border));
+  background: color-mix(in srgb, var(--group-color) 11%, var(--site-surface));
+  color: var(--group-color);
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+```
+
+Live references: [mappool-mod-palette.css](../../../src/components/mappool-mod-palette.css), [mappool-editor.css](../../../src/components/mappool-editor.css), [mappool-workbench.module.css](../../../src/components/mappool-workbench.module.css), [mappool-showcase-access.module.css](../../../src/components/mappool-showcase-access.module.css), [publication-switch.module.css](../../../src/components/publication-switch.module.css).
+
+## 9. Two-Zone Nested Cards (Beatmaps and Players)
+
+Admin mappool rows, workbench candidates and public player directory cards share a two-zone nested surface: an elevated `--site-surface` inner sheet framed inside a softly tinted outer tray (`color-mix(in srgb, var(--site-raised) 62%, var(--site-border) 38%)`) for secondary discussion or social actions.
+
+```css
+.nestedShell {
+  border: 1px solid var(--site-border);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--site-raised) 62%, var(--site-border) 38%);
+  box-shadow: 0 6px 18px -14px var(--site-shadow);
+  overflow: hidden;
+}
+
+.nestedSheet {
+  background: var(--site-surface);
+  border-radius: 16px;
+  padding: 0.75rem 0.95rem;
+  box-shadow: 0 4px 14px -10px var(--site-shadow);
+}
+```
+
+Live references: [mappool-row-layout.css](../../../src/components/mappool-row-layout.css), [mappool-editor.css](../../../src/components/mappool-editor.css), [event-players.module.css](../../../src/components/event-players.module.css).
+
+## 10. Group-Toned Filter Chips, Red/Blue Sides and Pick'em Choice Cards
+
+Use the shared `--group-accent`, `--group-ink`, `--group-tint` and `--group-border` tokens (`[data-group-tone="0..7"]`) consistently across team filters, schedule group pills and Pick'em card top borders. Keep Red/Blue team side markers (`--schedule-red` / `--schedule-blue`, `--fx-red-dot` / `--fx-blue-dot`) distinct from the site accent.
+
+```css
+/* Group-toned filter pill with tabular count */
+.groupChip[data-group-tone] {
+  border: 1px solid var(--group-border);
+  border-radius: 999px;
+  background: var(--site-surface);
+  color: var(--group-ink);
+}
+
+.groupChip[data-group-tone][aria-pressed="true"] {
+  background: var(--group-tint);
+  border-color: var(--group-accent);
+  box-shadow: inset 0 0 0 1px var(--group-accent);
+}
+
+/* Red / Blue matchup side dots */
+.sideRed::after { background: var(--schedule-red); }
+.sideBlue::before { background: var(--schedule-blue); }
+
+/* Pick'em interactive winner selection card */
+.choice[data-selected="true"] {
+  border-color: var(--card-accent);
+  background: var(--card-select-bg);
+  box-shadow: inset 0 0 0 1px var(--card-accent);
+}
+```
+
+Live references: [public-teams.module.css](../../../src/components/public-teams.module.css), [draft-tier-badge.module.css](../../../src/components/draft-tier-badge.module.css), [fixture-manager.css](../../../src/components/fixture-manager.css), [event-pages.css](../../../src/app/tournaments/%5Bedition%5D/event-pages.css), [pickem.module.css](../../../src/components/pickem.module.css).
+
+## 11. `retro-arcade` corner collapse and mobile invariants
 
 Every rounded container should collapse to crisp `2px` corners under `retro-arcade`, and responsive grids must collapse cleanly without horizontal overflow (`scrollWidth <= innerWidth`):
 
@@ -495,9 +589,9 @@ Every rounded container should collapse to crisp `2px` corners under `retro-arca
 }
 ```
 
-## 9. Preserved intentional `170×80` blurred artwork card strips
+## 12. Preserved intentional `170×80` blurred artwork card strips
 
-The following components intentionally display `170×80` blurred artwork card strips. Keep their visual format intact unless explicitly asked to change them:
+The following components intentionally display `170×80` blurred artwork card strips (shown in Section 10 of [specimen.html](specimen.html)). Keep their visual format intact unless explicitly asked to change them:
 
 - `StatisticsStageSelect`
 - `PublicMappools`
@@ -510,9 +604,16 @@ The following components intentionally display `170×80` blurred artwork card st
 | Area | Reference files |
 | --- | --- |
 | Operations dashboard & S11 hero | [tournament-dashboard-summary.tsx](../../../src/components/tournament-dashboard-summary.tsx), [tournament-dashboard-summary.module.css](../../../src/components/tournament-dashboard-summary.module.css) |
+| Admin mappools, mod palette & showcase access | [mappool-mod-palette.css](../../../src/components/mappool-mod-palette.css), [mappool-row-layout.css](../../../src/components/mappool-row-layout.css), [mappool-editor.css](../../../src/components/mappool-editor.css), [mappool-showcase-access.module.css](../../../src/components/mappool-showcase-access.module.css) |
+| Map selection workbench & skillset tags | [mappool-workbench.tsx](../../../src/components/mappool-workbench.tsx), [mappool-workbench.module.css](../../../src/components/mappool-workbench.module.css) |
+| Admin matches & high-density fixture rows | [fixture-manager.tsx](../../../src/components/fixture-manager.tsx), [fixture-manager.css](../../../src/components/fixture-manager.css) |
+| Public schedule, Red/Blue sides & mod bans | [event-schedule.tsx](../../../src/components/event-schedule.tsx), [event-pages.css](../../../src/app/tournaments/%5Bedition%5D/event-pages.css) |
+| Public mappools, line tabs & `170×80` stage cards | [public-mappools.tsx](../../../src/components/public-mappools.tsx), [public-mappools.module.css](../../../src/components/public-mappools.module.css), [player-participated-tournaments.module.css](../../../src/components/player-participated-tournaments.module.css) |
+| Public player directory & two-zone cards | [event-players.tsx](../../../src/components/event-players.tsx), [event-players.module.css](../../../src/components/event-players.module.css) |
+| Public teams, group chips & draft tier badges | [public-teams.tsx](../../../src/components/public-teams.tsx), [public-teams.module.css](../../../src/components/public-teams.module.css), [draft-tier-badge.module.css](../../../src/components/draft-tier-badge.module.css) |
+| Pick'em prediction cards & framed toolbar | [pickem-player-page.tsx](../../../src/components/pickem-player-page.tsx), [pickem-admin.tsx](../../../src/components/pickem-admin.tsx), [pickem.module.css](../../../src/components/pickem.module.css) |
 | Compact table console & expandable drawer | [team-directory.tsx](../../../src/components/team-directory.tsx), [team-workspace.module.css](../../../src/components/team-workspace.module.css) |
 | Applicant dossier & segmented verdict | [registrations/[id]/page.tsx](../../../src/app/admin/tournaments/%5Bedition%5D/registrations/%5Bid%5D/page.tsx), [review-form.tsx](../../../src/components/review-form.tsx), [registration-detail.module.css](../../../src/components/registration-detail.module.css) |
-| Framed toolbar & checkbox pills | [pickem-admin.tsx](../../../src/components/pickem-admin.tsx), [pickem.module.css](../../../src/components/pickem.module.css) |
 | Multi-state sync strip & metrics | [site-chat-prompt-form.tsx](../../../src/components/site-chat-prompt-form.tsx), [site-settings.module.css](../../../src/components/site-settings.module.css) |
 | Archive disclosures & drawers | [archive-maintenance.module.css](../../../src/components/archive-maintenance.module.css), [exhibition-pool-import.module.css](../../../src/components/exhibition-pool-import.module.css) |
 | Weekly review bar & compact selector | [award-manager.module.css](../../../src/components/award-manager.module.css) |
