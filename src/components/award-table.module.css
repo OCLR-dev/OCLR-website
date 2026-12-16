@@ -19,7 +19,10 @@
   gap: 0.35rem;
 }
 
-.chip {
+:global(.themed-site) .filterChips button.chip {
+  min-height: 2.125rem;
+  box-shadow: none;
+  transform: none;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -37,12 +40,13 @@
     color 140ms ease;
 }
 
-.chip:hover {
+:global(.themed-site) .filterChips button.chip:hover {
+  transform: none;
   border-color: var(--site-control-border, var(--site-border));
   color: var(--site-foreground);
 }
 
-.chip[aria-pressed="true"] {
+:global(.themed-site) .filterChips button.chip[aria-pressed="true"] {
   background: var(--site-tint);
   border-color: var(--site-accent);
   color: var(--site-accent-strong, var(--site-accent));
@@ -50,7 +54,9 @@
 
 .chipCount {
   font-variant-numeric: tabular-nums;
-  opacity: 0.8;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: var(--site-surface);
 }
 
 .searchInput {
@@ -346,8 +352,8 @@
   border-radius: 2px;
 }
 
-@media (pointer: coarse) {
-  .chip {
+@media (pointer: coarse), (max-width: 640px) {
+  :global(.themed-site) .filterChips button.chip {
     min-height: 44px;
     padding-inline: 0.85rem;
   }

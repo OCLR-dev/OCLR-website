@@ -354,15 +354,10 @@
   background: var(--site-background, var(--color-background));
 }
 
-.actions button {
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid
-    var(--site-control-border, var(--site-border, var(--color-border)));
-  border-radius: 0.5rem;
-  background: var(--site-surface, var(--color-surface));
-  color: var(--site-foreground, var(--color-foreground));
-  cursor: pointer;
+:global(html[data-appearance] .themed-site) .actions button[aria-label] {
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: 1rem;
 }
 
 .explorer :is(button, select, input, a, summary):focus-visible {

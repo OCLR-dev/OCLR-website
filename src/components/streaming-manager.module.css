@@ -74,12 +74,6 @@
   color: var(--site-muted);
 }
 
-.filterFields :is(input, select) {
-  min-height: 2.25rem;
-  border-radius: 0.5rem;
-  font-size: var(--text-label);
-}
-
 .filterActions {
   display: flex;
   flex-wrap: wrap;
@@ -87,15 +81,6 @@
   gap: 0.5rem;
   margin-inline-start: auto;
   margin-block: 0;
-}
-
-.applyBtn,
-.mineLink {
-  min-height: 2.25rem;
-  padding: 0.35rem 0.85rem;
-  border-radius: 0.55rem;
-  font-size: var(--text-label);
-  white-space: nowrap;
 }
 
 /* Quick operational filter strip */

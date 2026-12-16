@@ -151,19 +151,29 @@
   gap: 0.4rem;
 }
 
-.poolLink {
+:global(.themed-site) .poolMeta .poolLink {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 0.5rem;
-  color: var(--site-accent);
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  border-radius: 0.55rem;
+  background: var(--site-surface);
+  color: var(--site-foreground);
 }
 
-.poolLink:hover {
-  background: var(--site-raised);
+:global(.themed-site) .poolMeta .poolLink:hover {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  :global(.themed-site) .poolMeta .poolLink {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
 }
 
 .browse {

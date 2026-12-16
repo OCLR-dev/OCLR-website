@@ -1,3 +1,4 @@
+import controls from "./compact-controls.module.css";
 import Link from "next/link";
 import { AuditModuleTabs } from "@/components/audit-module-tabs";
 import { auditChanges, auditModules } from "@/lib/audit";
@@ -239,13 +240,16 @@ export function AuditLogView({
         tabIndex={0}
         className={styles.tabPanel}
       >
-        <form className={styles.filterCard} method="get" key={query.toString()}>
+        <form
+          className={`${styles.filterCard} ${controls.fields}`}
+          method="get"
+          key={query.toString()}
+        >
           <input type="hidden" name="module" value={f.module} />
           <div className={styles.filterPrimaryRow}>
             <label className={`${styles.field} ${styles.editionField}`}>
               <span className={styles.fieldLabel}>{tr("Tournament")}</span>
               <select
-                className={styles.selectInput}
                 aria-label={tr("Tournament")}
                 name="edition"
                 defaultValue={f.edition}
@@ -260,7 +264,7 @@ export function AuditLogView({
             </label>
 
             <div className={styles.filterActions}>
-              <button type="submit" className={`secondary ${styles.filterBtn}`}>
+              <button type="submit" className={controls.primary}>
                 {tr("Filter")}
               </button>
               {(f.edition || moreFilters) && (

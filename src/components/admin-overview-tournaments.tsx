@@ -1,3 +1,4 @@
+import controls from "./compact-controls.module.css";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { getAppTranslations } from "@/i18n/server";
@@ -36,7 +37,7 @@ export async function AdminOverviewTournaments({
       <form
         action="/admin#accessible-tournaments"
         method="get"
-        className={styles.filters}
+        className={`${styles.filters} ${controls.fields}`}
         key={JSON.stringify([list.query, list.status])}
       >
         <label className="field" htmlFor="overview-tournament-query">
@@ -71,7 +72,9 @@ export async function AdminOverviewTournaments({
           </select>
         </label>
         <div className={styles.actions}>
-          <button type="submit">{tr("Filter")}</button>
+          <button type="submit" className={controls.primary}>
+            {tr("Filter")}
+          </button>
           {filtered && (
             <Link
               className="context-link"

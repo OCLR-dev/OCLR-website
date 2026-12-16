@@ -9,20 +9,6 @@
   margin-block: 1rem 0.75rem;
 }
 
-.board .viewToolbar .viewControl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.viewControl button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 44px;
-}
-
 .tableScroll {
   border-color: var(--site-border);
   background: var(--site-surface);
@@ -441,24 +427,26 @@
 
 /* Once the rows are settled, let the controls take the spare width instead of
    leaving it between them. Measurement temporarily turns this off. */
-.sortBar:not([data-measuring]) .sortButton {
+:global(.themed-site) .sortBar:not([data-measuring]) .sortButton {
   flex: 1 1 auto;
 }
 
-.sortButton {
+:global(.themed-site) .sortBar button.sortButton {
   display: inline-flex;
   flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  min-height: 0;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   height: auto;
   padding: 0.15rem 0.45rem;
   border: 1px solid transparent;
-  border-radius: 5px;
-  background: none;
+  border-radius: 0.55rem;
+  background: var(--site-raised);
   box-shadow: none;
-  color: #acb1cb;
+  color: var(--site-foreground);
   font: inherit;
   cursor: pointer;
   transform: none;
@@ -483,10 +471,15 @@
   flex: none;
 }
 
-.sortButton:hover,
-.sortButton:focus-visible {
-  border-color: transparent;
+:global(.themed-site) .sortBar button.sortButton:is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
   transform: none;
+}
+
+:global(.themed-site) .sortBar button.sortButton[aria-pressed="true"] {
+  background: var(--site-primary);
+  color: var(--site-on-primary);
 }
 
 .arrow {
@@ -499,7 +492,6 @@
 
 .arrow[data-active] {
   opacity: 1;
-  color: #fff;
 }
 
 .list {
@@ -512,7 +504,7 @@
     --sort-gap: 0.1rem;
   }
 
-  .sortButton {
+  :global(.themed-site) .sortBar button.sortButton {
     padding: 0.1rem 0.35rem;
   }
 }

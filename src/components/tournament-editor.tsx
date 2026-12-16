@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 import { fmModeNames, type FmPolicy } from "@/lib/mappool-model";
 import { ezScoreMultiplierSchema } from "@/lib/statistics-score";
 import { coachingEnabled } from "@/lib/editions";
@@ -400,7 +401,7 @@ function Save({
       </p>
       <ConfirmMutation
         loadingFeedback="button"
-        className=""
+        className={controls.primary}
         requireConfirmation={confirmation}
         disabled={disabled}
         label={label}
@@ -1673,6 +1674,10 @@ function Publication({
 
           <div className={styles.publicationFooter}>
             <ConfirmMutation
+              className={
+                data.edition.published ? controls.danger : controls.primary
+              }
+              destructive={data.edition.published}
               label={
                 data.edition.published
                   ? tr("Unpublish tournament")

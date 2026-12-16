@@ -1,5 +1,6 @@
 "use client";
 
+import controls from "./compact-controls.module.css";
 import Link from "next/link";
 import {
   memo,
@@ -785,7 +786,7 @@ export function PlayerDominanceGraph({
             <form
               action="/ranking/dominance"
               method="get"
-              className={styles.seasonPicker}
+              className={`${styles.seasonPicker} ${controls.fields}`}
             >
               {selectedId !== null && (
                 <input type="hidden" name="id" value={selectedId} />
@@ -818,7 +819,7 @@ export function PlayerDominanceGraph({
               </div>
             )}
 
-            <div className={styles.controls}>
+            <div className={`${styles.controls} ${controls.fields}`}>
               <label>
                 {tr("Faction")}
                 <select
@@ -916,6 +917,7 @@ export function PlayerDominanceGraph({
               <div className={styles.actions}>
                 <button
                   type="button"
+                  className={controls.secondary}
                   onClick={() => zoom(0.75)}
                   aria-label={tr("Zoom in")}
                 >
@@ -923,6 +925,7 @@ export function PlayerDominanceGraph({
                 </button>
                 <button
                   type="button"
+                  className={controls.secondary}
                   onClick={() => zoom(1.25)}
                   aria-label={tr("Zoom out")}
                 >
@@ -930,6 +933,7 @@ export function PlayerDominanceGraph({
                 </button>
                 <button
                   type="button"
+                  className={controls.secondary}
                   onClick={() => {
                     cancelFocusAnimation();
                     setView(null);

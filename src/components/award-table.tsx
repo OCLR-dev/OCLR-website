@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 import { useMemo, useState } from "react";
 import { Avatar } from "./avatar";
 import { PlayerClassBadge } from "./player-class-badge";
@@ -90,7 +91,7 @@ export function AwardTable({
   return (
     <div className={styles.wrapper}>
       {filterable && candidates.length > 0 && (
-        <div className={styles.toolbar}>
+        <div className={`${styles.toolbar} ${controls.fields}`}>
           <div
             className={styles.filterChips}
             role="group"

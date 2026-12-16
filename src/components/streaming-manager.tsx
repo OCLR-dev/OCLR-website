@@ -1,5 +1,6 @@
 "use client";
 import { FixtureFilterChip, FixtureRoundToggle } from "./fixture-controls";
+import compact from "./compact-controls.module.css";
 import controls from "./fixture-controls.module.css";
 import styles from "./streaming-manager.module.css";
 import Link from "next/link";
@@ -773,7 +774,7 @@ export function StreamingManager({
       aria-label={tr("Streaming tasks")}
     >
       {!detail && (
-        <div className={controls.filterCard}>
+        <div className={`${controls.filterCard} ${compact.fields}`}>
           <form className={styles.filters} method="get">
             <div className={styles.filterFields}>
               <label className="field">
@@ -805,11 +806,11 @@ export function StreamingManager({
               </label>
             </div>
             <div className={`actions ${styles.filterActions}`}>
-              <button type="submit" className={styles.applyBtn}>
+              <button type="submit" className={compact.primary}>
                 {tr("Apply filters")}
               </button>
               <Link
-                className={`button secondary ${styles.mineLink}`}
+                className={`button ${compact.secondary}`}
                 href={`/admin/tournaments/${slug}/streaming?view=mine`}
               >
                 {tr("My broadcast tasks")}

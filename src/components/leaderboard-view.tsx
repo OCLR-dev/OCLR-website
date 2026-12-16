@@ -1,5 +1,6 @@
 "use client";
 
+import compact from "./compact-controls.module.css";
 import {
   createContext,
   useCallback,
@@ -65,7 +66,7 @@ export function LeaderboardViewControl({
   const tr = useAppTranslations();
   return (
     <div
-      className={`event-pills ${className ?? ""}`}
+      className={`event-pills ${compact.segments} ${className ?? ""}`}
       role="group"
       aria-label={tr("Display mode")}
     >

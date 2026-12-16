@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
@@ -490,7 +491,7 @@ export function ContributorManager({
                         </svg>
                       </button>
                       <button
-                        className="secondary"
+                        className={controls.danger}
                         type="button"
                         onClick={() => {
                           setEntries((rows) =>

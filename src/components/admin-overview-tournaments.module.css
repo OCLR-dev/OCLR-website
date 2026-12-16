@@ -21,13 +21,8 @@
 }
 
 .filters > label {
+  margin: 0;
   min-width: 0;
-}
-
-.filters input,
-.filters select {
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
 }
 
 .actions {
@@ -35,11 +30,6 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-}
-
-.actions > button,
-.actions > a {
-  min-height: 44px;
 }
 
 .count {
