@@ -459,9 +459,18 @@
   background: var(--site-tint);
 }
 
-.panel .selectInput {
+:global(.themed-site) .panel .selectInput,
+:global(.themed-site) .inputUnitWrap input[type="number"] {
   width: 100%;
-  min-height: 2.5rem;
+  min-width: 0;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 0.56rem;
+  font-size: var(--text-small);
+  line-height: 1.25;
+}
+
+:global(.themed-site) .panel .selectInput {
   appearance: none;
   -webkit-appearance: none;
   background-color: var(--site-surface);
@@ -473,7 +482,7 @@
 }
 
 @media (forced-colors: active) {
-  .panel .selectInput {
+  :global(.themed-site) .panel .selectInput {
     appearance: auto;
     -webkit-appearance: auto;
     background-image: none;
@@ -494,9 +503,7 @@
   min-width: 0;
 }
 
-.inputUnitWrap input[type="number"] {
-  width: 100%;
-  min-height: 2.5rem;
+:global(.themed-site) .inputUnitWrap input[type="number"] {
   padding-inline-end: 3.6rem;
   font-variant-numeric: tabular-nums;
   font-weight: 650;

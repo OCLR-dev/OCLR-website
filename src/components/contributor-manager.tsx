@@ -516,7 +516,7 @@ export function ContributorManager({
             <div className={styles.toolbarGroup}>
               <button
                 type="button"
-                className="secondary"
+                className={controls.secondary}
                 disabled={entries.length >= 100}
                 onClick={() => {
                   setVisibility("all");
@@ -537,7 +537,7 @@ export function ContributorManager({
               {changed && !busy && (
                 <button
                   type="button"
-                  className="secondary"
+                  className={controls.danger}
                   onClick={() => {
                     setEntries(drafts(saved.entries));
                     setError("");
@@ -554,7 +554,11 @@ export function ContributorManager({
                   {tr("Unsaved changes")}
                 </span>
               )}
-              <button type="submit" disabled={!changed || busy}>
+              <button
+                type="submit"
+                className={controls.primary}
+                disabled={!changed || busy}
+              >
                 {busy ? tr("Saving…") : tr("Save contributors")}
               </button>
             </div>
