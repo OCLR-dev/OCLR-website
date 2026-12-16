@@ -55,6 +55,15 @@
   transform: none;
 }
 
+:global(html[data-appearance] .themed-site) button.icon:is(.secondary, .danger) {
+  flex: none;
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+}
+
 :global(html[data-appearance] .themed-site) .fields select {
   appearance: none;
   padding-inline-end: 2rem;
@@ -109,6 +118,11 @@
 }
 
 @media (pointer: coarse), (max-width: 640px) {
+  :global(html[data-appearance] .themed-site) button.icon:is(.secondary, .danger) {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
   :global(html[data-appearance] .themed-site)
     :is(button, a):is(.primary, .secondary, .danger),
   :global(html[data-appearance] .themed-site) .segments[role="group"] button,
