@@ -1633,10 +1633,19 @@
   font-weight: 750;
 }
 
-.saveButton {
-  min-height: 40px;
+:global(.themed-site) .cardFooter .saveButton {
+  min-height: 2.125rem;
+  border-radius: 0.56rem;
+  padding-block: 0.3rem;
+  transform: none;
   padding-inline: 1.15rem;
   flex: none;
+}
+
+@media (pointer: coarse), (max-width: 40rem) {
+  :global(.themed-site) .cardFooter .saveButton {
+    min-height: 2.75rem;
+  }
 }
 
 .cardFooter .saveButton[aria-disabled="true"],
@@ -2910,6 +2919,8 @@
 
 .adminRowBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 0.85rem;
   padding: 0.9rem 1rem 1rem;
   border-top: 1px solid var(--site-border);
@@ -2929,6 +2940,8 @@
 
 .adminMetaChip {
   display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem;
   padding: 0.2rem 0.6rem;
@@ -2998,32 +3011,6 @@
   border-radius: 0.6rem;
   font-size: var(--text-support);
   font-weight: 600;
-}
-
-:global(.themed-site) .adminDangerButton,
-.adminDangerButton {
-  border-color: rgba(204, 59, 110, 0.38);
-  color: #b42859;
-}
-
-:global(.themed-site) .adminDangerButton:hover:not(:disabled),
-.adminDangerButton:hover:not(:disabled) {
-  background: rgba(204, 59, 110, 0.1);
-  border-color: #cc3b6e;
-  color: #98234d;
-}
-
-:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
-  .adminDangerButton {
-  border-color: rgba(244, 127, 161, 0.4);
-  color: #ff9ebb;
-}
-
-:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
-  .adminDangerButton:hover:not(:disabled) {
-  background: rgba(244, 127, 161, 0.14);
-  border-color: #f47fa1;
-  color: #ffd0e1;
 }
 
 .adminDetailsLink {
@@ -3142,6 +3129,13 @@
     padding-inline: 0.45rem;
   }
   .historyTable .status {
+    white-space: normal;
+  }
+  .adminMetaChip:has(time) {
+    border-radius: 0.65rem;
+  }
+  :global(.themed-site) .adminMetaChip time,
+  :global(.themed-site) .adminMatchMeta time {
     white-space: normal;
   }
   .adminRow > summary {
