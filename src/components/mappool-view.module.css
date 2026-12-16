@@ -133,10 +133,180 @@
   background: var(--site-surface);
 }
 
+/* The Ban & Pick variant uses Option A editorial two-line typography & full-bleed covers. */
+.sheet.banPickSheet {
+  --mappool-row-height: 48px;
+}
+
+.sheet.banPickSheet .frame {
+  --text-label: 0.72rem;
+  --text-support: 0.72rem;
+  --text-small: 0.8125rem;
+  --text-body: 0.8125rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+}
+
+.sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) thead th {
+  height: 34px;
+  padding: 0 0.625rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) tbody :is(th, td) {
+  height: 48px;
+  padding: 0.32rem 0.625rem;
+  font-size: 0.8125rem;
+  vertical-align: middle;
+}
+
+.sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot-cell) {
+  padding-inline: 0.45rem 0.3rem;
+}
+
+.sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot) {
+  width: 42px;
+  height: 22px;
+  border-radius: 0.375rem;
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
+.sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  tbody
+  td.banPickCountCell {
+  font-size: 0.8125rem;
+}
+
+.sheet.banPickSheet .rateCell {
+  gap: 3px;
+  font-size: 0.78rem;
+  line-height: 1.15;
+}
+
+.sheet.banPickSheet .rateTrack {
+  width: 40px;
+  height: 3.5px;
+}
+
+.banPickMapWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 15rem;
+}
+
+.banPickCover {
+  width: 56px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 0.375rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--site-border) 90%, transparent);
+  background: var(--site-raised);
+}
+
+.banPickCover :global(.beatmap-cover),
+.banPickCover :global(.beatmap-cover a) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.banPickCover :global(.beatmap-cover img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.banPickMapMeta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 0;
+  contain: inline-size;
+}
+
+.sheet.sheet.sheet.sheet.banPickSheet
+  :is(a, span):global(.mappool-map-title).banPickMapTitle {
+  display: block;
+  font-size: 0.84375rem;
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--site-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet.sheet.sheet.sheet.banPickSheet
+  a:global(.mappool-map-title).banPickMapTitle:is(:hover, :focus-visible) {
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.banPickMapSub {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.banPickArtist {
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--site-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.banPickDiff {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 14rem;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: 0.66rem;
+  font-weight: 650;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* The Ban & Pick variant keeps its data columns readable on narrow screens. */
 @container (max-width: 52rem) {
   .sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) {
-    min-width: 60rem;
+    min-width: 56rem;
+  }
+
+  .sheet.sheet.sheet.sheet.banPickSheet table:global(.mappool-sheet) tbody :is(th, td) {
+    height: 48px;
+    padding: 0.32rem 0.625rem;
+    vertical-align: middle;
   }
 }
 
@@ -235,7 +405,9 @@
 
 :global([data-appearance="retro-arcade"]) .frame,
 :global([data-appearance="retro-arcade"]) .banPickQuickSort,
-:global([data-appearance="retro-arcade"]) .banPickQuickSort button {
+:global([data-appearance="retro-arcade"]) .banPickQuickSort button,
+:global([data-appearance="retro-arcade"]) .banPickCover,
+:global([data-appearance="retro-arcade"]) .banPickDiff {
   border-radius: 2px;
 }
 
