@@ -384,6 +384,7 @@ test.describe("referee command workspace", () => {
   test("records BP on click and keeps later IRC receipts independent", async ({
     page,
     context,
+    isMobile,
   }) => {
     const seeded = await seed();
     await context.addCookies([seeded.cookie]);
@@ -485,8 +486,17 @@ test.describe("referee command workspace", () => {
             .activeSelections.length,
       )
       .toBe(1);
+    if (isMobile) {
+      await page
+        .getByRole("button", { name: "Expand IRC console", exact: true })
+        .click();
+    }
+    const log = page.getByRole("log", {
+      name: "IRC room projection",
+      exact: true,
+    });
     await expect(
-      page.getByText("Accepted by desktop IRC", { exact: true }),
+      log.getByText("Accepted by desktop IRC", { exact: true }),
     ).toBeVisible();
     expect(commands).toHaveLength(1);
     expect(selection).toBeUndefined();
@@ -497,7 +507,7 @@ test.describe("referee command workspace", () => {
     await expect(summary).toContainText("BAN NM1");
     commands[0].status = "notified";
     await expect(
-      page.getByText("BP notification sent to local IRC", { exact: true }),
+      log.getByText("BP notification sent to local IRC", { exact: true }),
     ).toBeVisible();
     await expect(summary).toContainText("BAN NM1");
     expect(
@@ -506,7 +516,7 @@ test.describe("referee command workspace", () => {
     ).toHaveLength(1);
     commands[0].status = "confirmed";
     await expect(
-      page.getByText("Confirmed by IRC", { exact: true }),
+      log.getByText("Confirmed by IRC", { exact: true }),
     ).toBeVisible();
     await expect(summary).toContainText("BAN NM1");
     expect(

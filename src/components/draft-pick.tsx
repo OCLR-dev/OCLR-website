@@ -185,7 +185,7 @@ export function DraftPick({
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <p className={styles.poolHint}>
+        <div role="note" className={styles.poolHint}>
           {enabled
             ? tr("Drag a player into {value0}, or choose a player below.", {
                 value0: tr(staff ? "the receiving team" : "your team"),
@@ -193,7 +193,7 @@ export function DraftPick({
             : staff
               ? tr("Current eligible players.")
               : tr("Last published eligible players.")}
-        </p>
+        </div>
         <ul
           className="draft-player-list"
           aria-label={tr("Eligible players")}
