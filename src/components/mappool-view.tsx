@@ -280,43 +280,94 @@ function MappoolRow({
     </MarqueeText>
   );
 
+  const banPickMapCell = (
+    <div className={styles.banPickMapWrap}>
+      <div className={styles.banPickCover}>
+        <BeatmapCover {...entry.cover} compact variant="thumbnail" preview />
+      </div>
+      <div className={styles.banPickMapMeta}>
+        {titleLinks.web ? (
+          <a
+            className={`map-open-button mappool-map-title ${styles.banPickMapTitle}`}
+            href={titleLinks.web}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={fullTitle}
+            aria-label={`${tr(titleLinks.useOriginal ? "Open original map on osu!" : "Open on osu!")} · ${slot}: ${title}`}
+          >
+            {title}
+          </a>
+        ) : (
+          <span
+            className={`mappool-map-title ${styles.banPickMapTitle}`}
+            title={fullTitle}
+          >
+            {title}
+          </span>
+        )}
+        {(artist || difficulty) && (
+          <div className={styles.banPickMapSub}>
+            {artist && (
+              <span className={styles.banPickArtist} title={artist}>
+                {artist}
+              </span>
+            )}
+            {difficulty && (
+              <span className={styles.banPickDiff} title={difficulty}>
+                {difficulty}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <tr id={`map-${id}`}>
       <th scope="row" className={`mappool-slot-cell ${styles.center}`}>
         <span className="mappool-slot">{slot}</span>
-        <div className={styles.slotArtwork}>
-          <BeatmapCover {...entry.cover} compact variant="thumbnail" preview />
-        </div>
+        {!banPickStats && (
+          <div className={styles.slotArtwork}>
+            <BeatmapCover {...entry.cover} compact variant="thumbnail" preview />
+          </div>
+        )}
       </th>
 
-      <td className={styles.bannerCell}>
-        <div className={styles.bannerStrip}>
-          <BeatmapCover {...entry.cover} compact variant="thumbnail" preview />
-        </div>
-      </td>
+      {!banPickStats && (
+        <td className={styles.bannerCell}>
+          <div className={styles.bannerStrip}>
+            <BeatmapCover {...entry.cover} compact variant="thumbnail" preview />
+          </div>
+        </td>
+      )}
 
       <td className={`mappool-map ${styles.mapCell}`}>
-        <div className={styles.mapRowInner}>
-          {titleLinks.web ? (
-            <a
-              className="map-open-button mappool-map-title"
-              href={titleLinks.web}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${tr(titleLinks.useOriginal ? "Open original map on osu!" : "Open on osu!")} · ${slot}: ${title}`}
-            >
-              {titleNode}
-            </a>
-          ) : (
-            <span className="mappool-map-title">{titleNode}</span>
-          )}
-          {!minimal && entry.note}
-          {!minimal && (
-            <span className={styles.mapper} title={mapper || undefined}>
-              {mapper || "—"}
-            </span>
-          )}
-        </div>
+        {banPickStats ? (
+          banPickMapCell
+        ) : (
+          <div className={styles.mapRowInner}>
+            {titleLinks.web ? (
+              <a
+                className="map-open-button mappool-map-title"
+                href={titleLinks.web}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${tr(titleLinks.useOriginal ? "Open original map on osu!" : "Open on osu!")} · ${slot}: ${title}`}
+              >
+                {titleNode}
+              </a>
+            ) : (
+              <span className="mappool-map-title">{titleNode}</span>
+            )}
+            {!minimal && entry.note}
+            {!minimal && (
+              <span className={styles.mapper} title={mapper || undefined}>
+                {mapper || "—"}
+              </span>
+            )}
+          </div>
+        )}
 
         {!minimal && (
           <details className="mappool-mobile-details">
@@ -824,7 +875,7 @@ export function CompactMappoolTable({
             </caption>
             <colgroup>
               <col className={styles.colSlot} />
-              <col className={styles.colBanner} />
+              {!banPickStats && <col className={styles.colBanner} />}
               <col className={styles.colMap} />
               {banPickStats && (
                 <>
@@ -860,9 +911,11 @@ export function CompactMappoolTable({
                 >
                   {sortButton("slot", tr("Slot"))}
                 </th>
-                <th scope="col" className={styles.thBanner}>
-                  <span className="sr-only">{tr("Artwork")}</span>
-                </th>
+                {!banPickStats && (
+                  <th scope="col" className={styles.thBanner}>
+                    <span className="sr-only">{tr("Artwork")}</span>
+                  </th>
+                )}
                 <th
                   scope="col"
                   aria-sort={ariaSort("title") ?? ariaSort("mapper")}

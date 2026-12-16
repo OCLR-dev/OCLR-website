@@ -26,7 +26,6 @@ import {
 } from "@/lib/statistics-tables-model";
 import { Avatar } from "./avatar";
 import { BeatmapCover } from "./beatmap-cover";
-import { MarqueeText } from "./marquee-text";
 import Link from "./pending-link";
 import { StatisticsStageSelect } from "./statistics-ban-pick";
 import styles from "./statistics-advanced-tables.module.css";
@@ -43,57 +42,71 @@ function SlotPill({ slot }: { slot: string }) {
   );
 }
 
-function MapBannerCell({ setId }: { setId: number | null }) {
-  return (
-    <td className={styles.bannerCell}>
-      <div className={styles.bannerStrip}>
-        <BeatmapCover setId={setId} compact variant="thumbnail" preview />
-      </div>
-    </td>
-  );
-}
-
 function MapIdentityCell({
   beatmapId,
+  setId,
+  showCover = false,
   artist,
   title,
   difficulty,
   extra,
 }: {
   beatmapId: number | null;
+  setId?: number | null;
+  showCover?: boolean;
   artist: string | null;
   title: string;
   difficulty: string | null;
   extra?: ReactNode;
 }) {
   const fullTitle = `${artist ? `${artist} - ` : ""}${title}${difficulty ? ` [${difficulty}]` : ""}`;
-  const titleNode = (
-    <MarqueeText className={styles.mapTitleText} text={fullTitle} hoverOnly>
-      {artist && (
-        <span className={styles.artist} title={artist}>
-          {artist} -{" "}
-        </span>
-      )}
-      <strong className={styles.title}>{title}</strong>
-      {difficulty && <span className={styles.diff}> [{difficulty}]</span>}
-    </MarqueeText>
-  );
   return (
     <td className={styles.mapCell}>
-      <div className={styles.mapRowInner}>
-        {beatmapId ? (
-          <a
-            className={styles.mapLink}
-            href={`https://osu.ppy.sh/b/${beatmapId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {titleNode}
-          </a>
-        ) : (
-          <span className={styles.mapLinkStatic}>{titleNode}</span>
+      <div className={styles.mapCellWrap}>
+        {showCover && (
+          <div className={styles.mapCover}>
+            <BeatmapCover
+              setId={setId ?? null}
+              compact
+              variant="thumbnail"
+              preview
+            />
+          </div>
         )}
-        {extra}
+        <div className={styles.mapMeta}>
+          <div className={styles.mapTitleRow}>
+            {beatmapId ? (
+              <a
+                className={styles.mapLink}
+                href={`https://osu.ppy.sh/b/${beatmapId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={fullTitle}
+              >
+                {title}
+              </a>
+            ) : (
+              <span className={styles.mapLinkStatic} title={fullTitle}>
+                {title}
+              </span>
+            )}
+            {extra}
+          </div>
+          {(artist || difficulty) && (
+            <div className={styles.mapSubRow}>
+              {artist && (
+                <span className={styles.artist} title={artist}>
+                  {artist}
+                </span>
+              )}
+              {difficulty && (
+                <span className={styles.diff} title={difficulty}>
+                  {difficulty}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </td>
   );
@@ -353,10 +366,9 @@ export function StatisticsMappoolScores({
                   role="region"
                   aria-label={section.name}
                 >
-                  <table className={`event-table ${styles.sheet} ${styles.mappoolTwin}`}>
+                  <table className={`event-table ${styles.sheet}`}>
                     <colgroup>
                       <col className={styles.colSlot} />
-                      {hasCovers && <col className={styles.colBanner} />}
                       <col className={styles.colMap} />
                     </colgroup>
                     <thead>
@@ -368,11 +380,6 @@ export function StatisticsMappoolScores({
                           onClick={() => toggleSort("slot")}
                           align="center"
                         />
-                        {hasCovers && (
-                          <th scope="col" className={styles.thBanner}>
-                            <span className="sr-only">{tr("Artwork")}</span>
-                          </th>
-                        )}
                         <th scope="col">{tr("Beatmap / Difficulty")}</th>
                         {mode === "overview" && (
                           <>
@@ -488,11 +495,10 @@ export function StatisticsMappoolScores({
                               >
                                 <SlotPill slot={row.slot} />
                               </th>
-                              {hasCovers && (
-                                <MapBannerCell setId={row.setId} />
-                              )}
                               <MapIdentityCell
                                 beatmapId={row.beatmapId}
+                                setId={row.setId}
+                                showCover={hasCovers}
                                 artist={row.artist}
                                 title={row.title}
                                 difficulty={row.difficulty}
@@ -828,13 +834,10 @@ export function StatisticsBeatmapPlayerScores({
             role="region"
             aria-label={tr("Beatmap player scores")}
           >
-            <table
-              className={`event-table ${styles.sheet} ${styles.mapColumnTwin}`}
-            >
+            <table className={`event-table ${styles.sheet}`}>
               <colgroup>
                 <col />
                 <col className={styles.colSlot} />
-                {hasCovers && <col className={styles.colBanner} />}
                 <col className={styles.colMap} />
               </colgroup>
               <thead>
@@ -849,11 +852,6 @@ export function StatisticsBeatmapPlayerScores({
                     onClick={() => toggleSort("slot")}
                     align="center"
                   />
-                  {hasCovers && (
-                    <th scope="col" className={styles.thBanner}>
-                      <span className="sr-only">{tr("Artwork")}</span>
-                    </th>
-                  )}
                   <th scope="col">{tr("Beatmap / Difficulty")}</th>
                   <th scope="col">{tr("Player")}</th>
                   <SortHeader
@@ -905,9 +903,10 @@ export function StatisticsBeatmapPlayerScores({
                       <td className={`${styles.center} ${styles.slotCell}`}>
                         <SlotPill slot={row.slot} />
                       </td>
-                      {hasCovers && <MapBannerCell setId={row.setId} />}
                       <MapIdentityCell
                         beatmapId={row.beatmapId}
+                        setId={row.setId}
+                        showCover={hasCovers}
                         artist={row.artist}
                         title={row.title}
                         difficulty={row.difficulty}
@@ -1192,13 +1191,10 @@ export function StatisticsBeatmapTeamScores({
             role="region"
             aria-label={tr("Beatmap team scores")}
           >
-            <table
-              className={`event-table ${styles.sheet} ${styles.mapColumnTwin}`}
-            >
+            <table className={`event-table ${styles.sheet}`}>
               <colgroup>
                 <col />
                 <col className={styles.colSlot} />
-                {hasCovers && <col className={styles.colBanner} />}
                 <col className={styles.colMap} />
               </colgroup>
               <thead>
@@ -1213,11 +1209,6 @@ export function StatisticsBeatmapTeamScores({
                     onClick={() => toggleSort("slot")}
                     align="center"
                   />
-                  {hasCovers && (
-                    <th scope="col" className={styles.thBanner}>
-                      <span className="sr-only">{tr("Artwork")}</span>
-                    </th>
-                  )}
                   <th scope="col">{tr("Beatmap / Difficulty")}</th>
                   <th scope="col">{tr("Team")}</th>
                   <th scope="col" className={styles.center}>
@@ -1267,12 +1258,13 @@ export function StatisticsBeatmapTeamScores({
                             {rank}
                           </span>
                         </td>
-                        <td className={styles.center}>
+                        <td className={`${styles.center} ${styles.slotCell}`}>
                           <SlotPill slot={row.slot} />
                         </td>
-                        {hasCovers && <MapBannerCell setId={row.setId} />}
                         <MapIdentityCell
                           beatmapId={row.beatmapId}
+                          setId={row.setId}
+                          showCover={hasCovers}
                           artist={row.artist}
                           title={row.title}
                           difficulty={row.difficulty}
@@ -1360,10 +1352,7 @@ export function StatisticsBeatmapTeamScores({
                       </tr>
                       {isOpen && (
                         <tr className={styles.rosterRow}>
-                          <td
-                            colSpan={hasCovers ? 11 : 10}
-                            className={styles.rosterCell}
-                          >
+                          <td colSpan={10} className={styles.rosterCell}>
                             <div className={styles.rosterGrid}>
                               {row.roster.map((member) => (
                                 <div
