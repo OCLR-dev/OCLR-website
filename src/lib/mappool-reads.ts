@@ -342,6 +342,7 @@ async function databasePublicMappools(
           publishedAt: mappools.publishedAt,
           updatedAt: mappools.updatedAt,
           roundPosition: tournamentRounds.position,
+          playersPerTeam: sql<number | null>`(${tournamentRounds.scoringRules}->>'playersPerTeam')::int`,
         })
         .from(mappools)
         .innerJoin(editionState, eq(editionState.slug, mappools.editionSlug))

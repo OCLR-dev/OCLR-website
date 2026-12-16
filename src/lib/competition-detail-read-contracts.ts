@@ -85,6 +85,7 @@ export type CompetitionDetailReadContracts = {
     updatedAt: Date;
     roundName: string;
     roundPosition: number;
+    playersPerTeam?: number | null;
     stage: "group" | "knockout" | "exhibition";
   }[];
   publicArchiveStatistics: {

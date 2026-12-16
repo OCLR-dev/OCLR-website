@@ -193,7 +193,8 @@ type MappoolsSortKey =
   | "avgPlayer"
   | "avgAcc"
   | "bestTeam"
-  | "avgTeam";
+  | "avgTeam"
+  | "teamGuidance";
 
 export function StatisticsMappoolScores({
   stages = [],
@@ -259,7 +260,10 @@ export function StatisticsMappoolScores({
     }
   };
 
-  const sortRows = (rows: MappoolScoreRow[]) => {
+  const sortRows = (
+    rows: MappoolScoreRow[],
+    playersPerTeam: number | null,
+  ) => {
     if (sortKey === "slot" && !sortDesc) return rows;
     const dir = sortDesc ? -1 : 1;
     return [...rows].sort((a, b) => {
@@ -278,6 +282,10 @@ export function StatisticsMappoolScores({
             return row.bestTeam?.score ?? null;
           case "avgTeam":
             return row.avgTeamScore;
+          case "teamGuidance":
+            return row.avgPlayerScore === null || playersPerTeam === null
+              ? row.avgTeamScore
+              : row.avgPlayerScore * playersPerTeam;
         }
       };
       const av = val(a);
@@ -306,8 +314,12 @@ export function StatisticsMappoolScores({
         </div>
       ) : (
         sections.map((section) => {
-          const sorted = sortRows(section.rows);
+          const sorted = sortRows(section.rows, section.playersPerTeam);
           const hasCovers = sorted.some((r) => r.setId !== null);
+          const maxPlayCount = Math.max(
+            0,
+            ...sorted.map((row) => row.playCount),
+          );
           // Group contiguous rows by mod category for the 2px color divider
           const groups: { category: string; rows: MappoolScoreRow[] }[] = [];
           for (const row of sorted) {
@@ -388,7 +400,7 @@ export function StatisticsMappoolScores({
                         {mode === "overview" && (
                           <>
                             <SortHeader
-                              label={tr("Played")}
+                              label={tr("Selections")}
                               active={sortKey === "plays"}
                               desc={sortDesc}
                               onClick={() => toggleSort("plays")}
@@ -399,35 +411,39 @@ export function StatisticsMappoolScores({
                               active={sortKey === "bestPlayer"}
                               desc={sortDesc}
                               onClick={() => toggleSort("bestPlayer")}
-                              align="num"
+                              align="center"
                             />
                             <SortHeader
-                              label={tr("Average score")}
+                              label={tr("Player average score")}
                               active={sortKey === "avgPlayer"}
                               desc={sortDesc}
                               onClick={() => toggleSort("avgPlayer")}
-                              align="num"
+                              align="center"
                             />
                             <SortHeader
                               label={tr("Average accuracy")}
                               active={sortKey === "avgAcc"}
                               desc={sortDesc}
                               onClick={() => toggleSort("avgAcc")}
-                              align="num"
+                              align="center"
                             />
                             <SortHeader
                               label={tr("Best team score")}
                               active={sortKey === "bestTeam"}
                               desc={sortDesc}
                               onClick={() => toggleSort("bestTeam")}
-                              align="num"
+                              align="center"
                             />
                             <SortHeader
-                              label={tr("Average team score")}
-                              active={sortKey === "avgTeam"}
+                              label={tr(
+                                section.playersPerTeam === null
+                                  ? "Average team score"
+                                  : "Team guidance score",
+                              )}
+                              active={sortKey === "teamGuidance"}
                               desc={sortDesc}
-                              onClick={() => toggleSort("avgTeam")}
-                              align="num"
+                              onClick={() => toggleSort("teamGuidance")}
+                              align="center"
                             />
                           </>
                         )}
@@ -470,7 +486,7 @@ export function StatisticsMappoolScores({
                               align="num"
                             />
                             <SortHeader
-                              label={tr("Played")}
+                              label={tr("Selections")}
                               active={sortKey === "plays"}
                               desc={sortDesc}
                               onClick={() => toggleSort("plays")}
@@ -491,6 +507,11 @@ export function StatisticsMappoolScores({
                       >
                         {group.rows.map((row) => {
                           const unplayed = row.playCount === 0;
+                          const teamGuidanceScore =
+                            row.avgPlayerScore === null ||
+                            section.playersPerTeam === null
+                              ? row.avgTeamScore
+                              : row.avgPlayerScore * section.playersPerTeam;
                           return (
                             <tr key={row.key}>
                               <th
@@ -512,36 +533,41 @@ export function StatisticsMappoolScores({
                                   <td className={styles.center}>
                                     {unplayed ? (
                                       <span className={styles.zero}>0</span>
-                                    ) : (
+                                    ) : row.playCount >= 1 &&
+                                      row.playCount === maxPlayCount ? (
                                       <span className={styles.countChip}>
+                                        {row.playCount}
+                                      </span>
+                                    ) : (
+                                      <span className={styles.playedValue}>
                                         {row.playCount}
                                       </span>
                                     )}
                                   </td>
                                   <td
-                                    className={`${styles.num} ${row.bestPlayer ? styles.scoreAccent : styles.zero}`}
+                                    className={`${styles.center} ${row.bestPlayer ? styles.scoreAccent : styles.zero}`}
                                   >
-                                    {fmtInt(row.bestPlayer?.score ?? null)}
+                                    {fmtInt(row.bestPlayer?.score ?? 0)}
                                   </td>
                                   <td
-                                    className={`${styles.num} ${unplayed ? styles.zero : ""}`}
+                                    className={`${styles.center} ${row.avgPlayerScore === null ? styles.zero : ""}`}
                                   >
-                                    {fmtInt(row.avgPlayerScore)}
+                                    {fmtInt(row.avgPlayerScore ?? 0)}
                                   </td>
                                   <td
-                                    className={`${styles.num} ${unplayed ? styles.zero : ""}`}
+                                    className={`${styles.center} ${row.avgAccuracy === null ? styles.zero : ""}`}
                                   >
-                                    {fmtAcc(row.avgAccuracy)}
+                                    {fmtAcc(row.avgAccuracy ?? 0)}
                                   </td>
                                   <td
-                                    className={`${styles.num} ${row.bestTeam ? styles.scoreBold : styles.zero}`}
+                                    className={`${styles.center} ${row.bestTeam ? styles.scoreBold : styles.zero}`}
                                   >
-                                    {fmtInt(row.bestTeam?.score ?? null)}
+                                    {fmtInt(row.bestTeam?.score ?? 0)}
                                   </td>
                                   <td
-                                    className={`${styles.num} ${unplayed ? styles.zero : ""}`}
+                                    className={`${styles.center} ${teamGuidanceScore === null ? styles.zero : ""}`}
                                   >
-                                    {fmtInt(row.avgTeamScore)}
+                                    {fmtInt(teamGuidanceScore ?? 0)}
                                   </td>
                                 </>
                               )}
@@ -624,8 +650,13 @@ export function StatisticsMappoolScores({
                                   <td className={styles.center}>
                                     {unplayed ? (
                                       <span className={styles.zero}>0</span>
-                                    ) : (
+                                    ) : row.playCount >= 1 &&
+                                      row.playCount === maxPlayCount ? (
                                       <span className={styles.countChip}>
+                                        {row.playCount}
+                                      </span>
+                                    ) : (
+                                      <span className={styles.playedValue}>
                                         {row.playCount}
                                       </span>
                                     )}
