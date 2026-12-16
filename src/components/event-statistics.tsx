@@ -17,14 +17,10 @@ import Link from "./pending-link";
 import { useAppTranslations } from "@/i18n/shared";
 import type { PublicArchiveStatistics } from "@/lib/archive-statistics-reads";
 import { publicMatchHref } from "@/lib/public-url-aliases";
-import { eventMappoolRows } from "@/lib/archive-mappool-statistics";
 import type { EventScore } from "@/lib/event-statistics";
 import {
   eventGameKey,
-  eventTeamGameKey,
-  eventTeamGames,
   eventMapKey,
-  eventPlacementRows,
   eventRoundKey,
   groupEventMaps,
 } from "@/lib/event-statistics-model";
@@ -39,6 +35,12 @@ import {
   type BanPickPool,
 } from "./statistics-ban-pick";
 import { StatisticsMapCards } from "./statistics-map-cards";
+import {
+  StatisticsBeatmapPlayerScores,
+  StatisticsBeatmapTeamScores,
+  StatisticsMappoolScores,
+  StatisticsPlacementMatrix,
+} from "./statistics-advanced-tables";
 import { PlayerRatingsTable } from "./player-ratings-table";
 import { StatisticsFilterStrip } from "./statistics-filter-strip";
 import { cachedImageUrl } from "@/lib/osu-image-urls";
@@ -92,13 +94,6 @@ const tabOrder = [
         index !== 0,
     ),
 ];
-const percentageColumns = new Set([
-  "Accuracy",
-  "Average accuracy",
-  "Participation rate",
-  "Pick rate",
-  "Ban rate",
-]);
 const stageNames: Record<string, string> = {
   group: "GROUP STAGE",
   knockout: "Knockout",
@@ -170,12 +165,17 @@ export function EventStatistics({
   const showBanPick = view === BAN_PICK_VIEW;
   const showScores = view === 0;
   const showTeams = view === TEAM_SCORES_VIEW;
+  const showMappools = view === 1;
+  const showBeatmapPlayer = view === 2;
+  const showBeatmapTeam = view === 3;
+  const showTeamPlacements = view === 4;
+  const showPlayerPlacements = view === 5;
+  const mappoolsUsesStageCards =
+    showMappools && stages.length > 0 && banPickPools.length > 0;
   const roundPools = useMemo(
     () => banPickPools.filter((pool) => !round || pool.roundId === round),
     [banPickPools, round],
   );
-  const [selectedSort, setSort] = useState(views[view].sort),
-    [selectedDescending, setDescending] = useState(true);
   const seriesOptions = useMemo(() => seasonSeriesOptions(series), [series]);
   const scoreRounds = useMemo(
     () => new Map(scores.map((score) => [eventRoundKey(score), score.round])),
@@ -183,22 +183,15 @@ export function EventStatistics({
   );
   const baseRoundOptions = useMemo(() => {
     if (showSeries) return seriesOptions.rounds;
-    if ((showTeams || showScores) && seriesOptions.rounds.length)
+    if (!coverage && seriesOptions.rounds.length)
       return seriesOptions.rounds;
     if (coverage)
       return coverage.stages.map((value) => ({ value, label: value }));
     return [...scoreRounds].map(([value, label]) => ({ value, label }));
-  }, [
-    showSeries,
-    showTeams,
-    showScores,
-    seriesOptions,
-    coverage,
-    scoreRounds,
-  ]);
+  }, [showSeries, seriesOptions, coverage, scoreRounds]);
   const baseTeamOptions = useMemo(() => {
     if (showSeries) return seriesOptions.teams;
-    if ((showTeams || showScores) && seriesOptions.teams.length)
+    if (!coverage && seriesOptions.teams.length)
       return seriesOptions.teams;
     if (coverage)
       return coverage.teams.map((team) => ({
@@ -213,7 +206,7 @@ export function EventStatistics({
         ]),
       ).values(),
     ];
-  }, [showSeries, showTeams, showScores, seriesOptions, coverage, scores]);
+  }, [showSeries, seriesOptions, coverage, scores]);
   const roundCards = useMemo(
     () =>
       baseRoundOptions.map((option) => {
@@ -277,237 +270,11 @@ export function EventStatistics({
     maximumFractionDigits = 0,
     minimumFractionDigits = 0,
   ) => format.number(value, { minimumFractionDigits, maximumFractionDigits });
-  const avg = (s: EventScore[], key: "score" | "accuracy") => {
-    const values = s.flatMap((p) => (p[key] === null ? [] : [p[key]!]));
-    return values.length
-      ? values.reduce((a, b) => a + b, 0) / values.length
-      : null;
-  };
-  type Cell = string | number | null;
-  type Row = Record<string, Cell>;
-  let columns: string[] = [];
-  let rows: Row[] = [];
   const poolFixtures = coverage?.poolFixtures;
-  const maps = groupEventMaps(view >= 4 ? eligible : plays);
-  const placementLabels = new Map<string, string>(
-    maps.flatMap((map): [string, string][] => [
-      [`${map.key}:rank`, `${map.label} #`],
-      [`${map.key}:score`, `${map.label} ${tr("Score")}`],
-    ]),
-  );
-  const labels: Record<string, string> = {
-    MRA: "MRA",
-    ERA: "ERA",
-    DRA: "DRA",
-    RWS: "RWS",
-    "Player evaluation": tr("Player evaluation"),
-    Appearances: tr("Appearances"),
-    "Raw MP score": tr("Raw MP score"),
-    "Score multiplier": tr("Score multiplier"),
-    "Applicable matches": tr("Applicable matches"),
-    "Unknown mappool matches": tr("Unknown mappool matches"),
-    "Pick coverage": tr("Pick coverage"),
-    "Ban coverage": tr("Ban coverage"),
-  };
-  if (showBanPick || showScores) {
-    columns = [];
-    rows = [];
-  } else if (view === 1) {
-    columns = [
-      "Map",
-      "Beatmap",
-      "Map ID",
-      "Best player",
-      "Score",
-      "Accuracy",
-      "Mods",
-      "Match",
-      "Best team",
-      "Team score",
-      "Team match",
-      "Average score",
-      "Average accuracy",
-      "Average team score",
-      "Picks",
-      "Pick rate",
-      "Bans",
-      "Ban rate",
-      "Applicable matches",
-      "Unknown mappool matches",
-      "Pick coverage",
-      "Ban coverage",
-    ];
-    rows = eventMappoolRows(scores, poolFixtures, round, team, slot).map(
-      ({ map, plays: p, ...stats }) => {
-        const best = [...p].sort(
-          (a, b) =>
-            b.score - a.score ||
-            a.osuId - b.osuId ||
-            eventGameKey(a).localeCompare(eventGameKey(b)),
-        )[0];
-        const teams = eventTeamGames(p);
-        return {
-          Map: `${map.round} · ${map.slot}`,
-          Beatmap: map.title,
-          "Map ID": map.mapId,
-          _bestOsuId: best?.osuId ?? null,
-          "Best player": best?.player ?? null,
-          Score: best?.score ?? null,
-          Accuracy: best?.accuracy ?? null,
-          Mods: best?.mods ?? null,
-          Match: best?.mp ?? null,
-          "Best team": teams[0]?.name ?? null,
-          "Team score": teams[0]?.total ?? null,
-          "Team match": teams[0]?.mp ?? null,
-          "Average score": avg(p, "score"),
-          "Average accuracy": avg(p, "accuracy"),
-          "Average team score": teams.length
-            ? teams.reduce((n, s) => n + s.total, 0) / teams.length
-            : null,
-          Picks: stats.picks,
-          "Pick rate": stats.pickRate,
-          Bans: stats.bans,
-          "Ban rate": stats.banRate,
-          "Applicable matches": stats.applicable,
-          "Unknown mappool matches": stats.unknown,
-          "Pick coverage": stats.pickCoverage,
-          "Ban coverage": stats.banCoverage,
-        };
-      },
-    );
-  } else if (view === 2 || view === 3) {
-    columns =
-      view === 2
-        ? [
-            "Map",
-            "Beatmap",
-            "Player",
-            "Team",
-            "Score",
-            "Accuracy",
-            "Combo",
-            "Mods",
-            "Match",
-          ]
-        : [
-            "Map",
-            "Team",
-            "Player",
-            "Score",
-            "Accuracy",
-            "Mods",
-            "Team score",
-            "Match",
-          ];
-    if (plays.some((s) => (s.scoreMultiplier ?? 1) !== 1))
-      columns.splice(
-        columns.indexOf("Score") + 1,
-        0,
-        "Raw MP score",
-        "Score multiplier",
-      );
-    const teamTotals =
-      view === 3
-        ? new Map(eventTeamGames(plays).map(({ key, total }) => [key, total]))
-        : null;
-    rows = plays.map((s) => ({
-      _osuId: s.osuId,
-      Map: s.slot,
-      Beatmap: s.title,
-      Player: s.player,
-      Team: s.team,
-      Score: s.score,
-      "Raw MP score": s.rawScore ?? s.score,
-      "Score multiplier": s.scoreMultiplier ?? 1,
-      Accuracy: s.accuracy,
-      Combo: s.combo,
-      Mods: s.mods,
-      Match: s.mp,
-      "Team score": teamTotals?.get(eventTeamGameKey(s)) ?? null,
-    }));
-  } else if (ranking) {
-    // The series leaderboard renders from the rating rows below, using the
-    // match team table's columns instead of a generic statistics table.
-    columns = [];
-    rows = [];
-  } else {
-    columns = [
-      view === 4 ? "Team" : "Player",
-      "Average placement",
-      "Average score",
-      ...maps.flatMap((map) => [`${map.key}:rank`, `${map.key}:score`]),
-    ];
-    rows = eventPlacementRows(eligible, view === 4 ? "team" : "player", team);
-  }
-  const needle = query.trim().toLowerCase();
-  rows = rows.filter(
-    (row) =>
-      showSeries ||
-      !needle ||
-      columns.some((column) => {
-        const value = row[column];
-        const raw = String(value ?? "").toLowerCase();
-        if (raw.includes(needle)) return true;
-        if (typeof value !== "number") return false;
-        const displayed = cell(column, value, row);
-        return typeof displayed === "string" && displayed.includes(needle);
-      }),
-  );
-  const sort = columns.includes(selectedSort) ? selectedSort : views[view].sort;
-  const descending = sort === selectedSort ? selectedDescending : true;
-  rows.sort((a, b) => {
-    const x = a[sort],
-      y = b[sort];
-    if (x == null && y == null) return 0;
-    if (x == null) return 1;
-    if (y == null) return -1;
-    return (
-      (typeof x === "number" && typeof y === "number"
-        ? x - y
-        : String(x).localeCompare(String(y))) * (descending ? -1 : 1)
-    );
-  });
-  function cell(key: string, value: Cell, row: Row) {
-    if (value === null || value === undefined) return "—";
-    const playerEdition = coverage?.slug ?? (showSeries ? edition : undefined);
-    if ((key === "Player" || key === "Best player") && playerEdition) {
-      const osuId = row[key === "Best player" ? "_bestOsuId" : "_osuId"];
-      if (typeof osuId === "number")
-        return (
-          <Link href={`/players/${osuId}?edition=${playerEdition}`}>
-            {value}
-          </Link>
-        );
-    }
-    if ((key === "Match" || key === "Team match") && typeof value === "number")
-      return (
-        <a
-          href={`https://osu.ppy.sh/community/matches/${value}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {value} ↗
-        </a>
-      );
-    if (key === "Map ID" && typeof value === "number")
-      return <a href={`https://osu.ppy.sh/b/${value}`}>{value} ↗</a>;
-    if (typeof value !== "number") return value;
-    if (percentageColumns.has(key)) return `${number(value * 100, 2)}%`;
-    if (["MRA", "ERA", "DRA", "RWS"].includes(key)) return number(value, 4, 4);
-    if (key === "Score multiplier") return number(value, 4);
-    return number(value, key === "MC" || key === "Average placement" ? 3 : 0);
-  }
   function mapOptions(index: number, selectedRound: string) {
     if (index === SERIES_VIEW)
       return seriesOptions.maps.filter(
         (m) => !selectedRound || m.round === selectedRound,
-      );
-    if (index === 1)
-      return eventMappoolRows(scores, poolFixtures, selectedRound).map(
-        ({ key, map }) => ({
-          value: key,
-          label: `${map.round} · ${map.slot} · ${map.mapId ?? map.title}`,
-        }),
       );
     const roundScores = selectedRound
       ? scores.filter((s) => eventRoundKey(s) === selectedRound)
@@ -598,8 +365,6 @@ export function EventStatistics({
   }
   if (view !== previousView) {
     setPreviousView(view);
-    setSort(views[view].sort);
-    if (showSeries) setDescending(true);
     if (!showScores)
       for (const { value, set, options } of filters(view)) {
         if (value && !options.some((option) => option.value === value)) set("");
@@ -659,8 +424,8 @@ export function EventStatistics({
   // Team and search only filter the visible players, so their global ranks stay
   // as they are. Highlight the selected players with their class colour instead
   // of a podium accent that may not match this view.
-  const filteringSeries = Boolean(team || needle);
-  const minimumHighlights = needle ? 1 : 3;
+  const filteringSeries = Boolean(team);
+  const minimumHighlights = 3;
   const seriesHighlighted =
     showSeries && ranking && seriesPlayers.length >= minimumHighlights
       ? [...seriesPlayers].sort((a, b) => a.rank - b.rank).slice(0, 3)
@@ -819,6 +584,7 @@ export function EventStatistics({
         <div
           className={`event-tabs ${styles.tabsRow}${
             showBanPick ||
+            mappoolsUsesStageCards ||
             (!roundCards.length && !teamCards.length)
               ? ` ${styles.tabsRowOnly}`
               : ""
@@ -840,6 +606,7 @@ export function EventStatistics({
         </div>
 
         {!showBanPick &&
+          !mappoolsUsesStageCards &&
           (roundCards.length > 0 || teamCards.length > 0) && (
             <div className={styles.filterStrips}>
               <StatisticsFilterStrip
@@ -896,6 +663,55 @@ export function EventStatistics({
         />
       )}
 
+      {showMappools && (
+        <StatisticsMappoolScores
+          stages={stages}
+          stageArtwork={stageArtwork}
+          pools={banPickPools}
+          scores={scores}
+          poolFixtures={poolFixtures}
+          round={round}
+          team={team}
+          edition={coverage?.slug ?? edition}
+        />
+      )}
+
+      {showBeatmapPlayer && (
+        <StatisticsBeatmapPlayerScores
+          plays={plays}
+          pools={roundPools}
+          edition={coverage?.slug ?? edition}
+          matchReferences={matchReferences}
+        />
+      )}
+
+      {showBeatmapTeam && (
+        <StatisticsBeatmapTeamScores
+          eligibleScores={eligible}
+          teamFilter={team}
+          pools={roundPools}
+          edition={coverage?.slug ?? edition}
+        />
+      )}
+
+      {showTeamPlacements && (
+        <StatisticsPlacementMatrix
+          eligibleScores={eligible}
+          mode="team"
+          teamFilter={team}
+          edition={coverage?.slug ?? edition}
+        />
+      )}
+
+      {showPlayerPlacements && (
+        <StatisticsPlacementMatrix
+          eligibleScores={eligible}
+          mode="player"
+          teamFilter={team}
+          edition={coverage?.slug ?? edition}
+        />
+      )}
+
       {ranking && (
         <>
           {seriesHighlighted.length > 0 && (
@@ -911,7 +727,7 @@ export function EventStatistics({
         </>
       )}
 
-      {showBanPick || showScores || showTeams ? null : showSeries ? (
+      {showSeries ? (
         <section
           className={styles.seriesSection}
           aria-label={tr(views[view].label)}
@@ -952,59 +768,7 @@ export function EventStatistics({
             </div>
           ) : null}
         </section>
-      ) : (
-        <>
-          <h2>{tr(views[view].label)}</h2>
-          <div
-            className="event-table-scroll"
-            tabIndex={0}
-            role="region"
-            aria-label={tr(views[view].label)}
-          >
-            <table className="event-table">
-              <thead>
-                <tr>
-                  <th scope="col">#</th>
-                  {columns.map((c) => (
-                    <th
-                      scope="col"
-                      key={c}
-                      aria-sort={
-                        sort === c
-                          ? descending
-                            ? "descending"
-                            : "ascending"
-                          : undefined
-                      }
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSort(c);
-                          setDescending(sort === c ? !descending : true);
-                        }}
-                      >
-                        {placementLabels.get(c) ?? labels[c] ?? tr(c)}{" "}
-                        {sort === c ? (descending ? "↓" : "↑") : ""}
-                      </button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i}>
-                    <td>{r._rank ?? i + 1}</td>
-                    {columns.map((c) => (
-                      <td key={c}>{cell(c, r[c], r)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      ) : null}
       {showSeries && roundRatings}
     </section>
   );
