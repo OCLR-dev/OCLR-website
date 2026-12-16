@@ -79,6 +79,7 @@ function Operation({
     <ConfirmMutation
       loadingFeedback="button"
       refreshAfterRequest={!submitting}
+      destructive={needsExplanation || action === "unpublish"}
       className={className}
       disabled={disabled}
       canConfirm={!needsExplanation || Boolean(decisionNote.trim())}
@@ -2017,7 +2018,7 @@ function ResultActions({
                   {...operation}
                   label={tr("Reject proposed result")}
                   action="reject"
-                  className="secondary"
+                  className={styles.dangerBtn}
                   extra={{ revision: state.currentRevision }}
                 />
               )}

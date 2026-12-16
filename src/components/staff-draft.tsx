@@ -99,10 +99,13 @@ function Controls({ slug, data }: { slug: string; data: StaffDraft }) {
               }
               label={labels[action]}
               title={`${tr(labels[action])}?`}
+              destructive={action === "undo"}
               className={
-                ["start", "resume", "finalize"].includes(action)
-                  ? ""
-                  : "secondary"
+                action === "undo"
+                  ? controls.danger
+                  : ["start", "resume", "finalize"].includes(action)
+                    ? controls.primary
+                    : controls.secondary
               }
               description={
                 action === "publish"
