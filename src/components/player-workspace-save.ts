@@ -81,7 +81,14 @@ export function useWorkspaceSave<
 
 export function useUnsavedWorkspace(dirty: boolean) {
   const tr = useAppTranslations();
-  const prompt = tr("Discard your unsaved changes?");
+  const [continuation, setContinuation] = useState<(() => void) | null>(null);
+  const approvedLink = useRef<HTMLAnchorElement | null>(null);
+
+  function confirmDiscard(action: () => void) {
+    if (dirty) setContinuation(() => action);
+    else action();
+  }
+
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -94,8 +101,9 @@ export function useUnsavedWorkspace(dirty: boolean) {
           : null;
       if (
         !(link instanceof HTMLAnchorElement) ||
+        link === approvedLink.current ||
         link.target === "_blank" ||
-        link.download ||
+        link.hasAttribute("download") ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -105,13 +113,22 @@ export function useUnsavedWorkspace(dirty: boolean) {
       )
         return;
       const url = new URL(link.href);
-      if (url.protocol !== "http:" && url.protocol !== "https:") return;
+      // Cross-origin navigation unloads the page and uses the browser guard.
+      if (url.origin !== location.origin) return;
       if (url.pathname === location.pathname && url.search === location.search)
         return;
-      if (!window.confirm(prompt)) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      event.preventDefault();
+      event.stopPropagation();
+      // Replay the original link so Next.js keeps its navigation behaviour.
+      setContinuation(() => () => {
+        if (!link.isConnected || link.href !== url.href) return;
+        approvedLink.current = link;
+        try {
+          link.click();
+        } finally {
+          approvedLink.current = null;
+        }
+      });
     };
     window.addEventListener("beforeunload", warn);
     document.addEventListener("click", navigate, true);
@@ -119,5 +136,21 @@ export function useUnsavedWorkspace(dirty: boolean) {
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", navigate, true);
     };
-  }, [dirty, prompt]);
+  }, [dirty]);
+
+  return {
+    confirmDiscard,
+    discardDialog: {
+      open: continuation !== null,
+      title: tr("Unsaved changes"),
+      description: tr("Discard your unsaved changes?"),
+      confirmLabel: tr("Discard changes"),
+      destructive: true,
+      onCancel: () => setContinuation(null),
+      onConfirm: () => {
+        setContinuation(null);
+        continuation?.();
+      },
+    },
+  };
 }

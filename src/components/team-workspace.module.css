@@ -486,11 +486,12 @@
 }
 
 .coachChip {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.22rem 0.45rem 0.22rem 0.35rem;
-  border-radius: 999px;
+  padding: 0.22rem 0.25rem 0.22rem 0.35rem;
+  border-radius: 0.85rem;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
   font-size: var(--text-label);
@@ -923,29 +924,6 @@
   );
   border-color: var(--site-danger, #b91c1c);
   transform: none;
-}
-
-:global(.themed-site) .workspace .coachRemoveBtn {
-  min-height: 1.4rem;
-  padding: 0.08rem 0.42rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--site-muted);
-  font-size: var(--text-label);
-  font-weight: 700;
-  line-height: 1.1;
-  box-shadow: none;
-  transform: none;
-}
-
-:global(.themed-site) .workspace .coachRemoveBtn:hover:not(:disabled) {
-  color: var(--site-danger, #b91c1c);
-  background: color-mix(
-    in srgb,
-    var(--site-danger, #b91c1c) 12%,
-    var(--site-surface)
-  );
 }
 
 :global([data-appearance="retro-arcade"]) .workspace,

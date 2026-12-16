@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { refereeMessage } from "@/i18n/referee";
 import type { RefereePolicy, RefereeMap } from "@/lib/referee-model";
+import controls from "./compact-controls.module.css";
 import styles from "./referee-step-editor.module.css";
 type Step = RefereePolicy["steps"][number];
 export function RefereeStepEditor({
@@ -54,7 +55,7 @@ export function RefereeStepEditor({
         <span className={styles.kindBadge} data-kind={step.kind} aria-hidden="true">
           {kindTag}
         </span>
-        <label className={styles.action} htmlFor={`${controlId}-action`}>
+        <label className={`${styles.action} ${controls.fields}`} htmlFor={`${controlId}-action`}>
           <span className="sr-only" id={`${controlId}-action-label`}>
             {tr("Step {number} action", { number: index + 1 })}
           </span>
@@ -99,7 +100,7 @@ export function RefereeStepEditor({
         <div className={styles.tools}>
           <button
             type="button"
-            className="secondary"
+            className={`${controls.secondary} ${controls.icon}`}
             disabled={index === 0}
             aria-label={tr("Move step {number} up", { number: index + 1 })}
             onClick={() => onMove(-1)}
@@ -108,7 +109,7 @@ export function RefereeStepEditor({
           </button>
           <button
             type="button"
-            className="secondary"
+            className={`${controls.secondary} ${controls.icon}`}
             disabled={index === count - 1}
             aria-label={tr("Move step {number} down", { number: index + 1 })}
             onClick={() => onMove(1)}
@@ -117,7 +118,7 @@ export function RefereeStepEditor({
           </button>
           <button
             type="button"
-            className={`secondary ${styles.removeBtn}`}
+            className={`${controls.danger} ${controls.icon}`}
             aria-label={tr("Remove step {number}", { number: index + 1 })}
             onClick={onRemove}
           >

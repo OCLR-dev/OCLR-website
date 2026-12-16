@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { ConfirmMutation } from "./confirm-mutation";
 import type { StaffRoleInput } from "@/lib/staff-administration-write-contracts";
 import type { StaffRole } from "@/lib/staff-role-model";
+import controls from "./compact-controls.module.css";
 import "./staff-workspace.css";
 type EditableRoles = {
   userId: number;
@@ -311,7 +312,7 @@ export function RevokeRole({
 
   return (
     <ConfirmMutation
-      className="secondary role-revoke"
+      className={`${controls.danger} role-revoke`}
       loadingFeedback="button"
       label={tr("Revoke role")}
       title={tr("Revoke staff access?")}
@@ -349,6 +350,7 @@ export function StaffPublicVisibility({
   return (
     <ConfirmMutation
       loadingFeedback="button"
+      className={published ? controls.danger : controls.secondary}
       label={published ? tr("Hide from About") : tr("Show on About")}
       title={tr("Show staff profile on About?")}
       description={tr(

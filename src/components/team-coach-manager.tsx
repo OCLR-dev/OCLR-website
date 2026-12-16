@@ -5,6 +5,8 @@ import { usePendingRefresh } from "./use-pending-refresh";
 import { LoadingRegion } from "./loading-region";
 import { useAppTranslations } from "@/i18n/shared";
 import { PublicPlayerIdentity } from "./public-player-identity";
+import { ConfirmDialog } from "./confirm-dialog";
+import controls from "./compact-controls.module.css";
 import styles from "./team-workspace.module.css";
 
 export function TeamCoachManager({
@@ -23,9 +25,14 @@ export function TeamCoachManager({
   const [id, setId] = useState(""),
     [requestPending, setPending] = useState(false),
     [error, setError] = useState("");
+  const coachNotice = tr(
+    "Coaches do not occupy player slots or receive staff permissions. Coach identities follow roster publication; changes to a published roster are public immediately.",
+  );
   const [notice, setNotice] = useState("");
   const pending = requestPending || refreshing;
   const [activeCoach, setActiveCoach] = useState<number | "add" | null>(null);
+  const [removeId, setRemoveId] = useState<number | null>(null);
+  const removing = coaches.find((coach) => coach.osuId === removeId);
   async function save(action: "add_coach" | "remove_coach", userId: number) {
     if (pending) return;
     setActiveCoach(action === "add_coach" ? "add" : userId);
@@ -77,11 +84,7 @@ export function TeamCoachManager({
             {tr("Coaches")} ({coaches.length})
           </h3>
         </div>
-        <p className="small muted">
-          {tr(
-            "Coaches do not occupy player slots or receive staff permissions. Coach identities follow roster publication; changes to a published roster are public immediately.",
-          )}
-        </p>
+        <p className="small muted">{coachNotice}</p>
         {coaches.length > 0 && (
           <ul className={styles.coachList}>
             {coaches.map((c) => (
@@ -89,17 +92,31 @@ export function TeamCoachManager({
                 <PublicPlayerIdentity {...c} />
                 <button
                   type="button"
-                  className={`secondary ${styles.coachRemoveBtn}`}
+                  className={`${controls.danger} ${controls.icon}`}
                   disabled={pending}
                   aria-busy={pending && activeCoach === c.osuId}
                   aria-label={tr("Remove coach {name}", { name: c.username })}
-                  onClick={() => void save("remove_coach", c.osuId)}
+                  onClick={() => setRemoveId(c.osuId)}
                 >
                   {pending && activeCoach === c.osuId ? "…" : "×"}
                 </button>
               </li>
             ))}
           </ul>
+        )}
+        {removing && (
+          <ConfirmDialog
+            open
+            destructive
+            title={tr("Remove coach {name}", { name: removing.username })}
+            description={coachNotice}
+            confirmLabel={tr("Remove")}
+            onCancel={() => setRemoveId(null)}
+            onConfirm={() => {
+              setRemoveId(null);
+              void save("remove_coach", removing.osuId);
+            }}
+          />
         )}
         <form className={styles.coachForm} onSubmit={submit}>
           <label className="field">

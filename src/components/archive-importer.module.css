@@ -74,8 +74,10 @@
   min-width: 0;
   align-content: start;
 }
-.field input[type="file"] {
+:global(.themed-site) .field input[type="file"] {
   min-height: 2.75rem;
+  padding: 0.3rem;
+  border-radius: 0.56rem;
   max-width: 100%;
   font-size: var(--text-small);
 }

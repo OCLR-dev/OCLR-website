@@ -3,6 +3,7 @@
 import { ApiAccessHistory } from "./api-access-history";
 
 import { ApiAccessFeedback, ApiAccessForm } from "./api-access-form";
+import controls from "./compact-controls.module.css";
 import styles from "./api-access-form.module.css";
 import { LoadingRegion } from "./loading-region";
 
@@ -154,7 +155,7 @@ export function StreamingAccess({
           </>
         }
       >
-        <div className={styles.controls}>
+        <div className={`${styles.controls} ${controls.fields}`}>
           <label className="field">
             {tr("Local origin")}
             {origins === null ? (
@@ -199,6 +200,7 @@ export function StreamingAccess({
             )}
           </label>
           <button
+            className={controls.primary}
             disabled={
               blocked || pending || !streamingOriginAllowed(origin, origins)
             }

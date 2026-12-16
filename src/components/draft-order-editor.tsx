@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 import { ReadOnlyFields } from "./staff-read-only";
 
 import { useAppTranslations } from "@/i18n/shared";
@@ -77,7 +78,7 @@ export function DraftOrderEditor({
   );
   return (
     <ReadOnlyFields>
-      <div className="draft-order-setup">
+      <div className={`draft-order-setup ${controls.fields}`}>
         <section className="draft-order-card">
           <h3>{tr("Pick order")}</h3>
           <ol
@@ -158,18 +159,19 @@ export function DraftOrderEditor({
                     </select>
                   </label>
                   <button
-                    className="secondary"
+                    type="button"
+                    className={`${controls.danger} ${controls.icon}`}
                     aria-label={tr("Remove turn {value0}", { value0: i + 1 })}
                     disabled={i < committed}
                     onClick={() => setCustom(custom.filter((_, n) => n !== i))}
                   >
-                    {tr("Remove")}
+                    ×
                   </button>
                 </li>
               ))}
             </ol>
             <button
-              className="secondary"
+              className={controls.secondary}
               disabled={
                 !teamIds.length ||
                 custom.length + teamIds.length > maxDraftTurns
@@ -244,6 +246,7 @@ export function DraftOrderEditor({
           <ConfirmMutation
             loadingFeedback="button"
             requireConfirmation={false}
+            className={controls.secondary}
             label={tr("Save draft configuration")}
             title={tr("Save draft configuration")}
             description={tr("Save the reviewed explicit sequence.")}
@@ -260,7 +263,7 @@ export function DraftOrderEditor({
             }}
           />
           <ConfirmMutation
-            className="primary"
+            className={controls.primary}
             loadingFeedback="button"
             requireConfirmation={false}
             label={

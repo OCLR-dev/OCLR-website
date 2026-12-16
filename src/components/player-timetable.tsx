@@ -29,6 +29,7 @@ import {
   type CellState,
 } from "@/lib/player-timetable-model";
 import { AvailabilityDayGrid, type PaintState } from "./availability-day-grid";
+import { ConfirmDialog } from "./confirm-dialog";
 import { useUnsavedWorkspace, useWorkspaceSave } from "./player-workspace-save";
 import styles from "./player-timetable.module.css";
 import { SheetIcon } from "./sheet-icon";
@@ -107,7 +108,7 @@ export function PlayerTimetable({
   );
   const dirty =
     Boolean(unconfirmed) || JSON.stringify(intervals) !== JSON.stringify(saved);
-  useUnsavedWorkspace(dirty || busy);
+  const { discardDialog } = useUnsavedWorkspace(dirty || busy);
   const disabled = !data.canEdit || busy;
   const error = validation || (failed ? message : "");
   const startDate = weekStart(anchor, timeZone);
@@ -299,6 +300,7 @@ export function PlayerTimetable({
 
   return (
     <div className={styles.workspace}>
+      <ConfirmDialog {...discardDialog} />
       <div className={styles.topBar}>
         <div className={styles.controls}>
           <div className={styles.dates}>

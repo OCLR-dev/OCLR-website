@@ -167,6 +167,10 @@ test.describe("current edition coaches", () => {
       await page
         .getByRole("button", { name: `Remove coach ${coachName}`, exact: true })
         .click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Remove", exact: true })
+        .click();
       await expect(
         page
           .getByRole("region", { name: "Coaches" })

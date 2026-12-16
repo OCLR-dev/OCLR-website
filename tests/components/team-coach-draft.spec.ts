@@ -17,6 +17,10 @@ test(`removing a coach preserves the pending add draft ${draft}`, async ({
   await page
     .getByRole("button", { name: "Remove coach Synthetic Coach" })
     .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
   await expect(page.getByRole("status")).toHaveText("Coach removed.");
   await expect(input).toHaveValue(draft);
   await page.getByRole("button", { name: "Add coach", exact: true }).click();
@@ -35,6 +39,10 @@ test("a failed removal preserves the pending add draft", async ({ page }) => {
   await page.getByRole("spinbutton", { name: "Coach osu! ID" }).fill("2002");
   await page
     .getByRole("button", { name: "Remove coach Synthetic Coach" })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove", exact: true })
     .click();
   await expect(page.getByRole("alert")).toContainText("Synthetic conflict");
   await expect(

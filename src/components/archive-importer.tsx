@@ -2,6 +2,7 @@
 
 import { ArchiveOverview, ArchiveRecordCounts } from "./archive-overview";
 import { SheetIcon } from "./sheet-icon";
+import controls from "./compact-controls.module.css";
 import styles from "./archive-importer.module.css";
 
 import { ReadOnlyFields, useStaffReadOnly } from "./staff-read-only";
@@ -297,6 +298,7 @@ export function ArchiveImporter({
               </p>
               <button
                 type="button"
+                className={controls.primary}
                 onClick={validate}
                 disabled={!text || checking}
                 aria-busy={checking}

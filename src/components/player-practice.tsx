@@ -50,6 +50,7 @@ import { BeatmapCover } from "./beatmap-cover";
 import { EmptyState } from "./ui";
 import { SheetIcon } from "./sheet-icon";
 import { useCopyFeedback } from "./use-copy-feedback";
+import { ConfirmDialog } from "./confirm-dialog";
 import { useUnsavedWorkspace, useWorkspaceSave } from "./player-workspace-save";
 import { PracticeMatchImport, type ImportScore } from "./practice-match-import";
 import {
@@ -284,6 +285,7 @@ function PracticeEditor({
     best: false,
     average: false,
   });
+  const [pendingMod, setPendingMod] = useState<string | null>(null);
   const [pendingSave, setPendingSave] = useState<PracticeValue | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
   const [composing, setComposing] = useState(false);
@@ -366,7 +368,7 @@ function PracticeEditor({
       Object.values(nextInvalid).some(Boolean),
     );
   }
-  function changeMods(selected: string) {
+  function changeMods(selected: string, confirmed = false) {
     const mods = fmPracticeMods.find((mods) => mods === selected) ?? null;
     const previousMods = value.mods ?? null;
     if (mods === previousMods) return;
@@ -376,10 +378,12 @@ function PracticeEditor({
       return;
     }
     if (
-      (value.teamScores?.best != null || value.teamScores?.average != null) &&
-      !window.confirm(tr("Change the Mod and clear its entered Team scores?"))
-    )
+      !confirmed &&
+      (value.teamScores?.best != null || value.teamScores?.average != null)
+    ) {
+      setPendingMod(selected);
       return;
+    }
     setInvalidScores({ best: false, average: false });
     updateValue(
       {
@@ -590,6 +594,19 @@ function PracticeEditor({
         void savePractice();
       }}
     >
+      {pendingMod !== null && (
+        <ConfirmDialog
+          open
+          destructive
+          title={tr("Mod combination")}
+          description={tr("Change the Mod and clear its entered Team scores?")}
+          onCancel={() => setPendingMod(null)}
+          onConfirm={() => {
+            setPendingMod(null);
+            changeMods(pendingMod, true);
+          }}
+        />
+      )}
       {inlineScoreTarget &&
         createPortal(
           <div className={styles.inlineRecord} data-fm={fm || undefined}>
@@ -1317,9 +1334,7 @@ export function PlayerPractice({
         : saveState === "saved"
           ? tr("Saved")
           : tr("Auto-saved");
-  useUnsavedWorkspace(dirty);
-  const proceed = () =>
-    !dirty || window.confirm(tr("Discard your unsaved changes?"));
+  const { confirmDiscard, discardDialog } = useUnsavedWorkspace(dirty);
   const entries = useMemo(
     () => data.pool?.entries.toSorted(compareMappoolSlots) ?? [],
     [data.pool],
@@ -1600,6 +1615,7 @@ export function PlayerPractice({
       data-mode={mode}
       data-notes-expanded={notesExpanded || undefined}
     >
+      <ConfirmDialog {...discardDialog} />
       {(data.team || data.pool) && (
         <div className={styles.summaryBar}>
           {data.team && (
@@ -1669,10 +1685,12 @@ export function PlayerPractice({
               value={data.pool?.id ?? ""}
               panel={() => "practice-pool-panel"}
               onChange={(id) => {
-                if (id !== data.pool?.id && proceed())
+                if (id === data.pool?.id) return;
+                confirmDiscard(() =>
                   router.push(
                     `/tournaments/${slug}/player/practice?pool=${id}`,
-                  );
+                  ),
+                );
               }}
             />
           ) : (

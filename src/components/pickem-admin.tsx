@@ -10,6 +10,7 @@ import { pickemBulkOpenLimit } from "@/lib/pickem-model";
 import type { pickemAdminRead } from "@/lib/pickem";
 import { ZonedDateInput } from "./zoned-date-input";
 import { ConfirmDialog } from "./confirm-dialog";
+import controls from "./compact-controls.module.css";
 import styles from "./pickem.module.css";
 
 type AdminData = Awaited<ReturnType<typeof pickemAdminRead>>;
@@ -457,7 +458,7 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
         )}
         {((!active && !disabledReason) || active?.status === "open") && (
           <div className={styles.adminDeadlineBox}>
-            <div className={styles.adminDeadlineControls}>
+            <div className={`${styles.adminDeadlineControls} ${controls.fields}`}>
               <ZonedDateInput
                 label={tr("Pick deadline")}
                 value={closesAt}
@@ -468,7 +469,7 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
               {!active && !disabledReason && (
                 <button
                   type="button"
-                  className={styles.adminCompactButton}
+                  className={controls.primary}
                   disabled={pending || !canSaveDeadline}
                   onClick={() => void save("open")}
                 >
@@ -478,7 +479,7 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
               {active?.status === "open" && (
                 <button
                   type="button"
-                  className={styles.adminCompactButton}
+                  className={controls.primary}
                   disabled={pending || !canSaveDeadline}
                   onClick={() => void save("tighten")}
                 >
@@ -509,7 +510,7 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
           {active?.status === "open" && (
             <button
               type="button"
-              className={`secondary ${styles.adminCompactButton}`}
+              className={controls.secondary}
               disabled={pending}
               onClick={() => setConfirmAction("close")}
             >
@@ -520,7 +521,7 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
             <button
               type="button"
               disabled={pending}
-              className={`secondary ${styles.adminCompactButton} ${styles.adminDangerButton}`}
+              className={controls.danger}
               onClick={() => setConfirmAction("void")}
             >
               {tr("Void predictions")}

@@ -101,7 +101,7 @@
   min-width: 0;
   margin: 0;
 }
-.dates input {
+:global(.themed-site) .workspace .dates input[type="date"] {
   width: 100%;
   min-width: 0;
   min-height: 2.35rem;
@@ -1066,6 +1066,7 @@
   .halfHourLabel {
     display: block;
   }
+  :global(.themed-site) .workspace .dates input[type="date"],
   .workspace.workspace .dates > button,
   .workspace.workspace .iconButton,
   .help summary,
@@ -1100,9 +1101,6 @@
   .dates {
     width: 100%;
     grid-template-columns: 2.75rem minmax(6.5rem, 1fr) 2.75rem auto;
-  }
-  .dates input {
-    min-height: 2.75rem;
   }
   .weekDays {
     width: 100%;

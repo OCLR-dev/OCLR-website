@@ -9,6 +9,7 @@ import {
 } from "@/lib/captain-strategy-model";
 import { mappoolSlotOrder, type MappoolCategory } from "@/lib/mappool-model";
 import { captainStrategyWrite } from "@/lib/player-workspace-contracts";
+import { ConfirmDialog } from "./confirm-dialog";
 import { useUnsavedWorkspace, useWorkspaceSave } from "./player-workspace-save";
 import { SheetIcon } from "./sheet-icon";
 import { WorkspaceTabs } from "./workspace-tabs";
@@ -42,7 +43,7 @@ export function CaptainStrategy({
   const write = useWorkspaceSave(captainStrategyWrite, slug);
   const busy = loading || write.busy;
   const dirty = notes !== data.plan.notes || edits.size > 0;
-  useUnsavedWorkspace(dirty);
+  const { confirmDiscard, discardDialog } = useUnsavedWorkspace(dirty);
 
   const fixture = data.fixtures.find((item) => item.id === data.fixtureId);
   const savedMaps = new Map(data.plan.maps.map((row) => [row.entryId, row]));
@@ -60,12 +61,13 @@ export function CaptainStrategy({
     ban: tr("Ban"),
   };
 
-  async function load(selection?: {
-    fixtureId: string | null;
-    poolId?: string | null;
-  }) {
+  type Selection = { fixtureId: string | null; poolId?: string | null };
+  function load(selection?: Selection) {
+    confirmDiscard(() => void loadStrategy(selection));
+  }
+
+  async function loadStrategy(selection?: Selection) {
     if (fetching.current || write.busy) return;
-    if (dirty && !window.confirm(tr("Discard your unsaved changes?"))) return;
     fetching.current = true;
     setLoading(true);
     setLoadError("");
@@ -163,13 +165,14 @@ export function CaptainStrategy({
 
   return (
     <div className={styles.workspace}>
+      <ConfirmDialog {...discardDialog} />
       <div className={styles.selectors}>
         <label>
           {tr("Match")}
           <select
             value={data.fixtureId ?? ""}
             disabled={busy || !data.fixtures.length}
-            onChange={(event) => void load({ fixtureId: event.target.value })}
+            onChange={(event) => load({ fixtureId: event.target.value })}
           >
             {!fixture && <option value="">—</option>}
             {data.fixtures.map((item) => (
@@ -187,7 +190,7 @@ export function CaptainStrategy({
             value={data.poolId ?? ""}
             disabled={busy || !fixture || !data.pools.length}
             onChange={(event) =>
-              void load({
+              load({
                 fixtureId: data.fixtureId,
                 poolId: event.target.value,
               })
@@ -208,7 +211,7 @@ export function CaptainStrategy({
           aria-busy={loading}
           title={tr("Reload")}
           aria-label={tr("Reload")}
-          onClick={() => void load()}
+          onClick={() => load()}
         >
           <SheetIcon kind="reload" />
         </button>

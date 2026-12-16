@@ -146,8 +146,11 @@ test("saves the whole plan across mod filters and keeps opponents' edits separat
   await page.getByRole("tab", { name: "HR", exact: true }).click();
   await radioGroup("HR1").getByText("Pick", { exact: true }).click();
   const selector = page.getByRole("combobox", { name: "Match", exact: true });
-  page.once("dialog", (dialog) => dialog.dismiss());
   await selector.selectOption("match-B");
+  await page
+    .getByRole("dialog", { name: "Unsaved changes", exact: true })
+    .getByRole("button", { name: "Cancel", exact: true })
+    .click();
   await expect(selector).toHaveValue("match-A");
   expect(reads).toEqual([]);
 
@@ -348,11 +351,17 @@ test("keeps the draft and selection when reloading fails temporarily", async ({
   });
   await note.fill("Unsaved draft");
   const reload = page.getByRole("button", { name: "Reload" });
-  page.once("dialog", (dialog) => dialog.dismiss());
   await reload.click();
+  await page
+    .getByRole("dialog", { name: "Unsaved changes", exact: true })
+    .getByRole("button", { name: "Cancel", exact: true })
+    .click();
   expect(requests).toEqual([]);
-  page.once("dialog", (dialog) => dialog.accept());
   await reload.click();
+  await page
+    .getByRole("dialog", { name: "Unsaved changes", exact: true })
+    .getByRole("button", { name: "Discard changes", exact: true })
+    .click();
   await expect(page.getByRole("alert")).toContainText(
     "Could not load this strategy.",
   );

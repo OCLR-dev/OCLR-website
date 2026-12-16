@@ -223,12 +223,18 @@ test("changing FM Mod keeps previous Solo scores under their original Mod", asyn
   });
   const best = inlineScore(page, "FM1", "Highest score");
   await expect(best).toHaveValue("950000");
-  page.once("dialog", (dialog) => dialog.dismiss());
   await combination.selectOption("EZ");
+  await page
+    .getByRole("dialog", { name: "Mod combination", exact: true })
+    .getByRole("button", { name: "Cancel", exact: true })
+    .click();
   await expect(combination).toHaveValue("HD");
   await expect(best).toHaveValue("950000");
-  page.once("dialog", (dialog) => dialog.accept());
   await combination.selectOption("EZ");
+  await page
+    .getByRole("dialog", { name: "Mod combination", exact: true })
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
   await expect(best).toHaveValue("");
   await expect
     .poll(() => writes)
@@ -603,9 +609,12 @@ test("aligned team comparison and keyboard tabs retain drafts", async ({
     hd.getByRole("textbox", { name: "Practice comment", exact: true }),
   ).toHaveValue("Unsaved HD comment");
   await closeDialog(page);
-  page.once("dialog", (dialog) => dialog.dismiss());
   await pools
     .getByRole("tab", { name: "Round 2 · Final Pool", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Unsaved changes", exact: true })
+    .getByRole("button", { name: "Cancel", exact: true })
     .click();
   await expect(
     pools.getByRole("tab", { name: "Round 1", exact: true }),
@@ -616,9 +625,12 @@ test("aligned team comparison and keyboard tabs retain drafts", async ({
     ),
   ).toBe(true);
   await mods.getByRole("tab", { name: /^NM \d+$/ }).click();
-  page.once("dialog", (dialog) => dialog.accept());
   await pools
     .getByRole("tab", { name: "Round 2 · Final Pool", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Unsaved changes", exact: true })
+    .getByRole("button", { name: "Discard changes", exact: true })
     .click();
   await expect(all).toHaveAttribute("aria-selected", "true");
   await expect(
