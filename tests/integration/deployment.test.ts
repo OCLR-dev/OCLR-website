@@ -77,7 +77,12 @@ describe.skipIf(!base)("deployment migrations and verified backups", () => {
       }
       const helper = resolve("scripts/deployment-db.ts");
       function run(
-        mode: "inspect" | "apply" | "initial",
+        mode:
+          | "inspect"
+          | "apply"
+          | "initial"
+          | "inspect-runtime"
+          | "verify-runtime",
         overrides: Record<string, string> = {},
       ) {
         const backup = mkdtempSync(join(directory, "backup-"));
@@ -94,7 +99,9 @@ describe.skipIf(!base)("deployment migrations and verified backups", () => {
               ...process.env,
               OCLR_ENVIRONMENT: "staging",
               DATABASE_URL: runtime.toString(),
-              MIGRATION_DATABASE_URL: migration.toString(),
+              MIGRATION_DATABASE_URL: mode.endsWith("-runtime")
+                ? undefined
+                : migration.toString(),
               OCLR_EXPECTED_DB_HOST: migration.hostname,
               OCLR_EXPECTED_DB_NAME: name,
               OCLR_MEDIA_DIR: media,
@@ -107,6 +114,9 @@ describe.skipIf(!base)("deployment migrations and verified backups", () => {
       add(
         "CREATE TABLE retained (id serial PRIMARY KEY, label text NOT NULL);",
       );
+      expect(run("inspect-runtime").stderr).toContain(
+        "Migration ledger missing",
+      );
       let result = run("initial");
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(existsSync(join(result.backup, "database.dump.sha256"))).toBe(
@@ -115,20 +125,38 @@ describe.skipIf(!base)("deployment migrations and verified backups", () => {
       await pool.query(
         "INSERT INTO retained(label) VALUES ('persisted registration/team/pool/result placeholder')",
       );
+      const denied = run("inspect-runtime");
+      expect(denied.status).toBe(1);
+      expect(denied.stderr).toContain(
+        "Runtime role cannot read migration history",
+      );
+      expect(denied.stderr).not.toContain("isolated_fixture_only");
+      await pool.query(`GRANT USAGE ON SCHEMA drizzle TO ${reader};
+        GRANT SELECT (id, hash, created_at) ON drizzle.__drizzle_migrations TO ${reader}`);
       const readerPool = new Pool({ connectionString: runtime.toString() });
       try {
         expect(
           (await readerPool.query("SELECT * FROM retained")).rowCount,
         ).toBe(1);
         await expect(
+          readerPool.query(
+            "DELETE FROM drizzle.__drizzle_migrations WHERE false",
+          ),
+        ).rejects.toThrow(/permission denied/);
+        await expect(
           readerPool.query("CREATE TABLE unauthorized (id integer)"),
         ).rejects.toThrow(/permission denied/);
       } finally {
         await readerPool.end();
       }
+      expect(run("inspect-runtime").status).toBe(0);
       // Upgrade 1 adds a column; upgrade 2 deliberately has no migrations.
       add(
         "ALTER TABLE retained ADD COLUMN reviewed boolean NOT NULL DEFAULT false;",
+      );
+      expect(run("inspect-runtime").status).toBe(10);
+      expect(run("verify-runtime").stderr).toContain(
+        "Migration status changed",
       );
       result = run("apply", { OCLR_ENVIRONMENT: "production" });
       expect(result.status, result.stdout + result.stderr).toBe(0);
@@ -159,6 +187,10 @@ describe.skipIf(!base)("deployment migrations and verified backups", () => {
           reviewed: false,
         },
       ]);
+      result = run("verify-runtime", { PATH: "/nonexistent" });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("skipped database and media backup");
+      expect(existsSync(join(result.backup, "migration.started"))).toBe(false);
       result = run("apply", { PATH: "/nonexistent" });
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain("skipped database and media backup");
@@ -190,6 +222,9 @@ describe.skipIf(!base)("deployment migrations and verified backups", () => {
       );
       try {
         expect(run("apply").stderr).toContain("Another database deployment");
+        expect(run("verify-runtime").stderr).toContain(
+          "Another database deployment",
+        );
       } finally {
         await pool.query(
           "SELECT pg_advisory_unlock(hashtext('oclr-production-update'))",
@@ -199,6 +234,9 @@ describe.skipIf(!base)("deployment migrations and verified backups", () => {
         original = readFileSync(first, "utf8");
       writeFileSync(first, `${original}\n-- changed history`);
       expect(run("inspect").stderr).toContain("differs from this release");
+      expect(run("inspect-runtime").stderr).toContain(
+        "differs from this release",
+      );
       writeFileSync(first, original);
       // A missing backup binary is fatal before even recording migration start.
       add(

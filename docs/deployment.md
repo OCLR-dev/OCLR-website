@@ -21,7 +21,7 @@ cd oclr-installer
 sudo bash scripts/oclr.sh deploy
 ```
 
-If OCLR was already installed using the earlier manual instructions, use `sudo bash scripts/oclr.sh update` instead of `deploy`. The installer adds `/usr/local/bin/oclr` before deployment begins, even if a later check fails. Subsequent whole-site updates are simply:
+If OCLR was already installed using the earlier manual instructions, use `sudo bash scripts/oclr.sh update` instead of `deploy`. The installer adds `/usr/local/bin/oclr` before deployment begins, even if a later check fails. Before your first routine update, check [read access to the migration ledger](#read-access-to-the-migration-ledger). Then run:
 
 ```sh
 sudo oclr update
@@ -36,7 +36,11 @@ command -v oclr
 
 Use `sudo /usr/local/bin/oclr update` if your operator/sudo PATH omits `/usr/local/bin`. Any previously managed `/usr/sbin/oclr` copy is refreshed too; unrelated commands are preserved and rejected. A stopped installation must still be inspected/recovered before an update.
 
-The command reads `runtime.env` automatically as the unprivileged app user, prints the pinned release SHA and database target, then asks for the migration username (Enter defaults to `oclr_migrator`) and password. Type the **normal password**; it is hidden and escaped internally. There is no manual connection-URL construction, host/name export, sudoers editing or symlink switching for the operator. Runtime configuration stays outside releases and is never rewritten. Use a reviewed `main` release with passing CI; each invocation fetches `origin/main`, resolves a full SHA and deploys that exact tree. An existing dirty operator clone is preserved and rejected.
+The unprivileged worker reads `runtime.env` and prints the pinned release SHA and database target. Each invocation fetches `origin/main` and uses that exact commit. It preserves and rejects a dirty operator checkout. The existing shortcut invokes the worker from the fetched checkout, so an installation using that shortcut picks up the new prompt behavior on the next update.
+
+- **Routine update** — The worker builds the release and reads the applied migration hashes and timestamps using the runtime role. When the ledger matches, it asks for no database credentials. It rechecks under the deployment lock during maintenance. A new pending migration at that point aborts activation and requests a restart of the unchanged service. Inspect the failure before retrying.
+- **Pending migrations** — The worker asks for the migration username (Enter selects `oclr_migrator`) and hidden password while the old release is online. Type the normal password. The worker encodes it and validates the privileged connection before stopping writes. Missing credentials, unreadable history or mismatched hashes stop the update before maintenance.
+- **First deployment** — `deploy` still requires the migration credentials up front and always takes backups. Keep `MIGRATION_DATABASE_URL` out of `runtime.env`. The prompt saves no password.
 
 On first deployment it prepares the `oclr` Unix account/directories, Node/npm/Git/utilities and systemd service. It queries PostgreSQL's version with the runtime identity and selects compatible existing `pg_dump`/`pg_restore` clients; when needed, it installs **client packages only** from Rocky/the [official PostgreSQL Yum repository](https://www.postgresql.org/download/linux/redhat/). This may add the PGDG repository. No PostgreSQL server is installed, initialized or restarted. Package repositories/network access and sudo privileges are prerequisites.
 
@@ -50,6 +54,17 @@ environment file before deployment to start it with the website service. See
 listener, Nginx route and Discord command registration.
 
 Preview either action safely with `sudo bash scripts/oclr.sh deploy --dry-run` or `sudo oclr update --dry-run`; previews perform no configuration reads, downloads or writes. `deploy` refuses to overwrite an installed release. `update` refuses to restart a stopped installation from an uncertain previous failure. On errors, read the reported private log and follow [recovery](#routine-whole-site-updates); no automatic database restore/down migration is attempted. See [recorded release evidence](#recorded-release-evidence--2026-10-23) for the organizer's completed #10 rehearsal.
+
+### Read access to the migration ledger
+
+After the first installation, or before the next update of an existing installation, have the object owner connect to the **application database**. If the runtime role lacks read access, grant it once. Replace `oclr_runtime` with the actual runtime role. The updater never grants permissions.
+
+```sql
+GRANT USAGE ON SCHEMA drizzle TO oclr_runtime;
+GRANT SELECT (id, hash, created_at) ON TABLE drizzle.__drizzle_migrations TO oclr_runtime;
+```
+
+Check with the runtime role using `SELECT hash, created_at FROM drizzle.__drizzle_migrations ORDER BY id LIMIT 0;`. These grants allow the history check without giving the website permission to edit the ledger or run schema changes. If the ledger is missing, check the database target and installation history before proceeding. Never create an empty ledger to bypass the check.
 
 ## Clean up old release instances
 
@@ -463,7 +478,7 @@ psql 'host=DB_PRIVATE_IP port=5432 dbname=oclr user=oclr_runtime sslmode=disable
 
 Then run `SELECT current_user, current_database();` and `SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid();` (expected `f` for this connection). If PostgreSQL still listens only on localhost, set its listener to the actual database private IP plus any addresses needed by existing clients, and coordinate the required restart with its DBA. HBA-only changes need a reload, not a new database. Keep the existing accounts, grants and data.
 
-4. Back up first, then run production:setup on the app release with the migration URL injected. Migrations create public application tables and the Drizzle migration ledger. Existing configurations and slugs are preserved; S11 stays unpublished on a fresh install. Only use the explicit legacy-import workflow above when required; subsequent deployments never overwrite database content from JSON.
+4. Back up first, then run production:setup on the app release with the migration URL injected. Migrations create public application tables and the Drizzle migration ledger. Then configure [read access for routine updates](#read-access-to-the-migration-ledger). Existing configurations and slugs are preserved; S11 stays unpublished on a fresh install. Only use the explicit legacy-import workflow above when required; subsequent deployments never overwrite database content from JSON.
 
 5. For a database that already had objects before default grants, its DBA/actual object owner must also apply:
 
@@ -522,6 +537,8 @@ oclr ALL=(root) NOPASSWD: /usr/bin/systemctl stop oclr.service, /usr/bin/systemc
 ```
 
 Validate with `sudo visudo -cf /etc/sudoers.d/oclr-update`. Do not grant unrestricted sudo or install a root-running update service. The supplied systemd unit must use `User=oclr` and `WorkingDirectory=/opt/oclr/current`. Backups/logs contain private player data: restrict access, encrypt/transfer them to your approved backup storage, define retention and rehearse restoration. No script automatically deletes old releases/backups.
+
+The advanced commands below accept a pre-supplied migration URL for operators who manage credentials separately. With a current release and [ledger read access](#read-access-to-the-migration-ledger), you can omit the URL input, export and unset steps and use `bash scripts/update.sh --ref FULL_REVIEWED_COMMIT_SHA --apply --prompt-if-needed` instead. Use only one credential mode per invocation.
 
 **Each update (unprivileged deployment shell):** fetch the remote, inspect the proposed commit and its SQL changes, and confirm its CI passed. Resolve the intended release to a full 40-character SHA. Set the actual expected DB host/name explicitly; these are compared against both connection URLs, including matching ports. Never pass a credential URL as a command-line argument.
 
