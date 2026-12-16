@@ -702,7 +702,7 @@ export function EventStatistics({
       {showBeatmapPlayer && (
         <StatisticsBeatmapPlayerScores
           plays={plays}
-          pools={roundPools}
+          pools={banPickPools}
           edition={coverage?.slug ?? edition}
           matchReferences={matchReferences}
         />
@@ -712,7 +712,7 @@ export function EventStatistics({
         <StatisticsBeatmapTeamScores
           eligibleScores={eligible}
           teamFilter={team}
-          pools={roundPools}
+          pools={banPickPools}
           edition={coverage?.slug ?? edition}
         />
       )}
