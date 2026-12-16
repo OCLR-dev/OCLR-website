@@ -146,14 +146,6 @@
   align-items: center;
 }
 
-.basicSubmit button {
-  min-height: 2.4rem;
-  padding: 0.4rem 1rem;
-  border-radius: 0.58rem;
-  font-size: 0.83rem;
-  font-weight: 750;
-}
-
 /* Round Cards List */
 .list {
   list-style: none;

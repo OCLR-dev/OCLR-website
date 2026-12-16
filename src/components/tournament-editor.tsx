@@ -754,7 +754,7 @@ function Rules({ data, saved }: EditorProps) {
                     <div className={styles.itemActions}>
                       <button
                         type="button"
-                        className={`secondary ${styles.iconActionBtn}`}
+                        className={`${controls.secondary} ${controls.icon}`}
                         disabled={!i}
                         aria-label={`${tr("Move section ")}${i + 1} ${tr(" up")}`}
                         title={`${tr("Move section ")}${i + 1} ${tr(" up")}`}
@@ -774,7 +774,7 @@ function Rules({ data, saved }: EditorProps) {
                       </button>
                       <button
                         type="button"
-                        className={`secondary ${styles.iconActionBtn} ${styles.iconActionBtnDanger}`}
+                        className={`${controls.danger} ${controls.icon}`}
                         disabled={sections.length === 1}
                         aria-label={`${tr("Remove section ")}${i + 1}`}
                         title={`${tr("Remove section ")}${i + 1}`}
@@ -1040,6 +1040,8 @@ function Registration({ data, saved }: EditorProps) {
             </span>
             {canEnd && (
               <ConfirmMutation
+                destructive
+                className={controls.danger}
                 label={tr("End registration now")}
                 title={tr("End registration now")}
                 description={tr(
@@ -1228,7 +1230,7 @@ function Registration({ data, saved }: EditorProps) {
                   <div className={styles.itemActions}>
                     <button
                       type="button"
-                      className={`secondary ${styles.iconActionBtn}`}
+                      className={`${controls.secondary} ${controls.icon}`}
                       disabled={!i}
                       aria-label={`${tr("Move question ")}${i + 1} ${tr(" up")}`}
                       title={`${tr("Move question ")}${i + 1} ${tr(" up")}`}
@@ -1248,7 +1250,7 @@ function Registration({ data, saved }: EditorProps) {
                     </button>
                     <button
                       type="button"
-                      className={`secondary ${styles.iconActionBtn} ${styles.iconActionBtnDanger}`}
+                      className={`${controls.danger} ${controls.icon}`}
                       aria-label={`${tr("Remove question ")}${i + 1}`}
                       title={`${tr("Remove question ")}${i + 1}`}
                       onClick={() =>
@@ -1365,7 +1367,7 @@ function Schedule({ data, saved }: EditorProps) {
               <div className={styles.itemActions}>
                 <button
                   type="button"
-                  className={`secondary ${styles.iconActionBtn}`}
+                  className={`${controls.secondary} ${controls.icon}`}
                   disabled={!i}
                   aria-label={`${tr("Move milestone ")}${i + 1} ${tr(" up")}`}
                   title={`${tr("Move milestone ")}${i + 1} ${tr(" up")}`}
@@ -1385,7 +1387,7 @@ function Schedule({ data, saved }: EditorProps) {
                 </button>
                 <button
                   type="button"
-                  className={`secondary ${styles.iconActionBtn} ${styles.iconActionBtnDanger}`}
+                  className={`${controls.danger} ${controls.icon}`}
                   aria-label={`${tr("Remove milestone ")}${i + 1}`}
                   title={`${tr("Remove milestone ")}${i + 1}`}
                   onClick={() =>

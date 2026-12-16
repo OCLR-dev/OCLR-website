@@ -399,6 +399,7 @@
 }
 
 .decisionSelectInline {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -406,9 +407,15 @@
 }
 
 .decisionSelectInline > span {
+  flex: none;
   font-size: var(--text-label);
   font-weight: 700;
   color: var(--site-muted);
+}
+
+.decisionSelectInline select {
+  width: auto;
+  min-width: 0;
 }
 
 .verdictSeg {
@@ -417,7 +424,7 @@
   gap: 0.4rem;
 }
 
-:global(.themed-site) .verdictBtn,
+:global(html[data-appearance] .themed-site) .reviewCard button.verdictBtn,
 .verdictBtn {
   display: inline-flex;
   align-items: center;
@@ -437,22 +444,22 @@
   cursor: pointer;
 }
 
-:global(.themed-site) .verdictBtn:hover:not(:disabled),
+:global(html[data-appearance] .themed-site) .reviewCard button.verdictBtn:hover:not(:disabled),
 .verdictBtn:hover:not(:disabled) {
   border-color: var(--site-control-border, var(--site-accent));
   color: var(--site-foreground);
   transform: none;
 }
 
-:global(.themed-site) .verdictBtn[data-active="accepted"],
+:global(html[data-appearance] .themed-site) .reviewCard button.verdictBtn[data-active="accepted"],
 .verdictBtn[data-active="accepted"] {
   background: color-mix(in srgb, var(--site-success) 14%, var(--site-surface));
   border-color: var(--site-success);
   color: var(--site-success);
 }
 
-:global(.themed-site) .verdictBtn[data-active="deferred"],
-:global(.themed-site) .verdictBtn[data-active="pending"],
+:global(html[data-appearance] .themed-site) .reviewCard button.verdictBtn[data-active="deferred"],
+:global(html[data-appearance] .themed-site) .reviewCard button.verdictBtn[data-active="pending"],
 .verdictBtn[data-active="deferred"],
 .verdictBtn[data-active="pending"] {
   background: color-mix(
@@ -464,7 +471,7 @@
   color: var(--site-warning, #b45309);
 }
 
-:global(.themed-site) .verdictBtn[data-active="rejected"],
+:global(html[data-appearance] .themed-site) .reviewCard button.verdictBtn[data-active="rejected"],
 .verdictBtn[data-active="rejected"] {
   background: color-mix(
     in srgb,
@@ -524,26 +531,26 @@
   width: 100%;
 }
 
-:global(.themed-site) button.actionBtnAccept,
+:global(html[data-appearance] .themed-site) .reviewCard button.actionBtnAccept,
 .actionBtnAccept {
   border: 1px solid transparent;
   background: var(--site-success);
-  color: #fff;
+  color: var(--site-background);
 }
 
-:global(.themed-site) button.actionBtnAccept:hover:not(:disabled),
+:global(html[data-appearance] .themed-site) .reviewCard button.actionBtnAccept:hover:not(:disabled),
 .actionBtnAccept:hover:not(:disabled) {
   filter: brightness(0.94);
 }
 
-:global(.themed-site) button.actionBtnReject,
+:global(html[data-appearance] .themed-site) .reviewCard button.actionBtnReject,
 .actionBtnReject {
   border: 1px solid transparent;
   background: var(--site-danger, #b91c1c);
-  color: #fff;
+  color: var(--site-background);
 }
 
-:global(.themed-site) button.actionBtnReject:hover:not(:disabled),
+:global(html[data-appearance] .themed-site) .reviewCard button.actionBtnReject:hover:not(:disabled),
 .actionBtnReject:hover:not(:disabled) {
   filter: brightness(0.94);
 }

@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 
 import { useId } from "react";
 import { useAppTranslations } from "@/i18n/shared";
@@ -116,7 +117,7 @@ export function ApplicationQuestionEditor({
               <div className={styles.optionActions}>
                 <button
                   type="button"
-                  className={`secondary ${styles.iconBtn}`}
+                  className={`${controls.secondary} ${controls.icon}`}
                   disabled={!i}
                   aria-label={tr("Move option {number} up", { number: i + 1 })}
                   title={tr("Move option {number} up", { number: i + 1 })}
@@ -130,7 +131,7 @@ export function ApplicationQuestionEditor({
                 </button>
                 <button
                   type="button"
-                  className={`secondary ${styles.iconBtn}`}
+                  className={`${controls.secondary} ${controls.icon}`}
                   disabled={i === q.options.length - 1}
                   aria-label={tr("Move option {number} down", {
                     number: i + 1,
@@ -146,7 +147,7 @@ export function ApplicationQuestionEditor({
                 </button>
                 <button
                   type="button"
-                  className={`secondary ${styles.iconBtn} ${styles.iconBtnDanger}`}
+                  className={`${controls.danger} ${controls.icon}`}
                   disabled={q.options.length <= 2}
                   aria-label={tr("Remove option {number}", { number: i + 1 })}
                   title={tr("Remove option {number}", { number: i + 1 })}

@@ -1,4 +1,5 @@
 "use client";
+import compact from "./compact-controls.module.css";
 
 import { InfoNote } from "@/components/info-note";
 import {
@@ -79,6 +80,7 @@ function Operation({
     <ConfirmMutation
       loadingFeedback="button"
       refreshAfterRequest={!submitting}
+      destructive={needsExplanation || action === "unpublish"}
       className={className}
       disabled={disabled}
       canConfirm={!needsExplanation || Boolean(decisionNote.trim())}
@@ -2017,7 +2019,7 @@ function ResultActions({
                   {...operation}
                   label={tr("Reject proposed result")}
                   action="reject"
-                  className="secondary"
+                  className={styles.dangerBtn}
                   extra={{ revision: state.currentRevision }}
                 />
               )}
@@ -2858,7 +2860,7 @@ export function MatchReviewPanel({
                         )}
                     </div>
                   )}
-                  <div className={styles.importControls}>
+                  <div className={`${styles.importControls} ${compact.fields}`}>
                     <label className="field">
                       <span>{tr("osu! MP link or match ID")}</span>
                       <input
@@ -2878,7 +2880,7 @@ export function MatchReviewPanel({
                       requireConfirmation={false}
                       canConfirm={Boolean(match.trim())}
                       loadingFeedback="button"
-                      className={data.source ? "secondary" : "button"}
+                      className={data.source ? compact.secondary : compact.primary}
                       label={
                         data.source
                           ? tr("Refresh MP data")

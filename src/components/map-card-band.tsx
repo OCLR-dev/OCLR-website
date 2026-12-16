@@ -9,7 +9,7 @@ import {
 } from "@/lib/beatmap-artwork";
 import { beatmapActionLinks } from "@/lib/beatmap-links";
 import { useCopyFeedback } from "./use-copy-feedback";
-import { starColor } from "@/lib/beatmap-star-color";
+import { starColor, starInk } from "@/lib/beatmap-star-color";
 import { modColors, slotModInfo } from "@/lib/mod-colors";
 import {
   beatmapModeNames,
@@ -356,10 +356,7 @@ export function MapCardBand({
                           : starChange === "decreased"
                             ? "#145e46"
                             : starColor(stars),
-                      "--map-star-ink":
-                        starChange || (stars != null && stars >= 4)
-                          ? "#ffffff"
-                          : "#000000",
+                      "--map-star-ink": starChange ? "#ffffff" : starInk(stars),
                     } as CSSProperties
                   }
                 >

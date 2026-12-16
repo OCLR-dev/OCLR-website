@@ -201,7 +201,8 @@
 }
 
 /* Numbered repeater cards (Questions, Rules sections, Milestones) */
-.itemCard {
+:global(.themed-site) .itemCard {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 1px solid var(--site-border);
@@ -256,37 +257,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.32rem;
-}
-
-:global(.themed-site) .iconActionBtn {
-  display: inline-grid;
-  place-items: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  min-height: 1.85rem;
-  padding: 0;
-  border-radius: 0.48rem;
-  border: 1px solid var(--site-control-border, var(--site-border));
-  background: var(--site-surface);
-  color: var(--site-foreground);
-  font-size: 0.88rem;
-  font-weight: 700;
-  line-height: 1;
-  box-shadow: none;
-  transform: none;
-}
-
-:global(.themed-site) .iconActionBtn:hover:not(:disabled) {
-  background: var(--site-tint);
-  border-color: var(--site-accent);
-  color: var(--site-accent-strong, var(--site-accent));
-  transform: none;
-}
-
-:global(.themed-site) .iconActionBtnDanger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--site-danger, #b91c1c) 12%, var(--site-surface));
-  border-color: color-mix(in srgb, var(--site-danger, #b91c1c) 50%, var(--site-border));
-  color: var(--site-danger, #b91c1c);
 }
 
 .visuallyHiddenLegend {
@@ -391,6 +361,24 @@
 .discordControls {
   display: grid;
   gap: 1rem;
+}
+
+.channelToggle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+:global(.themed-site) .channelToggle input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--site-primary);
 }
 
 .localeField {
@@ -514,8 +502,8 @@ details[open] > .deliverySummary {
   padding: 0.36rem 1rem;
   border-radius: 0.62rem;
   border: 1px solid transparent;
-  background: var(--site-accent);
-  color: var(--site-accent-contrast, #fff);
+  background: var(--site-primary);
+  color: var(--site-on-primary);
   font-size: var(--text-small);
   font-weight: 700;
   line-height: 1.25;
@@ -524,7 +512,7 @@ details[open] > .deliverySummary {
 }
 
 :global(.themed-site) .createSubmit:hover:not(:disabled) {
-  background: var(--site-accent-strong, var(--site-accent));
+  background: var(--site-primary-hover);
   transform: none;
 }
 

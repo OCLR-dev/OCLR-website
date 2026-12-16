@@ -609,6 +609,7 @@
 }
 
 .importControls > label {
+  min-width: 0;
   flex: 1 1 15rem;
 }
 

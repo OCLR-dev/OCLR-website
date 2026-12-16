@@ -257,7 +257,7 @@ function StaffRoleFields({
               : tr("Review and confirm to apply.")}
         </p>
         <ConfirmMutation
-          className="primary staff-role-save"
+          className={`${controls.primary} staff-role-save`}
           loadingFeedback="button"
           label={existing ? tr("Save roles") : tr("Review role grant")}
           title={

@@ -1,4 +1,5 @@
 "use client";
+import controls from "./compact-controls.module.css";
 
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
@@ -54,7 +55,7 @@ function ChannelFields({
         </span>
       </div>
       <div className={styles.itemCardBody}>
-        <label className="field">
+        <label className={`field ${controls.fields}`}>
           <span>
             {proposal
               ? tr("Captain notification webhook")
@@ -79,7 +80,7 @@ function ChannelFields({
             : tr("Paste the webhook URL from the Discord channel settings.")}
         </small>
         <div className={styles.toggleBox}>
-          <label className="actions">
+          <label className={styles.channelToggle}>
             <input
               type="checkbox"
               checked={value.enabled}
@@ -96,7 +97,7 @@ function ChannelFields({
           </label>
         </div>
         {configured && (
-          <label className="actions">
+          <label className={styles.channelToggle}>
             <input
               type="checkbox"
               checked={value.remove}
@@ -114,7 +115,7 @@ function ChannelFields({
         <div className="actions">
           <button
             type="button"
-            className="secondary"
+            className={controls.secondary}
             disabled={!canTest || !configured}
             onClick={onTest}
           >
@@ -286,7 +287,7 @@ export function DiscordResultSettingsForm({
             )}
           </p>
         )}
-        <label className={`field ${styles.localeField}`}>
+        <label className={`field ${styles.localeField} ${controls.fields}`}>
           <span>{tr("Discord message language")}</span>
           <select
             value={locale}
@@ -327,7 +328,7 @@ export function DiscordResultSettingsForm({
           >
             {changed ? tr("Unsaved changes") : tr("Saved settings")}
           </p>
-          <button type="submit" disabled={!canSave}>
+          <button type="submit" className={controls.primary} disabled={!canSave}>
             {busy === "save" ? tr("Saving…") : tr("Save")}
           </button>
         </div>
@@ -352,7 +353,7 @@ export function DiscordResultSettingsForm({
           <p>{error}</p>
           {stale && (
             <button
-              className="secondary"
+              className={controls.secondary}
               type="button"
               onClick={() => window.location.reload()}
             >
