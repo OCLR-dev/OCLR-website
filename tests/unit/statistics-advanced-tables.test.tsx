@@ -308,6 +308,49 @@ describe("statistics advanced tables SSR", () => {
     expect(teamHtml).toContain("Alpha");
     expect(teamHtml).toContain("vs Beta");
     expect(teamHtml).toContain("+950,000");
+    // No EX games in sampleScores -> EX mode switcher stays hidden
+    expect(teamHtml).not.toContain('aria-label="Match mode"');
+
+    // When EX games exist, buildBeatmapTeamRows marks exMode and the toolbar shows the 3-state switcher + EX badge
+    const withExScores: EventScore[] = [
+      ...sampleScores,
+      {
+        osuId: 101,
+        teamId: "t-a",
+        player: "Alice",
+        team: "Alpha",
+        round: "Group Stage",
+        roundId: "r-gs",
+        slot: "HD1",
+        title: "NightTheater",
+        mapId: 1002,
+        score: 880_000,
+        accuracy: 0.99,
+        combo: 1200,
+        mods: "HD NF",
+        mp: 123456,
+        exMode: true,
+        game: "g-ex-1",
+        fixture: "f1",
+        fixtureLabel: "A-1",
+      },
+    ];
+    const exRows = buildBeatmapTeamRows(
+      withExScores,
+      buildBeatmapArtMap(samplePools),
+    );
+    expect(exRows.filter((r) => r.exMode)).toHaveLength(1);
+    const teamWithExHtml = wrap(
+      <StatisticsBeatmapTeamScores
+        eligibleScores={withExScores}
+        pools={samplePools}
+        edition="s11"
+      />,
+    );
+    expect(teamWithExHtml).toContain('aria-label="Match mode"');
+    expect(teamWithExHtml).toContain(">Regular<");
+    expect(teamWithExHtml).toContain(">EX<");
+    expect(teamWithExHtml).toContain('title="EX mode"');
 
     const matrixHtml = wrap(
       <StatisticsPlacementMatrix
