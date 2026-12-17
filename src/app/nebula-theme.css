@@ -101,6 +101,84 @@ html[data-appearance="nebula-bloom"] .themed-site .page-heading > :is(h1, p) {
   max-width: 65ch;
   overflow-wrap: anywhere;
 }
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin-bottom: 0;
+}
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  > h1 {
+  margin-bottom: 0;
+}
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  .mappool-view-toggle {
+  border-color: rgba(213, 180, 245, 0.32);
+  background: rgba(20, 12, 36, 0.56);
+  backdrop-filter: blur(8px);
+}
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  .mappool-view-toggle
+  button.secondary {
+  border-color: transparent;
+  background: transparent;
+  color: #e0d4ee;
+}
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  .mappool-view-toggle
+  button.secondary:is(:hover, :focus-visible) {
+  background: rgba(213, 180, 245, 0.16);
+  color: #ffffff;
+}
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  .mappool-view-toggle
+  button[aria-pressed="true"] {
+  border-color: rgba(237, 218, 255, 0.42);
+  background: #cfacf1;
+  color: #241536;
+}
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  [class*="kpiCard"] {
+  border-color: rgba(213, 180, 245, 0.3);
+  background: rgba(20, 12, 36, 0.56);
+  backdrop-filter: blur(8px);
+  box-shadow: none;
+}
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  [class*="kpiLabel"] {
+  color: #d2c1e6;
+}
+html[data-appearance="nebula-bloom"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  [class*="kpiValue"] {
+  color: #f9f3ff;
+}
 html[data-appearance="nebula-bloom"] .themed-site .page-heading > :last-child {
   margin-bottom: 0;
 }
@@ -129,7 +207,7 @@ html[data-appearance="nebula-bloom"] .themed-site :is(th, td) {
   border-color: var(--site-border);
   font-variant-numeric: tabular-nums;
 }
-html[data-appearance="nebula-bloom"] .themed-site th {
+html[data-appearance="nebula-bloom"] .themed-site thead th {
   background: var(--site-raised);
   color: var(--site-foreground);
 }

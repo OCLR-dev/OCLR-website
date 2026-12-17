@@ -5,8 +5,8 @@ html[data-appearance="azure-brush"] {
   --site-raised: #e3eef2;
   --site-tint: #e0eef7;
   --site-foreground: #102e46;
-  --site-muted: #526d7e;
-  --site-secondary-text: #3e5c70;
+  --site-muted: #455f70;
+  --site-secondary-text: #385568;
   --site-accent: #176ca4;
   --site-accent-strong: #124d79;
   --site-border: #c4d5de;
@@ -38,8 +38,6 @@ html[data-appearance="azure-brush"] .themed-site {
   --azure-brush-field: url("/themes/azure-brush/ink-brush.webp");
   --azure-reading-wash: #f7fbfdf5;
   --azure-mobile-wash: #f7fbfdad;
-  --archive-section-art: var(--azure-brush-field);
-  --archive-section-surface: var(--azure-heading);
   background: var(--site-background);
 }
 html[data-appearance="azure-brush"][data-theme="dark"] {
@@ -311,7 +309,7 @@ html[data-appearance="azure-brush"] .themed-site :is(th, td) {
   border-color: var(--site-border);
   font-variant-numeric: tabular-nums;
 }
-html[data-appearance="azure-brush"] .themed-site th {
+html[data-appearance="azure-brush"] .themed-site thead th {
   background: var(--site-raised);
   color: var(--site-foreground);
 }
@@ -323,7 +321,6 @@ html[data-appearance="azure-brush"]
     .match-slot > strong,
     .archive-score-team > strong
   ) {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -424,7 +421,7 @@ html[data-appearance="azure-brush"]
 }
 
 html[data-appearance="azure-brush"] {
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23526d7e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23455f70' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }
 html[data-appearance="azure-brush"][data-theme="dark"] {
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23acc3d3' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
