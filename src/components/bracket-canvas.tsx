@@ -14,7 +14,7 @@ import {
 } from "@/lib/double-bracket-adapter";
 import { TeamAvatar } from "./team-avatar";
 import { BracketColumns } from "./bracket-columns";
-import { displayStatusLabel } from "@/lib/match-status-label";
+import { displayStatusLabel, hasBothBracketTeams } from "@/lib/match-status-label";
 
 // The canvas background and connectors follow the active MainSheet tokens in
 // globals.css, which matches these exact stroke values; keep them in sync.
@@ -104,9 +104,7 @@ export function BracketCanvas({
     onMouseLeave,
   }: MatchComponentProps) {
     const match = value as LibraryMatch;
-    const hasBothTeams = match.original.slots.every(
-      (slot) => slot.kind === "team",
-    );
+    const hasBothTeams = hasBothBracketTeams(match.original);
     const statusTone =
       match.original.status === "completed"
         ? "completed"

@@ -1,3 +1,10 @@
+import type { ResolvedMatch } from "./bracket-model";
+
+export function hasBothBracketTeams(match: ResolvedMatch) {
+  // Resolved winner/loser slots retain their origin for bracket connectors.
+  return match.slots.every((slot) => slot.kind === "team" || !!slot.teamId);
+}
+
 const ABBREVIATIONS: Record<string, string> = {
   pending: "PDG",
   scheduled: "SCH",

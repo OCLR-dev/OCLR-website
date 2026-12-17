@@ -14,7 +14,7 @@ import {
 import { bracketRouting } from "@/lib/bracket-routing";
 import type { PlayoffPlacement } from "@/lib/playoff-placements";
 import { doubleBracketMatches } from "@/lib/double-bracket-adapter";
-import { displayStatusLabel } from "@/lib/match-status-label";
+import { displayStatusLabel, hasBothBracketTeams } from "@/lib/match-status-label";
 
 type Round = BracketDisplay["groups"][number]["rounds"][number];
 type DisplayMatch = Round["matches"][number];
@@ -738,9 +738,7 @@ export function BracketColumns({
                 ? match.groupLabel.trim()
                 : null;
             const visibleNote = resolveVisibleNote(match);
-            const hasBothTeams = match.slots.every(
-              (slot) => slot.kind === "team",
-            );
+            const hasBothTeams = hasBothBracketTeams(match);
             const statusTone =
               match.statusTone ??
               (match.status === "completed"

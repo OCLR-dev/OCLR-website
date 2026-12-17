@@ -238,9 +238,9 @@ test.describe("private referee review and Admin publication", () => {
         .getByRole("button", { name: "Approve & publish result", exact: true })
         .click();
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
-      const publishedRevision = page.getByText("Published · Rev #1", {
-        exact: true,
-      });
+      const publishedRevision = page
+        .getByRole("region", { name: seed.context.fixture.label })
+        .getByText("Published · Rev #1", { exact: true });
       await expect(publishedRevision).toBeVisible();
       await page.reload();
       await expect(publishedRevision).toBeVisible();

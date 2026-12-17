@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { bracketFixture } from "../fixtures/bracket";
 import { bracketsSchema, resolveBracket } from "../../src/lib/bracket-model";
+import { hasBothBracketTeams } from "../../src/lib/match-status-label";
 const a = "11111111-1111-4111-8111-111111111111";
 const b = "22222222-2222-4222-8222-222222222222";
 const teams = [
@@ -10,10 +11,10 @@ const teams = [
 it("resolves supplied winners and losers without inventing scores", () => {
   const data = bracketsSchema.parse([bracketFixture("test-cup", a, b)])[0];
   const resolved = resolveBracket(data, teams);
-  expect(
-    resolved.groups[0].rounds[1].matches[0].slots.map((s) => s.teamId),
-  ).toEqual([a, b]);
-  expect(resolved.groups[0].rounds[1].matches[0].scores).toEqual([null, null]);
+  const next = resolved.groups[0].rounds[1].matches[0];
+  expect(next.slots.map((s) => s.teamId)).toEqual([a, b]);
+  expect(next.scores).toEqual([null, null]);
+  expect(hasBothBracketTeams(next)).toBe(true);
 });
 it("rejects cycles, unknown sources and duplicate match IDs", () => {
   for (const issue of ["cycle", "unknown", "duplicate"]) {
@@ -44,5 +45,7 @@ it("represents byes and unresolved future matches explicitly", () => {
   first.scores = [null, null];
   const resolved = resolveBracket(data, teams);
   expect(resolved.groups[0].rounds[0].matches[0].slots[1].label).toBe("Bye");
-  expect(resolved.groups[0].rounds[1].matches[0].slots[1].teamId).toBeNull();
+  const next = resolved.groups[0].rounds[1].matches[0];
+  expect(next.slots[1].teamId).toBeNull();
+  expect(hasBothBracketTeams(next)).toBe(false);
 });
