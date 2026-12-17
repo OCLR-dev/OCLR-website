@@ -6,6 +6,7 @@ import { archivePoolMetadata } from "../../src/lib/archive-map-metadata";
 import {
   archiveCompetitionArtwork,
   archivePoolListArtwork,
+  archiveStatisticsStageArtwork,
 } from "../../src/lib/archive-pool-artwork";
 import { historicalArchiveSchema } from "../../src/lib/historical-archive";
 import { parseMappoolName } from "../../src/lib/mappool-label";
@@ -58,6 +59,25 @@ describe("historical schedule artwork", () => {
       }
       expect(new Set(artwork.group)).toEqual(expected.group);
       expect(new Set(artwork.knockout)).toEqual(expected.knockout);
+
+      const statisticsArtwork = archiveStatisticsStageArtwork(
+        archive,
+        archiveBracket(archive, (id) => id),
+        metadata.map(({ pool }) => pool),
+        setIds,
+      );
+      expect(statisticsArtwork.group).toEqual(artwork.group);
+      expect(statisticsArtwork.knockout).toEqual(artwork.knockout);
+      const recordedStages = new Set(
+        archive.matches
+          .filter((match) => match.stage)
+          .map((match) => match.stage),
+      );
+      expect(
+        [...recordedStages].some(
+          (stage) => (statisticsArtwork[stage]?.length ?? 0) > 0,
+        ),
+      ).toBe(true);
     });
   }
 });

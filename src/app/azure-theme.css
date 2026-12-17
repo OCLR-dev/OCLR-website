@@ -122,8 +122,12 @@ html[data-appearance="azure-brush"] .themed-site .page-heading h1 {
   letter-spacing: -0.035em;
   line-height: 1.15;
 }
-html[data-appearance="azure-brush"] .themed-site .page-heading > :is(h1, p) {
+html[data-appearance="azure-brush"]
+  .themed-site
+  .page-heading
+  > :is(h1, p, .page-heading-title) {
   position: relative;
+  z-index: 1;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -354,7 +358,9 @@ html[data-appearance="azure-brush"]
   }
 }
 @media (max-width: 760px) {
-  html[data-appearance="azure-brush"] .themed-site .page-heading {
+  html[data-appearance="azure-brush"]
+    .themed-site
+    .page-heading:not(.archive-section-heading) {
     padding: 24px;
     background-image:
       linear-gradient(

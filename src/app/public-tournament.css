@@ -360,6 +360,57 @@ html:is(
   )
   .themed-site
   .public-tournament
+  .page-heading.archive-section-heading
+  > * {
+  position: relative;
+  z-index: 1;
+}
+html:is(
+    [data-appearance="chromatic-origins"],
+    [data-appearance="verdant-prelude"],
+    [data-appearance="frost-waltz"],
+    [data-appearance="azure-brush"],
+    [data-appearance="prism-overture"],
+    [data-appearance="orbital-pulse"],
+    [data-appearance="graphite-arena"]
+  )
+  .themed-site
+  .public-tournament
+  .page-heading.archive-section-heading
+  .page-heading-title {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin-bottom: 0;
+}
+html:is(
+    [data-appearance="chromatic-origins"],
+    [data-appearance="verdant-prelude"],
+    [data-appearance="frost-waltz"],
+    [data-appearance="azure-brush"],
+    [data-appearance="prism-overture"],
+    [data-appearance="orbital-pulse"],
+    [data-appearance="graphite-arena"]
+  )
+  .themed-site
+  .public-tournament
+  .page-heading.archive-section-heading
+  .page-heading-title
+  > :not(h1) {
+  margin-inline-start: 0;
+  justify-content: flex-start;
+}
+html:is(
+    [data-appearance="chromatic-origins"],
+    [data-appearance="verdant-prelude"],
+    [data-appearance="frost-waltz"],
+    [data-appearance="azure-brush"],
+    [data-appearance="prism-overture"],
+    [data-appearance="orbital-pulse"],
+    [data-appearance="graphite-arena"]
+  )
+  .themed-site
+  .public-tournament
   .page-heading.archive-section-heading::before {
   content: "";
   display: var(--archive-section-art-display, block);
@@ -386,12 +437,12 @@ html:is(
     .public-tournament
     .page-heading.archive-section-heading {
     --archive-section-art-inset: 1.25rem 2rem 1.25rem auto;
-    --archive-section-art-width: min(44%, 28rem);
+    --archive-section-art-width: clamp(14rem, 32%, 22rem);
     --archive-section-art-height: auto;
     --archive-section-art-position: right center;
-    min-block-size: 11rem;
+    min-block-size: 10.5rem;
     padding: 1.5rem 2rem;
-    padding-inline-end: calc(var(--archive-section-art-width) + 3rem);
+    padding-inline-end: calc(var(--archive-section-art-width) + 2.5rem);
   }
 }
 @media (forced-colors: active) {

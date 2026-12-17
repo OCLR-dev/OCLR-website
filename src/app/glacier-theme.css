@@ -223,8 +223,30 @@ html[data-appearance="glacier-blue"] .themed-site .page-heading::before {
   mask-image: linear-gradient(180deg, #000 0 80%, transparent 100%);
   pointer-events: none;
 }
-html[data-appearance="glacier-blue"] .themed-site .page-heading > :is(h1, p) {
+html[data-appearance="glacier-blue"]
+  .themed-site
+  .page-heading
+  > :is(h1, p, .page-heading-title) {
+  position: relative;
+  z-index: 1;
   max-width: calc(100% - 352px);
+}
+html[data-appearance="glacier-blue"]
+  .themed-site
+  .page-heading
+  .page-heading-title {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin-bottom: 0;
+}
+html[data-appearance="glacier-blue"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  > :not(h1) {
+  margin-inline-start: 0;
+  justify-content: flex-start;
 }
 html[data-appearance="glacier-blue"] .themed-site .page-heading h1 {
   letter-spacing: -0.035em;
@@ -416,7 +438,10 @@ html[data-appearance="glacier-blue"]
     width: 176px;
     height: 112px;
   }
-  html[data-appearance="glacier-blue"] .themed-site .page-heading > :is(h1, p) {
+  html[data-appearance="glacier-blue"]
+    .themed-site
+    .page-heading
+    > :is(h1, p, .page-heading-title) {
     max-width: none;
   }
   html[data-appearance="glacier-blue"] .themed-site .page-heading::after {
@@ -455,7 +480,7 @@ html[data-appearance="glacier-blue"]
     .themed-site
     .public-tournament
     .page-heading
-    > :is(h1, p) {
+    > :is(h1, p, .page-heading-title) {
     max-width: calc(100% - var(--glacier-portrait-width) - 32px);
     overflow-wrap: anywhere;
   }
