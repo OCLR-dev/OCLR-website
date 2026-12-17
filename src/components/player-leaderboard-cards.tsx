@@ -3,6 +3,7 @@
 import { useMemo, type CSSProperties } from "react";
 import Link from "next/link";
 import { useAppTranslations } from "@/i18n/shared";
+import type { AppTranslator } from "@/i18n/translate";
 import { useCopyFeedback } from "./use-copy-feedback";
 import { playerClassLabels } from "@/lib/player-class-labels";
 import { formatStat } from "@/lib/stat-format";
@@ -28,7 +29,9 @@ import {
 import { TROPHY_STOPS } from "@/lib/rank-colors";
 import {
   PlayerRankCard,
+  statBandColor,
   TeamRoster,
+  type StatKey,
   type TeamRankCardData,
   type PlayerCareerRankCardData,
   type PlayerRankCardData,
@@ -86,12 +89,46 @@ export type LeaderboardColumn = {
   classBadge?: boolean;
 };
 
+type ColumnGroup = {
+  label: string;
+  keys: readonly SortKey[];
+};
+
+const HEATMAP_KEYS: ReadonlySet<SortKey> = new Set<StatKey>([
+  "rws",
+  "wins",
+  "losses",
+  "appearances",
+  "winRate",
+  "participation",
+  "nm",
+  "mod",
+  "hd",
+  "hr",
+  "dt",
+  "championships",
+  "runnerUps",
+  "thirdPlaces",
+  "seasons",
+  "firstPlaces",
+  "secondPlaces",
+  "thirdPlaceMaps",
+  "mapsWon",
+  "mapsLost",
+  "mapWinRate",
+  "averageAccuracy",
+  "averageCombo",
+  "longestWinStreak",
+]);
+
 function columnTrophy(column: LeaderboardColumn) {
   return column.trophy && <PlacementTrophy tier={column.trophy} />;
 }
 
 type AnyRankCardData =
-  PlayerRankCardData | PlayerCareerRankCardData | TeamRankCardData;
+  | PlayerRankCardData
+  | PlayerCareerRankCardData
+  | TeamRankCardData;
 
 function rowKey(player: AnyRankCardData) {
   return "team" in player
@@ -101,6 +138,10 @@ function rowKey(player: AnyRankCardData) {
 
 function rowName(player: AnyRankCardData) {
   return "team" in player ? player.team.name : player.username;
+}
+
+function podiumRank(rank: number) {
+  return rank === 1 ? "1" : rank === 2 ? "2" : rank === 3 ? "3" : undefined;
 }
 
 function UidCopyButton({ osuId }: { osuId: number }) {
@@ -329,6 +370,102 @@ function isZeroValue(player: AnyRankCardData, key: SortKey) {
   return text === "0" || text === "0%";
 }
 
+/** Low-saturation rank-band tint for Option C compact heatmap cells. */
+function cellHeatColor(player: AnyRankCardData, key: SortKey): string | null {
+  if (!HEATMAP_KEYS.has(key)) return null;
+  if (isZeroValue(player, key)) return null;
+  const value = numericValue(player, key);
+  if (value === null || !Number.isFinite(value)) return null;
+  const positions: Partial<Record<StatKey, number | null>> =
+    "career" in player ? player.careerPositions : player.statPositions;
+  const position = positions[key as StatKey] ?? null;
+  if (position === null || !Number.isFinite(position)) return null;
+  return statBandColor(key as StatKey, value, position);
+}
+
+/** Partition the non-identity table columns into semantic super-header groups. */
+function resolveColumnGroups(
+  tableColumns: readonly LeaderboardColumn[],
+  isTeam: boolean,
+  isCareer: boolean,
+  tr: AppTranslator,
+): { groups: { label: string; span: number }[]; starts: Set<SortKey> } | null {
+  if (tableColumns.length < 2 || tableColumns[0].key !== "player") return null;
+  const rest = tableColumns.slice(1).map((col) => col.key);
+  const templates: ColumnGroup[] = isTeam
+    ? [
+        { label: tr("Overview"), keys: ["mra", "placement"] },
+        {
+          label: tr("Match record"),
+          keys: ["wins", "losses", "appearances", "winRate"],
+        },
+        {
+          label: tr("Maps & averages"),
+          keys: [
+            "mapsWon",
+            "mapsLost",
+            "mapWinRate",
+            "averageAccuracy",
+            "averageCombo",
+          ],
+        },
+      ]
+    : isCareer
+      ? [
+          { label: tr("type"), keys: ["type"] },
+          {
+            label: tr("Tournament honors"),
+            keys: ["championships", "runnerUps", "thirdPlaces", "seasons"],
+          },
+          {
+            label: tr("Map places"),
+            keys: ["firstPlaces", "secondPlaces", "thirdPlaceMaps"],
+          },
+          {
+            label: tr("Map totals"),
+            keys: [
+              "mapsWon",
+              "mapsLost",
+              "mapWinRate",
+              "averageAccuracy",
+              "longestWinStreak",
+            ],
+          },
+        ]
+      : [
+          { label: tr("Core rating"), keys: ["type", "mra", "rws"] },
+          {
+            label: tr("Match record"),
+            keys: ["wins", "losses", "appearances", "winRate", "participation"],
+          },
+          {
+            label: tr("Mod force"),
+            keys: ["nm", "mod", "hd", "hr", "dt"],
+          },
+        ];
+
+  const groups: { label: string; span: number }[] = [];
+  const starts = new Set<SortKey>();
+  let cursor = 0;
+  for (const template of templates) {
+    let span = 0;
+    const firstIndex = cursor;
+    while (
+      cursor < rest.length &&
+      template.keys.includes(rest[cursor])
+    ) {
+      span += 1;
+      cursor += 1;
+    }
+    if (span > 0) {
+      starts.add(rest[firstIndex]);
+      groups.push({ label: template.label, span });
+    }
+  }
+  if (cursor !== rest.length || groups.length < 2) return null;
+  return { groups, starts };
+}
+
 /** Class gradient stops used by the compact MRA cell. */
 function mraClassVars(
   category: BaseClass | null,
@@ -398,6 +535,7 @@ export function PlayerLeaderboardCards({
   const tableColumns = columns.filter((column) => !column.tableHidden);
   const inlinePpKey = columns.find((column) => column.inlineWithPlayer)?.key;
   const teamBoard = players.length > 0 && "team" in players[0];
+  const careerBoard = players.length > 0 && "career" in players[0];
   const typeIndex = teamBoard
     ? 1
     : tableColumns.findIndex((column) => column.key === "type");
@@ -405,6 +543,13 @@ export function PlayerLeaderboardCards({
     centerStatsFromType && typeIndex >= 0
       ? (index: number) => (index >= typeIndex ? "center" : undefined)
       : () => undefined;
+
+  const grouped = resolveColumnGroups(
+    tableColumns,
+    teamBoard,
+    careerBoard,
+    tr,
+  );
 
   const sorted = useMemo(() => {
     const ranked: Ranked[] = players.map((player) => ({
@@ -435,7 +580,11 @@ export function PlayerLeaderboardCards({
       {display.view === "cards" ? (
         <div className={styles.list}>
           {shown.map(({ player }) => (
-            <PlayerRankCard key={rowKey(player)} player={player} />
+            <PlayerRankCard
+              key={rowKey(player)}
+              player={player}
+              activeSortKey={activeSort.key}
+            />
           ))}
         </div>
       ) : (
@@ -454,6 +603,30 @@ export function PlayerLeaderboardCards({
               ))}
             </colgroup>
             <thead>
+              {grouped && (
+                <tr className={styles.groupRow}>
+                  <th
+                    scope="col"
+                    className={styles.rankCell}
+                    aria-hidden="true"
+                  />
+                  <th
+                    scope="col"
+                    className={styles.playerCell}
+                    aria-hidden="true"
+                  />
+                  {grouped.groups.map((group) => (
+                    <th
+                      key={group.label}
+                      scope="colgroup"
+                      colSpan={group.span}
+                      className={styles.groupHeading}
+                    >
+                      {group.label}
+                    </th>
+                  ))}
+                </tr>
+              )}
               <tr>
                 <th scope="col" className={styles.rankCell}>
                   #
@@ -466,6 +639,7 @@ export function PlayerLeaderboardCards({
                     toggleSort={toggleSort}
                     align={statsAlign(index)}
                     nameColumn={column.key === "player"}
+                    groupStart={grouped?.starts.has(column.key)}
                     icon={columnTrophy(column)}
                     showInactiveArrow
                   />
@@ -475,7 +649,14 @@ export function PlayerLeaderboardCards({
             <tbody>
               {shown.map(({ player }) => (
                 <tr key={rowKey(player)}>
-                  <td className={styles.rankCell}>{player.rank}</td>
+                  <td className={styles.rankCell}>
+                    <span
+                      className={styles.rankBadge}
+                      data-podium={podiumRank(player.rank)}
+                    >
+                      {player.rank}
+                    </span>
+                  </td>
                   {tableColumns.map((column, index) => {
                     if ("team" in player && column.key === "player") {
                       const { team } = player;
@@ -525,6 +706,24 @@ export function PlayerLeaderboardCards({
                       column.key === "player" && inlinePpKey
                         ? compactValue(player, inlinePpKey)
                         : null;
+                    const heat =
+                      column.key !== "mra" &&
+                      column.key !== "type" &&
+                      column.key !== "placement" &&
+                      !trophy
+                        ? cellHeatColor(player, column.key)
+                        : null;
+                    const cellStyle: CSSProperties | undefined =
+                      column.key === "mra"
+                        ? mraClassVars(mraCategory)
+                        : trophy
+                          ? ({
+                              "--trophy-ink": TROPHY_STOPS[trophy].max,
+                            } as CSSProperties)
+                          : heat
+                            ? ({ "--heat-color": heat } as CSSProperties)
+                            : undefined;
+
                     return column.key === "player" && !("team" in player) ? (
                       <th
                         scope="row"
@@ -564,11 +763,15 @@ export function PlayerLeaderboardCards({
                         }
                         data-column={column.key}
                         data-align={statsAlign(index)}
+                        data-group-start={
+                          grouped?.starts.has(column.key) ? "true" : undefined
+                        }
                         data-active={activeSort.key === column.key || undefined}
                         data-category={
                           column.key === "mra" ? mraCategory : undefined
                         }
                         data-zero={zero ? "true" : undefined}
+                        data-heat={heat ? "true" : undefined}
                         data-trophy={trophy}
                         data-special-value={
                           column.key === "mra" || trophy ? "true" : undefined
@@ -576,15 +779,7 @@ export function PlayerLeaderboardCards({
                         className={
                           column.key === "mra" ? styles.mraCell : undefined
                         }
-                        style={
-                          column.key === "mra"
-                            ? mraClassVars(mraCategory)
-                            : trophy
-                              ? ({
-                                  "--trophy-ink": TROPHY_STOPS[trophy].max,
-                                } as CSSProperties)
-                              : undefined
-                        }
+                        style={cellStyle}
                       >
                         {column.key === "uid" && "osuId" in player ? (
                           <UidCopyButton osuId={player.osuId} />

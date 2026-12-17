@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import type { AppTranslator } from "@/i18n/translate";
 import {
   LeaderboardSortHeader,
   LeaderboardSortToolbar,
@@ -14,10 +15,13 @@ import {
 import {
   BeatmapRankCard,
   beatmapRankPoolLabel,
+  beatmapStatBandColor,
   type BeatmapRankCardData,
+  type BeatmapStatKey,
 } from "./beatmap-rank-card";
 import { BeatmapCover } from "./beatmap-cover";
-import { starColor } from "@/lib/beatmap-star-color";
+import { starColor, starInk } from "@/lib/beatmap-star-color";
+import { slotModInfo } from "@/lib/mod-colors";
 import { useCopyFeedback } from "./use-copy-feedback";
 import { formatStat } from "@/lib/stat-format";
 import styles from "./player-leaderboard-cards.module.css";
@@ -47,6 +51,18 @@ export type BeatmapLeaderboardColumn = {
 };
 
 const DEFAULT_SORT: Sort = { key: "picks", dir: "desc" };
+
+const HEATMAP_KEYS: ReadonlySet<SortKey> = new Set<BeatmapStatKey>([
+  "picks",
+  "bans",
+  "plays",
+  "averageAccuracy",
+  "averageCombo",
+]);
+
+function podiumRank(rank: number) {
+  return rank === 1 ? "1" : rank === 2 ? "2" : rank === 3 ? "3" : undefined;
+}
 
 function numericValue(map: BeatmapRankCardData, key: SortKey) {
   switch (key) {
@@ -126,13 +142,6 @@ function compactArtist(artist: string) {
     : artist;
 }
 
-/** Fitted-difficulty text stays black below four stars and white above. */
-function fittedInk(stars: number | null) {
-  return stars !== null && Number.isFinite(stars) && stars >= 4
-    ? "#ffffff"
-    : "#000000";
-}
-
 /** Match the muted ink used for zero values in the other leaderboards. */
 function isZeroValue(map: BeatmapRankCardData, key: SortKey) {
   const text = compactValue(map, key);
@@ -150,6 +159,46 @@ function compactValue(map: BeatmapRankCardData, key: SortKey) {
   if (key === "averageAccuracy") return formatStat(value * 100, 2, "%").text;
   return formatStat(value, key === "stars" || key === "fittedStars" ? 2 : 0)
     .text;
+}
+
+function cellHeatColor(map: BeatmapRankCardData, key: SortKey): string | null {
+  if (!HEATMAP_KEYS.has(key)) return null;
+  if (isZeroValue(map, key)) return null;
+  const value = numericValue(map, key);
+  if (value === null || !Number.isFinite(value)) return null;
+  const pos = map.statPositions[key as BeatmapStatKey] ?? null;
+  if (pos === null || !Number.isFinite(pos)) return null;
+  return beatmapStatBandColor(key as BeatmapStatKey, value, pos);
+}
+
+function resolveBeatmapGroups(
+  tableColumns: readonly BeatmapLeaderboardColumn[],
+  tr: AppTranslator,
+): { groups: { label: string; span: number }[]; starts: Set<SortKey> } | null {
+  if (tableColumns.length < 2 || tableColumns[0].key !== "title") return null;
+  const rest = tableColumns.slice(1).map((col) => col.key);
+  const templates: { label: string; keys: readonly SortKey[] }[] = [
+    { label: tr("Difficulty"), keys: ["fittedStars", "stars", "fittedOffset"] },
+    { label: tr("Draft & plays"), keys: ["picks", "bans", "plays"] },
+    { label: tr("Averages"), keys: ["averageAccuracy", "averageCombo"] },
+  ];
+  const groups: { label: string; span: number }[] = [];
+  const starts = new Set<SortKey>();
+  let cursor = 0;
+  for (const template of templates) {
+    let span = 0;
+    const firstIndex = cursor;
+    while (cursor < rest.length && template.keys.includes(rest[cursor])) {
+      span += 1;
+      cursor += 1;
+    }
+    if (span > 0) {
+      starts.add(rest[firstIndex]);
+      groups.push({ label: template.label, span });
+    }
+  }
+  if (cursor !== rest.length || groups.length < 2) return null;
+  return { groups, starts };
 }
 
 export function BeatmapLeaderboardCards({
@@ -188,6 +237,7 @@ export function BeatmapLeaderboardCards({
   ];
 
   const tableColumns = columns;
+  const grouped = resolveBeatmapGroups(tableColumns, tr);
 
   const sorted = useMemo(() => {
     const ranked: Ranked[] = maps.map((map) => ({ map, rank: map.rank }));
@@ -215,7 +265,11 @@ export function BeatmapLeaderboardCards({
       {display.view === "cards" ? (
         <div className={styles.list}>
           {shown.map(({ map }) => (
-            <BeatmapRankCard key={map.beatmapId} map={map} />
+            <BeatmapRankCard
+              key={map.beatmapId}
+              map={map}
+              activeSortKey={activeSort.key}
+            />
           ))}
         </div>
       ) : (
@@ -231,6 +285,31 @@ export function BeatmapLeaderboardCards({
               ))}
             </colgroup>
             <thead>
+              {grouped && (
+                <tr className={styles.groupRow}>
+                  <th
+                    scope="col"
+                    className={styles.rankCell}
+                    aria-hidden="true"
+                  />
+                  <th
+                    scope="col"
+                    className={styles.playerCell}
+                    data-column="title"
+                    aria-hidden="true"
+                  />
+                  {grouped.groups.map((group) => (
+                    <th
+                      key={group.label}
+                      scope="colgroup"
+                      colSpan={group.span}
+                      className={styles.groupHeading}
+                    >
+                      {group.label}
+                    </th>
+                  ))}
+                </tr>
+              )}
               <tr>
                 <th scope="col" className={styles.rankCell} data-align="center">
                   #
@@ -243,100 +322,167 @@ export function BeatmapLeaderboardCards({
                     toggleSort={toggleSort}
                     align={column.key === "title" ? undefined : "center"}
                     nameColumn={column.key === "title"}
+                    groupStart={grouped?.starts.has(column.key)}
+                    showInactiveArrow
                   />
                 ))}
               </tr>
             </thead>
             <tbody>
-              {shown.map(({ map, rank }) => (
-                <tr key={map.beatmapId}>
-                  <td className={styles.rankCell} data-align="center">
-                    {rank}
-                  </td>
-                  {tableColumns.map((column) => {
-                    if (column.key === "title") {
-                      const poolLabel = beatmapRankPoolLabel(map, tr);
-                      const fullTitle = `${map.artist ? `${map.artist} - ` : ""}${map.title}${map.difficulty ? ` [${map.difficulty}]` : ""}`;
-                      return (
-                        <th
-                          key={column.key}
-                          scope="row"
-                          className={styles.playerCell}
-                          data-column={column.key}
-                        >
-                          <div className={compactStyles.identity}>
-                            <BeatmapCover
-                              setId={map.beatmapSetId}
-                              compact
-                              variant="thumbnail"
-                              preview
-                            />
-                            <div className={compactStyles.mapText}>
-                              <a
-                                href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                title={fullTitle}
-                              >
-                                {map.artist && (
-                                  <span className={compactStyles.artist}>
-                                    {compactArtist(map.artist)} -{" "}
-                                  </span>
-                                )}
-                                <strong className={compactStyles.title}>
-                                  {map.title}
-                                </strong>
-                                {map.difficulty && (
-                                  <span className={compactStyles.diff}>
-                                    {" "}
-                                    [{map.difficulty}]
-                                  </span>
-                                )}
-                              </a>
-                              <span title={`${map.beatmapId} · ${poolLabel}`}>
-                                <BeatmapIdCopyButton
-                                  beatmapId={map.beatmapId}
-                                />
-                                {" · "}
-                                {poolLabel}
-                              </span>
-                            </div>
-                          </div>
-                        </th>
-                      );
-                    }
-                    return (
-                      <td
-                        key={column.key}
-                        data-column={column.key}
-                        data-align="center"
-                        data-active={activeSort.key === column.key || undefined}
-                        data-zero={
-                          isZeroValue(map, column.key) ? "true" : undefined
-                        }
-                        data-special-value={
-                          column.key === "fittedStars" ? "true" : undefined
-                        }
-                        className={
-                          column.key === "fittedStars"
-                            ? compactStyles.fittedCell
-                            : undefined
-                        }
-                        style={
-                          column.key === "fittedStars"
-                            ? {
-                                backgroundColor: starColor(map.fittedStars),
-                                color: fittedInk(map.fittedStars),
-                              }
-                            : undefined
-                        }
+              {shown.map(({ map, rank }) => {
+                const mod = slotModInfo(map.slot);
+                return (
+                  <tr key={map.beatmapId}>
+                    <td className={styles.rankCell} data-align="center">
+                      <span
+                        className={styles.rankBadge}
+                        data-podium={podiumRank(rank)}
                       >
-                        {compactValue(map, column.key)}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+                        {rank}
+                      </span>
+                    </td>
+                    {tableColumns.map((column) => {
+                      if (column.key === "title") {
+                        const poolLabel = beatmapRankPoolLabel(map, tr);
+                        const fullTitle = `${map.artist ? `${map.artist} - ` : ""}${map.title}${map.difficulty ? ` [${map.difficulty}]` : ""}`;
+                        return (
+                          <th
+                            key={column.key}
+                            scope="row"
+                            className={styles.playerCell}
+                            data-column={column.key}
+                          >
+                            <div className={compactStyles.identity}>
+                              <BeatmapCover
+                                setId={map.beatmapSetId}
+                                compact
+                                variant="thumbnail"
+                                preview
+                              />
+                              <div className={compactStyles.mapText}>
+                                <a
+                                  href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title={fullTitle}
+                                >
+                                  {map.artist && (
+                                    <span className={compactStyles.artist}>
+                                      {compactArtist(map.artist)} -{" "}
+                                    </span>
+                                  )}
+                                  <strong className={compactStyles.title}>
+                                    {map.title}
+                                  </strong>
+                                  {map.difficulty && (
+                                    <span className={compactStyles.diff}>
+                                      {" "}
+                                      [{map.difficulty}]
+                                    </span>
+                                  )}
+                                </a>
+                                <span
+                                  className={compactStyles.metaLine}
+                                  title={`${map.beatmapId} · ${poolLabel}`}
+                                >
+                                  <span
+                                    className={compactStyles.modDot}
+                                    style={{ backgroundColor: mod.bg }}
+                                    aria-hidden="true"
+                                  />
+                                  <BeatmapIdCopyButton
+                                    beatmapId={map.beatmapId}
+                                  />
+                                  {" · "}
+                                  {poolLabel}
+                                </span>
+                              </div>
+                            </div>
+                          </th>
+                        );
+                      }
+
+                      const zero = isZeroValue(map, column.key);
+                      const heat = cellHeatColor(map, column.key);
+                      const valueText = compactValue(map, column.key);
+                      const isFitted =
+                        column.key === "fittedStars" &&
+                        map.fittedStars !== null &&
+                        Number.isFinite(map.fittedStars);
+                      const isStars =
+                        column.key === "stars" &&
+                        map.stars !== null &&
+                        Number.isFinite(map.stars);
+                      const isOffset =
+                        column.key === "fittedOffset" &&
+                        map.fittedOffset !== null &&
+                        Number.isFinite(map.fittedOffset);
+
+                      const tdStyle: CSSProperties | undefined = isFitted
+                        ? {
+                            backgroundColor: starColor(map.fittedStars),
+                            color: starInk(map.fittedStars),
+                          }
+                        : heat
+                          ? ({ "--heat-color": heat } as CSSProperties)
+                          : undefined;
+
+                      const offsetSign = isOffset
+                        ? Math.abs(map.fittedOffset!) < 0.005
+                          ? "zero"
+                          : map.fittedOffset! > 0
+                            ? "pos"
+                            : "neg"
+                        : undefined;
+
+                      return (
+                        <td
+                          key={column.key}
+                          data-column={column.key}
+                          data-align="center"
+                          data-group-start={
+                            grouped?.starts.has(column.key) ? "true" : undefined
+                          }
+                          data-active={
+                            activeSort.key === column.key || undefined
+                          }
+                          data-zero={zero ? "true" : undefined}
+                          data-heat={heat ? "true" : undefined}
+                          data-special-value={
+                            isFitted || isOffset ? "true" : undefined
+                          }
+                          className={
+                            isFitted ? compactStyles.fittedCell : undefined
+                          }
+                          style={tdStyle}
+                        >
+                          {isStars ? (
+                            <span
+                              className={compactStyles.starPill}
+                              style={
+                                {
+                                  "--star-color": starColor(map.stars),
+                                } as CSSProperties
+                              }
+                            >
+                              {valueText}
+                            </span>
+                          ) : isOffset ? (
+                            <span
+                              className={compactStyles.offsetPill}
+                              data-sign={offsetSign}
+                            >
+                              {valueText}
+                            </span>
+                          ) : (
+                            valueText
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

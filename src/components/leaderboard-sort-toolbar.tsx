@@ -63,27 +63,16 @@ export function LeaderboardSortToolbar<T extends Column>({
                 aria-describedby={active ? sortDescriptionId : undefined}
                 onClick={() => toggleSort(column.key)}
               >
-                <span
-                  className={styles.arrow}
-                  data-active={
-                    (active && activeSort.dir === "asc") || undefined
-                  }
-                  aria-hidden="true"
-                >
-                  ▲
-                </span>
                 <span className={styles.label}>
                   {renderIcon?.(column)}
                   {column.label}
                 </span>
                 <span
                   className={styles.arrow}
-                  data-active={
-                    (active && activeSort.dir === "desc") || undefined
-                  }
+                  data-active={active || undefined}
                   aria-hidden="true"
                 >
-                  ▼
+                  {active ? (activeSort.dir === "asc" ? "▲" : "▼") : "↕"}
                 </span>
               </button>
             );
@@ -100,6 +89,7 @@ export function LeaderboardSortHeader<Key extends string>({
   toggleSort,
   align,
   nameColumn,
+  groupStart,
   showInactiveArrow,
   icon,
 }: {
@@ -108,6 +98,7 @@ export function LeaderboardSortHeader<Key extends string>({
   toggleSort: (key: Key) => void;
   align?: string;
   nameColumn?: boolean;
+  groupStart?: boolean;
   showInactiveArrow?: boolean;
   icon?: ReactNode;
 }) {
@@ -118,6 +109,7 @@ export function LeaderboardSortHeader<Key extends string>({
       scope="col"
       data-column={column.key}
       data-align={align}
+      data-group-start={groupStart ? "true" : undefined}
       className={nameColumn ? styles.playerCell : undefined}
       aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}
     >
@@ -129,7 +121,11 @@ export function LeaderboardSortHeader<Key extends string>({
         {icon}
         <span>{column.key === "uid" ? "UID" : column.label}</span>
         {(active || showInactiveArrow) && (
-          <span className={styles.tableArrow} aria-hidden="true">
+          <span
+            className={styles.tableArrow}
+            data-active={active ? "true" : undefined}
+            aria-hidden="true"
+          >
             {active ? (ascending ? "▲" : "▼") : "↕"}
           </span>
         )}
@@ -177,8 +173,18 @@ function SortRows<T extends Column>({
           return;
         }
       }
-      const gap = Number.parseFloat(getComputedStyle(bar).columnGap) || 0;
-      const next = fitSortRows(widths, gap, bar.getBoundingClientRect().width);
+      const computed = getComputedStyle(bar);
+      const gap = Number.parseFloat(computed.columnGap) || 0;
+      const chrome =
+        (Number.parseFloat(computed.paddingLeft) || 0) +
+        (Number.parseFloat(computed.paddingRight) || 0) +
+        (Number.parseFloat(computed.borderLeftWidth) || 0) +
+        (Number.parseFloat(computed.borderRightWidth) || 0);
+      const available = Math.max(
+        0,
+        bar.getBoundingClientRect().width - chrome,
+      );
+      const next = fitSortRows(widths, gap, available);
       setSortRowSizes((current) =>
         current?.length === next.length &&
         current.every((size, index) => size === next[index])
