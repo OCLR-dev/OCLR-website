@@ -248,6 +248,14 @@ html[data-appearance="glacier-blue"]
   margin-inline-start: 0;
   justify-content: flex-start;
 }
+html[data-appearance="glacier-blue"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  :is(.mappool-view-toggle, [class*="kpiCard"]) {
+  background: color-mix(in srgb, var(--site-surface) 90%, transparent);
+  backdrop-filter: blur(6px);
+}
 html[data-appearance="glacier-blue"] .themed-site .page-heading h1 {
   letter-spacing: -0.035em;
   line-height: 1.2;
@@ -532,6 +540,23 @@ html[data-appearance="glacier-blue"]
     outline: 2px solid Highlight;
     outline-offset: -3px;
     box-shadow: none;
+  }
+}
+
+html[data-appearance="glacier-blue"] .themed-site :is(th, td) {
+  border-color: var(--site-border);
+  font-variant-numeric: tabular-nums;
+}
+html[data-appearance="glacier-blue"] .themed-site thead th {
+  background: var(--site-raised);
+  color: var(--site-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-appearance="glacier-blue"] .themed-site *,
+  html[data-appearance="glacier-blue"] .themed-site *::before,
+  html[data-appearance="glacier-blue"] .themed-site *::after {
+    animation: none;
+    transition: none;
   }
 }
 

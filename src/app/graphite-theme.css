@@ -30,8 +30,8 @@ html[data-appearance="graphite-arena"] {
   --site-backdrop: #171c2080;
 }
 html[data-appearance="graphite-arena"] .themed-site {
-  --button-radius: 2px;
-  --radius-panel: 2px;
+  --button-radius: 4px;
+  --radius-panel: 4px;
   --graphite-yellow: #eacb49;
   --graphite-pattern: url("/themes/graphite-arena/honeycomb.svg");
   --graphite-grain: repeating-linear-gradient(
@@ -74,6 +74,9 @@ html[data-appearance="graphite-arena"][data-theme="dark"] {
   --site-border: #485158;
   --site-control-border: #88949b;
   --site-header: #1c2227;
+  --site-primary: #eacb49;
+  --site-primary-hover: #f4dc74;
+  --site-on-primary: #171c20;
   --site-focus: #eacb49;
   --site-selection: #5b5128;
   --site-success: #9acbb0;
@@ -124,6 +127,11 @@ html[data-appearance="graphite-arena"] .themed-site .main-nav > .nav-item > a {
 html[data-appearance="graphite-arena"]
   .themed-site
   .main-nav
+  > a[aria-current],
+html[data-appearance="graphite-arena"]
+  .themed-site
+  .main-nav
+  > .nav-item
   > a[aria-current] {
   background: transparent;
   color: var(--site-accent);
@@ -132,7 +140,8 @@ html[data-appearance="graphite-arena"]
 html[data-appearance="graphite-arena"] .themed-site .page-heading {
   position: relative;
   padding: 24px 32px;
-  border-block: 1px solid var(--graphite-rim);
+  border: 1px solid var(--graphite-rim);
+  border-radius: 4px;
   background-image: var(--graphite-metal);
   box-shadow: var(--graphite-relief);
 }
@@ -224,8 +233,9 @@ html[data-appearance="graphite-arena"] .themed-site .archive-key-visual img {
 }
 /* A quieter data plate sits flush with the full, unframed season artwork. */
 html[data-appearance="graphite-arena"] .themed-site .archive-counts {
-  border-top: 1px solid var(--graphite-yellow);
-  border-bottom: 1px solid var(--graphite-rim);
+  border: 1px solid var(--graphite-rim);
+  border-top-color: var(--graphite-yellow);
+  border-radius: 4px;
   background-image: var(--graphite-satin);
   box-shadow: var(--graphite-relief);
 }
@@ -268,7 +278,7 @@ html[data-appearance="graphite-arena"]
     .tournament-navigation nav,
     .tournament-navigation nav a
   ) {
-  border-radius: 2px;
+  border-radius: 4px;
 }
 html[data-appearance="graphite-arena"]
   .themed-site
@@ -402,7 +412,7 @@ html[data-appearance="graphite-arena"] .themed-site .sidebar nav a {
   padding: 0.6rem 0.85rem;
   border: 1px solid transparent;
   border-inline-start-width: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -448,7 +458,7 @@ html[data-appearance="graphite-arena"] .themed-site :is(th, td) {
   border-color: var(--site-border);
   font-variant-numeric: tabular-nums;
 }
-html[data-appearance="graphite-arena"] .themed-site th {
+html[data-appearance="graphite-arena"] .themed-site thead th {
   background: var(--site-raised);
   color: var(--site-foreground);
 }
@@ -460,7 +470,6 @@ html[data-appearance="graphite-arena"]
     .archive-score-team > strong,
     .match-slot > strong
   ) {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: no-preference) {

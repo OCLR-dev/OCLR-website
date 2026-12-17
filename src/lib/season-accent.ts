@@ -12,11 +12,11 @@ export type SeasonAccent = { light: string; dark: string };
 
 export const seasonAccents: Record<SeasonAppearance, SeasonAccent> = {
   "nebula-bloom": { light: "#70409c", dark: "#d5b4f5" },
-  "chromatic-origins": { light: "#744d8b", dark: "#d5b8ff" },
+  "chromatic-origins": { light: "#1b6f7e", dark: "#7cd8e6" },
   "verdant-prelude": { light: "#2d634d", dark: "#9bcfc1" },
   "frost-waltz": { light: "#174a78", dark: "#91d8ef" },
   "azure-brush": { light: "#176ca4", dark: "#9dcced" },
-  "prism-overture": { light: "#6943ac", dark: "#d5b8ff" },
+  "prism-overture": { light: "#5838be", dark: "#c4abff" },
   "orbital-pulse": { light: "#b4324c", dark: "#ff8d9a" },
   "graphite-arena": { light: "#796000", dark: "#eacb49" },
   "sakura-circuit": { light: "#a92e62", dark: "#ffa6cf" },
@@ -51,10 +51,10 @@ export const seasonCardSurfaces: Record<SeasonAppearance, SeasonCardSurface> = {
     borderDark: "#49395e",
   },
   "chromatic-origins": {
-    light: "#eee8f8",
-    dark: "#2c2535",
-    borderLight: "#d9d0e7",
-    borderDark: "#4d4166",
+    light: "#e8f1f3",
+    dark: "#1c2831",
+    borderLight: "#cde0e4",
+    borderDark: "#38515f",
   },
   "verdant-prelude": {
     light: "#e8f3ed",
@@ -75,10 +75,10 @@ export const seasonCardSurfaces: Record<SeasonAppearance, SeasonCardSurface> = {
     borderDark: "#38566c",
   },
   "prism-overture": {
-    light: "#eee8f8",
-    dark: "#26203e",
-    borderLight: "#d9d0e7",
-    borderDark: "#4d4166",
+    light: "#ebe9fa",
+    dark: "#211e40",
+    borderLight: "#d4cff0",
+    borderDark: "#474175",
   },
   "orbital-pulse": {
     light: "#e9eef9",
