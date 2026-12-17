@@ -366,13 +366,35 @@
   padding-inline-start: 0.2rem;
 }
 
+.table thead th[data-align="center"] {
+  padding-inline: 0.12rem;
+}
+
 :global(.themed-site)
   .board
   .table
   thead
   th[data-align="center"]
-  > button.tableSort {
+  > button.tableSort,
+:global(.themed-site)
+  .board
+  .table
+  thead
+  th[data-align="center"]
+  > button.tableSort:is(:hover, :focus-visible, :active),
+.board .table thead th[data-align="center"] > button.tableSort {
+  position: relative;
   justify-content: center;
+  text-align: center;
+  padding-inline: 0.62rem;
+}
+
+.table thead th[data-align="center"] .tableArrow {
+  position: absolute;
+  inset-inline-end: 0.08rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 :global(.themed-site)
