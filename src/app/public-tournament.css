@@ -326,17 +326,56 @@ html:not([data-theme="dark"]) .presenter-view .status-pending {
 .public-tournament .eyebrow {
   color: var(--site-accent);
 }
-/* The early archive banners keep their own artwork and reserve room for it
-   beside the title, or below it when the tournament content is narrow. */
+/* S1-S6 archive banners keep each theme's full-bleed field background edge-to-edge
+   instead of shrinking the artwork into a floating inset box. S7 Graphite Arena
+   keeps its machined honeycomb insert beside (or below) the title. */
 html:is(
     [data-appearance="chromatic-origins"],
     [data-appearance="verdant-prelude"],
     [data-appearance="frost-waltz"],
     [data-appearance="azure-brush"],
     [data-appearance="prism-overture"],
-    [data-appearance="orbital-pulse"],
-    [data-appearance="graphite-arena"]
+    [data-appearance="orbital-pulse"]
   )
+  .themed-site
+  .public-tournament
+  .page-heading.archive-section-heading {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+html:is(
+    [data-appearance="chromatic-origins"],
+    [data-appearance="verdant-prelude"],
+    [data-appearance="frost-waltz"],
+    [data-appearance="azure-brush"],
+    [data-appearance="prism-overture"],
+    [data-appearance="orbital-pulse"]
+  )
+  .themed-site
+  .public-tournament
+  .page-heading.archive-section-heading
+  .page-heading-title
+  :is(.mappool-view-toggle, [class*="kpiCard"]) {
+  background: color-mix(in srgb, var(--site-surface) 90%, transparent);
+  backdrop-filter: blur(6px);
+}
+@container tournament (min-width: 42.5rem) {
+  html:is(
+      [data-appearance="chromatic-origins"],
+      [data-appearance="verdant-prelude"],
+      [data-appearance="frost-waltz"],
+      [data-appearance="azure-brush"],
+      [data-appearance="prism-overture"],
+      [data-appearance="orbital-pulse"]
+    )
+    .themed-site
+    .public-tournament
+    .page-heading.archive-section-heading {
+    min-block-size: 9.5rem;
+  }
+}
+html[data-appearance="graphite-arena"]
   .themed-site
   .public-tournament
   .page-heading.archive-section-heading {
@@ -400,15 +439,7 @@ html:is(
   margin-inline-start: 0;
   justify-content: flex-start;
 }
-html:is(
-    [data-appearance="chromatic-origins"],
-    [data-appearance="verdant-prelude"],
-    [data-appearance="frost-waltz"],
-    [data-appearance="azure-brush"],
-    [data-appearance="prism-overture"],
-    [data-appearance="orbital-pulse"],
-    [data-appearance="graphite-arena"]
-  )
+html[data-appearance="graphite-arena"]
   .themed-site
   .public-tournament
   .page-heading.archive-section-heading::before {
@@ -424,15 +455,7 @@ html:is(
   pointer-events: none;
 }
 @container tournament (min-width: 42.5rem) {
-  html:is(
-      [data-appearance="chromatic-origins"],
-      [data-appearance="verdant-prelude"],
-      [data-appearance="frost-waltz"],
-      [data-appearance="azure-brush"],
-      [data-appearance="prism-overture"],
-      [data-appearance="orbital-pulse"],
-      [data-appearance="graphite-arena"]
-    )
+  html[data-appearance="graphite-arena"]
     .themed-site
     .public-tournament
     .page-heading.archive-section-heading {
@@ -446,15 +469,7 @@ html:is(
   }
 }
 @media (forced-colors: active) {
-  html:is(
-      [data-appearance="chromatic-origins"],
-      [data-appearance="verdant-prelude"],
-      [data-appearance="frost-waltz"],
-      [data-appearance="azure-brush"],
-      [data-appearance="prism-overture"],
-      [data-appearance="orbital-pulse"],
-      [data-appearance="graphite-arena"]
-    )
+  html[data-appearance="graphite-arena"]
     .themed-site
     .public-tournament
     .page-heading.archive-section-heading {
