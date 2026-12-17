@@ -172,7 +172,7 @@ html[data-appearance="orbital-pulse"]
 @container orbital-content (min-width: 720px) {
   html[data-appearance="orbital-pulse"]
     .themed-site
-    .page-heading:not(.archive-section-heading) {
+    .page-heading:not(:has(.page-heading-title)) {
     padding-inline-end: 304px;
   }
 }

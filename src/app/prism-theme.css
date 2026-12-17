@@ -382,9 +382,7 @@ html[data-appearance="prism-overture"]
   }
 }
 @media (max-width: 760px) {
-  html[data-appearance="prism-overture"]
-    .themed-site
-    .page-heading:not(.archive-section-heading) {
+  html[data-appearance="prism-overture"] .themed-site .page-heading {
     padding: 24px;
     background-image:
       linear-gradient(

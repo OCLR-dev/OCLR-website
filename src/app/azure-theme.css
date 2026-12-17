@@ -358,9 +358,7 @@ html[data-appearance="azure-brush"]
   }
 }
 @media (max-width: 760px) {
-  html[data-appearance="azure-brush"]
-    .themed-site
-    .page-heading:not(.archive-section-heading) {
+  html[data-appearance="azure-brush"] .themed-site .page-heading {
     padding: 24px;
     background-image:
       linear-gradient(
