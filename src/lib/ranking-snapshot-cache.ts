@@ -13,7 +13,7 @@ type RankingSources = Record<RankingKind, string>;
 const teamPolicy = 7;
 const careerPolicy = 1;
 const beatmapPolicy = {
-  version: 2,
+  version: 3,
   fittedDifficulty: FITTED_DIFFICULTY_POLICY,
   artwork: archiveContentHash(archiveBeatmaps.maps),
 };

@@ -27,6 +27,8 @@ type Snapshot = (typeof snapshot.maps)[keyof typeof snapshot.maps] & {
   difficulty?: string;
   hp?: number | null;
 };
+const snapshotSeasons = new Set(["s1", "s2", "s3", "s4", "s5", "s6"]);
+const savedMaps: Partial<Record<number, Snapshot>> = snapshot.maps;
 export type ArchiveDisplayMap = MapEntry & {
   difficultySnapshot?: DifficultySnapshot;
   artist?: string | null;
@@ -51,6 +53,25 @@ export function missingArchiveText(value: string | null) {
       value.trim(),
     )
   );
+}
+
+/** Published scores may already contain a generated "#<id>" fallback. */
+export function archiveStatisticsTitle(
+  slug: string,
+  beatmapId: number | null,
+  title: string,
+) {
+  if (
+    !beatmapId ||
+    (!missingArchiveText(title) && title.trim() !== `#${beatmapId}`)
+  )
+    return title;
+  // S6 MP 85501582 used a separate edit, not pool BID 2411485.
+  // https://api.sayobot.cn/v2/beatmapinfo?0=3045943&1=1
+  if (slug === "s6" && beatmapId === 3045943)
+    return "Amuro vs Killer - Mei [Muya's Another]";
+  const saved = snapshotSeasons.has(slug) ? savedMaps[beatmapId] : undefined;
+  return saved?.title ?? `#${beatmapId}`;
 }
 
 /** Read a trailing `(...)` or `[...]` group, matching nested pairs so that a
@@ -121,7 +142,7 @@ export function archivePoolMetadata(
   const savedArtwork = (
     artworkSetIds as Record<string, Record<number, number>>
   )[editionSlug];
-  const enabled = ["s1", "s2", "s3", "s4", "s5", "s6"].includes(editionSlug);
+  const enabled = snapshotSeasons.has(editionSlug);
   const confirmed =
     editionSlug === "s5"
       ? supplements.s5
@@ -191,9 +212,7 @@ export function archivePoolMetadata(
           ...recovered?.attributes,
         };
         const metadata =
-          enabled && map.beatmapId
-            ? (snapshot.maps as Record<string, Snapshot>)[map.beatmapId]
-            : undefined;
+          enabled && map.beatmapId ? savedMaps[map.beatmapId] : undefined;
         for (const field of fields) {
           const missing =
             field === "title" || field === "mapper"
@@ -231,7 +250,7 @@ export function archivePoolMetadata(
         }
         const originalMetadata =
           (enabled || correction) && result.originalId
-            ? (snapshot.maps as Record<string, Snapshot>)[result.originalId]
+            ? savedMaps[result.originalId]
             : undefined;
         if (originalMetadata)
           setIds[originalMetadata.beatmapId] = originalMetadata.setId;

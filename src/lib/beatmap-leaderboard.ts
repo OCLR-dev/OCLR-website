@@ -287,7 +287,10 @@ export async function projectBeatmapLeaderboard(
         continue;
       const row = accumulator(rows, play.beatmapId);
       const parsed = parseArchiveTitle(play.title);
-      if (!row.title && parsed?.title) row.title = parsed.title;
+      if (!row.title && parsed?.title) {
+        row.title = parsed.title;
+        row.artist ??= parsed.artist;
+      }
       if (!row.difficulty && parsed?.difficulty)
         row.difficulty = parsed.difficulty;
       if (!row.slot && play.slot) row.slot = play.slot;

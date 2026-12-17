@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { currentPublicStatisticsVersion } from "./archive-read";
+import { archiveStatisticsTitle } from "./archive-map-metadata";
 import { remoteMode } from "./data-source";
 import { slotCategory } from "./mappool-model";
 import {
@@ -9,7 +10,7 @@ import {
   type PlayerMapRow,
 } from "./player-map-performance-model";
 
-type RankedMap = Omit<PlayerMapRow, "category">;
+type RankedMap = Omit<PlayerMapRow, "category"> & { beatmapId: number | null };
 type RankedResult = { maps: RankedMap[]; teamMaps: number };
 
 /** Internal SQL over one validated public generation, also used by EXPLAIN tests.
@@ -23,7 +24,7 @@ export function archiveMapPerformanceQuery(
 ) {
   return sql`
     WITH facts AS NOT MATERIALIZED (
-      SELECT position, fixture_id, game_id, osu_id, team_id, stage, title,
+      SELECT position, fixture_id, game_id, osu_id, team_id, stage, beatmap_id, title,
         slot, played_at, score, raw_score, accuracy, mods, winner_team_id
       FROM archive_read_plays
       WHERE generation_id = ${generationId}::uuid
@@ -74,7 +75,7 @@ export function archiveMapPerformanceQuery(
     SELECT (SELECT total FROM team_maps) AS "teamMaps",
       coalesce(jsonb_agg(jsonb_build_object(
         'fixtureId', p.fixture_id, 'gameId', p.game_id, 'stage', p.stage,
-        'title', p.title, 'slot', p.slot, 'at', p.played_at,
+        'beatmapId', p.beatmap_id, 'title', p.title, 'slot', p.slot, 'at', p.played_at,
         'placement', r.placement, 'accuracy', p.accuracy, 'mods', p.mods,
         'teamSize', CASE WHEN s.participants >= 7 THEN 4
           WHEN s.participants >= 5 THEN 3 ELSE NULL END,
@@ -115,8 +116,9 @@ export async function relationalArchiveMapPerformance(
       );
       const row = result.rows[0];
       return finishMapPerformance(
-        row.maps.map((map) => ({
+        row.maps.map(({ beatmapId, ...map }) => ({
           ...map,
+          title: archiveStatisticsTitle(slug, beatmapId, map.title),
           category: slotCategory(map.slot),
           mods: [...new Set(map.mods)].sort(),
         })),
