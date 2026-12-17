@@ -48,15 +48,19 @@ export async function publicSeasonPerformance(
       sides[0] === sides[1] ||
       source.some((g) => g.scores.some((s) => !visible(s.userId, sides)));
     return result.games.flatMap((published) => {
+      const exMode = Boolean(published.exMode);
       const copies = source.filter((g) => g.gameId === published.gameId);
       const items: {
         fixture: typeof fixture;
         gameId: number;
         sides: string[];
+        exMode: boolean;
         rating: RatingGame | null;
       }[] = [];
       if (withheld || !copies.length)
-        return [{ fixture, gameId: published.gameId, sides, rating: null }];
+        return [
+          { fixture, gameId: published.gameId, sides, exMode, rating: null },
+        ];
       for (const g of copies) {
         const valid =
           !g.problem &&
@@ -69,6 +73,7 @@ export async function publicSeasonPerformance(
           fixture,
           gameId: g.gameId,
           sides,
+          exMode,
           rating: valid ? g : null,
         });
       }

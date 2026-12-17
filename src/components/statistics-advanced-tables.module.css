@@ -17,6 +17,10 @@
   --fail-bd: #fecaca;
   --fail-ink: #b91c1c;
 
+  --ex-bg: #fff4e0;
+  --ex-bd: #f0c274;
+  --ex-ink: #924e00;
+
   --gold-bg: rgba(234, 179, 8, 0.17);
   --gold-bd: rgba(202, 138, 4, 0.44);
   --gold-ink: #8a5a00;
@@ -44,6 +48,10 @@
   --fail-bg: rgba(239, 68, 68, 0.16);
   --fail-bd: rgba(248, 113, 113, 0.36);
   --fail-ink: #fca5a5;
+
+  --ex-bg: rgba(245, 158, 11, 0.18);
+  --ex-bd: rgba(251, 191, 36, 0.45);
+  --ex-ink: #fcd34d;
 
   --gold-bg: rgba(243, 195, 63, 0.2);
   --gold-bd: rgba(243, 195, 63, 0.45);
@@ -113,6 +121,12 @@
   font-size: var(--text-label);
   font-weight: 650;
   white-space: nowrap;
+}
+
+.metaPillEx {
+  border-color: var(--ex-bd);
+  background: var(--ex-bg);
+  color: var(--ex-ink);
 }
 
 .toolbarCard {
@@ -241,6 +255,9 @@
 
 .segSwitch button,
 :global(.themed-site) .workspace .segSwitch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
   height: 1.75rem;
   min-height: 1.75rem;
   padding: 0 0.62rem;
@@ -257,6 +274,12 @@
   cursor: pointer;
 }
 
+.segCount {
+  font-size: 0.66rem;
+  font-weight: 750;
+  opacity: 0.78;
+}
+
 .segSwitch button:hover:not([aria-pressed="true"]),
 :global(.themed-site) .workspace .segSwitch button:hover:not([aria-pressed="true"]) {
   color: var(--site-foreground);
@@ -271,6 +294,13 @@
   color: var(--site-accent-strong, var(--site-accent));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   transform: none;
+}
+
+.segSwitch button.exTab[aria-pressed="true"],
+:global(.themed-site) .workspace .segSwitch button.exTab[aria-pressed="true"] {
+  background: var(--ex-bg);
+  color: var(--ex-ink);
+  box-shadow: inset 0 0 0 1px var(--ex-bd);
 }
 
 .cardHead .segSwitch button[aria-pressed="true"],
@@ -771,6 +801,22 @@
   font-weight: 700;
 }
 
+.exBadge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 1.06rem;
+  padding: 0 0.34rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--ex-bd);
+  background: var(--ex-bg);
+  color: var(--ex-ink);
+  font-size: 0.63rem;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
 .mpLink {
   display: inline-flex;
   align-items: center;
@@ -1021,6 +1067,7 @@
 :global([data-appearance="retro-arcade"]) .segSwitch button,
 :global([data-appearance="retro-arcade"]) .mapCover,
 :global([data-appearance="retro-arcade"]) .diff,
+:global([data-appearance="retro-arcade"]) .exBadge,
 :global([data-appearance="retro-arcade"]) .rosterMini,
 :global([data-appearance="retro-arcade"]) .emptyCard {
   border-radius: 2px;

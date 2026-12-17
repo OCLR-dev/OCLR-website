@@ -13,7 +13,7 @@ export function publicSeasonScores({
 }: PublicSeasonPerformance): EventScore[] {
   const scores: EventScore[] = [];
   for (const copies of Map.groupBy(games, (game) => game.gameId).values()) {
-    const [{ fixture, gameId, sides, rating }] = copies;
+    const [{ fixture, gameId, sides, exMode, rating }] = copies;
     if (
       copies.length !== 1 ||
       !rating ||
@@ -55,6 +55,7 @@ export function publicSeasonScores({
         mods: score.mods?.join(" ") ?? "",
         grade: score.grade ?? undefined,
         mp: fixture.result?.mpId ?? null,
+        ...(exMode ? { exMode: true } : {}),
         game: String(gameId),
         fixture: fixture.id,
         fixtureLabel: fixture.label,

@@ -411,6 +411,7 @@ export type BeatmapTeamRow = {
   outcome: "win" | "loss" | "draw" | null;
   avgAccuracy: number | null;
   playerCount: number;
+  exMode: boolean;
   teamMods: string[];
   mp: number | null;
   fixture: string;
@@ -493,6 +494,7 @@ export function buildBeatmapTeamRows(
         outcome,
         avgAccuracy: averageNumbers(plays.map((p) => p.accuracy)),
         playerCount: plays.length,
+        exMode: plays.some((p) => p.exMode === true),
         teamMods: computeTeamMods(plays),
         mp: sample.mp,
         fixture: sample.fixture,

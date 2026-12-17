@@ -1068,6 +1068,7 @@ export function StatisticsBeatmapTeamScores({
   const [outcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss">(
     "all",
   );
+  const [exFilter, setExFilter] = useState<"all" | "regular" | "ex">("all");
   const [sortKey, setSortKey] = useState<TeamPlaySortKey>("total");
   const [sortDesc, setSortDesc] = useState(true);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -1087,6 +1088,11 @@ export function StatisticsBeatmapTeamScores({
       mappoolSlotOrder.filter((cat) => allRows.some((r) => r.category === cat)),
     [allRows],
   );
+  const exCount = useMemo(
+    () => allRows.filter((row) => row.exMode).length,
+    [allRows],
+  );
+  const regularCount = allRows.length - exCount;
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -1095,6 +1101,8 @@ export function StatisticsBeatmapTeamScores({
         if (category && row.category !== category) return false;
         if (outcomeFilter !== "all" && row.outcome !== outcomeFilter)
           return false;
+        if (exFilter === "ex" && !row.exMode) return false;
+        if (exFilter === "regular" && row.exMode) return false;
         if (!needle) return true;
         const haystack = [
           row.slot,
@@ -1133,7 +1141,7 @@ export function StatisticsBeatmapTeamScores({
             return (a.total - b.total) * dir || a.team.localeCompare(b.team);
         }
       });
-  }, [allRows, category, outcomeFilter, search, sortKey, sortDesc]);
+  }, [allRows, category, outcomeFilter, exFilter, search, sortKey, sortDesc]);
 
   const toggleSort = (key: TeamPlaySortKey) => {
     if (sortKey === key) setSortDesc((prev) => !prev);
@@ -1212,7 +1220,54 @@ export function StatisticsBeatmapTeamScores({
           )}
         </div>
         <div className={styles.toolbarGroup}>
-          <span className={styles.metaPill}>
+          {exCount > 0 && (
+            <div
+              className={styles.segSwitch}
+              role="group"
+              aria-label={tr("Match mode")}
+            >
+              <button
+                type="button"
+                aria-pressed={exFilter === "all"}
+                onClick={() => {
+                  setExFilter("all");
+                  setLimit(TEAM_PAGE_SIZE);
+                }}
+              >
+                {tr("All")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={exFilter === "regular"}
+                onClick={() => {
+                  setExFilter("regular");
+                  setLimit(TEAM_PAGE_SIZE);
+                }}
+              >
+                <span>{tr("Regular")}</span>
+                <span className={styles.segCount}>
+                  {format.number(regularCount)}
+                </span>
+              </button>
+              <button
+                type="button"
+                className={styles.exTab}
+                aria-pressed={exFilter === "ex"}
+                onClick={() => {
+                  setExFilter("ex");
+                  setLimit(TEAM_PAGE_SIZE);
+                }}
+              >
+                <span>EX</span>
+                <span className={styles.segCount}>
+                  {format.number(exCount)}
+                </span>
+              </button>
+            </div>
+          )}
+          <span
+            className={`${styles.metaPill}${exFilter === "ex" ? ` ${styles.metaPillEx}` : ""}`}
+          >
             {tr("{value0} team games", {
               value0: format.number(filtered.length),
             })}
@@ -1318,8 +1373,13 @@ export function StatisticsBeatmapTeamScores({
                           title={row.title}
                           difficulty={row.difficulty}
                           extra={
-                            row.playerCount === 3 ? (
-                              <span className={styles.multTag}>EX 3P</span>
+                            row.exMode ? (
+                              <span
+                                className={styles.exBadge}
+                                title={tr("EX mode")}
+                              >
+                                EX
+                              </span>
                             ) : undefined
                           }
                         />

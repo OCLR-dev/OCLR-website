@@ -23,6 +23,7 @@ export type EventScore = {
   mods: string;
   mp: number | null;
   offline?: boolean;
+  exMode?: boolean;
   game: string;
   mc?: number;
   fixture: string;
