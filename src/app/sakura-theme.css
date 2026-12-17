@@ -86,9 +86,29 @@ html[data-appearance="sakura-circuit"] .themed-site .page-heading {
   background: var(--sakura-sprig) right 300px bottom 18px / 190px 130px
     no-repeat;
 }
-html[data-appearance="sakura-circuit"] .themed-site .page-heading > :is(h1, p) {
+html[data-appearance="sakura-circuit"]
+  .themed-site
+  .page-heading
+  > :is(h1, p, .page-heading-title) {
   position: relative;
   z-index: 1;
+}
+html[data-appearance="sakura-circuit"]
+  .themed-site
+  .page-heading
+  .page-heading-title {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin-bottom: 0;
+}
+html[data-appearance="sakura-circuit"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  > :not(h1) {
+  margin-inline-start: 0;
+  justify-content: flex-start;
 }
 html[data-appearance="sakura-circuit"] .themed-site .page-heading h1 {
   letter-spacing: -0.035em;
@@ -306,7 +326,7 @@ html[data-appearance="sakura-circuit"]
     .themed-site
     .public-tournament
     .page-heading
-    > :is(h1, p) {
+    > :is(h1, p, .page-heading-title) {
     overflow-wrap: anywhere;
   }
 }

@@ -99,7 +99,7 @@ html[data-appearance="skyline-pop"] .themed-site .page-heading::before {
   height: 100%;
   max-height: 100%;
   background: var(--pop-city) center / cover no-repeat;
-  mask-image: linear-gradient(90deg, transparent, #000 34%);
+  mask-image: linear-gradient(90deg, transparent 0 10%, #000 44%);
   pointer-events: none;
   z-index: -1;
 }
@@ -119,6 +119,38 @@ html[data-appearance="skyline-pop"] .themed-site .page-heading::after {
 }
 html[data-appearance="skyline-pop"] .themed-site .page-heading h1 {
   letter-spacing: -0.035em;
+}
+html[data-appearance="skyline-pop"]
+  .themed-site
+  .page-heading
+  > :is(h1, p, .page-heading-title) {
+  position: relative;
+  z-index: 1;
+}
+html[data-appearance="skyline-pop"]
+  .themed-site
+  .page-heading
+  .page-heading-title {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin-bottom: 0;
+}
+html[data-appearance="skyline-pop"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  > :not(h1) {
+  margin-inline-start: 0;
+  justify-content: flex-start;
+}
+html[data-appearance="skyline-pop"]
+  .themed-site
+  .page-heading
+  .page-heading-title
+  :is(.mappool-view-toggle, [class*="kpiCard"]) {
+  background: color-mix(in srgb, var(--site-surface) 90%, transparent);
+  backdrop-filter: blur(6px);
 }
 html[data-appearance="skyline-pop"] .themed-site .archive-counts {
   position: relative;

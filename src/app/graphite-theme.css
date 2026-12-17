@@ -179,8 +179,12 @@ html[data-appearance="graphite-arena"] .themed-site .page-heading::after {
 }
 html[data-appearance="graphite-arena"] .themed-site .page-heading > * {
   position: relative;
+  z-index: 1;
 }
-html[data-appearance="graphite-arena"] .themed-site .page-heading > :is(h1, p) {
+html[data-appearance="graphite-arena"]
+  .themed-site
+  .page-heading
+  > :is(h1, p, .page-heading-title) {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -197,10 +201,14 @@ html[data-appearance="graphite-arena"]
   container: graphite-content / inline-size;
 }
 @container graphite-content (min-width: 720px) {
-  html[data-appearance="graphite-arena"] .themed-site .page-heading {
+  html[data-appearance="graphite-arena"]
+    .themed-site
+    .page-heading:not(.archive-section-heading) {
     padding-inline-end: 320px;
   }
-  html[data-appearance="graphite-arena"] .themed-site .page-heading::before {
+  html[data-appearance="graphite-arena"]
+    .themed-site
+    .page-heading:not(.archive-section-heading)::before {
     display: block;
   }
 }

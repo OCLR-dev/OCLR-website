@@ -83,6 +83,25 @@
    leaderboard heading toggle. */
 .heading :global(.page-heading) {
   margin-bottom: 0.5rem;
+}
+
+:global(
+    html:not(
+      [data-appearance="chromatic-origins"],
+      [data-appearance="verdant-prelude"],
+      [data-appearance="frost-waltz"],
+      [data-appearance="azure-brush"],
+      [data-appearance="prism-overture"],
+      [data-appearance="orbital-pulse"],
+      [data-appearance="graphite-arena"],
+      [data-appearance="sakura-circuit"],
+      [data-appearance="glacier-blue"],
+      [data-appearance="skyline-pop"],
+      [data-appearance="nebula-bloom"]
+    )
+  )
+  .heading
+  :global(.page-heading) {
   padding-bottom: 0;
 }
 

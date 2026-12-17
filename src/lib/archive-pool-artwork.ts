@@ -90,3 +90,73 @@ export function archiveCompetitionArtwork(
     knockout: [...artwork.knockout],
   };
 }
+
+/** Artwork keyed by competition phase (`group`/`knockout`) and recorded match stage names for archive statistics cards. */
+export function archiveStatisticsStageArtwork(
+  archive: HistoricalArchive,
+  bracket: BracketDisplay | null,
+  pools: ArchiveDisplayPool[],
+  setIds: Record<number, number | null>,
+): Record<string, string[]> {
+  const competition = archiveCompetitionArtwork(archive, bracket, pools, setIds);
+  const byPoolId = new Map(
+    pools.map((pool) => [pool.id, archivePoolListArtwork(pool, setIds)]),
+  );
+  const byPoolName = new Map(
+    pools.map((pool) => [
+      pool.name.trim().toLowerCase(),
+      byPoolId.get(pool.id) ?? [],
+    ]),
+  );
+  const bracketPhases = new Map<string, Phase>();
+  for (const group of bracket?.groups ?? []) {
+    for (const round of group.rounds) {
+      for (const match of round.matches) {
+        bracketPhases.set(
+          match.id,
+          group.layout === "grid" ? "group" : "knockout",
+        );
+      }
+    }
+  }
+  const byStage = new Map<string, Set<string>>();
+  for (const match of archive.matches) {
+    const pool = archiveMatchPool(archive, match);
+    const directUrls = pool
+      ? byPoolId.get(pool.id)
+      : byPoolName.get(match.stage.trim().toLowerCase());
+    let urls = directUrls?.length ? directUrls : undefined;
+    if (!urls) {
+      const round = match.round?.phase;
+      if (round !== "qualifier") {
+        let phase: Phase | undefined = round
+          ? round === "group" || round === "swiss"
+            ? "group"
+            : "knockout"
+          : bracketPhases.get(match.id);
+        if (!phase && isS5Source(archive.sourceUrl)) {
+          phase = match.stage.includes("前四") ? "group" : "knockout";
+        }
+        if (phase && competition[phase].length) urls = competition[phase];
+        else {
+          const combined = [
+            ...new Set([...competition.group, ...competition.knockout]),
+          ];
+          if (combined.length) urls = combined;
+        }
+      }
+    }
+    if (!urls?.length) continue;
+    const target = byStage.get(match.stage) ?? new Set<string>();
+    for (const url of urls) target.add(url);
+    byStage.set(match.stage, target);
+  }
+  const result: Record<string, string[]> = {
+    group: competition.group,
+    knockout: competition.knockout,
+  };
+  for (const [stage, urls] of byStage) {
+    if (urls.size) result[stage] = [...urls];
+  }
+  return result;
+}

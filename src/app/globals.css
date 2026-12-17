@@ -6342,9 +6342,26 @@ body:has([data-broadcast]) .site-shell {
 .historical-archive > .page-heading {
   margin-bottom: 0;
 }
-/* Archive subpages keep the same title-to-content gap as the compact archive
-   mappools page; the overview keeps its own layout. */
+/* Archive subpages keep a compact title-to-content gap while preserving
+   season-theme banner bottom padding (S1-S10 artwork and framing). */
 .historical-archive.stack:not(.archive-pool-page):not(.archive-overview-page)
+  > .page-heading {
+  margin-block-end: 0;
+}
+html:not(
+    [data-appearance="chromatic-origins"],
+    [data-appearance="verdant-prelude"],
+    [data-appearance="frost-waltz"],
+    [data-appearance="azure-brush"],
+    [data-appearance="prism-overture"],
+    [data-appearance="orbital-pulse"],
+    [data-appearance="graphite-arena"],
+    [data-appearance="sakura-circuit"],
+    [data-appearance="glacier-blue"],
+    [data-appearance="skyline-pop"],
+    [data-appearance="nebula-bloom"]
+  )
+  .historical-archive.stack:not(.archive-pool-page):not(.archive-overview-page)
   > .page-heading {
   margin-block-end: calc(0.5rem - 1.5rem);
   padding-block-end: 0;
@@ -6868,6 +6885,22 @@ body:has([data-broadcast]) .site-shell {
 }
 .historical-archive.archive-pool-page > .page-heading {
   margin-bottom: 0;
+}
+html:not(
+    [data-appearance="chromatic-origins"],
+    [data-appearance="verdant-prelude"],
+    [data-appearance="frost-waltz"],
+    [data-appearance="azure-brush"],
+    [data-appearance="prism-overture"],
+    [data-appearance="orbital-pulse"],
+    [data-appearance="graphite-arena"],
+    [data-appearance="sakura-circuit"],
+    [data-appearance="glacier-blue"],
+    [data-appearance="skyline-pop"],
+    [data-appearance="nebula-bloom"]
+  )
+  .historical-archive.archive-pool-page
+  > .page-heading {
   padding-bottom: 0;
 }
 .historical-archive.archive-pool-page > .page-heading h1 {

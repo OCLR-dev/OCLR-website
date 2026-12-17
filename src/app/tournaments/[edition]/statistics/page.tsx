@@ -6,7 +6,11 @@ import {
 } from "@/components/event-statistics";
 import { RoundRatings } from "@/components/round-ratings";
 import { getAppTranslations } from "@/i18n/server";
+import { archiveArtworkLookup } from "@/lib/archive-artwork";
+import { archiveBracket } from "@/lib/archive-bracket";
 import { archiveMatchLabel } from "@/lib/archive-match-label";
+import { archivePoolMetadata } from "@/lib/archive-map-metadata";
+import { archiveStatisticsStageArtwork } from "@/lib/archive-pool-artwork";
 import {
   publicArchiveStatistics,
   type PublicArchiveStatistics,
@@ -301,6 +305,40 @@ async function Issue271Page({
   let banPickStats: BanPickStats = {};
   if (coverage) {
     series = archiveSeasonSeries(coverage);
+    if (edition.archive?.pools.length) {
+      try {
+        const archive = edition.archive;
+        const displays = archive.pools.map((pool) =>
+          archivePoolMetadata(pool, archive.editionSlug),
+        );
+        const savedSetIds = Object.assign(
+          {},
+          ...displays.map((display) => display.setIds),
+        ) as Record<number, number>;
+        const missingIds = displays.flatMap((display) =>
+          display.pool.maps
+            .flatMap((m) => [m.beatmapId, m.originalId ?? null])
+            .filter(
+              (id): id is number =>
+                id !== null &&
+                !savedSetIds[id] &&
+                !display.missingBeatmapIds.includes(id),
+            ),
+        );
+        const lookedUp = missingIds.length
+          ? await archiveArtworkLookup(missingIds)
+          : null;
+        const artworkSetIds = { ...lookedUp?.setIds, ...savedSetIds };
+        stageArtwork = archiveStatisticsStageArtwork(
+          archive,
+          archiveBracket(archive, (id) => id),
+          displays.map((display) => display.pool),
+          artworkSetIds,
+        );
+      } catch {
+        // Stage card artwork is optional; statistics remain readable without it.
+      }
+    }
   } else {
     const [live, roundReports, pools, competition] = await Promise.all([
       publicSeasonSeries(slug, true),
@@ -391,6 +429,10 @@ async function Issue271Page({
   const roundArtwork: Record<string, string[]> = {};
   for (const scope of rounds ?? [])
     roundArtwork[scope.roundId] = stageArtwork[scope.stage] ?? [];
+  for (const stage of coverage?.stages ?? []) {
+    if (!roundArtwork[stage] && stageArtwork[stage]?.length)
+      roundArtwork[stage] = stageArtwork[stage];
+  }
   let teamRosters: Awaited<ReturnType<typeof statisticsTeamRosters>> = {};
   if (series?.teams.length) {
     try {
