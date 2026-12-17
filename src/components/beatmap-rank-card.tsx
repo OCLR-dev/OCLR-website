@@ -25,7 +25,29 @@ import styles from "./beatmap-rank-card.module.css";
 
 /** Stats that receive a rank-band colour on a beatmap card. */
 export type BeatmapStatKey =
-  "picks" | "bans" | "plays" | "averageAccuracy" | "averageCombo";
+  | "picks"
+  | "bans"
+  | "plays"
+  | "averageAccuracy"
+  | "averageCombo";
+
+const BEATMAP_STAT_STOPS: Record<BeatmapStatKey, ColorStops> = {
+  picks: WIN_STOPS,
+  bans: LOSS_STOPS,
+  plays: APPEARANCE_STOPS,
+  averageAccuracy: PERFORMANCE_STOPS,
+  averageCombo: PERFORMANCE_STOPS,
+};
+
+export function beatmapStatBandColor(
+  key: BeatmapStatKey,
+  value: number | null,
+  position: number | null,
+): string {
+  if (value === null || !Number.isFinite(value)) return "#9ca3af";
+  if (position === null || !Number.isFinite(position)) return "#9ca3af";
+  return bandColor(BEATMAP_STAT_STOPS[key], position);
+}
 
 export type BeatmapRankCardData = {
   rank: number;
@@ -65,42 +87,41 @@ export type BeatmapRankCardData = {
 type StatBoxData = {
   key: string;
   label: string;
-  width: number;
   color: string;
-  ink: string;
   text: string;
   integer: string;
   fraction: string;
 };
 
-function StatBox({ stat }: { stat: StatBoxData }) {
+function podiumRank(rank: number) {
+  return rank === 1 ? "1" : rank === 2 ? "2" : rank === 3 ? "3" : undefined;
+}
+
+function StatTile({
+  stat,
+  sorted,
+}: {
+  stat: StatBoxData;
+  sorted: boolean;
+}) {
+  const zero = stat.text === "0" || stat.text === "0%";
   return (
-    <span className={styles.statItem} style={{ width: stat.width }}>
+    <span
+      className={styles.statTile}
+      style={{ "--stat-color": stat.color } as CSSProperties}
+      data-sorted={sorted ? "true" : undefined}
+      data-zero={zero ? "true" : undefined}
+      title={`${stat.label} ${stat.text}`}
+    >
       <span className={styles.statLabel}>{stat.label}</span>
-      <span
-        className={styles.stat}
-        style={{ backgroundColor: stat.color, color: stat.ink }}
-        title={`${stat.label} ${stat.text}`}
-      >
-        <span className={styles.statValue}>
-          <span className={styles.statInteger}>{stat.integer}</span>
-          {stat.fraction && (
-            <span className={styles.statFraction}>{stat.fraction}</span>
-          )}
-        </span>
+      <span className={styles.statValue}>
+        <span className={styles.statInteger}>{stat.integer}</span>
+        {stat.fraction && (
+          <span className={styles.statFraction}>{stat.fraction}</span>
+        )}
       </span>
     </span>
   );
-}
-
-function bandStat(
-  stops: ColorStops,
-  value: number | null,
-  position: number | null,
-): string {
-  if (value === null || !Number.isFinite(value)) return "#aaaaaa";
-  if (position === null || !Number.isFinite(position)) return "#aaaaaa";
-  return bandColor(stops, position);
 }
 
 /** Signed offset so an easier-than-rated map reads `+0.18` and `0` stays plain. */
@@ -120,7 +141,7 @@ function offsetStat(value: number | null) {
 
 function starStat(value: number | null): string {
   return value === null || !Number.isFinite(value)
-    ? "#aaaaaa"
+    ? "#9ca3af"
     : starColor(value);
 }
 
@@ -170,26 +191,36 @@ function seasonLabel(
   return name ? `S${number} ${name}` : `S${number}`;
 }
 
-/** Shared source label for the card and compact leaderboard row. */
-export function beatmapRankPoolLabel(
-  map: BeatmapRankCardData,
-  tr: AppTranslator,
-) {
-  const origin = [
+function beatmapOriginLabel(map: BeatmapRankCardData, tr: AppTranslator) {
+  return [
     seasonLabel(map.season, map.editionName, map.appearance, tr),
     map.archive ? mappoolDisplayName(tr, map.round, map.roundId) : map.round,
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/** Shared source label for the card and compact leaderboard row. */
+export function beatmapRankPoolLabel(
+  map: BeatmapRankCardData,
+  tr: AppTranslator,
+) {
+  const origin = beatmapOriginLabel(map, tr);
   return origin ? `${map.slot} · ${origin}` : map.slot;
 }
 
 /**
- * One beatmap's ranking card. The pooled mod colour fills the left band, the
- * title replaces the player name, and every value below is aggregated across
- * the published editions that contained the map.
+ * Refined-focus beatmap ranking card matching the player/team/career banner
+ * family: mod rail, anchored cover thumbnail, fitted-star hero KPI and
+ * frosted percentile-bar tiles.
  */
-export function BeatmapRankCard({ map }: { map: BeatmapRankCardData }) {
+export function BeatmapRankCard({
+  map,
+  activeSortKey,
+}: {
+  map: BeatmapRankCardData;
+  activeSortKey?: string;
+}) {
   const tr = useAppTranslations();
   const mod = slotModInfo(map.slot);
   const [coverFailed, setCoverFailed] = useState(false);
@@ -200,16 +231,21 @@ export function BeatmapRankCard({ map }: { map: BeatmapRankCardData }) {
   const listUrl = listSrc && !listFailed ? cachedImageUrl(listSrc) : null;
 
   const fittedColor = starStat(map.fittedStars);
+  const fittedInkColor = contrastInk(fittedColor);
   const starsColor = starStat(map.stars);
   const positions = map.statPositions;
+  const poolOrigin = beatmapOriginLabel(map, tr);
   const poolLine = beatmapRankPoolLabel(map, tr);
+
+  const fittedFormatted = formatStat(map.fittedStars, 2);
+  const offsetColor = map.offsetColor ?? "#9ca3af";
+  const offset = offsetStat(map.fittedOffset);
 
   const box = (
     key: string,
     label: string,
     value: number | null,
     digits: number,
-    width: number,
     color: string,
     suffix = "",
   ): StatBoxData => {
@@ -217,32 +253,17 @@ export function BeatmapRankCard({ map }: { map: BeatmapRankCardData }) {
     return {
       key,
       label,
-      width,
       color,
-      ink: contrastInk(color),
       ...formatted,
     };
   };
 
-  const offsetColor = map.offsetColor ?? "#aaaaaa";
-  const offset = offsetStat(map.fittedOffset);
-
   const boxes: StatBoxData[] = [
-    box(
-      "fittedStars",
-      tr("Fitted difficulty"),
-      map.fittedStars,
-      2,
-      65,
-      fittedColor,
-    ),
-    box("stars", tr("Beatmap difficulty"), map.stars, 2, 65, starsColor),
+    box("stars", tr("Beatmap difficulty"), map.stars, 2, starsColor),
     {
       key: "fittedOffset",
       label: tr("Offset"),
-      width: 65,
       color: offsetColor,
-      ink: contrastInk(offsetColor),
       ...offset,
     },
     box(
@@ -250,33 +271,29 @@ export function BeatmapRankCard({ map }: { map: BeatmapRankCardData }) {
       tr("Picks"),
       map.picks,
       0,
-      50,
-      bandStat(WIN_STOPS, map.picks, positions.picks),
+      beatmapStatBandColor("picks", map.picks, positions.picks),
     ),
     box(
       "bans",
       tr("Bans"),
       map.bans,
       0,
-      50,
-      bandStat(LOSS_STOPS, map.bans, positions.bans),
+      beatmapStatBandColor("bans", map.bans, positions.bans),
     ),
     box(
       "plays",
       tr("Plays"),
       map.plays,
       0,
-      50,
-      bandStat(APPEARANCE_STOPS, map.plays, positions.plays),
+      beatmapStatBandColor("plays", map.plays, positions.plays),
     ),
     box(
       "averageAccuracy",
       tr("Average accuracy"),
       map.averageAccuracy === null ? null : map.averageAccuracy * 100,
       2,
-      75,
-      bandStat(
-        PERFORMANCE_STOPS,
+      beatmapStatBandColor(
+        "averageAccuracy",
         map.averageAccuracy,
         positions.averageAccuracy,
       ),
@@ -287,15 +304,27 @@ export function BeatmapRankCard({ map }: { map: BeatmapRankCardData }) {
       tr("Average combo"),
       map.averageCombo === null ? null : Math.round(map.averageCombo),
       0,
-      65,
-      bandStat(PERFORMANCE_STOPS, map.averageCombo, positions.averageCombo),
+      beatmapStatBandColor(
+        "averageCombo",
+        map.averageCombo,
+        positions.averageCombo,
+      ),
     ),
   ];
+
+  const metaLine = [map.artist, map.difficulty ? `[${map.difficulty}]` : null]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <section
       className={styles.card}
-      style={{ "--rank-type-color": mod.bg } as CSSProperties}
+      style={
+        {
+          "--rank-type-color": mod.bg,
+          "--rank-type-ink": mod.color,
+        } as CSSProperties
+      }
       data-cover={coverUrl ? "true" : undefined}
       aria-label={`#${map.rank} ${map.title}`}
     >
@@ -310,47 +339,95 @@ export function BeatmapRankCard({ map }: { map: BeatmapRankCardData }) {
           onError={() => setCoverFailed(true)}
         />
       )}
-      {coverUrl && <span className={styles.scrim} aria-hidden="true" />}
+      <span className={styles.scrim} aria-hidden="true" />
       <span className={styles.typeBand} aria-hidden="true" />
-      {listUrl && (
-        <span className={styles.avatarFrame} aria-hidden="true">
-          <Image
-            className={styles.avatarImage}
-            src={listUrl}
-            alt=""
-            width={120}
-            height={120}
-            unoptimized
-            onError={() => setListFailed(true)}
-          />
-        </span>
-      )}
-      <span className={styles.rank}>#{map.rank}</span>
-      <div className={styles.info}>
-        <span className={styles.identity}>
-          <span className={styles.nameViewport}>
-            <a
-              className={styles.name}
-              href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
-              target="_blank"
-              rel="noreferrer"
-              title={map.title}
-            >
-              {map.title}
-            </a>
+
+      <div className={styles.idZone}>
+        <div className={styles.avatarWrap}>
+          {listUrl ? (
+            <Image
+              className={styles.avatarImage}
+              src={listUrl}
+              alt=""
+              width={120}
+              height={90}
+              unoptimized
+              onError={() => setListFailed(true)}
+            />
+          ) : (
+            <span className={styles.avatarFallback} aria-hidden="true">
+              {map.slot}
+            </span>
+          )}
+          <span className={styles.rank} data-podium={podiumRank(map.rank)}>
+            #{map.rank}
           </span>
-        </span>
-        <span className={styles.difficulty} title={map.difficulty ?? undefined}>
-          {map.difficulty ?? "—"}
-        </span>
-        <span className={styles.slot} title={poolLine}>
-          {poolLine}
-        </span>
+        </div>
+
+        <div className={styles.info}>
+          <a
+            className={styles.name}
+            href={`https://osu.ppy.sh/beatmaps/${map.beatmapId}`}
+            target="_blank"
+            rel="noreferrer"
+            title={map.title}
+          >
+            {map.title}
+          </a>
+          <span className={styles.difficulty} title={metaLine || undefined}>
+            {metaLine || "—"}
+          </span>
+          <span className={styles.poolRow} title={poolLine}>
+            <span className={styles.modPill}>{map.slot}</span>
+            {poolOrigin && (
+              <span className={styles.poolOrigin}>{poolOrigin}</span>
+            )}
+          </span>
+        </div>
       </div>
-      <div className={styles.stats}>
-        {boxes.map((stat) => (
-          <StatBox key={stat.key} stat={stat} />
-        ))}
+
+      <div className={styles.metricsZone}>
+        <div
+          className={styles.heroKpi}
+          style={
+            {
+              "--hero-bg": fittedColor,
+              "--hero-fg": fittedInkColor,
+            } as CSSProperties
+          }
+          data-sorted={activeSortKey === "fittedStars" ? "true" : undefined}
+          title={`${tr("Fitted difficulty")} ${fittedFormatted.text}`}
+        >
+          <span className={styles.heroLabel}>{tr("Fitted difficulty")}</span>
+          <span className={styles.heroValue}>
+            <span className={styles.heroInteger}>
+              {fittedFormatted.integer}
+            </span>
+            {fittedFormatted.fraction && (
+              <span className={styles.heroFraction}>
+                {fittedFormatted.fraction}
+              </span>
+            )}
+            {map.fittedStars !== null && (
+              <span className={styles.heroStar} aria-hidden="true">
+                ★
+              </span>
+            )}
+          </span>
+          {map.fittedOffset !== null && (
+            <span className={styles.heroSub}>{offset.text}</span>
+          )}
+        </div>
+
+        <div className={styles.statGrid}>
+          {boxes.map((stat) => (
+            <StatTile
+              key={stat.key}
+              stat={stat}
+              sorted={activeSortKey === stat.key}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );
