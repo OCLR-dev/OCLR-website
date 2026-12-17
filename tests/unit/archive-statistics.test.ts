@@ -5,6 +5,12 @@ import {
   statisticsSource,
 } from "../fixtures/archive-statistics";
 import { statisticsArchiveKey } from "../../src/lib/archive-statistics-key";
+import { archiveStatisticsTitle } from "../../src/lib/archive-map-metadata";
+import { archivePoolFixtures } from "../../src/lib/archive-mappool-statistics";
+import {
+  displayArchivePlays,
+  displayArchivePoolFixtures,
+} from "../../src/lib/archive-statistics-titles";
 import {
   aggregateStatistics,
   fixtureStatisticsIssues,
@@ -27,6 +33,48 @@ const snapshot = (): StatisticsSnapshot => ({
   included: [1, 2],
 });
 describe("historical MP statistics", () => {
+  it("repairs saved play and pool titles without changing the published facts", () => {
+    const source = structuredClone(a);
+    source.editionSlug = "s4";
+    const maps = source.pools[0].maps;
+    maps[0].beatmapId = 2276016;
+    maps[0].title = "#N/A";
+    maps[1].beatmapId = 2335916;
+    maps[1].title = null;
+    const release = snapshot();
+    release.included = [1];
+    release.source.games[0].beatmapId = 2276016;
+    release.archiveKey = statisticsArchiveKey(source);
+    const plays = projectStatistics(source, "one", release);
+    const fixtures = archivePoolFixtures(source, [
+      { fixtureId: "one", snapshot: release },
+    ]);
+    const original = structuredClone({ plays, fixtures });
+    const title = "Loki - With Fire and Sword (2013) [Extra]";
+    expect(displayArchivePlays("s4", plays)).toEqual(
+      plays.map((play) => ({ ...play, title })),
+    );
+    const displayed = displayArchivePoolFixtures("s4", fixtures);
+    expect(displayed[0].maps?.map((map) => map.title)).toEqual([
+      title,
+      "Sakuzyo - Imprinting [Cyndere's Insane]",
+    ]);
+    expect(displayed[0].picks).toEqual(fixtures[0].picks);
+    expect({ plays, fixtures }).toEqual(original);
+    expect(statisticsArchiveKey(source)).toBe(release.archiveKey);
+  });
+  it("keeps authored titles and distinguishes the unlisted S6 edit from its pool map", () => {
+    expect(archiveStatisticsTitle("s6", 3045943, "#3045943")).toBe(
+      "Amuro vs Killer - Mei [Muya's Another]",
+    );
+    expect(archiveStatisticsTitle("s4", 3045943, "#3045943")).toBe("#3045943");
+    expect(archiveStatisticsTitle("s4", 2276016, "#123")).toBe("#123");
+    expect(archiveStatisticsTitle("s4", 2276016, "Song [N/A]")).toBe(
+      "Song [N/A]",
+    );
+    expect(archiveStatisticsTitle("s4", null, "Original")).toBe("Original");
+    expect(archiveStatisticsTitle("s4", 99999999, "#REF!")).toBe("#99999999");
+  });
   it("shares exact S1–S10 support across public and staff entry points", () => {
     expect(statisticsSeasons).toEqual(
       Array.from({ length: 10 }, (_, i) => `s${i + 1}`),

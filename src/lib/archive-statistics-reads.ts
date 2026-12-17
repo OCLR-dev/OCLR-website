@@ -13,6 +13,10 @@ import {
 } from "./archive-statistics-data";
 import { statisticsArchiveKey } from "./archive-statistics-key";
 import {
+  displayArchivePlays,
+  displayArchivePoolFixtures,
+} from "./archive-statistics-titles";
+import {
   archiveMpId,
   canExcludeNonParticipantScore,
   canExcludeStatisticsBenchScore,
@@ -309,13 +313,24 @@ export async function publicArchiveStatistics(
   slug: string,
   fixtureId?: string,
 ): Promise<PublicArchiveStatistics> {
-  if (remoteMode()) {
-    return frontendResource<PublicArchiveStatistics>(
-      "publicArchiveStatistics",
-      { slug, fixtureId },
-    );
-  }
-  return databasePublicArchiveStatistics(slug, fixtureId);
+  const data = remoteMode()
+    ? await frontendResource<PublicArchiveStatistics>(
+        "publicArchiveStatistics",
+        {
+          slug,
+          fixtureId,
+        },
+      )
+    : await databasePublicArchiveStatistics(slug, fixtureId);
+  // Apply after validation so existing generations and older remote reads
+  // receive the same titles without changing any release hashes.
+  return {
+    ...data,
+    plays: displayArchivePlays(slug, data.plays),
+    ...(data.poolFixtures && {
+      poolFixtures: displayArchivePoolFixtures(slug, data.poolFixtures),
+    }),
+  };
 }
 
 export type PublicArchiveStatistics =
@@ -340,7 +355,7 @@ export async function publicArchivePlayerPlays(
         ),
       { isolationLevel: "repeatable read", accessMode: "read only" },
     );
-    if (plays !== undefined) return plays;
+    if (plays !== undefined) return displayArchivePlays(slug, plays);
   }
   return (await publicArchiveStatistics(slug)).plays;
 }
