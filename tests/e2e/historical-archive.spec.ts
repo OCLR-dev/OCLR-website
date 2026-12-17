@@ -375,7 +375,7 @@ test.describe("historical archive browser workflow", () => {
         const card = page
           .locator(".edition-card")
           .filter({ has: page.locator(`a[href="/tournaments/${slug}"]`) });
-        const width = season === 3 ? 995 : 1728;
+        const width = season === 3 ? 994 : 1728;
         const height = season === 3 ? 621 : 1080;
         await expectDirectoryArt(
           card,

@@ -3,7 +3,7 @@ import { seasonArtwork } from "./season-artwork";
 export const editionArtworkDimensions = new Map([
   ["/archive/s1/key-visual.webp", { width: 1728, height: 1080 }],
   ["/archive/s2/key-visual.avif", { width: 1379, height: 862 }],
-  ["/archive/s3/key-visual.avif", { width: 995, height: 621 }],
+  ["/archive/s3/key-visual.avif", { width: 994, height: 621 }],
   ["/archive/s4/key-visual.avif", { width: 1728, height: 1080 }],
   ["/archive/s5/key-visual.webp", { width: 1920, height: 1080 }],
   ["/archive/s6/key-visual.webp", { width: 1920, height: 1080 }],
