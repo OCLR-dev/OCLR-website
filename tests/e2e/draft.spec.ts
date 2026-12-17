@@ -426,9 +426,11 @@ test.describe("isolated multi-captain rehearsal", () => {
     await expect(
       bracketPage.locator(".match-card").first().locator(".match-winner"),
     ).toContainText(teamA.name);
-    await expect(bracketPage.locator(".match-card").last()).toContainText(
-      "Pending",
-    );
+    await expect(
+      bracketPage
+        .getByRole("article", { name: "Synthetic match 2", exact: true })
+        .getByTitle("Pending", { exact: true }),
+    ).toBeVisible();
     await expect(bracketPage.locator(".match-alternative")).toHaveCount(0);
     await expect(bracketPage.locator(".match-card h3").first()).toBeVisible();
     await expect(
