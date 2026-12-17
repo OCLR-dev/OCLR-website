@@ -15,7 +15,7 @@ const visuals: Record<string, { src: string; width: number; height: number }> =
     },
     "1o4asx7nZQTAWwNjK_TyB_aq2ZWD471BHAxcdLp-TPAo": {
       src: "/archive/s3/key-visual.avif",
-      width: 995,
+      width: 994,
       height: 621,
     },
     "1QqF8leIqov2l3loi92hFHu82HEuplb9Iau2zPNUcySk": {
