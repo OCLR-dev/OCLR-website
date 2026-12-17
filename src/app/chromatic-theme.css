@@ -150,6 +150,14 @@ html[data-appearance="chromatic-origins"]
 html[data-appearance="chromatic-origins"]
   .themed-site
   .page-heading
+  .page-heading-title
+  :is(.mappool-view-toggle, [class*="kpiCard"]) {
+  background: color-mix(in srgb, var(--site-surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+html[data-appearance="chromatic-origins"]
+  .themed-site
+  .page-heading
   > :last-child {
   margin-bottom: 0;
 }

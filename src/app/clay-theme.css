@@ -346,6 +346,11 @@ html[data-appearance="claymorphism"]
   html[data-appearance="claymorphism"]
     .themed-site
     .main-nav
+    > a[aria-current],
+  html[data-appearance="claymorphism"]
+    .themed-site
+    .main-nav
+    > .nav-item
     > a[aria-current] {
     border-color: var(--site-control-border);
     background: var(--site-surface);
@@ -379,6 +384,11 @@ html[data-appearance="claymorphism"]
   html[data-appearance="claymorphism"]
     .themed-site
     .main-nav
+    > a[aria-current],
+  html[data-appearance="claymorphism"]
+    .themed-site
+    .main-nav
+    > .nav-item
     > a[aria-current] {
     border-color: var(--clay-mint-border);
     background: var(--clay-mint);
@@ -545,7 +555,7 @@ html[data-appearance="claymorphism"] .themed-site :is(th, td) {
   border-color: var(--site-border);
   font-variant-numeric: tabular-nums;
 }
-html[data-appearance="claymorphism"] .themed-site th {
+html[data-appearance="claymorphism"] .themed-site thead th {
   background: var(--site-raised);
   color: var(--site-secondary-text);
 }
