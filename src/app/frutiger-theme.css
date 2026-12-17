@@ -606,7 +606,6 @@ html[data-appearance="frutiger-aero"]
 html[data-appearance="frutiger-aero"] .themed-site select:not([multiple]) {
   appearance: none;
   -webkit-appearance: none;
-  min-height: 44px;
   padding-inline: 1.1rem 2.75rem;
   background-image: var(--frutiger-chevron);
   background-repeat: no-repeat;
@@ -802,7 +801,7 @@ html[data-appearance="frutiger-aero"] .themed-site :is(th, td) {
   border-color: var(--site-border);
   font-variant-numeric: tabular-nums;
 }
-html[data-appearance="frutiger-aero"] .themed-site th {
+html[data-appearance="frutiger-aero"] .themed-site thead th {
   background: var(--site-tint);
   color: var(--site-secondary-text);
   letter-spacing: 0;
@@ -1053,4 +1052,11 @@ html[data-appearance="frutiger-aero"] .themed-site .notice {
   html[data-appearance="frutiger-aero"] .themed-site :focus-visible {
     outline-color: Highlight;
   }
+}
+
+html[data-appearance="frutiger-aero"] {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2346677a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+html[data-appearance="frutiger-aero"][data-theme="dark"] {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23b4d2e0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }

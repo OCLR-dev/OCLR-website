@@ -141,6 +141,8 @@ html[data-appearance="retro-arcade"][data-theme="dark"] {
   --site-secondary-text: #dddae8;
   --site-border: #33334a;
   --site-control-border: #8a8aa3;
+  --site-primary: #ffe600;
+  --site-primary-hover: #fff15c;
   --site-on-primary: #050508;
   --site-danger: #ff7a6b;
   --site-selection: #164a5a;
@@ -646,7 +648,7 @@ html[data-appearance="retro-arcade"] .themed-site :is(th, td) {
   border-color: var(--site-border);
   font-variant-numeric: tabular-nums;
 }
-html[data-appearance="retro-arcade"] .themed-site th {
+html[data-appearance="retro-arcade"] .themed-site thead th {
   background: var(--site-raised);
   color: var(--site-secondary-text);
 }

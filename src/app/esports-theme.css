@@ -454,6 +454,11 @@ html[data-appearance="esports-broadcast"]
 html[data-appearance="esports-broadcast"]
   .themed-site
   .main-nav
+  > a:is(:hover, [aria-current]),
+html[data-appearance="esports-broadcast"]
+  .themed-site
+  .main-nav
+  > .nav-item
   > a:is(:hover, [aria-current]) {
   color: var(--site-foreground);
   border-color: var(--esports-rule);
@@ -501,6 +506,11 @@ html[data-appearance="esports-broadcast"]
   html[data-appearance="esports-broadcast"]
     .themed-site
     .main-nav
+    > a[aria-current],
+  html[data-appearance="esports-broadcast"]
+    .themed-site
+    .main-nav
+    > .nav-item
     > a[aria-current] {
     border-left-color: var(--esports-rule);
     background: var(--site-raised);
@@ -840,7 +850,7 @@ html[data-appearance="esports-broadcast"] .themed-site table {
 html[data-appearance="esports-broadcast"] .themed-site :is(th, td) {
   border-color: var(--site-border);
 }
-html[data-appearance="esports-broadcast"] .themed-site th {
+html[data-appearance="esports-broadcast"] .themed-site thead th {
   --site-foreground: var(--esports-head-text);
   --site-secondary-text: #c6cfdb;
   --site-muted: #b3bdcc;
@@ -849,8 +859,6 @@ html[data-appearance="esports-broadcast"] .themed-site th {
   background: var(--esports-head);
   color: var(--esports-head-text);
   letter-spacing: 0.04em;
-}
-html[data-appearance="esports-broadcast"] .themed-site thead th {
   box-shadow: inset 0 -2px 0 var(--esports-rule);
 }
 html[data-appearance="esports-broadcast"]

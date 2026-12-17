@@ -684,7 +684,7 @@ html[data-appearance="glassmorphism"] .themed-site :is(th, td) {
   border-color: var(--glass-edge);
   font-variant-numeric: tabular-nums;
 }
-html[data-appearance="glassmorphism"] .themed-site th {
+html[data-appearance="glassmorphism"] .themed-site thead th {
   background: var(--site-raised);
   color: var(--site-secondary-text);
 }
