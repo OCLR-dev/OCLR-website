@@ -5,11 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
 import type { SeasonAppearance } from "@/lib/preferences";
 import type { TeamLeaderboardRow } from "@/lib/ranking-snapshot-model";
-import {
-  seasonLabel,
-  sortSeasonOptions,
-  type SeasonFilterOption,
-} from "@/lib/season-filter";
+import { seasonLabel, sortSeasonOptions } from "@/lib/season-filter";
 import { statRankPositions } from "@/lib/stat-rank-positions";
 import {
   PlayerLeaderboardCards,
