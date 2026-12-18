@@ -529,4 +529,111 @@ describe("schedule overlap helpers and redesigned ScheduleManager UI", () => {
     expect(historicalHtml).toContain("schedule-history-chevron");
     expect(historicalHtml).not.toContain("Silent A");
   });
+
+  it("renders status-coded conditional states for delta, Discord delivery failure, resolved rejection note, and staffing", () => {
+    const baseFixture = baseWorkspace.fixtures[0];
+    const waitingHtml = renderToStaticMarkup(
+      <ScheduleManager
+        slug="s11"
+        review
+        initialFixtureId={baseFixture.id}
+        data={{
+          ...baseWorkspace,
+          admin: true,
+          captain: false,
+          timetable: [],
+          fixtures: [{ ...baseFixture, sameStart: ["SF 1"] }],
+          requests: [
+            {
+              id: "req-wait-discord",
+              fixtureId: baseFixture.id,
+              label: baseFixture.label,
+              basis: {
+                scheduledAt: "2026-12-02T12:00:00.000Z",
+                timeZone: "Asia/Shanghai",
+                homeTeamId: "team-a",
+                awayTeamId: "team-b",
+                homeCaptainId: 1001,
+                awayCaptainId: 2001,
+              },
+              proposedAt: "2026-12-02T14:00:00.000Z",
+              proposedTimes: ["2026-12-02T14:00:00.000Z"],
+              availableProposedTimes: ["2026-12-02T14:00:00.000Z"],
+              proposerId: 1001,
+              proposerName: "CaptainA",
+              status: "waiting",
+              version: 1,
+              decisionNote: null,
+              updatedAt: "2026-12-01T00:00:00.000Z",
+              canReview: false,
+              discordDelivery: {
+                status: "attention",
+                failure: "uncertain",
+                updatedAt: "2026-12-01T00:05:00.000Z",
+              },
+              history: [],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(waitingHtml).toContain("schedule-delta-pill");
+    expect(waitingHtml).toContain("+2h");
+    expect(waitingHtml).toContain('data-tone="warn"');
+    expect(waitingHtml).toContain("schedule-discord-bar");
+    expect(waitingHtml).toContain("schedule-discord-failure");
+    expect(waitingHtml).toContain('data-assigned="true"');
+
+    const rejectedHtml = renderToStaticMarkup(
+      <ScheduleManager
+        slug="s11"
+        review
+        initialFixtureId={baseFixture.id}
+        data={{
+          ...baseWorkspace,
+          admin: true,
+          captain: false,
+          timetable: [],
+          fixtures: [
+            {
+              ...baseFixture,
+              eligible: false,
+              refereeNames: [],
+              streamerName: null,
+            },
+          ],
+          requests: [
+            {
+              id: "req-rejected",
+              fixtureId: baseFixture.id,
+              label: baseFixture.label,
+              basis: {
+                scheduledAt: "2026-12-02T12:00:00.000Z",
+                timeZone: "Asia/Shanghai",
+                homeTeamId: "team-a",
+                awayTeamId: "team-b",
+                homeCaptainId: 1001,
+                awayCaptainId: 2001,
+              },
+              proposedAt: "2026-12-03T12:00:00.000Z",
+              proposedTimes: ["2026-12-03T12:00:00.000Z"],
+              availableProposedTimes: [],
+              proposerId: 1001,
+              proposerName: "CaptainA",
+              status: "rejected",
+              version: 2,
+              decisionNote: "Past round cutoff.",
+              updatedAt: "2026-12-01T00:00:00.000Z",
+              canReview: false,
+              history: [],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(rejectedHtml).toContain("schedule-resolved-note");
+    expect(rejectedHtml).toContain("Past round cutoff.");
+    expect(rejectedHtml).toContain('data-tone="lock"');
+    expect(rejectedHtml).toContain('data-empty="true"');
+  });
 });

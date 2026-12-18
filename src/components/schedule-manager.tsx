@@ -50,6 +50,61 @@ function statusLabel(
   }
 }
 
+function discordStatusTone(
+  status: "cancelled" | "pending" | "sending" | "sent" | "attention",
+  failure?: string | null,
+): string {
+  switch (status) {
+    case "sent":
+      return "approved";
+    case "pending":
+    case "sending":
+      return "pending";
+    case "cancelled":
+      return "withdrawn";
+    case "attention":
+      return failure === "uncertain" ? "waiting" : "rejected";
+  }
+}
+
+function formatScheduleDelta(
+  officialIso: string | null,
+  proposedIso: string | null,
+  tr: ReturnType<typeof useAppTranslations>,
+): { text: string; direction: "later" | "earlier" } | null {
+  if (!officialIso || !proposedIso) return null;
+  const officialMs = Date.parse(officialIso);
+  const proposedMs = Date.parse(proposedIso);
+  if (!Number.isFinite(officialMs) || !Number.isFinite(proposedMs)) return null;
+  const diffMinutes = Math.round((proposedMs - officialMs) / 60_000);
+  if (diffMinutes === 0) return null;
+  const direction = diffMinutes > 0 ? "later" : "earlier";
+  const sign = diffMinutes > 0 ? "+" : "−";
+  const abs = Math.abs(diffMinutes);
+  const days = Math.floor(abs / 1440);
+  const hours = Math.floor((abs % 1440) / 60);
+  const minutes = abs % 60;
+  if (days > 0 && hours > 0) {
+    return {
+      direction,
+      text: tr("{sign}{days}d {hours}h", { sign, days, hours }),
+    };
+  }
+  if (days > 0) {
+    return { direction, text: tr("{sign}{days}d", { sign, days }) };
+  }
+  if (hours > 0 && minutes > 0) {
+    return {
+      direction,
+      text: tr("{sign}{hours}h {minutes}m", { sign, hours, minutes }),
+    };
+  }
+  if (hours > 0) {
+    return { direction, text: tr("{sign}{hours}h", { sign, hours }) };
+  }
+  return { direction, text: tr("{sign}{minutes}m", { sign, minutes }) };
+}
+
 function receiveSchedule(data: ScheduleWorkspace) {
   const serverNow = data.serverNow ?? Date.now();
   // Advance the server's timestamp using elapsed time on this device.
@@ -275,11 +330,13 @@ function FixtureEditor({
       ])}
       label={label}
       className={
-        (action === "approve" && review) || action === "accept"
-          ? "primary"
-          : action === "reject" || action === "withdraw"
-            ? "secondary schedule-btn-danger"
-            : undefined
+        action === "approve" && review
+          ? "primary schedule-btn-approve"
+          : action === "accept"
+            ? "primary"
+            : action === "reject" || action === "withdraw"
+              ? "secondary schedule-btn-danger"
+              : "secondary"
       }
       title={label}
       description={description}
@@ -303,13 +360,17 @@ function FixtureEditor({
 
   const officialStart = (
     <div className="schedule-official-start">
-      <p className="muted small">{tr("Official start")}</p>
+      <span className="muted small schedule-time-label">
+        {tr("Official start")}
+      </span>
       {f.scheduledAt ? (
         <time dateTime={f.scheduledAt}>{time(f.scheduledAt)}</time>
       ) : (
-        <span>{tr("Match time TBA")}</span>
+        <span className="schedule-time-tba">{tr("Match time TBA")}</span>
       )}
-      {!sharedZone && <span className="muted small">{officialZone}</span>}
+      {!sharedZone && (
+        <span className="muted small schedule-time-zone">{officialZone}</span>
+      )}
     </div>
   );
 
@@ -319,7 +380,7 @@ function FixtureEditor({
       {f.scheduledAt ? (
         <time dateTime={f.scheduledAt}>{time(f.scheduledAt)}</time>
       ) : (
-        <strong>{tr("Match time TBA")}</strong>
+        <strong className="schedule-time-tba">{tr("Match time TBA")}</strong>
       )}
       {!sharedZone && (
         <span className="schedule-official-tz muted">{officialZone}</span>
@@ -328,6 +389,21 @@ function FixtureEditor({
   );
 
   const latestRequest = request ?? requests.at(-1);
+  const singleComparisonTarget =
+    request && (request.status === "pending" || proposedTimes.length === 1)
+      ? request.proposedAt
+      : null;
+  const timeDelta = formatScheduleDelta(
+    f.scheduledAt,
+    singleComparisonTarget,
+    tr,
+  );
+  const acceptedActor =
+    request?.status === "pending"
+      ? request.history.findLast((e) => e.action === "accept")?.actor
+      : null;
+  const hasAssignedStaff =
+    f.refereeNames.length > 0 || Boolean(f.streamerName);
   const showStepper = review
     ? Boolean(request)
     : f.eligible || Boolean(request);
@@ -422,24 +498,40 @@ function FixtureEditor({
       )}
 
       {!!f.sameStart.length && (
-        <p className="notice">
+        <p className="notice schedule-alert" data-tone="warn">
           {tr("Same start time as: {value0}", {
             value0: f.sameStart.join(", "),
           })}
         </p>
       )}
       {!f.eligible && (
-        <p className="notice">
+        <p className="notice schedule-alert" data-tone="lock">
           {tr("This fixture is no longer available for rescheduling.")}
         </p>
       )}
+      {!request &&
+        latestRequest?.status === "rejected" &&
+        latestRequest.decisionNote && (
+          <div className="schedule-resolved-note">
+            <span className="schedule-resolved-note-label">
+              {tr("Decision note")}
+            </span>
+            <p>{latestRequest.decisionNote}</p>
+          </div>
+        )}
 
       {request && (
         <section className="schedule-proposal-box" data-status={request.status}>
           <div className="schedule-request-meta">
-            <span className="badge">{statusLabel(request.status, tr)}</span>
-            <span className="muted small">
+            <span
+              className="badge schedule-status-pill"
+              data-status={request.status}
+            >
+              {statusLabel(request.status, tr)}
+            </span>
+            <span className="muted small schedule-proposer-meta">
               {tr("Proposed by {value0}", { value0: request.proposerName })}
+              {acceptedActor ? ` · ${tr("Captain agreed")}: ${acceptedActor}` : ""}
             </span>
             {sharedZone && (
               <span className="muted small schedule-meta-zone">
@@ -450,9 +542,19 @@ function FixtureEditor({
           <div className={review ? "schedule-review-times" : undefined}>
             {review && officialStart}
             {review && (
-              <span className="schedule-review-arrow" aria-hidden="true">
-                →
-              </span>
+              <div className="schedule-review-bridge">
+                {timeDelta && (
+                  <span
+                    className="schedule-delta-pill"
+                    data-direction={timeDelta.direction}
+                  >
+                    {timeDelta.text}
+                  </span>
+                )}
+                <span className="schedule-review-arrow" aria-hidden="true">
+                  →
+                </span>
+              </div>
             )}
             <div className="schedule-request-proposed">
               {request.status === "waiting" && proposedTimes.length > 1 ? (
@@ -460,7 +562,7 @@ function FixtureEditor({
                   <fieldset className="schedule-time-choices">
                     <legend>{tr("Choose a proposed time")}</legend>
                     <div className="schedule-choice-grid">
-                      {proposedTimes.map((value) => {
+                      {proposedTimes.map((value, idx) => {
                         const isAvailable = availableTimes.includes(value);
                         const teamCount = countAvailableAt(timetable, value);
                         return (
@@ -477,23 +579,33 @@ function FixtureEditor({
                               disabled={!isAvailable}
                               onChange={() => setChosen(value)}
                             />
+                            <span
+                              className="schedule-choice-index"
+                              aria-hidden="true"
+                            >
+                              {idx + 1}
+                            </span>
                             <span className="schedule-choice-body">
                               <span className="schedule-choice-time">
                                 {proposedTime(value)}
                               </span>
-                              {!isAvailable && (
-                                <span className="muted small">
-                                  {tr("Expired")}
-                                </span>
-                              )}
                             </span>
-                            {teamCount && isAvailable && (
-                              <span className="schedule-avail-pill">
-                                {tr("{value0}/{value1} available", {
-                                  value0: teamCount.available,
-                                  value1: teamCount.total,
-                                })}
+                            {!isAvailable ? (
+                              <span
+                                className="schedule-history-status"
+                                data-status="expired"
+                              >
+                                {tr("Expired")}
                               </span>
+                            ) : (
+                              teamCount && (
+                                <span className="schedule-avail-pill">
+                                  {tr("{value0}/{value1} available", {
+                                    value0: teamCount.available,
+                                    value1: teamCount.total,
+                                  })}
+                                </span>
+                              )
                             )}
                           </label>
                         );
@@ -502,20 +614,43 @@ function FixtureEditor({
                   </fieldset>
                 ) : (
                   <>
-                    <h3>{tr("Proposed times")}</h3>
+                    <span className="muted small schedule-time-label">
+                      {tr("Proposed times")}
+                    </span>
                     <ul className="schedule-time-list">
-                      {proposedTimes.map((value) => {
+                      {proposedTimes.map((value, idx) => {
+                        const isAvailable = availableTimes.includes(value);
                         const teamCount = countAvailableAt(timetable, value);
                         return (
-                          <li key={value}>
-                            {proposedTime(value)}
-                            {teamCount && (
-                              <span className="schedule-avail-pill">
-                                {tr("{value0}/{value1} available", {
-                                  value0: teamCount.available,
-                                  value1: teamCount.total,
-                                })}
+                          <li
+                            key={value}
+                            data-expired={!isAvailable || undefined}
+                          >
+                            <span
+                              className="schedule-choice-index"
+                              aria-hidden="true"
+                            >
+                              {idx + 1}
+                            </span>
+                            <span className="schedule-time-list-val">
+                              {proposedTime(value)}
+                            </span>
+                            {!isAvailable ? (
+                              <span
+                                className="schedule-history-status"
+                                data-status="expired"
+                              >
+                                {tr("Expired")}
                               </span>
+                            ) : (
+                              teamCount && (
+                                <span className="schedule-avail-pill">
+                                  {tr("{value0}/{value1} available", {
+                                    value0: teamCount.available,
+                                    value1: teamCount.total,
+                                  })}
+                                </span>
+                              )
                             )}
                           </li>
                         );
@@ -525,46 +660,46 @@ function FixtureEditor({
                 )
               ) : (
                 <div className="schedule-single-proposal">
-                  <h3>
-                    {review ? (
-                      <span className="muted small schedule-time-label">
-                        {tr("Proposed start")}
-                      </span>
-                    ) : (
-                      <span className="muted small schedule-time-label">
-                        {tr("Proposed start")}
-                      </span>
-                    )}
+                  <span className="muted small schedule-time-label">
+                    {tr("Proposed start")}
+                  </span>
+                  <div className="schedule-proposed-value-row">
                     {proposedTime(request.proposedAt)}
-                  </h3>
-                  {!review &&
-                    timetable.length > 0 &&
-                    (() => {
-                      const teamCount = countAvailableAt(
-                        timetable,
-                        request.proposedAt,
-                      );
-                      return teamCount ? (
-                        <span className="schedule-avail-pill">
-                          {tr("{value0}/{value1} available", {
-                            value0: teamCount.available,
-                            value1: teamCount.total,
-                          })}
-                        </span>
-                      ) : null;
-                    })()}
+                    {!review &&
+                      timetable.length > 0 &&
+                      (() => {
+                        const teamCount = countAvailableAt(
+                          timetable,
+                          request.proposedAt,
+                        );
+                        return teamCount ? (
+                          <span className="schedule-avail-pill">
+                            {tr("{value0}/{value1} available", {
+                              value0: teamCount.available,
+                              value1: teamCount.total,
+                            })}
+                          </span>
+                        ) : null;
+                      })()}
+                  </div>
                 </div>
               )}
             </div>
           </div>
-          <div className="actions">
-            {review &&
-              data.admin &&
-              f.eligible &&
-              request.status === "waiting" && (
-                <>
+          {review &&
+            data.admin &&
+            f.eligible &&
+            request.status === "waiting" && (
+              <div className="schedule-discord-bar">
+                <div className="actions schedule-discord-row">
                   <Mutation
                     key={request.discordDelivery?.updatedAt ?? request.id}
+                    className={
+                      request.discordDelivery?.status === "attention" &&
+                      request.discordDelivery.failure !== "uncertain"
+                        ? "secondary schedule-btn-danger"
+                        : "secondary"
+                    }
                     label={tr("Push to Discord")}
                     title={tr("Push to Discord")}
                     description={tr(
@@ -589,25 +724,37 @@ function FixtureEditor({
                     onSuccess={reload}
                   />
                   {request.discordDelivery && (
-                    <span className="muted small" role="status">
+                    <span
+                      className="schedule-status-pill"
+                      data-status={discordStatusTone(
+                        request.discordDelivery.status,
+                        request.discordDelivery.failure,
+                      )}
+                      role="status"
+                    >
                       {tr("Discord delivery: {status}", {
                         status: tr(
                           `discord_delivery_${request.discordDelivery.status}`,
                         ),
                       })}
-                      {request.discordDelivery.failure && (
-                        <>
-                          {" "}
-                          ·{" "}
-                          {tr(
-                            `discord_failure_${request.discordDelivery.failure}`,
-                          )}
-                        </>
-                      )}
                     </span>
                   )}
-                </>
-              )}
+                </div>
+                {request.discordDelivery?.failure && (
+                  <p
+                    className="schedule-discord-failure"
+                    data-tone={
+                      request.discordDelivery.failure === "uncertain"
+                        ? "warn"
+                        : "danger"
+                    }
+                  >
+                    {tr(`discord_failure_${request.discordDelivery.failure}`)}
+                  </p>
+                )}
+              </div>
+            )}
+          <div className="actions">
             {canAccept && (
               <>
                 {action("accept", tr("Agree and submit to staff"))}
@@ -623,7 +770,12 @@ function FixtureEditor({
           {canReview && (
             <div className="schedule-review-form">
               <label className="field">
-                <span>{tr("Decision note")}</span>
+                <span className="schedule-decision-head">
+                  <span>{tr("Decision note")}</span>
+                  <span className="schedule-decision-hint">
+                    {tr("Required when rejecting; optional when approving.")}
+                  </span>
+                </span>
                 <textarea
                   rows={2}
                   value={note}
@@ -635,6 +787,7 @@ function FixtureEditor({
                 />
               </label>
               <div className="schedule-form-actions">
+                {action("reject", tr("Reject schedule change"))}
                 {action(
                   "approve",
                   tr("Approve schedule change"),
@@ -643,7 +796,6 @@ function FixtureEditor({
                     value1: time(request.proposedAt),
                   }),
                 )}
-                {action("reject", tr("Reject schedule change"))}
               </div>
             </div>
           )}
@@ -851,18 +1003,27 @@ function FixtureEditor({
       )}
 
       {data.admin && (
-        <div className="schedule-staffing">
+        <div
+          className="schedule-staffing"
+          data-assigned={hasAssignedStaff || undefined}
+        >
           <dl>
-            <div>
+            <div data-empty={!f.refereeNames.length || undefined}>
               <dt>{tr("Referees")}</dt>
               <dd>{f.refereeNames.join(", ") || "—"}</dd>
             </div>
-            <div>
+            <div data-empty={!f.streamerName || undefined}>
               <dt>{tr("Streamer")}</dt>
               <dd>{f.streamerName ?? "—"}</dd>
             </div>
           </dl>
-          <p className="muted small">
+          <p
+            className={
+              hasAssignedStaff
+                ? "schedule-staffing-warn"
+                : "muted small schedule-staffing-note"
+            }
+          >
             {tr(
               "Referee and streaming bookings must be reconfirmed after a schedule change.",
             )}
@@ -894,6 +1055,9 @@ function FixtureEditor({
                   {r.history.some((e) => e.action === "accept")
                     ? time(r.proposedAt)
                     : r.proposedTimes.map(time).join(" · ")}
+                </span>
+                <span className="schedule-history-proposer muted small">
+                  {tr("Proposed by {value0}", { value0: r.proposerName })}
                 </span>
                 <svg
                   className="schedule-history-chevron"
@@ -1121,7 +1285,10 @@ export function ScheduleManager({
               aria-pressed={status === tile.value}
               onClick={() => setStatus(tile.value)}
             >
-              <span className="schedule-summary-label">{tile.label}</span>
+              <span className="schedule-summary-top">
+                <span className="schedule-summary-label">{tile.label}</span>
+                <span className="schedule-summary-dot" aria-hidden="true" />
+              </span>
               <strong className="schedule-summary-count">{tile.count}</strong>
             </button>
           ))}
@@ -1277,33 +1444,51 @@ export function ScheduleManager({
         </div>
       )}
 
-      {deletedRequests.map((r) => (
-        <details key={r.id} className="schedule-deleted-history">
-          <summary>
-            <span>
-              {r.label} · {statusLabel(r.status, tr)}
-            </span>
-            <svg
-              className="schedule-history-chevron"
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m4 6 4 4 4-4" />
-            </svg>
-          </summary>
-          <p>{tr("Original fixture removed; request history retained.")}</p>
-          <p>
-            {r.basis.scheduledAt} → {r.proposedAt}
-          </p>
-        </details>
-      ))}
+      {deletedRequests.map((r) => {
+        const formatDeleted = (value: string) =>
+          new Intl.DateTimeFormat(tr.locale, {
+            timeZone: r.basis.timeZone,
+            dateStyle: "medium",
+            timeStyle: "short",
+          }).format(new Date(value));
+        return (
+          <details key={r.id} className="schedule-deleted-history">
+            <summary>
+              <span className="schedule-history-status" data-status={r.status}>
+                {statusLabel(r.status, tr)}
+              </span>
+              <span>{r.label}</span>
+              <span className="schedule-history-times muted small">
+                {formatDeleted(r.basis.scheduledAt)} →{" "}
+                {formatDeleted(r.proposedAt)}
+              </span>
+              <svg
+                className="schedule-history-chevron"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </summary>
+            <div className="schedule-history-body">
+              <p className="muted small">
+                {tr("Original fixture removed; request history retained.")}
+              </p>
+              <p className="schedule-history-times">
+                {tr("Official start")}: {formatDeleted(r.basis.scheduledAt)} →{" "}
+                {formatDeleted(r.proposedAt)}
+              </p>
+            </div>
+          </details>
+        );
+      })}
     </div>
   );
 }

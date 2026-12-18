@@ -1,20 +1,40 @@
 .schedule-tool {
   display: grid;
-  gap: 1rem;
+  gap: 0.95rem;
   min-width: 0;
-  --sched-avail-fill: rgba(20, 148, 108, 0.12);
-  --sched-avail-border: rgba(16, 138, 98, 0.45);
+  --sched-avail-fill: rgba(16, 148, 108, 0.12);
+  --sched-avail-border: rgba(16, 138, 98, 0.42);
   --sched-avail-ink: #0b664a;
   --sched-progress-fill: #299774;
-  --sched-official-dot: #c47c0a;
+  --sched-official-dot: #b46506;
+  --sched-waiting-fill: rgba(217, 119, 6, 0.12);
+  --sched-waiting-border: rgba(217, 119, 6, 0.38);
+  --sched-waiting-rail: #d97706;
+  --sched-pending-fill: rgba(124, 58, 237, 0.1);
+  --sched-pending-border: rgba(124, 58, 237, 0.36);
+  --sched-danger-fill: rgba(185, 28, 28, 0.1);
+  --sched-danger-border: rgba(185, 28, 28, 0.36);
+  --sched-neutral-fill: rgba(100, 116, 139, 0.11);
+  --sched-neutral-border: rgba(100, 116, 139, 0.32);
+  --sched-neutral-ink: #525266;
 }
 
 html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
-  --sched-avail-fill: rgba(34, 181, 134, 0.2);
-  --sched-avail-border: rgba(66, 224, 174, 0.52);
-  --sched-avail-ink: #8ff2d0;
+  --sched-avail-fill: rgba(52, 211, 153, 0.16);
+  --sched-avail-border: rgba(52, 211, 153, 0.44);
+  --sched-avail-ink: #6ee7b7;
   --sched-progress-fill: #51cba4;
-  --sched-official-dot: #f6c666;
+  --sched-official-dot: #fbbf24;
+  --sched-waiting-fill: rgba(251, 191, 36, 0.15);
+  --sched-waiting-border: rgba(251, 191, 36, 0.42);
+  --sched-waiting-rail: #f59e0b;
+  --sched-pending-fill: rgba(167, 139, 250, 0.16);
+  --sched-pending-border: rgba(167, 139, 250, 0.44);
+  --sched-danger-fill: rgba(248, 113, 113, 0.16);
+  --sched-danger-border: rgba(248, 113, 113, 0.42);
+  --sched-neutral-fill: rgba(148, 163, 184, 0.16);
+  --sched-neutral-border: rgba(148, 163, 184, 0.36);
+  --sched-neutral-ink: #cbd5e1;
 }
 
 /* Unified elevated top filter + match toolbar (matches Season timetable topBar) */
@@ -118,10 +138,20 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 /* Main fixture workspace card */
 .schedule-tool .schedule-editor {
   display: grid;
-  gap: 1rem;
-  padding: clamp(0.875rem, 2vw, 1.25rem);
-  border-radius: 0.875rem;
+  gap: 0.85rem;
+  padding: clamp(0.9rem, 2vw, 1.18rem);
+  border-radius: 0.9rem;
+  background: var(--site-surface);
   min-width: 0;
+  --card-step-accent: var(--site-accent);
+}
+
+.schedule-tool .schedule-editor[data-request-status="waiting"] {
+  --card-step-accent: var(--sched-waiting-rail);
+}
+
+.schedule-tool .schedule-editor[data-request-status="approved"] {
+  --card-step-accent: var(--sched-progress-fill);
 }
 
 .schedule-heading {
@@ -140,119 +170,178 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 .schedule-eyebrow {
   margin: 0;
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--site-muted);
 }
 
 .schedule-heading h2 {
   margin: 0.125rem 0 0;
-  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  font-size: clamp(1.12rem, 2.2vw, 1.38rem);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .schedule-official-start {
-  display: grid;
-  align-content: start;
-  gap: 0.15rem;
-  padding: 0.55rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.22rem;
+  padding: 0.65rem 0.88rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.625rem;
+  border-radius: 0.66rem;
   background: var(--site-raised);
   font-size: var(--text-support);
   min-width: 0;
 }
 
-.schedule-official-start p {
-  margin: 0;
-  font-size: var(--text-label);
-}
-
 .schedule-official-start time {
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
+  line-height: 1.3;
   color: var(--site-foreground);
 }
 
-/* 3-step reschedule progress bar */
+.schedule-time-tba {
+  color: var(--site-muted);
+  font-style: italic;
+  font-weight: 650;
+}
+
+/* Lightweight 3-step reschedule progress bar */
 .schedule-stepper {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin: 0;
-  padding: 0.5rem;
-  border: 1px solid var(--site-border);
-  border-radius: 0.75rem;
-  background: var(--site-raised);
+  padding: 0;
 }
 
 .schedule-stepper li {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.48rem;
   min-width: 0;
-  padding: 0.35rem 0.55rem;
-  border-radius: 0.5rem;
+  padding: 0.36rem 0.62rem;
+  border-radius: 0.56rem;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--site-raised) 58%, transparent);
   font-size: var(--text-label);
+  font-weight: 600;
   color: var(--site-muted);
 }
 
 .schedule-stepper li[data-state="active"] {
   background: var(--site-surface);
+  border-color: var(--card-step-accent, var(--site-accent));
   color: var(--site-foreground);
-  font-weight: 650;
-  box-shadow: 0 1px 4px var(--site-soft-shadow);
+  font-weight: 750;
+  box-shadow: 0 2px 8px -6px var(--site-shadow);
 }
 
 .schedule-stepper li[data-state="done"] {
+  background: color-mix(in srgb, var(--sched-avail-fill) 68%, transparent);
   color: var(--sched-avail-ink);
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .schedule-step-num {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.3rem;
+  height: 1.3rem;
   border-radius: 999px;
   border: 1px solid var(--site-control-border);
   background: var(--site-surface);
   color: var(--site-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .schedule-stepper li[data-state="active"] .schedule-step-num {
-  border-color: var(--site-accent);
-  background: var(--site-accent);
-  color: var(--site-on-primary);
+  border-color: transparent;
+  background: var(--card-step-accent, var(--site-accent));
+  color: #ffffff;
 }
 
 .schedule-stepper li[data-state="done"] .schedule-step-num {
-  border-color: var(--sched-avail-border);
-  background: var(--sched-avail-fill);
-  color: var(--sched-avail-ink);
+  border-color: transparent;
+  background: var(--sched-progress-fill);
+  color: #ffffff;
+}
+
+/* Semantic condition alerts (conflict / locked / resolved rejection note) */
+.schedule-editor > p.notice.schedule-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-weight: 650;
+}
+
+.schedule-editor > p.notice.schedule-alert[data-tone="warn"] {
+  border-color: var(--sched-waiting-border);
+  background: var(--sched-waiting-fill);
+  color: var(--sched-official-dot);
+}
+
+.schedule-editor > p.notice.schedule-alert[data-tone="lock"] {
+  border-color: var(--sched-neutral-border);
+  background: var(--sched-neutral-fill);
+  color: var(--sched-neutral-ink);
+}
+
+.schedule-resolved-note {
+  display: grid;
+  gap: 0.22rem;
+  padding: 0.55rem 0.78rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--sched-danger-border);
+  border-inline-start: 3px solid var(--site-danger);
+  background: var(--sched-danger-fill);
+  font-size: var(--text-support);
+}
+
+.schedule-resolved-note-label {
+  font-size: 0.71rem;
+  font-weight: 800;
+  color: var(--site-danger);
+}
+
+.schedule-resolved-note > p {
+  margin: 0;
+  max-width: none;
+  color: var(--site-foreground);
 }
 
 /* Active proposal / review card */
 .schedule-proposal-box {
   display: grid;
-  gap: 0.875rem;
-  padding: clamp(0.75rem, 2vw, 1.1rem);
-  border: 1px solid var(--site-border);
-  border-inline-start: 3px solid var(--site-accent);
+  gap: 0.78rem;
+  padding: clamp(0.78rem, 1.8vw, 1rem);
+  border: 1px solid var(--sched-pending-border);
   border-radius: 0.75rem;
-  background: var(--site-raised);
+  background: color-mix(in srgb, var(--sched-pending-fill) 42%, var(--site-surface));
   min-width: 0;
+  --proposal-accent: var(--site-accent);
+  --proposal-bd: var(--sched-pending-border);
+  --proposal-bg: var(--sched-pending-fill);
+}
+
+.schedule-proposal-box[data-status="waiting"] {
+  border-color: var(--sched-waiting-border);
+  background: color-mix(in srgb, var(--sched-waiting-fill) 42%, var(--site-surface));
+  --proposal-accent: var(--sched-waiting-rail);
+  --proposal-bd: var(--sched-waiting-border);
+  --proposal-bg: var(--sched-waiting-fill);
 }
 
 .schedule-proposal-box > .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 
@@ -260,98 +349,297 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   display: none;
 }
 
+/* Theme-safe compact rounded-rectangle button overrides across all schedule actions */
+.themed-site .schedule-tool .schedule-proposal-box button,
+.themed-site .schedule-tool .schedule-proposal-form .schedule-form-actions button,
+.themed-site .schedule-tool .schedule-empty-card button,
+.schedule-tool .schedule-proposal-box button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36rem;
+  min-height: 2.15rem;
+  height: auto;
+  padding: 0.28rem 0.85rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+
+.themed-site .schedule-tool .schedule-proposal-box button:is(:hover, :focus-visible):not(:disabled),
+.themed-site .schedule-tool .schedule-proposal-form .schedule-form-actions button:is(:hover, :focus-visible):not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.themed-site .schedule-tool button.schedule-btn-approve,
+.schedule-tool button.schedule-btn-approve {
+  border-color: transparent;
+  background: var(--sched-progress-fill);
+  color: #ffffff;
+}
+
+.themed-site .schedule-tool button.schedule-btn-approve:hover:not(:disabled),
+.schedule-tool button.schedule-btn-approve:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sched-progress-fill) 88%, #000000);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.themed-site .schedule-tool button.schedule-btn-danger,
+.schedule-tool button.schedule-btn-danger {
+  border: 1px solid var(--sched-danger-border);
+  background: var(--sched-danger-fill);
+  color: var(--site-danger);
+}
+
+.themed-site .schedule-tool button.schedule-btn-danger:hover:not(:disabled),
+.schedule-tool button.schedule-btn-danger:hover:not(:disabled) {
+  border-color: var(--site-danger);
+  background: color-mix(in srgb, var(--site-danger) 18%, var(--site-surface));
+  color: var(--site-danger);
+}
+
+/* Unified status pill with leading dot (shared by proposal badge, Discord status & history) */
+.themed-site .schedule-tool .schedule-status-pill,
+.schedule-tool .schedule-status-pill,
+.schedule-history-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.15rem 0.56rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  color: var(--site-foreground);
+}
+
+.schedule-tool .schedule-status-pill::before,
+.schedule-history-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  flex: none;
+}
+
+.themed-site .schedule-tool .schedule-status-pill[data-status="pending"],
+.schedule-tool .schedule-status-pill[data-status="pending"],
+.schedule-history-status[data-status="pending"] {
+  background: var(--sched-pending-fill);
+  border-color: var(--sched-pending-border);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.themed-site .schedule-tool .schedule-status-pill[data-status="waiting"],
+.schedule-tool .schedule-status-pill[data-status="waiting"],
+.schedule-history-status[data-status="waiting"] {
+  background: var(--sched-waiting-fill);
+  border-color: var(--sched-waiting-border);
+  color: var(--sched-official-dot);
+}
+
+.themed-site .schedule-tool .schedule-status-pill[data-status="approved"],
+.schedule-tool .schedule-status-pill[data-status="approved"],
+.schedule-history-status[data-status="approved"] {
+  background: var(--sched-avail-fill);
+  border-color: var(--sched-avail-border);
+  color: var(--sched-avail-ink);
+}
+
+.themed-site .schedule-tool .schedule-status-pill[data-status="rejected"],
+.themed-site .schedule-tool .schedule-status-pill[data-status="expired"],
+.schedule-tool .schedule-status-pill[data-status="rejected"],
+.schedule-tool .schedule-status-pill[data-status="expired"],
+.schedule-history-status[data-status="rejected"],
+.schedule-history-status[data-status="expired"] {
+  background: var(--sched-danger-fill);
+  border-color: var(--sched-danger-border);
+  color: var(--site-danger);
+}
+
+.themed-site .schedule-tool .schedule-status-pill[data-status="withdrawn"],
+.schedule-tool .schedule-status-pill[data-status="withdrawn"],
+.schedule-history-status[data-status="withdrawn"] {
+  background: var(--sched-neutral-fill);
+  border-color: var(--sched-neutral-border);
+  color: var(--sched-neutral-ink);
+}
+
 .schedule-request-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem 0.75rem;
+  gap: 0.375rem 0.65rem;
+}
+
+.schedule-proposer-meta {
+  font-weight: 600;
 }
 
 .schedule-meta-zone {
   margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Staff review side-by-side comparison */
+/* Staff review side-by-side comparison — equal height & matched baselines */
 .schedule-review-times {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: stretch;
-  gap: 0.625rem;
+  gap: 0.6rem;
 }
 
-.schedule-review-times > div {
-  display: grid;
-  align-content: start;
-  gap: 0.25rem;
-  padding: 0.75rem 0.9rem;
+.schedule-review-times > .schedule-official-start,
+.schedule-review-times > .schedule-request-proposed {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.22rem;
+  padding: 0.72rem 0.9rem;
   min-width: 0;
   border: 1px solid var(--site-border);
-  border-radius: 0.625rem;
+  border-radius: 0.66rem;
   background: var(--site-surface);
   overflow-wrap: anywhere;
 }
 
 .schedule-review-times > .schedule-request-proposed {
-  border-color: var(--site-accent);
-  background: var(--site-tint);
+  border-color: var(--proposal-bd, var(--site-accent));
+  background: color-mix(in srgb, var(--proposal-bg, var(--site-tint)) 52%, var(--site-surface));
+}
+
+.schedule-review-bridge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  padding-inline: 0.1rem;
+}
+
+.schedule-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--proposal-bd, var(--site-border));
+  background: var(--site-surface);
+  color: var(--proposal-accent, var(--site-accent-strong));
+  font-size: 0.69rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .schedule-review-arrow {
   align-self: center;
   justify-self: center;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--site-accent);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--proposal-accent, var(--site-accent));
   line-height: 1;
-}
-
-.schedule-review-times h3,
-.schedule-review-times p,
-.schedule-single-proposal h3 {
-  margin: 0;
-  font-size: var(--text-support);
 }
 
 .schedule-single-proposal {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  padding: 0.7rem 0.85rem;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.72rem 0.9rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.625rem;
+  border-radius: 0.66rem;
   background: var(--site-surface);
 }
 
 .schedule-review-times .schedule-single-proposal {
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
+}
+
+.schedule-proposed-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.65rem;
 }
 
 .schedule-time-label {
   display: block;
-  margin-block-end: 0.15rem;
-  font-weight: 500;
+  margin: 0;
+  font-size: 0.73rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .schedule-time-zone {
   display: block;
-  font-weight: 400;
+  font-weight: 500;
+  font-size: 0.72rem;
+  line-height: 1.25;
 }
 
 .schedule-review-times time,
 .schedule-single-proposal time {
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  color: var(--site-foreground);
+}
+
+/* Discord relay bar (all 5 delivery states + block-level failure copy) */
+.schedule-discord-bar {
+  display: grid;
+  gap: 0.42rem;
+  padding-block-start: 0.62rem;
+  border-block-start: 1px dashed var(--site-border);
+}
+
+.schedule-discord-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+}
+
+.schedule-discord-failure {
+  margin: 0;
+  max-width: none;
+  padding: 0.38rem 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--sched-danger-border);
+  background: var(--sched-danger-fill);
+  color: var(--site-danger);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.schedule-discord-failure[data-tone="warn"] {
+  border-color: var(--sched-waiting-border);
+  background: var(--sched-waiting-fill);
+  color: var(--sched-official-dot);
 }
 
 /* Incoming multi-choice radio cards */
 .schedule-time-choices {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -359,25 +647,26 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 
 .schedule-time-choices legend {
   padding: 0;
-  margin-block-end: 0.35rem;
-  font-size: var(--text-support);
-  font-weight: 650;
+  margin-block-end: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 750;
+  color: var(--site-secondary-text);
 }
 
 .schedule-choice-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .schedule-choice-card {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  min-height: 2.75rem;
-  padding: 0.6rem 0.75rem;
+  gap: 0.52rem;
+  min-height: 2.55rem;
+  padding: 0.48rem 0.68rem;
   border: 1.5px solid var(--site-border);
-  border-radius: 0.625rem;
+  border-radius: 0.58rem;
   background: var(--site-surface);
   cursor: pointer;
   transition:
@@ -386,7 +675,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 }
 
 .schedule-choice-card:hover:not([data-expired="true"]) {
-  border-color: var(--site-control-border);
+  border-color: var(--site-accent);
 }
 
 .schedule-choice-card[data-selected="true"] {
@@ -395,27 +684,43 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 }
 
 .schedule-choice-card[data-expired="true"] {
-  opacity: 0.6;
+  opacity: 0.62;
   cursor: not-allowed;
+  background: var(--site-raised);
+}
+
+.schedule-choice-index {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.32rem;
+  height: 1.32rem;
+  border-radius: 0.36rem;
+  background: var(--site-raised);
+  color: var(--site-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .schedule-choice-body {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.08rem;
   min-width: 0;
+  flex: 1;
 }
 
 .schedule-choice-time {
   font-size: var(--text-support);
-  font-weight: 650;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .schedule-time-list {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.38rem;
   list-style: none;
-  margin: 0.35rem 0 0;
+  margin: 0.25rem 0 0;
   padding: 0;
 }
 
@@ -423,14 +728,28 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  gap: 0.48rem;
+  padding: 0.45rem 0.68rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.5rem;
+  border-radius: 0.52rem;
   background: var(--site-surface);
-  font-weight: 600;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+
+.schedule-time-list li[data-expired="true"] {
+  opacity: 0.62;
+  background: var(--site-raised);
+}
+
+.schedule-time-list-val {
+  flex: 1;
+  min-width: 0;
+}
+
+.schedule-time-list li .schedule-history-status,
+.schedule-choice-card .schedule-history-status {
+  margin-inline-start: auto;
 }
 
 .schedule-avail-pill {
@@ -438,35 +757,46 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
-  padding: 0.15rem 0.5rem;
+  padding: 0.14rem 0.48rem;
   border-radius: 999px;
   border: 1px solid var(--sched-avail-border);
   background: var(--sched-avail-fill);
   color: var(--sched-avail-ink);
-  font-size: 0.72rem;
-  font-weight: 650;
+  font-size: 0.71rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .schedule-review-form {
   display: grid;
-  gap: 0.625rem;
-  padding-block-start: 0.5rem;
+  gap: 0.55rem;
+  padding-block-start: 0.65rem;
   border-block-start: 1px solid var(--site-border);
+}
+
+.schedule-decision-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.65rem;
+  width: 100%;
+}
+
+.schedule-decision-hint {
+  font-size: 0.71rem;
+  font-weight: 500;
+  color: var(--site-muted);
 }
 
 .schedule-review-form textarea {
   resize: vertical;
+  border-radius: 0.56rem;
 }
 
 .schedule-review-form .schedule-form-actions {
   justify-content: flex-end;
-}
-
-.schedule-btn-danger:hover:not(:disabled) {
-  border-color: var(--site-danger);
-  color: var(--site-danger);
 }
 
 /* Proposal composer card */
@@ -849,9 +1179,10 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 .schedule-staffing {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.375rem 0.875rem;
-  padding: 0.75rem 0.9rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.85rem;
+  padding: 0.52rem 0.78rem;
   font-size: var(--text-support);
   background: var(--site-raised);
   border: 1px solid var(--site-border);
@@ -862,14 +1193,26 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 .schedule-staffing dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem 0.875rem;
+  align-items: center;
+  gap: 0.45rem;
   margin: 0;
 }
 
 .schedule-staffing dl > div {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.14rem 0.52rem;
+  border-radius: 0.44rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  font-size: 0.76rem;
+}
+
+.schedule-staffing dt {
+  color: var(--site-muted);
+  font-weight: 700;
 }
 
 .schedule-staffing dd,
@@ -878,7 +1221,23 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 }
 
 .schedule-staffing dd {
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.schedule-staffing dl > div[data-empty="true"] dd {
+  color: var(--site-muted);
+  font-weight: 500;
+}
+
+.schedule-staffing-warn {
+  font-size: 0.75rem;
   font-weight: 650;
+  color: var(--sched-official-dot);
+}
+
+.schedule-staffing-note {
+  font-size: 0.74rem;
 }
 
 .schedule-staffing > a {
@@ -888,22 +1247,23 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 /* Compact history timeline */
 .schedule-request-history {
   display: grid;
-  gap: 0.5rem;
-  padding-block-start: 0.75rem;
+  gap: 0.42rem;
+  padding-block-start: 0.72rem;
   border-block-start: 1px solid var(--site-border);
 }
 
 .schedule-request-history h3 {
   margin: 0;
-  font-size: var(--text-support);
+  font-size: 0.76rem;
+  font-weight: 800;
   color: var(--site-muted);
 }
 
 .schedule-request-history details {
   border: 1px solid var(--site-border);
   border-radius: 0.625rem;
-  background: var(--site-raised);
-  padding: 0.5rem 0.75rem;
+  background: var(--site-surface);
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
 
@@ -914,13 +1274,23 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.6rem;
+  padding: 0.48rem 0.75rem;
+  background: color-mix(in srgb, var(--site-raised) 56%, var(--site-surface));
   font-size: var(--text-support);
-  font-weight: 600;
+  font-weight: 650;
+}
+
+.schedule-request-history details[open] > summary {
+  border-bottom: 1px solid var(--site-border);
 }
 
 .schedule-request-history summary::-webkit-details-marker,
 .schedule-deleted-history summary::-webkit-details-marker {
   display: none;
+}
+
+.schedule-history-proposer {
+  font-weight: 500;
 }
 
 .schedule-history-chevron {
@@ -939,54 +1309,10 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   list-style: none;
   cursor: pointer;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.schedule-history-status {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.12rem 0.52rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  background: var(--site-surface);
-  border: 1px solid var(--site-border);
-  color: var(--site-foreground);
-}
-
-.schedule-history-status[data-status="pending"] {
-  background: var(--site-tint);
-  border-color: color-mix(in srgb, var(--site-accent) 42%, var(--site-border));
-  color: var(--site-accent);
-}
-
-.schedule-history-status[data-status="waiting"] {
-  background: color-mix(
-    in srgb,
-    var(--sched-official-dot) 14%,
-    var(--site-surface)
-  );
-  border-color: color-mix(
-    in srgb,
-    var(--sched-official-dot) 42%,
-    var(--site-border)
-  );
-  color: var(--sched-official-dot);
-}
-
-.schedule-history-status[data-status="approved"] {
-  background: var(--sched-avail-fill);
-  border-color: var(--sched-avail-border);
-  color: var(--sched-avail-ink);
-}
-
-.schedule-history-status[data-status="rejected"],
-.schedule-history-status[data-status="expired"] {
-  background: color-mix(in srgb, var(--site-danger) 12%, var(--site-surface));
-  border-color: color-mix(in srgb, var(--site-danger) 38%, var(--site-border));
-  color: var(--site-danger);
+  gap: 0.45rem 0.6rem;
+  font-weight: 650;
 }
 
 .schedule-history-times {
@@ -996,9 +1322,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 .schedule-history-body {
   display: grid;
   gap: 0.45rem;
-  margin-top: 0.55rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid var(--site-border);
+  padding: 0.62rem 0.8rem;
 }
 
 .schedule-history-body > p {
@@ -1008,8 +1332,9 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 .schedule-history-note {
   padding: 0.45rem 0.65rem;
   border-radius: 0.5rem;
-  background: var(--site-surface);
-  border: 1px solid var(--site-border);
+  background: var(--sched-danger-fill);
+  border: 1px solid var(--sched-danger-border);
+  border-inline-start: 3px solid var(--site-danger);
   font-size: var(--text-support);
 }
 
@@ -1037,11 +1362,11 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   height: 0.5rem;
   border-radius: 999px;
   background: var(--site-accent);
-  border: 2px solid var(--site-raised);
+  border: 2px solid var(--site-surface);
 }
 
 .schedule-history-timeline li[data-action="approve"]::before {
-  background: var(--sched-avail-ink);
+  background: var(--sched-progress-fill);
 }
 
 .schedule-history-timeline li[data-action="reject"]::before,
@@ -1050,13 +1375,13 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 }
 
 .schedule-history-action {
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .schedule-deleted-history {
-  padding: 0.65rem 0.85rem;
-  border: 1px solid var(--site-border);
-  border-radius: 0.625rem;
+  padding: 0.58rem 0.82rem;
+  border: 1px dashed var(--site-control-border);
+  border-radius: 0.72rem;
   background: var(--site-surface);
   overflow-wrap: anywhere;
 }
@@ -1161,44 +1486,71 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 
 .themed-site .schedule-review button.schedule-summary-tile {
   display: grid;
-  justify-items: start;
-  gap: 0.2rem;
+  justify-items: stretch;
+  gap: 0.22rem;
   padding: 0.72rem 0.9rem;
   min-height: 0;
   height: auto;
-  border-radius: 0.78rem;
+  border-radius: 0.82rem;
   border: 1px solid var(--site-border);
   background: var(--site-surface);
   color: var(--site-foreground);
   text-align: left;
   box-shadow: 0 2px 10px -8px var(--site-soft-shadow);
+  transform: none;
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease;
+  --tile-accent: var(--site-accent);
+}
+
+.schedule-review button.schedule-summary-tile[data-tone="waiting"] {
+  --tile-accent: var(--sched-waiting-rail);
+}
+
+.schedule-review button.schedule-summary-tile[data-tone="approved"] {
+  --tile-accent: var(--sched-progress-fill);
 }
 
 .themed-site .schedule-review button.schedule-summary-tile:hover {
-  border-color: var(--site-accent);
+  border-color: var(--tile-accent);
   background: var(--site-raised);
+  transform: none;
 }
 
 .themed-site
   .schedule-review
   button.schedule-summary-tile[aria-pressed="true"] {
-  border-color: var(--site-accent);
-  background: var(--site-tint);
-  box-shadow: 0 0 0 1px var(--site-accent);
+  border-color: var(--tile-accent);
+  background: color-mix(in srgb, var(--tile-accent) 9%, var(--site-surface));
+  box-shadow: inset 0 0 0 1px var(--tile-accent);
+}
+
+.schedule-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.schedule-summary-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--tile-accent);
+  flex: none;
 }
 
 .schedule-summary-label {
   font-size: 0.74rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--site-muted);
 }
 
 .schedule-summary-count {
-  font-size: 1.35rem;
-  font-weight: 800;
+  font-size: 1.4rem;
+  font-weight: 850;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   color: var(--site-foreground);
@@ -1207,7 +1559,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 .schedule-review
   button.schedule-summary-tile[data-tone="pending"][data-nonzero="true"]
   .schedule-summary-count {
-  color: var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
 }
 
 .schedule-review
@@ -1310,11 +1662,20 @@ html[data-appearance]:not([data-appearance="cute-pastel"]):not(
 }
 
 .schedule-review .schedule-editor[data-request-status="waiting"] {
-  border-inline-start-color: var(--sched-official-dot);
+  border-inline-start-color: var(--sched-waiting-rail);
 }
 
 .schedule-review .schedule-editor[data-request-status="approved"] {
-  border-inline-start-color: var(--sched-avail-border);
+  border-inline-start-color: var(--sched-progress-fill);
+}
+
+.schedule-review .schedule-editor[data-request-status="rejected"],
+.schedule-review .schedule-editor[data-request-status="expired"] {
+  border-inline-start-color: var(--site-danger);
+}
+
+.schedule-review .schedule-editor[data-request-status="withdrawn"] {
+  border-inline-start-color: var(--sched-neutral-border);
 }
 
 .schedule-editor > p.notice {
@@ -1452,4 +1813,30 @@ html[data-appearance]:not([data-appearance="cute-pastel"]):not(
   .schedule-review .schedule-toolbar-meta .schedule-reload-btn {
     width: 100%;
   }
+}
+
+/* Retro-arcade crisp 2px corner collapse across schedule workspace */
+html[data-appearance="retro-arcade"] .schedule-toolbar,
+html[data-appearance="retro-arcade"] .schedule-tool .schedule-editor,
+html[data-appearance="retro-arcade"] .schedule-summary-tile,
+html[data-appearance="retro-arcade"] .schedule-stepper li,
+html[data-appearance="retro-arcade"] .schedule-proposal-box,
+html[data-appearance="retro-arcade"] .schedule-review-times > .schedule-official-start,
+html[data-appearance="retro-arcade"] .schedule-review-times > .schedule-request-proposed,
+html[data-appearance="retro-arcade"] .schedule-single-proposal,
+html[data-appearance="retro-arcade"] .schedule-official-inline,
+html[data-appearance="retro-arcade"] .schedule-staffing,
+html[data-appearance="retro-arcade"] .schedule-staffing dl > div,
+html[data-appearance="retro-arcade"] .schedule-request-history details,
+html[data-appearance="retro-arcade"] .schedule-deleted-history,
+html[data-appearance="retro-arcade"] .schedule-choice-card,
+html[data-appearance="retro-arcade"] .schedule-time-list li,
+html[data-appearance="retro-arcade"] .schedule-resolved-note,
+html[data-appearance="retro-arcade"] .schedule-discord-failure,
+html[data-appearance="retro-arcade"] .schedule-proposal-form,
+html[data-appearance="retro-arcade"] .schedule-empty-card,
+html[data-appearance="retro-arcade"] .schedule-tool button,
+html[data-appearance="retro-arcade"] .schedule-tool select,
+html[data-appearance="retro-arcade"] .schedule-tool a.schedule-details-btn {
+  border-radius: 2px;
 }
