@@ -60,6 +60,41 @@
   font-weight: 800;
 }
 
+.helperHint {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--site-muted);
+  line-height: 1.48;
+}
+
+:global(.themed-site) .ruleBox select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 2.15rem;
+  padding: 0.36rem 2rem 0.36rem 0.72rem;
+  border-radius: 0.56rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background-color: var(--site-surface);
+  background-image: linear-gradient(45deg, transparent 50%, var(--site-muted) 50%),
+    linear-gradient(135deg, var(--site-muted) 50%, transparent 50%);
+  background-position: calc(100% - 0.9rem) 50%, calc(100% - 0.6rem) 50%;
+  background-size: 0.34rem 0.34rem, 0.34rem 0.34rem;
+  background-repeat: no-repeat;
+  font-size: var(--text-small);
+  line-height: 1.3;
+  color: var(--site-foreground);
+  box-shadow: none;
+}
+
+:global(.themed-site) .ruleBox input:not([type="checkbox"]) {
+  min-height: 2.15rem;
+  padding: 0.36rem 0.72rem;
+  border-radius: 0.56rem;
+  font-size: var(--text-small);
+  line-height: 1.3;
+  box-shadow: none;
+}
+
 .rulesActions {
   display: flex;
   flex-wrap: wrap;
@@ -69,12 +104,24 @@
   border-top: 1px solid var(--site-border);
 }
 
-.rulesActions button {
-  min-height: 2.35rem;
-  padding: 0.38rem 0.95rem;
+.rulesActions button,
+:global(.themed-site) .rulesActions button {
+  min-height: 2.15rem;
+  padding: 0.36rem 0.95rem;
   border-radius: 0.58rem;
-  font-size: 0.83rem;
-  font-weight: 750;
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .rulesActions button:hover:not(:disabled) {
+  transform: none;
+}
+
+:global([data-appearance="retro-arcade"]) .ruleBox {
+  border-radius: 2px;
 }
 
 @media (max-width: 860px) {

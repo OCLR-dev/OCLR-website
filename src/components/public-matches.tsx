@@ -124,27 +124,43 @@ export function GroupStandings({
                   </tr>
                 </thead>
                 <tbody>
-                  {g.rows.map((r) => (
-                    <tr key={r.team.id}>
-                      <td>{r.rank ?? "—"}</td>
-                      <th scope="row">
-                        <Link
-                          className={`text-link ${styles.teamLink}`}
-                          href={`/tournaments/${slug}/teams/${r.team.id}`}
-                        >
-                          <MarqueeText text={r.team.name} />
-                        </Link>
-                      </th>
-                      <td>{r.points ?? "—"}</td>
-                      <td>{r.mapDifference}</td>
-                      <td>{r.mapsWon}</td>
-                      <td>{r.played}</td>
-                      <td>{r.wins}</td>
-                      <td>{r.losses}</td>
-                      <td>{r.draws}</td>
-                      <td>{r.mapsLost}</td>
-                    </tr>
-                  ))}
+                  {g.rows.map((r) => {
+                    const podium =
+                      r.rank === 1 || r.rank === 2 || r.rank === 3
+                        ? r.rank
+                        : undefined;
+                    const diffTone =
+                      r.mapDifference > 0
+                        ? "pos"
+                        : r.mapDifference < 0
+                          ? "neg"
+                          : "zero";
+                    return (
+                      <tr key={r.team.id} data-rank={podium}>
+                        <td>{r.rank ?? "—"}</td>
+                        <th scope="row">
+                          <Link
+                            className={`text-link ${styles.teamLink}`}
+                            href={`/tournaments/${slug}/teams/${r.team.id}`}
+                          >
+                            <MarqueeText text={r.team.name} />
+                          </Link>
+                        </th>
+                        <td>{r.points ?? "—"}</td>
+                        <td className={styles.diffCell} data-diff={diffTone}>
+                          {r.mapDifference > 0
+                            ? `+${r.mapDifference}`
+                            : r.mapDifference}
+                        </td>
+                        <td>{r.mapsWon}</td>
+                        <td>{r.played}</td>
+                        <td>{r.wins}</td>
+                        <td>{r.losses}</td>
+                        <td>{r.draws}</td>
+                        <td>{r.mapsLost}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { StaffRole } from "@/lib/staff-role-model";
 import { Avatar } from "./avatar";
-import { InfoNote } from "./info-note";
 import { StaffReadOnlyContext } from "./staff-read-only";
 import {
   RevokeRole,
@@ -398,13 +397,11 @@ export function StaffAssignmentsWorkspace({
                       {group.rows.length})
                     </summary>
                     <div className="staff-drawer-body">
-                      <InfoNote>
-                        <p className="muted staff-role-help">
-                          {tr(
-                            "These actions apply to saved roles independently of the role selection above.",
-                          )}
-                        </p>
-                      </InfoNote>
+                      <p className="muted small staff-role-help">
+                        {tr(
+                          "These actions apply to saved roles independently of the role selection above.",
+                        )}
+                      </p>
                       {group.rows.map((g) => {
                         const vis = visibilityState(g);
                         return (

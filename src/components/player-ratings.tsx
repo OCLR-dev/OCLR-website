@@ -1,7 +1,5 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { PlayerRatingsTable } from "./player-ratings-table";
 import { useAppTranslations } from "@/i18n/shared";
 import type { MatchStandout } from "@/lib/match-standouts-model";
@@ -58,10 +56,11 @@ export function PlayerRatings({
       aria-label={tr("YumuRating")}
     >
       {!compact && !inRound && (
-        <>
+        <div className={styles.standaloneNotes}>
           <h2>{tr("YumuRating")}</h2>
-          <InfoNote>{methodology}</InfoNote>
-        </>
+          {methodology}
+          {interpretation}
+        </div>
       )}
       {!inRound && (
         <p className="muted small">
@@ -72,7 +71,6 @@ export function PlayerRatings({
           })}
         </p>
       )}
-      {!compact && !inRound && <InfoNote>{interpretation}</InfoNote>}
       {report.issues.length ? (
         <div className={inRound ? styles.emptyState : undefined}>
           <p role="status" className="notice">
@@ -127,7 +125,7 @@ export function PlayerRatings({
                 </details>
               </div>
             ) : (
-              <details>
+              <details className={styles.sourcesDrawer}>
                 <summary>{tr("Calculation sources")}</summary>
                 <ul>
                   {report.evidence.map((g) => (

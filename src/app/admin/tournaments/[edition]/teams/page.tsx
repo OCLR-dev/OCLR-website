@@ -75,16 +75,16 @@ async function Issue271Page({
         </div>
         {!data.locked && !data.teams.length && !setup.hasCaptains && (
           <section
-            className="panel form-stack"
+            className={styles.setupCard}
             aria-labelledby="team-setup-heading"
           >
             <h2 id="team-setup-heading">{tr("No teams yet")}</h2>
-            <p className="muted small">
+            <p className={styles.setupHint}>
               {tr(
                 "Appoint captains to configure teams. Players join through the draft.",
               )}
             </p>
-            <div className="actions">
+            <div className={styles.setupActions}>
               <Link
                 className="button"
                 href={`/admin/tournaments/${edition}/captains`}

@@ -263,7 +263,9 @@
 }
 
 .statusCard :global(.button),
-:global(.themed-site) .statusCard :global(.button) {
+:global(.themed-site) .statusCard :global(.button),
+.compactActions :global(.button),
+:global(.themed-site) .compactActions :global(.button) {
   width: fit-content;
   height: 36px;
   min-height: 36px;
@@ -273,4 +275,11 @@
   font-weight: 750;
   box-shadow: none;
   transform: none;
+}
+
+:global([data-appearance="retro-arcade"]) .formCard,
+:global([data-appearance="retro-arcade"]) .eligibilityCard,
+:global([data-appearance="retro-arcade"]) .metricTile,
+:global([data-appearance="retro-arcade"]) .statusCard {
+  border-radius: 2px;
 }
