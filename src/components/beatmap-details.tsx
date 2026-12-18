@@ -1,6 +1,6 @@
 import type { HistoricalMapSource } from "@/lib/exhibition-pools";
-import { InfoNote } from "@/components/info-note";
 import { useAppTranslations } from "@/i18n/shared";
+import styles from "./beatmap-details.module.css";
 import {
   baseDifficulty,
   effectiveDifficulty,
@@ -175,20 +175,18 @@ export function BeatmapDetails({
               </p>
             )}
         {fetchedAt && (
-          <InfoNote>
-            <p className="muted small">
-              {tr("Official osu! API · Beatmap ")}
-              {beatmapId} {tr(" / Set ")}
-              {m.setId} {tr(" · Fetched")}{" "}
-              <time dateTime={fetchedAt}>
-                {new Date(fetchedAt)
-                  .toISOString()
-                  .replace("T", " ")
-                  .slice(0, 19)}{" "}
-                UTC
-              </time>
-            </p>
-          </InfoNote>
+          <p className={styles.apiFootnote}>
+            {tr("Official osu! API · Beatmap ")}
+            {beatmapId} {tr(" / Set ")}
+            {m.setId} {tr(" · Fetched")}{" "}
+            <time dateTime={fetchedAt}>
+              {new Date(fetchedAt)
+                .toISOString()
+                .replace("T", " ")
+                .slice(0, 19)}{" "}
+              UTC
+            </time>
+          </p>
         )}
       </div>
     </div>

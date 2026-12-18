@@ -149,6 +149,25 @@ export function DraftBoardView({
                 })
               : tr("Follow the published tournament announcements.")}
           </p>
+          {board.turnCount > 0 && (
+            <div className="draft-turn-progress" aria-hidden="true">
+              <div
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round(
+                      ((board.state === "completed" ||
+                      board.state === "finalized"
+                        ? board.turnCount
+                        : Math.min(board.turnIndex + 1, board.turnCount)) /
+                        board.turnCount) *
+                        100,
+                    ),
+                  )}%`,
+                }}
+              />
+            </div>
+          )}
         </div>
         <div className="draft-turn-mark">
           <OclrLogo />

@@ -1,7 +1,6 @@
 "use client";
 import compact from "./compact-controls.module.css";
 
-import { InfoNote } from "@/components/info-note";
 import {
   ReadOnlyFields,
   StaffReadOnlyContext,
@@ -1200,55 +1199,61 @@ function SourceReview({
                           ],
                         });
                       return (
-                        <fieldset key={p.osuId}>
+                        <fieldset
+                          key={p.osuId}
+                          className={styles.subEvidenceCard}
+                        >
                           <legend>
                             {tr("Non-roster player ")}
                             {p.osuId}
                             {tr(": substitution evidence")}
                           </legend>
-                          <InfoNote>
-                            <p className="muted">
-                              {exhibition
-                                ? tr(
-                                    "Identify the player’s side and give a reason.",
+                          <p className={styles.subEvidenceHint}>
+                            {exhibition
+                              ? tr(
+                                  "Identify the player’s side and give a reason.",
+                                )
+                              : tr(
+                                  "Requires a configured substitution policy. This does not change the official roster.",
+                                )}
+                          </p>
+                          <div className={styles.subEvidenceGrid}>
+                            <label className="field">
+                              <span>
+                                {tr("Confirmed team for osu! ID ")}
+                                {p.osuId}
+                              </span>
+                              <select
+                                value={existing?.teamId ?? ""}
+                                onChange={(e) =>
+                                  replace(e.target.value, existing?.reason ?? "")
+                                }
+                              >
+                                <option value="">{tr("Unresolved")}</option>
+                                {data.context.teams.map((t) => (
+                                  <option key={t.id} value={t.id}>
+                                    {t.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="field">
+                              <span>
+                                {tr("Substitution reason for osu! ID ")}
+                                {p.osuId}
+                              </span>
+                              <input
+                                value={existing?.reason ?? ""}
+                                maxLength={500}
+                                onChange={(e) =>
+                                  replace(
+                                    existing?.teamId ?? "",
+                                    e.target.value,
                                   )
-                                : tr(
-                                    "Requires a configured substitution policy. This does not change the official roster.",
-                                  )}
-                            </p>
-                          </InfoNote>
-                          <label className="field">
-                            <span>
-                              {tr("Confirmed team for osu! ID ")}
-                              {p.osuId}
-                            </span>
-                            <select
-                              value={existing?.teamId ?? ""}
-                              onChange={(e) =>
-                                replace(e.target.value, existing?.reason ?? "")
-                              }
-                            >
-                              <option value="">{tr("Unresolved")}</option>
-                              {data.context.teams.map((t) => (
-                                <option key={t.id} value={t.id}>
-                                  {t.name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label className="field">
-                            <span>
-                              {tr("Substitution reason for osu! ID ")}
-                              {p.osuId}
-                            </span>
-                            <input
-                              value={existing?.reason ?? ""}
-                              maxLength={500}
-                              onChange={(e) =>
-                                replace(existing?.teamId ?? "", e.target.value)
-                              }
-                            />
-                          </label>
+                                }
+                              />
+                            </label>
+                          </div>
                         </fieldset>
                       );
                     })}
@@ -2930,29 +2935,31 @@ export function MatchReviewPanel({
                   )}
                   {data.source && (
                     <div className={styles.importSource}>
-                      <details>
-                        <summary className="small muted">
+                      <details className={styles.inlineDrawer}>
+                        <summary>
                           {data.source.match.title} ·{" "}
                           {tr("Advanced source details")}
                         </summary>
-                        <p className="small muted">
-                          {tr("Retrieved at {value0}", {
-                            value0: formatDate(
-                              data.source.fetchedAt,
-                              context.fixture.timeZone,
-                              tr.locale,
-                            ),
-                          })}
-                        </p>
-                        <p className="break-anywhere">
-                          {tr("Fingerprint: ")}
-                          {data.source.fingerprint}
-                        </p>
-                        <p>
-                          {data.source.pages} {tr(" API pages · ")}
-                          {data.source.events.length}{" "}
-                          {tr("normalized events")}
-                        </p>
+                        <div className={styles.inlineDrawerBody}>
+                          <p className="small muted">
+                            {tr("Retrieved at {value0}", {
+                              value0: formatDate(
+                                data.source.fetchedAt,
+                                context.fixture.timeZone,
+                                tr.locale,
+                              ),
+                            })}
+                          </p>
+                          <p className="break-anywhere small">
+                            {tr("Fingerprint: ")}
+                            <code>{data.source.fingerprint}</code>
+                          </p>
+                          <p className="small muted">
+                            {data.source.pages} {tr(" API pages · ")}
+                            {data.source.events.length}{" "}
+                            {tr("normalized events")}
+                          </p>
+                        </div>
                       </details>
                     </div>
                   )}
@@ -3100,18 +3107,18 @@ export function MatchReviewPanel({
                           teams={context.teams}
                         />
                       )}
-                      <details>
-                        <summary className="small">
-                          {tr("Technical provenance")}
-                        </summary>
-                        <p className="small muted">
-                          {tr("Result reference: ")}
-                          {r.revision} {tr(" · Scoring release:")}{" "}
-                          {r.proposal
-                            ? (r.proposal.rulesSnapshot?.version ??
-                              tr("Recorded MP scores"))
-                            : tr("Unavailable")}
-                        </p>
+                      <details className={styles.inlineDrawer}>
+                        <summary>{tr("Technical provenance")}</summary>
+                        <div className={styles.inlineDrawerBody}>
+                          <p className="small muted">
+                            {tr("Result reference: ")}
+                            {r.revision} {tr(" · Scoring release:")}{" "}
+                            {r.proposal
+                              ? (r.proposal.rulesSnapshot?.version ??
+                                tr("Recorded MP scores"))
+                              : tr("Unavailable")}
+                          </p>
+                        </div>
                       </details>
                     </li>
                   );

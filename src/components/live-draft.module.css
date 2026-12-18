@@ -1,0 +1,50 @@
+.authAlert {
+  max-width: 34rem;
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.05rem 1.2rem;
+  border-radius: 0.92rem;
+  border: 1px solid color-mix(in srgb, var(--site-danger) 40%, var(--site-border));
+  border-inline-start: 4px solid var(--site-danger);
+  background: color-mix(in srgb, var(--site-danger) 7%, var(--site-surface));
+  box-shadow: var(--site-card-shadow, none);
+}
+
+.authAlert h2 {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.authAlert p {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.authActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.2rem;
+}
+
+:global(.themed-site) .authActions :global(.button) {
+  min-height: 2.15rem;
+  padding: 0.36rem 0.95rem;
+  border-radius: 0.58rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .authActions :global(.button):hover {
+  transform: none;
+}
+
+:global([data-appearance="retro-arcade"]) .authAlert {
+  border-radius: 2px;
+}

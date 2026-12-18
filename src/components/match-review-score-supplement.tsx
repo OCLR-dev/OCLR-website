@@ -122,51 +122,89 @@ export function MatchScoreSupplement({
   return (
     <>
       {active && state?.state !== "draft" && (
-        <details open={current?.revision !== published?.revision || undefined}>
-          <summary>{tr("Supplemental player scores")}</summary>
-          <ul>
+        <details
+          className={styles.supplementDrawer}
+          open={current?.revision !== published?.revision || undefined}
+        >
+          <summary>
+            <span className={styles.drawerTitleGroup}>
+              <span>{tr("Supplemental player scores")}</span>
+              <span className={styles.drawerCount}>{active.scores.length}</span>
+            </span>
+          </summary>
+          <ul className={styles.supplementList}>
             {active.scores.map((score) => {
               const player = context.teams
                 .flatMap((team) => team.members)
                 .find((member) => member.osuId === score.osuId);
               return (
-                <li key={`${score.gameId}:${score.osuId}`}>
-                  <strong>
-                    {player?.username ?? score.osuId} ·{" "}
-                    {score.total.toLocaleString(tr.locale)}
-                  </strong>
-                  <div>
-                    {tr("Game {value0}", { value0: score.gameId })} ·{" "}
-                    {score.team === "red" ? tr("Red team") : tr("Blue team")} ·{" "}
-                    {tr("Lobby slot")} {score.slot ?? "—"} ·{" "}
-                    {score.mods.join(" ") || "NM"}
+                <li
+                  key={`${score.gameId}:${score.osuId}`}
+                  className={styles.supplementCard}
+                >
+                  <div className={styles.supplementCardHead}>
+                    <div className={styles.supplementIdentity}>
+                      <strong>{player?.username ?? score.osuId}</strong>
+                      <span
+                        className={styles.sideTag}
+                        data-side={score.team}
+                      >
+                        {score.team === "red"
+                          ? tr("Red team")
+                          : tr("Blue team")}
+                      </span>
+                      <span className={styles.codeChip}>
+                        {score.mods.join(" ") || "NM"}
+                      </span>
+                      <span
+                        className={styles.passTag}
+                        data-pass={
+                          score.passed === null
+                            ? "unknown"
+                            : score.passed
+                              ? "pass"
+                              : "fail"
+                        }
+                      >
+                        {score.passed === null
+                          ? tr("Not recorded")
+                          : score.passed
+                            ? tr("Pass")
+                            : tr("Fail")}
+                      </span>
+                    </div>
+                    <strong className={styles.supplementScoreValue}>
+                      {score.total.toLocaleString(tr.locale)}
+                    </strong>
                   </div>
-                  <div>
-                    {score.passed === null
-                      ? tr("Not recorded")
-                      : score.passed
-                        ? tr("Pass")
-                        : tr("Fail")}
-                    {" · "}
-                    {tr("Accuracy")}{" "}
-                    {score.accuracy === null
-                      ? "—"
-                      : (score.accuracy * 100).toLocaleString(tr.locale, {
-                          maximumFractionDigits: 4,
-                        }) + "%"}
-                    {" · "}
-                    {tr("Combo")} {score.combo ?? "—"}
-                    {" · "}
-                    {[
-                      score.hitCounts?.great,
-                      score.hitCounts?.ok,
-                      score.hitCounts?.meh,
-                      score.hitCounts?.miss,
-                    ]
-                      .map((count) => count ?? "—")
-                      .join(" / ")}
+                  <div className={styles.supplementMetrics}>
+                    <span>{tr("Game {value0}", { value0: score.gameId })}</span>
+                    <span>
+                      {tr("Lobby slot")} {score.slot ?? "—"}
+                    </span>
+                    <span>
+                      {tr("Accuracy")}{" "}
+                      {score.accuracy === null
+                        ? "—"
+                        : (score.accuracy * 100).toLocaleString(tr.locale, {
+                            maximumFractionDigits: 4,
+                          }) + "%"}
+                    </span>
+                    <span>
+                      {tr("Combo")} {score.combo ?? "—"}
+                    </span>
+                    <span>
+                      {[
+                        score.hitCounts?.great,
+                        score.hitCounts?.ok,
+                        score.hitCounts?.meh,
+                        score.hitCounts?.miss,
+                      ]
+                        .map((count) => count ?? "—")
+                        .join(" / ")}
+                    </span>
                   </div>
-                  <p className="small">{score.evidence}</p>
+                  <p className={styles.supplementEvidence}>{score.evidence}</p>
                 </li>
               );
             })}
@@ -175,7 +213,7 @@ export function MatchScoreSupplement({
       )}
       {canPropose && (
         <ConfirmMutation
-          className="button"
+          className={`secondary ${styles.supplementBtn}`}
           label={tr("Supplement player score")}
           title={tr("Supplement player score")}
           description={tr(

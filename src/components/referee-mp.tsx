@@ -288,27 +288,49 @@ export function RefereeMp({
         </p>
       )}
       {!!binding?.issues.length && (
-        <details open key={JSON.stringify(binding.issues)}>
+        <details
+          open
+          key={JSON.stringify(binding.issues)}
+          className={styles.mpIssueDrawer}
+        >
           <summary>
-            {tr("Manual review required: {count}", {
-              count: binding.issueCount,
-            })}
+            <span>
+              {tr("Manual review required: {count}", {
+                count: binding.issueCount,
+              })}
+            </span>
           </summary>
-          <a href="#referee-record-editor">{tr("Review referee records")}</a>
-          <ul
-            tabIndex={0}
-            aria-label={tr("Manual review required: {count}", {
-              count: binding.issueCount,
-            })}
-          >
-            {binding.issues.map((issue, index) => (
-              <li key={index}>
-                {issue.gameId ? `Game ${issue.gameId}` : "MP"}
-                {issue.beatmapId ? ` · BID ${issue.beatmapId}` : ""} ·{" "}
-                {refereeMpIssueLabel(tr, issue.reason)}
-              </li>
-            ))}
-          </ul>
+          <div className={styles.mpIssueBody}>
+            <div className={styles.mpIssueBar}>
+              <a
+                className={styles.mpIssueJumpBtn}
+                href="#referee-record-editor"
+              >
+                {tr("Review referee records")} ↓
+              </a>
+            </div>
+            <ul
+              className={styles.mpIssueList}
+              tabIndex={0}
+              aria-label={tr("Manual review required: {count}", {
+                count: binding.issueCount,
+              })}
+            >
+              {binding.issues.map((issue, index) => (
+                <li key={index} className={styles.mpIssueRow}>
+                  <span className={styles.mpCodeChip}>
+                    {issue.gameId ? `Game ${issue.gameId}` : "MP"}
+                  </span>
+                  {issue.beatmapId && (
+                    <span className={styles.mpCodeChip}>
+                      {`BID ${issue.beatmapId}`}
+                    </span>
+                  )}
+                  <span>{refereeMpIssueLabel(tr, issue.reason)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </details>
       )}
     </div>
