@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MatchReviewHeading } from "@/components/match-review-heading";
 import { MatchReviewPanel } from "@/components/match-review";
 import { MatchSourceCompletion } from "@/components/match-source-completion";
+import completionStyles from "@/components/match-source-completion.module.css";
 import { RefreshAt } from "@/components/refresh-at";
 import { StreamingManager } from "@/components/streaming-manager";
 import { PageHeading } from "@/components/ui";
@@ -96,19 +97,27 @@ async function Issue271Page({
               },
             ]}
           />
-          <div className="actions">
-            <Link
-              className="button"
-              href={`/admin/tournaments/${edition}/matches/${fixtureId}/referee`}
-            >
-              {tr("Referee panel")}
-            </Link>
-          </div>
-          <div className="panel form-stack planned-match-panel">
-            <p>
-              {tr("Assigned referees:")}{" "}
-              {fixture.referees.map((r) => r.username).join(", ") || tr("None")}
-            </p>
+          <div className={`planned-match-panel ${completionStyles.plannedPanel}`}>
+            <div className={completionStyles.plannedBar}>
+              <div className={completionStyles.plannedMeta}>
+                <span className={completionStyles.plannedBadge}>
+                  {tr("PLANNED MATCH")}
+                </span>
+                <span className={completionStyles.refChip}>
+                  <span>{tr("Assigned referees:")}</span>
+                  <strong>
+                    {fixture.referees.map((r) => r.username).join(", ") ||
+                      tr("None")}
+                  </strong>
+                </span>
+              </div>
+              <Link
+                className={`button secondary ${completionStyles.refereeBtn}`}
+                href={`/admin/tournaments/${edition}/matches/${fixtureId}/referee`}
+              >
+                {tr("Referee panel")} {"↗"}
+              </Link>
+            </div>
             <MatchSourceCompletion
               slug={edition}
               fixtureId={fixture.id}

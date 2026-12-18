@@ -35,7 +35,10 @@ export function KnockoutDelete({ data, url }: Props) {
           f.publishedAt,
         ]);
         return (
-          <details key={stageId} className={`panel ${styles.panel}`}>
+          <details
+            key={stageId}
+            className={`panel ${styles.panel} ${styles.dangerPanel}`}
+          >
             <summary className={styles.danger}>
               {tr("Delete knockout fixtures")}
               {stageIds.length > 1 &&
@@ -103,94 +106,96 @@ function DeleteSelection({
   });
   return (
     <div className={styles.body}>
-      <p className="small muted">
-        {tr(
-          "Only unused, unpublished fixtures can be deleted. Include any later matches that depend on them.",
+      <div className={styles.dangerZone}>
+        <p className="small muted">
+          {tr(
+            "Only unused, unpublished fixtures can be deleted. Include any later matches that depend on them.",
+          )}
+        </p>
+        <div className={styles.preview}>
+          {matches.map((f) => {
+            const reason = blocker(f);
+            return (
+              <label key={f.id} className={styles.choice}>
+                <input
+                  type="checkbox"
+                  checked={ids.has(f.id)}
+                  disabled={!!reason}
+                  onChange={(e) =>
+                    setSelection(
+                      e.target.checked
+                        ? [...selection, f.id]
+                        : selection.filter((id) => id !== f.id),
+                    )
+                  }
+                />
+                <span className={styles.choiceText}>
+                  <span>{name(f)}</span>
+                  {reason && <span className={styles.blockerPill}>{reason}</span>}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        {overLimit && (
+          <p className="notice error-text" role="alert">
+            {tr(
+              "Select up to {limit} fixtures at a time, starting with the last round.",
+              { limit: knockoutDeletionLimit },
+            )}
+          </p>
         )}
-      </p>
-      <div className={styles.preview}>
-        {matches.map((f) => {
-          const reason = blocker(f);
-          return (
-            <label key={f.id} className={styles.choice}>
-              <input
-                type="checkbox"
-                checked={ids.has(f.id)}
-                disabled={!!reason}
-                onChange={(e) =>
-                  setSelection(
-                    e.target.checked
-                      ? [...selection, f.id]
-                      : selection.filter((id) => id !== f.id),
-                  )
-                }
-              />
-              <span>
-                {name(f)}
-                {reason && <small className="muted"> · {reason}</small>}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      {overLimit && (
-        <p className="notice error-text" role="alert">
-          {tr(
-            "Select up to {limit} fixtures at a time, starting with the last round.",
-            { limit: knockoutDeletionLimit },
-          )}
-        </p>
-      )}
-      {dependent && (
-        <p className="notice error-text" role="alert">
-          {tr(
-            "Match {match} depends on your selection. Include it or change its source first.",
-            { match: name(dependent) },
-          )}
-        </p>
-      )}
-      <div className="actions">
-        <button
-          type="button"
-          className="secondary"
-          disabled={!eligible.length}
-          onClick={() => setSelection(all ? [] : eligible.map((f) => f.id))}
-        >
-          {all && eligible.length
-            ? tr("Clear selection")
-            : tr("Select all unused fixtures")}
-        </button>
-        <ConfirmMutation
-          label={label}
-          title={label}
-          className="secondary destructive-action"
-          description={tr(
-            "This permanently deletes the listed fixtures and their referee assignments. Rounds and group matches are kept.",
-          )}
-          disabled={!selected.length || overLimit || !!dependent}
-          confirmLabel={tr("Delete")}
-          url={url}
-          payload={{
-            action: "delete_knockout",
-            knockoutStageId: stageId,
-            confirmed: true,
-            targets: selected.map((f) => ({
-              fixtureId: f.id,
-              expectedVersion: f.version,
-              expectedAssignmentRevision: f.assignmentRevision,
-            })),
-          }}
-          onSuccess={() => {
-            onDeleted(selected.length);
-            setSelection([]);
-          }}
-        >
-          <ul className={styles.confirmList}>
-            {selected.map((f) => (
-              <li key={f.id}>{name(f)}</li>
-            ))}
-          </ul>
-        </ConfirmMutation>
+        {dependent && (
+          <p className="notice error-text" role="alert">
+            {tr(
+              "Match {match} depends on your selection. Include it or change its source first.",
+              { match: name(dependent) },
+            )}
+          </p>
+        )}
+        <div className="actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={!eligible.length}
+            onClick={() => setSelection(all ? [] : eligible.map((f) => f.id))}
+          >
+            {all && eligible.length
+              ? tr("Clear selection")
+              : tr("Select all unused fixtures")}
+          </button>
+          <ConfirmMutation
+            label={label}
+            title={label}
+            className="secondary destructive-action"
+            description={tr(
+              "This permanently deletes the listed fixtures and their referee assignments. Rounds and group matches are kept.",
+            )}
+            disabled={!selected.length || overLimit || !!dependent}
+            confirmLabel={tr("Delete")}
+            url={url}
+            payload={{
+              action: "delete_knockout",
+              knockoutStageId: stageId,
+              confirmed: true,
+              targets: selected.map((f) => ({
+                fixtureId: f.id,
+                expectedVersion: f.version,
+                expectedAssignmentRevision: f.assignmentRevision,
+              })),
+            }}
+            onSuccess={() => {
+              onDeleted(selected.length);
+              setSelection([]);
+            }}
+          >
+            <ul className={styles.confirmList}>
+              {selected.map((f) => (
+                <li key={f.id}>{name(f)}</li>
+              ))}
+            </ul>
+          </ConfirmMutation>
+        </div>
       </div>
     </div>
   );

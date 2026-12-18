@@ -4,6 +4,7 @@ import { ArchiveOverview, ArchiveRecordCounts } from "./archive-overview";
 import { SheetIcon } from "./sheet-icon";
 import controls from "./compact-controls.module.css";
 import styles from "./archive-importer.module.css";
+import recordStyles from "./archive-records.module.css";
 
 import { ReadOnlyFields, useStaffReadOnly } from "./staff-read-only";
 import { useRef, useState } from "react";
@@ -46,61 +47,68 @@ function ArchiveIdentityResolver({
     !!username.trim() &&
     !!source.trim();
   return (
-    <section className={`panel form-stack ${styles.identityForm}`}>
-      <h2>{tr("Resolve archive identity")}</h2>
-      <p>
+    <section className={`${recordStyles.card} ${styles.identityForm}`}>
+      <div className={recordStyles.cardHeader}>
+        <h2>{tr("Resolve archive identity")}</h2>
+      </div>
+      <p className={recordStyles.identityMeta}>
         {person.username} · {person.teamId} · {person.source}
       </p>
-      <label className="field">
-        <span>{tr("Historical username")}</span>
-        <input
-          maxLength={300}
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span>{tr("osu! ID")}</span>
-        <input
-          inputMode="numeric"
-          value={osuId}
-          onChange={(e) => setOsuId(e.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span>{tr("Identity confirmation source")}</span>
-        <input
-          maxLength={160}
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
-        />
-      </label>
-      <ConfirmMutation
-        label={tr("Resolve archive identity")}
-        title={tr("Resolve archive identity")}
-        description={tr(
-          "Link this saved historical identity to the confirmed osu! ID. Published archives show the link immediately; the original roster source and competition records are preserved.",
-        )}
-        url={`/api/admin/tournaments/${slug}`}
-        payload={{
-          action: "resolve-archive-identity",
-          unresolvedId: person.id,
-          username: username.trim(),
-          osuId: Number(osuId),
-          source: source.trim(),
-          expectedRevision: revision,
-          confirmed: true,
-        }}
-        canConfirm={valid}
-        disabled={!valid}
-        onSuccess={() => router.refresh()}
-      >
-        <p>
-          {person.username !== username.trim() && `${person.username} → `}
-          {username.trim()} · {osuId}
-        </p>
-        <p>{source}</p>
-      </ConfirmMutation>
+      <div className={recordStyles.identityFields}>
+        <label className="field">
+          <span>{tr("Historical username")}</span>
+          <input
+            maxLength={300}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>{tr("osu! ID")}</span>
+          <input
+            inputMode="numeric"
+            value={osuId}
+            onChange={(e) => setOsuId(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>{tr("Identity confirmation source")}</span>
+          <input
+            maxLength={160}
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className={recordStyles.actionsRow}>
+        <ConfirmMutation
+          label={tr("Resolve archive identity")}
+          className={recordStyles.primaryBtn}
+          title={tr("Resolve archive identity")}
+          description={tr(
+            "Link this saved historical identity to the confirmed osu! ID. Published archives show the link immediately; the original roster source and competition records are preserved.",
+          )}
+          url={`/api/admin/tournaments/${slug}`}
+          payload={{
+            action: "resolve-archive-identity",
+            unresolvedId: person.id,
+            username: username.trim(),
+            osuId: Number(osuId),
+            source: source.trim(),
+            expectedRevision: revision,
+            confirmed: true,
+          }}
+          canConfirm={valid}
+          disabled={!valid}
+          onSuccess={() => router.refresh()}
+        >
+          <p>
+            {person.username !== username.trim() && `${person.username} → `}
+            {username.trim()} · {osuId}
+          </p>
+          <p>{source}</p>
+        </ConfirmMutation>
+      </div>
     </section>
   );
 }
@@ -419,32 +427,41 @@ export function ArchiveImporter({
             </>
           )}
         {s1TierFourPair && (
-          <section className="panel form-stack">
-            <p>
-              {
-                archive?.teams.find((team) => team.id === s1TierFourPair.teamId)
-                  ?.name
-              }
-            </p>
-            <ConfirmMutation
-              label={tr("Confirm both S1 Tier 4 players")}
-              title={tr("Confirm both S1 Tier 4 players")}
-              url={`/api/admin/tournaments/${slug}`}
-              payload={{
-                action: "confirm-s1-tier-four-roster",
-                expectedRevision: revision,
-                confirmed: true,
-              }}
-            >
-              <ul>
-                {s1TierFourPair.people.map((person) => (
-                  <li key={person.osuId}>
-                    {person.username} · {person.osuId}
-                  </li>
-                ))}
-              </ul>
-              <p>{s1TierFourPair.note}</p>
-            </ConfirmMutation>
+          <section className={recordStyles.card}>
+            <div className={recordStyles.cardHeader}>
+              <p className={recordStyles.teamTitle}>
+                {
+                  archive?.teams.find(
+                    (team) => team.id === s1TierFourPair.teamId,
+                  )?.name
+                }
+              </p>
+              <span className={recordStyles.countBadge}>
+                {s1TierFourPair.people.length}
+              </span>
+            </div>
+            <div className={recordStyles.actionsRow}>
+              <ConfirmMutation
+                label={tr("Confirm both S1 Tier 4 players")}
+                className={recordStyles.primaryBtn}
+                title={tr("Confirm both S1 Tier 4 players")}
+                url={`/api/admin/tournaments/${slug}`}
+                payload={{
+                  action: "confirm-s1-tier-four-roster",
+                  expectedRevision: revision,
+                  confirmed: true,
+                }}
+              >
+                <ul>
+                  {s1TierFourPair.people.map((person) => (
+                    <li key={person.osuId}>
+                      {person.username} · {person.osuId}
+                    </li>
+                  ))}
+                </ul>
+                <p>{s1TierFourPair.note}</p>
+              </ConfirmMutation>
+            </div>
           </section>
         )}
         {eligible &&
@@ -457,30 +474,41 @@ export function ArchiveImporter({
             />
           ))}
         {pendingMatches.length > 0 && (
-          <section className="panel form-stack">
-            <h2>{tr("Approve reviewed matches")}</h2>
-            <ul>
+          <section className={recordStyles.card}>
+            <div className={recordStyles.cardHeader}>
+              <h2>{tr("Approve reviewed matches")}</h2>
+              <span className={recordStyles.countBadge}>
+                {pendingMatches.length}
+              </span>
+            </div>
+            <ul className={recordStyles.pendingList}>
               {pendingMatches.map((m) => (
-                <li key={m.id}>
-                  {m.label} · {m.review!.workingScore!.join(" : ")}
+                <li key={m.id} className={recordStyles.pendingRow}>
+                  <span className={recordStyles.pendingLabel}>{m.label}</span>
+                  <span className={recordStyles.pendingScore}>
+                    {m.review!.workingScore!.join(" : ")}
+                  </span>
                 </li>
               ))}
             </ul>
-            <ConfirmMutation
-              label={tr("Approve reviewed matches")}
-              title={tr("Approve reviewed matches")}
-              description={tr(
-                "Approve these saved historical match scores. Published editions show the approved results immediately; source games are preserved.",
-              )}
-              url={`/api/admin/tournaments/${slug}`}
-              payload={{
-                action: "approve-archive-matches",
-                matchIds: pendingMatches.map((m) => m.id),
-                expectedRevision: revision,
-                confirmed: true,
-              }}
-              onSuccess={() => router.refresh()}
-            />
+            <div className={recordStyles.actionsRow}>
+              <ConfirmMutation
+                label={tr("Approve reviewed matches")}
+                className={recordStyles.primaryBtn}
+                title={tr("Approve reviewed matches")}
+                description={tr(
+                  "Approve these saved historical match scores. Published editions show the approved results immediately; source games are preserved.",
+                )}
+                url={`/api/admin/tournaments/${slug}`}
+                payload={{
+                  action: "approve-archive-matches",
+                  matchIds: pendingMatches.map((m) => m.id),
+                  expectedRevision: revision,
+                  confirmed: true,
+                }}
+                onSuccess={() => router.refresh()}
+              />
+            </div>
           </section>
         )}
       </ReadOnlyFields>

@@ -4,7 +4,6 @@ import { useAppTranslations } from "@/i18n/shared";
 import type { FixtureWorkspace } from "@/lib/fixture-reads";
 import { ReadOnlyFields } from "./staff-read-only";
 import { ConfirmMutation } from "./confirm-mutation";
-import { InfoNote } from "./info-note";
 import styles from "./competition-settings.module.css";
 type Round = FixtureWorkspace["rounds"][number];
 export function RoundRules({
@@ -199,13 +198,11 @@ export function RoundRules({
                       placeholder={tr("Approved criteria only")}
                     />
                   </label>
-                  <InfoNote>
-                    <p className="small muted">
-                      {tr(
-                        "Supported explicit criteria: points, wins, map_difference, maps_won. Separate by commas. Unresolved ties remain tied.",
-                      )}
-                    </p>
-                  </InfoNote>
+                  <p className={styles.helperHint}>
+                    {tr(
+                      "Supported explicit criteria: points, wins, map_difference, maps_won. Separate by commas. Unresolved ties remain tied.",
+                    )}
+                  </p>
                 </>
               )}
             </section>
@@ -213,7 +210,7 @@ export function RoundRules({
         </div>
         <div className={styles.rulesActions}>
           <ConfirmMutation
-            className=""
+            className="primary"
             canConfirm={
               Number.isInteger(Number(bestOf)) &&
               Number(bestOf) >= 1 &&

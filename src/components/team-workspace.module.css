@@ -37,6 +37,58 @@
   text-decoration: underline;
 }
 
+.setupCard {
+  display: grid;
+  gap: 0.65rem;
+  margin-block-end: 1rem;
+  padding: 1rem 1.15rem;
+  border-radius: 0.92rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface-strong, var(--site-surface));
+  box-shadow: var(--site-card-shadow, none);
+}
+
+.setupCard h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.setupHint {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--site-secondary-text);
+  line-height: 1.5;
+}
+
+.setupActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 0.2rem;
+}
+
+:global(.themed-site) .setupActions :global(.button) {
+  min-height: 2.15rem;
+  padding: 0.36rem 0.92rem;
+  border-radius: 0.58rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .setupActions :global(.button):hover {
+  transform: none;
+}
+
+:global([data-appearance="retro-arcade"]) .setupCard {
+  border-radius: 2px;
+}
+
 .workspace {
   min-width: 0;
   border: 1px solid var(--site-border);

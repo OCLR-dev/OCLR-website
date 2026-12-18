@@ -100,11 +100,14 @@ export function EligibilityLimitsSummary({
   const tr = useAppTranslations();
   const entries = Object.entries(limits).filter(([, value]) => value !== null);
   return entries.length ? (
-    <ul>
+    <ul className={styles.comparisonList}>
       {entries.map(([key, value]) => (
-        <li key={key}>
-          {key.endsWith("Pp") ? "PP" : tr("Global Rank")}{" "}
-          {key.startsWith("min") ? "≥" : "≤"} {value}
+        <li key={key} className={styles.comparisonItem}>
+          <span>{key.endsWith("Pp") ? "PP" : tr("Global Rank")}</span>
+          <strong>
+            {key.startsWith("min") ? "≥" : "≤"}{" "}
+            {typeof value === "number" ? value.toLocaleString("en-US") : value}
+          </strong>
         </li>
       ))}
     </ul>

@@ -4,6 +4,7 @@ import { hasEligibilityLimits } from "@/lib/eligibility-model";
 import { EligibilityLimitsSummary } from "./eligibility-summary";
 import { RulesHandbook } from "./rules-handbook";
 import { Action, EmptyState } from "./ui";
+import regStyles from "./registration-form.module.css";
 
 export function tournamentRuleSections(
   edition: Pick<PublicTournament, "rules" | "eligibility">,
@@ -34,10 +35,12 @@ export async function TournamentRules({
   return (
     <>
       {hasEligibilityLimits(edition.automaticEligibility) && (
-        <section className="panel">
-          <h3>
-            {tr("Automatic eligibility")} · {"osu!standard"}
-          </h3>
+        <section className={regStyles.eligibilityCard}>
+          <div className={regStyles.eligibilityHead}>
+            <h3>
+              {tr("Automatic eligibility")} · {"osu!standard"}
+            </h3>
+          </div>
           <EligibilityLimitsSummary limits={edition.automaticEligibility!} />
         </section>
       )}
@@ -57,7 +60,7 @@ export async function TournamentRules({
               "Rules have not been published for this edition. Check the registration page for current availability.",
             )}
           </EmptyState>
-          <div className="actions spaced">
+          <div className={`actions spaced ${regStyles.compactActions}`}>
             <Action href={`/tournaments/${edition.slug}/register`} secondary>
               {tr("View registration")}
             </Action>
