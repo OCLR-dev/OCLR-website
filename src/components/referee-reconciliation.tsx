@@ -419,14 +419,27 @@ export function RefereeReconciliation({
             })}
           </div>
           {data.history.length > 0 && (
-            <details>
-              <summary>{tr("Reconciliation history")}</summary>
-              <ul>
+            <details className={styles.historyDrawer}>
+              <summary>
+                <span className={styles.historySummaryTitle}>
+                  <span>{tr("Reconciliation history")}</span>
+                  <span className={styles.historyCount}>
+                    {data.history.length}
+                  </span>
+                </span>
+              </summary>
+              <ul className={styles.historyList}>
                 {data.history.map((entry) => (
-                  <li key={entry.id}>
-                    {tr("Saved result revision")}: {entry.revision} ·{" "}
-                    {tr("Game")} {entry.gameId ?? "—"} ·{" "}
-                    {tr("Referee record revision")}: {entry.sessionRevision}
+                  <li key={entry.id} className={styles.historyRow}>
+                    <span className={styles.historyChip}>
+                      {tr("Saved result revision")}: {entry.revision}
+                    </span>
+                    <span className={styles.historyChip}>
+                      {tr("Game")} {entry.gameId ?? "—"}
+                    </span>
+                    <span className={styles.historyMeta}>
+                      {tr("Referee record revision")}: {entry.sessionRevision}
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -8,6 +8,7 @@ import { requireStaff } from "@/lib/auth/staff-request";
 import { remotePage } from "@/lib/remote-page";
 import { tournamentForAdmin } from "@/lib/tournament-reads";
 import styles from "./archive-appendix.module.css";
+import recordStyles from "@/components/archive-records.module.css";
 async function Issue271Page({
   params,
 }: {
@@ -41,16 +42,18 @@ async function Issue271Page({
             </summary>
             <div className={styles.records}>
               <ArchiveSourceRecords archive={data.edition.archive} />
-              <details>
+              <details className={recordStyles.drawer}>
                 <summary>{tr("All import fields")}</summary>
-                <pre
-                  className={styles.json}
-                  role="region"
-                  aria-label={tr("All import fields")}
-                  tabIndex={0}
-                >
-                  {JSON.stringify(data.edition.archive, null, 2)}
-                </pre>
+                <div className={recordStyles.drawerBody}>
+                  <pre
+                    className={styles.json}
+                    role="region"
+                    aria-label={tr("All import fields")}
+                    tabIndex={0}
+                  >
+                    {JSON.stringify(data.edition.archive, null, 2)}
+                  </pre>
+                </div>
               </details>
             </div>
           </details>

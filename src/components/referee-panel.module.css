@@ -1297,6 +1297,159 @@
   margin-block: 0.5rem 0;
   padding-inline-start: 1.25rem;
 }
+.uncertainAlert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.78rem 0.95rem;
+  border-radius: 0.72rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 44%, var(--site-border));
+  border-inline-start: 4px solid var(--site-warning, #d97706);
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 10%,
+    var(--site-surface)
+  );
+}
+.uncertainAlert p {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--site-foreground);
+  flex: 1 1 16rem;
+}
+:global(.themed-site) .workspace button.uncertainRetryBtn {
+  min-height: 2.05rem;
+  padding: 0.3rem 0.82rem;
+  border-radius: 0.54rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 48%, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-warning, #b45309);
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+:global(.themed-site) .workspace button.uncertainRetryBtn:hover:not(:disabled) {
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 14%,
+    var(--site-surface)
+  );
+  transform: none;
+}
+.mpIssueDrawer {
+  border-radius: 0.68rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 40%, var(--site-border));
+  background: var(--site-surface);
+  overflow: hidden;
+}
+.mpIssueDrawer > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.52rem 0.78rem;
+  font-weight: 750;
+  color: var(--site-warning, #b45309);
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 9%,
+    var(--site-surface)
+  );
+  user-select: none;
+}
+.mpIssueDrawer > summary::-webkit-details-marker {
+  display: none;
+}
+.mpIssueDrawer > summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+  opacity: 0.72;
+}
+.mpIssueDrawer[open] > summary {
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 32%, var(--site-border));
+}
+.mpIssueDrawer[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.mpIssueBody {
+  display: grid;
+  gap: 0.48rem;
+  padding: 0.62rem 0.78rem 0.72rem;
+}
+.mpIssueBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.mpIssueJumpBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: var(--text-label);
+  font-weight: 700;
+  text-decoration: none;
+}
+.mpIssueJumpBtn:hover {
+  background: var(--site-tint);
+}
+.mpSync ul.mpIssueList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.34rem;
+}
+.mpIssueRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.36rem 0.5rem;
+  padding: 0.4rem 0.62rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-foreground);
+}
+.mpCodeChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.42rem;
+  border-radius: 0.34rem;
+  background: var(--site-tint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--site-foreground);
+  font-variant-numeric: tabular-nums;
+}
+:global([data-appearance="retro-arcade"]) .uncertainAlert,
+:global([data-appearance="retro-arcade"]) .mpIssueDrawer,
+:global([data-appearance="retro-arcade"]) .mpIssueRow,
+:global([data-appearance="retro-arcade"]) .mpIssueJumpBtn {
+  border-radius: 2px;
+}
 :global(.themed-site) .workspace .summaryHeading button {
   min-height: 2rem;
   padding: 0.22rem 0.66rem;

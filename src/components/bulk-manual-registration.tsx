@@ -9,6 +9,7 @@ import type {
 } from "@/lib/manual-registration-write-contract";
 import { EligibilitySummary } from "./eligibility-summary";
 import { Avatar } from "./avatar";
+import styles from "./manual-registration.module.css";
 export function BulkManualRegistration({
   edition,
 }: {
@@ -190,7 +191,7 @@ export function BulkManualRegistration({
         }}
       >
         <form
-          className="oclr-dialog-form manual-batch-form"
+          className={`oclr-dialog-form manual-batch-form ${styles.dialogScope}`}
           onSubmit={submit}
           aria-busy={!!pending}
         >
@@ -243,23 +244,27 @@ export function BulkManualRegistration({
                   }}
                 />
               </label>
-              <details className="manual-batch-format">
+              <details
+                className={`manual-batch-format ${styles.formatDrawer}`}
+              >
                 <summary>{tr("Input format and examples")}</summary>
-                <p id={`${id}-help`} className="small muted">
-                  {tr(
-                    "Up to 20 non-empty lines and 8192 characters. Spaces stay within usernames. Use name: for usernames (including numeric names), id: for IDs, or a canonical HTTPS profile URL. Lookups run sequentially; wait before retrying a rate limit.",
-                  )}
-                </p>
-                <code>
-                  {
-                    "name: Example Player\nid: 12345\nhttps://osu.ppy.sh/users/67890"
-                  }
-                </code>
-                <p className="small muted">
-                  {tr(
-                    "Use the current official username. Previous names are not accepted; use the numeric ID if the name changed.",
-                  )}
-                </p>
+                <div className={styles.formatBody}>
+                  <p id={`${id}-help`} className={styles.inlineHint}>
+                    {tr(
+                      "Up to 20 non-empty lines and 8192 characters. Spaces stay within usernames. Use name: for usernames (including numeric names), id: for IDs, or a canonical HTTPS profile URL. Lookups run sequentially; wait before retrying a rate limit.",
+                    )}
+                  </p>
+                  <code className={styles.codeBox}>
+                    {
+                      "name: Example Player\nid: 12345\nhttps://osu.ppy.sh/users/67890"
+                    }
+                  </code>
+                  <p className={styles.inlineHint}>
+                    {tr(
+                      "Use the current official username. Previous names are not accepted; use the numeric ID if the name changed.",
+                    )}
+                  </p>
+                </div>
               </details>
             </div>
             <p
@@ -279,7 +284,7 @@ export function BulkManualRegistration({
                     : ""}
             </p>
             {!!results.length && (
-              <p role="status">
+              <p role="status" className={styles.resultsBanner}>
                 {tr("Added: {added}. Skipped: {skipped}. Failed: {failed}.", {
                   added: results.filter((r) => r.state === "added").length,
                   skipped: results.filter((r) => r.state === "skipped").length,
@@ -297,27 +302,49 @@ export function BulkManualRegistration({
                       row.state !== "ready" || done.has(row.line) || !!result;
                     const state = result?.state ?? row.state;
                     return (
-                      <li key={row.line} className="panel manual-batch-row">
-                        <label className="check-field">
-                          <input
-                            type="checkbox"
-                            disabled={!!pending || unavailable}
-                            checked={
-                              selected.includes(row.line) && !unavailable
-                            }
-                            onChange={(e) => {
-                              setSelected(
-                                toggle(selected, row.line, e.target.checked),
-                              );
-                              setPublished(false);
-                            }}
-                          />
-                          <span>
-                            {tr("Line {line}", { line: row.line })}
-                            {": "}
-                            <code>{row.raw}</code>
-                          </span>
-                        </label>
+                      <li
+                        key={row.line}
+                        className={`manual-batch-row ${styles.batchRow}`}
+                        data-state={state}
+                      >
+                        <div className={styles.batchRowHead}>
+                          <label className="check-field">
+                            <input
+                              type="checkbox"
+                              disabled={!!pending || unavailable}
+                              checked={
+                                selected.includes(row.line) && !unavailable
+                              }
+                              onChange={(e) => {
+                                setSelected(
+                                  toggle(selected, row.line, e.target.checked),
+                                );
+                                setPublished(false);
+                              }}
+                            />
+                            <span>
+                              {tr("Line {line}", { line: row.line })}
+                              {": "}
+                              <code className={styles.rawCode}>{row.raw}</code>
+                            </span>
+                          </label>
+                          <strong
+                            className={styles.stateBadge}
+                            data-state={state}
+                          >
+                            {state === "ready"
+                              ? tr("Ready to add")
+                              : state === "duplicate"
+                                ? tr("Duplicate in this list")
+                                : state === "existing"
+                                  ? tr("Already registered")
+                                  : state === "added"
+                                    ? tr("Added")
+                                    : state === "skipped"
+                                      ? tr("Skipped: existing registration")
+                                      : tr("Failed")}
+                          </strong>
+                        </div>
                         {profile && (
                           <div className="registration-player manual-identity">
                             <Avatar
@@ -339,19 +366,6 @@ export function BulkManualRegistration({
                             </div>
                           </div>
                         )}
-                        <strong>
-                          {state === "ready"
-                            ? tr("Ready to add")
-                            : state === "duplicate"
-                              ? tr("Duplicate in this list")
-                              : state === "existing"
-                                ? tr("Already registered")
-                                : state === "added"
-                                  ? tr("Added")
-                                  : state === "skipped"
-                                    ? tr("Skipped: existing registration")
-                                    : tr("Failed")}
-                        </strong>
                         {(row.preview?.existing || result?.registration) && (
                           <p className="small">
                             {tr("Existing status")}
@@ -442,7 +456,7 @@ export function BulkManualRegistration({
                     </label>
                   )}
                   {preview.edition.outsideWindow && (
-                    <section className="notice form-stack">
+                    <section className={styles.exceptionBox}>
                       <strong>{tr("Registration-window exception")}</strong>
                       <label className="check-field">
                         <input
@@ -468,7 +482,7 @@ export function BulkManualRegistration({
                       </label>
                     </section>
                   )}
-                  <p>
+                  <p className={styles.summaryBar}>
                     <strong>
                       {tr("Selected: {count}. Initial status:", {
                         count: chosen.length,

@@ -1,13 +1,12 @@
 "use client";
 
-import { InfoNote } from "@/components/info-note";
-
 import { EligibilitySummary } from "./eligibility-summary";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
 import type { ManualRegistrationPreview } from "@/lib/manual-registration-write-contract";
 import { Avatar } from "./avatar";
+import styles from "./manual-registration.module.css";
 export function ManualRegistration({
   edition,
 }: {
@@ -129,7 +128,10 @@ export function ManualRegistration({
           if (pending === "save") event.preventDefault();
         }}
       >
-        <form className="oclr-dialog-form" onSubmit={submit}>
+        <form
+          className={`oclr-dialog-form ${styles.dialogScope}`}
+          onSubmit={submit}
+        >
           <header className="oclr-dialog-header">
             <div className="oclr-dialog-title-stack">
               <div className="oclr-dialog-title-row">
@@ -171,60 +173,60 @@ export function ManualRegistration({
               </div>
             )}
             <div className="oclr-dialog-card">
-              <label className="field">
-                <span>{tr("Input type")}</span>
-                <select
-                  value={inputType}
-                  disabled={!!pending}
-                  onChange={(event) => {
-                    setInputType(event.target.value as typeof inputType);
-                    setPreview(null);
-                    setError("");
-                    setPublished(false);
-                    setOverride(false);
-                    setEligibilityOverride(false);
-                    setReason("");
-                  }}
-                >
-                  <option value="id">{tr("Numeric ID or profile URL")}</option>
-                  <option value="username">
-                    {tr("osu! username (including numeric names)")}
-                  </option>
-                </select>
-              </label>
-              <label className="field">
-                <span>
-                  {inputType === "username"
-                    ? tr("Current osu! username")
-                    : tr("osu! profile ID or URL")}
-                </span>
-                <input
-                  required
-                  maxLength={300}
-                  value={input}
-                  disabled={pending === "save"}
-                  onChange={(event) => {
-                    generation.current++;
-                    request.current?.abort();
-                    setPending(null);
-                    setPreview(null);
-                    setError("");
-                    setPublished(false);
-                    setOverride(false);
-                    setEligibilityOverride(false);
-                    setReason("");
-                    setInput(event.target.value);
-                  }}
-                />
-              </label>
+              <div className={styles.lookupGrid}>
+                <label className="field">
+                  <span>{tr("Input type")}</span>
+                  <select
+                    value={inputType}
+                    disabled={!!pending}
+                    onChange={(event) => {
+                      setInputType(event.target.value as typeof inputType);
+                      setPreview(null);
+                      setError("");
+                      setPublished(false);
+                      setOverride(false);
+                      setEligibilityOverride(false);
+                      setReason("");
+                    }}
+                  >
+                    <option value="id">{tr("Numeric ID or profile URL")}</option>
+                    <option value="username">
+                      {tr("osu! username (including numeric names)")}
+                    </option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span>
+                    {inputType === "username"
+                      ? tr("Current osu! username")
+                      : tr("osu! profile ID or URL")}
+                  </span>
+                  <input
+                    required
+                    maxLength={300}
+                    value={input}
+                    disabled={pending === "save"}
+                    onChange={(event) => {
+                      generation.current++;
+                      request.current?.abort();
+                      setPending(null);
+                      setPreview(null);
+                      setError("");
+                      setPublished(false);
+                      setOverride(false);
+                      setEligibilityOverride(false);
+                      setReason("");
+                      setInput(event.target.value);
+                    }}
+                  />
+                </label>
+              </div>
               {inputType === "username" && (
-                <InfoNote>
-                  <p className="small muted">
-                    {tr(
-                      "Use the current official username. Previous names are not accepted; use the numeric ID if the name changed.",
-                    )}
-                  </p>
-                </InfoNote>
+                <p className={styles.inlineHint}>
+                  {tr(
+                    "Use the current official username. Previous names are not accepted; use the numeric ID if the name changed.",
+                  )}
+                </p>
               )}
             </div>
             {preview && (
@@ -295,7 +297,7 @@ export function ManualRegistration({
                   </label>
                 )}
                 {preview.edition.outsideWindow && (
-                  <section className="notice form-stack">
+                  <section className={styles.exceptionBox}>
                     <strong>{tr("Registration-window exception")}</strong>
                     <label className="check-field">
                       <input

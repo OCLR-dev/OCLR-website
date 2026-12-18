@@ -186,6 +186,119 @@
   flex: none;
 }
 
+.historyDrawer {
+  border-radius: 0.72rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.historyDrawer > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.54rem 0.85rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--site-foreground);
+  user-select: none;
+}
+
+.historyDrawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.historyDrawer > summary::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: none;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+  opacity: 0.65;
+}
+
+.historyDrawer[open] > summary {
+  border-bottom: 1px solid var(--site-border);
+  background: color-mix(in srgb, var(--site-tint) 42%, var(--site-surface));
+}
+
+.historyDrawer[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.historySummaryTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.historyCount {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-tint);
+  font-size: 0.74rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyList {
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 0.82rem;
+  display: grid;
+  gap: 0.38rem;
+}
+
+.historyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 0.52rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: var(--text-support);
+  font-variant-numeric: tabular-nums;
+}
+
+.historyChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.44rem;
+  border-radius: 0.34rem;
+  background: var(--site-tint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--site-foreground);
+}
+
+.historyMeta {
+  color: var(--site-secondary-text);
+}
+
+:global([data-appearance="retro-arcade"]) .historyDrawer,
+:global([data-appearance="retro-arcade"]) .historyRow {
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .historyDrawer > summary::after {
+    transition: none;
+  }
+}
+
 @container (max-width: 44rem) {
   .row {
     grid-template-columns: minmax(0, 1fr);

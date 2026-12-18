@@ -1848,6 +1848,287 @@ ul.messages {
   gap: 0.3rem 0.4rem;
 }
 
+/* Supplemental scores, substitution evidence, and inline provenance drawers */
+.supplementDrawer,
+.inlineDrawer {
+  border-radius: 0.72rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.supplementDrawer > summary,
+.inlineDrawer > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.56rem 0.85rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--site-foreground);
+  user-select: none;
+}
+
+.inlineDrawer > summary {
+  padding: 0.45rem 0.78rem;
+  color: var(--site-secondary-text);
+}
+
+.supplementDrawer > summary::-webkit-details-marker,
+.inlineDrawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.supplementDrawer > summary::after,
+.inlineDrawer > summary::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: none;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+  opacity: 0.65;
+}
+
+.supplementDrawer[open] > summary,
+.inlineDrawer[open] > summary {
+  border-bottom: 1px solid var(--site-border);
+  background: color-mix(in srgb, var(--site-tint) 42%, var(--site-surface));
+}
+
+.supplementDrawer[open] > summary::after,
+.inlineDrawer[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.drawerTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  flex-wrap: wrap;
+}
+
+.drawerCount {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-tint);
+  color: var(--site-foreground);
+  font-size: 0.74rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.inlineDrawerBody {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem 0.82rem;
+}
+
+.inlineDrawerBody > p {
+  margin: 0;
+}
+
+.supplementList {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.supplementCard {
+  display: grid;
+  gap: 0.42rem;
+  padding: 0.68rem 0.82rem;
+  border-radius: 0.62rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+}
+
+.supplementCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.supplementIdentity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.supplementScoreValue {
+  font-size: 0.94rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-foreground);
+}
+
+.sideTag,
+.passTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.sideTag[data-side="red"] {
+  color: #be123c;
+  background: rgba(225, 29, 72, 0.11);
+  border: 1px solid rgba(225, 29, 72, 0.3);
+}
+
+.sideTag[data-side="blue"] {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.11);
+  border: 1px solid rgba(37, 99, 235, 0.3);
+}
+
+:global([data-theme="dark"]) .sideTag[data-side="red"] {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(251, 113, 133, 0.36);
+}
+
+:global([data-theme="dark"]) .sideTag[data-side="blue"] {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.36);
+}
+
+.passTag[data-pass="pass"] {
+  color: var(--site-success);
+  background: color-mix(in srgb, var(--site-success) 11%, var(--site-surface));
+  border: 1px solid color-mix(in srgb, var(--site-success) 35%, var(--site-border));
+}
+
+.passTag[data-pass="fail"] {
+  color: var(--site-danger);
+  background: color-mix(in srgb, var(--site-danger) 10%, var(--site-surface));
+  border: 1px solid color-mix(in srgb, var(--site-danger) 36%, var(--site-border));
+}
+
+.passTag[data-pass="unknown"] {
+  color: var(--site-secondary-text);
+  background: var(--site-tint);
+  border: 1px solid var(--site-border);
+}
+
+.codeChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.44rem;
+  border-radius: 0.36rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--site-foreground);
+}
+
+.supplementMetrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.7rem;
+  font-size: 0.78rem;
+  color: var(--site-secondary-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.supplementEvidence {
+  margin: 0;
+  padding: 0.34rem 0.62rem;
+  border-inline-start: 2px solid var(--site-accent);
+  border-radius: 0 0.36rem 0.36rem 0;
+  background: var(--site-surface);
+  font-size: 0.78rem;
+  color: var(--site-secondary-text);
+  overflow-wrap: anywhere;
+}
+
+:global(.themed-site) .workspace button.supplementBtn {
+  min-height: 2.1rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: 0.56rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .workspace button.supplementBtn:hover:not(:disabled) {
+  transform: none;
+}
+
+.subEvidenceCard {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.72rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.subEvidenceCard > legend {
+  padding-inline: 0.35rem;
+  font-size: var(--text-small);
+  font-weight: 750;
+  color: var(--site-foreground);
+}
+
+.subEvidenceHint {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--site-muted);
+  line-height: 1.45;
+}
+
+.subEvidenceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 0.8rem;
+}
+
+:global([data-appearance="retro-arcade"]) .supplementDrawer,
+:global([data-appearance="retro-arcade"]) .inlineDrawer,
+:global([data-appearance="retro-arcade"]) .supplementCard,
+:global([data-appearance="retro-arcade"]) .subEvidenceCard {
+  border-radius: 2px;
+}
+
+@media (max-width: 640px) {
+  .subEvidenceGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .supplementDrawer > summary::after,
+  .inlineDrawer > summary::after {
+    transition: none;
+  }
+}
+
 @media (pointer: coarse) {
   :global(html) :global(.themed-site) .workspace button.modPillBtn,
   :global(html) :global(.themed-site) .workspace button.modResetBtn,

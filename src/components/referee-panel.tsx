@@ -1609,13 +1609,18 @@ export function RefereePanel({
               </p>
             )}
             {uncertain && (
-              <div className="panel form-stack">
+              <div className={styles.uncertainAlert} role="alert">
                 <p>
                   {tr(
                     "The save outcome is unknown. Retry the same request before making another change.",
                   )}
                 </p>
-                <button disabled={busy} onClick={() => send()}>
+                <button
+                  type="button"
+                  className={styles.uncertainRetryBtn}
+                  disabled={busy}
+                  onClick={() => send()}
+                >
                   {tr("Retry same request")}
                 </button>
               </div>

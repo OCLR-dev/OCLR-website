@@ -12,6 +12,7 @@ import { DraftPick } from "./draft-pick";
 import { useStaffReadOnly } from "./staff-read-only";
 import { Action, EmptyState } from "./ui";
 import { usePoll } from "./use-poll";
+import styles from "./live-draft.module.css";
 export function LiveDraft({
   slug,
   initial,
@@ -50,14 +51,16 @@ export function LiveDraft({
     : tr("Reconnecting · showing last published state");
   if (authorizationLost)
     return (
-      <section className="panel" role="alert">
+      <section className={styles.authAlert} role="alert">
         <h2>{tr("Sign-in or captain access changed.")}</h2>
         <p className="muted">
           {tr(
             "Your session may have expired. Sign in again; captain appointments are managed by the organizer.",
           )}
         </p>
-        <Action href="/login">{tr("Sign in again")}</Action>
+        <div className={styles.authActions}>
+          <Action href="/login">{tr("Sign in again")}</Action>
+        </div>
       </section>
     );
   return (

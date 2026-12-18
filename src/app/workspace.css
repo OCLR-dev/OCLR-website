@@ -226,10 +226,36 @@
 .themed-site .player-workspace .registration-card {
   border-radius: var(--radius-panel);
 }
-.themed-site.private-site :is(.draft-turn, .draft-own-team) {
-  background: var(--site-surface);
-  border-color: var(--site-border);
+.themed-site.private-site :is(.draft-turn, .draft-own-team),
+.themed-site :not(.presenter-view) > .draft-turn {
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--site-accent) 12%, transparent),
+      transparent 58%
+    ),
+    var(--site-surface-strong, var(--site-surface));
+  border: 1px solid var(--site-border);
+  border-top: 3px solid var(--site-accent);
   border-radius: var(--radius-panel);
+  color: var(--site-foreground);
+}
+.draft-turn-progress {
+  margin-top: 0.75rem;
+  max-width: 24rem;
+  height: 0.36rem;
+  border-radius: 999px;
+  background: var(--site-tint, rgba(255, 255, 255, 0.14));
+  overflow: hidden;
+}
+.draft-turn-progress > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--site-accent, #7e3ba6);
+}
+[data-appearance="retro-arcade"] .draft-turn,
+[data-appearance="retro-arcade"] .draft-turn-progress {
+  border-radius: 2px;
 }
 .themed-site.private-site .draft-turn-mark {
   color: var(--site-accent);

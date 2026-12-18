@@ -514,40 +514,59 @@ export function EventStatistics({
                   "Only reviewed and published MP games are counted. Missing data is not zero.",
                 )}
           </p>
-          <p className="muted">
-            {tr("Known accuracy")}{" "}
-            {plays.filter((p) => p.accuracy !== null).length} / {plays.length} ·{" "}
-            {tr("Known combo")} {plays.filter((p) => p.combo !== null).length} /{" "}
-            {plays.length}
-          </p>
-          <details>
-            <summary>{tr("Match coverage")}</summary>
-            <ul className="statistics-coverage">
+          <div className={styles.coverageKpiRow}>
+            <span className={styles.coverageKpiChip}>
+              {tr("Known accuracy")}{" "}
+              <strong>
+                {plays.filter((p) => p.accuracy !== null).length} /{" "}
+                {plays.length}
+              </strong>
+            </span>
+            <span className={styles.coverageKpiChip}>
+              {tr("Known combo")}{" "}
+              <strong>
+                {plays.filter((p) => p.combo !== null).length} / {plays.length}
+              </strong>
+            </span>
+          </div>
+          <details className={styles.coverageDrawer}>
+            <summary>
+              <span className={styles.coverageSummaryTitle}>
+                <span>{tr("Match coverage")}</span>
+                <span className={styles.coverageCount}>
+                  {coverageFixtures!.filter((f) => f.covered).length} /{" "}
+                  {coverageFixtures!.length}
+                </span>
+              </span>
+            </summary>
+            <ul className={`statistics-coverage ${styles.coverageList}`}>
               {coverageFixtures!.map((f) => (
-                <li key={f.id}>
-                  <Link
-                    href={publicMatchHref(
-                      coverage.slug,
-                      referencesById.get(f.id) ?? f.id,
-                    )}
-                  >
-                    {f.stage} · {f.label}
-                  </Link>
-                  <span>
-                    {f.covered ? tr("Published") : tr("Not yet covered")}
-                    {f.technicalAdjudication && (
-                      <>
-                        {" "}
-                        · {tr(
-                          "Technical adjudication; recorded series score",
-                        )}{" "}
-                        {f.score?.join(" : ")}.{" "}
-                        {tr(
-                          "Player statistics reflect recorded MP scores only.",
-                        )}
-                      </>
-                    )}
-                  </span>
+                <li key={f.id} className={styles.coverageItem}>
+                  <div className={styles.coverageRowMain}>
+                    <Link
+                      href={publicMatchHref(
+                        coverage.slug,
+                        referencesById.get(f.id) ?? f.id,
+                      )}
+                    >
+                      {f.stage} · {f.label}
+                    </Link>
+                    <span
+                      className={styles.coverageBadge}
+                      data-covered={String(f.covered)}
+                    >
+                      {f.covered ? tr("Published") : tr("Not yet covered")}
+                    </span>
+                  </div>
+                  {f.technicalAdjudication && (
+                    <p className={styles.coverageAdjudication}>
+                      {tr("Technical adjudication; recorded series score")}{" "}
+                      {f.score?.join(" : ")}.{" "}
+                      {tr(
+                        "Player statistics reflect recorded MP scores only.",
+                      )}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
