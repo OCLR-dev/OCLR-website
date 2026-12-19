@@ -265,7 +265,30 @@
   padding-top: 0.35rem;
 }
 .workbench .moreActions summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.8rem;
+  cursor: pointer;
+  user-select: none;
+}
+.workbench .moreActions summary::-webkit-details-marker {
+  display: none;
+}
+.workbench .moreActions summary::after {
+  content: "";
+  width: 0.36rem;
+  height: 0.36rem;
+  margin-top: -0.1rem;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+.workbench .moreActions[open] summary::after {
+  margin-top: 0.1rem;
+  transform: rotate(-135deg);
 }
 :global(html) :global(.themed-site) .workbench .reviewCard button.editBans {
   background: transparent;
@@ -1073,6 +1096,7 @@ ul.messages {
 }
 
 .proposalBansDrawer > summary {
+  list-style: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1081,6 +1105,26 @@ ul.messages {
   font-weight: 700;
   font-size: var(--text-support);
   cursor: pointer;
+  user-select: none;
+}
+
+.proposalBansDrawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.proposalBansDrawer > summary::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: none;
+  border-right: 1.65px solid var(--site-muted);
+  border-bottom: 1.65px solid var(--site-muted);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.proposalBansDrawer[open] > summary::after {
+  transform: rotate(-135deg);
 }
 
 .proposalBansBody {

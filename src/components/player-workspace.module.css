@@ -2437,6 +2437,36 @@
   font-size: var(--text-label);
 }
 
+.previousRecord > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  font-weight: 650;
+  user-select: none;
+}
+
+.previousRecord > summary::-webkit-details-marker {
+  display: none;
+}
+
+.previousRecord > summary::after {
+  content: "";
+  width: 0.34rem;
+  height: 0.34rem;
+  margin-top: -0.08rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.previousRecord[open] > summary::after {
+  margin-top: 0.08rem;
+  transform: rotate(-135deg);
+}
+
 @media (max-width: 640px) {
   .summaryBar {
     justify-content: flex-start;

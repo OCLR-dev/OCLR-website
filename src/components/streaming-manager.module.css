@@ -619,6 +619,7 @@
 }
 
 .commentaryPicker > summary {
+  list-style: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -631,6 +632,28 @@
   font-size: var(--text-label);
   font-weight: 650;
   cursor: pointer;
+  user-select: none;
+}
+
+.commentaryPicker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.commentaryPicker > summary::after {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  flex: none;
+  margin-top: -0.1rem;
+  border-right: 1.6px solid var(--site-muted);
+  border-bottom: 1.6px solid var(--site-muted);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.commentaryPicker[open] > summary::after {
+  margin-top: 0.1rem;
+  transform: rotate(-135deg);
 }
 
 .commentaryPicker[open] > summary {

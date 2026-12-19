@@ -686,3 +686,15 @@
     outline-offset: -3px;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .detail,
+:global([data-appearance="retro-arcade"]) .filters,
+:global([data-appearance="retro-arcade"]) .progress,
+:global([data-appearance="retro-arcade"]) .row,
+:global([data-appearance="retro-arcade"]) .slot,
+:global([data-appearance="retro-arcade"]) .team,
+:global([data-appearance="retro-arcade"]) .album,
+:global([data-appearance="retro-arcade"]) .arrows,
+:global([data-appearance="retro-arcade"]) .points {
+  border-radius: 2px;
+}

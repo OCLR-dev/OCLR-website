@@ -3211,3 +3211,66 @@
     outline-offset: -2px;
   }
 }
+
+.adminRow > summary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.85rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.adminRow > summary::-webkit-details-marker {
+  display: none;
+}
+
+.adminRow > summary::after {
+  content: "";
+  width: 0.44rem;
+  height: 0.44rem;
+  flex: none;
+  border-right: 1.7px solid var(--site-muted);
+  border-bottom: 1.7px solid var(--site-muted);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.adminRow[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+:global([data-appearance="retro-arcade"]) .tabs,
+:global([data-appearance="retro-arcade"]) .filters,
+:global([data-appearance="retro-arcade"]) .pagination,
+:global([data-appearance="retro-arcade"]) .login,
+:global([data-appearance="retro-arcade"]) .adminRow,
+:global([data-appearance="retro-arcade"]) .card,
+:global([data-appearance="retro-arcade"]) .choice,
+:global([data-appearance="retro-arcade"]) .scoreBox,
+:global([data-appearance="retro-arcade"]) .namedDetails,
+:global([data-appearance="retro-arcade"]) .namedTrigger,
+:global([data-appearance="retro-arcade"]) .inspectorCard,
+:global([data-appearance="retro-arcade"]) .inspectorActionBtn,
+:global([data-appearance="retro-arcade"]) .matchContextBox,
+:global([data-appearance="retro-arcade"]) .inspectorFilters,
+:global([data-appearance="retro-arcade"]) .tableWrap,
+:global([data-appearance="retro-arcade"]) .inspectorLoadMore,
+:global([data-appearance="retro-arcade"]) .bottomSheet,
+:global([data-appearance="retro-arcade"]) .saveButton,
+:global([data-appearance="retro-arcade"]) .problem,
+:global([data-appearance="retro-arcade"]) .ruleHint,
+:global([data-appearance="retro-arcade"]) .standingStrip,
+:global([data-appearance="retro-arcade"]) .standingRankBox,
+:global([data-appearance="retro-arcade"]) .findRank,
+:global([data-appearance="retro-arcade"]) .metricTile,
+:global([data-appearance="retro-arcade"]) .rulesList,
+:global([data-appearance="retro-arcade"]) .adminBulkButton,
+:global([data-appearance="retro-arcade"]) .adminFilter,
+:global([data-appearance="retro-arcade"]) .adminDeadlineBox,
+:global([data-appearance="retro-arcade"]) .adminCompactButton,
+:global([data-appearance="retro-arcade"]) .adminDetailsLink {
+  border-radius: 2px;
+}

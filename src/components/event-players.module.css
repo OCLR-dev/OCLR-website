@@ -1532,3 +1532,30 @@
     min-width: 44px;
   }
 }
+
+:global(.themed-site) .root :is(button.viewBtn, button.exportBtn, a.profileBtn) {
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site)
+  .root
+  :is(button.viewBtn, button.exportBtn, a.profileBtn):hover {
+  transform: none;
+}
+
+:global([data-appearance="retro-arcade"]) .viewSwitch,
+:global([data-appearance="retro-arcade"]) .viewBtn,
+:global([data-appearance="retro-arcade"]) .exportBtn,
+:global([data-appearance="retro-arcade"]) .card,
+:global([data-appearance="retro-arcade"]) .profileBtn,
+:global([data-appearance="retro-arcade"]) .profileIconLink,
+:global([data-appearance="retro-arcade"]) .cardTray,
+:global([data-appearance="retro-arcade"]) .msgTrigger,
+:global([data-appearance="retro-arcade"]) .tableWrap,
+:global([data-appearance="retro-arcade"]) .drawer,
+:global([data-appearance="retro-arcade"]) .drawerClose,
+:global([data-appearance="retro-arcade"]) .drawerStatCell,
+:global([data-appearance="retro-arcade"]) .drawerBio {
+  border-radius: 2px;
+}

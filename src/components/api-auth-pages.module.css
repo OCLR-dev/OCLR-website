@@ -436,11 +436,37 @@
 }
 
 .manualDetails > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
   padding: 0.65rem 0.85rem;
   font-size: 0.84rem;
   font-weight: 650;
   color: var(--site-secondary-text, var(--color-ink));
   cursor: pointer;
+  user-select: none;
+}
+
+.manualDetails > summary::-webkit-details-marker {
+  display: none;
+}
+
+.manualDetails > summary::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: none;
+  border-right: 1.65px solid currentColor;
+  border-bottom: 1.65px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+  opacity: 0.72;
+}
+
+.manualDetails[open] > summary::after {
+  transform: rotate(-135deg);
 }
 
 .manualDetailsBody {
@@ -638,6 +664,7 @@
 }
 
 .historyDetails > summary {
+  list-style: none;
   padding: 0.7rem 0.95rem;
   font-size: 0.86rem;
   font-weight: 700;
@@ -647,6 +674,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  user-select: none;
+}
+
+.historyDetails > summary::-webkit-details-marker {
+  display: none;
 }
 
 .historyDetails > summary::after {
@@ -720,6 +752,22 @@
   font-size: 0.84rem;
   color: var(--site-secondary-text, var(--color-muted));
   line-height: 1.5;
+}
+
+:global([data-appearance="retro-arcade"]) .consentShell,
+:global([data-appearance="retro-arcade"]) .appNode,
+:global([data-appearance="retro-arcade"]) .kvBox,
+:global([data-appearance="retro-arcade"]) .callout,
+:global([data-appearance="retro-arcade"]) .manualDetails,
+:global([data-appearance="retro-arcade"]) .tokenIssued,
+:global([data-appearance="retro-arcade"]) .entryList,
+:global([data-appearance="retro-arcade"]) .entryIcon,
+:global([data-appearance="retro-arcade"]) .historyDetails,
+:global([data-appearance="retro-arcade"]) .remoteSupport,
+:global([data-appearance="retro-arcade"]) .consentShell :is(button, a.button),
+:global([data-appearance="retro-arcade"]) .sessionsShell button.revokeBtn,
+:global([data-appearance="retro-arcade"]) .tokenIssued button {
+  border-radius: 2px;
 }
 
 @media (pointer: coarse) {

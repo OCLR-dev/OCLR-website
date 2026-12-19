@@ -230,14 +230,19 @@
   line-height: 1.35;
 }
 
-.sectionCard :global(.field) :is(input, select) {
+.sectionCard :global(.field) :is(input, select),
+:global(.themed-site) .sectionCard :global(.field) :is(input, select) {
   width: 100%;
   min-width: 0;
-  min-height: 2.25rem;
-  padding: 0.42rem 0.65rem;
+  min-height: 2.2rem;
+  padding: 0.38rem 0.65rem;
   border-radius: 0.52rem;
   font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
+}
+
+:global(.themed-site) .sectionCard :global(.field) select {
+  padding-inline-end: 2.15rem;
 }
 
 .modNote {
@@ -263,10 +268,45 @@
 }
 
 .customMods > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 750;
   color: var(--site-foreground);
+  user-select: none;
+}
+
+.customMods > summary::-webkit-details-marker {
+  display: none;
+}
+
+.customMods > summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-right: 1.65px solid var(--site-muted);
+  border-bottom: 1.65px solid var(--site-muted);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.customMods[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+:global([data-appearance="retro-arcade"]) .disclosure,
+:global([data-appearance="retro-arcade"]) .sectionCard,
+:global([data-appearance="retro-arcade"]) .modNote,
+:global([data-appearance="retro-arcade"]) .customMods,
+:global([data-appearance="retro-arcade"]) .radioCard,
+:global([data-appearance="retro-arcade"]) .exceptionFieldset,
+:global([data-appearance="retro-arcade"]) .sectionCard :global(.field) :is(input, select) {
+  border-radius: 2px;
 }
 
 .radioFieldset {

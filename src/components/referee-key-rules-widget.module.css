@@ -310,6 +310,12 @@
   transform: rotate(180deg);
 }
 
+:global([data-appearance="retro-arcade"]) .panel,
+:global([data-appearance="retro-arcade"]) .dock button.rowBtn.rowBtn,
+:global([data-appearance="retro-arcade"]) .dock button.closeBtn.closeBtn {
+  border-radius: 2px;
+}
+
 @media (max-width: 59.99rem) {
   .dock {
     position: relative;
