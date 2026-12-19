@@ -645,6 +645,66 @@
   margin-inline-start: auto;
 }
 
+.staffReasonBox {
+  display: grid;
+  gap: 0.22rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-accent) 28%, var(--site-border));
+  border-radius: 0.62rem;
+  background: color-mix(in srgb, var(--site-tint) 58%, var(--site-surface));
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.staffReasonBox[data-tone="danger"] {
+  border-color: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 36%,
+    var(--site-border)
+  );
+  background: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 9%,
+    var(--site-surface)
+  );
+}
+
+.staffReasonLabel {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.staffReasonBox[data-tone="danger"] .staffReasonLabel {
+  color: var(--site-danger, #be2640);
+}
+
+.staffReasonBody {
+  margin: 0;
+  color: var(--site-foreground);
+  overflow-wrap: anywhere;
+}
+
+:global([data-appearance="retro-arcade"]) .header form button,
+:global([data-appearance="retro-arcade"]) .heroCard,
+:global([data-appearance="retro-arcade"]) .dashboard :global(.panel).heroCard,
+:global([data-appearance="retro-arcade"]) .metricsGrid :global(dl > div),
+:global([data-appearance="retro-arcade"]) .registrationCard,
+:global([data-appearance="retro-arcade"])
+  .dashboard
+  :global(.panel).registrationCard,
+:global([data-appearance="retro-arcade"]) .registrationCover,
+:global([data-appearance="retro-arcade"]) .registrationDetails,
+:global([data-appearance="retro-arcade"]) .staffReasonBox,
+:global([data-appearance="retro-arcade"])
+  .registrationActions
+  :is(a, button) {
+  border-radius: 2px;
+}
+
 /* Two-Column Career / History Split */
 .historySplit {
   display: grid;

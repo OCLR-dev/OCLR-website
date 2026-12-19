@@ -606,8 +606,22 @@
 .registration-export {
   position: relative;
 }
-.registration-export > summary {
+.registration-export > summary,
+.themed-site .registration-export > summary.button.secondary {
   list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 0.56rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+.themed-site .registration-export > summary.button.secondary:hover {
+  transform: none;
 }
 .registration-export > summary::-webkit-details-marker {
   display: none;
@@ -643,6 +657,17 @@
 }
 .registration-export-options a:is(:hover, :focus-visible) {
   background: var(--site-tint);
+}
+html[data-appearance="retro-arcade"] .registration-export > summary,
+html[data-appearance="retro-arcade"] .registration-export-options,
+html[data-appearance="retro-arcade"] .registration-export-options a {
+  border-radius: 2px;
+}
+@media (pointer: coarse) {
+  .registration-export > summary,
+  .themed-site .registration-export > summary.button.secondary {
+    min-height: 44px;
+  }
 }
 @media (max-width: 600px) {
   .edition-registration-review > .section-title {

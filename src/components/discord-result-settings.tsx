@@ -349,7 +349,7 @@ export function DiscordResultSettingsForm({
         </p>
       )}
       {error && (
-        <div role="alert" className="notice error-text">
+        <div role="alert" className={styles.deliveryError}>
           <p>{error}</p>
           {stale && (
             <button
@@ -363,18 +363,20 @@ export function DiscordResultSettingsForm({
         </div>
       )}
       {saved.recent.length > 0 && (
-        <details className="settings-card">
+        <details className={`settings-card ${styles.deliveryDrawer}`}>
           <summary className={styles.deliverySummary}>
-            <span className={styles.cardTitle}>
-              {tr("Recent Discord deliveries")}
-            </span>
-            {saved.attentionCount > 0 && (
-              <span className={styles.metaPill} data-tone="warn">
-                {tr("{count} Discord deliveries need review", {
-                  count: saved.attentionCount,
-                })}
+            <span className={styles.deliverySummaryLead}>
+              <span className={styles.cardTitle}>
+                {tr("Recent Discord deliveries")}
               </span>
-            )}
+              {saved.attentionCount > 0 && (
+                <span className={styles.metaPill} data-tone="warn">
+                  {tr("{count} Discord deliveries need review", {
+                    count: saved.attentionCount,
+                  })}
+                </span>
+              )}
+            </span>
           </summary>
           <ul className={styles.deliveryList}>
             {saved.recent.map((delivery, index) => (

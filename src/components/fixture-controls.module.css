@@ -41,7 +41,8 @@
   min-width: 0;
 }
 
-.quickChips .quickChip {
+.quickChips .quickChip,
+:global(.themed-site) .quickChips .quickChip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -58,13 +59,16 @@
   box-shadow: none;
 }
 
-.quickChips .quickChip:hover {
+.quickChips .quickChip:hover,
+:global(.themed-site) .quickChips .quickChip:hover {
   border-color: var(--site-control-border);
   color: var(--site-foreground);
   background: var(--site-surface);
+  transform: none;
 }
 
-.quickChips .quickChip[aria-pressed="true"] {
+.quickChips .quickChip[aria-pressed="true"],
+:global(.themed-site) .quickChips .quickChip[aria-pressed="true"] {
   border-color: var(--site-accent);
   background: var(--site-tint);
   color: var(--site-accent);
@@ -98,7 +102,8 @@
   gap: 0.5rem 0.75rem;
 }
 
-.roundHead .roundToggle {
+.roundHead .roundToggle,
+:global(.themed-site) .roundHead .roundToggle {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -115,9 +120,11 @@
   box-shadow: none;
 }
 
-.roundHead .roundToggle:hover {
+.roundHead .roundToggle:hover,
+:global(.themed-site) .roundHead .roundToggle:hover {
   background: var(--site-tint);
   color: var(--site-accent);
+  transform: none;
 }
 
 .roundChevron {
@@ -140,4 +147,10 @@
 
 .roundProgress {
   font-variant-numeric: tabular-nums;
+}
+
+:global([data-appearance="retro-arcade"]) .filterCard,
+:global([data-appearance="retro-arcade"]) .searchBox input,
+:global([data-appearance="retro-arcade"]) .roundHead .roundToggle {
+  border-radius: 2px;
 }

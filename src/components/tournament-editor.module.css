@@ -385,8 +385,66 @@
   max-width: 20rem;
 }
 
+.deliveryError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-danger, #be2640) 38%, var(--site-border));
+  border-radius: 0.72rem;
+  background: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 9%,
+    var(--site-surface)
+  );
+  color: var(--site-danger, #be2640);
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.deliveryError p {
+  margin: 0;
+}
+
+.deliveryDrawer {
+  overflow: hidden;
+}
+
 .deliverySummary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   cursor: pointer;
+  user-select: none;
+}
+
+.deliverySummary::-webkit-details-marker {
+  display: none;
+}
+
+.deliverySummaryLead {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  min-width: 0;
+}
+
+.deliverySummary::after {
+  content: "";
+  width: 0.44rem;
+  height: 0.44rem;
+  flex: none;
+  margin-inline-end: 0.15rem;
+  border-right: 1.75px solid var(--site-muted);
+  border-bottom: 1.75px solid var(--site-muted);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
 }
 
 details[open] > .deliverySummary {
@@ -395,8 +453,8 @@ details[open] > .deliverySummary {
   border-block-end: 1px solid var(--site-border);
 }
 
-.deliverySummary .metaPill {
-  margin-inline-start: 0.6rem;
+details[open] > .deliverySummary::after {
+  transform: rotate(-135deg);
 }
 
 .deliveryList {
@@ -435,6 +493,8 @@ details[open] > .deliverySummary {
 :global([data-appearance="retro-arcade"]) .itemCard,
 :global([data-appearance="retro-arcade"]) .readinessItem,
 :global([data-appearance="retro-arcade"]) .dangerZone,
+:global([data-appearance="retro-arcade"]) .deliveryError,
+:global([data-appearance="retro-arcade"]) .deliveryDrawer,
 :global([data-appearance="retro-arcade"]) .deliveryList,
 :global([data-appearance="retro-arcade"]) .createCard {
   border-radius: 2px;

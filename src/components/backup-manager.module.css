@@ -8,21 +8,23 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.875rem 1rem;
-  border-inline-start: 3px solid var(--color-accent);
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--site-accent) 28%, var(--site-border));
+  border-inline-start: 3px solid var(--site-accent);
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--site-tint) 65%, var(--site-surface));
 }
 
 .notice svg {
   flex: none;
   margin-top: 0.2rem;
-  color: var(--color-accent);
+  color: var(--site-accent);
 }
 
 .notice p {
   margin: 0;
   font-size: var(--text-support);
   line-height: 1.65;
+  color: var(--site-foreground);
 }
 
 .toolbar {
@@ -52,7 +54,7 @@
 
 .history {
   margin-top: 1.5rem;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--site-border);
   padding-top: 1.25rem;
 }
 
@@ -62,21 +64,27 @@
   margin-top: 1.25rem;
   padding: 1.05rem 1.15rem;
   border-radius: 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--color-danger) 42%, var(--color-border));
-  background: color-mix(in srgb, var(--color-danger) 6%, var(--color-surface));
+  border: 1px solid
+    color-mix(in srgb, var(--site-danger, #be2640) 42%, var(--site-border));
+  background: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 8%,
+    var(--site-surface)
+  );
   overflow-wrap: anywhere;
 }
 
 .restoreHeader {
   padding-bottom: 0.55rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border));
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--site-danger, #be2640) 24%, var(--site-border));
 }
 
 .restoreHeader h2 {
   margin: 0;
   font-size: 1rem;
   font-weight: 750;
-  color: var(--color-danger);
+  color: var(--site-danger, #be2640);
 }
 
 .restoreMeta {
@@ -84,8 +92,8 @@
   gap: 0.2rem;
   padding: 0.65rem 0.8rem;
   border-radius: 0.65rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
   font-family: ui-monospace, monospace;
   font-size: var(--text-label);
 }
@@ -100,9 +108,14 @@
   line-height: 1.5;
 }
 
-.restoreInput {
+.restoreInput,
+:global(.themed-site) .restoreInput {
   max-width: 18rem;
+  min-height: 2.15rem;
+  padding: 0.34rem 0.7rem;
+  border-radius: 0.56rem;
   font-family: ui-monospace, monospace;
+  font-size: var(--text-small);
   letter-spacing: 0.06em;
 }
 
@@ -112,7 +125,8 @@
   justify-content: flex-end;
   gap: 0.55rem;
   padding-top: 0.55rem;
-  border-top: 1px solid color-mix(in srgb, var(--color-danger) 20%, var(--color-border));
+  border-top: 1px solid
+    color-mix(in srgb, var(--site-danger, #be2640) 20%, var(--site-border));
 }
 
 :global(.themed-site) .toolbar button,
@@ -121,7 +135,7 @@
 :global(.themed-site) .dangerBtn {
   min-height: 2.1rem;
   padding: 0.34rem 0.88rem;
-  border-radius: 0.62rem;
+  border-radius: 0.58rem;
   font-size: var(--text-small);
   font-weight: 700;
   line-height: 1.25;
@@ -129,15 +143,39 @@
   transform: none;
 }
 
-:global(.themed-site) .dangerBtn {
-  border: 1px solid transparent;
-  background: var(--color-danger);
-  color: #fff;
+:global(.themed-site) .toolbar button:hover:not(:disabled),
+:global(.themed-site) .job .rowAction:hover:not(:disabled),
+:global(.themed-site) .cancelBtn:hover:not(:disabled) {
+  transform: none;
 }
 
+.dangerBtn,
+:global(.themed-site) .dangerBtn {
+  border: 1px solid var(--site-danger, #be2640);
+  background: var(--site-danger, #be2640);
+  color: #ffffff;
+}
+
+:global(html[data-theme="dark"]) .dangerBtn,
+:global(html[data-theme="dark"] .themed-site) .dangerBtn {
+  background: #c42843;
+  border-color: #d93b56;
+  color: #ffffff;
+}
+
+.dangerBtn:hover:not(:disabled),
 :global(.themed-site) .dangerBtn:hover:not(:disabled) {
-  filter: brightness(0.92);
+  background: color-mix(in srgb, var(--site-danger, #be2640) 86%, #000000);
+  border-color: color-mix(in srgb, var(--site-danger, #be2640) 86%, #000000);
+  color: #ffffff;
   transform: none;
+}
+
+:global(html[data-theme="dark"]) .dangerBtn:hover:not(:disabled),
+:global(html[data-theme="dark"] .themed-site) .dangerBtn:hover:not(:disabled) {
+  background: #d93652;
+  border-color: #e84b66;
+  color: #ffffff;
 }
 
 .heading {
@@ -161,7 +199,7 @@
 }
 
 .job + .job {
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--site-border);
 }
 
 .job:last-child {
@@ -182,16 +220,17 @@
 }
 
 .status {
-  --tone: var(--color-muted);
+  --tone: var(--site-muted);
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.125rem 0.5rem;
+  padding: 0.14rem 0.56rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 34%, var(--site-border));
   border-radius: 999px;
-  background: color-mix(in srgb, var(--tone) 10%, var(--color-surface));
+  background: color-mix(in srgb, var(--tone) 12%, var(--site-surface));
   color: var(--tone);
   font-size: var(--text-label);
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .status::before {
@@ -203,21 +242,21 @@
 }
 
 .status:is([data-state="completed"], [data-state="validated"]) {
-  --tone: var(--color-success);
+  --tone: var(--site-success, #0d7a58);
 }
 
 .status[data-state="failed"] {
-  --tone: var(--color-danger);
+  --tone: var(--site-danger, #be2640);
 }
 
 .status[data-state="running"] {
-  --tone: var(--color-accent);
+  --tone: var(--site-accent);
 }
 
 .details time,
 .id,
 .empty {
-  color: var(--color-muted);
+  color: var(--site-muted);
   font-size: var(--text-support);
 }
 
@@ -225,6 +264,18 @@
   font-family: ui-monospace, monospace;
   font-size: var(--text-label);
   overflow-wrap: anywhere;
+}
+
+:global([data-appearance="retro-arcade"]) .manager,
+:global([data-appearance="retro-arcade"]) .notice,
+:global([data-appearance="retro-arcade"]) .restore,
+:global([data-appearance="retro-arcade"]) .restoreMeta,
+:global([data-appearance="retro-arcade"]) .restoreInput,
+:global([data-appearance="retro-arcade"]) .toolbar button,
+:global([data-appearance="retro-arcade"]) .job .rowAction,
+:global([data-appearance="retro-arcade"]) .cancelBtn,
+:global([data-appearance="retro-arcade"]) .dangerBtn {
+  border-radius: 2px;
 }
 
 @container (max-width: 27rem) {
