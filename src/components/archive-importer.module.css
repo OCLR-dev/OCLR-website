@@ -139,15 +139,35 @@
   display: grid;
   justify-items: start;
   gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
 }
-.sourceReview details,
-.sourceReview ul {
+.sourceReview details {
+  width: 100%;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 .sourceReview ul {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   margin: 0;
   padding-inline-start: 1.25rem;
+}
+.previewJson {
+  margin: 0;
+  max-block-size: min(26rem, 55vh);
+  overflow: auto;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.56rem;
+  background: var(--site-raised);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  white-space: pre;
+}
+:global([data-appearance="retro-arcade"]) .importPanel,
+:global([data-appearance="retro-arcade"]) .previewJson {
+  border-radius: 2px;
 }
 .identityForm p {
   margin: 0;

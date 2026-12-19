@@ -1447,8 +1447,92 @@
 :global([data-appearance="retro-arcade"]) .uncertainAlert,
 :global([data-appearance="retro-arcade"]) .mpIssueDrawer,
 :global([data-appearance="retro-arcade"]) .mpIssueRow,
-:global([data-appearance="retro-arcade"]) .mpIssueJumpBtn {
+:global([data-appearance="retro-arcade"]) .mpIssueJumpBtn,
+:global([data-appearance="retro-arcade"]) .forceMakeDrawer,
+:global([data-appearance="retro-arcade"]) .forceMakeCode {
   border-radius: 2px;
+}
+.forceMakeDrawer {
+  margin-top: 0.45rem;
+  border-radius: 0.68rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-danger) 40%, var(--site-border));
+  background: var(--site-surface);
+  overflow: hidden;
+}
+.forceMakeDrawer > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.78rem;
+  font-size: var(--text-small);
+  font-weight: 750;
+  color: var(--site-danger);
+  background: color-mix(in srgb, var(--site-danger) 8%, var(--site-surface));
+  user-select: none;
+}
+.forceMakeDrawer > summary::-webkit-details-marker {
+  display: none;
+}
+.forceMakeDrawer > summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+  opacity: 0.72;
+}
+.forceMakeDrawer[open] > summary {
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--site-danger) 30%, var(--site-border));
+}
+.forceMakeDrawer[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.forceMakeBody {
+  display: grid;
+  gap: 0.52rem;
+  padding: 0.68rem 0.78rem;
+}
+.forceMakeBody > p {
+  margin: 0;
+  color: var(--site-secondary-text);
+  line-height: 1.45;
+}
+.forceMakeCode {
+  display: block;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: var(--site-foreground);
+  overflow-wrap: anywhere;
+}
+:global(.themed-site) .workspace button.forceMakeBtn {
+  min-height: 2.05rem;
+  padding: 0.3rem 0.82rem;
+  border-radius: 0.52rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-danger) 44%, var(--site-border));
+  background: color-mix(in srgb, var(--site-danger) 10%, var(--site-surface));
+  color: var(--site-danger);
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+:global(.themed-site) .workspace button.forceMakeBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--site-danger) 16%, var(--site-surface));
+  transform: none;
 }
 :global(.themed-site) .workspace .summaryHeading button {
   min-height: 2rem;

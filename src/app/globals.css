@@ -8325,19 +8325,77 @@ button.staff-role-save {
   margin-bottom: 0.2rem;
 }
 .bws-review-details {
-  border-top: 1px solid var(--site-border);
   margin-top: 0.75rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.68rem;
+  background: var(--site-surface);
+  overflow: hidden;
 }
-.bws-review-details summary {
-  width: fit-content;
-  min-height: 44px;
-  align-content: center;
-  color: var(--site-accent);
+.bws-review-details > summary {
+  list-style: none;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.78rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--site-foreground);
+  user-select: none;
+}
+.bws-review-details > summary::-webkit-details-marker {
+  display: none;
+}
+.bws-review-details > summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+  opacity: 0.65;
+}
+.bws-review-details[open] > summary {
+  border-bottom: 1px solid var(--site-border);
+  background: color-mix(in srgb, var(--site-tint) 42%, var(--site-surface));
+}
+.bws-review-details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.bws-review-summary-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.bws-stale-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 40%, var(--site-border));
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 11%,
+    var(--site-surface)
+  );
+  color: var(--site-warning, #b45309);
+}
+.bws-review-details-body {
+  padding: 0.68rem 0.82rem;
 }
 .bws-review-details p {
   margin: 0 0 0.4rem;
   overflow-wrap: anywhere;
+}
+html[data-appearance="retro-arcade"] .bws-review-details {
+  border-radius: 2px;
 }
 
 /* Compact staff controls retain native keyboard disclosure behavior. */

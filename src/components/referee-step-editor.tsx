@@ -185,26 +185,29 @@ export function RefereeStepEditor({
               ))}
             </div>
           </fieldset>
-          <details>
+          <details className={styles.mapDrawer}>
             <summary>
-              {tr("Allowed pool entries (optional)")} · {step.entryIds.length}
+              <span>{tr("Allowed pool entries (optional)")}</span>
+              <span className={styles.entryCount}>{step.entryIds.length}</span>
             </summary>
-            <div className={styles.limitFields}>
-              <label className="field">
-                <span>{tr("Find a pool map")}</span>
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => onChange({ entryIds: [] })}
-              >
-                {tr("Allow all maps")}
-              </button>
+            <div className={styles.mapDrawerBody}>
+              <div className={styles.mapSearchBar}>
+                <label className="field">
+                  <span>{tr("Find a pool map")}</span>
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className={`secondary ${styles.allowAllBtn}`}
+                  onClick={() => onChange({ entryIds: [] })}
+                >
+                  {tr("Allow all maps")}
+                </button>
+              </div>
               <div className={styles.mapChoices}>
                 {availableMaps.map((map) => (
                   <label key={map.id}>

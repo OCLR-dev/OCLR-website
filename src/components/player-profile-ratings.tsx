@@ -146,9 +146,11 @@ function SipIndicators({
     maximumFractionDigits: 2,
   });
   return (
-    <details>
+    <details className={styles.sipDrawer}>
       <summary>
-        {label}: {number(tr.locale, rating.value)}
+        <span className={styles.sipSummaryText}>
+          {`${label}: ${number(tr.locale, rating.value)}`}
+        </span>
       </summary>
       <dl className={styles.detailedMetrics}>
         <div>
