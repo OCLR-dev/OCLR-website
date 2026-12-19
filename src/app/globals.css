@@ -7782,11 +7782,12 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   transform: none;
 }
 .replay-technical summary {
+  list-style: none;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.25rem;
-  padding: 0.18rem 0.55rem;
+  gap: 0.35rem;
+  padding: 0.2rem 0.62rem;
   border-radius: 999px;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
@@ -7794,6 +7795,25 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   font-weight: 700;
   cursor: pointer;
   overflow-wrap: anywhere;
+}
+.replay-technical summary::-webkit-details-marker {
+  display: none;
+}
+.replay-technical summary::after {
+  content: "";
+  width: 0.36rem;
+  height: 0.36rem;
+  margin-top: -0.12rem;
+  margin-inline-start: 0.1rem;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+  flex-shrink: 0;
+}
+.replay-technical[open] summary::after {
+  margin-top: 0.12rem;
+  transform: rotate(-135deg);
 }
 .replay-technical[data-verified="true"] summary {
   border-color: rgba(16, 138, 98, 0.36);
@@ -7808,12 +7828,35 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: #92f4d2;
 }
 .replay-technical-body {
-  margin-top: 0.45rem;
-  padding: 0.5rem 0.68rem;
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.48rem;
+  padding: 0.58rem 0.75rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.55rem;
+  border-radius: 0.56rem;
+  background: var(--site-surface);
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+.replay-technical-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.replay-technical-body p + p {
+  padding-top: 0.32rem;
+  border-top: 1px dashed var(--site-border);
+}
+.replay-technical-body code {
+  display: inline-block;
+  padding: 0.08rem 0.38rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.38rem;
   background: var(--site-raised);
-  font-size: 0.72rem;
+  color: var(--site-foreground);
+  font-size: 0.7rem;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  word-break: break-all;
 }
 .replay-filename {
   font-size: 0.83rem;
@@ -8067,6 +8110,16 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     background-image: none;
     padding-inline-end: 0.5rem;
   }
+}
+html[data-appearance="retro-arcade"] .replay-technical-body,
+html[data-appearance="retro-arcade"] .replay-technical-body code,
+html[data-appearance="retro-arcade"] .replay-status-banner,
+html[data-appearance="retro-arcade"] .mappool-cache-status,
+html[data-appearance="retro-arcade"] .mappool-cache-status-icon,
+html[data-appearance="retro-arcade"] .mappool-cache-confirm,
+html[data-appearance="retro-arcade"] .mappool-cache-option-card,
+html[data-appearance="retro-arcade"] .themed-site.private-site .mappool-beatmap-cache select {
+  border-radius: 2px;
 }
 @media (pointer: coarse) {
   .themed-site.private-site .replay-dialog button.replay-dialog-icon-btn,

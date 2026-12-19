@@ -94,7 +94,8 @@ dialog.dialog[data-tone="danger"] .iconBadge {
   color: var(--site-muted);
 }
 
-.dialog button.closeBtn {
+.dialog button.closeBtn,
+:global(.themed-site) .dialog button.closeBtn {
   display: inline-grid;
   place-items: center;
   width: 30px;
@@ -113,7 +114,8 @@ dialog.dialog[data-tone="danger"] .iconBadge {
   flex-shrink: 0;
 }
 
-.dialog button.closeBtn:is(:hover, :focus-visible) {
+.dialog button.closeBtn:is(:hover, :focus-visible),
+:global(.themed-site) .dialog button.closeBtn:is(:hover, :focus-visible) {
   border-color: var(--site-accent);
   background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
@@ -135,6 +137,31 @@ dialog.dialog[data-tone="danger"] .iconBadge {
   overflow-wrap: anywhere;
 }
 
+:global(.themed-site)
+  .content
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 2.2rem;
+  padding: 0.36rem 0.68rem;
+  border-radius: 0.54rem;
+  font-size: 0.84rem;
+}
+
+.targetChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+  max-width: 100%;
+  padding: 0.38rem 0.68rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.54rem;
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
 .dialog .footer {
   display: flex;
   flex-wrap: wrap;
@@ -148,33 +175,53 @@ dialog.dialog[data-tone="danger"] .iconBadge {
   flex-shrink: 0;
 }
 
-.dialog .footer > button {
-  min-height: 2.35rem;
-  padding: 0.38rem 0.92rem;
-  border-radius: 0.6rem;
+.dialog .footer > button,
+:global(.themed-site) .dialog .footer > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2rem;
+  padding: 0.34rem 0.9rem;
+  border-radius: 0.56rem;
   font-size: 0.84rem;
   font-weight: 700;
+  box-shadow: none;
+  transform: none;
 }
 
-.dialog .footer > button.dangerConfirm {
+:global(.themed-site) .dialog .footer > button:hover:not(:disabled) {
+  transform: none;
+}
+
+.dialog .footer > button.dangerConfirm,
+:global(.themed-site) .dialog .footer > button.dangerConfirm {
   background: var(--site-danger, #be2640);
   border-color: var(--site-danger, #be2640);
   color: #ffffff;
 }
 
-:global(html[data-theme="dark"]) .dialog .footer > button.dangerConfirm {
+:global(html[data-theme="dark"]) .dialog .footer > button.dangerConfirm,
+:global(html[data-theme="dark"] .themed-site)
+  .dialog
+  .footer
+  > button.dangerConfirm {
   background: #c42843;
   border-color: #d93b56;
   color: #ffffff;
 }
 
-.dialog .footer > button.dangerConfirm:hover:not(:disabled) {
+.dialog .footer > button.dangerConfirm:hover:not(:disabled),
+:global(.themed-site) .dialog .footer > button.dangerConfirm:hover:not(:disabled) {
   background: color-mix(in srgb, var(--site-danger, #be2640) 86%, #000000);
   border-color: color-mix(in srgb, var(--site-danger, #be2640) 86%, #000000);
   color: #ffffff;
 }
 
 :global(html[data-theme="dark"])
+  .dialog
+  .footer
+  > button.dangerConfirm:hover:not(:disabled),
+:global(html[data-theme="dark"] .themed-site)
   .dialog
   .footer
   > button.dangerConfirm:hover:not(:disabled) {
@@ -187,12 +234,25 @@ dialog.dialog[data-tone="danger"] .iconBadge {
   opacity: 0.48;
 }
 
+:global([data-appearance="retro-arcade"]) dialog.dialog,
+:global([data-appearance="retro-arcade"]) .iconBadge,
+:global([data-appearance="retro-arcade"]) .dialog button.closeBtn,
+:global([data-appearance="retro-arcade"]) .targetChip,
+:global([data-appearance="retro-arcade"]) .dialog .footer > button,
+:global([data-appearance="retro-arcade"])
+  .content
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: 2px;
+}
+
 @media (pointer: coarse) {
-  .dialog .footer > button {
+  .dialog .footer > button,
+  :global(.themed-site) .dialog .footer > button {
     min-height: 44px;
   }
 
-  .dialog button.closeBtn {
+  .dialog button.closeBtn,
+  :global(.themed-site) .dialog button.closeBtn {
     width: 44px;
     min-width: 44px;
     height: 44px;

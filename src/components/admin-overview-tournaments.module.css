@@ -118,15 +118,54 @@
   --badge-accent: var(--site-highlight);
 }
 
-.overview .card a.cardAction {
-  min-height: 36px;
-  min-block-size: 36px;
-  padding: 0.3rem 0.65rem;
+.overview .card a.cardAction,
+:global(.themed-site) .overview .card a.cardAction {
+  min-height: 2.15rem;
+  min-block-size: 2.15rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
+  box-shadow: none;
+  transform: none;
   white-space: nowrap;
 }
 
+:global(.themed-site) .overview .card a.cardAction:hover {
+  transform: none;
+}
+
+:global(.themed-site) .filters :is(input, select) {
+  min-height: 2.2rem;
+  padding-block: 0.35rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
+}
+
+:global(.themed-site) .filters :is(button, a.button),
+:global(.themed-site) .pagination :is(a.button, span.button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  min-block-size: 2.15rem;
+  padding: 0.3rem 0.82rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .filters :is(button, a.button):hover,
+:global(.themed-site) .pagination a.button:hover {
+  transform: none;
+}
+
 @media (pointer: coarse) {
-  .overview .card a.cardAction {
+  .overview .card a.cardAction,
+  :global(.themed-site) .overview .card a.cardAction,
+  :global(.themed-site) .filters :is(button, a.button),
+  :global(.themed-site) .pagination :is(a.button, span.button) {
     min-height: 44px;
     min-block-size: 44px;
   }
@@ -155,7 +194,11 @@
 }
 
 :global([data-appearance="retro-arcade"]) .filters,
-:global([data-appearance="retro-arcade"]) .pagination {
+:global([data-appearance="retro-arcade"]) .pagination,
+:global([data-appearance="retro-arcade"]) .overview .cards > .card:global(.panel),
+:global([data-appearance="retro-arcade"]) .overview .card a.cardAction,
+:global([data-appearance="retro-arcade"]) .filters :is(input, select, button, a.button),
+:global([data-appearance="retro-arcade"]) .pagination :is(a.button, span.button) {
   border-radius: 2px;
 }
 

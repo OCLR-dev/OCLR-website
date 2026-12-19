@@ -116,12 +116,12 @@ export default async function DevelopmentRoles({
       </PageHeading>
       <section className={`panel ${styles.picker}`}>
         {error === "access" && (
-          <p className="notice" role="alert">
+          <p className={styles.alertError} role="alert">
             {tr("Enter the local access code to start a role preview.")}
           </p>
         )}
         {error === "account" && (
-          <p className="notice" role="alert">
+          <p className={styles.alertError} role="alert">
             {tr(
               "That synthetic account is unavailable. Choose another account.",
             )}
@@ -186,7 +186,7 @@ export default async function DevelopmentRoles({
             <button type="submit">{tr("Switch account")}</button>
           </form>
         ) : (
-          <p className="notice">
+          <p className={styles.emptyNotice}>
             {tr("Seed the local demo database to add synthetic accounts.")}
           </p>
         )}
