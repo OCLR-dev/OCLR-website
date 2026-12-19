@@ -488,12 +488,16 @@ export function BwsSummary({
       </div>
       <details className="bws-review-details">
         <summary>
-          {tr("Explanation")}
-          {value.stale && (
-            <span className="small muted"> · {tr("Stale snapshot")}</span>
-          )}
+          <span className="bws-review-summary-label">
+            <span>{tr("Explanation")}</span>
+            {value.stale && (
+              <span className="bws-stale-pill">{tr("Stale snapshot")}</span>
+            )}
+          </span>
         </summary>
-        <BwsNote value={value} />
+        <div className="bws-review-details-body">
+          <BwsNote value={value} />
+        </div>
       </details>
     </section>
   );

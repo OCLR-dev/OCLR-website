@@ -3,6 +3,7 @@ import { PageNotes } from "./page-notes";
 import { MatchDetailsView } from "./match-details";
 import { MatchRatingsSection } from "./match-ratings-section";
 import matchHeroStyles from "./archive-match-hero.module.css";
+import standingsStyles from "./historical-archive-standings.module.css";
 import { publicArchiveStatistics } from "@/lib/archive-statistics-reads";
 import { statisticsArchiveKey } from "@/lib/archive-statistics-key";
 import { supportsArchiveStatistics } from "@/lib/archive-statistics-model";
@@ -614,58 +615,105 @@ async function HistoricalArchiveContent({
     ];
     const finalRanks = hasS1FinalStandings(a);
     const standingsContent = standings.length ? (
-      <>
-        <h2>{finalRanks ? tr("Final standings") : tr("Group standings")}</h2>
+      <section className={standingsStyles.standingsCard}>
+        <div className={standingsStyles.standingsHead}>
+          <h2>{finalRanks ? tr("Final standings") : tr("Group standings")}</h2>
+        </div>
         <div
-          className="table-scroll"
+          className={`table-scroll ${standingsStyles.tableFrame}`}
           tabIndex={0}
           role="region"
           aria-label={title}
         >
-          <table>
+          <table className={standingsStyles.table}>
             <thead>
               <tr>
-                {[
-                  ...(finalRanks ? [] : [tr("Group")]),
-                  tr("Rank"),
-                  tr("Team"),
-                  ...(derived ? [tr("Played")] : []),
-                  tr("Wins"),
-                  tr("Losses"),
-                  tr("Maps won"),
-                  tr("Maps lost"),
-                  ...(derived ? [tr("Map difference")] : []),
-                ].map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
+                {!finalRanks && <th>{tr("Group")}</th>}
+                <th>{tr("Rank")}</th>
+                <th className={standingsStyles.teamCol}>{tr("Team")}</th>
+                {derived && <th>{tr("Played")}</th>}
+                <th>{tr("Wins")}</th>
+                <th>{tr("Losses")}</th>
+                <th>{tr("Maps won")}</th>
+                <th>{tr("Maps lost")}</th>
+                {derived && <th>{tr("Map difference")}</th>}
               </tr>
             </thead>
             <tbody>
-              {standings.map((s) => (
-                <tr key={s.teamId}>
-                  {!finalRanks && <td>{s.group}</td>}
-                  <td>
-                    {s.rank ??
-                      ("status" in s
-                        ? s.status === "review"
-                          ? tr("Awaiting review")
-                          : tr("Incomplete results")
-                        : tr("Not recorded"))}
-                    {"tied" in s && s.tied ? ` · ${tr("Tied")}` : ""}
-                  </td>
-                  <td>{teamLink(s.teamId)}</td>
-                  {"played" in s && <td>{s.played}</td>}
-                  <td>{s.wins}</td>
-                  <td>{s.losses}</td>
-                  <td>{s.mapsWon}</td>
-                  <td>{s.mapsLost}</td>
-                  {"mapDifference" in s && <td>{s.mapDifference}</td>}
-                </tr>
-              ))}
+              {standings.map((s) => {
+                const numericRank =
+                  typeof s.rank === "number"
+                    ? s.rank
+                    : typeof s.rank === "string" && /^[123]$/.test(s.rank)
+                      ? Number(s.rank)
+                      : undefined;
+                const podium =
+                  numericRank === 1 || numericRank === 2 || numericRank === 3
+                    ? numericRank
+                    : undefined;
+                const hasRank = s.rank !== null && s.rank !== undefined;
+                const diffVal =
+                  "mapDifference" in s && typeof s.mapDifference === "number"
+                    ? s.mapDifference
+                    : null;
+                const diffTone =
+                  diffVal === null
+                    ? undefined
+                    : diffVal > 0
+                      ? "pos"
+                      : diffVal < 0
+                        ? "neg"
+                        : "zero";
+                return (
+                  <tr key={s.teamId} data-rank={podium}>
+                    {!finalRanks && (
+                      <td>
+                        <span className={standingsStyles.groupPill}>
+                          {s.group}
+                        </span>
+                      </td>
+                    )}
+                    <td className={standingsStyles.rankCell}>
+                      {hasRank ? (
+                        <>
+                          {s.rank}
+                          {"tied" in s && s.tied ? ` · ${tr("Tied")}` : ""}
+                        </>
+                      ) : (
+                        <span className={standingsStyles.statusPill}>
+                          {"status" in s
+                            ? s.status === "review"
+                              ? tr("Awaiting review")
+                              : tr("Incomplete results")
+                            : tr("Not recorded")}
+                        </span>
+                      )}
+                    </td>
+                    <td className={standingsStyles.teamCol}>
+                      {teamLink(s.teamId)}
+                    </td>
+                    {"played" in s && <td>{s.played}</td>}
+                    <td className={standingsStyles.winsCol}>{s.wins}</td>
+                    <td>{s.losses}</td>
+                    <td>{s.mapsWon}</td>
+                    <td>{s.mapsLost}</td>
+                    {"mapDifference" in s && (
+                      <td
+                        className={standingsStyles.diffCell}
+                        data-diff={diffTone}
+                      >
+                        {diffVal !== null && diffVal > 0
+                          ? `+${diffVal}`
+                          : s.mapDifference}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-      </>
+      </section>
     ) : undefined;
     return (
       <ArchiveCompetition
@@ -782,7 +830,10 @@ async function HistoricalArchiveContent({
           {rulesContent()}
         </RulesSection>
         {preview && (
-          <nav className="actions" aria-label={tr("Archive sections")}>
+          <nav
+            className={standingsStyles.previewNav}
+            aria-label={tr("Archive sections")}
+          >
             {[
               ["teams", tr("Teams")],
               ["players", tr("Players")],
@@ -791,7 +842,11 @@ async function HistoricalArchiveContent({
               ["draft", tr("Draft results")],
               ["staff", tr("Staff")],
             ].map(([path, label]) => (
-              <Link key={path} href={href(path)}>
+              <Link
+                key={path}
+                className={standingsStyles.previewChip}
+                href={href(path)}
+              >
                 {label}
               </Link>
             ))}

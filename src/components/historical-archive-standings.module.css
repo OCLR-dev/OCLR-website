@@ -1,0 +1,207 @@
+.standingsCard {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.standingsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.standingsHead h2 {
+  margin: 0;
+}
+
+.tableFrame {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 0.88rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  box-shadow: var(--site-card-shadow, none);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead th {
+  padding: 0.56rem 0.72rem;
+  background: color-mix(in srgb, var(--site-tint) 48%, var(--site-surface));
+  border-bottom: 1px solid var(--site-border);
+  color: var(--site-secondary-text);
+  font-size: 0.75rem;
+  font-weight: 750;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding: 0.54rem 0.72rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--site-border) 62%, transparent);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--site-foreground);
+  background: var(--site-surface);
+  transition: background-color 120ms ease;
+}
+
+.table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--site-tint) 24%, var(--site-surface));
+}
+
+.table tbody tr:hover td {
+  background: color-mix(in srgb, var(--site-tint) 56%, var(--site-surface));
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table :is(th, td).teamCol {
+  text-align: start;
+  font-weight: 650;
+}
+
+.table tbody tr[data-rank="1"] td:first-child {
+  box-shadow: inset 3px 0 0 #eab308;
+}
+
+.table tbody tr[data-rank="2"] td:first-child {
+  box-shadow: inset 3px 0 0 #94a3b8;
+}
+
+.table tbody tr[data-rank="3"] td:first-child {
+  box-shadow: inset 3px 0 0 #d97706;
+}
+
+.rankCell {
+  font-weight: 750;
+  color: var(--site-secondary-text);
+}
+
+.table tbody tr[data-rank="1"] .rankCell {
+  color: #855200;
+}
+
+.table tbody tr[data-rank="2"] .rankCell {
+  color: #475569;
+}
+
+.table tbody tr[data-rank="3"] .rankCell {
+  color: #8c4416;
+}
+
+:global([data-theme="dark"]) .table tbody tr[data-rank="1"] .rankCell {
+  color: #fde047;
+}
+
+:global([data-theme="dark"]) .table tbody tr[data-rank="2"] .rankCell {
+  color: #e2e8f0;
+}
+
+:global([data-theme="dark"]) .table tbody tr[data-rank="3"] .rankCell {
+  color: #fdba74;
+}
+
+.groupPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-tint);
+  color: var(--site-foreground);
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 38%, var(--site-border));
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 11%,
+    var(--site-surface)
+  );
+  color: var(--site-warning, #b45309);
+}
+
+.winsCol {
+  font-weight: 750;
+}
+
+.diffCell {
+  font-weight: 700;
+}
+
+.diffCell[data-diff="pos"] {
+  color: var(--site-success);
+}
+
+.diffCell[data-diff="neg"] {
+  color: var(--site-danger);
+}
+
+.diffCell[data-diff="zero"] {
+  color: var(--site-muted);
+}
+
+.previewNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-block-start: 1rem;
+}
+
+.previewChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-foreground);
+  font-size: var(--text-small);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.previewChip:hover {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+:global([data-appearance="retro-arcade"]) .tableFrame {
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table tbody td,
+  .previewChip {
+    transition: none;
+  }
+}

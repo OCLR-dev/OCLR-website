@@ -374,14 +374,17 @@ export function ArchiveImporter({
                         ))}
                       </ul>
                     )}
-                    <details>
+                    <details className={recordStyles.drawer}>
                       <summary>{tr("All import fields")}</summary>
-                      <pre className="archive-json">
-                        {JSON.stringify(review, null, 2)}
-                      </pre>
+                      <div className={recordStyles.drawerBody}>
+                        <pre className={`archive-json ${styles.previewJson}`}>
+                          {JSON.stringify(review, null, 2)}
+                        </pre>
+                      </div>
                     </details>
                     <ConfirmMutation
                       label={tr("Save archive draft")}
+                      className={controls.primary}
                       title={tr("Save archive draft")}
                       description={tr(
                         "Save these historical source records privately. This replaces any previous archive draft and does not publish results.",

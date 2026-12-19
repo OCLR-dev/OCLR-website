@@ -1415,21 +1415,25 @@ export function RefereeIrc({
                 : tr("Send to local IRC")}
         </button>
         {forceMake && !locked && (
-          <details key={forceMake.id}>
+          <details key={forceMake.id} className={styles.forceMakeDrawer}>
             <summary>{tr("Force create a new room")}</summary>
-            <p className="small">
-              {tr(
-                "The previous room may still exist. Confirm to create a new room with this command.",
-              )}
-            </p>
-            <code>{forceMake.text}</code>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => void submit(true)}
-            >
-              {tr("Confirm new room")}
-            </button>
+            <div className={styles.forceMakeBody}>
+              <p className="small">
+                {tr(
+                  "The previous room may still exist. Confirm to create a new room with this command.",
+                )}
+              </p>
+              <code className={styles.forceMakeCode}>{forceMake.text}</code>
+              <div>
+                <button
+                  type="button"
+                  className={`secondary ${styles.forceMakeBtn}`}
+                  onClick={() => void submit(true)}
+                >
+                  {tr("Confirm new room")}
+                </button>
+              </div>
+            </div>
           </details>
         )}
         {!simulation &&

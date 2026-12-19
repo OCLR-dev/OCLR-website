@@ -256,7 +256,7 @@ export function PlayoffScheduler({
           )}
           {plan.rows.length > 0 && (
             <>
-              <div className="actions">
+              <div className={styles.previewHead}>
                 <strong>{tr("Schedule preview")}</strong>
                 {Object.keys(edits).length > 0 && (
                   <button
@@ -270,16 +270,25 @@ export function PlayoffScheduler({
               </div>
               <div className={styles.matches}>
                 {plan.rows.map(({ label, local, locked, error, saved }) => (
-                  <label key={label} className="field">
-                    <span>
-                      <strong>
-                        {games.get(label)?.scheduleLabel ?? label}
-                      </strong>{" "}
-                      ·{" "}
-                      {mappoolDisplayName(
-                        tr,
-                        format.pools[games.get(label)!.pool],
-                      )}
+                  <label key={label} className={`field ${styles.matchCard}`}>
+                    <span className={styles.matchCardHead}>
+                      <span>
+                        <strong>
+                          {games.get(label)?.scheduleLabel ?? label}
+                        </strong>{" "}
+                        ·{" "}
+                        {mappoolDisplayName(
+                          tr,
+                          format.pools[games.get(label)!.pool],
+                        )}
+                      </span>
+                      {locked ? (
+                        <span className={styles.slotPill}>{tr("Locked")}</span>
+                      ) : saved ? (
+                        <span className={styles.slotPill} data-tone="ok">
+                          {tr("Saved")}
+                        </span>
+                      ) : null}
                     </span>
                     <input
                       aria-label={label}
@@ -293,11 +302,10 @@ export function PlayoffScheduler({
                     />
                     {error && <small className="error-text">{tr(error)}</small>}
                     {saved && (
-                      <small className="muted">
-                        {tr("Saved")} · {saved.replace("T", " ")}
+                      <small className={`muted ${styles.savedTime}`}>
+                        {saved.replace("T", " ")}
                       </small>
                     )}
-                    {locked && <small className="muted">{tr("Locked")}</small>}
                   </label>
                 ))}
               </div>
@@ -309,7 +317,7 @@ export function PlayoffScheduler({
             </p>
           )}
           {existing.size > 0 && start && (
-            <div className="actions">
+            <div className={styles.schedFooter}>
               <ConfirmMutation
                 className="primary"
                 url={url}
