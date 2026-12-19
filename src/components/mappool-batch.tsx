@@ -348,15 +348,40 @@ export function MappoolBatch({
               )}
               {movePreview.length > 0 && (
                 <details className="mappool-preview-details" open>
-                  <summary>{tr("Preview destination order")}</summary>
+                  <summary>
+                    <span>{tr("Preview destination order")}</span>
+                    <span className="mappool-selection-count">
+                      {movePreview.length}
+                    </span>
+                  </summary>
                   <ol className="mappool-move-preview">
-                    {movePreview.map((e) => (
-                      <li key={e.id}>
-                        {slotLabel(e.category, e.position)} ·{" "}
-                        {e.metadata.artist} — {e.metadata.title} · {e.beatmapId}
-                        {selected.includes(e.id) ? tr(" (selected)") : ""}
-                      </li>
-                    ))}
+                    {movePreview.map((e) => {
+                      const isSelected = selected.includes(e.id);
+                      return (
+                        <li
+                          key={e.id}
+                          data-selected={isSelected ? "true" : undefined}
+                        >
+                          <strong
+                            className="mappool-slot-badge"
+                            data-category={e.category}
+                          >
+                            {slotLabel(e.category, e.position)}
+                          </strong>
+                          <span className="mappool-move-title">
+                            {e.metadata.artist} — {e.metadata.title}
+                          </span>
+                          <span className="mappool-move-bid">
+                            {e.beatmapId}
+                          </span>
+                          {isSelected && (
+                            <span className="mappool-move-selected">
+                              {tr(" (selected)").trim().replace(/^\(|\)$/g, "")}
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ol>
                 </details>
               )}

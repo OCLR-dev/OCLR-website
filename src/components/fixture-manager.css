@@ -1447,7 +1447,60 @@ dialog.fixture-editor-dialog button.fixture-dlg-swap-btn svg {
   min-width: 0;
 }
 
-/* Edit Mode Visibility & Danger Bars */
+/* Edit Mode Stale Conflict, Visibility & Danger Bars */
+.fixture-stale-alert {
+  display: grid;
+  gap: 0.58rem;
+  padding: 0.82rem 0.96rem;
+  border-radius: 0.72rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 42%, var(--site-border));
+  border-inline-start: 4px solid var(--site-warning, #d97706);
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 10%,
+    var(--site-surface)
+  );
+}
+
+.fixture-stale-alert p {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--site-foreground);
+}
+
+.themed-site .fixture-stale-alert button.fixture-stale-btn,
+.fixture-stale-alert button.fixture-stale-btn {
+  width: fit-content;
+  min-height: 2.08rem;
+  padding: 0.3rem 0.84rem;
+  border-radius: 0.54rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #d97706) 45%, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-warning, #b45309);
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+.themed-site .fixture-stale-alert button.fixture-stale-btn:hover:not(:disabled) {
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 14%,
+    var(--site-surface)
+  );
+  transform: none;
+}
+
+html[data-appearance="retro-arcade"] .fixture-stale-alert {
+  border-radius: 2px;
+}
+
 .fixture-dlg-visibility {
   display: flex;
   align-items: center;

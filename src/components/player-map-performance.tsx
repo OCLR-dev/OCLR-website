@@ -162,33 +162,60 @@ function MapTable({ edition }: { edition: PlayerMapEdition }) {
   });
   return (
     <details className={styles.details}>
-      <summary>{tr("Map details")}</summary>
+      <summary>
+        <span className={styles.detailsSummaryTitle}>
+          <span>{tr("Map details")}</span>
+          <span className={styles.detailsCount}>{edition.maps.length}</span>
+        </span>
+      </summary>
       <div className={styles.scroll}>
-        <table className="table">
+        <table className={`table ${styles.mapTable}`}>
           <thead>
             <tr>
               <th>{tr("Map")}</th>
               <th>{tr("Stage")}</th>
               <th>{tr("Date")}</th>
-              <th>{tr("Rank")}</th>
-              <th>{tr("Accuracy")}</th>
-              <th>{tr("Effective rating")}</th>
+              <th className={styles.numCol}>{tr("Rank")}</th>
+              <th className={styles.numCol}>{tr("Accuracy")}</th>
+              <th className={styles.numCol}>{tr("Effective rating")}</th>
             </tr>
           </thead>
           <tbody>
             {edition.maps.map((row) => (
               <tr key={`${row.fixtureId}-${row.gameId}`}>
                 <td>
-                  {row.title}
-                  {row.slot !== "—" && (
-                    <span className="muted small"> · {row.slot}</span>
-                  )}
+                  <span className={styles.mapTitleCell}>
+                    <span>{row.title}</span>
+                    {row.slot !== "—" && (
+                      <span className={styles.slotChip}>{row.slot}</span>
+                    )}
+                  </span>
                 </td>
-                <td>{stageLabel(tr, row.stage)}</td>
-                <td>{row.at ? date.format(new Date(row.at)) : "—"}</td>
-                <td>{row.placement ?? "—"}</td>
-                <td>{share(row.accuracy)}</td>
-                <td>{ratio(row.effectiveRating)}</td>
+                <td>
+                  <span
+                    className={styles.stagePill}
+                    data-stage={row.stage || undefined}
+                  >
+                    {stageLabel(tr, row.stage)}
+                  </span>
+                </td>
+                <td className={styles.dateCol}>
+                  {row.at ? date.format(new Date(row.at)) : "—"}
+                </td>
+                <td
+                  className={`${styles.numCol} ${styles.rankCol}`}
+                  data-top={
+                    row.placement === 1 || row.placement === 2 || row.placement === 3
+                      ? String(row.placement)
+                      : undefined
+                  }
+                >
+                  {row.placement ?? "—"}
+                </td>
+                <td className={styles.numCol}>{share(row.accuracy)}</td>
+                <td className={`${styles.numCol} ${styles.ratingCol}`}>
+                  {ratio(row.effectiveRating)}
+                </td>
               </tr>
             ))}
           </tbody>

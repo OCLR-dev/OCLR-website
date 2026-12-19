@@ -1,7 +1,8 @@
 import { historicalPage } from "@/components/historical-archive";
 import { PlayerCard } from "@/components/player-card";
 import { TeamAvatar } from "@/components/team-avatar";
-import { EmptyState, PageHeading } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import styles from "./team-detail.module.css";
 import { getAppTranslations } from "@/i18n/server";
 import { publicDraftResults } from "@/lib/broadcast";
 import { remotePage } from "@/lib/remote-page";
@@ -30,11 +31,34 @@ async function Issue271Page({
   );
   return (
     <>
-      <Link className="context-link" href={`/tournaments/${edition}/teams`}>
-        {tr("All teams")}
-      </Link>
-      <TeamAvatar team={team} />
-      <PageHeading title={team.name} />
+      <div className={styles.backRow}>
+        <Link className="context-link" href={`/tournaments/${edition}/teams`}>
+          {tr("All teams")}
+        </Link>
+      </div>
+      <header className={styles.dossier}>
+        <TeamAvatar team={team} />
+        <div className={styles.dossierMain}>
+          <div className={styles.dossierPills}>
+            {team.members && (
+              <>
+                <span className={styles.pill} data-tone="ok">
+                  {tr("Published roster")}
+                </span>
+                <span className={styles.pill}>
+                  {tr("Players")} · {team.members.length}
+                </span>
+              </>
+            )}
+            {team.members && team.coaches.length > 0 && (
+              <span className={styles.pill}>
+                {tr("Coaches")} · {team.coaches.length}
+              </span>
+            )}
+          </div>
+          <h1 className={styles.dossierTitle}>{team.name}</h1>
+        </div>
+      </header>
       {team.members ? (
         <section aria-labelledby="roster-heading">
           <h2 id="roster-heading">{tr("Published roster")}</h2>
