@@ -285,3 +285,8 @@ html[data-appearance="swiss-minimal"]
     font-size: var(--text-small);
   }
 }
+
+html[data-appearance="retro-arcade"] .stage-scroll-drum::before,
+html[data-appearance="retro-arcade"] .stage-scroll .stage-scroll-controls button {
+  border-radius: 2px;
+}

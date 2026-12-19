@@ -374,13 +374,31 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   font-size: var(--text-label);
 }
 
-.staff-filter-select {
+.staff-filter-select,
+.themed-site .staff-filter-select {
+  appearance: none;
+  -webkit-appearance: none;
   min-width: 0;
   max-width: 100%;
-  min-height: 2.35rem;
-  padding: 0.25rem 0.6rem;
+  min-height: 2.15rem;
+  padding: 0.25rem 2.1rem 0.25rem 0.7rem;
   border-radius: 0.55rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
   font-size: var(--text-label);
+}
+
+@media (forced-colors: active) {
+  .staff-filter-select,
+  .themed-site .staff-filter-select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.6rem;
+  }
 }
 
 .staff-filter-meta {

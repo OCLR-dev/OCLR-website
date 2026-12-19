@@ -132,6 +132,11 @@
 }
 
 :global(html[data-appearance="retro-arcade"] .themed-site)
+  :is(button, a):is(.primary, .secondary, .danger),
+:global(html[data-appearance="retro-arcade"] .themed-site)
+  .fields
+  :is(input, select),
+:global(html[data-appearance="retro-arcade"] .themed-site)
   .segments[role="group"],
 :global(html[data-appearance="retro-arcade"] .themed-site)
   .segments[role="group"]

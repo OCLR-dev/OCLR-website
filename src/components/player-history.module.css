@@ -144,3 +144,7 @@
 .empty {
   max-width: none;
 }
+
+:global([data-appearance="retro-arcade"]) .seasonTag {
+  border-radius: 2px;
+}

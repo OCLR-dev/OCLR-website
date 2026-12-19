@@ -4332,9 +4332,33 @@ html[data-appearance]
   padding: 0.05rem 0.4rem;
   font-size: var(--text-label);
 }
-.admin-context select {
+.admin-context select,
+.themed-site .admin-context select {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
   min-width: 0;
+  min-height: 2.15rem;
+  padding: 0.28rem 2.1rem 0.28rem 0.68rem;
+  border-radius: 0.52rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 0.9rem;
+}
+html[data-appearance="retro-arcade"] .admin-context select,
+html[data-appearance="retro-arcade"] .themed-site .admin-context select {
+  border-radius: 2px;
+}
+@media (forced-colors: active) {
+  .admin-context select,
+  .themed-site .admin-context select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
 }
 .admin-context .badge {
   margin-top: 0;
@@ -5582,15 +5606,64 @@ html:lang(zh-Hant) .eyebrow {
 .zoned-date-zone {
   overflow-wrap: anywhere;
 }
-.zoned-time > button {
+.zoned-time > button,
+.themed-site .zoned-time > button {
   flex-shrink: 0;
+  min-height: 2.15rem;
+  padding: 0.28rem 0.78rem;
+  border-radius: 0.52rem;
+  box-shadow: none;
+  transform: none;
 }
-.zoned-date-fields input {
-  min-height: 44px;
+.zoned-date-fields input,
+.themed-site .zoned-date-fields input {
+  min-height: 2.15rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 0.52rem;
   font-variant-numeric: tabular-nums;
 }
 .zoned-date-fields input[type="date"] {
   max-width: 100%;
+}
+.zoned-offset select,
+.themed-site .zoned-offset select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 2.15rem;
+  padding: 0.28rem 2.1rem 0.28rem 0.68rem;
+  border-radius: 0.52rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 0.9rem;
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .zoned-date-fields input,
+  .themed-site .zoned-date-fields input,
+  .zoned-time > button,
+  .themed-site .zoned-time > button,
+  .zoned-offset select,
+  .themed-site .zoned-offset select {
+    min-height: 44px;
+  }
+}
+html[data-appearance="retro-arcade"] .zoned-date-fields input,
+html[data-appearance="retro-arcade"] .themed-site .zoned-date-fields input,
+html[data-appearance="retro-arcade"] .zoned-time > button,
+html[data-appearance="retro-arcade"] .themed-site .zoned-time > button,
+html[data-appearance="retro-arcade"] .zoned-offset select,
+html[data-appearance="retro-arcade"] .themed-site .zoned-offset select {
+  border-radius: 2px;
+}
+@media (forced-colors: active) {
+  .zoned-offset select,
+  .themed-site .zoned-offset select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
 }
 .tournament-settings .zoned-date-input:has(.zoned-time > button) {
   container: optional-zoned-date / inline-size;
@@ -8550,11 +8623,34 @@ html[data-appearance="retro-arcade"] .bws-review-details {
   padding-top: 0.5rem;
 }
 .staff-role-group details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
   cursor: pointer;
-  min-height: 44px;
-  align-content: center;
-  font-weight: 600;
-  border-radius: var(--radius-control, 0.5rem);
+  min-height: 2.3rem;
+  padding: 0.4rem 0.72rem;
+  font-weight: 650;
+  border-radius: var(--radius-control, 0.52rem);
+  user-select: none;
+  transition: background-color 140ms ease;
+}
+.staff-role-group details > summary::-webkit-details-marker {
+  display: none;
+}
+.staff-role-group details > summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-right: 1.7px solid var(--site-muted, currentColor);
+  border-bottom: 1.7px solid var(--site-muted, currentColor);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+.staff-role-group details > summary:hover {
+  background: color-mix(in srgb, var(--site-tint) 50%, transparent);
 }
 .staff-role-group details > summary:focus-visible {
   outline: 2px solid var(--site-accent);
@@ -8562,6 +8658,12 @@ html[data-appearance="retro-arcade"] .bws-review-details {
 }
 .staff-role-group details[open] > summary {
   margin-bottom: 0.5rem;
+}
+.staff-role-group details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+html[data-appearance="retro-arcade"] .staff-role-group details > summary {
+  border-radius: 2px;
 }
 .staff-role-group .staff-role-fields {
   gap: 0.75rem;

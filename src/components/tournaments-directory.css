@@ -138,13 +138,31 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   box-shadow: 0 2px 6px -2px var(--site-soft-shadow);
 }
 
-.tournaments-status-select {
+.tournaments-status-select,
+.themed-site .tournaments-status-select {
+  appearance: none;
+  -webkit-appearance: none;
   flex: 0 1 auto;
   max-width: 100%;
-  min-height: 2.3rem;
-  padding: 0.25rem 0.6rem;
+  min-height: 2.15rem;
+  padding: 0.25rem 2.1rem 0.25rem 0.7rem;
   border-radius: 0.55rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
   font-size: var(--text-label);
+}
+
+@media (forced-colors: active) {
+  .tournaments-status-select,
+  .themed-site .tournaments-status-select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.6rem;
+  }
 }
 
 .tournaments-command-right {
