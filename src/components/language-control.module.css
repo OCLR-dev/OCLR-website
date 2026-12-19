@@ -12,15 +12,18 @@
     display: inline;
   }
 }
-.trigger {
+.trigger,
+:global(.themed-site) .trigger {
   min-height: 44px;
   padding: 0.5rem 0.65rem;
   gap: 0.45rem;
   font-size: var(--text-support);
   white-space: nowrap;
+  box-shadow: none;
   transform: none;
 }
-.trigger:hover {
+.trigger:hover,
+:global(.themed-site) .trigger:hover {
   transform: none;
 }
 .trigger svg {
@@ -43,22 +46,23 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.25rem;
-  border: 1px solid var(--site-border, #685175);
+  border: 1px solid var(--site-border);
   border-radius: 0.75rem;
-  background: var(--site-surface, #151827);
-  box-shadow: 0 12px 28px #0005;
-  color: var(--site-secondary-text, #d3d4e2);
+  background: var(--site-surface);
+  box-shadow: 0 12px 28px var(--site-shadow, rgba(0, 0, 0, 0.22));
+  color: var(--site-secondary-text, var(--site-foreground));
 }
-.root .menu button[role] {
+.root .menu button[role],
+:global(.themed-site) .root .menu button[role] {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   width: 100%;
-  min-height: 44px;
+  min-height: 2.35rem;
   padding: 0.4rem 0.6rem;
   border: 0;
-  border-radius: 0.35rem;
+  border-radius: 0.42rem;
   background: transparent;
   box-shadow: none;
   color: inherit;
@@ -67,22 +71,38 @@
   transform: none;
 }
 .root .menu button[role]:hover,
-.root .menu button[role]:focus-visible {
-  background: var(--site-tint, #ffffff0c);
-  color: var(--site-accent-strong, #fff);
+.root .menu button[role]:focus-visible,
+:global(.themed-site) .root .menu button[role]:hover,
+:global(.themed-site) .root .menu button[role]:focus-visible {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  box-shadow: none;
   transform: none;
 }
 .root .menu button[role]:focus-visible {
   outline-offset: -3px;
 }
-.root .menu button[role][aria-checked="true"] {
-  background: var(--site-tint, #a65bd42e);
-  color: var(--site-accent-strong, #f4e7ff);
+.root .menu button[role][aria-checked="true"],
+:global(.themed-site) .root .menu button[role][aria-checked="true"] {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-weight: 700;
 }
 .root .menu button[role] svg {
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
+}
+:global([data-appearance="retro-arcade"]) .trigger,
+:global([data-appearance="retro-arcade"]) .menu,
+:global([data-appearance="retro-arcade"]) .root .menu button[role] {
+  border-radius: 2px;
+}
+@media (pointer: coarse) {
+  .root .menu button[role],
+  :global(.themed-site) .root .menu button[role] {
+    min-height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .trigger svg {

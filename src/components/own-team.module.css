@@ -47,3 +47,7 @@
   box-shadow: none;
   transform: none;
 }
+
+:global([data-appearance="retro-arcade"]) .header :global(.button) {
+  border-radius: 2px;
+}

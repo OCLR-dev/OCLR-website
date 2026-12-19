@@ -24,3 +24,7 @@
   border-color: var(--site-accent);
   transform: none;
 }
+
+:global([data-appearance="retro-arcade"]) .addBtn {
+  border-radius: 2px;
+}

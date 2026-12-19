@@ -219,3 +219,8 @@ button.badge:is(:hover, :focus-visible, :active),
   font-size: 0.66rem;
   opacity: 0.82;
 }
+
+:global([data-appearance="retro-arcade"]) .badge,
+:global([data-appearance="retro-arcade"]) .explanation {
+  border-radius: 2px;
+}

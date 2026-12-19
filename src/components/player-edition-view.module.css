@@ -25,8 +25,10 @@
 :global(.themed-site) button.dismissNotice {
   display: grid;
   place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
+  inline-size: 2.15rem;
+  block-size: 2.15rem;
+  min-width: 2.15rem;
+  min-height: 2.15rem;
   padding: 0;
   border: 0;
   border-radius: var(--radius-control, 0.5rem);
@@ -38,4 +40,19 @@
 
 :global(.themed-site) button.dismissNotice:is(:hover, :focus-visible) {
   background: var(--site-tint);
+  transform: none;
+}
+
+@media (pointer: coarse) {
+  :global(.themed-site) button.dismissNotice {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+:global([data-appearance="retro-arcade"]) .filterNotice,
+:global([data-appearance="retro-arcade"]) button.dismissNotice {
+  border-radius: 2px;
 }

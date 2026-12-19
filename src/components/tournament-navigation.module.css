@@ -34,14 +34,39 @@
   min-width: 0;
 }
 
-.toolbar .toggle {
+.toolbar .toggle,
+:global(.themed-site) .toolbar .toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
+  flex: 0 0 2.35rem;
+  width: 2.35rem;
+  min-width: 2.35rem;
+  height: 2.35rem;
+  min-height: 2.35rem;
   padding: 0;
+  border-radius: 0.56rem;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .toolbar .toggle:hover {
+  transform: none;
+}
+
+@media (pointer: coarse) {
+  .toolbar .toggle,
+  :global(.themed-site) .toolbar .toggle {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+:global([data-appearance="retro-arcade"]) .toolbar .toggle {
+  border-radius: 2px;
 }
 
 .toolbar .mobileToggle {
