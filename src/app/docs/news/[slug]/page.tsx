@@ -10,6 +10,7 @@ import {
 import { remotePage } from "@/lib/remote-page";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import styles from "./news-detail.module.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -38,7 +39,9 @@ async function Issue271Page({ params }: { params: Promise<{ slug: string }> }) {
         {tr("← All announcements")}
       </Link>
       <div className="spaced">
-        <p className="eyebrow news-kind">{publicNewsKind(item, tr)}</p>
+        <p className={`eyebrow news-kind ${styles.kindBadge}`}>
+          {publicNewsKind(item, tr)}
+        </p>
         <PageHeading
           eyebrow={
             <>
@@ -54,15 +57,18 @@ async function Issue271Page({ params }: { params: Promise<{ slug: string }> }) {
         </PageHeading>
       </div>
       {item.source && (
-        <p>
-          <Link className="button secondary" href={item.source.url}>
+        <p className={styles.sourceRow}>
+          <Link
+            className={`button secondary ${styles.sourceBtn}`}
+            href={item.source.url}
+          >
             {tr("View ")}
             {item.source.label}
           </Link>
         </p>
       )}
       {item.sections.map((s, i) => (
-        <section key={i}>
+        <section key={i} className={styles.sectionCard}>
           <h2>{s.heading}</h2>
           <p className="preserve-lines">{s.body}</p>
         </section>
