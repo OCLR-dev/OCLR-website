@@ -20,11 +20,36 @@
 .event-section-heading select {
   min-width: 160px;
   max-width: 100%;
-  background: var(--site-surface);
+  background-color: var(--site-surface);
   color: var(--site-foreground);
   border: 1px solid var(--site-control-border);
-  border-radius: 0.45rem;
-  padding: 0.65rem 0.8rem;
+  border-radius: 0.52rem;
+  padding: 0.45rem 0.75rem;
+}
+.event-tools select,
+.event-section-heading select,
+.themed-site .event-tools select,
+.themed-site .event-section-heading select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 2.2rem;
+  padding-inline: 0.72rem 2.15rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
+}
+@media (forced-colors: active) {
+  .event-tools select,
+  .event-section-heading select,
+  .themed-site .event-tools select,
+  .themed-site .event-section-heading select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
 }
 .event-tabs {
   display: flex;

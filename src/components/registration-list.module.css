@@ -294,14 +294,33 @@
   padding: 0 0.62rem;
   border-radius: 0.46rem;
   border: 1px solid var(--site-control-border, var(--site-border));
-  background: var(--site-raised);
+  background-color: var(--site-raised);
   color: var(--site-foreground);
   font-size: 0.79rem;
 }
 
+.root.root.root.root form.searchForm select.editionSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline: 0.62rem 1.95rem;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.85rem;
+}
+
 .root.root.root.root form.searchForm input.searchInput:focus,
 .root.root.root.root form.searchForm select.editionSelect:focus {
-  background: var(--site-surface);
+  background-color: var(--site-surface);
+}
+
+@media (forced-colors: active) {
+  .root.root.root.root form.searchForm select.editionSelect {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.5rem;
+  }
 }
 
 .root.root.root.root form.searchForm button.filterSubmit,

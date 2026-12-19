@@ -617,3 +617,8 @@ html[data-appearance="cute-pastel"] .public-tournament .information-layout {
   width: 34%;
   min-width: 0;
 }
+
+html[data-appearance="retro-arcade"] .information-active,
+html[data-appearance="retro-arcade"] .information-banner {
+  border-radius: 2px;
+}

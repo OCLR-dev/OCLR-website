@@ -3406,7 +3406,7 @@ html[data-theme="dark"] .themed-site {
   display: none;
 }
 .themed-site .language-control select {
-  background: var(--site-surface);
+  background-color: var(--site-surface);
   color: var(--site-foreground);
   border-color: var(--site-control-border);
 }

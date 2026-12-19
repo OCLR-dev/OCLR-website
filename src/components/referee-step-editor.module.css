@@ -95,8 +95,34 @@
   margin: 0;
 }
 
-.action select {
+.action select,
+:global(.themed-site) .action select {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
+  min-height: 2.15rem;
+  padding-inline: 0.7rem 2.1rem;
+  border-radius: 0.52rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
+}
+
+:global([data-appearance="retro-arcade"]) .action select,
+:global([data-appearance="retro-arcade"] .themed-site) .action select {
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .action select,
+  :global(.themed-site) .action select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.6rem;
+  }
 }
 
 .tools {

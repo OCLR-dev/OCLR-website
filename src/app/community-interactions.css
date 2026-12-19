@@ -185,3 +185,20 @@
 .player-message-confirm {
   margin-top: 0.5rem;
 }
+html[data-appearance="retro-arcade"] .themed-site .player-reactions button,
+html[data-appearance="retro-arcade"]
+  .themed-site
+  .player-reactions
+  a.reaction-add,
+html[data-appearance="retro-arcade"]
+  .themed-site
+  .player-reactions
+  span.player-reaction,
+html[data-appearance="retro-arcade"] .themed-site .reaction-picker,
+html[data-appearance="retro-arcade"]
+  .themed-site
+  .reaction-picker-toolbar
+  input,
+html[data-appearance="retro-arcade"] .reaction-image-mod {
+  border-radius: 2px;
+}

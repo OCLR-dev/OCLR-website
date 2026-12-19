@@ -241,8 +241,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sectionCard :global(.field) select,
 :global(.themed-site) .sectionCard :global(.field) select {
+  appearance: none;
+  -webkit-appearance: none;
   padding-inline-end: 2.15rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
+}
+
+@media (forced-colors: active) {
+  .sectionCard :global(.field) select,
+  :global(.themed-site) .sectionCard :global(.field) select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
 }
 
 .modNote {

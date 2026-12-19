@@ -297,16 +297,32 @@
 
 .teamSelect,
 :global(.themed-site) .explorer select.teamSelect {
+  appearance: none;
+  -webkit-appearance: none;
   width: auto;
   max-width: 14rem;
-  min-height: 2.3rem;
-  padding: 0.35rem 2rem 0.35rem 0.7rem;
-  border-radius: 0.65rem;
+  min-height: 2.15rem;
+  padding: 0.3rem 2.1rem 0.3rem 0.7rem;
+  border-radius: 0.56rem;
   border: 1px solid var(--site-control-border, var(--site-border));
   background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
   color: var(--site-foreground);
   font-size: var(--text-label);
   font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .teamSelect,
+  :global(.themed-site) .explorer select.teamSelect {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.7rem;
+  }
 }
 
 /* Round Quick Jump Pills */

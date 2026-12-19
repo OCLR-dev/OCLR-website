@@ -2849,9 +2849,36 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   align-items: center;
 }
 
-.mappool-import-category > select {
-  min-block-size: var(--button-height);
-  padding-block: 0.5rem;
+.mappool-import-category > select,
+.themed-site.private-site .mappool-import-category > select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-block-size: 2.15rem;
+  padding: 0.3rem 2.1rem 0.3rem 0.7rem;
+  border-radius: 0.52rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
+}
+
+html[data-appearance="retro-arcade"] .mappool-import-category > select,
+html[data-appearance="retro-arcade"]
+  .themed-site.private-site
+  .mappool-import-category
+  > select {
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .mappool-import-category > select,
+  .themed-site.private-site .mappool-import-category > select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.7rem;
+  }
 }
 
 .mappool-format-help {

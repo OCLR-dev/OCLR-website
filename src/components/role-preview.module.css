@@ -129,8 +129,26 @@
   font-size: var(--text-small);
   font-weight: 400;
 }
+.fields select,
 :global(.themed-site) .fields select {
+  appearance: none;
+  -webkit-appearance: none;
   padding-inline-end: 2.25rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
+}
+
+@media (forced-colors: active) {
+  .fields select,
+  :global(.themed-site) .fields select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.7rem;
+  }
 }
 .form > button,
 :global(.themed-site) .form > button {
