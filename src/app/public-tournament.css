@@ -3273,17 +3273,51 @@ body:has(dialog[open].map-dialog) {
   }
   .rules-mobile-contents {
     display: block;
-    padding: 0.75rem 1rem;
     border: 1px solid var(--site-border);
-    border-radius: 1rem;
+    border-radius: 0.85rem;
     background: var(--site-surface);
     margin-bottom: 1rem;
+    overflow: hidden;
   }
-  .rules-mobile-contents summary {
+  .rules-mobile-contents > summary {
+    list-style: none;
     cursor: pointer;
-    min-height: 44px;
-    align-content: center;
-    font-weight: 650;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.95rem;
+    font-weight: 700;
+    color: var(--site-foreground);
+    user-select: none;
+  }
+  .rules-mobile-contents > summary::-webkit-details-marker {
+    display: none;
+  }
+  .rules-mobile-contents > summary::after {
+    content: "";
+    width: 0.42rem;
+    height: 0.42rem;
+    flex: none;
+    border-right: 1.7px solid currentColor;
+    border-bottom: 1.7px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.16s ease;
+    opacity: 0.68;
+  }
+  .rules-mobile-contents[open] > summary {
+    border-bottom: 1px solid var(--site-border);
+    background: color-mix(in srgb, var(--site-tint) 42%, var(--site-surface));
+  }
+  .rules-mobile-contents[open] > summary::after {
+    transform: rotate(-135deg);
+  }
+  .rules-mobile-contents > nav {
+    padding: 0.6rem 0.95rem 0.85rem;
+  }
+  html[data-appearance="retro-arcade"] .rules-mobile-contents {
+    border-radius: 2px;
   }
 }
 

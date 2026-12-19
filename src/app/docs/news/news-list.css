@@ -1,54 +1,97 @@
+.news-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
 .news-list article {
   display: grid;
   /* Keep the full timestamp inside its own column. */
-  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
-  gap: clamp(1.25rem, 3vw, 2rem);
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: 0.75rem clamp(1.1rem, 3vw, 1.75rem);
   align-items: start;
-  padding: 1.5rem 0;
-  border-top: 1px solid var(--site-border, #2d3045);
+  padding: 1.05rem 1.2rem;
+  border: 1px solid var(--site-border, var(--color-border));
+  border-radius: 0.92rem;
+  background: var(--site-surface-strong, var(--site-surface));
+  box-shadow: var(--site-card-shadow, none);
+  transition: border-color 140ms ease;
+}
+
+.news-list article:hover {
+  border-color: color-mix(in srgb, var(--site-accent) 45%, var(--site-border));
 }
 
 .news-list article > div {
   min-width: 0;
 }
 
+.news-list .news-kind {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0 0 0.4rem;
+  padding: 0.14rem 0.56rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--site-accent) 32%, var(--site-border));
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+}
+
 .news-list h2 {
-  margin-bottom: 0.75rem;
+  margin: 0 0 0.45rem;
   font-size: var(--text-heading);
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .news-list p {
-  margin-bottom: 0.5rem;
+  margin: 0 0 0.35rem;
   font-size: var(--text-support);
   overflow-wrap: break-word;
 }
 
+.news-list p:last-child {
+  margin-bottom: 0;
+}
+
+.news-list time,
 .themed-site .news-list time {
   white-space: normal;
+  font-variant-numeric: tabular-nums;
 }
 
 .news-headline {
   overflow-wrap: anywhere;
-  color: var(--color-foreground);
+  color: var(--site-foreground, var(--color-foreground));
   text-decoration: none;
   border-radius: 0.2rem;
 }
 
 .news-headline:hover,
-.news-headline:focus-visible {
-  color: #e6bcfa;
+.news-headline:focus-visible,
+.themed-site .news-headline:hover {
+  color: var(--site-accent-strong, var(--site-accent));
   text-decoration: underline;
   text-underline-offset: 0.22em;
 }
 
-.themed-site .news-headline:hover {
-  color: var(--site-accent-strong);
+html[data-appearance="retro-arcade"] .news-list article {
+  border-radius: 2px;
 }
 
 @media (max-width: 760px) {
   .news-list article {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.7rem;
+    gap: 0.55rem;
+    padding: 0.9rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-list article {
+    transition: none;
   }
 }

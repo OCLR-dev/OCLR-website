@@ -1,0 +1,55 @@
+.kindBadge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0 0 0.45rem;
+  padding: 0.14rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--site-accent) 32%, var(--site-border));
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+}
+
+.sourceRow {
+  margin: 0.9rem 0 1.4rem;
+}
+
+.sourceBtn,
+:global(.themed-site) .sourceRow a:global(.button).sourceBtn {
+  width: fit-content;
+  min-height: 2.15rem;
+  padding: 0.34rem 0.9rem;
+  border-radius: 0.56rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .sourceRow a:global(.button).sourceBtn:hover {
+  transform: none;
+}
+
+.sectionCard {
+  margin-block: 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 0.88rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface-strong, var(--site-surface));
+}
+
+.sectionCard h2 {
+  margin-top: 0;
+}
+
+.sectionCard p:last-child {
+  margin-bottom: 0;
+}
+
+:global([data-appearance="retro-arcade"]) .sectionCard {
+  border-radius: 2px;
+}
