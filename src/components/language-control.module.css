@@ -45,12 +45,122 @@
   max-height: calc(100dvh - 9rem);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--site-control-border) 65%, transparent)
+    transparent;
   padding: 0.25rem;
   border: 1px solid var(--site-border);
   border-radius: 0.75rem;
   background: var(--site-surface);
   box-shadow: 0 12px 28px var(--site-shadow, rgba(0, 0, 0, 0.22));
   color: var(--site-secondary-text, var(--site-foreground));
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out;
+}
+@starting-style {
+  .menu {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.optionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.appearanceSwatch {
+  --sw-bg: var(--site-background);
+  --sw-surface: var(--site-surface);
+  --sw-accent: var(--site-accent);
+  --sw-border: var(--site-control-border, var(--site-border));
+  --sw-radius: 4px;
+  --sw-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 16px;
+  padding-right: 3px;
+  border: 1px solid var(--sw-border);
+  border-radius: var(--sw-radius);
+  background: linear-gradient(135deg, var(--sw-bg) 52%, var(--sw-surface) 52%);
+  box-shadow: var(--sw-shadow);
+}
+.appearanceSwatch::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sw-accent);
+}
+.appearanceSwatch[data-appearance-swatch="default"] {
+  --sw-bg: #f5f2fa;
+  --sw-surface: #ffffff;
+  --sw-accent: #70409c;
+  --sw-border: #b8a4cf;
+  --sw-radius: 5px;
+}
+.appearanceSwatch[data-appearance-swatch="cute-pastel"] {
+  --sw-bg: #fff4f8;
+  --sw-surface: #ffe4ef;
+  --sw-accent: #ff9dbe;
+  --sw-border: #d489a6;
+  --sw-radius: 7px;
+}
+.appearanceSwatch[data-appearance-swatch="swiss-minimal"] {
+  --sw-bg: #ffffff;
+  --sw-surface: #f5f5f3;
+  --sw-accent: #c92e24;
+  --sw-border: #151515;
+  --sw-radius: 0px;
+}
+.appearanceSwatch[data-appearance-swatch="claymorphism"] {
+  --sw-bg: #f8ebe4;
+  --sw-surface: #fffaf6;
+  --sw-accent: #f2a493;
+  --sw-border: #c9a697;
+  --sw-radius: 7px;
+}
+.appearanceSwatch[data-appearance-swatch="manga-halftone"] {
+  --sw-bg: #fbfaf8;
+  --sw-surface: #fce1ed;
+  --sw-accent: #ff4f9a;
+  --sw-border: #171515;
+  --sw-radius: 2px;
+  --sw-shadow: 2px 2px 0 #ff4f9a;
+}
+.appearanceSwatch[data-appearance-swatch="glassmorphism"] {
+  --sw-bg: #e5defa;
+  --sw-surface: #ffffff;
+  --sw-accent: #ff4f9a;
+  --sw-border: #9a90bd;
+  --sw-radius: 6px;
+}
+.appearanceSwatch[data-appearance-swatch="esports-broadcast"] {
+  --sw-bg: #0d1118;
+  --sw-surface: #eef1f6;
+  --sw-accent: #c2125f;
+  --sw-border: #687387;
+  --sw-radius: 3px;
+}
+.appearanceSwatch[data-appearance-swatch="retro-arcade"] {
+  --sw-bg: #15122b;
+  --sw-surface: #29244c;
+  --sw-accent: #ffe600;
+  --sw-border: #5ce1ff;
+  --sw-radius: 2px;
+}
+.appearanceSwatch[data-appearance-swatch="frutiger-aero"] {
+  --sw-bg: #d8f0ff;
+  --sw-surface: #ffffff;
+  --sw-accent: #106284;
+  --sw-border: #5a93b0;
+  --sw-radius: 6px;
 }
 .root .menu button[role],
 :global(.themed-site) .root .menu button[role] {
@@ -98,6 +208,28 @@
 :global([data-appearance="retro-arcade"]) .root .menu button[role] {
   border-radius: 2px;
 }
+:global([data-appearance="swiss-minimal"]) .trigger,
+:global([data-appearance="swiss-minimal"]) .menu,
+:global([data-appearance="swiss-minimal"]) .root .menu button[role] {
+  border-radius: 0;
+}
+:global([data-appearance="swiss-minimal"]) .menu {
+  box-shadow: none;
+}
+:global([data-appearance="manga-halftone"]) .trigger,
+:global([data-appearance="manga-halftone"]) .menu,
+:global([data-appearance="manga-halftone"]) .root .menu button[role] {
+  border-radius: 2px;
+}
+:global([data-appearance="manga-halftone"]) .menu {
+  border: 2px solid var(--site-border);
+  box-shadow: 4px 4px 0 var(--manga-offset, #ff4f9a);
+}
+:global([data-appearance="esports-broadcast"]) .trigger,
+:global([data-appearance="esports-broadcast"]) .menu,
+:global([data-appearance="esports-broadcast"]) .root .menu button[role] {
+  border-radius: 4px;
+}
 @media (pointer: coarse) {
   .root .menu button[role],
   :global(.themed-site) .root .menu button[role] {
@@ -105,7 +237,15 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .trigger svg {
+  .trigger svg,
+  .menu {
     transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .appearanceSwatch {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    box-shadow: none;
   }
 }

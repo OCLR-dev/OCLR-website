@@ -868,6 +868,27 @@ html[data-appearance="glassmorphism"] .themed-site progress::-moz-progress-bar {
   }
 }
 
+html[data-appearance="glassmorphism"] .themed-site dialog.oclr-dialog,
+html[data-appearance="glassmorphism"] dialog.oclr-dialog {
+  border: 1px solid color-mix(in srgb, var(--site-surface) 75%, var(--site-border));
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--site-surface) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow:
+    0 24px 56px var(--site-dialog-shadow),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 65%, transparent);
+}
+html[data-appearance="glassmorphism"][data-theme="dark"]
+  .themed-site
+  dialog.oclr-dialog,
+html[data-appearance="glassmorphism"][data-theme="dark"] dialog.oclr-dialog {
+  border-color: color-mix(in srgb, var(--site-accent) 34%, var(--site-border));
+  box-shadow:
+    0 24px 56px var(--site-dialog-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
 html[data-appearance="glassmorphism"] {
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%234a4466' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }

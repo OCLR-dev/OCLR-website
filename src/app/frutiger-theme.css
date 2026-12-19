@@ -1054,6 +1054,24 @@ html[data-appearance="frutiger-aero"] .themed-site .notice {
   }
 }
 
+html[data-appearance="frutiger-aero"] .themed-site dialog.oclr-dialog,
+html[data-appearance="frutiger-aero"] dialog.oclr-dialog {
+  border: 1px solid var(--site-control-border);
+  border-top: 4px solid var(--site-accent);
+  border-radius: 1.15rem;
+  box-shadow:
+    0 22px 46px color-mix(in srgb, var(--site-accent) 20%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+html[data-appearance="frutiger-aero"][data-theme="dark"]
+  .themed-site
+  dialog.oclr-dialog,
+html[data-appearance="frutiger-aero"][data-theme="dark"] dialog.oclr-dialog {
+  box-shadow:
+    0 22px 46px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(170, 230, 255, 0.2);
+}
+
 html[data-appearance="frutiger-aero"] {
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2346677a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }

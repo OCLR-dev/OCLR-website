@@ -359,6 +359,38 @@ html[data-appearance="swiss-minimal"][data-theme="dark"] {
   }
 }
 
+html[data-appearance="swiss-minimal"] .themed-site dialog.oclr-dialog,
+html[data-appearance="swiss-minimal"] dialog.oclr-dialog {
+  border: 1px solid var(--site-foreground);
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-appearance="swiss-minimal"]
+  .themed-site
+  dialog.oclr-dialog
+  :is(
+    button,
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea,
+    .oclr-dialog-card,
+    .oclr-dialog-warning,
+    .oclr-impact-grid > div
+  ),
+html[data-appearance="swiss-minimal"]
+  dialog.oclr-dialog
+  :is(
+    button,
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea,
+    .oclr-dialog-card,
+    .oclr-dialog-warning,
+    .oclr-impact-grid > div
+  ) {
+  border-radius: 0;
+}
+
 @media (forced-colors: active) {
   html[data-appearance="swiss-minimal"]
     .themed-site

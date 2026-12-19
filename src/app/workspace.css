@@ -48,21 +48,45 @@
   padding-top: 1.5rem;
 }
 .themed-site.private-site .sidebar nav a {
-  color: var(--site-muted);
-  border-radius: 999px;
-  min-height: 44px;
+  color: var(--site-secondary-text, var(--site-muted));
+  border-radius: 0.56rem;
+  min-height: 2.2rem;
+  padding: 0.36rem 0.78rem;
   display: flex;
   align-items: center;
+  font-weight: 550;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 .themed-site.private-site .sidebar nav a:hover {
   background: var(--site-tint);
   color: var(--site-accent-strong);
 }
 .themed-site.private-site .sidebar nav a[aria-current="page"] {
-  color: var(--site-accent);
-  background: var(--site-surface);
-  box-shadow: 0 2px 6px var(--site-soft-shadow);
-  font-weight: 650;
+  color: var(--site-accent-strong, var(--site-accent));
+  background: color-mix(in srgb, var(--site-accent) 12%, var(--site-surface));
+  box-shadow: inset 3px 0 0 var(--site-accent);
+  font-weight: 750;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .themed-site.private-site .sidebar nav a {
+    min-height: 44px;
+  }
+}
+html[data-appearance="swiss-minimal"] .themed-site.private-site .sidebar nav a {
+  border-radius: 0;
+}
+html[data-appearance="manga-halftone"] .themed-site.private-site .sidebar nav a,
+html[data-appearance="retro-arcade"] .themed-site.private-site .sidebar nav a {
+  border-radius: 2px;
+}
+html[data-appearance="esports-broadcast"]
+  .themed-site.private-site
+  .sidebar
+  nav
+  a {
+  border-radius: 4px;
 }
 .themed-site.private-site .page-heading,
 .themed-site .api-access-page > .page-heading {
