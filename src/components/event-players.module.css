@@ -90,7 +90,9 @@
     box-shadow 150ms ease;
 }
 
-:global(html[data-theme="dark"]) .root.root.root article.card {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .root.root.root
+  article.card {
   background: color-mix(
     in srgb,
     var(--site-surface, #171c31) 66%,
@@ -996,7 +998,7 @@
 
 .drawer.drawer.drawer button.drawerClose:is(:hover, :focus-visible) {
   border-color: var(--site-accent, var(--color-accent));
-  background: var(--site-tint, var(--color-tint));
+  background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
 }
 
@@ -1159,7 +1161,7 @@
   height: 19px;
   padding: 0 0.42rem;
   border-radius: 999px;
-  background: var(--site-tint, var(--color-tint));
+  background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
   font-size: 0.7rem;
   font-weight: 800;
@@ -1220,7 +1222,7 @@
 .drawerBody :global(.event-message-entry.is-threaded[data-own="true"]) {
   background: color-mix(
     in srgb,
-    var(--site-tint, var(--color-tint)) 28%,
+    var(--site-tint) 28%,
     var(--site-surface, var(--color-surface))
   );
 }
@@ -1287,7 +1289,7 @@
   height: 16px;
   padding: 0 0.32rem;
   border-radius: 4px;
-  background: var(--site-tint, var(--color-tint));
+  background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
   font-size: 0.64rem;
   font-weight: 750;

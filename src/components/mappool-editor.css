@@ -2742,7 +2742,7 @@ details.mappool-entry-advanced[open] .mappool-entry-advanced-chevron {
   transform: none;
 }
 
-html[data-theme="dark"]
+html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   .themed-site.private-site
   .mappool-workbench
   button.mappool-danger-btn:is(:hover, :focus-visible):not(:disabled) {

@@ -84,7 +84,7 @@
   padding: 0.54rem 0.85rem;
   font-size: var(--text-support);
   font-weight: 700;
-  color: var(--site-foreground, var(--color-text));
+  color: var(--site-foreground);
   user-select: none;
 }
 
@@ -130,7 +130,7 @@
   border-radius: 999px;
   border: 1px solid var(--site-border, var(--color-border));
   background: var(--site-tint);
-  color: var(--site-foreground, var(--color-text));
+  color: var(--site-foreground);
   font-size: 0.74rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -165,7 +165,7 @@
 .mapTable tbody td {
   padding: 0.48rem 0.68rem;
   border-bottom: 1px solid color-mix(in srgb, var(--site-border, var(--color-border)) 62%, transparent);
-  color: var(--site-foreground, var(--color-text));
+  color: var(--site-foreground);
   vertical-align: middle;
 }
 

@@ -200,8 +200,11 @@ dialog.dialog[data-tone="danger"] .iconBadge {
   color: #ffffff;
 }
 
-:global(html[data-theme="dark"]) .dialog .footer > button.dangerConfirm,
-:global(html[data-theme="dark"] .themed-site)
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .dialog
+  .footer
+  > button.dangerConfirm,
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .themed-site)
   .dialog
   .footer
   > button.dangerConfirm {
@@ -217,11 +220,11 @@ dialog.dialog[data-tone="danger"] .iconBadge {
   color: #ffffff;
 }
 
-:global(html[data-theme="dark"])
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
   .dialog
   .footer
   > button.dangerConfirm:hover:not(:disabled),
-:global(html[data-theme="dark"] .themed-site)
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .themed-site)
   .dialog
   .footer
   > button.dangerConfirm:hover:not(:disabled) {

@@ -680,7 +680,8 @@ html[data-appearance="default"][data-theme="dark"]
   text-align: start;
   filter: drop-shadow(0 8px 14px rgb(11 7 27 / 38%));
 }
-html[data-theme="dark"] .home-liru-bubble {
+html:is([data-theme="dark"], [data-appearance="retro-arcade"])
+  .home-liru-bubble {
   --home-liru-fill: #f4eeff;
   --home-liru-line: #d2c0f6;
   --home-liru-ink: #3d2b64;

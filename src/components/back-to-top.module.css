@@ -157,3 +157,10 @@ button.backToTop.backToTop:is(:hover, :focus-visible) .icon {
     color: ButtonText;
   }
 }
+
+:global([data-appearance="retro-arcade"]) button.backToTop.backToTop,
+:global([data-appearance="retro-arcade"] .themed-site)
+  button.backToTop.backToTop,
+:global([data-appearance="retro-arcade"]) .tooltip {
+  border-radius: 2px;
+}

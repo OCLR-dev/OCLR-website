@@ -2507,7 +2507,8 @@ dialog.historyDialog:global(.map-dialog) {
   overflow-wrap: anywhere;
 }
 
-:global(html[data-theme="dark"]) dialog.historyDialog:global(.map-dialog) {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  dialog.historyDialog:global(.map-dialog) {
   --history-warn: #fbbf24;
   --history-ok: #34d399;
 }
@@ -3061,7 +3062,8 @@ dialog.skillsetDialog {
   text-align: start;
 }
 
-:global(html[data-theme="dark"]) dialog.skillsetDialog {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  dialog.skillsetDialog {
   --skill-aim: #60a5fa;
   --skill-tapping: #fb7185;
   --skill-control: #34d399;
@@ -3489,7 +3491,7 @@ dialog.skillsetDialog button.skillsetChoice[aria-pressed="true"] {
   font-weight: 750;
 }
 
-:global(html[data-theme="dark"])
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
   dialog.skillsetDialog
   button.skillsetChoice[aria-pressed="true"] {
   background: color-mix(in srgb, var(--group-color) 26%, var(--site-surface));

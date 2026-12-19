@@ -9,6 +9,7 @@
   background-size: cover;
 }
 
-:global(html[data-theme="dark"]) .background {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .background {
   background-image: var(--season-art-dark);
 }

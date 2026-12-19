@@ -98,7 +98,8 @@
   --badge-accent: var(--season-accent-light, var(--site-accent));
 }
 
-:global(html[data-theme="dark"]) .seasonBadge {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .seasonBadge {
   --badge-accent: var(--season-accent-dark, var(--site-accent));
 }
 

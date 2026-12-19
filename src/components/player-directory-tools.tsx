@@ -493,12 +493,14 @@ export function PlayerDirectoryTools({
       {grouping && (
         <div className="event-tabs">
           <button
+            type="button"
             aria-pressed={state.group === "list"}
             onClick={() => update({ group: "list" })}
           >
             {tr("Registration list")}
           </button>
           <button
+            type="button"
             aria-pressed={state.group === "team"}
             onClick={() => update({ group: "team" })}
           >

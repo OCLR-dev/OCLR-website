@@ -284,11 +284,13 @@
   --side-color: #2474c2;
 }
 
-:global(html[data-theme="dark"]) .teamCard[data-side="home"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .teamCard[data-side="home"] {
   --side-color: #f46689;
 }
 
-:global(html[data-theme="dark"]) .teamCard[data-side="away"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .teamCard[data-side="away"] {
   --side-color: #60a9f6;
 }
 

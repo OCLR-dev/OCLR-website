@@ -12,7 +12,7 @@
   --radar-outline: color-mix(
     in srgb,
     var(--accent-bottom) 72%,
-    var(--site-foreground, var(--color-text))
+    var(--site-foreground)
   );
   display: grid;
   container: rating-card / inline-size;
@@ -70,7 +70,7 @@
 }
 
 .centerValue {
-  fill: var(--site-foreground, var(--color-text));
+  fill: var(--site-foreground);
   stroke: var(--site-surface, var(--color-raised));
   stroke-width: 5px;
   stroke-linejoin: round;
@@ -102,7 +102,7 @@
 }
 
 .axisLabel {
-  fill: var(--site-foreground, var(--color-text));
+  fill: var(--site-foreground);
   font-size: 15px;
   font-weight: 700;
 }

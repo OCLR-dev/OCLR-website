@@ -27,12 +27,17 @@
   display: flex;
   gap: 0.25rem;
 }
-.controls .fmOptions button {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  padding-inline: 0.65rem;
+.controls .fmOptions button,
+:global(.themed-site) .controls .fmOptions button {
+  min-width: 2.2rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.62rem;
+  border-radius: 0.52rem;
+  box-shadow: none;
+  transform: none;
 }
-.controls .fmOptions button[aria-pressed="true"] {
+.controls .fmOptions button[aria-pressed="true"],
+:global(.themed-site) .controls .fmOptions button[aria-pressed="true"] {
   border-color: var(--site-primary);
   color: var(--site-on-primary);
   background: var(--site-primary);
@@ -44,15 +49,16 @@
     align-items: stretch;
     gap: 0.5rem;
   }
-  .controls button.mobileToggle {
+  .controls button.mobileToggle,
+  :global(.themed-site) .controls button.mobileToggle {
     display: inline-flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
     width: 100%;
-    min-height: 2.35rem;
+    min-height: 2.2rem;
     padding: 0.35rem 0.75rem;
-    border-radius: 0.65rem;
+    border-radius: 0.58rem;
     font-size: var(--text-support);
     font-weight: 650;
     box-shadow: none;
@@ -93,4 +99,17 @@
     border-radius: 0.65rem;
     background: var(--site-raised);
   }
+}
+
+:global([data-appearance="retro-arcade"]) .controls .fmOptions button,
+:global([data-appearance="retro-arcade"] .themed-site)
+  .controls
+  .fmOptions
+  button,
+:global([data-appearance="retro-arcade"]) .controls button.mobileToggle,
+:global([data-appearance="retro-arcade"] .themed-site)
+  .controls
+  button.mobileToggle,
+:global([data-appearance="retro-arcade"]) .controls[data-mobile-open="true"] .body {
+  border-radius: 2px;
 }

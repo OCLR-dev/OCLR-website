@@ -18,9 +18,11 @@
   min-width: 0;
 }
 
-:global(html[data-theme="dark"]) .settingsPage,
-:global(html[data-theme="dark"]) .panel,
-:global(html[data-theme="dark"]) .cacheCard {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .settingsPage,
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"])) .panel,
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .cacheCard {
   --settings-ok-ink: #6ee7b7;
   --settings-warn-ink: #fcd34d;
   --settings-err-ink: #fca5a5;

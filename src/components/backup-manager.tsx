@@ -139,6 +139,7 @@ export function BackupManager() {
       </div>
       <div className={styles.toolbar}>
         <button
+          type="button"
           className="button"
           disabled={busy || !ready}
           onClick={() => void submit("backup")}
@@ -147,6 +148,7 @@ export function BackupManager() {
           {tr("Create backup")}
         </button>
         <button
+          type="button"
           className="button secondary"
           disabled={busy || !ready}
           onClick={() => uploadInput.current?.click()}
@@ -221,6 +223,7 @@ export function BackupManager() {
                   )}
                   {job.state === "validated" && (
                     <button
+                      type="button"
                       className={`button secondary ${styles.rowAction}`}
                       onClick={() => {
                         setConfirmation("");

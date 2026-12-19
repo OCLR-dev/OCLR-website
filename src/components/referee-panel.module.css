@@ -244,7 +244,8 @@
   font-size: var(--text-small);
   font-weight: 600;
 }
-:global(html[data-theme="dark"]) .sequencePreview {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .sequencePreview {
   --sequence-red: #fca5a5;
   --sequence-blue: #93c5fd;
 }
@@ -642,10 +643,12 @@
   border-color: var(--ref-blue-border);
   color: #1d4ed8;
 }
-:global(html[data-theme="dark"]) .navLivePill[data-team="red"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .navLivePill[data-team="red"] {
   color: #fca5a5;
 }
-:global(html[data-theme="dark"]) .navLivePill[data-team="blue"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .navLivePill[data-team="blue"] {
   color: #93c5fd;
 }
 .stageNav a:hover,
@@ -944,11 +947,13 @@
   border-inline-start: 3.5px solid #1d4ed8;
   color: #1d4ed8;
 }
-:global(html[data-theme="dark"]) .turnBanner[data-team="red"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .turnBanner[data-team="red"] {
   border-inline-start-color: #fca5a5;
   color: #fca5a5;
 }
-:global(html[data-theme="dark"]) .turnBanner[data-team="blue"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .turnBanner[data-team="blue"] {
   border-inline-start-color: #93c5fd;
   color: #93c5fd;
 }
@@ -1014,10 +1019,14 @@
 .pool [data-team="blue"] {
   --referee-pool-team-color: #1d4ed8;
 }
-:global(html[data-theme="dark"]) .pool [data-team="red"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .pool
+  [data-team="red"] {
   --referee-pool-team-color: #fca5a5;
 }
-:global(html[data-theme="dark"]) .pool [data-team="blue"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .pool
+  [data-team="blue"] {
   --referee-pool-team-color: #93c5fd;
 }
 .workspace .pool button.poolTile {
@@ -1062,7 +1071,7 @@
   color: #424242;
   text-decoration: line-through;
 }
-:global(html[data-theme="dark"])
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
   .workspace
   .pool
   button.poolTile[data-selection="ban"] {
@@ -1630,14 +1639,22 @@
 .recordResult [data-team="red"] {
   color: #b91c1c;
 }
-:global(html[data-theme="dark"]) .summaryTeam[data-team="blue"],
-:global(html[data-theme="dark"]) .teamInk[data-team="blue"],
-:global(html[data-theme="dark"]) .recordResult [data-team="blue"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .summaryTeam[data-team="blue"],
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .teamInk[data-team="blue"],
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .recordResult
+  [data-team="blue"] {
   color: #93c5fd;
 }
-:global(html[data-theme="dark"]) .summaryTeam[data-team="red"],
-:global(html[data-theme="dark"]) .teamInk[data-team="red"],
-:global(html[data-theme="dark"]) .recordResult [data-team="red"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .summaryTeam[data-team="red"],
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .teamInk[data-team="red"],
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .recordResult
+  [data-team="red"] {
   color: #fca5a5;
 }
 .scoreDivider {
@@ -1734,22 +1751,28 @@
 :is(.poolGroup, .summaryCode)[data-mod="TB"] {
   --referee-mod-ink: var(--site-mod-tb-background, #2e661b);
 }
-:global(html[data-theme="dark"]) :is(.poolGroup, .summaryCode)[data-mod="NM"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  :is(.poolGroup, .summaryCode)[data-mod="NM"] {
   --referee-mod-ink: #cbd5e1;
 }
-:global(html[data-theme="dark"]) :is(.poolGroup, .summaryCode)[data-mod="HD"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  :is(.poolGroup, .summaryCode)[data-mod="HD"] {
   --referee-mod-ink: #f6c85f;
 }
-:global(html[data-theme="dark"]) :is(.poolGroup, .summaryCode)[data-mod="HR"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  :is(.poolGroup, .summaryCode)[data-mod="HR"] {
   --referee-mod-ink: #ff9397;
 }
-:global(html[data-theme="dark"]) :is(.poolGroup, .summaryCode)[data-mod="DT"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  :is(.poolGroup, .summaryCode)[data-mod="DT"] {
   --referee-mod-ink: #c4b5fd;
 }
-:global(html[data-theme="dark"]) :is(.poolGroup, .summaryCode)[data-mod="FM"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  :is(.poolGroup, .summaryCode)[data-mod="FM"] {
   --referee-mod-ink: #7dd3fc;
 }
-:global(html[data-theme="dark"]) :is(.poolGroup, .summaryCode)[data-mod="TB"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  :is(.poolGroup, .summaryCode)[data-mod="TB"] {
   --referee-mod-ink: #86efac;
 }
 .workspace .pool button.poolAction {
