@@ -753,11 +753,29 @@
   gap: 0.5rem;
 }
 
-.paginationActions :global(.button) {
+.paginationActions :global(.button),
+:global(.themed-site) .paginationActions :global(.button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.15rem;
   padding: 0.3rem 0.8rem;
   border-radius: 0.56rem;
   font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .paginationActions :global(.button):hover {
+  transform: none;
+}
+
+:global([data-appearance="retro-arcade"]) .eventsPanel,
+:global([data-appearance="retro-arcade"]) .paginationActions :global(.button),
+:global([data-appearance="retro-arcade"]) .auditJson,
+:global([data-appearance="retro-arcade"]) .errorBanner {
+  border-radius: 2px;
 }
 
 @media (max-width: 48rem) {

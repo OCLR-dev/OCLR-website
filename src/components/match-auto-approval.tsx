@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
+import controls from "./compact-controls.module.css";
+import confirmStyles from "./confirm-mutation.module.css";
 import { ConfirmMutation } from "./confirm-mutation";
 
 export function MatchAutoApproval({
@@ -28,7 +30,7 @@ export function MatchAutoApproval({
   const target = (match ?? input).trim();
   return (
     <ConfirmMutation
-      className="button secondary"
+      className={controls.secondary}
       label={tr("Auto-review")}
       title={tr("Auto-review · {fixture}", { fixture: fixture.label })}
       description={
@@ -79,7 +81,7 @@ export function MatchAutoApproval({
           </span>
         </label>
       ) : (
-        <p>{target}</p>
+        <p className={confirmStyles.targetChip}>{target}</p>
       )}
     </ConfirmMutation>
   );

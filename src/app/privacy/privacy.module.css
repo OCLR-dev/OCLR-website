@@ -1,15 +1,141 @@
 .page {
-  max-width: 760px;
+  max-width: 780px;
 }
+
 .page :global(.page-heading) {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.35rem;
 }
-.page h2 {
-  margin: 1.35rem 0 0.45rem;
+
+.sections {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.sectionCard {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel, 0.95rem);
+  background: var(--site-surface);
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.sectionIndex {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8rem;
+  height: 1.6rem;
+  padding: 0 0.42rem;
+  border-radius: 0.48rem;
+  border: 1px solid color-mix(in srgb, var(--site-accent) 28%, var(--site-border));
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.74rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.sectionCard h2 {
+  margin: 0;
   font-size: var(--text-heading);
+  line-height: 1.3;
+  color: var(--site-foreground);
 }
-.page p {
-  margin: 0.5rem 0;
+
+.sectionCard p {
+  margin: 0;
   font-size: var(--text-small);
-  line-height: 1.7;
+  line-height: 1.72;
+  color: var(--site-secondary-text, var(--site-foreground));
+}
+
+.sectionCard p + p {
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--site-border);
+}
+
+.contactCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin-top: 1rem;
+  padding: 0.95rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--site-accent) 34%, var(--site-border));
+  border-radius: var(--radius-panel, 0.95rem);
+  background: color-mix(in srgb, var(--site-tint) 58%, var(--site-surface));
+}
+
+.contactCopy {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--site-foreground);
+}
+
+.contactAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2.15rem;
+  padding: 0.34rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--site-accent) 36%, var(--site-border));
+  border-radius: 0.56rem;
+  background: var(--site-surface);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.contactAction:hover,
+.contactAction:focus-visible {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  text-decoration: none;
+}
+
+.contactNotice {
+  margin: 1rem 0 0;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--site-border);
+  border-left: 3px solid var(--site-muted);
+  border-radius: var(--radius-panel, 0.85rem);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-muted));
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+:global([data-appearance="retro-arcade"]) .sectionCard,
+:global([data-appearance="retro-arcade"]) .sectionIndex,
+:global([data-appearance="retro-arcade"]) .contactCard,
+:global([data-appearance="retro-arcade"]) .contactAction,
+:global([data-appearance="retro-arcade"]) .contactNotice {
+  border-radius: 2px;
+}
+
+@media (max-width: 600px) {
+  .sectionCard {
+    padding: 0.95rem 1rem;
+  }
+
+  .contactCard {
+    padding: 0.85rem 1rem;
+  }
 }
