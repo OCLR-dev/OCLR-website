@@ -183,6 +183,15 @@
   overflow-wrap: anywhere;
 }
 
+:global([data-appearance="retro-arcade"]) .create,
+:global([data-appearance="retro-arcade"]) .backend,
+:global([data-appearance="retro-arcade"]) .backendUrl,
+:global([data-appearance="retro-arcade"]) .scopes label,
+:global([data-appearance="retro-arcade"]) :global(.developer-port-list li),
+:global([data-appearance="retro-arcade"]) :global(.developer-port-list button) {
+  border-radius: 2px;
+}
+
 @media (pointer: coarse) {
   .create.create.create :global(.developer-port-list button) {
     min-width: 2.75rem;

@@ -223,6 +223,13 @@
   }
 }
 
+:global([data-appearance="retro-arcade"]) .archive,
+:global([data-appearance="retro-arcade"]) .list,
+:global([data-appearance="retro-arcade"]) .entryIcon,
+:global([data-appearance="retro-arcade"]) .history button.revokeBtn {
+  border-radius: 2px;
+}
+
 @media (pointer: coarse) {
   .history.history.history button.revokeBtn {
     min-height: 2.75rem;

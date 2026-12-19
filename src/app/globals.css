@@ -2920,13 +2920,34 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     margin-top: 0.35rem;
   }
   .mappool-mobile-details > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
     min-height: 44px;
     padding-block: 0.5rem;
     cursor: pointer;
     font-size: var(--text-label);
   }
+  .mappool-mobile-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mappool-mobile-details > summary::after {
+    content: "";
+    width: 0.38rem;
+    height: 0.38rem;
+    flex: none;
+    border-right: 1.6px solid var(--site-muted, var(--color-muted));
+    border-bottom: 1.6px solid var(--site-muted, var(--color-muted));
+    transform: rotate(45deg);
+    transition: transform 150ms ease;
+  }
+  .mappool-mobile-details[open] > summary::after {
+    transform: rotate(-135deg);
+  }
   .mappool-mobile-details > summary > span:last-child {
-    margin-left: 0.4rem;
+    margin-left: auto;
   }
   .mappool-mobile-details > dl {
     display: grid;
@@ -2938,7 +2959,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     grid-column: 1 / -1;
   }
   .mappool-mobile-details dt {
-    color: var(--color-muted);
+    color: var(--site-muted, var(--color-muted));
     font-size: var(--text-label);
   }
   .mappool-mobile-details dd {
@@ -4236,14 +4257,14 @@ html[data-appearance]
   text-transform: capitalize;
 }
 .registration-state.state-open {
-  color: var(--color-success);
-  background: #72e3bc0d;
-  border-color: #72e3bc40;
+  color: var(--site-success, #0d7a58);
+  background: color-mix(in srgb, var(--site-success, #0d7a58) 10%, transparent);
+  border-color: color-mix(in srgb, var(--site-success, #0d7a58) 36%, transparent);
 }
 .registration-blockers {
   padding: 1rem;
-  border-left: 2px solid var(--color-warning);
-  background: #f0cb8308;
+  border-left: 2px solid var(--site-warning, #9a5b00);
+  background: color-mix(in srgb, var(--site-warning, #9a5b00) 8%, transparent);
   font-size: var(--text-support);
 }
 .registration-blockers ul {
@@ -4765,10 +4786,10 @@ html[data-appearance]
 .mappool-feedback:not(:empty) {
   padding-top: 0.75rem;
   font-size: var(--text-support);
-  color: #84e4c2;
+  color: var(--site-success, #0d7a58);
 }
 .mappool-feedback.is-error {
-  color: var(--color-danger);
+  color: var(--site-danger, #be2640);
 }
 @media (max-width: 600px) {
   .mappool-context > .workspace-tabs {
@@ -8114,6 +8135,9 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 html[data-appearance="retro-arcade"] .replay-technical-body,
 html[data-appearance="retro-arcade"] .replay-technical-body code,
 html[data-appearance="retro-arcade"] .replay-status-banner,
+html[data-appearance="retro-arcade"] .mappool-cache-dialog,
+html[data-appearance="retro-arcade"] .replay-dialog,
+html[data-appearance="retro-arcade"] .map-review-dialog,
 html[data-appearance="retro-arcade"] .mappool-cache-status,
 html[data-appearance="retro-arcade"] .mappool-cache-status-icon,
 html[data-appearance="retro-arcade"] .mappool-cache-confirm,

@@ -423,3 +423,13 @@
     flex: 0 1 auto;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .panel,
+:global([data-appearance="retro-arcade"]) .tools,
+:global([data-appearance="retro-arcade"]) .controls :is(input, select),
+:global([data-appearance="retro-arcade"]) .searchSubmit,
+:global([data-appearance="retro-arcade"]) .advanced,
+:global([data-appearance="retro-arcade"]) .rangeFields input,
+:global([data-appearance="retro-arcade"]) .clearBtn {
+  border-radius: 2px;
+}

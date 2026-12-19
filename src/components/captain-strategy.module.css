@@ -524,3 +524,14 @@
     grid-column: 1 / -1;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .selectors,
+:global([data-appearance="retro-arcade"]) .board,
+:global([data-appearance="retro-arcade"]) .filters,
+:global([data-appearance="retro-arcade"]) .map,
+:global([data-appearance="retro-arcade"]) .slot,
+:global([data-appearance="retro-arcade"]) .editor,
+:global([data-appearance="retro-arcade"]) .players,
+:global([data-appearance="retro-arcade"]) .footer {
+  border-radius: 2px;
+}

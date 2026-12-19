@@ -185,3 +185,8 @@
     transition: none;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .toolbar :global(.team-group-buttons),
+:global([data-appearance="retro-arcade"]) .searchField input {
+  border-radius: 2px;
+}

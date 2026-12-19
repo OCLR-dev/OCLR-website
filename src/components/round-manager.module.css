@@ -358,7 +358,11 @@
   min-width: 0;
 }
 
-.groupLink {
+.groupLink,
+:global(.themed-site) .groupLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
   max-width: 100%;
   min-height: 2rem;
@@ -368,6 +372,19 @@
   font-weight: 700;
   text-align: center;
   overflow-wrap: anywhere;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .groupLink:hover {
+  transform: none;
+}
+
+:global(.themed-site) .manager :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+  min-height: 2.2rem;
+  padding-block: 0.34rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
 }
 
 .emptyState {
@@ -392,6 +409,16 @@
   background-position: right 0.72rem center;
   background-size: 0.85rem 0.85rem;
   padding-inline-end: 2.15rem;
+}
+
+:global([data-appearance="retro-arcade"]) .createCard,
+:global([data-appearance="retro-arcade"]) .roundCard,
+:global([data-appearance="retro-arcade"]) .orderBadge,
+:global([data-appearance="retro-arcade"]) .subCard,
+:global([data-appearance="retro-arcade"]) .groupLink,
+:global([data-appearance="retro-arcade"]) .emptyState,
+:global([data-appearance="retro-arcade"]) .manager :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+  border-radius: 2px;
 }
 
 @media (forced-colors: active) {

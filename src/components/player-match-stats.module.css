@@ -452,3 +452,9 @@
     padding: 0.55rem 0;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .bubble,
+:global([data-appearance="retro-arcade"]) .spark,
+:global([data-appearance="retro-arcade"]) .rate {
+  border-radius: 2px;
+}

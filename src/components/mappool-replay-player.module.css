@@ -479,3 +479,14 @@ dialog.viewer {
     padding-inline-end: 0.5rem;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .viewer,
+:global([data-appearance="retro-arcade"]) .replayer,
+:global([data-appearance="retro-arcade"]) .selection,
+:global([data-appearance="retro-arcade"]) .closeBtn,
+:global([data-appearance="retro-arcade"]) .frame,
+:global([data-appearance="retro-arcade"]) .controls,
+:global([data-appearance="retro-arcade"]) .play,
+:global([data-appearance="retro-arcade"]) .time {
+  border-radius: 2px;
+}

@@ -224,7 +224,9 @@
 }
 
 .workspace.workspace .iconButton,
-.help summary {
+.help summary,
+:global(.themed-site) .help summary {
+  list-style: none;
   display: inline-grid;
   place-items: center;
   width: 2.35rem;
@@ -235,6 +237,9 @@
   border-radius: 0.5rem;
   transform: none;
   box-shadow: none;
+}
+.help summary::-webkit-details-marker {
+  display: none;
 }
 .workspace.workspace .saveButton {
   white-space: nowrap;

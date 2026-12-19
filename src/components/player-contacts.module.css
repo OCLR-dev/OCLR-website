@@ -526,3 +526,17 @@
     box-shadow: none;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .group,
+:global([data-appearance="retro-arcade"]) .unlink,
+:global([data-appearance="retro-arcade"]) .control,
+:global([data-appearance="retro-arcade"]) .editor,
+:global([data-appearance="retro-arcade"]) .editorIcon,
+:global([data-appearance="retro-arcade"]) .editorClose,
+:global([data-appearance="retro-arcade"]) .inputBox,
+:global([data-appearance="retro-arcade"]) .clearInput,
+:global([data-appearance="retro-arcade"]) .editorRemove,
+:global([data-appearance="retro-arcade"]) .editorCancel,
+:global([data-appearance="retro-arcade"]) .editorSubmit {
+  border-radius: 2px;
+}

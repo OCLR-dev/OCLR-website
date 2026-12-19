@@ -156,13 +156,15 @@
 }
 
 .fieldWrap input,
-.fieldWrap textarea {
+.fieldWrap textarea,
+:global(.themed-site) .fieldWrap input,
+:global(.themed-site) .fieldWrap textarea {
   width: 100%;
   min-width: 0;
   background: var(--site-surface);
   border: 1px solid var(--site-control-border, var(--site-border));
   border-radius: 0.52rem;
-  padding: 0.46rem 0.65rem;
+  padding: 0.42rem 0.65rem;
   font-size: 0.84rem;
   line-height: 1.45;
   color: var(--site-foreground);
@@ -189,7 +191,8 @@
   flex-shrink: 0;
 }
 
-.editor button.iconBtn.iconBtn {
+.editor button.iconBtn.iconBtn,
+:global(.themed-site) .editor button.iconBtn.iconBtn {
   display: inline-grid;
   place-items: center;
   min-width: 2.05rem;
@@ -209,7 +212,10 @@
   cursor: pointer;
 }
 
-.editor button.iconBtn.iconBtn:is(:hover, :focus-visible):not(:disabled) {
+.editor button.iconBtn.iconBtn:is(:hover, :focus-visible):not(:disabled),
+:global(.themed-site)
+  .editor
+  button.iconBtn.iconBtn:is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--site-accent);
   background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
@@ -292,6 +298,15 @@
 .feedback {
   margin: 0;
   font-size: 0.84rem;
+}
+
+:global([data-appearance="retro-arcade"]) .row,
+:global([data-appearance="retro-arcade"]) .dragHandle,
+:global([data-appearance="retro-arcade"]) .orderBadge,
+:global([data-appearance="retro-arcade"]) .fieldWrap :is(input, textarea),
+:global([data-appearance="retro-arcade"]) .editor button.iconBtn.iconBtn,
+:global([data-appearance="retro-arcade"]) .empty {
+  border-radius: 2px;
 }
 
 @media (max-width: 780px) {

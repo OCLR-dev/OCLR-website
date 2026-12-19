@@ -442,18 +442,68 @@
 .rules {
   margin-top: 1.5rem;
   max-width: 75ch;
+  border: 1px solid var(--site-border, var(--color-border));
+  border-radius: 0.78rem;
+  background: var(--site-surface, var(--color-surface));
   font-size: 0.875rem;
+  overflow: hidden;
 }
 
 .rules summary {
-  width: fit-content;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.7rem 0.95rem;
+  background: var(--site-raised, var(--color-raised));
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--site-foreground, var(--color-foreground));
+  user-select: none;
+}
+
+.rules summary::-webkit-details-marker {
+  display: none;
+}
+
+.rules summary::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: none;
+  border-right: 1.65px solid var(--site-muted, var(--color-muted));
+  border-bottom: 1.65px solid var(--site-muted, var(--color-muted));
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.rules[open] summary {
+  border-bottom: 1px solid var(--site-border, var(--color-border));
+}
+
+.rules[open] summary::after {
+  transform: rotate(-135deg);
 }
 
 .rules p {
+  margin: 0;
+  padding: 0.75rem 0.95rem;
   line-height: 1.7;
   color: var(--site-muted, var(--color-muted));
+}
+
+.rules p + p {
+  padding-top: 0;
+}
+
+:global([data-appearance="retro-arcade"]) .layout,
+:global([data-appearance="retro-arcade"]) .controls,
+:global([data-appearance="retro-arcade"]) .searchResults,
+:global([data-appearance="retro-arcade"]) .searchResults button,
+:global([data-appearance="retro-arcade"]) .relationshipCounts > div,
+:global([data-appearance="retro-arcade"]) .rules {
+  border-radius: 2px;
 }
 
 @media (max-width: 900px) {

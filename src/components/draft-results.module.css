@@ -868,3 +868,21 @@ a.tierPlayerTeam:hover {
     box-shadow: none;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .summaryStrip,
+:global([data-appearance="retro-arcade"]) .explorer,
+:global([data-appearance="retro-arcade"]) .recordingLink,
+:global([data-appearance="retro-arcade"]) .liveTurnBanner,
+:global([data-appearance="retro-arcade"]) .tabs,
+:global([data-appearance="retro-arcade"]) .searchInput,
+:global([data-appearance="retro-arcade"]) .teamSelect,
+:global([data-appearance="retro-arcade"]) .rosterCard,
+:global([data-appearance="retro-arcade"]) .memberRow,
+:global([data-appearance="retro-arcade"]) .roundCard,
+:global([data-appearance="retro-arcade"]) .pickRow,
+:global([data-appearance="retro-arcade"]) .pickNumber,
+:global([data-appearance="retro-arcade"]) .tierPlayerItem,
+:global([data-appearance="retro-arcade"]) .poolCard,
+:global([data-appearance="retro-arcade"]) .emptyNotice {
+  border-radius: 2px;
+}

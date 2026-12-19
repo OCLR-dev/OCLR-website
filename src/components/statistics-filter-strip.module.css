@@ -209,3 +209,8 @@
     transition: none;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .stripRow,
+:global([data-appearance="retro-arcade"]) .expandBtn {
+  border-radius: 2px;
+}

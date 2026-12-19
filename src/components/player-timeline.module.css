@@ -242,3 +242,9 @@
     transition: none;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .card,
+:global([data-appearance="retro-arcade"]) .track,
+:global([data-appearance="retro-arcade"]) .tip {
+  border-radius: 2px;
+}

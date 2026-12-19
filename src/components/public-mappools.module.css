@@ -312,3 +312,12 @@
     padding-inline-end: 13.5rem;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .stage,
+:global([data-appearance="retro-arcade"]) .stageSwitch,
+:global([data-appearance="retro-arcade"]) .poolMeta,
+:global([data-appearance="retro-arcade"]) .poolLink,
+:global([data-appearance="retro-arcade"]) .summary,
+:global([data-appearance="retro-arcade"]) .viewControl {
+  border-radius: 2px;
+}
