@@ -38,3 +38,8 @@
 :global(.themed-site) .actionRow button:is(:hover, :focus-visible):not(:disabled) {
   transform: none;
 }
+
+:global([data-appearance="retro-arcade"]) .searchField input,
+:global([data-appearance="retro-arcade"]) .actionRow button {
+  border-radius: 2px;
+}

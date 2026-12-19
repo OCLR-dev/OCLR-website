@@ -285,3 +285,12 @@
     transition: none;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .trigger,
+:global([data-appearance="retro-arcade"]) .popover,
+:global([data-appearance="retro-arcade"]) .grant,
+:global([data-appearance="retro-arcade"]) .revokeBtn,
+:global([data-appearance="retro-arcade"]) .select,
+:global([data-appearance="retro-arcade"]) .grantBtn {
+  border-radius: 2px;
+}

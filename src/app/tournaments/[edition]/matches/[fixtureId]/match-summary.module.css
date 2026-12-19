@@ -221,3 +221,9 @@
     text-align: center;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .headerActions > a,
+:global([data-appearance="retro-arcade"]) .scoreboard,
+:global([data-appearance="retro-arcade"]) .score {
+  border-radius: 2px;
+}

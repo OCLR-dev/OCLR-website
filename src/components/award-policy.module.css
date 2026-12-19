@@ -72,3 +72,8 @@
     border-inline-start: 1px solid var(--site-border);
   }
 }
+
+:global([data-appearance="retro-arcade"]) .version,
+:global([data-appearance="retro-arcade"]) .rules {
+  border-radius: 2px;
+}

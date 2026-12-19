@@ -16,7 +16,8 @@
   overflow-x: auto;
 }
 
-.context .tabs > :is(a, button) {
+.context .tabs > :is(a, button),
+:global(.themed-site) .context .tabs > :is(a, button) {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -31,15 +32,19 @@
   white-space: nowrap;
   text-decoration: none;
   box-shadow: none;
+  transform: none;
 }
 
-.context .tabs > a:hover {
+.context .tabs > a:hover,
+:global(.themed-site) .context .tabs > a:hover {
   color: var(--site-accent);
   text-decoration: underline;
   text-underline-offset: 4px;
+  transform: none;
 }
 
-.context .tabs > a[aria-current] {
+.context .tabs > a[aria-current],
+:global(.themed-site) .context .tabs > a[aria-current] {
   color: var(--site-accent);
   background: var(--site-surface);
   box-shadow: 0 2px 6px var(--site-soft-shadow);
@@ -55,13 +60,20 @@
 }
 
 .context .tabs > button:disabled,
-.context .tabs > button:disabled:hover {
+.context .tabs > button:disabled:hover,
+:global(.themed-site) .context .tabs > button:disabled,
+:global(.themed-site) .context .tabs > button:disabled:hover {
   opacity: 0.48;
   cursor: not-allowed;
   transform: none;
   background: transparent;
   color: var(--site-muted);
   box-shadow: none;
+}
+
+:global([data-appearance="retro-arcade"]) .context .tabs,
+:global([data-appearance="retro-arcade"]) .context .tabs > :is(a, button) {
+  border-radius: 2px;
 }
 
 @media (max-width: 760px) {

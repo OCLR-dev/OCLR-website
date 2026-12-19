@@ -26,3 +26,29 @@
   font-size: var(--text-support);
   font-weight: 650;
 }
+:global(.themed-site) .drawer input {
+  min-height: 2.15rem;
+  padding: 0.32rem 0.68rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
+}
+:global(.themed-site) .drawer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  box-shadow: none;
+  transform: none;
+}
+:global(.themed-site) .drawer button:hover:not(:disabled) {
+  transform: none;
+}
+:global([data-appearance="retro-arcade"]) .drawer,
+:global([data-appearance="retro-arcade"]) .drawer input,
+:global([data-appearance="retro-arcade"]) .drawer button {
+  border-radius: 2px;
+}

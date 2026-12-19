@@ -84,7 +84,7 @@ export function LiveDraft({
           </p>
           {!captainId && !presenter && board?.recordingUrl && (
             <a
-              className="button secondary"
+              className={`button secondary ${styles.recordingBtn}`}
               href={board.recordingUrl}
               target="_blank"
               rel="noreferrer"
@@ -146,7 +146,7 @@ export function LiveDraft({
                   />
                 </>
               ) : (
-                <p className="notice">
+                <p className={styles.waitingNotice}>
                   {tr("Your team is awaiting publication.")}
                 </p>
               );

@@ -93,7 +93,7 @@
   height: 4.5rem;
   overflow: hidden;
   border-radius: 0.6rem;
-  background: #663f80;
+  background: var(--site-tint, var(--color-raised));
 }
 
 .avatarFrame :global(.avatar) {
@@ -122,4 +122,11 @@
   line-height: 1.2;
   text-align: center;
   white-space: nowrap;
+}
+
+:global([data-appearance="retro-arcade"]) .panel,
+:global([data-appearance="retro-arcade"]) .card,
+:global([data-appearance="retro-arcade"]) .avatarFrame,
+:global([data-appearance="retro-arcade"]) .avatarFrame :global(.avatar) {
+  border-radius: 2px;
 }
