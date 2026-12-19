@@ -4390,11 +4390,13 @@ html[data-appearance="retro-arcade"] .themed-site .admin-context select {
   gap: 0.65rem;
   min-width: 0;
 }
-.admin-workspace .admin-menu-toggle,
-.themed-site .admin-workspace .admin-menu-toggle {
+.admin-workspace .admin-menu-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+.admin-workspace .admin-menu-toggle,
+.themed-site .admin-workspace .admin-menu-toggle {
   flex: 0 0 2.2rem;
   width: 2.2rem;
   height: 2.2rem;
@@ -4413,7 +4415,8 @@ html[data-appearance="retro-arcade"] .themed-site .admin-context select {
     min-height: 44px;
   }
 }
-.admin-workspace .admin-menu-toggle-mobile {
+.admin-workspace .admin-menu-toggle-mobile,
+.themed-site .admin-workspace .admin-menu-toggle-mobile {
   display: none;
 }
 .admin-menu-toggle svg {
@@ -4502,10 +4505,12 @@ html[data-appearance="esports-broadcast"] .admin-breadcrumbs {
     gap: 1.25rem;
   }
   .admin-workspace .admin-menu-toggle-desktop,
+  .themed-site .admin-workspace .admin-menu-toggle-desktop,
   .admin-workspace > .sidebar {
     display: none;
   }
-  .admin-workspace .admin-menu-toggle-mobile {
+  .admin-workspace .admin-menu-toggle-mobile,
+  .themed-site .admin-workspace .admin-menu-toggle-mobile {
     display: inline-flex;
   }
   .admin-workspace > .sidebar.is-open {
