@@ -176,7 +176,16 @@ export function AppearanceControl({
                 closeAndFocusTrigger();
               }}
             >
-              <span>{name(value)}</span>
+              <span className={styles.optionLabel}>
+                <span
+                  className={styles.appearanceSwatch}
+                  data-appearance-swatch={
+                    value === "site" ? inheritedDefault : value
+                  }
+                  aria-hidden="true"
+                />
+                <span>{name(value)}</span>
+              </span>
               <span aria-hidden="true">{value === preference ? "✓" : ""}</span>
             </button>
           ))}

@@ -144,6 +144,59 @@
   border-radius: 2px;
 }
 
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  :is(button, a):is(.primary, .secondary, .danger),
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .fields
+  :is(input, select),
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .segments[role="group"],
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .segments[role="group"]
+  button {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  :is(button, a):is(.primary, .secondary, .danger),
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .fields
+  :is(input, select),
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .segments[role="group"],
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .segments[role="group"]
+  button {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  :is(button, a):is(.primary, .secondary, .danger),
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .fields
+  :is(input, select) {
+  border-width: 2px;
+}
+
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  :is(button, a).primary {
+  box-shadow: 2px 2px 0 var(--manga-offset, #ff4f9a);
+}
+
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  :is(button, a):is(.primary, .secondary, .danger),
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .fields
+  :is(input, select),
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .segments[role="group"],
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .segments[role="group"]
+  button {
+  border-radius: 4px;
+}
+
 @media (forced-colors: active) {
   :global(html[data-appearance] .themed-site) .fields select {
     appearance: auto;
