@@ -1977,7 +1977,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   color: color-mix(
     in srgb,
     var(--site-muted, #9889ab) 72%,
-    var(--site-text, #e7e0f5)
+    var(--site-foreground, #e7e0f5)
   );
 }
 .match-meta {
@@ -4075,7 +4075,7 @@ html[data-appearance]
   font-size: var(--text-small);
 }
 .rank-chart-tip span {
-  color: var(--muted, var(--color-muted));
+  color: var(--site-muted, var(--color-muted));
   font-size: var(--text-label);
 }
 /* Rows of label → value, aligned on the right edge of the statistics column. */
@@ -4100,7 +4100,7 @@ html[data-appearance]
   border-bottom: 0;
 }
 .profile-statistics dt {
-  color: var(--muted, var(--color-muted));
+  color: var(--site-muted, var(--color-muted));
   font-size: var(--text-support);
 }
 .profile-statistics dd {
@@ -4147,7 +4147,7 @@ html[data-appearance]
   margin-top: 1.5rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--site-border, var(--color-border));
-  color: var(--muted, var(--color-muted));
+  color: var(--site-muted, var(--color-muted));
   font-size: var(--text-label);
   line-height: 1.6;
   text-align: left;
@@ -8984,11 +8984,13 @@ dialog.oclr-dialog button.oclr-dialog-btn--danger {
   border-color: var(--site-danger, #be2640);
   color: #ffffff;
 }
-html[data-theme="dark"]
+html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   .themed-site
   dialog.oclr-dialog
   button.oclr-dialog-btn--danger,
-html[data-theme="dark"] dialog.oclr-dialog button.oclr-dialog-btn--danger {
+html:is([data-theme="dark"], [data-appearance="retro-arcade"])
+  dialog.oclr-dialog
+  button.oclr-dialog-btn--danger {
   background: #c42843;
   border-color: #d93b56;
   color: #ffffff;
@@ -9001,11 +9003,11 @@ dialog.oclr-dialog button.oclr-dialog-btn--danger:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--site-danger, #be2640) 86%, #000000);
   color: #ffffff;
 }
-html[data-theme="dark"]
+html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   .themed-site
   dialog.oclr-dialog
   button.oclr-dialog-btn--danger:hover:not(:disabled),
-html[data-theme="dark"]
+html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   dialog.oclr-dialog
   button.oclr-dialog-btn--danger:hover:not(:disabled) {
   background: #d93652;

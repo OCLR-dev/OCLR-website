@@ -156,8 +156,10 @@
   color: #ffffff;
 }
 
-:global(html[data-theme="dark"]) .dangerBtn,
-:global(html[data-theme="dark"] .themed-site) .dangerBtn {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .dangerBtn,
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .themed-site)
+  .dangerBtn {
   background: #c42843;
   border-color: #d93b56;
   color: #ffffff;
@@ -171,8 +173,10 @@
   transform: none;
 }
 
-:global(html[data-theme="dark"]) .dangerBtn:hover:not(:disabled),
-:global(html[data-theme="dark"] .themed-site) .dangerBtn:hover:not(:disabled) {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .dangerBtn:hover:not(:disabled),
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .themed-site)
+  .dangerBtn:hover:not(:disabled) {
   background: #d93652;
   border-color: #e84b66;
   color: #ffffff;

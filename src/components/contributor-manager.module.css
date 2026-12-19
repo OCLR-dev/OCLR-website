@@ -288,10 +288,34 @@
   margin: 0;
 }
 
-.rowCard .fieldsGrid :is(input, select) {
+.rowCard .fieldsGrid :is(input, select),
+:global(.themed-site) .rowCard .fieldsGrid :is(input, select) {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: 2.2rem;
+  border-radius: 0.56rem;
+}
+
+.rowCard .fieldsGrid select,
+:global(.themed-site) .rowCard .fieldsGrid select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline: 0.72rem 2.1rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
+}
+
+@media (forced-colors: active) {
+  .rowCard .fieldsGrid select,
+  :global(.themed-site) .rowCard .fieldsGrid select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.6rem;
+  }
 }
 
 /* Card Footer */
@@ -450,7 +474,12 @@
 :global([data-appearance="retro-arcade"]) .kpiCard,
 :global([data-appearance="retro-arcade"]) .filterBar,
 :global([data-appearance="retro-arcade"]) .manager .toolbar,
-:global([data-appearance="retro-arcade"]) .emptyPanel {
+:global([data-appearance="retro-arcade"]) .emptyPanel,
+:global([data-appearance="retro-arcade"]) .rowCard .fieldsGrid :is(input, select),
+:global([data-appearance="retro-arcade"] .themed-site)
+  .rowCard
+  .fieldsGrid
+  :is(input, select) {
   border-radius: 2px;
 }
 

@@ -6,7 +6,8 @@
   min-width: 0;
 }
 
-:global(html[data-theme="dark"]) .manager {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .manager {
   --round-ok: #34d399;
   --round-warn: #fbbf24;
 }

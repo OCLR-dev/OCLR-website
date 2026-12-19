@@ -159,7 +159,7 @@
   padding: 0;
   border: 1px solid var(--site-border, var(--color-border));
   border-radius: 999px;
-  background: var(--site-surface, var(--color-panel));
+  background: var(--site-surface);
   color: var(--site-muted, var(--color-muted));
   font: inherit;
   font-size: var(--text-label);
@@ -174,8 +174,8 @@
 :global(.themed-site) .captionRow .moreButton:hover,
 :global(.themed-site) .captionRow .moreButton:focus-visible {
   border-color: var(--site-accent, var(--color-accent));
-  background: var(--site-surface, var(--color-panel));
-  color: var(--site-foreground, var(--color-text));
+  background: var(--site-surface);
+  color: var(--site-foreground);
   box-shadow: none;
   transform: none;
 }
@@ -194,9 +194,9 @@
   transform: translateX(-50%);
   border: 1px solid var(--site-border, var(--color-border));
   border-radius: 0.55rem;
-  background: var(--site-surface, var(--color-panel));
+  background: var(--site-surface);
   box-shadow: 0 8px 20px var(--site-panel-shadow, rgb(0 0 0 / 22%));
-  color: var(--site-foreground, var(--color-text));
+  color: var(--site-foreground);
   font-size: var(--text-label);
   line-height: 1.45;
   text-align: left;

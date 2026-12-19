@@ -12,10 +12,20 @@
   font-weight: 600;
 }
 
-.seasonPicker select {
+.seasonPicker select,
+:global(.themed-site) .seasonPicker select {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: 2.15rem;
+  padding-inline: 0.72rem 2.1rem;
+  border-radius: 0.56rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
 }
 
 /* Keep this workspace within the viewport, including the shared header and notices. */
@@ -309,10 +319,24 @@
   font-weight: 600;
 }
 
-.controls :is(input, select) {
+.controls :is(input, select),
+:global(.themed-site) .controls :is(input, select) {
   width: 100%;
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: 2.15rem;
+  border-radius: 0.56rem;
+}
+
+.controls select,
+:global(.themed-site) .controls select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline: 0.72rem 2.1rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
 }
 
 .actions {
@@ -336,18 +360,21 @@
   list-style: none;
 }
 
-.searchResults button {
+.searchResults button,
+:global(.themed-site) .searchResults button {
   width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem;
+  min-height: 2.2rem;
+  padding: 0.42rem 0.6rem;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: 0.48rem;
   background: transparent;
   color: var(--site-foreground, var(--color-foreground));
   font: inherit;
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
+  box-shadow: none;
+  transform: none;
 }
 
 .searchResults button:hover {
@@ -555,5 +582,29 @@
 
   .avatar[data-loaded="true"] {
     animation: none;
+  }
+}
+
+:global([data-appearance="retro-arcade"]) .seasonPicker select,
+:global([data-appearance="retro-arcade"] .themed-site) .seasonPicker select,
+:global([data-appearance="retro-arcade"]) .controls :is(input, select),
+:global([data-appearance="retro-arcade"] .themed-site)
+  .controls
+  :is(input, select),
+:global([data-appearance="retro-arcade"]) .searchResults button,
+:global([data-appearance="retro-arcade"] .themed-site) .searchResults button,
+:global([data-appearance="retro-arcade"]) .relationshipCounts > div {
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .seasonPicker select,
+  :global(.themed-site) .seasonPicker select,
+  .controls select,
+  :global(.themed-site) .controls select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.6rem;
   }
 }

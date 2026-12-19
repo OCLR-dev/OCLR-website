@@ -16,7 +16,7 @@
   white-space: nowrap;
 }
 
-:global(html[data-theme="dark"]) .badge {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"])) .badge {
   background: var(--season-badge-bg-dark, var(--site-accent));
   color: var(--season-badge-ink-dark, #fff);
 }

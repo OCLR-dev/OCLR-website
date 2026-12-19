@@ -2044,13 +2044,15 @@ ul.messages {
   border: 1px solid rgba(37, 99, 235, 0.3);
 }
 
-:global([data-theme="dark"]) .sideTag[data-side="red"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .sideTag[data-side="red"] {
   color: #fda4af;
   background: rgba(244, 63, 94, 0.18);
   border-color: rgba(251, 113, 133, 0.36);
 }
 
-:global([data-theme="dark"]) .sideTag[data-side="blue"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .sideTag[data-side="blue"] {
   color: #93c5fd;
   background: rgba(59, 130, 246, 0.18);
   border-color: rgba(96, 165, 250, 0.36);

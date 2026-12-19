@@ -231,7 +231,8 @@ details > .stack {
   margin-bottom: 0.35rem;
 }
 
-:global(html[data-theme="dark"]) .iconCopy[data-copied="true"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .iconCopy[data-copied="true"] {
   color: #a1a1aa;
 }
 

@@ -101,15 +101,27 @@
   color: #8c4416;
 }
 
-:global([data-theme="dark"]) .table tbody tr[data-rank="1"] .rankCell {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .table
+  tbody
+  tr[data-rank="1"]
+  .rankCell {
   color: #fde047;
 }
 
-:global([data-theme="dark"]) .table tbody tr[data-rank="2"] .rankCell {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .table
+  tbody
+  tr[data-rank="2"]
+  .rankCell {
   color: #e2e8f0;
 }
 
-:global([data-theme="dark"]) .table tbody tr[data-rank="3"] .rankCell {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .table
+  tbody
+  tr[data-rank="3"]
+  .rankCell {
   color: #fdba74;
 }
 

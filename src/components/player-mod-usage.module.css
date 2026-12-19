@@ -57,7 +57,7 @@
 }
 
 .pieValue {
-  fill: var(--site-foreground, var(--color-text));
+  fill: var(--site-foreground);
   font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

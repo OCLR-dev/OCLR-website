@@ -185,6 +185,7 @@ export function StreamingConnect({
 
         <div className={styles.btnRow}>
           <button
+            type="button"
             className={styles.btnFull}
             disabled={!available || pending || done || !!token}
             onClick={() => void authorize()}

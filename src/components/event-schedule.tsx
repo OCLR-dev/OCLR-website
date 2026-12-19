@@ -437,6 +437,7 @@ export function EventSchedule({
               ) : (
                 <button
                   key={option.id}
+                  type="button"
                   aria-pressed={phase === option.id}
                   onClick={() =>
                     selectFragment(`#${encodeURIComponent(option.id)}`)

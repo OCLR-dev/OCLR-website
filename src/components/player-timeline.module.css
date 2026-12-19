@@ -97,7 +97,8 @@
 }
 
 /* The season accent needs the dark variant of that same season theme. */
-:global(html[data-theme="dark"]) .periodFill[data-participated="true"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .periodFill[data-participated="true"] {
   background-color: var(--timeline-accent-dark, var(--timeline-accent));
 }
 

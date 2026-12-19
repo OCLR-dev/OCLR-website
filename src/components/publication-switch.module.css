@@ -89,3 +89,8 @@
     background: HighlightText;
   }
 }
+
+:global([data-appearance="retro-arcade"]) .track,
+:global([data-appearance="retro-arcade"]) .track::before {
+  border-radius: 2px;
+}

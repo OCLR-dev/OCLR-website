@@ -34,7 +34,7 @@
   gap: 0.75rem;
   align-items: center;
   border-radius: 3px;
-  color: var(--site-text, var(--color-text));
+  color: var(--site-foreground);
   text-decoration: none;
 }
 

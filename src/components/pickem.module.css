@@ -1098,7 +1098,8 @@
   color: #059669;
 }
 
-:global(html[data-theme="dark"]) .namedPickChip[data-hit="true"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .namedPickChip[data-hit="true"] {
   border-color: color-mix(in srgb, #34d399 36%, transparent);
   background: color-mix(in srgb, #34d399 14%, var(--site-surface));
   color: #34d399;
@@ -1111,7 +1112,8 @@
   color: #059669;
 }
 
-:global(html[data-theme="dark"]) .namedExactMark {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .namedExactMark {
   color: #34d399;
 }
 

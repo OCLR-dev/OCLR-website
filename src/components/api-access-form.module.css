@@ -53,7 +53,7 @@
   border-radius: 0.35rem;
   background: var(--site-surface, var(--color-surface));
   border: 1px solid var(--site-border, var(--color-border));
-  color: var(--site-foreground, var(--color-ink));
+  color: var(--site-foreground);
   overflow-wrap: anywhere;
 }
 
@@ -87,6 +87,41 @@
   min-width: 0;
 }
 
+.controls :is(input, select),
+:global(.themed-site) .controls :is(input, select) {
+  min-height: 2.15rem;
+  border-radius: 0.56rem;
+}
+
+.controls select,
+:global(.themed-site) .controls select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline: 0.72rem 2.1rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
+}
+
+:global([data-appearance="retro-arcade"]) .controls :is(input, select),
+:global([data-appearance="retro-arcade"] .themed-site)
+  .controls
+  :is(input, select) {
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .controls select,
+  :global(.themed-site) .controls select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.6rem;
+  }
+}
+
 .group {
   display: grid;
   gap: 0.55rem;
@@ -99,7 +134,7 @@
 .group legend {
   padding: 0;
   font-weight: 700;
-  color: var(--site-foreground, var(--color-ink));
+  color: var(--site-foreground);
 }
 
 .group + .group {

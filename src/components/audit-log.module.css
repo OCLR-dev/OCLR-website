@@ -16,7 +16,8 @@
   min-width: 0;
 }
 
-:global(html[data-theme="dark"]) .auditPage {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .auditPage {
   --audit-del-ink: #fca5a5;
   --audit-add-ink: #6ee7b7;
   --audit-tone-create: #34d399;
@@ -172,6 +173,41 @@
 .filterCard select {
   width: 100%;
   min-width: 0;
+}
+
+.filterCard :is(input, select),
+:global(.themed-site) .filterCard :is(input, select) {
+  min-height: 2.15rem;
+  border-radius: 0.56rem;
+}
+
+.filterCard select,
+:global(.themed-site) .filterCard select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline: 0.72rem 2.1rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
+}
+
+:global([data-appearance="retro-arcade"]) .filterCard :is(input, select),
+:global([data-appearance="retro-arcade"] .themed-site)
+  .filterCard
+  :is(input, select) {
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .filterCard select,
+  :global(.themed-site) .filterCard select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.6rem;
+  }
 }
 
 .filterActions {

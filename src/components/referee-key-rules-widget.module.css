@@ -173,7 +173,9 @@
   border-color: color-mix(in srgb, #059669 38%, transparent);
 }
 
-:global(html[data-theme="dark"]) .dock button.rowBtn.rowBtn[data-copied="true"] {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .dock
+  button.rowBtn.rowBtn[data-copied="true"] {
   background: color-mix(in srgb, #34d399 14%, var(--site-surface));
   border-color: color-mix(in srgb, #34d399 40%, transparent);
 }
@@ -211,7 +213,10 @@
   color: #059669;
 }
 
-:global(html[data-theme="dark"]) .dock button.rowBtn.rowBtn[data-copied="true"] .rowHint {
+:global(html:is([data-theme="dark"], [data-appearance="retro-arcade"]))
+  .dock
+  button.rowBtn.rowBtn[data-copied="true"]
+  .rowHint {
   color: #34d399;
 }
 
