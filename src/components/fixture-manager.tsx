@@ -2011,7 +2011,7 @@ export function FixtureManager({
                   <>
                     {stale && (
                       <div
-                        className="notice form-stack"
+                        className="fixture-stale-alert"
                         role="alert"
                         tabIndex={-1}
                         ref={recoveryNotice}
@@ -2026,7 +2026,7 @@ export function FixtureManager({
                         {latest && (
                           <button
                             type="button"
-                            className="secondary"
+                            className="secondary fixture-stale-btn"
                             disabled={readOnly || !data.canManage}
                             onClick={() => setEditing(latest)}
                           >

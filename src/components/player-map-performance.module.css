@@ -68,25 +68,196 @@
 
 .details {
   margin-top: 0.9rem;
+  border-radius: 0.72rem;
+  border: 1px solid var(--site-border, var(--color-border));
+  background: var(--site-surface);
+  overflow: hidden;
 }
 
 .details > summary {
+  list-style: none;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.54rem 0.85rem;
   font-size: var(--text-support);
-  color: var(--site-muted, var(--color-muted));
+  font-weight: 700;
+  color: var(--site-foreground, var(--color-text));
+  user-select: none;
+}
+
+.details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.details > summary::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: none;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+  opacity: 0.65;
 }
 
 .details > summary:hover {
-  color: var(--site-text, var(--color-text));
+  background: color-mix(in srgb, var(--site-tint) 36%, var(--site-surface));
+}
+
+.details[open] > summary {
+  border-bottom: 1px solid var(--site-border, var(--color-border));
+  background: color-mix(in srgb, var(--site-tint) 42%, var(--site-surface));
+}
+
+.details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.detailsSummaryTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+}
+
+.detailsCount {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border, var(--color-border));
+  background: var(--site-tint);
+  color: var(--site-foreground, var(--color-text));
+  font-size: 0.74rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
 
 .scroll {
-  margin-top: 0.75rem;
   overflow-x: auto;
+  background: var(--site-surface);
 }
 
 .scroll :global(.table) {
-  min-width: 36rem;
+  width: 100%;
+  min-width: 38rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.mapTable thead th {
+  padding: 0.5rem 0.68rem;
+  text-align: start;
+  font-size: 0.74rem;
+  font-weight: 750;
+  color: var(--site-secondary-text, var(--site-muted));
+  background: color-mix(in srgb, var(--site-tint) 45%, var(--site-surface));
+  border-bottom: 1px solid var(--site-border, var(--color-border));
+  white-space: nowrap;
+}
+
+.mapTable tbody td {
+  padding: 0.48rem 0.68rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--site-border, var(--color-border)) 62%, transparent);
+  color: var(--site-foreground, var(--color-text));
+  vertical-align: middle;
+}
+
+.mapTable tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--site-tint) 22%, var(--site-surface));
+}
+
+.mapTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.mapTitleCell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  font-weight: 600;
+}
+
+.slotChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.06rem 0.42rem;
+  border-radius: 0.34rem;
+  border: 1px solid var(--site-border, var(--color-border));
+  background: var(--site-tint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 750;
+  color: var(--site-accent-strong, var(--site-accent));
+  white-space: nowrap;
+}
+
+.stagePill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border, var(--color-border));
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-muted));
+  font-size: 0.73rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.stagePill[data-stage="knockout"] {
+  border-color: color-mix(in srgb, var(--site-accent) 34%, var(--site-border));
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.dateCol {
+  color: var(--site-muted, var(--color-muted));
+  white-space: nowrap;
+}
+
+.numCol,
+.mapTable thead th.numCol {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rankCol {
+  font-weight: 750;
+}
+
+.rankCol[data-top="1"] {
+  color: light-dark(#9a6200, #fde047);
+}
+
+.rankCol[data-top="2"] {
+  color: light-dark(#475569, #e2e8f0);
+}
+
+.rankCol[data-top="3"] {
+  color: light-dark(#9a4f1b, #fdba74);
+}
+
+.ratingCol {
+  font-weight: 750;
+}
+
+:global([data-appearance="retro-arcade"]) .details,
+:global([data-appearance="retro-arcade"]) .slotChip {
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .details > summary::after {
+    transition: none;
+  }
 }
 
 @media (max-width: 640px) {

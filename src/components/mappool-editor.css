@@ -2855,25 +2855,57 @@ html[data-theme="dark"]
 }
 
 .mappool-format-help {
-  border: 1px dashed var(--site-control-border);
-  border-radius: 0.55rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.62rem;
   background: var(--site-surface);
   font-size: var(--text-label);
+  overflow: hidden;
 }
 
 .mappool-format-help > summary {
-  min-block-size: calc(var(--button-height) - 2px);
-  align-content: center;
-  padding: 0.4rem 0.75rem;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-block-size: 2.15rem;
+  padding: 0.42rem 0.78rem;
   cursor: pointer;
-  font-weight: 650;
+  font-weight: 700;
+  color: var(--site-foreground);
+  user-select: none;
+}
+
+.mappool-format-help > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mappool-format-help > summary::after {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  flex: none;
+  border-right: 1.65px solid currentColor;
+  border-bottom: 1.65px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+  opacity: 0.65;
+}
+
+.mappool-format-help[open] > summary {
+  border-block-end: 1px solid var(--site-border);
+  background: color-mix(in srgb, var(--site-tint) 42%, var(--site-surface));
+}
+
+.mappool-format-help[open] > summary::after {
+  transform: rotate(-135deg);
 }
 
 .mappool-format-help > p {
   max-width: none;
   margin: 0;
-  padding: 0.6rem 0.75rem;
-  border-block-start: 1px solid var(--site-border);
+  padding: 0.62rem 0.78rem;
+  line-height: 1.5;
 }
 
 .mappool-batch-textarea {
@@ -2901,16 +2933,52 @@ html[data-theme="dark"]
 }
 
 .mappool-selection-count {
-  padding: 0.16rem 0.6rem;
+  padding: 0.14rem 0.56rem;
   border-radius: 999px;
   border: 1px solid var(--site-control-border);
   background: var(--site-tint);
-  color: var(--site-accent);
-  font-weight: 700;
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.74rem;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
 
-.mappool-batch tr[data-selected="true"] {
+.mappool-batch .table-scroll {
+  border-radius: 0.68rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  overflow-x: auto;
+}
+
+.mappool-batch .table-scroll table {
+  margin: 0;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-small);
+}
+
+.mappool-batch .table-scroll thead th {
+  padding: 0.48rem 0.68rem;
+  background: color-mix(in srgb, var(--site-tint) 45%, var(--site-surface));
+  border-bottom: 1px solid var(--site-border);
+  font-size: 0.74rem;
+  font-weight: 750;
+  color: var(--site-secondary-text);
+  text-align: start;
+}
+
+.mappool-batch .table-scroll tbody :is(th, td) {
+  padding: 0.46rem 0.68rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--site-border) 62%, transparent);
+  vertical-align: middle;
+}
+
+.mappool-batch .table-scroll tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.mappool-batch tr[data-selected="true"] :is(th, td) {
   background: color-mix(in srgb, var(--site-tint) 65%, var(--site-surface));
 }
 
@@ -2921,7 +2989,7 @@ html[data-theme="dark"]
   justify-content: space-between;
   gap: 0.75rem 1rem;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--site-control-border);
+  border: 1px solid var(--site-border);
   border-radius: 0.75rem;
   background: var(--site-raised);
 }
@@ -2943,16 +3011,106 @@ html[data-theme="dark"]
 }
 
 .mappool-preview-details {
-  padding: 0.65rem 0.85rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.65rem;
-  background: var(--site-raised);
+  border-radius: 0.68rem;
+  background: var(--site-surface);
+  overflow: hidden;
 }
 
 .mappool-preview-details > summary {
+  list-style: none;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.54rem 0.85rem;
   font-weight: 700;
   font-size: var(--text-support);
+  color: var(--site-foreground);
+  user-select: none;
+}
+
+.mappool-preview-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mappool-preview-details > summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  margin-inline-start: auto;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+  opacity: 0.65;
+}
+
+.mappool-preview-details[open] > summary {
+  border-bottom: 1px solid var(--site-border);
+  background: color-mix(in srgb, var(--site-tint) 42%, var(--site-surface));
+}
+
+.mappool-preview-details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.mappool-preview-details .mappool-move-preview {
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  display: grid;
+  gap: 0.36rem;
+}
+
+.mappool-preview-details .mappool-move-preview > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem 0.55rem;
+  padding: 0.42rem 0.66rem;
+  border-radius: 0.52rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: var(--text-small);
+}
+
+.mappool-preview-details .mappool-move-preview > li[data-selected="true"] {
+  border-color: color-mix(in srgb, var(--site-accent) 44%, var(--site-border));
+  background: color-mix(in srgb, var(--site-tint) 58%, var(--site-surface));
+}
+
+.mappool-move-title {
+  font-weight: 600;
+  color: var(--site-foreground);
+  overflow-wrap: anywhere;
+}
+
+.mappool-move-bid {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mappool-move-selected {
+  margin-inline-start: auto;
+  padding: 0.08rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--site-accent) 36%, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-accent-strong, var(--site-accent));
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+html[data-appearance="retro-arcade"] .mappool-format-help,
+html[data-appearance="retro-arcade"] .mappool-batch .table-scroll,
+html[data-appearance="retro-arcade"] .mappool-batch-dock,
+html[data-appearance="retro-arcade"] .mappool-preview-details,
+html[data-appearance="retro-arcade"] .mappool-preview-details .mappool-move-preview > li {
+  border-radius: 2px;
 }
 
 .mappool-settings {

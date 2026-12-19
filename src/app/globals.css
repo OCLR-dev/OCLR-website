@@ -905,22 +905,36 @@ button:hover {
   margin-top: 3rem;
 }
 .detail-list {
-  margin: 2rem 0;
+  margin: 0.75rem 0;
+  border-radius: 0.68rem;
+  border: 1px solid var(--site-border, var(--color-border));
+  background: var(--site-raised, var(--color-raised));
+  overflow: hidden;
 }
 .detail-list > div {
   display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 1rem;
-  padding: 0.8rem 0;
-  border-bottom: 1px solid #2b2e43;
+  grid-template-columns: minmax(6.5rem, 9rem) minmax(0, 1fr);
+  gap: 0.55rem 0.85rem;
+  padding: 0.54rem 0.78rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--site-border, var(--color-border)) 70%, transparent);
   font-size: var(--text-support);
 }
+.detail-list > div:last-child {
+  border-bottom: 0;
+}
 .detail-list dt {
-  color: #a7acc4;
+  color: var(--site-muted, var(--color-muted));
+  font-weight: 650;
 }
 .detail-list dd {
   margin: 0;
+  color: var(--site-foreground, var(--color-foreground));
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+html[data-appearance="retro-arcade"] .detail-list {
+  border-radius: 2px;
 }
 .preserve-lines {
   white-space: pre-line;
@@ -1120,6 +1134,9 @@ textarea {
 }
 .registration-answers .detail-list {
   margin: 0 0.875rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .registration-answers .detail-list > div {
   grid-template-columns: minmax(6rem, 25%) minmax(0, 1fr);
@@ -4138,6 +4155,9 @@ html[data-appearance]
 .edition-enrollment .detail-list {
   display: block;
   margin: 1rem 0 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .edition-enrollment .detail-list > div {
   display: grid;
