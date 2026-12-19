@@ -312,10 +312,19 @@ async function Issue271Page({
                           </p>
                         )}
                         {r.statusReason && r.status !== "withdrawn" && (
-                          <p className="notice small">
-                            {tr("Staff explanation: ")}
-                            {r.statusReason}
-                          </p>
+                          <div
+                            className={styles.staffReasonBox}
+                            data-tone={
+                              r.status === "rejected" ? "danger" : undefined
+                            }
+                          >
+                            <span className={styles.staffReasonLabel}>
+                              {tr("Staff explanation: ")}
+                            </span>
+                            <p className={styles.staffReasonBody}>
+                              {r.statusReason}
+                            </p>
+                          </div>
                         )}
                         {answers.length > 0 && (
                           <details

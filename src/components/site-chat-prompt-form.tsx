@@ -190,34 +190,36 @@ function ChatIndexSync({ initial }: { initial: ChatIndexStatus }) {
           <summary>
             {tr("Beatmap backgrounds")} · {tr("Details")}
           </summary>
-          <ul>
-            {run.artwork.issues.map((item) => (
-              <li key={item.image}>
-                <span>
-                  {item.edition} · <code>{item.image}</code>
-                </span>
-                <span
-                  data-error={!item.skipped || undefined}
-                  className={styles.indexMetricChip}
-                >
-                  {item.skipped ? tr("Unavailable") : tr("Errors")}
-                </span>
-                <code>
-                  {[item.stage, item.reason, item.upstreamStatus]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </code>
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            className={`secondary ${styles.syncBtn}`}
-            disabled={busy}
-            onClick={() => sync(true)}
-          >
-            {tr("Retry")} · {tr("Beatmap backgrounds")}
-          </button>
+          <div className={styles.artworkDetailsBody}>
+            <ul>
+              {run.artwork.issues.map((item) => (
+                <li key={item.image}>
+                  <span>
+                    {item.edition} · <code>{item.image}</code>
+                  </span>
+                  <span
+                    data-error={!item.skipped || undefined}
+                    className={styles.indexMetricChip}
+                  >
+                    {item.skipped ? tr("Unavailable") : tr("Errors")}
+                  </span>
+                  <code>
+                    {[item.stage, item.reason, item.upstreamStatus]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </code>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className={`secondary ${styles.syncBtn}`}
+              disabled={busy}
+              onClick={() => sync(true)}
+            >
+              {tr("Retry")} · {tr("Beatmap backgrounds")}
+            </button>
+          </div>
         </details>
       )}
     </div>
