@@ -310,12 +310,13 @@ html[data-appearance="esports-broadcast"]
   border: 1px solid var(--site-border);
 }
 .themed-site.private-site .empty-state {
-  background: var(--site-raised);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--site-raised) 60%, var(--site-surface)),
+    var(--site-surface)
+  );
   border-color: var(--site-border);
-  padding: 1.25rem;
-}
-.themed-site.private-site .empty-mark {
-  display: none;
+  padding: 1.35rem;
 }
 
 .themed-site.private-site
@@ -826,12 +827,74 @@ html[data-appearance="retro-arcade"] .registration-export-options a {
   font-size: var(--text-label);
 }
 .themed-site .group-team-card :is(.group-team-grip, .group-team-return) {
-  width: 2.75rem;
-  min-width: 2.75rem;
-  padding: 0.25rem;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border-radius: 0.45rem;
   flex-shrink: 0;
   box-shadow: none;
+  transform: none;
   border-color: transparent;
+  background: transparent;
+  color: var(--site-muted);
+}
+.themed-site
+  .group-team-card
+  :is(.group-team-grip, .group-team-return):hover:not(:disabled) {
+  background: var(--site-tint);
+  border-color: var(--site-border);
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: none;
+}
+@media (pointer: coarse) {
+  .themed-site .group-team-card :is(.group-team-grip, .group-team-return) {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+html[data-appearance="swiss-minimal"] .group-unassigned,
+html[data-appearance="swiss-minimal"] .group-assignment-card,
+html[data-appearance="swiss-minimal"] .group-team-card,
+html[data-appearance="swiss-minimal"] .group-drop-hint,
+html[data-appearance="swiss-minimal"]
+  .themed-site
+  .group-team-card
+  :is(.group-team-select, .group-team-grip, .group-team-return) {
+  border-radius: 0;
+}
+html[data-appearance="manga-halftone"] .group-unassigned,
+html[data-appearance="manga-halftone"] .group-assignment-card,
+html[data-appearance="manga-halftone"] .group-team-card,
+html[data-appearance="manga-halftone"] .group-drop-hint,
+html[data-appearance="manga-halftone"]
+  .themed-site
+  .group-team-card
+  :is(.group-team-select, .group-team-grip, .group-team-return),
+html[data-appearance="retro-arcade"] .group-unassigned,
+html[data-appearance="retro-arcade"] .group-assignment-card,
+html[data-appearance="retro-arcade"] .group-team-card,
+html[data-appearance="retro-arcade"] .group-drop-hint,
+html[data-appearance="retro-arcade"]
+  .themed-site
+  .group-team-card
+  :is(.group-team-select, .group-team-grip, .group-team-return) {
+  border-radius: 2px;
+}
+html[data-appearance="esports-broadcast"] .group-unassigned,
+html[data-appearance="esports-broadcast"] .group-assignment-card,
+html[data-appearance="esports-broadcast"] .group-team-card,
+html[data-appearance="esports-broadcast"] .group-drop-hint,
+html[data-appearance="esports-broadcast"]
+  .themed-site
+  .group-team-card
+  :is(.group-team-select, .group-team-grip, .group-team-return) {
+  border-radius: 4px;
 }
 .group-team-grip {
   cursor: grab;

@@ -102,14 +102,28 @@
   font-variant-numeric: tabular-nums;
 }
 
+.comparisonItem::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  flex: none;
+  opacity: 0.85;
+}
+
 .comparisonItem[data-passed="true"] {
-  border-color: rgba(16, 138, 98, 0.36);
-  background: rgba(16, 148, 108, 0.1);
+  border-color: color-mix(in srgb, var(--site-success) 42%, var(--site-border));
+  background: color-mix(in srgb, var(--site-success) 12%, var(--site-surface));
+  color: var(--site-success);
+  font-weight: 700;
 }
 
 .comparisonItem[data-passed="false"] {
-  border-color: rgba(200, 30, 69, 0.36);
-  background: rgba(200, 30, 69, 0.09);
+  border-color: color-mix(in srgb, var(--site-danger) 42%, var(--site-border));
+  background: color-mix(in srgb, var(--site-danger) 11%, var(--site-surface));
+  color: var(--site-danger);
+  font-weight: 700;
 }
 
 .eligibilityMeta {
@@ -277,9 +291,91 @@
   transform: none;
 }
 
+.questionBlock :global(.field) select,
+:global(.themed-site) .questionBlock :global(.field) select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 2.2rem;
+  padding-inline: 0.72rem 2.15rem;
+  border-radius: 0.56rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
+}
+
+@media (forced-colors: active) {
+  .questionBlock :global(.field) select,
+  :global(.themed-site) .questionBlock :global(.field) select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
+}
+
+:global([data-appearance="swiss-minimal"]) .formCard,
+:global([data-appearance="swiss-minimal"]) .identityBar,
+:global([data-appearance="swiss-minimal"]) .eligibilityCard,
+:global([data-appearance="swiss-minimal"]) .metricTile,
+:global([data-appearance="swiss-minimal"]) .choiceCard,
+:global([data-appearance="swiss-minimal"]) .ackItem,
+:global([data-appearance="swiss-minimal"]) .submitBtn,
+:global([data-appearance="swiss-minimal"] .themed-site) button.submitBtn,
+:global([data-appearance="swiss-minimal"]) .questionBlock :global(.field) select,
+:global([data-appearance="swiss-minimal"] .themed-site)
+  .questionBlock
+  :global(.field)
+  select,
+:global([data-appearance="swiss-minimal"]) .statusCard {
+  border-radius: 0;
+}
+
+:global([data-appearance="manga-halftone"]) .formCard,
+:global([data-appearance="manga-halftone"]) .identityBar,
+:global([data-appearance="manga-halftone"]) .eligibilityCard,
+:global([data-appearance="manga-halftone"]) .metricTile,
+:global([data-appearance="manga-halftone"]) .choiceCard,
+:global([data-appearance="manga-halftone"]) .ackItem,
+:global([data-appearance="manga-halftone"]) .submitBtn,
+:global([data-appearance="manga-halftone"] .themed-site) button.submitBtn,
+:global([data-appearance="manga-halftone"]) .questionBlock :global(.field) select,
+:global([data-appearance="manga-halftone"] .themed-site)
+  .questionBlock
+  :global(.field)
+  select,
+:global([data-appearance="manga-halftone"]) .statusCard,
 :global([data-appearance="retro-arcade"]) .formCard,
+:global([data-appearance="retro-arcade"]) .identityBar,
 :global([data-appearance="retro-arcade"]) .eligibilityCard,
 :global([data-appearance="retro-arcade"]) .metricTile,
+:global([data-appearance="retro-arcade"]) .choiceCard,
+:global([data-appearance="retro-arcade"]) .ackItem,
+:global([data-appearance="retro-arcade"]) .submitBtn,
+:global([data-appearance="retro-arcade"] .themed-site) button.submitBtn,
+:global([data-appearance="retro-arcade"]) .questionBlock :global(.field) select,
+:global([data-appearance="retro-arcade"] .themed-site)
+  .questionBlock
+  :global(.field)
+  select,
 :global([data-appearance="retro-arcade"]) .statusCard {
   border-radius: 2px;
+}
+
+:global([data-appearance="esports-broadcast"]) .formCard,
+:global([data-appearance="esports-broadcast"]) .identityBar,
+:global([data-appearance="esports-broadcast"]) .eligibilityCard,
+:global([data-appearance="esports-broadcast"]) .metricTile,
+:global([data-appearance="esports-broadcast"]) .choiceCard,
+:global([data-appearance="esports-broadcast"]) .ackItem,
+:global([data-appearance="esports-broadcast"]) .submitBtn,
+:global([data-appearance="esports-broadcast"] .themed-site) button.submitBtn,
+:global([data-appearance="esports-broadcast"]) .questionBlock :global(.field) select,
+:global([data-appearance="esports-broadcast"] .themed-site)
+  .questionBlock
+  :global(.field)
+  select,
+:global([data-appearance="esports-broadcast"]) .statusCard {
+  border-radius: 4px;
 }
