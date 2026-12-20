@@ -59,10 +59,10 @@
   margin: 0;
   padding: 0.45rem;
   border: 1px solid var(--site-border, var(--color-border));
-  border-radius: 0.7rem;
+  border-radius: 0.75rem;
   background: var(--site-surface, var(--color-surface));
   color: var(--site-foreground, var(--color-foreground));
-  box-shadow: 0 0.6rem 1.5rem rgb(0 0 0 / 32%);
+  box-shadow: 0 12px 28px var(--site-shadow, rgb(0 0 0 / 32%));
 }
 
 .panel:not(:popover-open) {
@@ -124,9 +124,43 @@
   white-space: nowrap;
 }
 
-:global([data-appearance="retro-arcade"]) .panel,
-:global([data-appearance="retro-arcade"]) .card,
-:global([data-appearance="retro-arcade"]) .avatarFrame,
-:global([data-appearance="retro-arcade"]) .avatarFrame :global(.avatar) {
+:global(html[data-appearance="swiss-minimal"]) .panel,
+:global(html[data-appearance="swiss-minimal"]) .card,
+:global(html[data-appearance="swiss-minimal"]) .avatarFrame,
+:global(html[data-appearance="swiss-minimal"]) .avatarFrame :global(.avatar) {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .panel {
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .panel,
+:global(html[data-appearance="manga-halftone"]) .card,
+:global(html[data-appearance="manga-halftone"]) .avatarFrame,
+:global(html[data-appearance="manga-halftone"]) .avatarFrame :global(.avatar),
+:global(html[data-appearance="retro-arcade"]) .panel,
+:global(html[data-appearance="retro-arcade"]) .card,
+:global(html[data-appearance="retro-arcade"]) .avatarFrame,
+:global(html[data-appearance="retro-arcade"]) .avatarFrame :global(.avatar) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="manga-halftone"]) .panel {
+  border: 2px solid var(--site-border);
+  box-shadow: 4px 4px 0 var(--manga-offset, #ff4f9a);
+}
+
+:global(html[data-appearance="retro-arcade"]) .panel {
+  border: 2px solid var(--site-control-border);
+  box-shadow: 4px 4px 0 var(--arcade-magenta, #ff2e97);
+}
+
+:global(html[data-appearance="esports-broadcast"]) .panel,
+:global(html[data-appearance="esports-broadcast"]) .card,
+:global(html[data-appearance="esports-broadcast"]) .avatarFrame,
+:global(html[data-appearance="esports-broadcast"])
+  .avatarFrame
+  :global(.avatar) {
+  border-radius: 4px;
 }

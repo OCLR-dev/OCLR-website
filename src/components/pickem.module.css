@@ -60,16 +60,22 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.625rem 0.625rem 0 0;
+  min-height: 2.35rem;
+  padding: 0.36rem 0.85rem;
+  border-radius: 0.52rem 0.52rem 0 0;
   color: var(--site-muted);
   font-size: var(--text-small);
-  font-weight: 600;
+  font-weight: 650;
   text-decoration: none;
   transition:
     color 150ms ease,
     background-color 150ms ease;
+}
+
+@media (pointer: coarse) {
+  .tabs a {
+    min-height: 44px;
+  }
 }
 
 .tabs a::after {
@@ -3244,35 +3250,147 @@
   transform: rotate(-135deg);
 }
 
-:global([data-appearance="retro-arcade"]) .tabs,
-:global([data-appearance="retro-arcade"]) .filters,
-:global([data-appearance="retro-arcade"]) .pagination,
-:global([data-appearance="retro-arcade"]) .login,
-:global([data-appearance="retro-arcade"]) .adminRow,
-:global([data-appearance="retro-arcade"]) .card,
-:global([data-appearance="retro-arcade"]) .choice,
-:global([data-appearance="retro-arcade"]) .scoreBox,
-:global([data-appearance="retro-arcade"]) .namedDetails,
-:global([data-appearance="retro-arcade"]) .namedTrigger,
-:global([data-appearance="retro-arcade"]) .inspectorCard,
-:global([data-appearance="retro-arcade"]) .inspectorActionBtn,
-:global([data-appearance="retro-arcade"]) .matchContextBox,
-:global([data-appearance="retro-arcade"]) .inspectorFilters,
-:global([data-appearance="retro-arcade"]) .tableWrap,
-:global([data-appearance="retro-arcade"]) .inspectorLoadMore,
-:global([data-appearance="retro-arcade"]) .bottomSheet,
-:global([data-appearance="retro-arcade"]) .saveButton,
-:global([data-appearance="retro-arcade"]) .problem,
-:global([data-appearance="retro-arcade"]) .ruleHint,
-:global([data-appearance="retro-arcade"]) .standingStrip,
-:global([data-appearance="retro-arcade"]) .standingRankBox,
-:global([data-appearance="retro-arcade"]) .findRank,
-:global([data-appearance="retro-arcade"]) .metricTile,
-:global([data-appearance="retro-arcade"]) .rulesList,
-:global([data-appearance="retro-arcade"]) .adminBulkButton,
-:global([data-appearance="retro-arcade"]) .adminFilter,
-:global([data-appearance="retro-arcade"]) .adminDeadlineBox,
-:global([data-appearance="retro-arcade"]) .adminCompactButton,
-:global([data-appearance="retro-arcade"]) .adminDetailsLink {
+:global(html[data-appearance="swiss-minimal"]) .tabs,
+:global(html[data-appearance="swiss-minimal"]) .tabs a,
+:global(html[data-appearance="swiss-minimal"]) .rounds,
+:global(html[data-appearance="swiss-minimal"]) .rounds a,
+:global(html[data-appearance="swiss-minimal"]) .filters,
+:global(html[data-appearance="swiss-minimal"]) .filters a,
+:global(html[data-appearance="swiss-minimal"]) .pagination,
+:global(html[data-appearance="swiss-minimal"]) .login,
+:global(html[data-appearance="swiss-minimal"]) .adminRow,
+:global(html[data-appearance="swiss-minimal"]) .card,
+:global(html[data-appearance="swiss-minimal"]) .choice,
+:global(html[data-appearance="swiss-minimal"]) .scoreBox,
+:global(html[data-appearance="swiss-minimal"]) .namedDetails,
+:global(html[data-appearance="swiss-minimal"]) .namedTrigger,
+:global(html[data-appearance="swiss-minimal"]) .inspectorCard,
+:global(html[data-appearance="swiss-minimal"]) .inspectorActionBtn,
+:global(html[data-appearance="swiss-minimal"]) .matchContextBox,
+:global(html[data-appearance="swiss-minimal"]) .inspectorFilters,
+:global(html[data-appearance="swiss-minimal"]) .tableWrap,
+:global(html[data-appearance="swiss-minimal"]) .inspectorLoadMore,
+:global(html[data-appearance="swiss-minimal"]) .bottomSheet,
+:global(html[data-appearance="swiss-minimal"]) .saveButton,
+:global(html[data-appearance="swiss-minimal"]) .problem,
+:global(html[data-appearance="swiss-minimal"]) .ruleHint,
+:global(html[data-appearance="swiss-minimal"]) .standingStrip,
+:global(html[data-appearance="swiss-minimal"]) .standingRankBox,
+:global(html[data-appearance="swiss-minimal"]) .findRank,
+:global(html[data-appearance="swiss-minimal"]) .metricTile,
+:global(html[data-appearance="swiss-minimal"]) .rulesList,
+:global(html[data-appearance="swiss-minimal"]) .adminBulkButton,
+:global(html[data-appearance="swiss-minimal"]) .adminFilter,
+:global(html[data-appearance="swiss-minimal"]) .adminDeadlineBox,
+:global(html[data-appearance="swiss-minimal"]) .adminCompactButton,
+:global(html[data-appearance="swiss-minimal"]) .adminDetailsLink {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .tabs,
+:global(html[data-appearance="manga-halftone"]) .tabs a,
+:global(html[data-appearance="manga-halftone"]) .rounds,
+:global(html[data-appearance="manga-halftone"]) .rounds a,
+:global(html[data-appearance="manga-halftone"]) .filters,
+:global(html[data-appearance="manga-halftone"]) .filters a,
+:global(html[data-appearance="manga-halftone"]) .pagination,
+:global(html[data-appearance="manga-halftone"]) .login,
+:global(html[data-appearance="manga-halftone"]) .adminRow,
+:global(html[data-appearance="manga-halftone"]) .card,
+:global(html[data-appearance="manga-halftone"]) .choice,
+:global(html[data-appearance="manga-halftone"]) .scoreBox,
+:global(html[data-appearance="manga-halftone"]) .namedDetails,
+:global(html[data-appearance="manga-halftone"]) .namedTrigger,
+:global(html[data-appearance="manga-halftone"]) .inspectorCard,
+:global(html[data-appearance="manga-halftone"]) .inspectorActionBtn,
+:global(html[data-appearance="manga-halftone"]) .matchContextBox,
+:global(html[data-appearance="manga-halftone"]) .inspectorFilters,
+:global(html[data-appearance="manga-halftone"]) .tableWrap,
+:global(html[data-appearance="manga-halftone"]) .inspectorLoadMore,
+:global(html[data-appearance="manga-halftone"]) .bottomSheet,
+:global(html[data-appearance="manga-halftone"]) .saveButton,
+:global(html[data-appearance="manga-halftone"]) .problem,
+:global(html[data-appearance="manga-halftone"]) .ruleHint,
+:global(html[data-appearance="manga-halftone"]) .standingStrip,
+:global(html[data-appearance="manga-halftone"]) .standingRankBox,
+:global(html[data-appearance="manga-halftone"]) .findRank,
+:global(html[data-appearance="manga-halftone"]) .metricTile,
+:global(html[data-appearance="manga-halftone"]) .rulesList,
+:global(html[data-appearance="manga-halftone"]) .adminBulkButton,
+:global(html[data-appearance="manga-halftone"]) .adminFilter,
+:global(html[data-appearance="manga-halftone"]) .adminDeadlineBox,
+:global(html[data-appearance="manga-halftone"]) .adminCompactButton,
+:global(html[data-appearance="manga-halftone"]) .adminDetailsLink,
+:global(html[data-appearance="retro-arcade"]) .tabs,
+:global(html[data-appearance="retro-arcade"]) .tabs a,
+:global(html[data-appearance="retro-arcade"]) .rounds,
+:global(html[data-appearance="retro-arcade"]) .rounds a,
+:global(html[data-appearance="retro-arcade"]) .filters,
+:global(html[data-appearance="retro-arcade"]) .filters a,
+:global(html[data-appearance="retro-arcade"]) .pagination,
+:global(html[data-appearance="retro-arcade"]) .login,
+:global(html[data-appearance="retro-arcade"]) .adminRow,
+:global(html[data-appearance="retro-arcade"]) .card,
+:global(html[data-appearance="retro-arcade"]) .choice,
+:global(html[data-appearance="retro-arcade"]) .scoreBox,
+:global(html[data-appearance="retro-arcade"]) .namedDetails,
+:global(html[data-appearance="retro-arcade"]) .namedTrigger,
+:global(html[data-appearance="retro-arcade"]) .inspectorCard,
+:global(html[data-appearance="retro-arcade"]) .inspectorActionBtn,
+:global(html[data-appearance="retro-arcade"]) .matchContextBox,
+:global(html[data-appearance="retro-arcade"]) .inspectorFilters,
+:global(html[data-appearance="retro-arcade"]) .tableWrap,
+:global(html[data-appearance="retro-arcade"]) .inspectorLoadMore,
+:global(html[data-appearance="retro-arcade"]) .bottomSheet,
+:global(html[data-appearance="retro-arcade"]) .saveButton,
+:global(html[data-appearance="retro-arcade"]) .problem,
+:global(html[data-appearance="retro-arcade"]) .ruleHint,
+:global(html[data-appearance="retro-arcade"]) .standingStrip,
+:global(html[data-appearance="retro-arcade"]) .standingRankBox,
+:global(html[data-appearance="retro-arcade"]) .findRank,
+:global(html[data-appearance="retro-arcade"]) .metricTile,
+:global(html[data-appearance="retro-arcade"]) .rulesList,
+:global(html[data-appearance="retro-arcade"]) .adminBulkButton,
+:global(html[data-appearance="retro-arcade"]) .adminFilter,
+:global(html[data-appearance="retro-arcade"]) .adminDeadlineBox,
+:global(html[data-appearance="retro-arcade"]) .adminCompactButton,
+:global(html[data-appearance="retro-arcade"]) .adminDetailsLink {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .tabs,
+:global(html[data-appearance="esports-broadcast"]) .tabs a,
+:global(html[data-appearance="esports-broadcast"]) .rounds,
+:global(html[data-appearance="esports-broadcast"]) .rounds a,
+:global(html[data-appearance="esports-broadcast"]) .filters,
+:global(html[data-appearance="esports-broadcast"]) .filters a,
+:global(html[data-appearance="esports-broadcast"]) .pagination,
+:global(html[data-appearance="esports-broadcast"]) .login,
+:global(html[data-appearance="esports-broadcast"]) .adminRow,
+:global(html[data-appearance="esports-broadcast"]) .card,
+:global(html[data-appearance="esports-broadcast"]) .choice,
+:global(html[data-appearance="esports-broadcast"]) .scoreBox,
+:global(html[data-appearance="esports-broadcast"]) .namedDetails,
+:global(html[data-appearance="esports-broadcast"]) .namedTrigger,
+:global(html[data-appearance="esports-broadcast"]) .inspectorCard,
+:global(html[data-appearance="esports-broadcast"]) .inspectorActionBtn,
+:global(html[data-appearance="esports-broadcast"]) .matchContextBox,
+:global(html[data-appearance="esports-broadcast"]) .inspectorFilters,
+:global(html[data-appearance="esports-broadcast"]) .tableWrap,
+:global(html[data-appearance="esports-broadcast"]) .inspectorLoadMore,
+:global(html[data-appearance="esports-broadcast"]) .bottomSheet,
+:global(html[data-appearance="esports-broadcast"]) .saveButton,
+:global(html[data-appearance="esports-broadcast"]) .problem,
+:global(html[data-appearance="esports-broadcast"]) .ruleHint,
+:global(html[data-appearance="esports-broadcast"]) .standingStrip,
+:global(html[data-appearance="esports-broadcast"]) .standingRankBox,
+:global(html[data-appearance="esports-broadcast"]) .findRank,
+:global(html[data-appearance="esports-broadcast"]) .metricTile,
+:global(html[data-appearance="esports-broadcast"]) .rulesList,
+:global(html[data-appearance="esports-broadcast"]) .adminBulkButton,
+:global(html[data-appearance="esports-broadcast"]) .adminFilter,
+:global(html[data-appearance="esports-broadcast"]) .adminDeadlineBox,
+:global(html[data-appearance="esports-broadcast"]) .adminCompactButton,
+:global(html[data-appearance="esports-broadcast"]) .adminDetailsLink {
+  border-radius: 4px;
 }

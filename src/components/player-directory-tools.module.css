@@ -424,12 +424,95 @@
   }
 }
 
-:global([data-appearance="retro-arcade"]) .panel,
-:global([data-appearance="retro-arcade"]) .tools,
-:global([data-appearance="retro-arcade"]) .controls :is(input, select),
-:global([data-appearance="retro-arcade"]) .searchSubmit,
-:global([data-appearance="retro-arcade"]) .advanced,
-:global([data-appearance="retro-arcade"]) .rangeFields input,
-:global([data-appearance="retro-arcade"]) .clearBtn {
+:global(html[data-appearance="swiss-minimal"]) .panel,
+:global(html[data-appearance="swiss-minimal"]) .tools,
+:global(html[data-appearance="swiss-minimal"]) .ranges,
+:global(html[data-appearance="swiss-minimal"])
+  .tools.tools.tools
+  .controls
+  :is(input[type="search"], select),
+:global(html[data-appearance="swiss-minimal"])
+  .tools.tools.tools
+  button.searchSubmit,
+:global(html[data-appearance="swiss-minimal"])
+  .tools.tools.tools
+  button.advanced,
+:global(html[data-appearance="swiss-minimal"])
+  .tools.tools.tools
+  .rangeFields
+  input,
+:global(html[data-appearance="swiss-minimal"])
+  .tools.tools.tools
+  button.clearBtn {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .panel {
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .panel,
+:global(html[data-appearance="manga-halftone"]) .tools,
+:global(html[data-appearance="manga-halftone"]) .ranges,
+:global(html[data-appearance="manga-halftone"])
+  .tools.tools.tools
+  .controls
+  :is(input[type="search"], select),
+:global(html[data-appearance="manga-halftone"])
+  .tools.tools.tools
+  button.searchSubmit,
+:global(html[data-appearance="manga-halftone"])
+  .tools.tools.tools
+  button.advanced,
+:global(html[data-appearance="manga-halftone"])
+  .tools.tools.tools
+  .rangeFields
+  input,
+:global(html[data-appearance="manga-halftone"])
+  .tools.tools.tools
+  button.clearBtn,
+:global(html[data-appearance="retro-arcade"]) .panel,
+:global(html[data-appearance="retro-arcade"]) .tools,
+:global(html[data-appearance="retro-arcade"]) .ranges,
+:global(html[data-appearance="retro-arcade"])
+  .tools.tools.tools
+  .controls
+  :is(input[type="search"], select),
+:global(html[data-appearance="retro-arcade"])
+  .tools.tools.tools
+  button.searchSubmit,
+:global(html[data-appearance="retro-arcade"])
+  .tools.tools.tools
+  button.advanced,
+:global(html[data-appearance="retro-arcade"])
+  .tools.tools.tools
+  .rangeFields
+  input,
+:global(html[data-appearance="retro-arcade"])
+  .tools.tools.tools
+  button.clearBtn {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .panel,
+:global(html[data-appearance="esports-broadcast"]) .tools,
+:global(html[data-appearance="esports-broadcast"]) .ranges,
+:global(html[data-appearance="esports-broadcast"])
+  .tools.tools.tools
+  .controls
+  :is(input[type="search"], select),
+:global(html[data-appearance="esports-broadcast"])
+  .tools.tools.tools
+  button.searchSubmit,
+:global(html[data-appearance="esports-broadcast"])
+  .tools.tools.tools
+  button.advanced,
+:global(html[data-appearance="esports-broadcast"])
+  .tools.tools.tools
+  .rangeFields
+  input,
+:global(html[data-appearance="esports-broadcast"])
+  .tools.tools.tools
+  button.clearBtn {
+  border-radius: 4px;
 }

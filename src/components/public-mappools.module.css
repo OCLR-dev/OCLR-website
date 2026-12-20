@@ -16,8 +16,8 @@
 
 .collection :global(.workspace-tabs[data-appearance="line"] button),
 .browse :global(.workspace-tabs[data-appearance="line"] button) {
-  min-height: 44px;
-  padding: 0.65rem 0.8rem;
+  min-height: 2.35rem;
+  padding: 0.4rem 0.78rem;
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
@@ -28,6 +28,13 @@
   transition:
     color 120ms,
     background 120ms;
+}
+
+@media (pointer: coarse) {
+  .collection :global(.workspace-tabs[data-appearance="line"] button),
+  .browse :global(.workspace-tabs[data-appearance="line"] button) {
+    min-height: 44px;
+  }
 }
 
 .collection
@@ -313,11 +320,35 @@
   }
 }
 
-:global([data-appearance="retro-arcade"]) .stage,
-:global([data-appearance="retro-arcade"]) .stageSwitch,
-:global([data-appearance="retro-arcade"]) .poolMeta,
-:global([data-appearance="retro-arcade"]) .poolLink,
-:global([data-appearance="retro-arcade"]) .summary,
-:global([data-appearance="retro-arcade"]) .viewControl {
+:global(html[data-appearance="swiss-minimal"]) .stage,
+:global(html[data-appearance="swiss-minimal"]) .stageSwitch,
+:global(html[data-appearance="swiss-minimal"]) .poolMeta,
+:global(html[data-appearance="swiss-minimal"]) .poolLink,
+:global(html[data-appearance="swiss-minimal"]) .summary,
+:global(html[data-appearance="swiss-minimal"]) .viewControl {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .stage,
+:global(html[data-appearance="manga-halftone"]) .stageSwitch,
+:global(html[data-appearance="manga-halftone"]) .poolMeta,
+:global(html[data-appearance="manga-halftone"]) .poolLink,
+:global(html[data-appearance="manga-halftone"]) .summary,
+:global(html[data-appearance="manga-halftone"]) .viewControl,
+:global(html[data-appearance="retro-arcade"]) .stage,
+:global(html[data-appearance="retro-arcade"]) .stageSwitch,
+:global(html[data-appearance="retro-arcade"]) .poolMeta,
+:global(html[data-appearance="retro-arcade"]) .poolLink,
+:global(html[data-appearance="retro-arcade"]) .summary,
+:global(html[data-appearance="retro-arcade"]) .viewControl {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .stage,
+:global(html[data-appearance="esports-broadcast"]) .stageSwitch,
+:global(html[data-appearance="esports-broadcast"]) .poolMeta,
+:global(html[data-appearance="esports-broadcast"]) .poolLink,
+:global(html[data-appearance="esports-broadcast"]) .summary,
+:global(html[data-appearance="esports-broadcast"]) .viewControl {
+  border-radius: 4px;
 }
