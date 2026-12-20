@@ -2959,6 +2959,36 @@ html[data-appearance="retro-arcade"]
   margin: 0;
 }
 
+.mappool-batch-toolbar button,
+.themed-site.private-site .mappool-batch-toolbar button,
+.mappool-batch-actions button,
+.themed-site.private-site .mappool-batch-actions button {
+  min-height: 2.1rem;
+  min-block-size: 2.1rem;
+  padding: 0.28rem 0.82rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
+  font-weight: 650;
+  line-height: 1.25;
+  box-shadow: none;
+  transform: none;
+}
+
+.themed-site.private-site .mappool-batch-toolbar button:hover:not(:disabled),
+.themed-site.private-site .mappool-batch-actions button:hover:not(:disabled) {
+  transform: none;
+}
+
+@media (pointer: coarse) {
+  .mappool-batch-toolbar button,
+  .themed-site.private-site .mappool-batch-toolbar button,
+  .mappool-batch-actions button,
+  .themed-site.private-site .mappool-batch-actions button {
+    min-height: 44px;
+    min-block-size: 44px;
+  }
+}
+
 .mappool-selection-count {
   padding: 0.14rem 0.56rem;
   border-radius: 999px;
@@ -3031,6 +3061,52 @@ html[data-appearance="retro-arcade"]
 .mappool-batch-target > .field {
   min-width: 8.5rem;
   margin: 0;
+}
+
+.mappool-batch-target > .field > select,
+.themed-site.private-site .mappool-batch-target > .field > select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 2.15rem;
+  min-block-size: 2.15rem;
+  padding: 0.28rem 2.1rem 0.28rem 0.7rem;
+  border-radius: 0.52rem;
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
+  font-size: var(--text-small);
+}
+
+.mappool-batch-target > .field > input[type="number"],
+.themed-site.private-site .mappool-batch-target > .field > input[type="number"] {
+  min-height: 2.15rem;
+  min-block-size: 2.15rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 0.52rem;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .mappool-batch-target > .field > select,
+  .themed-site.private-site .mappool-batch-target > .field > select,
+  .mappool-batch-target > .field > input[type="number"],
+  .themed-site.private-site .mappool-batch-target > .field > input[type="number"] {
+    min-height: 44px;
+    min-block-size: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .mappool-batch-target > .field > select,
+  .themed-site.private-site .mappool-batch-target > .field > select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.7rem;
+  }
 }
 
 .mappool-batch-actions {
@@ -3132,12 +3208,57 @@ html[data-appearance="retro-arcade"]
   font-weight: 700;
 }
 
+html[data-appearance="swiss-minimal"] .mappool-format-help,
+html[data-appearance="swiss-minimal"] .mappool-batch .table-scroll,
+html[data-appearance="swiss-minimal"] .mappool-batch-dock,
+html[data-appearance="swiss-minimal"] .mappool-preview-details,
+html[data-appearance="swiss-minimal"] .mappool-preview-details .mappool-move-preview > li,
+html[data-appearance="swiss-minimal"] .mappool-batch-toolbar button,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .mappool-batch-toolbar button,
+html[data-appearance="swiss-minimal"] .mappool-batch-actions button,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .mappool-batch-actions button,
+html[data-appearance="swiss-minimal"] .mappool-batch-target > .field > :is(select, input),
+html[data-appearance="swiss-minimal"] .themed-site.private-site .mappool-batch-target > .field > :is(select, input) {
+  border-radius: 0;
+}
+
+html[data-appearance="manga-halftone"] .mappool-format-help,
+html[data-appearance="manga-halftone"] .mappool-batch .table-scroll,
+html[data-appearance="manga-halftone"] .mappool-batch-dock,
+html[data-appearance="manga-halftone"] .mappool-preview-details,
+html[data-appearance="manga-halftone"] .mappool-preview-details .mappool-move-preview > li,
+html[data-appearance="manga-halftone"] .mappool-batch-toolbar button,
+html[data-appearance="manga-halftone"] .themed-site.private-site .mappool-batch-toolbar button,
+html[data-appearance="manga-halftone"] .mappool-batch-actions button,
+html[data-appearance="manga-halftone"] .themed-site.private-site .mappool-batch-actions button,
+html[data-appearance="manga-halftone"] .mappool-batch-target > .field > :is(select, input),
+html[data-appearance="manga-halftone"] .themed-site.private-site .mappool-batch-target > .field > :is(select, input),
 html[data-appearance="retro-arcade"] .mappool-format-help,
 html[data-appearance="retro-arcade"] .mappool-batch .table-scroll,
 html[data-appearance="retro-arcade"] .mappool-batch-dock,
 html[data-appearance="retro-arcade"] .mappool-preview-details,
-html[data-appearance="retro-arcade"] .mappool-preview-details .mappool-move-preview > li {
+html[data-appearance="retro-arcade"] .mappool-preview-details .mappool-move-preview > li,
+html[data-appearance="retro-arcade"] .mappool-batch-toolbar button,
+html[data-appearance="retro-arcade"] .themed-site.private-site .mappool-batch-toolbar button,
+html[data-appearance="retro-arcade"] .mappool-batch-actions button,
+html[data-appearance="retro-arcade"] .themed-site.private-site .mappool-batch-actions button,
+html[data-appearance="retro-arcade"] .mappool-batch-target > .field > :is(select, input),
+html[data-appearance="retro-arcade"] .themed-site.private-site .mappool-batch-target > .field > :is(select, input) {
   border-radius: 2px;
+}
+
+html[data-appearance="esports-broadcast"] .mappool-format-help,
+html[data-appearance="esports-broadcast"] .mappool-batch .table-scroll,
+html[data-appearance="esports-broadcast"] .mappool-batch-dock,
+html[data-appearance="esports-broadcast"] .mappool-preview-details,
+html[data-appearance="esports-broadcast"] .mappool-preview-details .mappool-move-preview > li,
+html[data-appearance="esports-broadcast"] .mappool-batch-toolbar button,
+html[data-appearance="esports-broadcast"] .themed-site.private-site .mappool-batch-toolbar button,
+html[data-appearance="esports-broadcast"] .mappool-batch-actions button,
+html[data-appearance="esports-broadcast"] .themed-site.private-site .mappool-batch-actions button,
+html[data-appearance="esports-broadcast"] .mappool-batch-target > .field > :is(select, input),
+html[data-appearance="esports-broadcast"] .themed-site.private-site .mappool-batch-target > .field > :is(select, input) {
+  border-radius: 4px;
 }
 
 .mappool-settings {
