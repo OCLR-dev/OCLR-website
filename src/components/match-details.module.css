@@ -1207,3 +1207,52 @@
     font-size: 0.7rem;
   }
 }
+
+:global(html[data-appearance="swiss-minimal"]) .timelineChip,
+:global(html[data-appearance="swiss-minimal"]) .modBadge,
+:global(html[data-appearance="swiss-minimal"]) .mapIndex,
+:global(html[data-appearance="swiss-minimal"]) .teamTotals > div,
+:global(html[data-appearance="swiss-minimal"]) .h2hBar,
+:global(html[data-appearance="swiss-minimal"]) .scoresDisclosure :global(.table-scroll),
+:global(html[data-appearance="swiss-minimal"]) .scoreSupplementPanel,
+:global(html[data-appearance="swiss-minimal"]) .scores tr[data-lobby-team] .lobbyTeam,
+:global(html[data-appearance="swiss-minimal"]) .modChip,
+:global(html[data-appearance="swiss-minimal"]) .playGrade {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .timelineChip,
+:global(html[data-appearance="manga-halftone"]) .modBadge,
+:global(html[data-appearance="manga-halftone"]) .mapIndex,
+:global(html[data-appearance="manga-halftone"]) .teamTotals > div,
+:global(html[data-appearance="manga-halftone"]) .h2hBar,
+:global(html[data-appearance="manga-halftone"]) .scoresDisclosure :global(.table-scroll),
+:global(html[data-appearance="manga-halftone"]) .scoreSupplementPanel,
+:global(html[data-appearance="manga-halftone"]) .scores tr[data-lobby-team] .lobbyTeam,
+:global(html[data-appearance="manga-halftone"]) .modChip,
+:global(html[data-appearance="manga-halftone"]) .playGrade,
+:global(html[data-appearance="retro-arcade"]) .timelineChip,
+:global(html[data-appearance="retro-arcade"]) .modBadge,
+:global(html[data-appearance="retro-arcade"]) .mapIndex,
+:global(html[data-appearance="retro-arcade"]) .teamTotals > div,
+:global(html[data-appearance="retro-arcade"]) .h2hBar,
+:global(html[data-appearance="retro-arcade"]) .scoresDisclosure :global(.table-scroll),
+:global(html[data-appearance="retro-arcade"]) .scoreSupplementPanel,
+:global(html[data-appearance="retro-arcade"]) .scores tr[data-lobby-team] .lobbyTeam,
+:global(html[data-appearance="retro-arcade"]) .modChip,
+:global(html[data-appearance="retro-arcade"]) .playGrade {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .timelineChip,
+:global(html[data-appearance="esports-broadcast"]) .modBadge,
+:global(html[data-appearance="esports-broadcast"]) .mapIndex,
+:global(html[data-appearance="esports-broadcast"]) .teamTotals > div,
+:global(html[data-appearance="esports-broadcast"]) .h2hBar,
+:global(html[data-appearance="esports-broadcast"]) .scoresDisclosure :global(.table-scroll),
+:global(html[data-appearance="esports-broadcast"]) .scoreSupplementPanel,
+:global(html[data-appearance="esports-broadcast"]) .scores tr[data-lobby-team] .lobbyTeam,
+:global(html[data-appearance="esports-broadcast"]) .modChip,
+:global(html[data-appearance="esports-broadcast"]) .playGrade {
+  border-radius: 4px;
+}
