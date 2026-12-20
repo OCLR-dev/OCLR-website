@@ -2044,7 +2044,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   font-variant-numeric: tabular-nums;
 }
 .bracket-placement-card .match-slot {
-  min-height: 2.1rem;
+  min-height: 2.55rem;
   padding: 0.38rem 0.7rem 0.38rem 0.75rem;
   font-size: var(--text-label);
 }
@@ -2177,7 +2177,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.52rem 0.7rem;
-  min-height: 2.35rem;
+  min-height: 2.8rem;
   font-size: var(--text-support);
   transition: background-color 140ms ease;
 }
@@ -2239,7 +2239,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .match-slot-tbd {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.42rem;
   min-width: 0;
   color: var(--site-muted, #9889ab);
   font-size: var(--text-label);
@@ -2250,9 +2250,47 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   text-overflow: ellipsis;
 }
 .match-source-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px dashed
+    color-mix(
+      in srgb,
+      var(--site-border, #3d3553) 84%,
+      var(--site-muted, #9889ab)
+    );
+  background: color-mix(
+    in srgb,
+    var(--site-raised, rgba(255, 255, 255, 0.04)) 70%,
+    transparent
+  );
+  font-size: 0.82rem;
+  line-height: 1;
   font-weight: 700;
   color: var(--bracket-upper-accent);
   flex: none;
+}
+.match-source-arrow.is-placeholder {
+  color: color-mix(in srgb, var(--site-muted, #9889ab) 70%, transparent);
+}
+.match-source-arrow.is-placeholder::before {
+  content: "";
+  width: 8px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+[data-appearance="swiss-minimal"] .match-source-arrow {
+  border-radius: 0;
+}
+[data-appearance="manga-halftone"] .match-source-arrow,
+[data-appearance="retro-arcade"] .match-source-arrow {
+  border-radius: 2px;
+}
+[data-appearance="esports-broadcast"] .match-source-arrow {
+  border-radius: 4px;
 }
 .match-source-arrow.is-drop,
 .match-source-arrow.is-lower,

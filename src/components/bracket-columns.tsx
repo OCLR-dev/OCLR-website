@@ -931,13 +931,20 @@ export function BracketColumns({
                                 </span>
                                 <span>{source}</span>
                               </span>
+                            ) : slot.kind === "tba" || slot.kind === "bye" ? (
+                              <span
+                                className="match-slot-tbd"
+                                title={slot.label}
+                              >
+                                <span
+                                  className="match-source-arrow is-placeholder"
+                                  aria-hidden="true"
+                                />
+                                <span>{slot.label}</span>
+                              </span>
                             ) : (
                               <span
-                                className={
-                                  slot.kind === "tba" || slot.kind === "bye"
-                                    ? "match-slot-tbd"
-                                    : "match-team-name"
-                                }
+                                className="match-team-name"
                                 title={slot.label}
                               >
                                 {slot.label}
