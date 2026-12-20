@@ -224,11 +224,11 @@ p {
   width: max-content;
   min-width: 11rem;
   max-width: min(24rem, calc(100vw - 2rem));
-  padding: 0.35rem;
-  background: var(--site-header, #101322);
+  padding: 0.25rem;
+  background: var(--site-surface, var(--site-header, #101322));
   border: 1px solid var(--site-border, #343047);
   border-radius: 0.75rem;
-  box-shadow: 0 16px 36px #0007;
+  box-shadow: 0 12px 28px var(--site-shadow, #0007);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -268,25 +268,62 @@ p {
 .nav-dropdown a {
   display: flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0.45rem 0.7rem;
-  border-radius: 0.4rem;
-  color: var(--site-foreground, #f3eaf9);
+  min-height: 2.35rem;
+  padding: 0.4rem 0.62rem;
+  border-radius: 0.42rem;
+  color: var(--site-secondary-text, var(--site-foreground, #f3eaf9));
   font-size: var(--text-support);
+  font-weight: 550;
   white-space: nowrap;
   transition:
-    background 120ms,
-    color 120ms;
+    background-color 110ms ease,
+    color 110ms ease;
+}
+@media (pointer: coarse) {
+  .nav-dropdown a {
+    min-height: 44px;
+  }
 }
 .nav-dropdown a:hover,
 .nav-dropdown a:focus-visible {
   background: var(--site-tint, #ffffff0c);
-  color: var(--site-accent-strong, #fff);
+  color: var(--site-accent-strong, var(--site-accent, #fff));
+}
+.nav-dropdown a:focus-visible {
+  outline-offset: -3px;
 }
 .nav-dropdown a[aria-current="page"] {
   background: var(--site-tint, #a65bd42e);
-  color: var(--site-accent-strong, #f4e7ff);
+  color: var(--site-accent-strong, var(--site-accent, #f4e7ff));
+  box-shadow: inset 3px 0 0 var(--site-accent, #d09ae9);
   font-weight: 700;
+}
+@media (min-width: 1101px) {
+  html[data-appearance="swiss-minimal"] .nav-dropdown,
+  html[data-appearance="swiss-minimal"] .nav-dropdown a {
+    border-radius: 0;
+  }
+  html[data-appearance="swiss-minimal"] .nav-dropdown {
+    box-shadow: none;
+  }
+  html[data-appearance="manga-halftone"] .nav-dropdown,
+  html[data-appearance="manga-halftone"] .nav-dropdown a,
+  html[data-appearance="retro-arcade"] .nav-dropdown,
+  html[data-appearance="retro-arcade"] .nav-dropdown a {
+    border-radius: 2px;
+  }
+  html[data-appearance="manga-halftone"] .nav-dropdown {
+    border: 2px solid var(--site-border);
+    box-shadow: 4px 4px 0 var(--manga-offset, #ff4f9a);
+  }
+  html[data-appearance="retro-arcade"] .nav-dropdown {
+    border: 2px solid var(--site-control-border);
+    box-shadow: 4px 4px 0 var(--arcade-magenta, #ff2e97);
+  }
+  html[data-appearance="esports-broadcast"] .nav-dropdown,
+  html[data-appearance="esports-broadcast"] .nav-dropdown a {
+    border-radius: 4px;
+  }
 }
 .button,
 button {
@@ -4783,9 +4820,9 @@ html[data-appearance="esports-broadcast"] .admin-breadcrumbs {
 }
 .workspace-tabs button:hover,
 .workspace-tabs button[aria-selected="true"] {
-  color: #efc3ff;
-  border-bottom-color: #c879ec;
-  background: #b666df0c;
+  color: var(--site-accent-strong, var(--site-accent, var(--color-foreground)));
+  border-bottom-color: var(--site-accent, var(--color-border));
+  background: var(--site-tint, transparent);
   transform: none;
 }
 .workspace-tabs button:focus-visible {
@@ -4827,9 +4864,9 @@ html[data-appearance="esports-broadcast"] .admin-breadcrumbs {
   overflow-wrap: anywhere;
 }
 .mappool-workbench button[aria-pressed="true"] {
-  background: #a45bd526;
-  border-color: #ad7acb;
-  color: #f0d7ff;
+  background: var(--site-tint, var(--color-raised));
+  border-color: var(--site-control-border, var(--color-border));
+  color: var(--site-accent-strong, var(--site-accent, var(--color-foreground)));
 }
 .mappool-pools {
   border-top: 1px solid var(--color-border);
