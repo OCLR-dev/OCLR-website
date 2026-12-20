@@ -1815,7 +1815,59 @@ html[data-appearance]:not([data-appearance="cute-pastel"]):not(
   }
 }
 
-/* Retro-arcade crisp 2px corner collapse across schedule workspace */
+/* Multi-appearance corner geometry across schedule workspace */
+html[data-appearance="swiss-minimal"] .schedule-toolbar,
+html[data-appearance="swiss-minimal"] .schedule-tool .schedule-editor,
+html[data-appearance="swiss-minimal"] .schedule-summary-tile,
+html[data-appearance="swiss-minimal"] .schedule-stepper li,
+html[data-appearance="swiss-minimal"] .schedule-proposal-box,
+html[data-appearance="swiss-minimal"] .schedule-review-times > .schedule-official-start,
+html[data-appearance="swiss-minimal"] .schedule-review-times > .schedule-request-proposed,
+html[data-appearance="swiss-minimal"] .schedule-single-proposal,
+html[data-appearance="swiss-minimal"] .schedule-official-inline,
+html[data-appearance="swiss-minimal"] .schedule-staffing,
+html[data-appearance="swiss-minimal"] .schedule-staffing dl > div,
+html[data-appearance="swiss-minimal"] .schedule-request-history details,
+html[data-appearance="swiss-minimal"] .schedule-deleted-history,
+html[data-appearance="swiss-minimal"] .schedule-choice-card,
+html[data-appearance="swiss-minimal"] .schedule-time-list li,
+html[data-appearance="swiss-minimal"] .schedule-resolved-note,
+html[data-appearance="swiss-minimal"] .schedule-discord-failure,
+html[data-appearance="swiss-minimal"] .schedule-proposal-form,
+html[data-appearance="swiss-minimal"] .schedule-empty-card,
+html[data-appearance="swiss-minimal"] .schedule-tool button,
+html[data-appearance="swiss-minimal"] .schedule-tool select,
+html[data-appearance="swiss-minimal"] .schedule-tool a.schedule-details-btn {
+  border-radius: 0;
+}
+
+html[data-appearance="swiss-minimal"] .schedule-toolbar,
+html[data-appearance="swiss-minimal"] .schedule-tool .schedule-editor {
+  box-shadow: none;
+}
+
+html[data-appearance="manga-halftone"] .schedule-toolbar,
+html[data-appearance="manga-halftone"] .schedule-tool .schedule-editor,
+html[data-appearance="manga-halftone"] .schedule-summary-tile,
+html[data-appearance="manga-halftone"] .schedule-stepper li,
+html[data-appearance="manga-halftone"] .schedule-proposal-box,
+html[data-appearance="manga-halftone"] .schedule-review-times > .schedule-official-start,
+html[data-appearance="manga-halftone"] .schedule-review-times > .schedule-request-proposed,
+html[data-appearance="manga-halftone"] .schedule-single-proposal,
+html[data-appearance="manga-halftone"] .schedule-official-inline,
+html[data-appearance="manga-halftone"] .schedule-staffing,
+html[data-appearance="manga-halftone"] .schedule-staffing dl > div,
+html[data-appearance="manga-halftone"] .schedule-request-history details,
+html[data-appearance="manga-halftone"] .schedule-deleted-history,
+html[data-appearance="manga-halftone"] .schedule-choice-card,
+html[data-appearance="manga-halftone"] .schedule-time-list li,
+html[data-appearance="manga-halftone"] .schedule-resolved-note,
+html[data-appearance="manga-halftone"] .schedule-discord-failure,
+html[data-appearance="manga-halftone"] .schedule-proposal-form,
+html[data-appearance="manga-halftone"] .schedule-empty-card,
+html[data-appearance="manga-halftone"] .schedule-tool button,
+html[data-appearance="manga-halftone"] .schedule-tool select,
+html[data-appearance="manga-halftone"] .schedule-tool a.schedule-details-btn,
 html[data-appearance="retro-arcade"] .schedule-toolbar,
 html[data-appearance="retro-arcade"] .schedule-tool .schedule-editor,
 html[data-appearance="retro-arcade"] .schedule-summary-tile,
@@ -1839,4 +1891,29 @@ html[data-appearance="retro-arcade"] .schedule-tool button,
 html[data-appearance="retro-arcade"] .schedule-tool select,
 html[data-appearance="retro-arcade"] .schedule-tool a.schedule-details-btn {
   border-radius: 2px;
+}
+
+html[data-appearance="esports-broadcast"] .schedule-toolbar,
+html[data-appearance="esports-broadcast"] .schedule-tool .schedule-editor,
+html[data-appearance="esports-broadcast"] .schedule-summary-tile,
+html[data-appearance="esports-broadcast"] .schedule-stepper li,
+html[data-appearance="esports-broadcast"] .schedule-proposal-box,
+html[data-appearance="esports-broadcast"] .schedule-review-times > .schedule-official-start,
+html[data-appearance="esports-broadcast"] .schedule-review-times > .schedule-request-proposed,
+html[data-appearance="esports-broadcast"] .schedule-single-proposal,
+html[data-appearance="esports-broadcast"] .schedule-official-inline,
+html[data-appearance="esports-broadcast"] .schedule-staffing,
+html[data-appearance="esports-broadcast"] .schedule-staffing dl > div,
+html[data-appearance="esports-broadcast"] .schedule-request-history details,
+html[data-appearance="esports-broadcast"] .schedule-deleted-history,
+html[data-appearance="esports-broadcast"] .schedule-choice-card,
+html[data-appearance="esports-broadcast"] .schedule-time-list li,
+html[data-appearance="esports-broadcast"] .schedule-resolved-note,
+html[data-appearance="esports-broadcast"] .schedule-discord-failure,
+html[data-appearance="esports-broadcast"] .schedule-proposal-form,
+html[data-appearance="esports-broadcast"] .schedule-empty-card,
+html[data-appearance="esports-broadcast"] .schedule-tool button,
+html[data-appearance="esports-broadcast"] .schedule-tool select,
+html[data-appearance="esports-broadcast"] .schedule-tool a.schedule-details-btn {
+  border-radius: 4px;
 }

@@ -1546,18 +1546,142 @@
   transform: none;
 }
 
-:global([data-appearance="retro-arcade"]) .viewSwitch,
-:global([data-appearance="retro-arcade"]) .viewBtn,
-:global([data-appearance="retro-arcade"]) .exportBtn,
-:global([data-appearance="retro-arcade"]) .card,
-:global([data-appearance="retro-arcade"]) .profileBtn,
-:global([data-appearance="retro-arcade"]) .profileIconLink,
-:global([data-appearance="retro-arcade"]) .cardTray,
-:global([data-appearance="retro-arcade"]) .msgTrigger,
-:global([data-appearance="retro-arcade"]) .tableWrap,
-:global([data-appearance="retro-arcade"]) .drawer,
-:global([data-appearance="retro-arcade"]) .drawerClose,
-:global([data-appearance="retro-arcade"]) .drawerStatCell,
-:global([data-appearance="retro-arcade"]) .drawerBio {
+:global(html[data-appearance="swiss-minimal"]) .viewSwitch,
+:global(html[data-appearance="swiss-minimal"])
+  .root.root
+  .viewSwitch.viewSwitch.viewSwitch
+  button.viewBtn,
+:global(html[data-appearance="swiss-minimal"]) .root.root.root button.exportBtn,
+:global(html[data-appearance="swiss-minimal"]) .card,
+:global(html[data-appearance="swiss-minimal"]) .root.root.root a.profileBtn,
+:global(html[data-appearance="swiss-minimal"]) .profileIconLink,
+:global(html[data-appearance="swiss-minimal"]) .cardTray,
+:global(html[data-appearance="swiss-minimal"]) .root.root.root button.msgTrigger,
+:global(html[data-appearance="swiss-minimal"]) .tableWrap,
+:global(html[data-appearance="swiss-minimal"]) .drawer,
+:global(html[data-appearance="swiss-minimal"])
+  .drawer.drawer.drawer
+  button.drawerClose,
+:global(html[data-appearance="swiss-minimal"])
+  .drawer.drawer.drawer
+  :global(.event-composer-foot button),
+:global(html[data-appearance="swiss-minimal"])
+  .drawerBody
+  :global(.event-composer-shell),
+:global(html[data-appearance="swiss-minimal"])
+  .drawerBody
+  :global(.event-composer-shell textarea),
+:global(html[data-appearance="swiss-minimal"])
+  .drawerBody
+  :global(.event-signed-out-bar),
+:global(html[data-appearance="swiss-minimal"]) .drawerStatCell,
+:global(html[data-appearance="swiss-minimal"]) .drawerBio {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .card,
+:global(html[data-appearance="swiss-minimal"]) .drawer {
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .viewSwitch,
+:global(html[data-appearance="manga-halftone"])
+  .root.root
+  .viewSwitch.viewSwitch.viewSwitch
+  button.viewBtn,
+:global(html[data-appearance="manga-halftone"]) .root.root.root button.exportBtn,
+:global(html[data-appearance="manga-halftone"]) .card,
+:global(html[data-appearance="manga-halftone"]) .root.root.root a.profileBtn,
+:global(html[data-appearance="manga-halftone"]) .profileIconLink,
+:global(html[data-appearance="manga-halftone"]) .cardTray,
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root
+  button.msgTrigger,
+:global(html[data-appearance="manga-halftone"]) .tableWrap,
+:global(html[data-appearance="manga-halftone"]) .drawer,
+:global(html[data-appearance="manga-halftone"])
+  .drawer.drawer.drawer
+  button.drawerClose,
+:global(html[data-appearance="manga-halftone"])
+  .drawer.drawer.drawer
+  :global(.event-composer-foot button),
+:global(html[data-appearance="manga-halftone"])
+  .drawerBody
+  :global(.event-composer-shell),
+:global(html[data-appearance="manga-halftone"])
+  .drawerBody
+  :global(.event-composer-shell textarea),
+:global(html[data-appearance="manga-halftone"])
+  .drawerBody
+  :global(.event-signed-out-bar),
+:global(html[data-appearance="manga-halftone"]) .drawerStatCell,
+:global(html[data-appearance="manga-halftone"]) .drawerBio,
+:global(html[data-appearance="retro-arcade"]) .viewSwitch,
+:global(html[data-appearance="retro-arcade"])
+  .root.root
+  .viewSwitch.viewSwitch.viewSwitch
+  button.viewBtn,
+:global(html[data-appearance="retro-arcade"]) .root.root.root button.exportBtn,
+:global(html[data-appearance="retro-arcade"]) .card,
+:global(html[data-appearance="retro-arcade"]) .root.root.root a.profileBtn,
+:global(html[data-appearance="retro-arcade"]) .profileIconLink,
+:global(html[data-appearance="retro-arcade"]) .cardTray,
+:global(html[data-appearance="retro-arcade"]) .root.root.root button.msgTrigger,
+:global(html[data-appearance="retro-arcade"]) .tableWrap,
+:global(html[data-appearance="retro-arcade"]) .drawer,
+:global(html[data-appearance="retro-arcade"])
+  .drawer.drawer.drawer
+  button.drawerClose,
+:global(html[data-appearance="retro-arcade"])
+  .drawer.drawer.drawer
+  :global(.event-composer-foot button),
+:global(html[data-appearance="retro-arcade"])
+  .drawerBody
+  :global(.event-composer-shell),
+:global(html[data-appearance="retro-arcade"])
+  .drawerBody
+  :global(.event-composer-shell textarea),
+:global(html[data-appearance="retro-arcade"])
+  .drawerBody
+  :global(.event-signed-out-bar),
+:global(html[data-appearance="retro-arcade"]) .drawerStatCell,
+:global(html[data-appearance="retro-arcade"]) .drawerBio {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .viewSwitch,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root
+  .viewSwitch.viewSwitch.viewSwitch
+  button.viewBtn,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root
+  button.exportBtn,
+:global(html[data-appearance="esports-broadcast"]) .card,
+:global(html[data-appearance="esports-broadcast"]) .root.root.root a.profileBtn,
+:global(html[data-appearance="esports-broadcast"]) .profileIconLink,
+:global(html[data-appearance="esports-broadcast"]) .cardTray,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root
+  button.msgTrigger,
+:global(html[data-appearance="esports-broadcast"]) .tableWrap,
+:global(html[data-appearance="esports-broadcast"]) .drawer,
+:global(html[data-appearance="esports-broadcast"])
+  .drawer.drawer.drawer
+  button.drawerClose,
+:global(html[data-appearance="esports-broadcast"])
+  .drawer.drawer.drawer
+  :global(.event-composer-foot button),
+:global(html[data-appearance="esports-broadcast"])
+  .drawerBody
+  :global(.event-composer-shell),
+:global(html[data-appearance="esports-broadcast"])
+  .drawerBody
+  :global(.event-composer-shell textarea),
+:global(html[data-appearance="esports-broadcast"])
+  .drawerBody
+  :global(.event-signed-out-bar),
+:global(html[data-appearance="esports-broadcast"]) .drawerStatCell,
+:global(html[data-appearance="esports-broadcast"]) .drawerBio {
+  border-radius: 4px;
 }

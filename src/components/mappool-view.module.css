@@ -1111,3 +1111,112 @@
     transition: none;
   }
 }
+
+:global(html[data-appearance="swiss-minimal"]) .frame,
+:global(html[data-appearance="swiss-minimal"]) .banPickQuickSort,
+:global(html[data-appearance="swiss-minimal"])
+  .sheet.sheet.sheet.sheet
+  .banPickQuickSort
+  button,
+:global(html[data-appearance="swiss-minimal"])
+  .sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot),
+:global(html[data-appearance="swiss-minimal"]) .banPickCover,
+:global(html[data-appearance="swiss-minimal"]) .banPickDiff,
+:global(html[data-appearance="swiss-minimal"])
+  .sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot),
+:global(html[data-appearance="swiss-minimal"])
+  .sheet.sheet.sheet.sheet
+  :global(.mappool-actions-cell)
+  > :global(.beatmap-actions)
+  > :is(a, button),
+:global(html[data-appearance="swiss-minimal"])
+  .sheet.sheet.sheet.sheet
+  :global(.mappool-mobile-details)
+  dl {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .frame,
+:global(html[data-appearance="manga-halftone"]) .banPickQuickSort,
+:global(html[data-appearance="manga-halftone"])
+  .sheet.sheet.sheet.sheet
+  .banPickQuickSort
+  button,
+:global(html[data-appearance="manga-halftone"])
+  .sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot),
+:global(html[data-appearance="manga-halftone"]) .banPickCover,
+:global(html[data-appearance="manga-halftone"]) .banPickDiff,
+:global(html[data-appearance="manga-halftone"])
+  .sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot),
+:global(html[data-appearance="manga-halftone"])
+  .sheet.sheet.sheet.sheet
+  :global(.mappool-actions-cell)
+  > :global(.beatmap-actions)
+  > :is(a, button),
+:global(html[data-appearance="manga-halftone"])
+  .sheet.sheet.sheet.sheet
+  :global(.mappool-mobile-details)
+  dl,
+:global(html[data-appearance="retro-arcade"]) .frame,
+:global(html[data-appearance="retro-arcade"]) .banPickQuickSort,
+:global(html[data-appearance="retro-arcade"])
+  .sheet.sheet.sheet.sheet
+  .banPickQuickSort
+  button,
+:global(html[data-appearance="retro-arcade"])
+  .sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot),
+:global(html[data-appearance="retro-arcade"]) .banPickCover,
+:global(html[data-appearance="retro-arcade"]) .banPickDiff,
+:global(html[data-appearance="retro-arcade"])
+  .sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot),
+:global(html[data-appearance="retro-arcade"])
+  .sheet.sheet.sheet.sheet
+  :global(.mappool-actions-cell)
+  > :global(.beatmap-actions)
+  > :is(a, button),
+:global(html[data-appearance="retro-arcade"])
+  .sheet.sheet.sheet.sheet
+  :global(.mappool-mobile-details)
+  dl {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .frame,
+:global(html[data-appearance="esports-broadcast"]) .banPickQuickSort,
+:global(html[data-appearance="esports-broadcast"])
+  .sheet.sheet.sheet.sheet
+  .banPickQuickSort
+  button,
+:global(html[data-appearance="esports-broadcast"])
+  .sheet.sheet.sheet.sheet.banPickSheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot),
+:global(html[data-appearance="esports-broadcast"]) .banPickCover,
+:global(html[data-appearance="esports-broadcast"]) .banPickDiff,
+:global(html[data-appearance="esports-broadcast"])
+  .sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  :global(.mappool-slot),
+:global(html[data-appearance="esports-broadcast"])
+  .sheet.sheet.sheet.sheet
+  :global(.mappool-actions-cell)
+  > :global(.beatmap-actions)
+  > :is(a, button),
+:global(html[data-appearance="esports-broadcast"])
+  .sheet.sheet.sheet.sheet
+  :global(.mappool-mobile-details)
+  dl {
+  border-radius: 4px;
+}

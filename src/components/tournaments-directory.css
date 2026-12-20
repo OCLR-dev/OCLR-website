@@ -563,3 +563,69 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     --tm-info-fg: CanvasText;
   }
 }
+
+html[data-appearance="swiss-minimal"] .tournaments-kpi-card,
+html[data-appearance="swiss-minimal"] .tournaments-command-bar,
+html[data-appearance="swiss-minimal"] .tournaments-search-input,
+html[data-appearance="swiss-minimal"] .tournaments-vis-pills,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .tournaments-vis-pills button,
+html[data-appearance="swiss-minimal"] .tournaments-status-select,
+html[data-appearance="swiss-minimal"] .themed-site .tournaments-status-select,
+html[data-appearance="swiss-minimal"] .tournaments-clear-btn,
+html[data-appearance="swiss-minimal"] .tournaments-create-btn,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .tournaments-featured-card,
+html[data-appearance="swiss-minimal"] .tournaments-quick-chip,
+html[data-appearance="swiss-minimal"] .tournaments-open-btn,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .tournaments-archive-card {
+  border-radius: 0;
+}
+
+html[data-appearance="swiss-minimal"] .themed-site.private-site .tournaments-featured-card,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .tournaments-archive-card {
+  box-shadow: none;
+}
+
+html[data-appearance="manga-halftone"] .tournaments-kpi-card,
+html[data-appearance="manga-halftone"] .tournaments-command-bar,
+html[data-appearance="manga-halftone"] .tournaments-search-input,
+html[data-appearance="manga-halftone"] .tournaments-vis-pills,
+html[data-appearance="manga-halftone"] .themed-site.private-site .tournaments-vis-pills button,
+html[data-appearance="manga-halftone"] .tournaments-status-select,
+html[data-appearance="manga-halftone"] .themed-site .tournaments-status-select,
+html[data-appearance="manga-halftone"] .tournaments-clear-btn,
+html[data-appearance="manga-halftone"] .tournaments-create-btn,
+html[data-appearance="manga-halftone"] .themed-site.private-site .tournaments-featured-card,
+html[data-appearance="manga-halftone"] .tournaments-quick-chip,
+html[data-appearance="manga-halftone"] .tournaments-open-btn,
+html[data-appearance="manga-halftone"] .themed-site.private-site .tournaments-archive-card,
+html[data-appearance="retro-arcade"] .tournaments-kpi-card,
+html[data-appearance="retro-arcade"] .tournaments-command-bar,
+html[data-appearance="retro-arcade"] .tournaments-search-input,
+html[data-appearance="retro-arcade"] .tournaments-vis-pills,
+html[data-appearance="retro-arcade"] .themed-site.private-site .tournaments-vis-pills button,
+html[data-appearance="retro-arcade"] .tournaments-status-select,
+html[data-appearance="retro-arcade"] .themed-site .tournaments-status-select,
+html[data-appearance="retro-arcade"] .tournaments-clear-btn,
+html[data-appearance="retro-arcade"] .tournaments-create-btn,
+html[data-appearance="retro-arcade"] .themed-site.private-site .tournaments-featured-card,
+html[data-appearance="retro-arcade"] .tournaments-quick-chip,
+html[data-appearance="retro-arcade"] .tournaments-open-btn,
+html[data-appearance="retro-arcade"] .themed-site.private-site .tournaments-archive-card {
+  border-radius: 2px;
+}
+
+html[data-appearance="esports-broadcast"] .tournaments-kpi-card,
+html[data-appearance="esports-broadcast"] .tournaments-command-bar,
+html[data-appearance="esports-broadcast"] .tournaments-search-input,
+html[data-appearance="esports-broadcast"] .tournaments-vis-pills,
+html[data-appearance="esports-broadcast"] .themed-site.private-site .tournaments-vis-pills button,
+html[data-appearance="esports-broadcast"] .tournaments-status-select,
+html[data-appearance="esports-broadcast"] .themed-site .tournaments-status-select,
+html[data-appearance="esports-broadcast"] .tournaments-clear-btn,
+html[data-appearance="esports-broadcast"] .tournaments-create-btn,
+html[data-appearance="esports-broadcast"] .themed-site.private-site .tournaments-featured-card,
+html[data-appearance="esports-broadcast"] .tournaments-quick-chip,
+html[data-appearance="esports-broadcast"] .tournaments-open-btn,
+html[data-appearance="esports-broadcast"] .themed-site.private-site .tournaments-archive-card {
+  border-radius: 4px;
+}
