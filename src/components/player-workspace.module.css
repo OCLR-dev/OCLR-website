@@ -2618,3 +2618,64 @@
     transition: none;
   }
 }
+
+:global(html[data-appearance="swiss-minimal"]) .topStrip,
+:global(html[data-appearance="swiss-minimal"]) .filterStrip,
+:global(html[data-appearance="swiss-minimal"]) .comparisonViewport,
+:global(html[data-appearance="swiss-minimal"]) .feelSegment,
+:global(html[data-appearance="swiss-minimal"]) .inlineComment,
+:global(html[data-appearance="swiss-minimal"]) .inlineNotePopover,
+:global(html[data-appearance="swiss-minimal"]) .inlineFeelPopover,
+:global(html[data-appearance="swiss-minimal"]) .workspace .practiceRow input,
+:global(html[data-appearance="swiss-minimal"]) .workspace .practiceComment textarea,
+:global(html[data-appearance="swiss-minimal"] .themed-site.private-site) .practiceSheet .importToggleButton,
+:global(html[data-appearance="swiss-minimal"] .themed-site.private-site) .practiceSheet .reloadButton,
+:global(html[data-appearance="swiss-minimal"] .themed-site.private-site) .workspace .practiceTabs.practiceTabs > button,
+:global(html[data-appearance="swiss-minimal"] .themed-site.private-site) .workspace .inlineRecord :is(input[type="number"], select) {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .topStrip,
+:global(html[data-appearance="manga-halftone"]) .filterStrip,
+:global(html[data-appearance="manga-halftone"]) .comparisonViewport,
+:global(html[data-appearance="manga-halftone"]) .feelSegment,
+:global(html[data-appearance="manga-halftone"]) .inlineComment,
+:global(html[data-appearance="manga-halftone"]) .inlineNotePopover,
+:global(html[data-appearance="manga-halftone"]) .inlineFeelPopover,
+:global(html[data-appearance="manga-halftone"]) .workspace .practiceRow input,
+:global(html[data-appearance="manga-halftone"]) .workspace .practiceComment textarea,
+:global(html[data-appearance="manga-halftone"] .themed-site.private-site) .practiceSheet .importToggleButton,
+:global(html[data-appearance="manga-halftone"] .themed-site.private-site) .practiceSheet .reloadButton,
+:global(html[data-appearance="manga-halftone"] .themed-site.private-site) .workspace .practiceTabs.practiceTabs > button,
+:global(html[data-appearance="manga-halftone"] .themed-site.private-site) .workspace .inlineRecord :is(input[type="number"], select),
+:global(html[data-appearance="retro-arcade"]) .topStrip,
+:global(html[data-appearance="retro-arcade"]) .filterStrip,
+:global(html[data-appearance="retro-arcade"]) .comparisonViewport,
+:global(html[data-appearance="retro-arcade"]) .feelSegment,
+:global(html[data-appearance="retro-arcade"]) .inlineComment,
+:global(html[data-appearance="retro-arcade"]) .inlineNotePopover,
+:global(html[data-appearance="retro-arcade"]) .inlineFeelPopover,
+:global(html[data-appearance="retro-arcade"]) .workspace .practiceRow input,
+:global(html[data-appearance="retro-arcade"]) .workspace .practiceComment textarea,
+:global(html[data-appearance="retro-arcade"] .themed-site.private-site) .practiceSheet .importToggleButton,
+:global(html[data-appearance="retro-arcade"] .themed-site.private-site) .practiceSheet .reloadButton,
+:global(html[data-appearance="retro-arcade"] .themed-site.private-site) .workspace .practiceTabs.practiceTabs > button,
+:global(html[data-appearance="retro-arcade"] .themed-site.private-site) .workspace .inlineRecord :is(input[type="number"], select) {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .topStrip,
+:global(html[data-appearance="esports-broadcast"]) .filterStrip,
+:global(html[data-appearance="esports-broadcast"]) .comparisonViewport,
+:global(html[data-appearance="esports-broadcast"]) .feelSegment,
+:global(html[data-appearance="esports-broadcast"]) .inlineComment,
+:global(html[data-appearance="esports-broadcast"]) .inlineNotePopover,
+:global(html[data-appearance="esports-broadcast"]) .inlineFeelPopover,
+:global(html[data-appearance="esports-broadcast"]) .workspace .practiceRow input,
+:global(html[data-appearance="esports-broadcast"]) .workspace .practiceComment textarea,
+:global(html[data-appearance="esports-broadcast"] .themed-site.private-site) .practiceSheet .importToggleButton,
+:global(html[data-appearance="esports-broadcast"] .themed-site.private-site) .practiceSheet .reloadButton,
+:global(html[data-appearance="esports-broadcast"] .themed-site.private-site) .workspace .practiceTabs.practiceTabs > button,
+:global(html[data-appearance="esports-broadcast"] .themed-site.private-site) .workspace .inlineRecord :is(input[type="number"], select) {
+  border-radius: 4px;
+}

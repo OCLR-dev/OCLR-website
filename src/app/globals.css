@@ -6302,13 +6302,22 @@ html[data-appearance="esports-broadcast"] .time-zone-options [role="option"] {
   margin-top: 0.75rem;
 }
 .staff-role-actions > button {
-  min-height: 44px;
+  min-height: 2.1rem;
   max-width: 100%;
   white-space: normal;
 }
+@media (pointer: coarse) {
+  .staff-role-actions > button {
+    min-height: 44px;
+  }
+}
 .staff-role-actions .role-revoke {
-  color: #ffb5c5;
-  border-color: #9a5268;
+  color: var(--site-danger, #ffb5c5);
+  border-color: color-mix(
+    in srgb,
+    var(--site-danger, #9a5268) 48%,
+    var(--site-border, var(--color-border))
+  );
 }
 
 /* Visible operational settings; a card groups fields saved by the same section. */
@@ -6317,9 +6326,19 @@ html[data-appearance="esports-broadcast"] .time-zone-options [role="option"] {
   min-width: 0;
   margin: 0;
   padding: 1rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--site-border, var(--color-border));
   border-radius: 0.65rem;
-  background: #101423;
+  background: var(--site-surface, #101423);
+}
+html[data-appearance="swiss-minimal"] .settings-card {
+  border-radius: 0;
+}
+html[data-appearance="manga-halftone"] .settings-card,
+html[data-appearance="retro-arcade"] .settings-card {
+  border-radius: 2px;
+}
+html[data-appearance="esports-broadcast"] .settings-card {
+  border-radius: 4px;
 }
 .settings-card > .form-stack {
   margin-top: 0;

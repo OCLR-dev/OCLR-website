@@ -524,27 +524,34 @@
   --jump-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
-.modJumpTrigger {
+.modJumpTrigger,
+:global(.themed-site) .modJumpTrigger {
   position: fixed;
   z-index: 10;
   inset-inline-start: var(--jump-left);
   inset-block-end: var(--jump-bottom);
-  min-block-size: 44px;
-  box-shadow: 0 4px 16px var(--site-shadow);
+  min-block-size: 2.2rem;
+  min-height: 2.2rem;
+  padding: 0.28rem 0.8rem;
+  border-radius: 0.56rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+  box-shadow: 0 8px 24px var(--site-shadow);
+  transform: none;
 }
 
 .modAnchors {
   position: fixed;
   inset: auto;
   inset-inline-start: var(--jump-left);
-  inset-block-end: calc(var(--jump-bottom) + 3.25rem);
+  inset-block-end: calc(var(--jump-bottom) + 3rem);
   max-inline-size: calc(100% - var(--jump-left) - 1rem);
   margin: 0;
-  padding: 0.5rem;
+  padding: 0.4rem;
   border: 1px solid var(--site-border);
-  border-radius: 0.65rem;
+  border-radius: 0.72rem;
   background: var(--site-surface);
-  box-shadow: 0 4px 16px var(--site-shadow);
+  box-shadow: 0 10px 26px var(--site-shadow);
   font-size: var(--text-label);
 }
 
@@ -552,26 +559,40 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .modAnchors a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding-inline: 0.65rem;
-  border-radius: 0.36rem;
+  min-inline-size: 2.2rem;
+  min-block-size: 2.2rem;
+  padding-inline: 0.62rem;
+  border-radius: 0.42rem;
   background: var(--site-raised);
   color: var(--site-foreground);
   font-weight: 700;
   text-decoration: none;
+  transition:
+    background-color 110ms ease,
+    color 110ms ease;
 }
 
 .modAnchors a:is(:hover, :focus-visible) {
   background: var(--site-tint);
-  text-decoration: underline;
+  color: var(--site-accent-strong, var(--site-accent));
+  text-decoration: none;
+}
+
+@media (pointer: coarse) {
+  .modJumpTrigger,
+  :global(.themed-site) .modJumpTrigger,
+  .modAnchors a {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    min-height: 44px;
+  }
 }
 
 .modHeading h3 {
@@ -4260,4 +4281,114 @@ dialog.skillsetDialog button.skillsetApplyBtn {
   margin: 0;
   font-size: 0.69rem;
   color: var(--site-muted);
+}
+
+:global(html[data-appearance="swiss-minimal"]) .commandCard,
+:global(html[data-appearance="swiss-minimal"]) .workspaceFrame,
+:global(html[data-appearance="swiss-minimal"]) .emptyState,
+:global(html[data-appearance="swiss-minimal"]) .importIssues,
+:global(html[data-appearance="swiss-minimal"]) .statusNotice,
+:global(html[data-appearance="swiss-minimal"]) .modJumpTrigger,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .modJumpTrigger,
+:global(html[data-appearance="swiss-minimal"]) .modAnchors,
+:global(html[data-appearance="swiss-minimal"]) .modAnchors a,
+:global(html[data-appearance="swiss-minimal"]) .modHeading h3,
+:global(html[data-appearance="swiss-minimal"]) .denseRow,
+:global(html[data-appearance="swiss-minimal"]) .cardMain,
+:global(html[data-appearance="swiss-minimal"]) .denseCover,
+:global(html[data-appearance="swiss-minimal"]) .statTile,
+:global(html[data-appearance="swiss-minimal"]) .drawerMapCard,
+:global(html[data-appearance="swiss-minimal"]) .workbench.workbench.workbench.workbench input.filterSearch,
+:global(html[data-appearance="swiss-minimal"]) .workbench.workbench.workbench.workbench select.filterSelect,
+:global(html[data-appearance="swiss-minimal"]) .workbench.workbench.workbench.workbench button.filterClearBtn,
+:global(html[data-appearance="swiss-minimal"]) .workbench.workbench.workbench.workbench button.bidCopyBtn,
+:global(html[data-appearance="swiss-minimal"]) .workbench.workbench.workbench.workbench .denseActionIcons > button {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .modJumpTrigger,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .modJumpTrigger,
+:global(html[data-appearance="swiss-minimal"]) .modAnchors {
+  border-color: var(--site-foreground);
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .commandCard,
+:global(html[data-appearance="manga-halftone"]) .workspaceFrame,
+:global(html[data-appearance="manga-halftone"]) .emptyState,
+:global(html[data-appearance="manga-halftone"]) .importIssues,
+:global(html[data-appearance="manga-halftone"]) .statusNotice,
+:global(html[data-appearance="manga-halftone"]) .modJumpTrigger,
+:global(html[data-appearance="manga-halftone"] .themed-site) .modJumpTrigger,
+:global(html[data-appearance="manga-halftone"]) .modAnchors,
+:global(html[data-appearance="manga-halftone"]) .modAnchors a,
+:global(html[data-appearance="manga-halftone"]) .modHeading h3,
+:global(html[data-appearance="manga-halftone"]) .denseRow,
+:global(html[data-appearance="manga-halftone"]) .cardMain,
+:global(html[data-appearance="manga-halftone"]) .denseCover,
+:global(html[data-appearance="manga-halftone"]) .statTile,
+:global(html[data-appearance="manga-halftone"]) .drawerMapCard,
+:global(html[data-appearance="manga-halftone"]) .workbench.workbench.workbench.workbench input.filterSearch,
+:global(html[data-appearance="manga-halftone"]) .workbench.workbench.workbench.workbench select.filterSelect,
+:global(html[data-appearance="manga-halftone"]) .workbench.workbench.workbench.workbench button.filterClearBtn,
+:global(html[data-appearance="manga-halftone"]) .workbench.workbench.workbench.workbench button.bidCopyBtn,
+:global(html[data-appearance="manga-halftone"]) .workbench.workbench.workbench.workbench .denseActionIcons > button,
+:global(html[data-appearance="retro-arcade"]) .commandCard,
+:global(html[data-appearance="retro-arcade"]) .workspaceFrame,
+:global(html[data-appearance="retro-arcade"]) .emptyState,
+:global(html[data-appearance="retro-arcade"]) .importIssues,
+:global(html[data-appearance="retro-arcade"]) .statusNotice,
+:global(html[data-appearance="retro-arcade"]) .modJumpTrigger,
+:global(html[data-appearance="retro-arcade"] .themed-site) .modJumpTrigger,
+:global(html[data-appearance="retro-arcade"]) .modAnchors,
+:global(html[data-appearance="retro-arcade"]) .modAnchors a,
+:global(html[data-appearance="retro-arcade"]) .modHeading h3,
+:global(html[data-appearance="retro-arcade"]) .denseRow,
+:global(html[data-appearance="retro-arcade"]) .cardMain,
+:global(html[data-appearance="retro-arcade"]) .denseCover,
+:global(html[data-appearance="retro-arcade"]) .statTile,
+:global(html[data-appearance="retro-arcade"]) .drawerMapCard,
+:global(html[data-appearance="retro-arcade"]) .workbench.workbench.workbench.workbench input.filterSearch,
+:global(html[data-appearance="retro-arcade"]) .workbench.workbench.workbench.workbench select.filterSelect,
+:global(html[data-appearance="retro-arcade"]) .workbench.workbench.workbench.workbench button.filterClearBtn,
+:global(html[data-appearance="retro-arcade"]) .workbench.workbench.workbench.workbench button.bidCopyBtn,
+:global(html[data-appearance="retro-arcade"]) .workbench.workbench.workbench.workbench .denseActionIcons > button {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="manga-halftone"]) .modJumpTrigger,
+:global(html[data-appearance="manga-halftone"] .themed-site) .modJumpTrigger,
+:global(html[data-appearance="manga-halftone"]) .modAnchors {
+  border: 2px solid var(--site-border);
+  box-shadow: 4px 4px 0 var(--manga-offset, #ff4f9a);
+}
+
+:global(html[data-appearance="retro-arcade"]) .modJumpTrigger,
+:global(html[data-appearance="retro-arcade"] .themed-site) .modJumpTrigger,
+:global(html[data-appearance="retro-arcade"]) .modAnchors {
+  border: 2px solid var(--site-control-border);
+  box-shadow: 4px 4px 0 var(--arcade-magenta, #ff2e97);
+}
+
+:global(html[data-appearance="esports-broadcast"]) .commandCard,
+:global(html[data-appearance="esports-broadcast"]) .workspaceFrame,
+:global(html[data-appearance="esports-broadcast"]) .emptyState,
+:global(html[data-appearance="esports-broadcast"]) .importIssues,
+:global(html[data-appearance="esports-broadcast"]) .statusNotice,
+:global(html[data-appearance="esports-broadcast"]) .modJumpTrigger,
+:global(html[data-appearance="esports-broadcast"] .themed-site) .modJumpTrigger,
+:global(html[data-appearance="esports-broadcast"]) .modAnchors,
+:global(html[data-appearance="esports-broadcast"]) .modAnchors a,
+:global(html[data-appearance="esports-broadcast"]) .modHeading h3,
+:global(html[data-appearance="esports-broadcast"]) .denseRow,
+:global(html[data-appearance="esports-broadcast"]) .cardMain,
+:global(html[data-appearance="esports-broadcast"]) .denseCover,
+:global(html[data-appearance="esports-broadcast"]) .statTile,
+:global(html[data-appearance="esports-broadcast"]) .drawerMapCard,
+:global(html[data-appearance="esports-broadcast"]) .workbench.workbench.workbench.workbench input.filterSearch,
+:global(html[data-appearance="esports-broadcast"]) .workbench.workbench.workbench.workbench select.filterSelect,
+:global(html[data-appearance="esports-broadcast"]) .workbench.workbench.workbench.workbench button.filterClearBtn,
+:global(html[data-appearance="esports-broadcast"]) .workbench.workbench.workbench.workbench button.bidCopyBtn,
+:global(html[data-appearance="esports-broadcast"]) .workbench.workbench.workbench.workbench .denseActionIcons > button {
+  border-radius: 4px;
 }

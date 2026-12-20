@@ -846,3 +846,64 @@ html[data-appearance] .themed-site.private-site .staff-role-actions button.role-
     --r-com-fg: CanvasText;
   }
 }
+
+html[data-appearance="swiss-minimal"] .staff-kpi-card,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .staff-role-form.panel,
+html[data-appearance="swiss-minimal"] .staff-role-form .staff-role-option,
+html[data-appearance="swiss-minimal"] .staff-assignments.staff-roster-frame,
+html[data-appearance="swiss-minimal"] .staff-filter-search,
+html[data-appearance="swiss-minimal"] .staff-filter-select,
+html[data-appearance="swiss-minimal"] .themed-site .staff-filter-select,
+html[data-appearance="swiss-minimal"] .staff-filter-clear,
+html[data-appearance="swiss-minimal"] .staff-filtered-empty,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .staff-roster-list > li,
+html[data-appearance="swiss-minimal"] .staff-drawer-body .staff-role-row,
+html[data-appearance="swiss-minimal"] .staff-revoked-archive,
+html[data-appearance="swiss-minimal"] .themed-site.private-site .staff-role-actions button {
+  border-radius: 0;
+}
+
+html[data-appearance="manga-halftone"] .staff-kpi-card,
+html[data-appearance="manga-halftone"] .themed-site.private-site .staff-role-form.panel,
+html[data-appearance="manga-halftone"] .staff-role-form .staff-role-option,
+html[data-appearance="manga-halftone"] .staff-assignments.staff-roster-frame,
+html[data-appearance="manga-halftone"] .staff-filter-search,
+html[data-appearance="manga-halftone"] .staff-filter-select,
+html[data-appearance="manga-halftone"] .themed-site .staff-filter-select,
+html[data-appearance="manga-halftone"] .staff-filter-clear,
+html[data-appearance="manga-halftone"] .staff-filtered-empty,
+html[data-appearance="manga-halftone"] .themed-site.private-site .staff-roster-list > li,
+html[data-appearance="manga-halftone"] .staff-drawer-body .staff-role-row,
+html[data-appearance="manga-halftone"] .staff-revoked-archive,
+html[data-appearance="manga-halftone"] .themed-site.private-site .staff-role-actions button,
+html[data-appearance="retro-arcade"] .staff-kpi-card,
+html[data-appearance="retro-arcade"] .themed-site.private-site .staff-role-form.panel,
+html[data-appearance="retro-arcade"] .staff-role-form .staff-role-option,
+html[data-appearance="retro-arcade"] .staff-assignments.staff-roster-frame,
+html[data-appearance="retro-arcade"] .staff-filter-search,
+html[data-appearance="retro-arcade"] .staff-filter-select,
+html[data-appearance="retro-arcade"] .themed-site .staff-filter-select,
+html[data-appearance="retro-arcade"] .staff-filter-clear,
+html[data-appearance="retro-arcade"] .staff-filtered-empty,
+html[data-appearance="retro-arcade"] .themed-site.private-site .staff-roster-list > li,
+html[data-appearance="retro-arcade"] .staff-drawer-body .staff-role-row,
+html[data-appearance="retro-arcade"] .staff-revoked-archive,
+html[data-appearance="retro-arcade"] .themed-site.private-site .staff-role-actions button {
+  border-radius: 2px;
+}
+
+html[data-appearance="esports-broadcast"] .staff-kpi-card,
+html[data-appearance="esports-broadcast"] .themed-site.private-site .staff-role-form.panel,
+html[data-appearance="esports-broadcast"] .staff-role-form .staff-role-option,
+html[data-appearance="esports-broadcast"] .staff-assignments.staff-roster-frame,
+html[data-appearance="esports-broadcast"] .staff-filter-search,
+html[data-appearance="esports-broadcast"] .staff-filter-select,
+html[data-appearance="esports-broadcast"] .themed-site .staff-filter-select,
+html[data-appearance="esports-broadcast"] .staff-filter-clear,
+html[data-appearance="esports-broadcast"] .staff-filtered-empty,
+html[data-appearance="esports-broadcast"] .themed-site.private-site .staff-roster-list > li,
+html[data-appearance="esports-broadcast"] .staff-drawer-body .staff-role-row,
+html[data-appearance="esports-broadcast"] .staff-revoked-archive,
+html[data-appearance="esports-broadcast"] .themed-site.private-site .staff-role-actions button {
+  border-radius: 4px;
+}
