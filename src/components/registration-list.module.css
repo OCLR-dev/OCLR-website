@@ -700,3 +700,167 @@
     transition: none;
   }
 }
+
+:global(html[data-appearance="swiss-minimal"]) .actionBar,
+:global(html[data-appearance="swiss-minimal"]) .queueFrame,
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  :global(.registration-review-actions)
+  > button,
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  :global(.registration-transfer-actions)
+  > button,
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  :global(.registration-transfer-actions)
+  :global(.registration-export)
+  > summary,
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  :global(.registration-export-options),
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  :global(.registration-export-options)
+  a,
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  form.searchForm
+  :is(input.searchInput, select.editionSelect, button.filterSubmit, a.clearLink),
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  :global(.registration-player .avatar),
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  tbody
+  a.reviewLink,
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  .pagerBtns
+  > a {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .actionBar,
+:global(html[data-appearance="swiss-minimal"])
+  .root.root.root.root
+  :global(.registration-export-options) {
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .actionBar,
+:global(html[data-appearance="manga-halftone"]) .queueFrame,
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  :global(.registration-review-actions)
+  > button,
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  :global(.registration-transfer-actions)
+  > button,
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  :global(.registration-transfer-actions)
+  :global(.registration-export)
+  > summary,
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  :global(.registration-export-options),
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  :global(.registration-export-options)
+  a,
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  form.searchForm
+  :is(input.searchInput, select.editionSelect, button.filterSubmit, a.clearLink),
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  :global(.registration-player .avatar),
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  tbody
+  a.reviewLink,
+:global(html[data-appearance="manga-halftone"])
+  .root.root.root.root
+  .pagerBtns
+  > a,
+:global(html[data-appearance="retro-arcade"]) .actionBar,
+:global(html[data-appearance="retro-arcade"]) .queueFrame,
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  :global(.registration-review-actions)
+  > button,
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  :global(.registration-transfer-actions)
+  > button,
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  :global(.registration-transfer-actions)
+  :global(.registration-export)
+  > summary,
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  :global(.registration-export-options),
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  :global(.registration-export-options)
+  a,
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  form.searchForm
+  :is(input.searchInput, select.editionSelect, button.filterSubmit, a.clearLink),
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  :global(.registration-player .avatar),
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  tbody
+  a.reviewLink,
+:global(html[data-appearance="retro-arcade"])
+  .root.root.root.root
+  .pagerBtns
+  > a {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .actionBar,
+:global(html[data-appearance="esports-broadcast"]) .queueFrame,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  :global(.registration-review-actions)
+  > button,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  :global(.registration-transfer-actions)
+  > button,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  :global(.registration-transfer-actions)
+  :global(.registration-export)
+  > summary,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  :global(.registration-export-options),
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  :global(.registration-export-options)
+  a,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  form.searchForm
+  :is(input.searchInput, select.editionSelect, button.filterSubmit, a.clearLink),
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  :global(.registration-player .avatar),
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  tbody
+  a.reviewLink,
+:global(html[data-appearance="esports-broadcast"])
+  .root.root.root.root
+  .pagerBtns
+  > a {
+  border-radius: 4px;
+}
