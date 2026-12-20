@@ -858,3 +858,101 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
     transform: none;
   }
 }
+
+:global(html[data-appearance="swiss-minimal"]) .bentoPanel,
+:global(html[data-appearance="swiss-minimal"]) .bentoCardLink,
+:global(html[data-appearance="swiss-minimal"]) .iconBadge,
+:global(html[data-appearance="swiss-minimal"]) .kindBadge,
+:global(html[data-appearance="swiss-minimal"]) .articleItem,
+:global(html[data-appearance="swiss-minimal"]) .rarityChip,
+:global(html[data-appearance="swiss-minimal"]) .fanCard,
+:global(html[data-appearance="swiss-minimal"]) .fanCardLabel,
+:global(html[data-appearance="swiss-minimal"]) .mascotThumb,
+:global(html[data-appearance="swiss-minimal"]) .pixelGrid,
+:global(html[data-appearance="swiss-minimal"]) .specBadge,
+:global(html[data-appearance="swiss-minimal"]) .rankBadge,
+:global(html[data-appearance="swiss-minimal"]) .rankThumb,
+:global(html[data-appearance="swiss-minimal"]) .rankPrimaryMetric,
+:global(html[data-appearance="swiss-minimal"]) .medalCluster,
+:global(html[data-appearance="swiss-minimal"]) .dominanceStage {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .bentoPanel,
+:global(html[data-appearance="swiss-minimal"]) .bentoCardLink,
+:global(html[data-appearance="swiss-minimal"]) .bentoCardLink:hover,
+:global(html[data-appearance="swiss-minimal"]) .bentoCardLink:focus-visible {
+  box-shadow: none;
+  transform: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .bentoPanel,
+:global(html[data-appearance="manga-halftone"]) .bentoCardLink,
+:global(html[data-appearance="manga-halftone"]) .iconBadge,
+:global(html[data-appearance="manga-halftone"]) .kindBadge,
+:global(html[data-appearance="manga-halftone"]) .articleItem,
+:global(html[data-appearance="manga-halftone"]) .rarityChip,
+:global(html[data-appearance="manga-halftone"]) .fanCard,
+:global(html[data-appearance="manga-halftone"]) .fanCardLabel,
+:global(html[data-appearance="manga-halftone"]) .mascotThumb,
+:global(html[data-appearance="manga-halftone"]) .pixelGrid,
+:global(html[data-appearance="manga-halftone"]) .specBadge,
+:global(html[data-appearance="manga-halftone"]) .rankBadge,
+:global(html[data-appearance="manga-halftone"]) .rankThumb,
+:global(html[data-appearance="manga-halftone"]) .rankPrimaryMetric,
+:global(html[data-appearance="manga-halftone"]) .medalCluster,
+:global(html[data-appearance="manga-halftone"]) .dominanceStage,
+:global(html[data-appearance="retro-arcade"]) .bentoPanel,
+:global(html[data-appearance="retro-arcade"]) .bentoCardLink,
+:global(html[data-appearance="retro-arcade"]) .iconBadge,
+:global(html[data-appearance="retro-arcade"]) .kindBadge,
+:global(html[data-appearance="retro-arcade"]) .articleItem,
+:global(html[data-appearance="retro-arcade"]) .rarityChip,
+:global(html[data-appearance="retro-arcade"]) .fanCard,
+:global(html[data-appearance="retro-arcade"]) .fanCardLabel,
+:global(html[data-appearance="retro-arcade"]) .mascotThumb,
+:global(html[data-appearance="retro-arcade"]) .pixelGrid,
+:global(html[data-appearance="retro-arcade"]) .specBadge,
+:global(html[data-appearance="retro-arcade"]) .rankBadge,
+:global(html[data-appearance="retro-arcade"]) .rankThumb,
+:global(html[data-appearance="retro-arcade"]) .rankPrimaryMetric,
+:global(html[data-appearance="retro-arcade"]) .medalCluster,
+:global(html[data-appearance="retro-arcade"]) .dominanceStage {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="manga-halftone"]) .bentoPanel,
+:global(html[data-appearance="manga-halftone"]) .bentoCardLink {
+  border: 2px solid var(--site-border);
+  box-shadow: 4px 4px 0 var(--manga-offset, #ff4f9a);
+}
+
+:global(html[data-appearance="retro-arcade"]) .bentoPanel,
+:global(html[data-appearance="retro-arcade"]) .bentoCardLink {
+  border: 2px solid var(--site-control-border);
+  box-shadow: 4px 4px 0 var(--arcade-magenta, #ff2e97);
+}
+
+:global(html[data-appearance="esports-broadcast"]) .bentoPanel,
+:global(html[data-appearance="esports-broadcast"]) .bentoCardLink,
+:global(html[data-appearance="esports-broadcast"]) .iconBadge,
+:global(html[data-appearance="esports-broadcast"]) .kindBadge,
+:global(html[data-appearance="esports-broadcast"]) .articleItem,
+:global(html[data-appearance="esports-broadcast"]) .rarityChip,
+:global(html[data-appearance="esports-broadcast"]) .fanCard,
+:global(html[data-appearance="esports-broadcast"]) .fanCardLabel,
+:global(html[data-appearance="esports-broadcast"]) .mascotThumb,
+:global(html[data-appearance="esports-broadcast"]) .pixelGrid,
+:global(html[data-appearance="esports-broadcast"]) .specBadge,
+:global(html[data-appearance="esports-broadcast"]) .rankBadge,
+:global(html[data-appearance="esports-broadcast"]) .rankThumb,
+:global(html[data-appearance="esports-broadcast"]) .rankPrimaryMetric,
+:global(html[data-appearance="esports-broadcast"]) .medalCluster,
+:global(html[data-appearance="esports-broadcast"]) .dominanceStage {
+  border-radius: 4px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .bentoCardLink:hover,
+:global(html[data-appearance="esports-broadcast"]) .bentoCardLink:focus-visible {
+  transform: none;
+}
